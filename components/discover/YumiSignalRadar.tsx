@@ -182,6 +182,8 @@ export default function YumiSignalRadar({
           fill={0.44 / 1.8}
           prepare="idle"
           cameraRef={camera}
+          /* Drawn and on screen: the news page's arrival drops her only then. */
+          onLive={() => ref.current?.setAttribute("data-yumi-live", "")}
           className={styles.yumiFigure}
         />
       </span>

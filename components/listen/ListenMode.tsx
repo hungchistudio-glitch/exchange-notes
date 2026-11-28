@@ -233,7 +233,7 @@ export default function ListenMode() {
         subtitle={copy.subtitle}
       />
 
-      <div ref={windStage} data-news-stage="">
+      <div ref={windStage} data-news-stage="" data-own-arrival="">
       <NewsWind stageRef={windStage} ready={!waiting} glyphs={windGlyphs} gustKey={0} cosmic={cosmic} />
       <div data-wind-content="" className="space-y-4 px-4 pb-10 sm:px-6">
         <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={copy.sources}>

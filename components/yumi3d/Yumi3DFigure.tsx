@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type MutableRefObject, type RefObject } from "react";
 
-import { prepareWhenIdle } from "@/lib/yumi3d/prepareWhenIdle";
+import { prepareWhenIdle, whenQuiet } from "@/lib/yumi3d/prepareWhenIdle";
 import type { YumiOutfit } from "@/lib/shop/catalog";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 
@@ -226,8 +226,9 @@ export default function Yumi3DFigure({
           /* Made when the browser has a moment rather than mid-scroll, and
              shown only once her shaders are compiled: her first frame used
              to compile them all on the main thread, a visible hitch in the
-             middle of scrolling past her. */
-          whenIdle(() => {
+             middle of scrolling past her. Not while something holds the
+             main thread's frames (holdIdleWork: the news page's wind). */
+          void whenQuiet().then(() => whenIdle(() => {
             if (cancelled) { finished(); return; }
             const made = createYumiScene(canvas, {
               reducedMotion: reduced,
@@ -289,7 +290,7 @@ export default function Yumi3DFigure({
               if (outfitRef.current) dress(outfitRef.current);
               else awaitOutfitRef.current = dress;
             });
-          });
+          }));
         })
         .catch(() => {
           window.clearTimeout(giveUp);

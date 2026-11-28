@@ -823,7 +823,7 @@ export default function DailyNews() {
 
   if (loading) {
     return (
-      <div ref={windStage} data-news-stage="">
+      <div ref={windStage} data-news-stage="" data-own-arrival="">
         {windLayer}
         <div data-wind-content="">
           <LoadingHero />
@@ -874,7 +874,7 @@ export default function DailyNews() {
   ).items;
 
   return (
-    <div ref={windStage} data-news-stage="">
+    <div ref={windStage} data-news-stage="" data-own-arrival="">
     {windLayer}
     <section>
       {/* One heading (Chi, 2026-11-13: 統一成大標題): the page used to say

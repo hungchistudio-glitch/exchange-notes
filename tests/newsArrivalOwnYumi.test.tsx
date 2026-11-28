@@ -2,11 +2,12 @@ import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { useLayoutEffect, useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import NewsWind from "@/components/discover/NewsWind";
+import NewsWind, { landingKeyframes } from "@/components/discover/NewsWind";
 import Yumi3DFigure from "@/components/yumi3d/Yumi3DFigure";
 import { prepareNewsWind } from "@/lib/discover/newsWindDay";
 import type { YumiOutfit } from "@/lib/shop/catalog";
 import { getWornOutfit, useWornOutfitKnown, wearForPreview } from "@/lib/shop/wornOutfit";
+import { holdIdleWork, whenQuiet } from "@/lib/yumi3d/prepareWhenIdle";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 
 /* =========================================================
@@ -112,6 +113,60 @@ describe("the arrival", () => {
     expect(container.querySelector("[data-news-stage]")).toHaveAttribute("data-news-wind", "gust");
     // The wind is blowing over the hidden page, not waiting for the fail-safe.
     expect(canvas?.style.display).toBe("block");
+  });
+});
+
+describe("smooth enough to be believed (Chi: 卡卡的)", () => {
+  const moves = (frames: Keyframe[]) =>
+    frames.map((frame) => {
+      const [, x, y, r] = String(frame.transform).match(/translate\((-?[\d.]+)px, (-?[\d.]+)px\) rotate\((-?[\d.]+)deg\)/) ?? [];
+      return { x: Number(x), y: Number(y), r: Number(r), at: Number(frame.offset) };
+    });
+
+  it("lands every piece exactly in its place", () => {
+    for (const weight of ["heavy", "medium", "light"] as const) {
+      const frames = moves(landingKeyframes(weight, 1, 1));
+      expect(frames[0].x).toBeLessThan(-20);
+      expect(frames.at(-1)).toMatchObject({ x: 0, y: 0, r: 0, at: 1 });
+    }
+  });
+
+  it("hops a light piece along its line, slides a heavy one", () => {
+    const light = moves(landingKeyframes("light", 1, 1));
+    // Coming down, then up again in a second, lower arc before it rests.
+    const rise = light.findIndex((frame, i) => i > 1 && frame.y < light[i - 1].y - 0.5);
+    expect(rise).toBeGreaterThan(0);
+    expect(Math.min(...light.slice(rise).map((frame) => frame.y))).toBeGreaterThan(light[0].y);
+    // It slides a little past its place and comes back.
+    expect(Math.max(...light.map((frame) => frame.x))).toBeGreaterThan(1);
+    const heavy = moves(landingKeyframes("heavy", 1, 1));
+    // Never lifted again once it is coming down, and no step past its place.
+    expect(heavy.every((frame, i) => i === 0 || frame.y >= heavy[i - 1].y - 0.01)).toBe(true);
+    expect(Math.max(...heavy.map((frame) => frame.x))).toBeLessThan(1);
+  });
+
+  it("makes no Yumi while the wind holds the frames, and lets go", async () => {
+    vi.useFakeTimers();
+    try {
+      const release = holdIdleWork(5_000);
+      let made = false;
+      void whenQuiet().then(() => { made = true; });
+      await Promise.resolve();
+      expect(made).toBe(false);
+      release();
+      await Promise.resolve();
+      expect(made).toBe(true);
+
+      // A hold nobody releases lets go by itself.
+      holdIdleWork(1_000);
+      let late = false;
+      void whenQuiet().then(() => { late = true; });
+      vi.advanceTimersByTime(1_000);
+      await Promise.resolve();
+      expect(late).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

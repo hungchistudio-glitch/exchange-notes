@@ -13,6 +13,7 @@ import {
   type WindTarget,
 } from "@/lib/discover/newsWind";
 import { reducedMotion } from "@/lib/discover/newsWindDay";
+import { holdIdleWork } from "@/lib/yumi3d/prepareWhenIdle";
 import { interfaceSounds, type RadioSearch } from "@/lib/sound/interfaceSounds";
 
 /* =========================================================
@@ -34,6 +35,12 @@ import { interfaceSounds, type RadioSearch } from "@/lib/sound/interfaceSounds";
      downwind, dissolving.
    - An after-gust follows: each piece leans with it and rights itself,
      light ones lifting off their line a moment.
+   It has to be smooth to be believed (Chi: 卡卡的), so (measured on a
+   production build, real GPU): letters are stamped from a glyph atlas, not
+   drawn as text; the content's box is read once, not every frame; the
+   page's stage carries data-own-arrival, so RouteStage's warp or lamp does
+   not play over it; and the key's Yumi is made only after the front has
+   passed (holdIdleWork), then dropped once she is drawn.
    All of it is planned when the front sets off, as animations with delays
    (the compositor runs them whatever the main thread does), from the same
    function that moves the front, so a card arrives exactly when the line
@@ -120,25 +127,68 @@ function paperOf(element: HTMLElement) {
   return "";
 }
 
-/** Blown in: from upwind and a little up, tilted, landing, sliding past and back. */
-function blowKeyframes(weight: Weight, scale: number, jitter: number): Keyframe[] {
+/*
+ * A piece blown in and landing, baked from a little physics into keyframes
+ * (Chi: 落地滑行, 慣性與重量; how things really come down in wind):
+ * - across: an under-damped spring from upwind, still moving with the gust
+ *   when it arrives, so it slides to a stop and steps back a touch;
+ * - down: a light piece comes down in hops, each arc lower, the way wind
+ *   moves light things over the ground (saltation); a medium one hops
+ *   once; a heavy one only settles and slides (creep);
+ * - turn: tilted as it flies, then rocking about lying flat as it settles,
+ *   less each time, as falling leaves and cards do.
+ * Sampled every twentieth of its time and joined in straight lines, so the
+ * compositor plays the motion exactly as computed.
+ */
+const LANDING = {
+  heavy: { hops: [] as Array<[number, number, number]>, damping: 0.86, rock: 0.35 },
+  medium: { hops: [[0, 0.3, 1]] as Array<[number, number, number]>, damping: 0.78, rock: 0.45 },
+  light: { hops: [[0, 0.24, 1], [0.24, 0.4, 0.38]] as Array<[number, number, number]>, damping: 0.7, rock: 0.55 },
+};
+
+export function landingKeyframes(weight: Weight, scale: number, jitter: number): Keyframe[] {
   const w = WEIGHTS[weight];
+  const shape = LANDING[weight];
   const carry = w.carry * scale * jitter;
   const lift = w.lift * scale * jitter;
   const turn = w.turn * scale * jitter;
-  const back = w.back * scale;
-  const at = (x: number, y: number, r: number) => `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${r.toFixed(2)}deg)`;
-  return [
-    { offset: 0, transform: at(-carry, -lift, -turn), opacity: 0, easing: "cubic-bezier(0.2, 0.7, 0.4, 1)" },
-    { offset: 0.12, opacity: 1 },
-    // Landed, still sliding.
-    { offset: 0.3, transform: at(-carry * 0.3, 0, -turn * 0.25), easing: "cubic-bezier(0.3, 0.6, 0.4, 1)" },
-    // Slid a touch past its place, and back.
-    { offset: 0.6, transform: at(back, 0, turn * 0.2), easing: "cubic-bezier(0.45, 0, 0.55, 1)" },
-    { offset: 0.82, transform: at(-back * 0.35, 0, -turn * 0.06), easing: "cubic-bezier(0.3, 0, 0.3, 1)" },
-    { offset: 1, transform: at(0, 0, 0), opacity: 1 },
-  ];
+  const omega = 10;
+  const zeta = shape.damping;
+  const wd = omega * Math.sqrt(1 - zeta * zeta);
+  const v0 = carry * 3;
+  const b = (v0 - zeta * omega * carry) / wd;
+  const across = (u: number) => Math.exp(-zeta * omega * u) * (-carry * Math.cos(wd * u) + b * Math.sin(wd * u));
+  const landed = shape.hops.length ? shape.hops[shape.hops.length - 1][1] : 0.22;
+  const up = (u: number) => {
+    if (!shape.hops.length) return u >= landed ? 0 : -lift * (1 - u / landed) ** 2;
+    for (const [from, to, height] of shape.hops) {
+      if (u < from || u > to) continue;
+      const s = (u - from) / (to - from);
+      // The first comes down from where the gust dropped it; the rest are arcs.
+      return from === 0 ? -lift * height * (1 - s * s) : -lift * height * 4 * s * (1 - s);
+    }
+    return 0;
+  };
+  const tilt = (u: number) => {
+    if (u < landed) return -turn * (1 - u / landed);
+    const since = u - landed;
+    return turn * shape.rock * Math.exp(-since * 7) * Math.sin(TAU * 2.4 * since);
+  };
+  const frames: Keyframe[] = [];
+  const steps = 20;
+  for (let i = 0; i <= steps; i += 1) {
+    const u = i / steps;
+    const done = i === steps;
+    frames.push({
+      offset: u,
+      transform: done ? "translate(0px, 0px) rotate(0deg)" : `translate(${across(u).toFixed(1)}px, ${up(u).toFixed(1)}px) rotate(${tilt(u).toFixed(2)}deg)`,
+      opacity: Math.min(1, u / 0.1),
+    });
+  }
+  return frames;
 }
+
+const TAU = Math.PI * 2;
 
 /** The after-gust: it leans downwind, a light one lifts, and rights itself. */
 function leanKeyframes(weight: Weight): Keyframe[] {
@@ -222,12 +272,20 @@ export default function NewsWind({
     canvas.style.display = "block";
     // Searching is loading: the radio runs until the front sets off.
     const radio: RadioSearch = interfaceSounds.radio(!full);
+    /* Nothing heavy while the wind is in the air: the key's Yumi is made
+       once the front has passed (measured: made mid-front, she froze the
+       canvas for 93ms). */
+    const releaseIdle = holdIdleWork(8_000);
 
     let done = false;
     const timers: number[] = [];
     const animations: Animation[] = [];
     const origins: Array<[HTMLElement, string]> = [];
     let content: HTMLElement | null = null;
+    /* Where the content is, in the document, read once when the front sets
+       off: read every frame after its clip had changed, it forced a style
+       and layout pass each frame (measured). Scrolling moves it by scrollY. */
+    let box: { left: number; top: number; height: number } | null = null;
     let plan: FrontPlan | null = null;
     const finish = () => {
       if (done) return;
@@ -238,6 +296,7 @@ export default function NewsWind({
       animations.forEach((animation) => animation.cancel());
       origins.forEach(([element, origin]) => { element.style.transformOrigin = origin; });
       content?.style.removeProperty("--wind-clip");
+      releaseIdle();
       wind.dispose();
       radio.stop();
       canvas.style.display = "none";
@@ -261,13 +320,12 @@ export default function NewsWind({
        page is there. In the content's own coordinates, reaching well past
        its box, so a piece blown in from beyond the margin is not cut. */
     const clipTo = (f: number | null) => {
-      if (!content) return;
+      if (!content || !box) return;
       if (f === null) {
         content.style.setProperty("--wind-clip", "none");
         return;
       }
-      const box = content.getBoundingClientRect();
-      const c = f - box.left - TILT * box.top;
+      const c = f - (box.left - window.scrollX) - TILT * (box.top - window.scrollY);
       const reach = 600;
       const top = -reach;
       const bottom = box.height + reach;
@@ -290,6 +348,10 @@ export default function NewsWind({
       interfaceSounds.gust((timing.sweepMs + timing.afterMs + 300) / 1000);
 
       const movers = content ? moversIn(content, height) : [];
+      if (content) {
+        const rect = content.getBoundingClientRect();
+        box = { left: rect.left + window.scrollX, top: rect.top + window.scrollY, height: rect.height };
+      }
       clipTo(plan.from);
       stage.setAttribute("data-news-wind", "sweep");
       wind.sweep(plan, content ? paperOf(content) : "");
@@ -308,7 +370,7 @@ export default function NewsWind({
         if (typeof element.animate !== "function") continue;
         origins.push([element, element.style.transformOrigin]);
         element.style.transformOrigin = "30% 100%";
-        animations.push(element.animate(blowKeyframes(mover.weight, timing.scale, 0.85 + random() * 0.3), {
+        animations.push(element.animate(landingKeyframes(mover.weight, timing.scale, 0.85 + random() * 0.3), {
           duration: lasts,
           delay: Math.max(0, arrives - performance.now()),
           fill: "backwards",
@@ -329,11 +391,17 @@ export default function NewsWind({
         }
       }
 
-      /* The ball falls while the front is still crossing: the last beat of
-         the same movement, landing as the page settles. */
+      /* Heavy work may go once everything has come to rest: made while the
+         last dust was still in the air, Yumi still froze it for 70ms. */
+      timers.push(window.setTimeout(releaseIdle, Math.max(0, last - performance.now())));
+      /* The ball falls while the front is still crossing if Yumi is ready
+         (a second visit), else as soon as she is drawn: the last beat,
+         never a key that is still a loading ring. */
       const dropped = full
         ? new Promise<void>((resolve) => {
-            timers.push(window.setTimeout(() => { void dropLogo(stage, wind).then(resolve); }, timing.sweepMs * 0.3));
+            timers.push(window.setTimeout(() => {
+              void logoReady(stage).then(() => (done ? resolve() : void dropLogo(stage, wind).then(resolve)));
+            }, timing.sweepMs * 0.3));
           })
         : Promise.resolve();
       const settled = new Promise<void>((resolve) => {
@@ -401,6 +469,31 @@ export default function NewsWind({
     />,
     document.body,
   );
+}
+
+/**
+ * When the logo's Yumi is drawn (YumiSignalRadar sets data-yumi-live), and
+ * three frames after, so her first, slowest frames are behind her. A key
+ * that never comes alive (no WebGL) drops anyway after a while.
+ */
+function logoReady(stage: HTMLElement): Promise<void> {
+  const logo = stage.querySelector<HTMLElement>("[data-wind-logo]");
+  if (!logo || logo.hasAttribute("data-yumi-live")) return Promise.resolve();
+  return new Promise<void>((resolve) => {
+    let settled = false;
+    const go = () => {
+      if (settled) return;
+      settled = true;
+      observer.disconnect();
+      window.clearTimeout(giveUp);
+      let frames = 3;
+      const wait = () => (frames-- > 0 ? requestAnimationFrame(wait) : resolve());
+      requestAnimationFrame(wait);
+    };
+    const observer = new MutationObserver(() => { if (logo.hasAttribute("data-yumi-live")) go(); });
+    observer.observe(logo, { attributes: true, attributeFilter: ["data-yumi-live"] });
+    const giveUp = window.setTimeout(go, 2_600);
+  });
 }
 
 /**

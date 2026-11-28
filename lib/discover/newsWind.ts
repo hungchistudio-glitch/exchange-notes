@@ -49,32 +49,39 @@ export type WindTarget = {
    ========================================================= */
 
 type Particle = {
+  /** Its centre. */
   x: number;
   y: number;
   vx: number;
   vy: number;
   char: string;
   size: number;
+  /** Its weight, by its area: drag over weight is how quickly it takes the wind. */
+  mass: number;
   rot: number;
-  /** Its own spin and which way it turns over. */
+  /** How fast it turns (rad/s), and which way it tumbles when the air is fast. */
   spin: number;
+  tumble: number;
   flip: number;
   flipRate: number;
-  /** How quickly it takes the wind's speed: small letters, quickly. */
-  response: number;
   alpha: number;
   /** The alpha it fades in to: nothing pops into the air. */
   opacity: number;
   tint: number;
   /** Picked up by the front: it rides it, and fades once left behind. */
   swept: boolean;
-  /** A letter shaken loose from the page: its own face and colour. */
+  /** A letter shaken loose from the page: its own face (at raster size `px`) and colour. */
   font: string;
+  px: number;
   color: string;
+  sprite: Sprite | null;
+  generation: number;
   /** Seconds it has left, for what the front carries and sheds. */
   life: number;
   leaving: boolean;
 };
+
+type Mote = { x: number; y: number; vx: number; vy: number; size: number; alpha: number; opacity: number; life: number };
 
 type Wisp = { points: Array<{ x: number; y: number }>; life: number };
 
@@ -105,14 +112,20 @@ const EDDIES = [
 ] as const;
 
 /**
- * Puffs (陣陣風): the loading wind's strength over time, lulls and surges
- * about two thirds of a second apart, each a little stronger than the last
- * for the first few seconds. Pure, for the tests.
+ * Puffs (陣陣風): the loading wind's strength over time. A gust rises
+ * quickly and dies away slowly (wind records show rise and lapse as separate
+ * times, the lapse the longer), and two unrelated rhythms keep it from ever
+ * falling into a beat; the first seconds grow a little stronger. Pure, for
+ * the tests.
  */
 export function puffAt(t: number) {
+  const shape = (phase: number) => {
+    const s = phase - Math.floor(phase);
+    return s < 0.22 ? (s / 0.22) ** 2 * (3 - (2 * s) / 0.22) : Math.exp(-(s - 0.22) * 3.6);
+  };
   const growing = 0.8 + Math.min(0.35, t * 0.12);
-  const surge = 0.5 + 0.5 * Math.sin(TAU * 1.45 * t - Math.PI / 2);
-  return Math.max(0.35, growing * (0.62 + 0.55 * surge ** 2) + 0.1 * Math.sin(8.1 * t + 1.3));
+  const gust = Math.max(shape(t * 0.83), 0.75 * shape(t * 0.83 * 1.618 + 0.37));
+  return Math.max(0.35, growing * (0.42 + 0.78 * gust) + 0.08 * Math.sin(8.1 * t + 1.3));
 }
 
 /**
@@ -233,7 +246,9 @@ export type NewsWind = {
 
 type Streak = { y: number; offset: number; length: number; alpha: number; phase: number; width: number };
 
-const DEFAULT_FONT = "600 20px ui-sans-serif, system-ui, sans-serif";
+const DEFAULT_FAMILY = "ui-sans-serif, system-ui, sans-serif";
+/** The blown letters are drawn from glyphs rasterised at this size (CSS px). */
+const BLOWN_RASTER = 22;
 
 /** A CSS rgb()/rgba() colour at another alpha; anything else is returned as it is. */
 export function withAlpha(color: string, alpha: number) {
@@ -241,11 +256,115 @@ export function withAlpha(color: string, alpha: number) {
   return match ? `rgba(${match[1]}, ${match[2]}, ${match[3]}, ${alpha})` : color;
 }
 
+/* =========================================================
+   Why letters are drawn from an atlas (measured 2026-11-28)
+
+   The first front drew every letter with fillText, at its own size and
+   turn, twice where it smeared: about nine hundred text draws a frame. On
+   a production build in Chrome on the real GPU a third of the frames
+   during the arrival ran over 33ms, and the main thread's long tasks were
+   almost all Commit, waiting on RasterCHROMIUM to serialise those glyphs
+   (1.6s of it in five seconds). The wind's own JavaScript was under 2ms a
+   frame. Text under an arbitrary transform is the slow path in every
+   canvas; an image under one is the fast path. So each glyph is drawn
+   once, into a small sheet, and every frame only stamps it: drawImage
+   under the letter's transform.
+   ========================================================= */
+
+type Sprite = {
+  sheet: HTMLCanvasElement;
+  sx: number;
+  sy: number;
+  sw: number;
+  sh: number;
+  /** The glyph's centre in its cell (raster px). */
+  ox: number;
+  oy: number;
+  /** From the pen's baseline-left to the glyph's centre (raster px). */
+  cx: number;
+  cy: number;
+  /** The size it was rasterised at (raster px). */
+  px: number;
+};
+
+const SHEET = 512;
+const MAX_SHEETS = 8;
+
+/** Glyph sheets, filled as letters are first needed. Small sheets, so a new glyph re-uploads one, not all. */
+function createAtlas() {
+  const sheets: Array<{ canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; x: number; y: number; row: number }> = [];
+  const sprites = new Map<string, Sprite | null>();
+  let generation = 0;
+  const sheetFor = (w: number, h: number) => {
+    for (const sheet of sheets) {
+      if (sheet.x + w > SHEET) { sheet.x = 0; sheet.y += sheet.row; sheet.row = 0; }
+      if (sheet.y + h <= SHEET) return sheet;
+    }
+    if (sheets.length >= MAX_SHEETS) {
+      // Full: start again. What is in the air asks for its glyph again.
+      for (const sheet of sheets) { sheet.context.clearRect(0, 0, SHEET, SHEET); sheet.x = 0; sheet.y = 0; sheet.row = 0; }
+      sprites.clear();
+      generation += 1;
+      return sheets[0];
+    }
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = SHEET;
+    canvas.height = SHEET;
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    const sheet = { canvas, context, x: 0, y: 0, row: 0 };
+    sheets.push(sheet);
+    return sheet;
+  };
+  return {
+    generation: () => generation,
+    /** The sprite for `char` in `font` (whose size is `px`, raster px) and `color`. */
+    get(char: string, font: string, px: number, color: string): Sprite | null {
+      const key = `${font}|${color}|${char}`;
+      const known = sprites.get(key);
+      if (known !== undefined) return known;
+      const probe = sheets[0]?.context ?? sheetFor(1, 1)?.context;
+      if (!probe) { sprites.set(key, null); return null; }
+      probe.font = font;
+      const metrics = probe.measureText(char);
+      const left = metrics.actualBoundingBoxLeft || 0;
+      const right = metrics.actualBoundingBoxRight || metrics.width || px * 0.6;
+      const ascent = metrics.actualBoundingBoxAscent || px * 0.75;
+      const descent = metrics.actualBoundingBoxDescent || px * 0.2;
+      const pad = 2;
+      const w = Math.ceil(left + right) + pad * 2;
+      const h = Math.ceil(ascent + descent) + pad * 2;
+      const sheet = sheetFor(w, h);
+      if (!sheet || w > SHEET || h > SHEET) { sprites.set(key, null); return null; }
+      const x = sheet.x;
+      const y = sheet.y;
+      sheet.x += w;
+      sheet.row = Math.max(sheet.row, h);
+      sheet.context.font = font;
+      sheet.context.fillStyle = color;
+      sheet.context.textBaseline = "alphabetic";
+      sheet.context.textAlign = "left";
+      sheet.context.fillText(char, x + pad + left, y + pad + ascent);
+      const sprite: Sprite = {
+        sheet: sheet.canvas, sx: x, sy: y, sw: w, sh: h,
+        ox: w / 2, oy: h / 2,
+        cx: (right - left) / 2, cy: -(ascent - descent) / 2,
+        px,
+      };
+      sprites.set(key, sprite);
+      return sprite;
+    },
+  };
+}
+
 /** The wind on one canvas the size of the screen. Draws only when stepped. */
 export function createNewsWind(canvas: HTMLCanvasElement, options: NewsWindOptions): NewsWind {
   const random = options.random ?? Math.random;
   const context = canvas.getContext("2d");
+  const atlas = createAtlas();
   const particles: Particle[] = [];
+  const motes: Mote[] = [];
   const wisps: Wisp[] = [];
   const ripples: Array<{ x: number; y: number; born: number }> = [];
   const pendingShed: Array<{ letters: readonly WindTarget[]; at: number; carry: number }> = [];
@@ -258,10 +377,12 @@ export function createNewsWind(canvas: HTMLCanvasElement, options: NewsWindOptio
   let envelope = 0;
   let spawnDebt = 0;
   let bandDebt = 0;
+  let moteDebt = 0;
   let sweeping: { plan: FrontPlan; streaks: Streak[] } | null = null;
-  let paper = "";
   let after: { plan: FrontPlan; streaks: Streak[] } | null = null;
   let clearing: { start: number; duration: number; done: () => void } | null = null;
+  let paper = "";
+  let streakSprite: HTMLCanvasElement | null = null;
 
   const measure = () => {
     ratio = Math.min(2, typeof window === "undefined" ? 1 : window.devicePixelRatio || 1);
@@ -271,6 +392,33 @@ export function createNewsWind(canvas: HTMLCanvasElement, options: NewsWindOptio
     canvas.height = Math.round(height * ratio);
   };
   measure();
+
+  const blownPx = Math.round(BLOWN_RASTER * ratio);
+  const blownFont = `600 ${blownPx}px ${DEFAULT_FAMILY}`;
+  const ink = (tint: number, alpha: number) => {
+    if (options.cosmic) return tint < 0.18 ? `rgba(126, 214, 255, ${alpha})` : `rgba(184, 232, 229, ${alpha})`;
+    return tint < 0.16 ? `rgba(176, 120, 38, ${alpha})` : `rgba(28, 25, 20, ${alpha})`;
+  };
+
+  /* One soft line, drawn once: every streak is this, stretched. */
+  const streakImage = () => {
+    if (streakSprite || typeof document === "undefined") return streakSprite;
+    const sprite = document.createElement("canvas");
+    sprite.width = 256;
+    sprite.height = 8;
+    const g = sprite.getContext("2d");
+    if (!g) return null;
+    const gradient = g.createLinearGradient(0, 0, 256, 0);
+    gradient.addColorStop(0, ink(0.5, 0));
+    gradient.addColorStop(0.8, ink(0.5, 0.75));
+    gradient.addColorStop(1, ink(0.5, 1));
+    g.fillStyle = gradient;
+    g.beginPath();
+    g.ellipse(128, 4, 128, 2.2, 0, 0, TAU);
+    g.fill();
+    streakSprite = sprite;
+    return sprite;
+  };
 
   const nowish = () => last || (typeof performance === "undefined" ? 0 : performance.now());
   const seconds = (now: number) => Math.max(0, (now - began) / 1000);
@@ -286,18 +434,22 @@ export function createNewsWind(canvas: HTMLCanvasElement, options: NewsWindOptio
     vy,
     char: pick(),
     size,
-    rot: random() * TAU,
-    spin: (random() - 0.5) * 2,
+    // Its weight goes with its area: a small letter is snatched up, a big one lags.
+    mass: (size / 12) ** 2,
+    rot: (random() - 0.5) * 1.2,
+    spin: (random() - 0.5) * 4,
+    tumble: random() < 0.5 ? -1 : 1,
     flip: random() * TAU,
     flipRate: (random() < 0.5 ? -1 : 1) * (0.8 + random() * 1.4),
-    // Small and light: snatched up; large: lags behind the gust.
-    response: 1.6 + (15 - Math.min(15, size)) * 0.32 + random() * 0.6,
     alpha: 0,
-    opacity: 0.4 + random() * 0.55,
+    opacity: 0.45 + random() * 0.5,
     tint: random(),
     swept: false,
     font: "",
+    px: 0,
     color: "",
+    sprite: null,
+    generation: -1,
     life: Infinity,
     leaving: false,
   });
@@ -313,6 +465,12 @@ export function createNewsWind(canvas: HTMLCanvasElement, options: NewsWindOptio
     const wind = windAt(x, y, t, width, height, Math.max(0.6, envelope));
     return letter(x, y, wind.vx * (0.7 + random() * 0.4), wind.vy, 7 + random() ** 1.5 * 11);
   };
+
+  /* Dust: the air made visible. Specks too small to read, many of them,
+     carried exactly by the wind (they weigh nothing). */
+  const mote = (x: number, y: number, life: number): Mote => ({
+    x, y, vx: 0, vy: 0, size: 0.8 + random() * 1.6, alpha: 0, opacity: 0.25 + random() * 0.45, life,
+  });
 
   const spawnWisp = (now: number): Wisp => {
     const t = seconds(now);
@@ -338,9 +496,14 @@ export function createNewsWind(canvas: HTMLCanvasElement, options: NewsWindOptio
   /* The line wobbles: a real front is never straight. */
   const wobble = (y: number, now: number) => 9 * Math.sin(y * 0.011 + now * 0.004) + 5 * Math.sin(y * 0.029 - now * 0.007);
 
-  const ink = (tint: number, alpha: number) => {
-    if (options.cosmic) return tint < 0.18 ? `rgba(126, 214, 255, ${alpha})` : `rgba(184, 232, 229, ${alpha})`;
-    return tint < 0.16 ? `rgba(176, 120, 38, ${alpha})` : `rgba(28, 25, 20, ${alpha})`;
+  const spriteOf = (particle: Particle) => {
+    if (particle.sprite && particle.generation === atlas.generation()) return particle.sprite;
+    const font = particle.font || blownFont;
+    const px = particle.font ? particle.px : blownPx;
+    const color = particle.color || ink(particle.tint, 1);
+    particle.sprite = atlas.get(particle.char, font, px, color);
+    particle.generation = atlas.generation();
+    return particle.sprite;
   };
 
   const drawBand = (plan: FrontPlan, streaks: Streak[], now: number, strength: number) => {
@@ -371,90 +534,78 @@ export function createNewsWind(canvas: HTMLCanvasElement, options: NewsWindOptio
       const tone = options.cosmic ? "126, 214, 255" : "255, 253, 247";
       band(f - 70 * norm, f + 26 * norm, [[0, `rgba(${tone}, 0)`], [0.72, `rgba(${tone}, ${options.cosmic ? 0.14 : 0.55})`], [1, `rgba(${tone}, 0)`]]);
     }
-    // Streaks only where the air is still moving: from just behind the line on.
-    context.save();
-    context.beginPath();
-    context.moveTo(f - 36 * norm + 10 * k, -10);
-    context.lineTo(width + 400, -10);
-    context.lineTo(width + 400, height + 10);
-    context.lineTo(f - 36 * norm - k * (height + 10), height + 10);
-    context.closePath();
-    context.clip();
-    // The streaks, running with it.
-    context.lineCap = "round";
+    // The streaks, running with it: one soft line, stretched.
+    const image = streakImage();
+    if (!image) return;
     for (const streak of streaks) {
       const head = f - k * streak.y + streak.offset + wobble(streak.y, now);
       if (head < -20 || head - streak.length > width + 20) continue;
-      const lift = Math.sin(now * 0.006 + streak.phase) * 2;
-      const y = streak.y + lift;
-      const gradient = context.createLinearGradient(head - streak.length, y, head, y + k * 4);
-      gradient.addColorStop(0, ink(0.5, 0));
-      gradient.addColorStop(1, ink(0.5, streak.alpha));
-      context.strokeStyle = gradient;
-      context.lineWidth = streak.width;
-      context.beginPath();
-      context.moveTo(head - streak.length, y - k * 2);
-      context.lineTo(head, y);
-      context.stroke();
+      // Streaks only where the air is still moving: from just behind the line on.
+      const from = Math.max(head - streak.length, f - 36 * norm - k * streak.y);
+      if (from >= head) continue;
+      const y = streak.y + Math.sin(now * 0.006 + streak.phase) * 2;
+      context.globalAlpha = streak.alpha;
+      context.drawImage(image, from, y - streak.width * 1.5, head - from, streak.width * 3);
     }
-    context.restore();
+    context.globalAlpha = 1;
   };
 
   const draw = (now: number) => {
     if (!context) return;
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.clearRect(0, 0, canvas.width, canvas.height);
-
-    // The air itself: thin wisps along the flow, their tails fading.
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+    // The air itself: thin wisps along the flow, one line each.
     context.lineCap = "round";
+    context.lineJoin = "round";
+    context.lineWidth = 1;
     for (const wisp of wisps) {
       const { points } = wisp;
       if (points.length < 3) continue;
-      const fade = Math.min(1, wisp.life * 3) * envelope;
-      for (let i = 1; i < points.length; i += 1) {
-        const a = (i / points.length) * fade * (options.cosmic ? 0.3 : 0.2);
-        if (a < 0.01) continue;
-        context.strokeStyle = ink(0.5, a);
-        context.lineWidth = 0.6 + (i / points.length) * 1.1;
-        context.beginPath();
-        context.moveTo(points[i - 1].x, points[i - 1].y);
-        context.lineTo(points[i].x, points[i].y);
-        context.stroke();
-      }
+      const a = Math.min(1, wisp.life * 3) * envelope * (options.cosmic ? 0.18 : 0.12);
+      if (a < 0.01) continue;
+      context.strokeStyle = ink(0.5, a);
+      context.beginPath();
+      context.moveTo(points[0].x, points[0].y);
+      for (let i = 1; i < points.length; i += 1) context.lineTo(points[i].x, points[i].y);
+      context.stroke();
     }
     if (sweeping) drawBand(sweeping.plan, sweeping.streaks, now, 1);
     if (after) drawBand(after.plan, after.streaks, now, 0.5);
 
-    context.textAlign = "left";
-    context.textBaseline = "alphabetic";
+    // Dust, in three shades: three fills, however many specks.
+    const shades = [new Path2D(), new Path2D(), new Path2D()];
+    for (const speck of motes) {
+      if (speck.alpha <= 0.02) continue;
+      shades[speck.alpha > 0.45 ? 2 : speck.alpha > 0.25 ? 1 : 0].rect(speck.x, speck.y, speck.size, speck.size);
+    }
+    [0.18, 0.34, 0.55].forEach((a, i) => {
+      context.fillStyle = ink(0.5, a);
+      context.fill(shades[i]);
+    });
+
     if (options.cosmic) context.globalCompositeOperation = "lighter";
-    let font = "";
     for (const particle of particles) {
       if (particle.alpha <= 0.01) continue;
-      const wanted = particle.font || DEFAULT_FONT;
-      if (wanted !== font) {
-        context.font = wanted;
-        font = wanted;
-      }
-      const base = particle.font ? particle.size : 20;
-      const scale = (particle.size / base) * ratio;
+      const sprite = spriteOf(particle);
+      if (!sprite) continue;
       // Turning over like a card: its width follows the flip.
       const across = Math.cos(particle.flip);
-      const cos = Math.cos(particle.rot) * scale;
-      const sin = Math.sin(particle.rot) * scale;
-      context.fillStyle = particle.color || ink(particle.tint, 1);
+      const k = (particle.size * ratio) / sprite.px;
+      const cos = Math.cos(particle.rot) * k;
+      const sin = Math.sin(particle.rot) * k;
       const speed = Math.hypot(particle.vx, particle.vy);
       // A fast letter smears: a fainter copy where it was a moment ago.
       if (speed > 260) {
         context.globalAlpha = particle.alpha * 0.28;
         context.setTransform(cos * across, sin * across, -sin, cos, (particle.x - particle.vx * 0.024) * ratio, (particle.y - particle.vy * 0.024) * ratio);
-        context.fillText(particle.char, 0, 0);
+        context.drawImage(sprite.sheet, sprite.sx, sprite.sy, sprite.sw, sprite.sh, -sprite.ox, -sprite.oy, sprite.sw, sprite.sh);
       }
       // Its back is a little dimmer than its face.
       context.globalAlpha = particle.alpha * (across < 0 ? 0.72 : 1);
       context.setTransform(cos * across, sin * across, -sin, cos, particle.x * ratio, particle.y * ratio);
-      context.fillText(particle.char, 0, 0);
+      context.drawImage(sprite.sheet, sprite.sx, sprite.sy, sprite.sw, sprite.sh, -sprite.ox, -sprite.oy, sprite.sw, sprite.sh);
     }
     context.globalAlpha = 1;
     context.globalCompositeOperation = "source-over";
@@ -470,6 +621,41 @@ export function createNewsWind(canvas: HTMLCanvasElement, options: NewsWindOptio
       context.lineWidth = 1.5 * (1 - age) + 0.5;
       context.stroke();
     }
+  };
+
+  /*
+   * A letter in the wind (after the falling-paper literature, Andersen,
+   * Pesavento & Wang 2005, and how leaves move):
+   * - drag goes with the square of the air's speed past it, over its
+   *   weight, so a small letter takes the gust at once and a large one is
+   *   still catching up when the next puff comes;
+   * - a letter turning over glides: lift across its path, in proportion to
+   *   that speed times its spin, so tumbling ones curve and rise;
+   * - fast, it tumbles end over end; slowed down, it rocks about lying
+   *   flat, as a leaf does settling;
+   * - gravity, a little, where the gust is thin.
+   */
+  const DRAG = 0.005;
+  const LIFT = 0.07;
+  const fly = (particle: Particle, wind: { vx: number; vy: number; curl: number; strength: number }, dt: number) => {
+    const relx = wind.vx - particle.vx;
+    const rely = wind.vy - particle.vy;
+    const rel = Math.hypot(relx, rely);
+    const drag = Math.min(0.9, (DRAG * rel * dt) / particle.mass);
+    particle.vx += relx * drag;
+    particle.vy += rely * drag;
+    const lift = (LIFT * particle.spin * dt) / particle.mass;
+    particle.vx += -rely * lift;
+    particle.vy += relx * lift;
+    particle.vy += 150 * (1 - 0.7 * Math.min(1, wind.strength)) * dt;
+    particle.x += particle.vx * dt;
+    particle.y += particle.vy * dt;
+    const speed = Math.hypot(particle.vx, particle.vy);
+    const tumbling = Math.max(0, speed - 200) / 55;
+    const rocking = (1 - Math.min(1, speed / 200)) * 11 * Math.sin(particle.rot);
+    particle.spin += ((particle.tumble * tumbling + wind.curl * 0.004 - particle.spin) * 3 - rocking) * dt;
+    particle.rot += particle.spin * dt;
+    particle.flip += particle.flipRate * (0.4 + speed / 180) * dt;
   };
 
   const step = (now: number) => {
@@ -491,11 +677,17 @@ export function createNewsWind(canvas: HTMLCanvasElement, options: NewsWindOptio
         particles.push(spawn(now));
         spawnDebt -= 1;
       }
-      while (wisps.length < 30) wisps.push(spawnWisp(now));
+      while (wisps.length < 26) wisps.push(spawnWisp(now));
+      moteDebt += options.budget * 0.9 * dt;
+      while (moteDebt >= 1 && motes.length < options.budget * 0.8) {
+        moteDebt -= 1;
+        motes.push(mote(-10 - random() * width * 0.3, random() * height, Infinity));
+      }
     }
 
-    /* The front picks up letters as it goes: a band thick with them, each
-       already at the front's speed, gone a moment after it is left behind. */
+    /* The front picks up letters and dust as it goes: a band thick with
+       them, each already at the front's speed, gone a moment after it is
+       left behind. */
     if (sweeping && f !== null && !clearing) {
       const { plan } = sweeping;
       const k = plan.tilt;
@@ -511,6 +703,13 @@ export function createNewsWind(canvas: HTMLCanvasElement, options: NewsWindOptio
         flung.life = 0.32 + random() * 0.3;
         flung.opacity = 0.55 + random() * 0.4;
         particles.push(flung);
+        // Dust kicked up with it.
+        for (let i = 0; i < 2; i += 1) {
+          const speck = mote(x + random() * 30, y + (random() - 0.5) * 24, 0.25 + random() * 0.3);
+          speck.vx = speed * (1 + random() * 0.3);
+          speck.vy = speed * k;
+          motes.push(speck);
+        }
       }
     }
 
@@ -522,13 +721,27 @@ export function createNewsWind(canvas: HTMLCanvasElement, options: NewsWindOptio
       const plan = sweeping?.plan;
       const speed = plan ? frontSpeed(plan, now) / (1 + plan.tilt * plan.tilt) : gustSpeed(width);
       for (const place of shed.letters) {
+        const px = Math.max(8, Math.round(place.size * ratio));
+        const font = place.font.replace(/[\d.]+px/, `${px}px`);
+        const sprite = atlas.get(place.char, font, px, place.color);
+        if (!sprite) continue;
         // Off at once and quickly, up and away, so it reads as the letter
         // shaking off a copy rather than a second letter over the first.
-        const loose = letter(place.x - shed.carry * (0.5 + random() * 0.4), place.y - place.size * 0.22, speed * (0.8 + random() * 0.5), (random() - 0.8) * 170, place.size);
+        const loose = letter(
+          place.x + sprite.cx / ratio - shed.carry * (0.5 + random() * 0.4),
+          place.y + sprite.cy / ratio - place.size * 0.22,
+          speed * (0.8 + random() * 0.5),
+          (random() - 0.8) * 170,
+          place.size,
+        );
         loose.char = place.char;
-        loose.font = place.font;
+        loose.font = font;
+        loose.px = px;
         loose.color = place.color;
-        loose.rot = (random() - 0.5) * 0.5;
+        loose.sprite = sprite;
+        loose.generation = atlas.generation();
+        loose.rot = (random() - 0.5) * 0.4;
+        loose.spin = loose.tumble * (2 + random() * 4);
         loose.flip = 0;
         loose.alpha = 0.5;
         loose.opacity = 0.5;
@@ -553,6 +766,27 @@ export function createNewsWind(canvas: HTMLCanvasElement, options: NewsWindOptio
       }
     }
 
+    // Dust has no weight: it is where the air takes it.
+    for (let i = motes.length - 1; i >= 0; i -= 1) {
+      const speck = motes[i];
+      const wind = windAt(speck.x, speck.y, t, width, height, Math.max(envelope, 0.3));
+      const take = 1 - Math.exp(-9 * dt);
+      const riding = Number.isFinite(speck.life);
+      if (!riding) {
+        speck.vx += (wind.vx * 1.1 - speck.vx) * take;
+        speck.vy += (wind.vy - speck.vy) * take;
+      }
+      speck.x += speck.vx * dt;
+      speck.y += speck.vy * dt;
+      if (riding) speck.life -= dt;
+      const fading = clearing !== null || speck.life <= 0 || (f !== null && !riding && speck.x + (sweeping?.plan.tilt ?? 0) * speck.y < f - 30);
+      speck.alpha = fading ? speck.alpha - dt * 3 : Math.min(speck.opacity, speck.alpha + dt * 4);
+      if (speck.x > width + 20 || speck.y < -20 || speck.y > height + 20 || (fading && speck.alpha <= 0)) {
+        if (blowing && !clearing && !riding) motes[i] = mote(-10 - random() * 40, random() * height, Infinity);
+        else motes.splice(i, 1);
+      }
+    }
+
     for (let i = particles.length - 1; i >= 0; i -= 1) {
       const particle = particles[i];
       const k = sweeping?.plan.tilt ?? 0;
@@ -566,17 +800,17 @@ export function createNewsWind(canvas: HTMLCanvasElement, options: NewsWindOptio
         // Riding the front: its speed along its line, the eddies still in it.
         const speed = frontSpeed(sweeping.plan, now) / (1 + k * k);
         wind = { vx: speed * 1.08 + wind.vx * 0.25, vy: speed * k + wind.vy * 0.25, curl: wind.curl, strength: 1 };
+      } else if (f !== null) {
+        /* Ahead of the front the air stirs before it arrives: a letter
+           within reach starts to lift and turn a moment before it is taken. */
+        const ahead = particle.x + k * particle.y - f;
+        const near = Math.max(0, 1 - ahead / 120);
+        if (near > 0) {
+          wind = { ...wind, vx: wind.vx + 380 * near * near, vy: wind.vy - 90 * near, strength: Math.max(wind.strength, near) };
+          particle.spin += particle.tumble * 9 * near * dt;
+        }
       }
-      /* In the air: drag toward the wind's speed (light letters quicker),
-         a little fall where the gust is thin, spin in the curl, turn over. */
-      const take = 1 - Math.exp(-particle.response * dt);
-      particle.vx += (wind.vx - particle.vx) * take;
-      particle.vy += (wind.vy - particle.vy) * take + (1 - Math.min(1, wind.strength)) * 70 * dt;
-      particle.x += particle.vx * dt;
-      particle.y += particle.vy * dt;
-      const speed = Math.hypot(particle.vx, particle.vy);
-      particle.rot += (wind.curl * 0.0042 + particle.spin * (0.3 + speed / 520)) * dt;
-      particle.flip += particle.flipRate * (0.6 + speed / 160) * dt;
+      fly(particle, wind, dt);
       if (particle.swept) particle.life -= dt;
       const dying = particle.leaving || clearing !== null || particle.life <= 0;
       if (dying) particle.alpha -= dt * (particle.life <= 0 ? 3.2 : 1.8);
@@ -592,6 +826,7 @@ export function createNewsWind(canvas: HTMLCanvasElement, options: NewsWindOptio
 
     if (clearing && (particles.length === 0 || now - clearing.start >= clearing.duration)) {
       particles.length = 0;
+      motes.length = 0;
       wisps.length = 0;
       sweeping = null;
       after = null;
@@ -645,6 +880,7 @@ export function createNewsWind(canvas: HTMLCanvasElement, options: NewsWindOptio
 
     dispose() {
       particles.length = 0;
+      motes.length = 0;
       wisps.length = 0;
       ripples.length = 0;
       pendingShed.length = 0;
