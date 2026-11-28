@@ -96,6 +96,7 @@ export default function FeaturedStoryCard({
 
   return (
     <article
+      data-wind-piece="heavy"
       className="ob-edge relative overflow-hidden rounded-[26px]"
       style={{
         backgroundColor: DISCOVER_COLORS.card,
@@ -141,7 +142,7 @@ export default function FeaturedStoryCard({
           理解度掃描儀), at the centre of the scope drawn in the corner, as
           the reading an instrument would give there.
         */}
-        <span className="absolute right-[58px] top-[42px] z-[1] -translate-y-1/2 translate-x-1/2">
+        <span data-wind-part="light" className="absolute right-[58px] top-[42px] z-[1] -translate-y-1/2 translate-x-1/2">
           <ComprehensionGauge text={gaugeText} language={primaryLanguage} copy={copy.comprehension} size="scope" />
         </span>
         </>
@@ -150,6 +151,7 @@ export default function FeaturedStoryCard({
       {card.imageUrl && card.vocabulary.length > 0 ? (
         <button
           type="button"
+          data-wind-part="light"
           onClick={handleExploreImage}
           className="mt-2 flex items-center gap-1.5 px-7 text-[0.75rem] font-medium transition-opacity active:opacity-70"
           style={{ color: accent }}
@@ -178,7 +180,7 @@ export default function FeaturedStoryCard({
           card.imageUrl ? "pt-4" : "pt-8"
         }`}
       >
-        <div className="flex items-center gap-2.5">
+        <div data-wind-part="light" className="flex items-center gap-2.5">
           <span
             className="text-[0.6875rem] font-semibold uppercase tracking-[0.16em]"
             style={{ color: accent }}
@@ -205,6 +207,7 @@ export default function FeaturedStoryCard({
           read is shown whole, so the light never runs on past a clamp.
         */}
         <h2
+          data-wind-part="heavy"
           className={`mt-4 ${isAudioPlaying && audioMode === "primary" ? "" : "line-clamp-3"} text-[1.875rem] font-bold leading-[1.16] tracking-[-0.02em]`}
           style={{ color: DISCOVER_COLORS.text }}
         >
@@ -212,6 +215,7 @@ export default function FeaturedStoryCard({
         </h2>
 
         <p
+          data-wind-part="medium"
           className="mt-2.5 text-[1rem] font-medium leading-[1.55] tracking-[0.005em]"
           style={{ color: DISCOVER_COLORS.textSecondary }}
         >
@@ -220,6 +224,7 @@ export default function FeaturedStoryCard({
 
         {/* Short summary */}
         <p
+          data-wind-part="medium"
           className={`mt-4 ${isAudioPlaying && audioMode === "primary" ? "" : "line-clamp-2"} text-[0.9375rem] leading-[1.6]`}
           style={{ color: DISCOVER_COLORS.textSecondary }}
         >
@@ -227,6 +232,7 @@ export default function FeaturedStoryCard({
         </p>
 
         <p
+          data-wind-part="light"
           className={`mt-1 ${isAudioPlaying && audioMode === "secondary" ? "" : "line-clamp-1"} text-[0.84375rem] leading-[1.6]`}
           style={{ color: DISCOVER_COLORS.textSecondary }}
         >
@@ -234,7 +240,7 @@ export default function FeaturedStoryCard({
         </p>
       </div>
 
-      <div className="relative px-7 pb-7">
+      <div data-wind-part="heavy" className="relative px-7 pb-7">
         <AudioRail
           copy={copy}
           isPlaying={isAudioPlaying}

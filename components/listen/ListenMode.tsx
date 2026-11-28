@@ -1,15 +1,18 @@
 "use client";
 
 import { Headphones, Newspaper, Pause, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import PageTitle from "@/components/foundation/layout/PageTitle";
 import Screen from "@/components/foundation/layout/Screen";
 import { SpokenText } from "@/components/speech/Spoken";
 import useTranslation from "@/hooks/i18n/useTranslation";
+import useCosmicMode from "@/hooks/useCosmicMode";
 import useDisplayLanguages from "@/hooks/useDisplayLanguages";
 import useVocabulary from "@/hooks/useVocabulary";
+import { prepareNewsWind } from "@/lib/discover/newsWindDay";
 import { fill } from "@/lib/i18n/format";
 import { MAX_NEWS, newsItems, wordItems, type ListenItem } from "@/lib/listen/playlist";
 import { playSpoken, stopSpoken } from "@/lib/spokenWords";
@@ -32,6 +35,15 @@ import type { DailyNewsCard } from "@/lib/types/dailyNews";
      which every engine does the same way, unlike speechSynthesis.pause().
    ========================================================= */
 
+/*
+ * It arrives as the news page does (Chi, 2026-11-28: 這頁也套上相同的進場
+ * 效果): a wind of the day's words while the playlist is gathered, then a
+ * gust front that blows the sources, the deck and the list into place
+ * (components/discover/NewsWind.tsx; full once a day for this page, a short
+ * gust after). The title keeps its own decode, as there.
+ */
+const NewsWind = dynamic(() => import("@/components/discover/NewsWind"), { ssr: false });
+
 /** The breath between two items. */
 const GAP_MS = 900;
 const RUN = "listen";
@@ -51,6 +63,12 @@ export default function ListenMode() {
   const params = useSearchParams();
   const { items, loading } = useVocabulary();
   const { learningLanguage, supportLanguage } = useDisplayLanguages();
+  const cosmic = useCosmicMode();
+  /* Hidden under the coming wind before the first paint (prepareNewsWind). */
+  const windStage = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    if (windStage.current) prepareNewsWind(windStage.current, "listen");
+  }, []);
 
   const [withWords, setWithWords] = useState(params.get("from") !== "news");
   const [withNews, setWithNews] = useState(true);
@@ -192,6 +210,11 @@ export default function ListenMode() {
 
   const waiting = loading || cards === null;
   const empty = !waiting && list.length === 0;
+  /* The wind carries the day's own words once they are known. */
+  const windGlyphs = useMemo(
+    () => list.slice(0, 12).map((item) => item.parts.map((part) => part.text).join(" ")).join(" "),
+    [list],
+  );
 
   const toggle = (which: "words" | "news") => {
     pause();
@@ -210,7 +233,9 @@ export default function ListenMode() {
         subtitle={copy.subtitle}
       />
 
-      <div className="space-y-4 px-4 pb-10 sm:px-6">
+      <div ref={windStage} data-news-stage="">
+      <NewsWind stageRef={windStage} ready={!waiting} glyphs={windGlyphs} gustKey={0} cosmic={cosmic} />
+      <div data-wind-content="" className="space-y-4 px-4 pb-10 sm:px-6">
         <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={copy.sources}>
           {(
             [
@@ -223,6 +248,7 @@ export default function ListenMode() {
               type="button"
               role="switch"
               aria-checked={on}
+              data-wind-part="light"
               onClick={() => toggle(which)}
               className={`listen-source flex h-9 items-center gap-2 rounded-full border px-3.5 text-[0.8125rem] font-semibold transition-colors ${
                 on ? "border-black bg-black text-white" : "border-black/15 bg-white text-ink-soft"
@@ -235,7 +261,7 @@ export default function ListenMode() {
           ))}
         </div>
 
-        <section className="hud-panel listen-deck rounded-[28px] border border-line bg-white p-6" aria-live="polite">
+        <section data-wind-piece="heavy" className="hud-panel listen-deck rounded-[28px] border border-line bg-white p-6" aria-live="polite">
           {waiting ? (
             <p className="py-10 text-center text-sm text-ink-soft">{t.common.loading}</p>
           ) : empty ? (
@@ -254,7 +280,7 @@ export default function ListenMode() {
             </div>
           ) : current ? (
             <>
-              <div className="flex items-center justify-between gap-3">
+              <div data-wind-part="light" className="flex items-center justify-between gap-3">
                 <span className="hud-led" data-state={playing ? "alert" : "off"} aria-hidden="true" />
                 <span className="text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-ink-faint">
                   {current.kind === "word" ? copy.wordKind : copy.newsKind}
@@ -269,6 +295,7 @@ export default function ListenMode() {
                   <p
                     key={`${current.id}-${at}`}
                     lang={part.lang}
+                    data-wind-part={at === 0 ? "heavy" : "medium"}
                     className={
                       at === 0
                         ? current.kind === "word"
@@ -284,7 +311,7 @@ export default function ListenMode() {
                 ))}
               </div>
 
-              <div className="mt-7 flex items-center justify-center gap-5">
+              <div data-wind-part="heavy" className="mt-7 flex items-center justify-center gap-5">
                 <button
                   type="button"
                   onClick={() => playAt(Math.max(0, index - 1))}
@@ -321,14 +348,14 @@ export default function ListenMode() {
                 </button>
               </div>
 
-              <p className="mt-5 text-center text-[0.6875rem] leading-4 text-ink-faint">{copy.screenOn}</p>
+              <p data-wind-part="light" className="mt-5 text-center text-[0.6875rem] leading-4 text-ink-faint">{copy.screenOn}</p>
             </>
           ) : null}
         </section>
 
         {!waiting && !empty && list.length > 1 ? (
           <section aria-label={copy.upNext}>
-            <p className="px-1 text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-ink-faint">{copy.upNext}</p>
+            <p data-wind-piece="light" className="px-1 text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-ink-faint">{copy.upNext}</p>
             <ol className="mt-2 space-y-1.5">
               {list.map((item, at) => (
                 <li key={item.id}>
@@ -336,17 +363,18 @@ export default function ListenMode() {
                     type="button"
                     onClick={() => playAt(at)}
                     aria-current={at === index ? "true" : undefined}
+                    data-wind-part="medium"
                     className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left transition-colors ${
                       at === index ? "listen-row-now bg-black/[0.06]" : "bg-surface"
                     }`}
                   >
                     <span className="hud-figure w-6 shrink-0 text-[0.75rem] text-ink-faint">{at + 1}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[0.9375rem] font-semibold" lang={item.parts[0]?.lang}>
+                      <span data-wind-text="" className="block truncate text-[0.9375rem] font-semibold" lang={item.parts[0]?.lang}>
                         {item.parts[0]?.text}
                       </span>
                       {item.parts[1] ? (
-                        <span className="block truncate text-[0.75rem] text-ink-soft" lang={item.parts[1].lang}>
+                        <span data-wind-text="" className="block truncate text-[0.75rem] text-ink-soft" lang={item.parts[1].lang}>
                           {item.parts[1].text}
                         </span>
                       ) : null}
@@ -358,6 +386,7 @@ export default function ListenMode() {
             </ol>
           </section>
         ) : null}
+      </div>
       </div>
     </Screen>
   );

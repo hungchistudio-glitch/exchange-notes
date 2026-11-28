@@ -972,6 +972,7 @@ export default function DailyNews() {
       {notice && !error && (
         <div
           role="status"
+          data-wind-piece="light"
           className="mb-4 rounded-2xl px-4 py-3 text-sm leading-6"
           style={{
             backgroundColor: DISCOVER_COLORS.accentSoft,
@@ -985,6 +986,7 @@ export default function DailyNews() {
       {error && (
         <div
           role="alert"
+          data-wind-piece="medium"
           className="mb-4 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm leading-6 text-red-700"
         >
           <p>
@@ -1006,7 +1008,7 @@ export default function DailyNews() {
       )}
 
       {!error && visibleCards.length === 0 && (
-        <div className="rounded-[24px] border border-dashed border-black/[0.1] px-5 py-10 text-center">
+        <div data-wind-piece="medium" className="rounded-[24px] border border-dashed border-black/[0.1] px-5 py-10 text-center">
           <p className="text-sm font-semibold">{copy.emptyTitle}</p>
 
           <p className="mt-1 text-sm leading-6 text-ink-soft">
@@ -1038,6 +1040,7 @@ export default function DailyNews() {
       {latestCardsWithThumbnail.length > 0 ? (
         <div className="mt-9">
           <p
+            data-wind-piece="light"
             className="mb-2 text-[0.6875rem] font-semibold uppercase tracking-[0.14em]"
             style={{ color: DISCOVER_COLORS.textSecondary }}
           >
@@ -1045,6 +1048,7 @@ export default function DailyNews() {
           </p>
 
           <div
+            data-wind-piece="heavy"
             className="rounded-[21px] px-5"
             style={{ backgroundColor: DISCOVER_COLORS.card }}
           >

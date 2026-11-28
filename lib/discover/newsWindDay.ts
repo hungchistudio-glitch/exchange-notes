@@ -1,31 +1,38 @@
 /* =========================================================
-   Whether the news page arrives on its full wind today (Chi, 2026-11-28:
-   每天首次完整版). Read by DailyNews before its first paint, so the page's
-   content is hidden before it could be seen; the wind itself
+   Whether a page arrives on its full wind today (Chi, 2026-11-28: 每天首次
+   完整版). Read by the page before its first paint, so its content is
+   hidden before it could be seen; the wind itself
    (components/discover/NewsWind.tsx) loads after and takes over.
+
+   Each page keeps its own day (Chi, the same day: the Listen page arrives
+   the same way, 這頁也套上相同的進場效果), so the news page's full arrival
+   does not use up the Listen page's.
    ========================================================= */
 
-const DAY_KEY = "news-wind-day-v1";
+export type WindPlace = "news" | "listen";
+
+const dayKey = (place: WindPlace) => `${place}-wind-day-v1`;
 
 function today(now: Date) {
   return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
 }
 
-/* React's development double mount asks twice in a moment: one answer. */
-let lastTake: { at: number; full: boolean } | null = null;
+/* React's development double mount asks twice in a moment: one answer, per page. */
+const lastTake = new Map<WindPlace, { at: number; full: boolean }>();
 
-/** Whether today's full arrival is still to play; marks it played. */
-export function takeFullArrival(now = new Date()): boolean {
+/** Whether today's full arrival is still to play on `place`; marks it played. */
+export function takeFullArrival(now = new Date(), place: WindPlace = "news"): boolean {
   const at = now.getTime();
-  if (lastTake && at - lastTake.at < 1_500) return lastTake.full;
+  const last = lastTake.get(place);
+  if (last && at >= last.at && at - last.at < 1_500) return last.full;
   let full = false;
   try {
-    full = window.localStorage.getItem(DAY_KEY) !== today(now);
-    if (full) window.localStorage.setItem(DAY_KEY, today(now));
+    full = window.localStorage.getItem(dayKey(place)) !== today(now);
+    if (full) window.localStorage.setItem(dayKey(place), today(now));
   } catch {
     full = false;
   }
-  lastTake = { at, full };
+  lastTake.set(place, { at, full });
   return full;
 }
 
@@ -34,8 +41,8 @@ export function reducedMotion() {
 }
 
 /** Hide the page under the coming wind; nothing under reduced motion. */
-export function prepareNewsWind(stage: HTMLElement) {
+export function prepareNewsWind(stage: HTMLElement, place: WindPlace = "news") {
   if (reducedMotion()) return;
   stage.setAttribute("data-news-wind", "gust");
-  if (takeFullArrival()) stage.setAttribute("data-news-wind-logo", "waiting");
+  if (takeFullArrival(new Date(), place)) stage.setAttribute("data-news-wind-logo", "waiting");
 }

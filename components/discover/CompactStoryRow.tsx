@@ -41,6 +41,7 @@ export default function CompactStoryRow({
       type="button"
       onClick={onOpen}
       data-liquid-option=""
+      data-wind-part="medium"
       className="block w-full py-[18px] text-left transition active:opacity-70"
       style={
         isLast
@@ -70,7 +71,7 @@ export default function CompactStoryRow({
         ) : null}
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
+          <div data-wind-part="light" className="flex items-center gap-2">
             <span
               className="rounded-full px-2 py-[3px] text-[0.6875rem] font-semibold"
               style={{ color: accent, backgroundColor: `${accent}17` }}

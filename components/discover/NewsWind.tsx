@@ -3,43 +3,153 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
-import { createNewsWind, glyphPool, letterTargets, type NewsWind as Wind } from "@/lib/discover/newsWind";
+import {
+  createNewsWind,
+  glyphPool,
+  letterTargets,
+  timeAtFront,
+  type FrontPlan,
+  type NewsWind as Wind,
+  type WindTarget,
+} from "@/lib/discover/newsWind";
 import { reducedMotion } from "@/lib/discover/newsWindDay";
 import { interfaceSounds, type RadioSearch } from "@/lib/sound/interfaceSounds";
 
 /* =========================================================
-   The news page's arrival (Chi, 2026-11-28): a wind of today's letters,
-   the page condensing out of it, and the Yumi logo dropped in last like a
-   ball that bounces three times.
+   The news page's arrival (Chi, 2026-11-28): a wind of today's letters
+   while the stories load, then a gust front that blows the page into place,
+   and the Yumi logo dropped in last like a ball that bounces three times.
+
+   The front (Chi, the second pass: 風前線掃過，介面被吹成形; 陣陣風, 慣性與
+   重量, 落地滑行, 餘風; about 1.2 seconds; the title keeps its own decode):
+   - a line leaning forward at the top sweeps left to right in two surges
+     (lib/discover/newsWind.ts draws it). Ahead of it the page is not there
+     yet (a clip-path follows the line); behind it, it is.
+   - Every piece of the page marked data-wind-piece or data-wind-part is
+     blown in as the front reaches its top-left corner: from upwind, lifted
+     a little, tilted, landing and sliding to a stop along its line with a
+     small rebound. Its weight decides how: a heavy card is moved less and
+     later, a light label further, sooner and with more tilt.
+   - Copies of its letters are shaken loose as it lands and fly on
+     downwind, dissolving.
+   - An after-gust follows: each piece leans with it and rights itself,
+     light ones lifting off their line a moment.
+   All of it is planned when the front sets off, as animations with delays
+   (the compositor runs them whatever the main thread does), from the same
+   function that moves the front, so a card arrives exactly when the line
+   reaches it.
 
    The stage (DailyNews's outer element) carries the phase in
    data-news-wind; app/globals.css hides the page's content while the wind
-   blows and fades it in as the letters land. Everything here ends in the
-   page shown: a finish on every path (done, hidden tab, a stalled frame
-   loop, unmount), and a CSS fail-safe for a script that never ran.
+   blows and clips it to the front while it sweeps. Everything here ends in
+   the page shown: a finish on every path (done, hidden tab, a stalled frame
+   loop, unmount), and CSS fail-safes for a script that never ran.
 
-   Full once a day (about two seconds); after that, a short gust. A refresh
-   from the logo blows a short gust too. Reduced motion: none of it.
+   Full once a day; after that, a short gust and a quicker front with no
+   after-gust. A refresh from the logo does the short one too. Reduced
+   motion: none of it.
 
    It is heard as well, where the interface's sounds are on (Chi, the same
    day: 舊式收音台找訊號的雜音): a shortwave set searching for as long as
-   the stories load, then, as the letters are let go, the static falls
-   away under a clear tone and the wind takes over; Yumi lands with a soft
-   thud at each bounce. The short arrival is a moment of tuning and the
-   gust (lib/sound/interfaceSounds.ts).
+   the stories load, then, as the front sets off, the static falls away
+   under a clear tone and the wind takes over; Yumi lands with a soft thud
+   at each bounce (lib/sound/interfaceSounds.ts).
    ========================================================= */
 
-type Timing = { minGustMs: number; assembleMs: number; budget: number };
+type Timing = { minGustMs: number; sweepMs: number; afterMs: number; scale: number; budget: number };
 
 function timingFor(full: boolean): Timing {
   const phone = typeof window !== "undefined" && window.innerWidth < 768;
   const slow = typeof navigator !== "undefined" && (navigator.hardwareConcurrency ?? 8) <= 4;
-  const budget = Math.round((full ? (phone ? 420 : 760) : phone ? 150 : 240) * (slow ? 0.7 : 1));
-  /* Long enough for the gust's front to cross the screen and its eddies to
-     be seen, then a wave of letters laid down behind it. */
+  const budget = Math.round((full ? (phone ? 460 : 800) : phone ? 170 : 260) * (slow ? 0.7 : 1));
   return full
-    ? { minGustMs: 950, assembleMs: 1100, budget }
-    : { minGustMs: 420, assembleMs: 700, budget };
+    ? { minGustMs: 950, sweepMs: 740, afterMs: 360, scale: 1, budget }
+    : { minGustMs: 420, sweepMs: 430, afterMs: 0, scale: 0.62, budget };
+}
+
+/** The front leans forward this much at the top: x + TILT·y = F. */
+const TILT = 0.35;
+
+/*
+ * How each weight is blown in: how far upwind it starts (px), how high it
+ * is lifted, how far it tilts (deg), how long it takes, how far it slides
+ * past before it settles, how much later than the line it starts (ms;
+ * heavy things lag, light ones are carried ahead), how far it leans in the
+ * after-gust and lifts in it, and how many of its letters are shaken loose.
+ */
+const WEIGHTS = {
+  heavy: { carry: 34, lift: 3, turn: 0.55, ms: 560, back: 2, lag: 28, lean: 0.45, rise: 0, loose: 5 },
+  medium: { carry: 58, lift: 6, turn: 1.3, ms: 520, back: 3, lag: 0, lean: 0.9, rise: 1.5, loose: 6 },
+  light: { carry: 86, lift: 10, turn: 2.6, ms: 480, back: 4.5, lag: -16, lean: 2.2, rise: 4, loose: 3 },
+} as const;
+type Weight = keyof typeof WEIGHTS;
+
+type Mover = { element: HTMLElement; weight: Weight; key: number; texts: HTMLElement[] };
+
+const MOVERS = "[data-wind-piece], [data-wind-part]";
+const TEXTS = "[data-spoken-text], [data-wind-text]";
+
+/** The pieces of the page in view, each with the front's F at its top-left corner. */
+function moversIn(root: HTMLElement, viewport: number): Mover[] {
+  const movers: Mover[] = [];
+  const byElement = new Map<Element, Mover>();
+  for (const element of Array.from(root.querySelectorAll<HTMLElement>(MOVERS))) {
+    const rect = element.getBoundingClientRect();
+    if (rect.width === 0 || rect.bottom < 0 || rect.top > viewport) continue;
+    const named = element.dataset.windPiece || element.dataset.windPart || "";
+    const weight: Weight = named in WEIGHTS ? (named as Weight) : "medium";
+    const mover = { element, weight, key: rect.left + TILT * rect.top, texts: [] as HTMLElement[] };
+    movers.push(mover);
+    byElement.set(element, mover);
+  }
+  // Each run of text sheds from the innermost piece that carries it.
+  for (const text of Array.from(root.querySelectorAll<HTMLElement>(TEXTS))) {
+    const owner = text.closest(MOVERS);
+    const mover = owner ? byElement.get(owner) : undefined;
+    if (mover) mover.texts.push(text);
+  }
+  return movers;
+}
+
+/** The colour the page is drawn on: the first background behind the content that is not clear. */
+function paperOf(element: HTMLElement) {
+  for (let node: HTMLElement | null = element; node; node = node.parentElement) {
+    const color = getComputedStyle(node).backgroundColor;
+    if (color && !/rgba\(.*,\s*0\)$/.test(color) && color !== "transparent") return color;
+  }
+  return "";
+}
+
+/** Blown in: from upwind and a little up, tilted, landing, sliding past and back. */
+function blowKeyframes(weight: Weight, scale: number, jitter: number): Keyframe[] {
+  const w = WEIGHTS[weight];
+  const carry = w.carry * scale * jitter;
+  const lift = w.lift * scale * jitter;
+  const turn = w.turn * scale * jitter;
+  const back = w.back * scale;
+  const at = (x: number, y: number, r: number) => `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${r.toFixed(2)}deg)`;
+  return [
+    { offset: 0, transform: at(-carry, -lift, -turn), opacity: 0, easing: "cubic-bezier(0.2, 0.7, 0.4, 1)" },
+    { offset: 0.12, opacity: 1 },
+    // Landed, still sliding.
+    { offset: 0.3, transform: at(-carry * 0.3, 0, -turn * 0.25), easing: "cubic-bezier(0.3, 0.6, 0.4, 1)" },
+    // Slid a touch past its place, and back.
+    { offset: 0.6, transform: at(back, 0, turn * 0.2), easing: "cubic-bezier(0.45, 0, 0.55, 1)" },
+    { offset: 0.82, transform: at(-back * 0.35, 0, -turn * 0.06), easing: "cubic-bezier(0.3, 0, 0.3, 1)" },
+    { offset: 1, transform: at(0, 0, 0), opacity: 1 },
+  ];
+}
+
+/** The after-gust: it leans downwind, a light one lifts, and rights itself. */
+function leanKeyframes(weight: Weight): Keyframe[] {
+  const w = WEIGHTS[weight];
+  const at = (y: number, r: number) => `translate(0px, ${y.toFixed(1)}px) rotate(${r.toFixed(2)}deg)`;
+  return [
+    { offset: 0, transform: at(0, 0), easing: "cubic-bezier(0.3, 0.7, 0.4, 1)" },
+    { offset: 0.35, transform: at(-w.rise, w.lean), easing: "cubic-bezier(0.45, 0, 0.55, 1)" },
+    { offset: 0.72, transform: at(0, -w.lean * 0.3), easing: "cubic-bezier(0.3, 0, 0.3, 1)" },
+    { offset: 1, transform: at(0, 0) },
+  ];
 }
 
 /** Three bounces, each lower and quicker, squashing on the floor. */
@@ -110,16 +220,24 @@ export default function NewsWind({
     stage.setAttribute("data-news-wind", "gust");
     if (full) stage.setAttribute("data-news-wind-logo", "waiting");
     canvas.style.display = "block";
-    // Searching is loading: the radio runs until the letters are let go.
+    // Searching is loading: the radio runs until the front sets off.
     const radio: RadioSearch = interfaceSounds.radio(!full);
 
     let done = false;
     const timers: number[] = [];
+    const animations: Animation[] = [];
+    const origins: Array<[HTMLElement, string]> = [];
+    let content: HTMLElement | null = null;
+    let plan: FrontPlan | null = null;
     const finish = () => {
       if (done) return;
       done = true;
       timers.forEach((timer) => window.clearTimeout(timer));
       if (current.frame) cancelAnimationFrame(current.frame);
+      // Whatever has not landed is put in its place at once.
+      animations.forEach((animation) => animation.cancel());
+      origins.forEach(([element, origin]) => { element.style.transformOrigin = origin; });
+      content?.style.removeProperty("--wind-clip");
       wind.dispose();
       radio.stop();
       canvas.style.display = "none";
@@ -139,38 +257,100 @@ export default function NewsWind({
        not keep the page hidden: whatever happens, it is shown by then. */
     timers.push(window.setTimeout(finish, 14_000));
 
-    const settle = async () => {
+    /* The front: ahead of the line the page is clipped away, behind it the
+       page is there. In the content's own coordinates, reaching well past
+       its box, so a piece blown in from beyond the margin is not cut. */
+    const clipTo = (f: number | null) => {
+      if (!content) return;
+      if (f === null) {
+        content.style.setProperty("--wind-clip", "none");
+        return;
+      }
+      const box = content.getBoundingClientRect();
+      const c = f - box.left - TILT * box.top;
+      const reach = 600;
+      const top = -reach;
+      const bottom = box.height + reach;
+      content.style.setProperty(
+        "--wind-clip",
+        `polygon(${-reach}px ${top}px, ${(c - TILT * top).toFixed(1)}px ${top}px, ${(c - TILT * bottom).toFixed(1)}px ${bottom}px, ${-reach}px ${bottom}px)`,
+      );
+    };
+
+    const settle = () => {
       current.assembling = true;
-      const root = stage.querySelector<HTMLElement>("[data-wind-content]");
-      const words = root
-        ? Array.from(root.querySelectorAll<HTMLElement>("[data-spoken-text], [data-wind-text]"))
-        : [];
-      const targets = letterTargets(words, timing.budget, window.innerHeight);
-      stage.setAttribute("data-news-wind", "assemble");
-      // Found: the static falls away and the wind carries the letters in.
+      content = stage.querySelector<HTMLElement>("[data-wind-content]");
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      const start = performance.now() + 16;
+      plan = { start, duration: timing.sweepMs, tilt: TILT, from: -40, to: width + TILT * height + 40 };
+      const random = Math.random;
+      // Found: the static falls away and the wind blows the page in.
       radio.lock();
-      interfaceSounds.gust((timing.assembleMs + 350) / 1000);
-      // The page fades in under the last of the letters as they land.
-      timers.push(window.setTimeout(() => stage.setAttribute("data-news-wind", "reveal"), timing.assembleMs * 0.82));
-      timers.push(window.setTimeout(finish, timing.assembleMs + 2_600));
-      /* The ball falls as the last letters land: the last beat of the same
-         movement, not a second one after it. */
+      interfaceSounds.gust((timing.sweepMs + timing.afterMs + 300) / 1000);
+
+      const movers = content ? moversIn(content, height) : [];
+      clipTo(plan.from);
+      stage.setAttribute("data-news-wind", "sweep");
+      wind.sweep(plan, content ? paperOf(content) : "");
+
+      const after: FrontPlan | null = timing.afterMs
+        ? { start: start + timing.sweepMs * 0.9, duration: timing.afterMs, tilt: TILT, from: plan.from, to: plan.to }
+        : null;
+      if (after) wind.afterwind(after);
+
+      let last = start + timing.sweepMs;
+      for (const mover of movers) {
+        const w = WEIGHTS[mover.weight];
+        const arrives = timeAtFront(plan, mover.key) + w.lag * timing.scale;
+        const lasts = w.ms * (0.75 + 0.25 * timing.scale);
+        const { element } = mover;
+        if (typeof element.animate !== "function") continue;
+        origins.push([element, element.style.transformOrigin]);
+        element.style.transformOrigin = "30% 100%";
+        animations.push(element.animate(blowKeyframes(mover.weight, timing.scale, 0.85 + random() * 0.3), {
+          duration: lasts,
+          delay: Math.max(0, arrives - performance.now()),
+          fill: "backwards",
+        }));
+        last = Math.max(last, arrives + lasts);
+        // Its letters shaken loose as it lands, and flung on downwind.
+        if (mover.texts.length) {
+          const loose: WindTarget[] = letterTargets(mover.texts, Math.round(w.loose * (full ? 1 : 0.5)), height);
+          wind.shed(loose, arrives + lasts * 0.12, w.carry * timing.scale);
+        }
+        if (after) {
+          const leans = Math.max(timeAtFront(after, mover.key), arrives + lasts + 10);
+          animations.push(element.animate(leanKeyframes(mover.weight), {
+            duration: timing.afterMs,
+            delay: Math.max(0, leans - performance.now()),
+          }));
+          last = Math.max(last, leans + timing.afterMs);
+        }
+      }
+
+      /* The ball falls while the front is still crossing: the last beat of
+         the same movement, landing as the page settles. */
       const dropped = full
         ? new Promise<void>((resolve) => {
-            timers.push(window.setTimeout(() => { void dropLogo(stage, wind).then(resolve); }, timing.assembleMs * 0.8));
+            timers.push(window.setTimeout(() => { void dropLogo(stage, wind).then(resolve); }, timing.sweepMs * 0.3));
           })
         : Promise.resolve();
-      if (targets.length) await wind.assemble(targets, timing.assembleMs);
-      if (done) return;
-      stage.setAttribute("data-news-wind", "reveal");
-      await Promise.all([wind.clear(320), dropped]);
-      finish();
+      const settled = new Promise<void>((resolve) => {
+        timers.push(window.setTimeout(resolve, Math.max(0, last - performance.now()) + 40));
+      });
+      void Promise.all([settled, dropped]).then(async () => {
+        if (done) return;
+        await wind.clear(220);
+        finish();
+      });
     };
 
     const loop = (now: number) => {
       if (done) return;
       wind.step(now);
-      if (!current.assembling && readyRef.current && now - current.startedAt >= timing.minGustMs) void settle();
+      if (plan) clipTo(now >= plan.start + plan.duration ? null : (wind.front(now) ?? plan.from));
+      if (!current.assembling && readyRef.current && now - current.startedAt >= timing.minGustMs) settle();
       current.frame = requestAnimationFrame(loop);
     };
     current.frame = requestAnimationFrame(loop);

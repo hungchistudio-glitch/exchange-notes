@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { comprehension } from "@/lib/discover/comprehension";
 import { clearLaserScan, meaningNearby, requestLaserScan, subscribeLaserScan } from "@/lib/discover/laserScan";
-import { SEED_GLYPHS, createNewsWind, glyphPool, letterTargets, windAt } from "@/lib/discover/newsWind";
+import { SEED_GLYPHS, createNewsWind, frontAt, frontProgress, glyphPool, letterTargets, puffAt, timeAtFront, windAt, withAlpha } from "@/lib/discover/newsWind";
 import { prepareNewsWind, takeFullArrival } from "@/lib/discover/newsWindDay";
 import { cityOf, greatCircle, project, receiverPlace, signalsOf } from "@/lib/discover/signalSources";
 import { PLATES, coasts, densify, landDots, onLand, subsolar } from "@/lib/discover/worldOutline";
@@ -39,7 +39,31 @@ describe("the wind", () => {
     expect(windAt(390, 400, 0, 390, 844).strength).toBeLessThan(0.05);
   });
 
-  it("carries letters, sends each to its place, and clears", async () => {
+  it("blows in puffs, lulls between surges, never dead calm", () => {
+    const samples = Array.from({ length: 200 }, (_, i) => puffAt(i * 0.02));
+    expect(Math.min(...samples)).toBeGreaterThanOrEqual(0.35);
+    expect(Math.max(...samples) / Math.min(...samples)).toBeGreaterThan(1.8);
+  });
+
+  it("sends its front across in two surges, and knows when it reaches a place", () => {
+    expect(frontProgress(0)).toBe(0);
+    expect(frontProgress(1)).toBeCloseTo(1, 6);
+    // It only ever moves forward, quickest a quarter and three quarters of the way.
+    for (let i = 1; i <= 100; i += 1) expect(frontProgress(i / 100)).toBeGreaterThanOrEqual(frontProgress((i - 1) / 100));
+    const rate = (tau: number) => (frontProgress(tau + 0.005) - frontProgress(tau - 0.005)) / 0.01;
+    expect(rate(0.25)).toBeGreaterThan(rate(0.5) * 2);
+    expect(rate(0.75)).toBeGreaterThan(rate(0.5) * 2);
+    const plan = { start: 1000, duration: 740, tilt: 0.35, from: -40, to: 720 };
+    expect(frontAt(plan, 999)).toBeNull();
+    expect(frontAt(plan, 1000)).toBe(-40);
+    // A card's corner at F = 200 is reached when the front says it is there.
+    const at = timeAtFront(plan, 200);
+    expect(frontAt(plan, at)).toBeCloseTo(200, 1);
+    expect(timeAtFront(plan, -500)).toBe(1000);
+    expect(timeAtFront(plan, 5000)).toBe(1740);
+  });
+
+  it("carries letters while it loads, sweeps, sheds the page's letters, and clears", async () => {
     const canvas = document.createElement("canvas");
     Object.defineProperty(canvas, "clientWidth", { value: 390 });
     Object.defineProperty(canvas, "clientHeight", { value: 844 });
@@ -51,12 +75,21 @@ describe("the wind", () => {
     expect(wind.count()).toBeGreaterThan(10);
     expect(wind.count()).toBeLessThanOrEqual(60);
 
-    const targets = Array.from({ length: 12 }, (_, i) => ({ x: 40 + i * 20, y: 300, char: "N", font: "700 30px serif", size: 30, color: "#000" }));
-    let landed = false;
-    void wind.assemble(targets, 400).then(() => { landed = true; });
-    for (let i = 0; i < 40; i += 1) wind.step((now += 16));
-    await Promise.resolve();
-    expect(landed).toBe(true);
+    const plan = { start: now, duration: 400, tilt: 0.35, from: -40, to: 390 + 0.35 * 844 + 40 };
+    wind.sweep(plan, "rgb(243, 239, 232)");
+    const fronts: number[] = [];
+    for (let i = 0; i < 10; i += 1) {
+      wind.step((now += 16));
+      fronts.push(wind.front(now) ?? NaN);
+    }
+    expect(fronts.every((f, i) => i === 0 || f >= fronts[i - 1])).toBe(true);
+    const before = wind.count();
+    const letters = Array.from({ length: 6 }, (_, i) => ({ x: 40 + i * 20, y: 300, char: "N", font: "700 30px serif", size: 30, color: "rgb(0, 0, 0)" }));
+    wind.shed(letters, now + 1, 34);
+    wind.step((now += 16));
+    expect(wind.count()).toBeGreaterThanOrEqual(before);
+    for (let i = 0; i < 30; i += 1) wind.step((now += 16));
+    expect(wind.front(now)).toBeNull();
 
     let cleared = false;
     void wind.clear(200).then(() => { cleared = true; });
@@ -64,6 +97,11 @@ describe("the wind", () => {
     await Promise.resolve();
     expect(cleared).toBe(true);
     expect(wind.count()).toBe(0);
+  });
+
+  it("lays the page's own colour over the cut at any alpha", () => {
+    expect(withAlpha("rgb(243, 239, 232)", 0.5)).toBe("rgba(243, 239, 232, 0.5)");
+    expect(withAlpha("rgba(11, 18, 24, 1)", 0)).toBe("rgba(11, 18, 24, 0)");
   });
 
   it("gives a place only to letters that can be seen, not past a line clamp", () => {
@@ -109,6 +147,14 @@ describe("the day's full arrival", () => {
     expect(takeFullArrival(new Date(morning.getTime() + 10))).toBe(true);
     expect(takeFullArrival(new Date(morning.getTime() + 60_000))).toBe(false);
     expect(takeFullArrival(new Date(2026, 10, 29, 8, 0))).toBe(true);
+  });
+
+  it("keeps each page's own day: the news page's full arrival leaves the Listen page's", () => {
+    const morning = new Date(2026, 10, 28, 8, 0);
+    expect(takeFullArrival(morning, "news")).toBe(true);
+    expect(takeFullArrival(new Date(morning.getTime() + 5), "listen")).toBe(true);
+    expect(takeFullArrival(new Date(morning.getTime() + 60_000), "news")).toBe(false);
+    expect(takeFullArrival(new Date(morning.getTime() + 60_000), "listen")).toBe(false);
   });
 
   it("hides the page under the wind, and nothing under reduced motion", () => {
