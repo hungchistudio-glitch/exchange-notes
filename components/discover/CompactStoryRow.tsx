@@ -1,5 +1,7 @@
 "use client";
 
+import ComprehensionGauge from "@/components/discover/ComprehensionGauge";
+import useTranslation from "@/hooks/i18n/useTranslation";
 import useDisplayLanguages from "@/hooks/useDisplayLanguages";
 import Image from "next/image";
 
@@ -23,6 +25,7 @@ export default function CompactStoryRow({
   onOpen,
 }: CompactStoryRowProps) {
   const { pair } = useDisplayLanguages();
+  const { t } = useTranslation();
   /*
    * The two languages the reader chose, and only those. A card that cannot
    * lead in the language being learned is filtered out upstream rather than
@@ -38,6 +41,7 @@ export default function CompactStoryRow({
       type="button"
       onClick={onOpen}
       data-liquid-option=""
+      data-wind-part="medium"
       className="block w-full py-[18px] text-left transition active:opacity-70"
       style={
         isLast
@@ -67,7 +71,7 @@ export default function CompactStoryRow({
         ) : null}
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
+          <div data-wind-part="light" className="flex items-center gap-2">
             <span
               className="rounded-full px-2 py-[3px] text-[0.6875rem] font-semibold"
               style={{ color: accent, backgroundColor: `${accent}17` }}
@@ -81,9 +85,17 @@ export default function CompactStoryRow({
             >
               {formattedTime}
             </span>
+
+            <ComprehensionGauge
+              text={`${card.titles[primaryLanguage] ?? ""} ${card.summaries[primaryLanguage] ?? ""}`}
+              language={primaryLanguage}
+              copy={t.discover.comprehension}
+              size="sm"
+            />
           </div>
 
           <h3
+            data-wind-text=""
             className={`text-[1.0625rem] font-semibold leading-[1.35] tracking-[-0.01em] ${
               hasThumbnail ? "mt-1.5 line-clamp-2" : "mt-2"
             }`}
@@ -93,6 +105,7 @@ export default function CompactStoryRow({
           </h3>
 
           <p
+            data-wind-text=""
             className="mt-0.5 line-clamp-1 text-[0.875rem] leading-[1.5]"
             style={{ color: DISCOVER_COLORS.textSecondary }}
           >

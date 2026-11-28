@@ -885,3 +885,41 @@ html[data-interface-mode="yumi-cosmic"] ruby.furigana > rt {
   word-break: keep-all;
   overflow-wrap: break-word;
 }
+
+/* ---------------------------------------------------------------
+   The news page's arrival (components/discover/NewsWind.tsx; Chi,
+   2026-11-28): the content waits under a wind of its own letters, then is
+   uncovered behind a gust front that sweeps across it (its line in
+   --wind-clip, set every frame); the Yumi logo waits to be dropped in last.
+   --------------------------------------------------------------- */
+[data-news-wind="gust"] [data-wind-content] {
+  opacity: 0;
+}
+[data-news-wind="sweep"] [data-wind-content] {
+  clip-path: var(--wind-clip, none);
+}
+[data-news-wind-logo="waiting"] [data-wind-logo] {
+  opacity: 0;
+}
+/* A wind that never ends (a script that did not load, or stopped) still
+   shows the page. */
+[data-news-wind="gust"] [data-wind-content],
+[data-news-wind-logo="waiting"] [data-wind-logo] {
+  animation: news-wind-failsafe 0s linear 15s forwards;
+}
+[data-news-wind="sweep"] [data-wind-content] {
+  animation: news-wind-unclip 0s linear 6s forwards;
+}
+@keyframes news-wind-failsafe {
+  to { opacity: 1; }
+}
+@keyframes news-wind-unclip {
+  to { clip-path: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-news-wind] [data-wind-content],
+  [data-news-wind-logo] [data-wind-logo] {
+    opacity: 1 !important;
+    clip-path: none !important;
+  }
+}

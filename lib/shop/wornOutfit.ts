@@ -29,8 +29,16 @@ const SLOTS: readonly ShopSlot[] = ["material", "pupil", "iris", "eyewear", "hea
 let outfit: YumiOutfit = {};
 let hydrated = false;
 let fetched = false;
+/* Whether what she wears is known: kept on this device, told by the server,
+   or the server could not be asked. Until then a screen that must show her
+   as the reader's own (the news page's key) holds her back. */
+let known = false;
 let revision = 0;
 const listeners = new Set<() => void>();
+
+function notify() {
+  for (const listener of listeners) listener();
+}
 
 /** Slots and strings only; whether a piece exists is the 3D chunk's to check. */
 function readOutfit(value: unknown): YumiOutfit {
@@ -53,6 +61,7 @@ function hydrate() {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     outfit = raw ? readOutfit(JSON.parse(raw)) : {};
+    known = raw !== null;
   } catch {
     outfit = {};
   }
@@ -77,14 +86,32 @@ export function setWornOutfit(next: YumiOutfit) {
   hydrate();
   revision += 1;
   const clean = readOutfit(next);
-  if (same(clean, outfit)) return;
+  const wasKnown = known;
+  known = true;
+  if (same(clean, outfit)) {
+    if (!wasKnown) notify();
+    return;
+  }
   outfit = clean;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
   } catch {
     // Private browsing or a full disk: the server copy still holds it.
   }
-  for (const listener of listeners) listener();
+  notify();
+}
+
+/**
+ * A review screen's wardrobe (it has no account to ask): worn in memory
+ * only, never kept on the device, and the server is not asked this session.
+ */
+export function wearForPreview(next: YumiOutfit) {
+  hydrate();
+  fetched = true;
+  known = true;
+  revision += 1;
+  outfit = readOutfit(next);
+  notify();
 }
 
 /** Once per session, ask the server what she is wearing. Failures change nothing. */
@@ -101,7 +128,16 @@ function refreshWornOutfit() {
     .catch(() => {
       // The shop is not open yet, the network is away, or there is no
       // session (a review screen, a test): she wears what the device kept.
+      if (!known) {
+        known = true;
+        notify();
+      }
     });
+}
+
+function getKnown() {
+  hydrate();
+  return known;
 }
 
 /**
@@ -113,4 +149,14 @@ export function useWornOutfit(): YumiOutfit {
   const worn = useSyncExternalStore(subscribe, getWornOutfit, getServerWornOutfit);
   useEffect(() => { refreshWornOutfit(); }, []);
   return worn;
+}
+
+/**
+ * Whether what she wears is known yet: true at once where the device kept
+ * a copy, else once the server has answered or could not.
+ */
+export function useWornOutfitKnown(): boolean {
+  const isKnown = useSyncExternalStore(subscribe, getKnown, () => false);
+  useEffect(() => { refreshWornOutfit(); }, []);
+  return isKnown;
 }

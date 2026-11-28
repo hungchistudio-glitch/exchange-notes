@@ -21,6 +21,38 @@
 let queue: Promise<void> = Promise.resolve();
 let loaded: Promise<void> | null = null;
 
+/*
+ * Held while something on screen must not miss a frame (the news page's
+ * wind, components/discover/NewsWind.tsx; measured 2026-11-28): making the
+ * refresh key's Yumi in the middle of the gust front froze its canvas for
+ * 93ms, and her first frame for 45ms more. Work that can wait, waits.
+ */
+let holds = 0;
+let waiting: Array<() => void> = [];
+
+/** Holds heavy work (making a Yumi) until released; it lets go by itself after `maxMs`. */
+export function holdIdleWork(maxMs = 6000): () => void {
+  holds += 1;
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    window.clearTimeout(timer);
+    holds -= 1;
+    if (holds > 0) return;
+    const ready = waiting;
+    waiting = [];
+    ready.forEach((resume) => resume());
+  };
+  const timer = window.setTimeout(release, maxMs);
+  return release;
+}
+
+/** Resolves at once, or when the last hold is released. */
+export function whenQuiet(): Promise<void> {
+  return holds === 0 ? Promise.resolve() : new Promise<void>((resolve) => { waiting.push(resolve); });
+}
+
 function pageLoaded() {
   loaded ??=
     document.readyState === "complete"
@@ -51,6 +83,7 @@ export function prepareWhenIdle(task: () => Promise<unknown>): () => void {
   queue = queue
     .then(pageLoaded)
     .then(() => idle(2000))
+    .then(whenQuiet)
     .then(() => (cancelled ? undefined : task()))
     .then(
       () => undefined,
