@@ -59,6 +59,8 @@ export default function VocabularyMainContent({
         Above the search field on purpose: what is due is the thing to act on
         first, and searching is what you do when it is not.
       */}
+      {/* Each block a stone thrown into place (StoneArrival). */}
+      <div data-stone="heavy">
       <DailyFocusCard
         due={itemsLoading ? 0 : reviewStats.due}
         clearedToday={itemsLoading ? 0 : reviewStats.clearedToday}
@@ -68,8 +70,9 @@ export default function VocabularyMainContent({
         reviewed={reviewStats.reviewed}
         loading={itemsLoading}
       />
+      </div>
 
-      <div className="mt-5">
+      <div className="mt-5" data-stone="heavy">
         <TodayWordCard />
       </div>
 
@@ -80,6 +83,7 @@ export default function VocabularyMainContent({
       {errorMessage && !listProps.loading && (
         <p
           role="alert"
+          data-stone="light"
           className="mt-5 rounded-[20px] bg-red-50 p-4 text-sm font-bold text-red-700"
         >
           {errorMessage}

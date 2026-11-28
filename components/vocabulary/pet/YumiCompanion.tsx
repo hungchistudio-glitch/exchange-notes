@@ -459,11 +459,12 @@ export default function YumiCompanion({
       data-menu-open={orbit.isVisible}
       data-cosmic={isCosmic ? "true" : "false"}
     >
-      <p className={styles.greeting}>
+      <p className={styles.greeting} data-stone="light">
         {highlight(greeting, "Yumi", isCosmic ? styles.nameLit : undefined)}
       </p>
 
-      <div ref={yumiZoneRef} className={styles.yumiZone}>
+      {/* Yumi lands last, the heaviest stone (StoneArrival). */}
+      <div ref={yumiZoneRef} className={styles.yumiZone} data-stone="boulder">
         <button
           type="button"
           className={styles.yumiButton}
@@ -495,6 +496,8 @@ export default function YumiCompanion({
             onWakeAnimationEnd={handleWakeEnd}
             cosmic={isCosmic}
             attracted={coreAttracted}
+            /* Her own 3D self, as in the games (Chi, 2026-11-28). */
+            own
           />
         </button>
 
@@ -512,11 +515,11 @@ export default function YumiCompanion({
         />
       </div>
 
-      <p className={styles.moodStatus}>
+      <p className={styles.moodStatus} data-stone="light">
         {highlight(moodStatus, "Yumi", isCosmic ? styles.nameLit : undefined)}
       </p>
 
-      <p className={styles.summaryLine}>
+      <p className={styles.summaryLine} data-stone="light">
         {summaryParts.map((part, index) => (
           <span key={part.text}>
             {index > 0 ? <span aria-hidden="true"> · </span> : null}
@@ -531,7 +534,7 @@ export default function YumiCompanion({
         ))}
       </p>
 
-      <div className={styles.foodZone}>
+      <div className={styles.foodZone} data-stone="medium">
         <CookieTray
           cookies={cookies}
           yumiZoneRef={yumiZoneRef}

@@ -9,7 +9,8 @@
    does not use up the Listen page's.
    ========================================================= */
 
-export type WindPlace = "news" | "listen";
+/* The library's stones (lib/motion/stoneArrival.ts) keep their day here too. */
+export type WindPlace = "news" | "listen" | "vocabulary";
 
 const dayKey = (place: WindPlace) => `${place}-wind-day-v1`;
 

@@ -370,7 +370,51 @@ function thud(volume: number) {
   source.stop(start + 0.06);
 }
 
+/* A stone set down hard (the library's arrival, lib/motion/stoneArrival.ts):
+   a low knock falling in pitch, and the grit under it. */
+function stone(volume: number) {
+  if (!context) return;
+  tone(96, 0, 0.17, volume, "sine", 44);
+  const start = context.currentTime;
+  const source = context.createBufferSource();
+  source.buffer = noiseBuffer(context);
+  const band = context.createBiquadFilter();
+  band.type = "bandpass";
+  band.frequency.value = 1100;
+  band.Q.value = 1.1;
+  const gain = context.createGain();
+  gain.gain.setValueAtTime(volume * 0.55, start);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.07);
+  source.connect(band).connect(gain).connect(context.destination);
+  source.start(start);
+  source.stop(start + 0.09);
+}
+
+/* The boulder: the floor itself answers, a rumble under a deep knock. */
+function quake(volume: number) {
+  if (!context) return;
+  tone(64, 0, 0.42, volume, "sine", 30);
+  const start = context.currentTime;
+  const source = context.createBufferSource();
+  source.buffer = noiseBuffer(context);
+  source.loop = true;
+  const low = context.createBiquadFilter();
+  low.type = "lowpass";
+  low.frequency.value = 180;
+  const gain = context.createGain();
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(volume * 0.9, start + 0.03);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.6);
+  source.connect(low).connect(gain).connect(context.destination);
+  source.start(start);
+  source.stop(start + 0.65);
+}
+
 export const interfaceSounds = {
+  /* A stone of the library landing; `strength` is its mass, 1 for a heavy card. */
+  stone: (strength: number) => play(() => stone(0.05 * Math.max(0.15, Math.min(1, strength)))),
+  /* Yumi landing last on the library, the heaviest of them. */
+  quake: () => play(() => quake(0.07)),
   /*
    * The news page's radio, searching while the stories load (the short
    * arrival's only a moment of tuning). Silent, and still safe to lock or
