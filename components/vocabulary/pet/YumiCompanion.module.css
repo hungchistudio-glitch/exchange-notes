@@ -9,9 +9,16 @@
    *
    * The button, the stage, the mark and the signal dots' orbital radius all
    * resolve against it, so the hero can be retuned per shell by changing this
-   * line and nothing else. Standard Mode keeps the value it has always had.
+   * line and nothing else.
+   *
+   * Locked, and smaller (Chi, 2026-11-28: 把詞彙頁的yumi比例鎖定並縮小，整體
+   * 看起來比較舒服). Since she became the reader's own 3D Yumi she read
+   * heavier than the flat mark did, and she grew and shrank with the
+   * screen's width (56vw), differently in each mode. Now one size in both
+   * modes, on every phone, in px so the font-size preference does not move
+   * her either; the figure keeps the same share of it (YumiOwnFigure).
    */
-  --yumi-size: min(56vw, 216px);
+  --yumi-size: 188px;
   position: relative;
   z-index: 0;
   isolation: isolate;
@@ -168,7 +175,9 @@
  * scrolls a little more instead of the copy getting smaller.
  */
 .section[data-cosmic="true"] {
-  --yumi-size: clamp(208px, 58vw, 264px);
+  /* The same locked size as Standard (above); the floor and ceiling this
+     comment describes are what it replaced. */
+  --yumi-size: 188px;
   margin-top: 12px;
   margin-bottom: 1.25rem;
   /* 21px of page gutter to the panel, then 7px inside it, as before. */
