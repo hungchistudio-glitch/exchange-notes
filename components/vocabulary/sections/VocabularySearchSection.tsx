@@ -65,7 +65,7 @@ export default function VocabularySearchSection({
 
   return (
     <section className="mt-4">
-      <div className="mb-4 flex items-end justify-between gap-4">
+      <div className="mb-4 flex items-end justify-between gap-4" data-stone="medium">
         <div className="min-w-0">
           {/* hud-label is the app's shared Cosmic micro-label (app/cosmic.css)
               and is inert in every other shell, so the eyebrow becomes an
@@ -101,7 +101,8 @@ export default function VocabularySearchSection({
         <span aria-hidden="true" className="hidden cosmic-orbit-mark" />
       </div>
 
-      <div className="cosmic-panel rounded-[24px] bg-white p-3 shadow-[0_4px_20px_rgba(0,0,0,0.04)]">
+      {/* The search bar is dropped from above into its place (StoneArrival). */}
+      <div className="cosmic-panel rounded-[24px] bg-white p-3 shadow-[0_4px_20px_rgba(0,0,0,0.04)]" data-stone="heavy" data-stone-from="top">
         <VocabularySearch
           query={query}
           quickFilter={quickFilter}

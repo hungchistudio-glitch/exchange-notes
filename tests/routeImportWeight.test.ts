@@ -254,9 +254,20 @@ describe("what the heaviest tabs drag in with them", () => {
    * left it with no input; the one owner of that session,
    * lib/audio/session.ts, imports nothing, and lib/speech.ts and the sounds
    * already on both graphs now go through it.
+   *
+   * Raised vocabulary 183 → 193 (2026-11-28): the library's own Yumi and
+   * its stones (Chi: 把yumi換成自己的yumi; 像石頭般從四面八方到定位). Her 3D
+   * figure stands in the flat mark's shell — components/vocabulary/pet/
+   * YumiOwnFigure, components/yumi3d/Yumi3DFigure and YumiLoading with their
+   * stylesheets, lib/shop/wornOutfit.ts (what she wears) and
+   * lib/yumi3d/prepareWhenIdle.ts; the scene, three.js and her pieces stay
+   * behind import(), as asserted above. The arrival is components/motion/
+   * StoneStage, lib/motion/stoneArrival.ts (pure physics and a canvas) and
+   * lib/discover/newsWindDay.ts (the day); its director loads behind
+   * next/dynamic.
    */
   it.each([
-    ["vocabulary", TABS.vocabulary, 183],
+    ["vocabulary", TABS.vocabulary, 193],
     ["home", TABS.home, 200],
   ] as const)(
     "keeps %s's static graph inside its ceiling",

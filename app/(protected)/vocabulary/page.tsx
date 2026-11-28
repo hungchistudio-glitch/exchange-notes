@@ -4,11 +4,13 @@ import dynamic from "next/dynamic";
 import { use } from "react";
 
 import PageTitle from "@/components/foundation/layout/PageTitle";
+import StoneStage from "@/components/motion/StoneStage";
 import AppPage from "@/components/ui/AppPage";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import YumiCompanion from "@/components/vocabulary/pet/YumiCompanion";
 import VocabularyMainContent from "@/components/vocabulary/sections/VocabularyMainContent";
 import useVocabularyPage from "@/hooks/pages/useVocabularyPage";
+import useVocabulary from "@/hooks/useVocabulary";
 
 const VocabularyOverlays = dynamic(
   () => import("@/components/vocabulary/sections/VocabularyOverlays"),
@@ -51,6 +53,7 @@ export default function VocabularyPage({ searchParams }: VocabularyPageProps) {
    * kept in a different file from the props it describes is a list that goes
    * out of date silently. See useVocabularyPage.
    */
+  const { loading: wordsLoading } = useVocabulary();
   const { yumiProps, mainContentProps, overlaysProps, overlaysOpen } =
     useVocabularyPage({
       openAddWord,
@@ -67,9 +70,13 @@ export default function VocabularyPage({ searchParams }: VocabularyPageProps) {
         <PageTitle flush eyebrow={t.navigation.vocabulary} title={t.vocabulary.hero.library} />
       </div>
 
-      <YumiCompanion {...yumiProps} />
+      {/* Thrown into place as stones, Yumi last (Chi, 2026-11-28: 像石頭般
+          從四面八方到定位); the title keeps its own decode. */}
+      <StoneStage place="vocabulary" ready={!wordsLoading}>
+        <YumiCompanion {...yumiProps} />
 
-      <VocabularyMainContent {...mainContentProps} />
+        <VocabularyMainContent {...mainContentProps} />
+      </StoneStage>
 
       {overlaysOpen ? <VocabularyOverlays {...overlaysProps} /> : null}
     </AppPage>

@@ -95,7 +95,9 @@ function VocabularyCard({
   }, [item, onSendToPartner]);
 
   return (
-    <div className="relative" id={`vocabulary-card-${item.id}`}>
+    /* A stone of the library's arrival: the card itself, never the row the
+       virtual list places with a transform of its own. */
+    <div className="relative" id={`vocabulary-card-${item.id}`} data-stone="medium">
       <VocabularySelection
         item={item}
         onSendToPartner={onSendToPartner}

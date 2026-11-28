@@ -916,6 +916,28 @@ html[data-interface-mode="yumi-cosmic"] ruby.furigana > rt {
 @keyframes news-wind-unclip {
   to { clip-path: none; }
 }
+/* ---------------------------------------------------------------
+   The library's stones (components/motion/StoneArrival.tsx; Chi,
+   2026-11-28): hidden before the first paint, until each is held by its
+   own animation off the screen. A script that never runs still shows them:
+   the stage's own fail-safe turns them back on after a few seconds.
+   --------------------------------------------------------------- */
+/* Hidden by visibility, not opacity: a layer at opacity 0 is still painted. */
+[data-stones="waiting"] {
+  --stones-shown: hidden;
+  animation: stones-failsafe 0s linear 6s forwards;
+}
+[data-stones="waiting"] [data-stone] {
+  visibility: var(--stones-shown, hidden);
+}
+@keyframes stones-failsafe {
+  to { --stones-shown: visible; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-stones] [data-stone] {
+    visibility: visible !important;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   [data-news-wind] [data-wind-content],
   [data-news-wind-logo] [data-wind-logo] {
