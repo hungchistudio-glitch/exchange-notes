@@ -13,6 +13,35 @@
 .globe:active {
   cursor: grabbing;
 }
+/* What the dashes and the dim side are. */
+.legend {
+  margin: 6px 0 0;
+  display: flex;
+  gap: 14px;
+  font-size: 0.75rem;
+  color: var(--color-ink-muted, #6b6457);
+}
+.legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.plateKey {
+  width: 16px;
+  border-top: 1.5px dashed rgba(186, 84, 52, 0.75);
+}
+.nightKey {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(196, 128, 36, 0.9) 0 35%, rgba(60, 78, 84, 0.45) 40%);
+}
+:global(html[data-interface-mode="yumi-cosmic"]) .legend {
+  color: rgba(228, 236, 238, 0.7);
+}
+:global(html[data-interface-mode="yumi-cosmic"]) .plateKey {
+  border-top-color: rgba(255, 138, 101, 0.8);
+}
 
 .list {
   margin: 0;

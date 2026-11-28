@@ -1082,6 +1082,8 @@ const spanish: TranslationDictionary = {
       stories: "{count} noticias",
       storyOne: "1 noticia",
       receiver: "Estás aquí",
+      legendPlates: "Límites de placas",
+      legendNight: "Lado nocturno",
       cities: {
         london: "Londres",
         newYork: "Nueva York",

@@ -5,6 +5,7 @@ import { clearLaserScan, meaningNearby, requestLaserScan, subscribeLaserScan } f
 import { SEED_GLYPHS, createNewsWind, glyphPool, letterTargets, windAt } from "@/lib/discover/newsWind";
 import { prepareNewsWind, takeFullArrival } from "@/lib/discover/newsWindDay";
 import { cityOf, greatCircle, project, receiverPlace, signalsOf } from "@/lib/discover/signalSources";
+import { PLATES, coasts, densify, landDots, onLand, subsolar } from "@/lib/discover/worldOutline";
 import type { DailyNewsCard } from "@/lib/types/dailyNews";
 
 /* =========================================================
@@ -28,11 +29,14 @@ describe("the wind", () => {
     expect(pool.slice(0, 4)).toEqual(["H", "o", "o", "r"]);
   });
 
-  it("pushes from the right everywhere, with swirls in it", () => {
-    for (const [x, y, t] of [[0, 0, 0], [200, 400, 1.3], [390, 844, 7]] as const) {
-      expect(windAt(x, y, t, 390, 844).vx).toBeLessThan(0);
+  it("blows left to right behind its front, with swirls in it, and is still ahead of it", () => {
+    // Two seconds in, the front is past a phone's width: wind everywhere.
+    for (const [x, y] of [[0, 0], [200, 400], [390, 844]] as const) {
+      expect(windAt(x, y, 2, 390, 844).vx).toBeGreaterThan(0);
     }
-    expect(windAt(100, 100, 0, 390, 844)).not.toEqual(windAt(100, 300, 0, 390, 844));
+    expect(windAt(100, 100, 2, 390, 844)).not.toEqual(windAt(100, 300, 2, 390, 844));
+    // At the start the front has not reached the right edge.
+    expect(windAt(390, 400, 0, 390, 844).strength).toBeLessThan(0.05);
   });
 
   it("carries letters, sends each to its place, and clears", async () => {
@@ -194,5 +198,37 @@ describe("the signal map", () => {
     expect(arc[10].lon).toBeCloseTo(121.56, 1);
     expect(receiverPlace("Asia/Taipei")).toEqual({ lat: 25.03, lon: 121.56 });
     expect(receiverPlace("Pacific/Nowhere", -540).lon).toBe(135);
+  });
+});
+
+describe("the world on the globe", () => {
+  it("puts today's newsrooms on land and the seas between them in water", () => {
+    for (const [lon, lat] of [[121.5, 24.5], [-0.1, 51.5], [139.7, 35.7], [127, 37.5], [-74.2, 41], [4.9, 52.4]]) {
+      expect(onLand(lon, lat)).toBe(true);
+    }
+    for (const [lon, lat] of [[-30, 30], [-150, 0], [75, -20], [18, 35], [34, 43], [51, 42], [114, 15]]) {
+      expect(onLand(lon, lat)).toBe(false);
+    }
+  });
+
+  it("draws the land as dots, the coasts and the plates bent to the globe", () => {
+    const dots = landDots(2.6);
+    expect(dots.length).toBeGreaterThan(1200);
+    expect(dots.length).toBeLessThan(2600);
+    expect(coasts().length).toBeGreaterThan(20);
+    const ridge = densify(PLATES[0], 2);
+    for (let i = 1; i < ridge.length; i += 1) {
+      expect(Math.abs(ridge[i][0] - ridge[i - 1][0])).toBeLessThanOrEqual(2.0001);
+      expect(Math.abs(ridge[i][1] - ridge[i - 1][1])).toBeLessThanOrEqual(2.0001);
+    }
+  });
+
+  it("knows where the sun is, for the night side", () => {
+    const june = subsolar(new Date("2026-06-21T12:00:00Z"));
+    expect(june.lat).toBeCloseTo(23.44, 0);
+    expect(june.lon).toBeCloseTo(0, 0);
+    const december = subsolar(new Date("2026-12-21T18:00:00Z"));
+    expect(december.lat).toBeCloseTo(-23.44, 0);
+    expect(december.lon).toBeCloseTo(-90, 0);
   });
 });

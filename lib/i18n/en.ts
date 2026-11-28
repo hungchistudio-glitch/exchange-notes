@@ -1083,6 +1083,8 @@ const english: TranslationDictionary = {
       stories: "{count} stories",
       storyOne: "1 story",
       receiver: "You’re here",
+      legendPlates: "Plate boundaries",
+      legendNight: "Night side",
       cities: {
         london: "London",
         newYork: "New York",

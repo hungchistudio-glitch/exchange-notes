@@ -1009,6 +1009,8 @@ const japanese: TranslationDictionary = {
       stories: "{count} 件",
       storyOne: "1 件",
       receiver: "あなたはここ",
+      legendPlates: "プレート境界",
+      legendNight: "夜の側",
       cities: {
         london: "ロンドン",
         newYork: "ニューヨーク",

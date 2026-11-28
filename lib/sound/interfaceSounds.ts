@@ -11,6 +11,12 @@
    - reward: two notes up, when cookies land (ENERGY_LANDED_EVENT).
    - scan and lock: the hum of Yumi's iris scan on the way into sign-in,
      and its click as it locks (components/landing/loginTransition.ts).
+   - radio, gust and thud: the news page's arrival (Chi, 2026-11-28: 打開
+     這頁時應該要有真實打開舊式收音台找訊號的雜音). A shortwave set
+     searching while the news loads (static that fades in and out, the dial
+     turning, carriers whistling past, a distant station's morse, crackle),
+     a clear tone when it locks on, the wind of letters, and a soft thud
+     each time Yumi lands (components/discover/NewsWind.tsx).
 
    On by default in Yumi Cosmic, off in Standard (Chi chose), and either
    can be switched in Settings, for this device. The games keep their own
@@ -103,14 +109,20 @@ function tone(frequency: number, at: number, length: number, volume: number, typ
   oscillator.stop(start + length + 0.02);
 }
 
-/** Filtered noise whose band sweeps from `from` to `to` Hz. */
-function sweep(from: number, to: number, length: number, volume: number) {
-  if (!context) return;
+/** Half a second of white noise, made once, looped where more is needed. */
+function noiseBuffer(audio: AudioContext) {
   if (!noise) {
-    noise = context.createBuffer(1, Math.round(context.sampleRate * 0.6), context.sampleRate);
+    noise = audio.createBuffer(1, Math.round(audio.sampleRate * 0.6), audio.sampleRate);
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
   }
+  return noise;
+}
+
+/** Filtered noise whose band sweeps from `from` to `to` Hz. */
+function sweep(from: number, to: number, length: number, volume: number) {
+  if (!context) return;
+  noiseBuffer(context);
   const start = context.currentTime;
   const source = context.createBufferSource();
   source.buffer = noise;
@@ -137,7 +149,245 @@ function play(score: () => void) {
   }
 }
 
+/*
+ * A gust (the news page's arrival, components/discover/NewsWind.tsx): wind
+ * through a low band that swells as the front passes and falls away, with
+ * a thin whistle over it. Looped noise, so it lasts as long as the gust.
+ */
+function gust(length: number, volume: number) {
+  if (!context) return;
+  noiseBuffer(context);
+  const start = context.currentTime;
+  const end = start + length;
+  const body = context.createBufferSource();
+  body.buffer = noise;
+  body.loop = true;
+  const low = context.createBiquadFilter();
+  low.type = "bandpass";
+  low.Q.value = 0.7;
+  low.frequency.setValueAtTime(240, start);
+  low.frequency.exponentialRampToValueAtTime(820, start + length * 0.3);
+  low.frequency.exponentialRampToValueAtTime(320, end);
+  const lowGain = context.createGain();
+  lowGain.gain.setValueAtTime(0.0001, start);
+  lowGain.gain.exponentialRampToValueAtTime(volume, start + length * 0.22);
+  lowGain.gain.setValueAtTime(volume * 0.8, start + length * 0.55);
+  lowGain.gain.exponentialRampToValueAtTime(0.0001, end);
+  body.connect(low).connect(lowGain).connect(context.destination);
+  const whistle = context.createBiquadFilter();
+  whistle.type = "bandpass";
+  whistle.Q.value = 11;
+  whistle.frequency.setValueAtTime(1500, start);
+  whistle.frequency.linearRampToValueAtTime(2300, start + length * 0.35);
+  whistle.frequency.linearRampToValueAtTime(1200, end);
+  const whistleGain = context.createGain();
+  whistleGain.gain.setValueAtTime(0.0001, start);
+  whistleGain.gain.exponentialRampToValueAtTime(volume * 0.28, start + length * 0.3);
+  whistleGain.gain.exponentialRampToValueAtTime(0.0001, end);
+  body.connect(whistle).connect(whistleGain).connect(context.destination);
+  body.start(start);
+  body.stop(end + 0.05);
+}
+
+/** A radio search, ended by finding the signal or by being stopped. */
+export type RadioSearch = {
+  /** Found: the static falls away under a clear tone. */
+  lock: () => void;
+  /** Gone (the page shown, the tab hidden): quiet at once. */
+  stop: () => void;
+};
+
+const SILENT: RadioSearch = { lock() {}, stop() {} };
+
+/* Morse from a distant station, over and over: CQ DE YUMI. */
+const CALL = "-.-. --.-   -.. .   -.-- ..- -- ..";
+
+/*
+ * A shortwave set looking for a station. Everything is written ahead on the
+ * audio clock, a few seconds of it (the longest a load is given), so no
+ * timer has to keep it going and a stalled page cannot leave it stuck:
+ *
+ * - static: noise through a band that moves as the dial turns, swelling
+ *   and fading on two slow, unrelated beats, as a far signal does;
+ * - carriers whistling past: a tone that falls to nothing and rises again
+ *   as the dial crosses a station;
+ * - morse from far away, swimming in and out with the fading;
+ * - crackle: short clicks at random.
+ *
+ * `brief` is the short arrival's: half a second of tuning, then quiet.
+ */
+function radio(brief: boolean): RadioSearch {
+  if (!context) return SILENT;
+  const audio = context;
+  const buffer = noiseBuffer(audio);
+  const t0 = audio.currentTime;
+  const horizon = brief ? 0.9 : 13.5;
+  const random = Math.random;
+  const sources: AudioScheduledSourceNode[] = [];
+  const begin = <T extends AudioScheduledSourceNode>(source: T) => {
+    sources.push(source);
+    source.start(t0);
+    return source;
+  };
+
+  /* Everything through one fader, which also lets a search that never
+     finds anything die away by itself. */
+  const out = audio.createGain();
+  out.gain.setValueAtTime(0.0001, t0);
+  out.gain.exponentialRampToValueAtTime(1, t0 + 0.08);
+  out.gain.setValueAtTime(1, t0 + horizon - (brief ? 0.35 : 2.5));
+  out.gain.exponentialRampToValueAtTime(0.0001, t0 + horizon);
+  out.connect(audio.destination);
+
+  /* A far signal's fading (QSB): two slow beats that never line up. */
+  const fading = (base: number, depth: number, rate: number) => {
+    const gain = audio.createGain();
+    gain.gain.value = base;
+    for (const [hz, share] of [[rate, 0.6], [rate * 0.377, 0.4]] as const) {
+      const lfo = begin(audio.createOscillator());
+      lfo.frequency.value = hz;
+      const amount = audio.createGain();
+      amount.gain.value = depth * share;
+      lfo.connect(amount).connect(gain.gain);
+    }
+    return gain;
+  };
+
+  // The static, through a band the dial moves.
+  const hiss = audio.createBufferSource();
+  hiss.buffer = buffer;
+  hiss.loop = true;
+  begin(hiss);
+  const high = audio.createBiquadFilter();
+  high.type = "highpass";
+  high.frequency.value = 260;
+  const band = audio.createBiquadFilter();
+  band.type = "bandpass";
+  band.Q.value = 0.85;
+  band.frequency.setValueAtTime(1500, t0);
+  for (let t = t0 + 0.12; t < t0 + horizon; t += 0.16 + random() * 0.3) {
+    band.frequency.setTargetAtTime(650 + random() * 2700, t, 0.07);
+  }
+  hiss.connect(high).connect(band).connect(fading(0.026, 0.02, 0.62)).connect(out);
+
+  // Carriers whistling past as the dial crosses them.
+  const carrier = begin(audio.createOscillator());
+  const carrierGain = audio.createGain();
+  carrierGain.gain.setValueAtTime(0.0001, t0);
+  carrier.frequency.setValueAtTime(1800, t0);
+  for (let t = t0 + (brief ? 0.1 : 0.35); t < t0 + horizon - 0.3; ) {
+    const length = brief ? 0.45 : 0.35 + random() * 0.45;
+    const from = 1300 + random() * 1500;
+    carrier.frequency.setValueAtTime(from, t);
+    carrier.frequency.exponentialRampToValueAtTime(70 + random() * 110, t + length * 0.55);
+    carrier.frequency.exponentialRampToValueAtTime(from * 0.65, t + length);
+    carrierGain.gain.setValueAtTime(0.0001, t);
+    carrierGain.gain.exponentialRampToValueAtTime(0.0085, t + length * 0.25);
+    carrierGain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    t += length + 0.6 + random() * 1.5;
+  }
+  carrier.connect(carrierGain).connect(out);
+
+  // A distant station's morse, swimming with the fading.
+  if (!brief) {
+    const key = begin(audio.createOscillator());
+    key.frequency.value = 610 + random() * 90;
+    const keyed = audio.createGain();
+    keyed.gain.setValueAtTime(0, t0);
+    const unit = 0.06;
+    for (let at = t0 + 0.7 + random() * 0.5; at < t0 + horizon - 1; at += 0.9 + random() * 1.4) {
+      for (const mark of CALL) {
+        if (mark === " ") { at += unit * 2; continue; }
+        const on = mark === "." ? unit : unit * 3;
+        keyed.gain.setTargetAtTime(0.0065, at, 0.004);
+        keyed.gain.setTargetAtTime(0, at + on, 0.004);
+        at += on + unit;
+      }
+    }
+    key.connect(keyed).connect(fading(0.6, 0.55, 0.41)).connect(out);
+  }
+
+  // Crackle: a few milliseconds of noise at a time.
+  const click = audio.createBuffer(1, Math.round(audio.sampleRate * 0.008), audio.sampleRate);
+  const clickData = click.getChannelData(0);
+  for (let i = 0; i < clickData.length; i += 1) clickData[i] = (random() * 2 - 1) * (1 - i / clickData.length) ** 2;
+  for (let at = t0 + random() * 0.2; at < t0 + horizon; at += 0.05 + random() * (brief ? 0.12 : 0.32)) {
+    const crack = audio.createBufferSource();
+    crack.buffer = click;
+    const level = audio.createGain();
+    level.gain.value = 0.012 + random() * 0.04;
+    crack.connect(level).connect(out);
+    crack.start(at);
+    sources.push(crack);
+  }
+
+  let closed = false;
+  const close = (seconds: number) => {
+    if (closed) return false;
+    closed = true;
+    const now = audio.currentTime;
+    const gain = out.gain as AudioParam & { cancelAndHoldAtTime?: (time: number) => AudioParam };
+    if (typeof gain.cancelAndHoldAtTime === "function") gain.cancelAndHoldAtTime(now);
+    else {
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(Math.max(0.0001, gain.value), now);
+    }
+    gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+    for (const source of sources) {
+      try { source.stop(now + seconds + 0.05); } catch { /* Already stopped. */ }
+    }
+    return true;
+  };
+  return {
+    lock() {
+      if (!close(0.32) || brief) return;
+      // A carrier drawn into tune, then the station's two clear pips.
+      tone(1240, 0, 0.24, 0.01, "sine", 1000);
+      tone(1000, 0.2, 0.09, 0.03);
+      tone(1500, 0.33, 0.3, 0.024);
+    },
+    stop() {
+      close(0.12);
+    },
+  };
+}
+
+/* Yumi landing: a low thump that falls in pitch, and the tap of her shell. */
+function thud(volume: number) {
+  if (!context) return;
+  tone(118, 0, 0.2, volume, "sine", 46);
+  const start = context.currentTime;
+  const source = context.createBufferSource();
+  source.buffer = noiseBuffer(context);
+  const low = context.createBiquadFilter();
+  low.type = "lowpass";
+  low.frequency.value = 900;
+  const gain = context.createGain();
+  gain.gain.setValueAtTime(volume * 0.5, start);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.04);
+  source.connect(low).connect(gain).connect(context.destination);
+  source.start(start);
+  source.stop(start + 0.06);
+}
+
 export const interfaceSounds = {
+  /*
+   * The news page's radio, searching while the stories load (the short
+   * arrival's only a moment of tuning). Silent, and still safe to lock or
+   * stop, wherever sounds are off or the audio has not been woken by a tap.
+   */
+  radio: (brief: boolean): RadioSearch => {
+    if (!context || context.state !== "running" || !allowedHere()) return SILENT;
+    try {
+      return radio(brief);
+    } catch {
+      return SILENT;
+    }
+  },
+  /* Yumi landing on the news page's key; `strength` 1 for the first bounce. */
+  thud: (strength: number) => play(() => thud(0.055 * Math.max(0.05, Math.min(1, strength)))),
+  /* The news page's gust of letters, for `seconds`. */
+  gust: (seconds: number) => play(() => gust(Math.max(0.4, seconds), 0.045)),
   tap: () => play(() => tone(2100, 0, 0.035, 0.025, "triangle")),
   warp: () => play(() => {
     sweep(380, 3200, 0.32, 0.05);

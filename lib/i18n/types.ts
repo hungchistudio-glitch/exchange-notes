@@ -1059,6 +1059,8 @@ export type TranslationDictionary = {
       stories: string;
       storyOne: string;
       receiver: string;
+      legendPlates: string;
+      legendNight: string;
       cities: { london: string; newYork: string; amsterdam: string; taipei: string; tokyo: string; seoul: string };
     };
   };

@@ -4,7 +4,7 @@ import { useEffect, useRef, type CSSProperties } from "react";
 
 import Yumi3DFigure, { type YumiCamera } from "@/components/yumi3d/Yumi3DFigure";
 import useCosmicMode from "@/hooks/useCosmicMode";
-import { useWornOutfit } from "@/lib/shop/wornOutfit";
+import { useWornOutfit, useWornOutfitKnown } from "@/lib/shop/wornOutfit";
 
 import useInView from "@/hooks/useInView";
 import { RADAR_NODE_COUNT } from "@/lib/discover/signalRadar";
@@ -89,6 +89,7 @@ export default function YumiSignalRadar({
 
   /* She turns round when asked to look: a scan is her spinning to listen. */
   const outfit = useWornOutfit();
+  const outfitKnown = useWornOutfitKnown();
   const cosmic = useCosmicMode();
   const camera = useRef<YumiCamera | null>(null);
   useEffect(() => {
@@ -164,16 +165,21 @@ export default function YumiSignalRadar({
 
       {/*
         L3: the core is Yumi, in 3D (Chi, 2026-11-28: 替換成3d yumi 統一yumi
-        的形式): the same figure as both homes, in what she wears, lit for
-        the mode. She waits for an idle moment to be made, shows her own
-        loading ring until then, and stops drawing when scrolled away.
+        的形式): the same figure as both homes, lit for the mode. She is the
+        reader's own (Chi, the same day: 自己的yumi，像是遊戲頁裡的yumi一樣):
+        what the wallet says she wears, and, as in the games, she is never
+        shown bare first: her loading ring stays until her outfit is known
+        and on. She waits for an idle moment to be made and stops drawing
+        when scrolled away.
       */}
       <span className={styles.yumi} aria-hidden="true">
         <Yumi3DFigure
           interactive={false}
-          outfit={outfit}
+          outfit={outfitKnown ? outfit : undefined}
+          dressedFirst
           cosmic={cosmic}
-          fill={0.44}
+          /* 0.44 of the key, in a canvas 1.8 times it (.yumi). */
+          fill={0.44 / 1.8}
           prepare="idle"
           cameraRef={camera}
           className={styles.yumiFigure}

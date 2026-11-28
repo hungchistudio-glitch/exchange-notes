@@ -1009,6 +1009,8 @@ const korean: TranslationDictionary = {
       stories: "{count}건",
       storyOne: "1건",
       receiver: "여기 있어요",
+      legendPlates: "판 경계",
+      legendNight: "밤인 쪽",
       cities: {
         london: "런던",
         newYork: "뉴욕",

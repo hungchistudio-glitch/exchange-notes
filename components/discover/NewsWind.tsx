@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
 import { createNewsWind, glyphPool, letterTargets, type NewsWind as Wind } from "@/lib/discover/newsWind";
 import { reducedMotion } from "@/lib/discover/newsWindDay";
+import { interfaceSounds, type RadioSearch } from "@/lib/sound/interfaceSounds";
 
 /* =========================================================
    The news page's arrival (Chi, 2026-11-28): a wind of today's letters,
@@ -19,6 +20,13 @@ import { reducedMotion } from "@/lib/discover/newsWindDay";
 
    Full once a day (about two seconds); after that, a short gust. A refresh
    from the logo blows a short gust too. Reduced motion: none of it.
+
+   It is heard as well, where the interface's sounds are on (Chi, the same
+   day: 舊式收音台找訊號的雜音): a shortwave set searching for as long as
+   the stories load, then, as the letters are let go, the static falls
+   away under a clear tone and the wind takes over; Yumi lands with a soft
+   thud at each bounce. The short arrival is a moment of tuning and the
+   gust (lib/sound/interfaceSounds.ts).
    ========================================================= */
 
 type Timing = { minGustMs: number; assembleMs: number; budget: number };
@@ -27,9 +35,11 @@ function timingFor(full: boolean): Timing {
   const phone = typeof window !== "undefined" && window.innerWidth < 768;
   const slow = typeof navigator !== "undefined" && (navigator.hardwareConcurrency ?? 8) <= 4;
   const budget = Math.round((full ? (phone ? 420 : 760) : phone ? 150 : 240) * (slow ? 0.7 : 1));
+  /* Long enough for the gust's front to cross the screen and its eddies to
+     be seen, then a wave of letters laid down behind it. */
   return full
-    ? { minGustMs: 650, assembleMs: 760, budget }
-    : { minGustMs: 220, assembleMs: 480, budget };
+    ? { minGustMs: 950, assembleMs: 1100, budget }
+    : { minGustMs: 420, assembleMs: 700, budget };
 }
 
 /** Three bounces, each lower and quicker, squashing on the floor. */
@@ -100,6 +110,8 @@ export default function NewsWind({
     stage.setAttribute("data-news-wind", "gust");
     if (full) stage.setAttribute("data-news-wind-logo", "waiting");
     canvas.style.display = "block";
+    // Searching is loading: the radio runs until the letters are let go.
+    const radio: RadioSearch = interfaceSounds.radio(!full);
 
     let done = false;
     const timers: number[] = [];
@@ -109,6 +121,7 @@ export default function NewsWind({
       timers.forEach((timer) => window.clearTimeout(timer));
       if (current.frame) cancelAnimationFrame(current.frame);
       wind.dispose();
+      radio.stop();
       canvas.style.display = "none";
       stage.removeAttribute("data-news-wind");
       stage.removeAttribute("data-news-wind-logo");
@@ -134,14 +147,17 @@ export default function NewsWind({
         : [];
       const targets = letterTargets(words, timing.budget, window.innerHeight);
       stage.setAttribute("data-news-wind", "assemble");
+      // Found: the static falls away and the wind carries the letters in.
+      radio.lock();
+      interfaceSounds.gust((timing.assembleMs + 350) / 1000);
       // The page fades in under the last of the letters as they land.
-      timers.push(window.setTimeout(() => stage.setAttribute("data-news-wind", "reveal"), timing.assembleMs * 0.72));
+      timers.push(window.setTimeout(() => stage.setAttribute("data-news-wind", "reveal"), timing.assembleMs * 0.82));
       timers.push(window.setTimeout(finish, timing.assembleMs + 2_600));
       /* The ball falls as the last letters land: the last beat of the same
          movement, not a second one after it. */
       const dropped = full
         ? new Promise<void>((resolve) => {
-            timers.push(window.setTimeout(() => { void dropLogo(stage, wind).then(resolve); }, timing.assembleMs * 0.75));
+            timers.push(window.setTimeout(() => { void dropLogo(stage, wind).then(resolve); }, timing.assembleMs * 0.8));
           })
         : Promise.resolve();
       if (targets.length) await wind.assemble(targets, timing.assembleMs);
@@ -165,9 +181,16 @@ export default function NewsWind({
      did not hide (reduced motion) gets no wind at all. */
   /* What DailyNews asked for, read once: a mount that is undone and done
      again (React's development check, a remount) starts the same arrival
-     rather than finding the attributes its own cleanup removed. */
+     rather than finding the attributes its own cleanup removed.
+     A passive effect, not a layout one: once this chunk is loaded (a second
+     visit to the page in a session), this mounts in the same commit as
+     DailyNews, and a child's layout effect runs before its parent's. It
+     then found no stage (the ref is attached after it) and no attribute
+     (prepareNewsWind had not run), and the page stayed hidden until the
+     stylesheet's fail-safe. By a passive effect both have happened; the
+     page is already hidden, so starting a frame later costs nothing. */
   const asked = useRef<{ active: boolean; full: boolean } | null>(null);
-  useLayoutEffect(() => {
+  useEffect(() => {
     const stage = stageRef.current;
     asked.current ??= {
       active: Boolean(stage?.hasAttribute("data-news-wind")),
@@ -217,10 +240,16 @@ function dropLogo(stage: HTMLElement, wind: Wind): Promise<void> {
   const centre = { x: box.left + box.width / 2, y: box.bottom - 2 };
   window.setTimeout(() => {
     wind.ripple(centre.x, centre.y);
+    interfaceSounds.thud(1);
     logo.setAttribute("data-powering", "");
     window.setTimeout(() => logo.removeAttribute("data-powering"), 900);
   }, duration * 0.4);
-  window.setTimeout(() => wind.ripple(centre.x, centre.y), duration * 0.75);
+  window.setTimeout(() => {
+    wind.ripple(centre.x, centre.y);
+    interfaceSounds.thud(0.45);
+  }, duration * 0.75);
+  // The last, smallest bounce (0.94 of the way, dropKeyframes).
+  window.setTimeout(() => interfaceSounds.thud(0.18), duration * 0.94);
   return animation.finished.then(() => {
     logo.style.transformOrigin = "";
   }, () => undefined);

@@ -567,11 +567,16 @@
    instrument; the rings, signals and sweep stay round her.
    --------------------------------------------------------------- */
 .yumi {
-  width: 100%;
-  height: 100%;
+  /* Her canvas reaches well past the key (1.8 times it), so what she wears
+     is never cut: a beret or a crown rises above her shell, and a canvas
+     the size of the key sliced it flat. The figure's fill is scaled to
+     match, so her shell is the size it was. Not hit-testable: the key's
+     own 48px stays the target, and the orbit key beside it stays tappable. */
+  position: absolute;
+  inset: -40%;
   display: block;
-  position: relative;
   z-index: 1;
+  pointer-events: none;
 }
 .yumiFigure {
   width: 100%;

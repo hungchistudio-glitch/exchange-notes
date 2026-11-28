@@ -1075,6 +1075,8 @@ const traditionalChinese: TranslationDictionary = {
       stories: "{count} 則",
       storyOne: "1 則",
       receiver: "你在這裡",
+      legendPlates: "板塊邊界",
+      legendNight: "夜晚",
       cities: {
         london: "倫敦",
         newYork: "紐約",

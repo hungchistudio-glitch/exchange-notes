@@ -66,6 +66,13 @@ export type Yumi3DFigureProps = {
   onLive?: () => void;
   /** Lit as on the Cosmic deck rather than on paper (the news page's key). */
   cosmic?: boolean;
+  /**
+   * She is the reader's own Yumi or nobody (Chi, 2026-11-28: 自己的yumi，
+   * 像是遊戲頁裡的yumi一樣): she stays the loading ring until `outfit` is
+   * given, and her first frame waits for its pieces to compile, as the games
+   * wait for the wallet. Never seen bare and then dressed.
+   */
+  dressedFirst?: boolean;
   className?: string;
 };
 
@@ -88,6 +95,7 @@ export default function Yumi3DFigure({
   cameraRef,
   onLive,
   cosmic = false,
+  dressedFirst = false,
   className,
 }: Yumi3DFigureProps) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -104,6 +112,9 @@ export default function Yumi3DFigure({
   const fillRef = useRef(fill);
   const gazeRef = useRef(gaze);
   const outfitRef = useRef(outfit);
+  const dressedFirstRef = useRef(dressedFirst);
+  /* Made, and waiting for her outfit to be known (dressedFirst). */
+  const awaitOutfitRef = useRef<((outfit: YumiOutfit) => void) | null>(null);
   const cameraRefRef = useRef(cameraRef);
   const onLiveRef = useRef(onLive);
   useEffect(() => {
@@ -118,6 +129,7 @@ export default function Yumi3DFigure({
   useEffect(() => {
     outfitRef.current = outfit;
     if (outfit && live) sceneRef.current?.setOutfit?.(outfit);
+    else if (outfit) awaitOutfitRef.current?.(outfit);
   }, [outfit, live]);
 
   /* Lit for the mode she is shown in, from her first frame. */
@@ -231,34 +243,51 @@ export default function Yumi3DFigure({
             }
             pending = made;
             void (made.ready?.() ?? Promise.resolve()).then(() => {
-              pending = null;
+              /* Still `pending` (the cleanup disposes it) until she goes live. */
               window.clearTimeout(giveUp);
               finished();
               if (cancelled) {
                 made.dispose();
                 return;
               }
-              handle = made;
-              sceneRef.current = made;
-              if (outfitRef.current) made.setOutfit?.(outfitRef.current);
-              const camera = cameraRefRef.current;
-              if (camera) {
-                camera.current = {
-                  canvas,
-                  draw: (nowMs = performance.now()) => {
-                    made.setScreenAnchor(
-                      size.width / 2,
-                      size.height / 2,
-                      Math.min(size.width, size.height) * fillRef.current,
-                    );
-                    made.frame(nowMs);
-                  },
-                  rotateBy: (dx, dy) => made.rotateBy?.(dx, dy),
-                };
+              const goLive = () => {
+                pending = null;
+                if (cancelled) return;
+                handle = made;
+                sceneRef.current = made;
+                const camera = cameraRefRef.current;
+                if (camera) {
+                  camera.current = {
+                    canvas,
+                    draw: (nowMs = performance.now()) => {
+                      made.setScreenAnchor(
+                        size.width / 2,
+                        size.height / 2,
+                        Math.min(size.width, size.height) * fillRef.current,
+                      );
+                      made.frame(nowMs);
+                    },
+                    rotateBy: (dx, dy) => made.rotateBy?.(dx, dy),
+                  };
+                }
+                setStatus("live");
+                run();
+                onLiveRef.current?.();
+              };
+              if (!dressedFirstRef.current) {
+                if (outfitRef.current) made.setOutfit?.(outfitRef.current);
+                goLive();
+                return;
               }
-              setStatus("live");
-              run();
-              onLiveRef.current?.();
+              /* Dressed before she is seen: now if her outfit is known,
+                 else as soon as it is. */
+              const dress = (worn: YumiOutfit) => {
+                awaitOutfitRef.current = null;
+                made.setOutfit?.(worn);
+                void (made.outfitReady?.() ?? Promise.resolve()).then(goLive, goLive);
+              };
+              if (outfitRef.current) dress(outfitRef.current);
+              else awaitOutfitRef.current = dress;
             });
           });
         })
@@ -322,6 +351,7 @@ export default function Yumi3DFigure({
       resizer?.disconnect();
       if (!resizer) window.removeEventListener("resize", onResize);
       sceneRef.current = null;
+      awaitOutfitRef.current = null;
       if (cameraRefRef.current) cameraRefRef.current.current = null;
       pending?.dispose();
       handle?.dispose();

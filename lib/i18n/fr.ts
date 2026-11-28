@@ -1060,6 +1060,8 @@ const french: TranslationDictionary = {
       stories: "{count} articles",
       storyOne: "1 article",
       receiver: "Vous êtes ici",
+      legendPlates: "Limites des plaques",
+      legendNight: "Côté nuit",
       cities: {
         london: "Londres",
         newYork: "New York",

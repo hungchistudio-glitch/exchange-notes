@@ -1060,6 +1060,8 @@ const italian: TranslationDictionary = {
       stories: "{count} notizie",
       storyOne: "1 notizia",
       receiver: "Sei qui",
+      legendPlates: "Confini delle placche",
+      legendNight: "Lato notturno",
       cities: {
         london: "Londra",
         newYork: "New York",
