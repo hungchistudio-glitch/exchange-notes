@@ -1518,6 +1518,8 @@ const spanish: TranslationDictionary = {
     waveOne: "Tu repaso cambió 1 palabra.",
     links: "Unida a {count} más en «{name}»",
     linksOne: "Unida a 1 más en «{name}»",
+    sheetMore: "Ver más de esta palabra",
+    sheetLess: "Ver menos",
   },
 
   recap: {

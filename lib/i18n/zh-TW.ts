@@ -1504,6 +1504,8 @@ const traditionalChinese: TranslationDictionary = {
     waveOne: "這次複習更新了 1 個字。",
     links: "與「{name}」裡另外 {count} 個字相連",
     linksOne: "與「{name}」裡另外 1 個字相連",
+    sheetMore: "展開這個字的更多內容",
+    sheetLess: "收起",
   },
 
   recap: {

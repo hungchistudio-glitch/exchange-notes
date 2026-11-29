@@ -1402,6 +1402,8 @@ const korean: TranslationDictionary = {
     waveOne: "이번 복습으로 단어 1개가 바뀌었어요.",
     links: "“{name}”의 다른 단어 {count}개와 연결됨",
     linksOne: "“{name}”의 다른 단어 1개와 연결됨",
+    sheetMore: "이 단어 더 보기",
+    sheetLess: "접기",
   },
   recap: {
     open: "이번 주",

@@ -1466,6 +1466,8 @@ const french: TranslationDictionary = {
     waveOne: "Votre révision a changé 1 mot.",
     links: "Relié à {count} autres dans « {name} »",
     linksOne: "Relié à 1 autre dans « {name} »",
+    sheetMore: "Voir plus sur ce mot",
+    sheetLess: "Voir moins",
   },
 
   recap: {

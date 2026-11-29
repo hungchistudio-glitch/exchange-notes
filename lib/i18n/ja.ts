@@ -1402,6 +1402,8 @@ const japanese: TranslationDictionary = {
     waveOne: "今回の復習で 1 語が更新されました。",
     links: "「{name}」のほか {count} 語とつながっています",
     linksOne: "「{name}」のほか 1 語とつながっています",
+    sheetMore: "この単語をもっと表示",
+    sheetLess: "閉じる",
   },
   recap: {
     open: "今週",

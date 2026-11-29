@@ -476,3 +476,115 @@
   .chip, .key, .review { transition: none; }
   .view [data-condense] { animation: none !important; opacity: 1 !important; }
 }
+
+/* =========================================================
+   The third pass (Chi, 2026-11-29: 我覺得可以做的更好)
+   ========================================================= */
+
+.stage { will-change: transform; }
+
+/* ---- each group's name beside her ---- */
+.groupLabel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 8px;
+  border: 1px solid rgb(0 0 0 / 0.1);
+  border-radius: 999px;
+  background: rgb(255 253 248 / 0.88);
+  box-shadow: 0 4px 12px -6px rgb(60 40 10 / 0.35);
+  color: #4a3b25;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease, background-color 160ms ease;
+  will-change: transform, opacity;
+}
+.groupLabel[data-on="true"] { pointer-events: auto; }
+.groupLabel i {
+  font-style: normal;
+  font-weight: 600;
+  opacity: 0.55;
+}
+.groupLabel[aria-pressed="true"] {
+  border-color: #c9962e;
+  background: #fbf1d8;
+}
+.view[data-cosmic="true"] .groupLabel {
+  border-color: rgb(126 214 255 / 0.35);
+  border-radius: 2px;
+  background: rgb(7 11 16 / 0.72);
+  box-shadow: 0 0 12px -4px rgb(126 214 255 / 0.45);
+  color: #b8e8e5;
+  font: 600 0.625rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.view[data-cosmic="true"] .groupLabel[aria-pressed="true"] {
+  border-color: #7ed6ff;
+  background: rgb(126 214 255 / 0.16);
+}
+
+/* ---- the phone's word sheet ---- */
+.grip { display: none; }
+
+@media (max-width: 1023px) {
+  .card {
+    position: fixed;
+    top: auto;
+    right: 8px;
+    bottom: calc(env(safe-area-inset-bottom) + 8px);
+    left: 8px;
+    z-index: 5;
+    max-height: min(72dvh, 560px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-top: 22px;
+    border-radius: 24px;
+    box-shadow: 0 -12px 40px rgb(60 40 10 / 0.18);
+    transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .view[data-cosmic="true"] .card {
+    /* Over the list: nothing of it may show through. */
+    background: rgb(11 17 23 / 0.97);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 -12px 40px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(126 214 255 / 0.12);
+  }
+  .card[data-expanded="false"] .cardMore,
+  .card[data-expanded="false"] .cardMoreLink { display: none; }
+  /* The grip: a full-width strip at its top, a short bar to see. */
+  .grip {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    display: flex;
+    width: 96px;
+    height: 22px;
+    align-items: center;
+    justify-content: center;
+    transform: translateX(-50%);
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .grip::before {
+    content: "";
+    width: 40px;
+    height: 5px;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.18);
+  }
+  .view[data-cosmic="true"] .grip::before { border-radius: 0; height: 3px; background: rgb(126 214 255 / 0.55); }
+  /* Room under the list, so its end is never under the sheet. */
+  .view[data-sheet="true"] { padding-bottom: calc(var(--sheet-h, 200px) + 24px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card { transition: none; }
+}

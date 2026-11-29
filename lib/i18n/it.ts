@@ -1466,6 +1466,8 @@ const italian: TranslationDictionary = {
     waveOne: "Il tuo ripasso ha cambiato 1 parola.",
     links: "Collegata ad altre {count} in «{name}»",
     linksOne: "Collegata a 1 altra in «{name}»",
+    sheetMore: "Mostra altro su questa parola",
+    sheetLess: "Mostra meno",
   },
 
   recap: {

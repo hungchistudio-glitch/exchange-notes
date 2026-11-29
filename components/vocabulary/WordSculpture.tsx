@@ -2,12 +2,13 @@
 
 import { ArrowUpRight, Minus, Plus, RotateCcw, X } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { SpeakKey, SpokenText } from "@/components/speech/Spoken";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import useVocabulary from "@/hooks/useVocabulary";
 import { reducedMotion, takeFullArrival } from "@/lib/discover/newsWindDay";
+import { deviceTilt, watchDeviceMotion } from "@/lib/home/deviceMotion";
 import { fill, plural } from "@/lib/i18n/format";
 import { getLanguage, type LanguageCode } from "@/lib/languages";
 import { readOutbox, subscribeToOutbox } from "@/lib/offline/vocabulary";
@@ -48,6 +49,20 @@ import styles from "./WordSculpture.module.css";
    - back from a review, what the review changed turns over in a wave from
      her eye, and is said in words for anyone not watching;
    - and it is heard, where the interface's sounds are on.
+
+   The third pass (Chi, the same day: 我覺得可以做的更好; chose 材質與光,
+   手機版面, 進場更震撼, the eye following the finger and the tilt, every
+   effect on phones too):
+   - the arrival gathers into a core of light and bursts out onto the
+     cyclone; when she forms, a shockwave runs out and the stage shakes;
+   - her eye looks at the reader's finger, or follows the phone's tilt
+     where the reader turned that on (Settings; lib/home/deviceMotion.ts
+     never asks for it);
+   - each group's name floats beside her while she is seen whole; a tap on
+     it filters by it;
+   - on a phone the chosen word is a sheet risen from the foot of the
+     screen, short until it is pulled up, and the stage keeps the word in
+     sight above it; nothing has to be scrolled to.
 
    The chosen word is real text here, not the stage's picture of it: its
    two languages, its reading (SpokenText draws furigana and the rest), its
@@ -92,6 +107,15 @@ function readSaved(owner: string | null): Saved | null {
 }
 
 const STATUS_NUMBER = { new: 0, learning: 1, mastered: 2 } as const;
+
+/* Phones and narrow windows: the chosen word is a sheet, not a side column. */
+const NARROW = "(max-width: 1023px)";
+const watchNarrow = (change: () => void) => {
+  const query = window.matchMedia(NARROW);
+  query.addEventListener("change", change);
+  return () => query.removeEventListener("change", change);
+};
+const isNarrow = () => window.matchMedia(NARROW).matches;
 const byNewest = (a: VocabularyItem, b: VocabularyItem) => Date.parse(b.created_at) - Date.parse(a.created_at) || (a.id < b.id ? -1 : 1);
 
 export default function WordSculpture({
@@ -145,6 +169,9 @@ export default function WordSculpture({
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
   /* Set once the library has been read again after a review: the wave can run. */
   const [refreshedFor, setRefreshedFor] = useState<Saved | null>(null);
+  const narrow = useSyncExternalStore(watchNarrow, isNarrow, () => false);
+  /* The phone's sheet is pulled up for this word (a new word starts short). */
+  const [expandedFor, setExpandedFor] = useState<string | null>(null);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -157,6 +184,12 @@ export default function WordSculpture({
   const scanReadout = useRef<HTMLParagraphElement | null>(null);
   const angleReadout = useRef<HTMLParagraphElement | null>(null);
   const liveRef = useRef<HTMLParagraphElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const labelRefs = useRef(new Map<string, HTMLButtonElement>());
+  const hudRef = useRef<HTMLDivElement | null>(null);
+  const keysRef = useRef<HTMLDivElement | null>(null);
+  /* Where the names may not go (the readouts, the keys), and the stage's size: read once per size. */
+  const layoutRef = useRef<{ width: number; height: number; keep: Array<{ l: number; r: number; t: number; b: number }> } | null>(null);
   const cardRef = useRef<HTMLElement | null>(null);
   const waved = useRef(false);
   const fallBack = useCallback(() => setFellBack(true), []);
@@ -252,6 +285,43 @@ export default function WordSculpture({
       scanReadout.current.textContent = fill(hudCopy.current.scan, { shown: String(info.scan.passed), total: String(shownRef.current) });
       scanReadout.current.dataset.scanning = info.scan.progress < 1 ? "true" : "false";
     }
+    /* Each group's name, where the stage says, inside it, clear of the readouts
+       and the keys, and never over a name already placed. */
+    const stage = stageRef.current;
+    if (stage && !layoutRef.current) {
+      const keep = [hudRef.current, keysRef.current]
+        .filter((element): element is HTMLDivElement => Boolean(element))
+        .map((element) => ({ l: element.offsetLeft, r: element.offsetLeft + element.offsetWidth, t: element.offsetTop, b: element.offsetTop + element.offsetHeight }));
+      layoutRef.current = { width: stage.clientWidth, height: stage.clientHeight, keep };
+    }
+    const layout = layoutRef.current;
+    const shown: Array<{ l: number; r: number; t: number; b: number }> = [...(layout?.keep ?? [])];
+    const seen = new Set<string>();
+    for (const label of [...info.labels].sort((a, b) => b.alpha - a.alpha)) {
+      const element = labelRefs.current.get(label.key);
+      if (!element) continue;
+      seen.add(label.key);
+      if (!element.dataset.w) {
+        element.dataset.w = String(element.offsetWidth);
+        element.dataset.h = String(element.offsetHeight);
+      }
+      const w = Number(element.dataset.w);
+      const h = Number(element.dataset.h);
+      const x = layout ? Math.min(Math.max(label.x, w / 2 + 6), layout.width - w / 2 - 6) : label.x;
+      const y = layout ? Math.min(Math.max(label.y, h / 2 + 6), layout.height - h / 2 - 6) : label.y;
+      const box = { l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2 };
+      const covered = shown.some((other) => box.l < other.r + 4 && box.r > other.l - 4 && box.t < other.b + 2 && box.b > other.t - 2);
+      const alpha = covered ? 0 : label.alpha;
+      element.style.transform = `translate3d(${Math.round(box.l)}px, ${Math.round(box.t)}px, 0)`;
+      element.style.opacity = alpha.toFixed(2);
+      element.dataset.on = alpha > 0.4 ? "true" : "false";
+      if (alpha > 0.05) shown.push(box);
+    }
+    for (const [key, element] of labelRefs.current) {
+      if (seen.has(key)) continue;
+      element.style.opacity = "0";
+      element.dataset.on = "false";
+    }
     if (angleReadout.current) {
       const text = fill(hudCopy.current.angle, {
         yaw: String(Math.round((info.view.yaw * 180) / Math.PI)),
@@ -277,17 +347,39 @@ export default function WordSculpture({
     },
     [cosmic],
   );
+  /* The core bursts: a rush, and the cyclone's wind begins. */
+  const onBurst = useCallback(() => {
+    interfaceSounds.warp();
+    interfaceSounds.whirl(arrivalRef.current === "cyclone" ? 2.8 : 1.5);
+  }, []);
+  /* She has formed: the shockwave (a thud, the stage shaking), then the scan. */
   const onFormed = useCallback(() => {
     interfaceSounds.formed(cosmic);
+    interfaceSounds.thud(1);
+    const stage = stageRef.current;
+    if (stage && !reducedMotion() && typeof stage.animate === "function") {
+      stage.animate(
+        [
+          { transform: "translate3d(0, 0, 0)" },
+          { transform: "translate3d(-4px, 3px, 0)" },
+          { transform: "translate3d(4px, -2px, 0)" },
+          { transform: "translate3d(-3px, -2px, 0)" },
+          { transform: "translate3d(2px, 2px, 0)" },
+          { transform: "translate3d(-1px, 0, 0)" },
+          { transform: "translate3d(0, 0, 0)" },
+        ],
+        { duration: 340, easing: "ease-out" },
+      );
+    }
     window.setTimeout(() => {
       sceneRef.current?.scan(1000);
       interfaceSounds.scan();
-    }, 160);
+    }, 420);
   }, [cosmic]);
-  const events = useRef({ onFrame, onLand, onFormed });
+  const events = useRef({ onFrame, onLand, onFormed, onBurst });
   useEffect(() => {
-    events.current = { onFrame, onLand, onFormed };
-  }, [onFrame, onLand, onFormed]);
+    events.current = { onFrame, onLand, onFormed, onBurst };
+  }, [onFrame, onLand, onFormed, onBurst]);
 
   /* The stage: made once three.js is here, again if the mode changes. */
   useEffect(() => {
@@ -300,6 +392,7 @@ export default function WordSculpture({
       onFrame: (info) => events.current.onFrame(info),
       onLand: (count) => events.current.onLand(count),
       onFormed: () => events.current.onFormed(),
+      onBurst: () => events.current.onBurst(),
       onTurn: (count) => events.current.onLand(count),
     });
     if (!scene) {
@@ -309,7 +402,10 @@ export default function WordSculpture({
     sceneRef.current = scene;
     scene.setSkeleton(buildWordSculpture([], learningLanguage, { collections: [], categoryNames: {} }, engine.YUMI_SHAPE).skeleton);
     if (saved?.view) scene.setView(saved.view, true);
-    const observer = new ResizeObserver(() => scene.resize());
+    const observer = new ResizeObserver(() => {
+      layoutRef.current = null;
+      scene.resize();
+    });
     observer.observe(canvas);
     return () => {
       observer.disconnect();
@@ -343,9 +439,9 @@ export default function WordSculpture({
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene || !sculpture) return;
+    // Only when the cards themselves change: re-laying them lets go of the lock-on.
     scene.setTiles(sculpture.tiles);
-    const before = known.current;
-    if (!before) {
+    if (!known.current) {
       const kind = arrivalRef.current ?? "none";
       const cyclone = kind === "cyclone" || kind === "cyclone-short";
       scene.arrive(sculpture.tiles.length > 0 ? kind : "settle");
@@ -357,8 +453,19 @@ export default function WordSculpture({
         // Once she has formed, what mounts later (a filtered list) just appears.
         if (cyclone) window.setTimeout(() => root.isConnected && (root.dataset.arrival = "done"), ms + 900);
       }
-      if (cyclone && sculpture.tiles.length > 0) interfaceSounds.whirl(kind === "cyclone" ? 2.8 : 1.5);
+      // The core gathering: a low hum rising (the wind starts at the burst).
+      if (cyclone && sculpture.tiles.length > 0) interfaceSounds.scan();
+      known.current = new Map(sculpture.tiles.map((tile) => [tile.id, pending.has(tile.id)]));
     }
+    // Read only for the first arrival; later changes are the effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sculpture]);
+
+  /* Words joining, or reaching the server: settled into place once, without re-laying the rest. */
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene || !sculpture) return;
+    const before = known.current;
     const now = new Map<string, boolean>();
     sculpture.tiles.forEach((tile, index) => {
       const waiting = pending.has(tile.id);
@@ -387,6 +494,20 @@ export default function WordSculpture({
     }
     filterSeen.current = filter;
   }, [sculpture, filter, byId, grouping]);
+
+  /* Her eye follows the phone's tilt, where the reader turned that on in Settings (never asked for here). */
+  useEffect(() => {
+    if (!engine) return;
+    const stop = watchDeviceMotion();
+    const onTilt = () => {
+      if (deviceTilt.live) sceneRef.current?.tilt(deviceTilt.x, deviceTilt.y);
+    };
+    window.addEventListener("deviceorientation", onTilt, { passive: true });
+    return () => {
+      window.removeEventListener("deviceorientation", onTilt);
+      stop();
+    };
+  }, [engine]);
 
   /* The lock-on. */
   const selectedIndex = selected ? tileIndex.get(selected) ?? null : null;
@@ -485,6 +606,9 @@ export default function WordSculpture({
   };
   const onPointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const g = gesture.current;
+    // Her eye looks at the finger (or the mouse), pressed or not.
+    const box = event.currentTarget.getBoundingClientRect();
+    sceneRef.current?.lookAt({ x: event.clientX - box.left, y: event.clientY - box.top });
     const last = g.pointers.get(event.pointerId);
     if (!last) return;
     const scene = sceneRef.current;
@@ -502,6 +626,7 @@ export default function WordSculpture({
   };
   const onPointerUp = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const g = gesture.current;
+    if (event.pointerType !== "mouse") sceneRef.current?.lookAt(null);
     const wasTap = g.pointers.size === 1 && !g.moved && !g.multi;
     g.pointers.delete(event.pointerId);
     if (g.pointers.size < 2) g.pinch = null;
@@ -630,9 +755,69 @@ export default function WordSculpture({
           ],
       { duration: cosmic ? 460 : 560, easing: cosmic ? "cubic-bezier(0.2, 0.8, 0.2, 1)" : "cubic-bezier(0.22, 1, 0.36, 1)" },
     );
+    // On a phone, the stage is brought fully into view above the sheet.
+    if (narrow) rootRef.current?.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" });
     // Once per word chosen.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chosen?.id]);
+
+  /* The sheet over the foot of the stage: the picture moves up so the word stays in sight. */
+  const expanded = Boolean(chosen && expandedFor === chosen.id);
+  useEffect(() => {
+    const card = cardRef.current;
+    const stage = stageRef.current;
+    const root = rootRef.current;
+    if (!narrow || !card || !stage || !root) {
+      sceneRef.current?.setInset(0);
+      root?.style.removeProperty("--sheet-h");
+      return;
+    }
+    const measure = () => {
+      const sheet = card.getBoundingClientRect();
+      const box = stage.getBoundingClientRect();
+      sceneRef.current?.setInset(Math.max(0, Math.min(box.height * 0.6, box.bottom - sheet.top)));
+      root.style.setProperty("--sheet-h", `${Math.round(sheet.height)}px`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(card);
+    root.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      observer.disconnect();
+      root.removeEventListener("scroll", measure);
+      sceneRef.current?.setInset(0);
+      root.style.removeProperty("--sheet-h");
+    };
+  }, [narrow, chosen?.id, expanded]);
+
+  /* The sheet's grip: a tap pulls it up or lets it down; a drag down past a little closes it. */
+  const grip = useRef<{ y: number; dy: number; id: number } | null>(null);
+  const onGripDown = (event: React.PointerEvent<HTMLButtonElement>) => {
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    grip.current = { y: event.clientY, dy: 0, id: event.pointerId };
+  };
+  const onGripMove = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const g = grip.current;
+    const card = cardRef.current;
+    if (!g || !card || g.id !== event.pointerId) return;
+    g.dy = event.clientY - g.y;
+    card.style.transition = "none";
+    card.style.transform = `translate3d(0, ${Math.max(-40, g.dy)}px, 0)`;
+  };
+  const onGripUp = () => {
+    const g = grip.current;
+    const card = cardRef.current;
+    grip.current = null;
+    if (!g || !card || !chosen) return;
+    card.style.transition = "";
+    card.style.transform = "";
+    if (Math.abs(g.dy) < 6) setExpandedFor(expanded ? null : chosen.id);
+    else if (g.dy < -30) setExpandedFor(chosen.id);
+    else if (g.dy > 70) {
+      if (expanded) setExpandedFor(null);
+      else choose(null);
+    }
+  };
 
   const tag = getLanguage(wordLang).speechTag;
   const supportTag = getLanguage(supportLanguage).speechTag;
@@ -647,7 +832,13 @@ export default function WordSculpture({
   const piece = () => ({ "data-condense": "", style: { "--i": condense++ } as React.CSSProperties });
 
   return (
-    <div ref={rootRef} className={styles.view} data-cosmic={cosmic ? "true" : "false"} data-arrival="waiting">
+    <div
+      ref={rootRef}
+      className={styles.view}
+      data-cosmic={cosmic ? "true" : "false"}
+      data-arrival="waiting"
+      data-sheet={narrow && chosen ? "true" : "false"}
+    >
       <div className={styles.filters} role="group" aria-label={copy.filterLabel}>
         <button type="button" className={styles.chip} aria-pressed={filter === null} onClick={() => setFilter(null)} {...piece()}>
           {copy.all}
@@ -672,7 +863,7 @@ export default function WordSculpture({
           {fellBack ? (
             <p className={styles.fallback} role="status">{copy.fallback}</p>
           ) : (
-            <div className={styles.stage} data-stage="">
+            <div ref={stageRef} className={styles.stage} data-stage="">
               <canvas
                 ref={canvasRef}
                 className={styles.canvas}
@@ -683,8 +874,30 @@ export default function WordSculpture({
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
                 onPointerCancel={onPointerCancel}
+                onPointerLeave={() => sceneRef.current?.lookAt(null)}
                 onKeyDown={onStageKey}
               />
+              {/* Each group's name beside her, placed by the stage on every frame; a tap filters by it. */}
+              {(sculpture?.groups ?? []).map((group) => (
+                <button
+                  key={group.key}
+                  ref={(element) => {
+                    if (element) labelRefs.current.set(group.key, element);
+                    else labelRefs.current.delete(group.key);
+                  }}
+                  type="button"
+                  className={styles.groupLabel}
+                  data-on="false"
+                  aria-pressed={filter === group.key}
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  onClick={() => setFilter(filter === group.key ? null : group.key)}
+                >
+                  {group.emoji ? <span aria-hidden="true">{group.emoji}</span> : null}
+                  <span>{group.name}</span>
+                  <i>{group.shown}</i>
+                </button>
+              ))}
               {/* The lock-on's reticle, placed by the stage on every frame. */}
               <div ref={reticleRef} className={styles.reticle} data-on="false" aria-hidden="true">
                 <span ref={reticleInner} className={styles.reticleInner}>
@@ -697,7 +910,7 @@ export default function WordSculpture({
               </div>
               {/* Cosmic's readouts: her parts, the scan, the angle (Chi: 全像掃描). */}
               {cosmic && !empty ? (
-                <div className={styles.hud} aria-hidden="true" {...piece()}>
+                <div ref={hudRef} className={styles.hud} aria-hidden="true" {...piece()}>
                   <p>{fill(copy.hud.parts, { u: String(parts.U), i: String(parts.I), o: String(parts.O) })}</p>
                   <p ref={scanReadout}>{fill(copy.hud.scan, { shown: String(sculpture?.shown ?? 0), total: String(items.length) })}</p>
                   <p ref={angleReadout} className={styles.hudAngle} />
@@ -711,7 +924,7 @@ export default function WordSculpture({
                   </Link>
                 </div>
               ) : null}
-              <div className={styles.stageKeys}>
+              <div ref={keysRef} className={styles.stageKeys}>
                 <button type="button" className={styles.key} aria-label={copy.reset} title={copy.reset} onClick={() => engine && sceneRef.current?.setView(engine.HOME_VIEW)} {...piece()}>
                   <RotateCcw size={15} aria-hidden="true" />
                 </button>
@@ -735,7 +948,19 @@ export default function WordSculpture({
 
         <div className={styles.side}>
           {chosen ? (
-            <section key={chosen.id} ref={cardRef} className={styles.card} aria-label={word}>
+            <section key={chosen.id} ref={cardRef} className={styles.card} aria-label={word} data-expanded={expanded || !narrow ? "true" : "false"}>
+              {narrow ? (
+                <button
+                  type="button"
+                  className={styles.grip}
+                  aria-label={expanded ? copy.sheetLess : copy.sheetMore}
+                  aria-expanded={expanded}
+                  onPointerDown={onGripDown}
+                  onPointerMove={onGripMove}
+                  onPointerUp={onGripUp}
+                  onPointerCancel={onGripUp}
+                />
+              ) : null}
               <div className={styles.cardHead}>
                 <div className={styles.cardWords}>
                   <p className={styles.word} lang={tag}>
@@ -750,6 +975,7 @@ export default function WordSculpture({
                   <X size={15} aria-hidden="true" />
                 </button>
               </div>
+              <div className={styles.cardMore}>
               <dl className={styles.facts}>
                 <div>
                   <dt>{copy.partOfSpeech}</dt>
@@ -770,6 +996,7 @@ export default function WordSculpture({
                 </p>
               ) : null}
               {offStage ? <p className={styles.note}>{fill(copy.notShown, { count: String(MAX_TILES) })}</p> : null}
+              </div>
 
               {scopes.length > 1 ? (
                 <div className={styles.scopes} role="group" aria-label={copy.chooseGroup}>
@@ -791,7 +1018,7 @@ export default function WordSculpture({
                   <p className={styles.note}>{fill(copy.reviewNone, { name: scope.name })}</p>
                 )
               ) : null}
-              <Link href={`/vocabulary?widgetAction=open-word&widgetWordId=${encodeURIComponent(chosen.id)}`} className={styles.open}>
+              <Link href={`/vocabulary?widgetAction=open-word&widgetWordId=${encodeURIComponent(chosen.id)}`} className={`${styles.open} ${styles.cardMoreLink}`}>
                 {copy.openWord}
               </Link>
             </section>

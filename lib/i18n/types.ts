@@ -1500,6 +1500,9 @@ export type TranslationDictionary = {
     /** The chosen word's lines to the rest of its group (2026-11-29: 資料連線). */
     links: string;
     linksOne: string;
+    /** The phone's word sheet: pulled up, let down (2026-11-29: 手機版面). */
+    sheetMore: string;
+    sheetLess: string;
   };
 
   /** The weekly recap card (2026-11-15). */

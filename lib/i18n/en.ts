@@ -1519,6 +1519,8 @@ const english: TranslationDictionary = {
     waveOne: "Your review changed 1 word.",
     links: "Linked to {count} more in “{name}”",
     linksOne: "Linked to 1 more in “{name}”",
+    sheetMore: "Show more of this word",
+    sheetLess: "Show less",
   },
 
   recap: {
