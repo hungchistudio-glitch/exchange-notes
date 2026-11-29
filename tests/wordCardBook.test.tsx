@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import WordCardBook from "@/components/vocabulary/WordCardBook";
 import english from "@/lib/i18n/en";
 import type { VocabularyItem } from "@/lib/types/app";
-import { BOOK_OPEN, BOOK_PAGES, bookKeyframes, cardColour, pageAngle, pageLift, pageShade, wordSize } from "@/lib/vocabulary/cardBook";
+import { BOOK_OPEN, BOOK_PAGES, bookKeyframes, cardColour, cardLayout, flyInAt, isDue, landingAt, nextOfKind, orderBook, pageAngle, pageBend, pageGloss, pageLift, pageShade, splitWord, wordSize } from "@/lib/vocabulary/cardBook";
 
 /*
  * The library's word cards as a fanned book (Chi, 2026-11-29: 扇形翻頁書,
@@ -43,11 +43,10 @@ describe("the book's shape", () => {
     expect(pageShade(3)).toBeGreaterThan(pageShade(1));
   });
 
-  it("writes one turn and one shadow for each of the nine pages", () => {
+  it("writes the turn, shadow, sheen and curl of each of the nine pages", () => {
     const css = bookKeyframes();
     for (let k = 0; k < BOOK_PAGES; k += 1) {
-      expect(css).toContain(`@keyframes word-book-page-${k}{`);
-      expect(css).toContain(`@keyframes word-book-shade-${k}{`);
+      for (const part of ["page", "shade", "gloss", "bend1", "bend2"]) expect(css).toContain(`@keyframes word-book-${part}-${k}{`);
     }
     expect(css).toContain("0.000%{transform:rotateY(36.00deg)");
   });
@@ -59,6 +58,56 @@ describe("the book's shape", () => {
     expect(wordSize("cat")).toBe("huge");
     expect(wordSize("antidisestablishmentarian")).toBe("small");
     expect(wordSize("圖書館")).toBe("huge");
+  });
+});
+
+describe("paper, light and the book's order (the second pass)", () => {
+  it("curls a page only while it turns, its outer strips lagging", () => {
+    expect(pageBend(0)).toEqual([0, 0]);
+    expect(pageBend(-1)).toEqual([0, 0]);
+    const [first, second] = pageBend(-0.5);
+    expect(first).toBeGreaterThan(5);
+    expect(second).toBeGreaterThan(first);
+  });
+
+  it("darkens the page under a turning one, and lights the turning one", () => {
+    expect(pageShade(0.5)).toBeGreaterThan(pageShade(0.5 - 1e-9) - 0.01);
+    expect(pageShade(0.5)).toBeGreaterThan(0.25);
+    expect(pageShade(-1.5)).toBeGreaterThan(pageShade(-1));
+    expect(pageGloss(0)).toBe(0);
+    expect(pageGloss(-0.5)).toBeGreaterThan(0.3);
+  });
+
+  it("settles and arrives back at rest", () => {
+    expect(landingAt(0, true, 0)).toBe("rotateY(0.00deg)");
+    expect(landingAt(0, true, 1)).toBe("rotateY(0.00deg)");
+    expect(landingAt(0, true, 0.2)).not.toBe("rotateY(0.00deg)");
+    expect(flyInAt(3, "book", 1)).toBe("translate3d(0.0px, 0.0px, 0.0px) rotateZ(0.00deg) rotateX(0.00deg)");
+    expect(flyInAt(3, "book", 0)).not.toBe(flyInAt(3, "book", 1));
+    expect(flyInAt(3, "book", 0)).toBe(flyInAt(3, "book", 0));
+  });
+
+  it("orders the book: newest, oldest, due first, and a shuffle that keeps every word", () => {
+    const now = Date.parse("2026-11-29T12:00:00Z");
+    const list = [
+      { id: "a", created_at: "2026-11-01", next_review_at: "2026-12-10" },
+      { id: "b", created_at: "2026-11-20", next_review_at: "2026-11-28" },
+      { id: "c", created_at: "2026-11-10", next_review_at: null },
+    ];
+    expect(orderBook(list, "newest", now).map((item) => item.id)).toEqual(["b", "c", "a"]);
+    expect(orderBook(list, "oldest", now).map((item) => item.id)).toEqual(["a", "c", "b"]);
+    expect(orderBook(list, "due", now).map((item) => item.id)).toEqual(["c", "b", "a"]);
+    expect(orderBook(list, "shuffle", now, 7).map((item) => item.id).sort()).toEqual(["a", "b", "c"]);
+    expect(isDue(list[0], now)).toBe(false);
+    expect(nextOfKind([{ id: "x", category: "people" }, { id: "y", category: "objects" }, { id: "z", category: "people" }], 0, (item) => item.category === "people")).toBe(2);
+  });
+
+  it("chooses a poster the word fits, and breaks a word for the split one", () => {
+    for (const id of ["a", "b", "c", "d", "e", "f", "g", "h"]) {
+      expect(cardLayout(id, "antidisestablishmentarianism")).not.toMatch(/vertical|split/);
+    }
+    expect(splitWord("harbour")).toEqual(["harb", "our"]);
+    expect(splitWord("圖書館")).toEqual(["圖", "書", "館"]);
   });
 });
 
@@ -77,25 +126,55 @@ describe("the book on the page", () => {
     expect(container.querySelector("[aria-live]")!.textContent).toBe("01 / 03");
   });
 
+  const tap = (element: Element) => {
+    fireEvent.pointerDown(element, { pointerId: 1, clientX: 50, clientY: 50 });
+    fireEvent.pointerUp(element, { pointerId: 1, clientX: 50, clientY: 50 });
+  };
+
   it("turns the current card over with a tap, and back with another", () => {
     const { container } = book();
     const current = container.querySelector<HTMLElement>("[data-current]")!;
     const leaf = () => current.querySelector<HTMLElement>("[data-flipped]")!;
     expect(leaf().dataset.flipped).toBe("false");
-    fireEvent.click(current.querySelector("h3")!);
+    tap(current.querySelector("h3")!);
     expect(leaf().dataset.flipped).toBe("true");
-    // The back is the meaning and the example.
+    // The back is the meaning, the example, and its two grades.
     expect(current.querySelector('[data-face="back"] p[lang="zh-TW"]')!.textContent).toBe("港口");
-    expect(within(current).getByText("The harbour was here.")).toBeInTheDocument();
-    fireEvent.click(current.querySelector("h3")!);
+    expect(within(current).getAllByText("The harbour was here.").length).toBeGreaterThan(0);
+    expect(within(current).getAllByRole("button", { name: /Got it/ }).length).toBeGreaterThan(0);
+    tap(current.querySelector("h3")!);
     expect(leaf().dataset.flipped).toBe("false");
+  });
+
+  it("curls the page a swipe turns, and draws the far pages as their paper and word", () => {
+    const { container } = book();
+    const current = container.querySelector<HTMLElement>("[data-current]")!;
+    expect(current.querySelectorAll('[data-strip]')).toHaveLength(3);
+    expect(current.style.getPropertyValue("--page-bend1")).toBe("word-book-bend1-4");
+    const far = container.querySelectorAll<HTMLElement>("[inert]")[0];
+    expect(far.querySelectorAll('[data-strip]')).toHaveLength(1);
+    expect(far.querySelector("[data-ghost]")).not.toBeNull();
+    expect(far.querySelectorAll("button")).toHaveLength(0);
+    // Only the first strip's copy of a key is in the focus order.
+    const keys = within(current).getAllByRole("button", { name: /English: harbour/, hidden: true });
+    expect(keys.filter((key) => key.tabIndex === 0)).toHaveLength(1);
   });
 
   it("does not turn the card over when its keys are pressed", () => {
     const { container } = book();
     const current = container.querySelector<HTMLElement>("[data-current]")!;
-    fireEvent.click(within(current).getByRole("button", { name: /English: harbour/ }));
+    tap(within(current).getAllByRole("button", { name: /English: harbour/ })[0]);
     expect(current.querySelector<HTMLElement>("[data-flipped]")!.dataset.flipped).toBe("false");
+  });
+
+  it("offers the order, the wheel and a spoken landing", () => {
+    book();
+    expect(screen.getByRole("button", { name: english.home.todayWord.autoSpeak })).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(screen.getByRole("button", { name: english.home.todayWord.orderNewest }));
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    expect(screen.getByRole("menuitemradio", { name: english.home.todayWord.orderDue })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: english.home.todayWord.wheelOpen }));
+    expect(screen.getByRole("listbox", { name: english.home.todayWord.wheelHint })).toBeInTheDocument();
   });
 
   it("says how to use it", () => {

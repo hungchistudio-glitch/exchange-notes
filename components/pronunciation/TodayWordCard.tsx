@@ -114,6 +114,8 @@ export default function TodayWordCard() {
   return (
     <WordCardBook
       items={items}
+      kinds={t.wordYumi.kinds}
+      onItemUpdate={(next) => setItems((list) => list.map((item) => (item.id === next.id ? next : item)))}
       copy={t.home.todayWord}
       vocabularyCopy={t.vocabulary}
       learningLanguage={learningLanguage}

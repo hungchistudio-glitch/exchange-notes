@@ -59,11 +59,44 @@ export function pageLift(a: number): number {
   return a < 0 && a > -1 ? LIFT * Math.sin(Math.PI * -a) : 0;
 }
 
-/** How much of the page is in shadow (0–1): deeper in the fan, and edge-on mid-turn. */
+/**
+ * How much of the page is in shadow (0–1): deeper in the fan, edge-on
+ * mid-turn, and under the shadow of the page being turned over it (Chi,
+ * 2026-11-29: 光影) — the page below a turning one darkens as it passes
+ * over, and the page it lands on darkens as it comes down.
+ */
 export function pageShade(a: number): number {
-  if (a >= 0) return Math.min(0.42, a * 0.085);
+  if (a >= 0) {
+    const cast = a > 0 && a < 1 ? 0.3 * Math.sin(Math.PI * a) : 0;
+    return Math.min(0.5, a * 0.085 + cast);
+  }
   if (a >= -1) return 0.3 * Math.sin(Math.PI * -a) + -a * 0.1;
-  return Math.min(0.55, 0.1 + (-a - 1) * 0.09);
+  const cast = a > -2 ? 0.22 * Math.sin(Math.PI * (-1 - a)) : 0;
+  return Math.min(0.6, 0.1 + (-a - 1) * 0.09 + cast);
+}
+
+/** A sheen crossing the page as it turns toward the light (0–1). */
+export function pageGloss(a: number): number {
+  if (a >= 0 || a <= -1) return 0;
+  return 0.55 * Math.sin(Math.PI * -a) ** 2;
+}
+
+/*
+ * Paper, not board (Chi, 2026-11-29: 紙張彎曲翻頁): a page is three strips
+ * hinged one on the next, the outer two lagging as it turns, so it curls
+ * from its free edge over the spine and lies flat again as it lands. Only
+ * the strips' own turns are added: at rest every page is flat.
+ */
+export const SEGMENTS = [0.52, 0.28, 0.2] as const;
+
+/** How far each outer strip lags the one before it, in degrees, at `a`. */
+export function pageBend(a: number): [number, number] {
+  if (a >= 0 || a <= -1) return [0, 0];
+  const t = -a;
+  const curl = Math.sin(Math.PI * t);
+  // A little more lag early in the turn than late: the page is pulled from its hinge.
+  const early = 1 + 0.35 * Math.cos(Math.PI * t);
+  return [20 * curl * early, 28 * curl * early];
 }
 
 /** The page's transform for a position `a` pages from the current one. */
@@ -86,15 +119,25 @@ export function bookKeyframes(prefix = "word-book"): string {
   for (let k = 0; k < BOOK_PAGES; k += 1) {
     const turn: string[] = [];
     const shade: string[] = [];
+    const gloss: string[] = [];
+    const bend1: string[] = [];
+    const bend2: string[] = [];
     for (let stop = 0; stop <= travel * STOPS_PER_PAGE; stop += 1) {
       const position = stop / STOPS_PER_PAGE;
       const at = `${((position / travel) * 100).toFixed(3)}%`;
       const a = k - position;
       turn.push(`${at}{transform:${pageTransform(a)}}`);
       shade.push(`${at}{opacity:${pageShade(a).toFixed(3)}}`);
+      gloss.push(`${at}{opacity:${pageGloss(a).toFixed(3)}}`);
+      const [first, second] = pageBend(a);
+      bend1.push(`${at}{transform:rotateY(${first.toFixed(2)}deg)}`);
+      bend2.push(`${at}{transform:rotateY(${second.toFixed(2)}deg)}`);
     }
     rules.push(`@keyframes ${prefix}-page-${k}{${turn.join("")}}`);
     rules.push(`@keyframes ${prefix}-shade-${k}{${shade.join("")}}`);
+    rules.push(`@keyframes ${prefix}-gloss-${k}{${gloss.join("")}}`);
+    rules.push(`@keyframes ${prefix}-bend1-${k}{${bend1.join("")}}`);
+    rules.push(`@keyframes ${prefix}-bend2-${k}{${bend2.join("")}}`);
   }
   return rules.join("\n");
 }
@@ -142,4 +185,153 @@ export function wordSize(word: string): "huge" | "large" | "medium" | "small" {
   if (width <= 11) return "large";
   if (width <= 16) return "medium";
   return "small";
+}
+
+/* ---------------------------------------------------------------
+   The poster's layout (Chi, 2026-11-29: 海報式多版型)
+   --------------------------------------------------------------- */
+
+export type CardLayout = "stack" | "vertical" | "split" | "grid" | "orbit";
+
+const WIDE = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/;
+
+/**
+ * Which poster a card is, by its id (stable between visits) and what fits
+ * its word: a word set upright down the page needs to be short, one broken
+ * over lines needs enough letters to break.
+ */
+export function cardLayout(id: string, word: string): CardLayout {
+  const characters = Array.from(word.trim());
+  const wide = characters.some((character) => WIDE.test(character));
+  const length = characters.length;
+  const fits: CardLayout[] = ["stack", "grid", "orbit"];
+  if (wide ? length <= 5 : length <= 10) fits.push("vertical");
+  if (wide ? length >= 2 && length <= 4 : length >= 5 && length <= 13 && !word.includes(" ")) fits.push("split");
+  return fits[hash(`${id}:layout`) % fits.length];
+}
+
+/** A word broken for the split poster: a wide script a character a line, others in two near halves. */
+export function splitWord(word: string): string[] {
+  const characters = Array.from(word.trim());
+  if (characters.some((character) => WIDE.test(character))) return characters;
+  const middle = Math.ceil(characters.length / 2);
+  return [characters.slice(0, middle).join(""), characters.slice(middle).join("")];
+}
+
+/* ---------------------------------------------------------------
+   The order the book is read in (Chi, 2026-11-29: 排序／篩選切換)
+   --------------------------------------------------------------- */
+
+export type BookOrder = "newest" | "due" | "oldest" | "shuffle";
+
+type Ordered = { id: string; created_at?: string | null; next_review_at?: string | null };
+
+/** Whether a word is due: never reviewed, or its next review has come. */
+export function isDue(item: Ordered, now: number) {
+  return !item.next_review_at || Date.parse(item.next_review_at) <= now;
+}
+
+export function orderBook<T extends Ordered>(items: readonly T[], order: BookOrder, now: number, seed = 1): T[] {
+  const created = (item: T) => Date.parse(item.created_at ?? "") || 0;
+  const list = [...items];
+  if (order === "newest") return list.sort((a, b) => created(b) - created(a));
+  if (order === "oldest") return list.sort((a, b) => created(a) - created(b));
+  if (order === "due") {
+    const due = (item: T) => (isDue(item, now) ? 0 : 1);
+    const next = (item: T) => (item.next_review_at ? Date.parse(item.next_review_at) : 0);
+    return list.sort((a, b) => due(a) - due(b) || next(a) - next(b) || created(b) - created(a));
+  }
+  return list.sort((a, b) => hash(`${seed}:${a.id}`) - hash(`${seed}:${b.id}`));
+}
+
+/** The first word of each kind after `from` (wrapping), for the index tabs. */
+export function nextOfKind<T extends Ordered & { category?: string | null }>(items: readonly T[], from: number, matches: (item: T) => boolean): number | null {
+  for (let step = 1; step <= items.length; step += 1) {
+    const index = (from + step) % items.length;
+    if (matches(items[index])) return index;
+  }
+  return null;
+}
+
+/* ---------------------------------------------------------------
+   Coming to rest, and coming together (Chi, 2026-11-29: 落定彈性＋餘波;
+   書卡從四面八方飛進來組合再一起)
+   --------------------------------------------------------------- */
+
+/**
+ * The settle after a turn, for the page `offset` from where the turned page
+ * came down (0 the turned page itself): a small rebound off the stack and a
+ * shiver through the pages beside it, less the further away, dying out.
+ * The rotation about the spine at `t` (0–1), added inside the page's own
+ * place. Forward is a page turned to the left; backward, to the right.
+ */
+export function landingAt(offset: number, forward: boolean, t: number): string {
+  const amplitude = offset === 0 ? 7 : 2.6 / Math.max(1, Math.abs(offset));
+  const lean = (forward ? 1 : -1) * (offset <= 0 ? 1 : -1);
+  const angle = amplitude * lean * Math.sin(t * Math.PI * 2.4) * (1 - t) ** 2;
+  return `rotateY(${angle.toFixed(2)}deg)`;
+}
+
+/** Overshooting a little and settling back, as a thing thrown and caught does. */
+function easeOutBack(t: number) {
+  const c1 = 1.25;
+  const c3 = c1 + 1;
+  return 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2;
+}
+
+/**
+ * Where page `k` is at `t` (0–1) of its flight as the book comes together:
+ * from somewhere off the book on every side, turned, further or nearer
+ * (by a hash, so the same page always comes the same way), into its place.
+ */
+export function flyInAt(k: number, seed: string, t: number): string {
+  const h = hash(`${seed}:${k}`);
+  const angle = ((h % 360) / 180) * Math.PI;
+  const distance = 380 + (h % 160);
+  const left = 1 - easeOutBack(Math.min(1, Math.max(0, t)));
+  const x = Math.cos(angle) * distance * left;
+  const y = Math.sin(angle) * distance * 0.8 * left;
+  const z = (-260 + ((h >> 8) % 420)) * left;
+  const spin = (((h >> 4) % 100) - 50) * left;
+  const tumble = (((h >> 12) % 80) - 40) * left;
+  return `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) rotateZ(${spin.toFixed(2)}deg) rotateX(${tumble.toFixed(2)}deg)`;
+}
+
+/*
+ * Run on the page's own frames, not as Web Animations: an animated
+ * transform on a page's inner layer, inside the book's 3D and its sticky
+ * stage, was not drawn by the compositor (Chrome, 2026-11-29) though the
+ * page read it as moving; written per frame it is. Each job is a few
+ * hundred milliseconds, on nine elements at most.
+ */
+export type TransformJob = { element: HTMLElement; delay: number; duration: number; at: (t: number) => string };
+
+export function runTransforms(jobs: TransformJob[], onDone?: () => void): () => void {
+  if (jobs.length === 0) {
+    onDone?.();
+    return () => undefined;
+  }
+  const start = performance.now();
+  const finished = new Set<TransformJob>();
+  let frame = 0;
+  jobs.forEach((job) => { job.element.style.transform = job.at(0); });
+  const tick = (now: number) => {
+    for (const job of jobs) {
+      if (finished.has(job)) continue;
+      const t = (now - start - job.delay) / job.duration;
+      if (t >= 1) {
+        job.element.style.transform = "";
+        finished.add(job);
+      } else {
+        job.element.style.transform = job.at(Math.max(0, t));
+      }
+    }
+    if (finished.size < jobs.length) frame = requestAnimationFrame(tick);
+    else onDone?.();
+  };
+  frame = requestAnimationFrame(tick);
+  return () => {
+    cancelAnimationFrame(frame);
+    jobs.forEach((job) => { job.element.style.transform = ""; });
+  };
 }
