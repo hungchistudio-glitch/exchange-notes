@@ -114,6 +114,62 @@ function PreferenceEffects() {
   return null;
 }
 
+/*
+ * The device's preferences, read once a task (2026-11-29).
+ *
+ * React asks a store for its snapshot on every render of every component
+ * that uses it, and again after each commit, and every useTranslation is
+ * one of these. Each read was document.cookie, which a signed-in page makes
+ * long (the session's own cookies ride with it): on the library, with its
+ * word cards, list and search all translated, the cookie's getter alone
+ * filled 90–140 ms of a long task on a phone slowed four times.
+ *
+ * So a read is kept for the rest of the task that made it, and dropped at
+ * its end (a microtask), when the app writes a preference (the change event
+ * every setter dispatches) and when another tab does (storage). Within one
+ * task nothing else changes these cookies; across tasks every read is
+ * fresh, as before. The getters in lib/appPreferences.ts are untouched and
+ * still read the device every time.
+ */
+function readOncePerTask<T>(read: () => T) {
+  let cached: { value: T } | null = null;
+  const clear = () => {
+    cached = null;
+  };
+  return {
+    read(): T {
+      if (cached) return cached.value;
+      const value = read();
+      cached = { value };
+      queueMicrotask(clear);
+      return value;
+    },
+    /** A store's subscribe whose notices first drop what was kept. */
+    subscribe<L>(subscribe: (listener: L) => () => void) {
+      return (listener: () => void) =>
+        subscribe(((...args: unknown[]) => {
+          clear();
+          (listener as (...rest: unknown[]) => void)(...args);
+        }) as L);
+    },
+    clear,
+  };
+}
+
+const deviceLanguage = readOncePerTask(getInterfaceLanguage);
+const deviceFontSize = readOncePerTask(getAppFontSize);
+const deviceDailyGoal = readOncePerTask(getDailyGoalWords);
+const subscribeToDeviceLanguage = deviceLanguage.subscribe(subscribeToInterfaceLanguage);
+const subscribeToDeviceFontSize = deviceFontSize.subscribe(subscribeToAppFontSize);
+const subscribeToDeviceDailyGoal = deviceDailyGoal.subscribe(subscribeToDailyGoalWords);
+
+/** For a test that writes a preference cookie itself and reads it back in the same task. */
+export function forgetDevicePreferenceReads() {
+  deviceLanguage.clear();
+  deviceFontSize.clear();
+  deviceDailyGoal.clear();
+}
+
 /**
  * Reads one preference: the server's value while hydrating, the device's
  * value afterwards.
@@ -151,13 +207,13 @@ export function useInterfaceLanguageValue(): InterfaceLanguage {
   const preferences = useContext(DevicePreferencesContext);
 
   return useSyncExternalStore(
-    subscribeToInterfaceLanguage,
+    subscribeToDeviceLanguage,
     () => {
-      const deviceLanguage = getInterfaceLanguage();
+      const language = deviceLanguage.read();
 
-      return getTranslations(deviceLanguage)
-        ? deviceLanguage
-        : (preferences?.interfaceLanguage ?? deviceLanguage);
+      return getTranslations(language)
+        ? language
+        : (preferences?.interfaceLanguage ?? language);
     },
     () => preferences?.interfaceLanguage ?? getInterfaceLanguage(),
   );
@@ -165,16 +221,16 @@ export function useInterfaceLanguageValue(): InterfaceLanguage {
 
 export function useAppFontSizeValue(): AppFontSize {
   return usePreference(
-    subscribeToAppFontSize,
-    getAppFontSize,
+    subscribeToDeviceFontSize,
+    deviceFontSize.read,
     (preferences) => preferences?.appFontSize ?? getAppFontSize(),
   );
 }
 
 export function useDailyGoalWordsValue(): DailyGoalWords {
   return usePreference(
-    subscribeToDailyGoalWords,
-    getDailyGoalWords,
+    subscribeToDeviceDailyGoal,
+    deviceDailyGoal.read,
     (preferences) => preferences?.dailyGoalWords ?? getDailyGoalWords(),
   );
 }
