@@ -449,7 +449,38 @@ function quake(volume: number) {
   source.stop(start + 0.65);
 }
 
+/*
+ * A page of the library's book going over (Chi, 2026-11-29: 翻頁聲): a
+ * paper flick, a bright band of noise falling fast, and under it the faint
+ * thump of the page settling. `volume` follows how fast it was turned.
+ */
+function leaf(volume: number) {
+  if (!context) return;
+  noiseBuffer(context);
+  const start = context.currentTime;
+  const source = context.createBufferSource();
+  source.buffer = noise;
+  const high = context.createBiquadFilter();
+  high.type = "highpass";
+  high.frequency.value = 1400;
+  const band = context.createBiquadFilter();
+  band.type = "bandpass";
+  band.Q.value = 0.9;
+  band.frequency.setValueAtTime(5400, start);
+  band.frequency.exponentialRampToValueAtTime(2200, start + 0.09);
+  const gain = context.createGain();
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(volume, start + 0.007);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.12);
+  source.connect(high).connect(band).connect(gain).connect(context.destination);
+  source.start(start, Math.random() * 0.4);
+  source.stop(start + 0.14);
+  tone(150, 0.035, 0.06, volume * 0.35, "sine", 90);
+}
+
 export const interfaceSounds = {
+  /* A page of the library's book going over; `strength` 0–1, how fast it was turned. */
+  leaf: (strength: number) => play(() => leaf(0.03 * Math.max(0.2, Math.min(1, strength)))),
   /* A stone of the library landing; `strength` is its mass, 1 for a heavy card. */
   stone: (strength: number) => play(() => stone(0.05 * Math.max(0.15, Math.min(1, strength)))),
   /* Yumi landing last on the library, the heaviest of them. */

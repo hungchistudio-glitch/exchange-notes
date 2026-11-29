@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DeckWordCard } from "@/components/pronunciation/TodayWordCard";
+import { BookWordCard } from "@/components/vocabulary/WordCardBook";
 import WordCardMessage from "@/components/messages/WordCardMessage";
 import type { WordPhonetics } from "@/hooks/usePhonetics";
 import type { LanguageCode } from "@/lib/languages";
@@ -38,8 +38,11 @@ const word = (wordText: string, language: LanguageCode, translation: string, sup
   translation_language: support, texts: {}, examples: {}, status: "learning",
 } as VocabularyItem);
 
-function card(item: VocabularyItem, support: LanguageCode, interactive = true) {
-  return <DeckWordCard item={item} index={0} total={1} interactive={interactive} tone="ink"
+/* The library's book card (Chi, 2026-11-29): the word's language on its
+   front and the meaning's on its back, each a key that says it. Both faces
+   are in the page, the back drawn turned away. */
+function card(item: VocabularyItem, support: LanguageCode, interactive = true, flipped = false) {
+  return <BookWordCard item={item} index={0} total={1} interactive={interactive} flipped={flipped}
     copy={english.home.todayWord} vocabularyCopy={english.vocabulary}
     learningLanguage={item.word_language!} supportLanguage={support} />;
 }
@@ -58,7 +61,8 @@ describe("word card readings", () => {
     ["library", "en", "圖書館", "zh-TW"],
     ["圖書館", "zh-TW", "library", "en"],
   ] as const)("keeps Mandarin together for %s (%s)", (text, language, translation, support) => {
-    render(card(word(text, language, translation, support), support));
+    // Mandarin as the meaning is on the card's back: turned over, its key says it.
+    render(card(word(text, language, translation, support), support, true, support === "zh-TW"));
     const mandarin = screen.getByRole("button", { name: /: 圖書館$/ });
     const zhuyin = within(mandarin).getByText(chinese.zhuyin);
     expect(zhuyin.nextElementSibling).toBe(within(mandarin).getByText(chinese.pinyin));
@@ -92,7 +96,8 @@ describe("word card readings", () => {
     expect(state.speak).toHaveBeenCalledWith("歡迎", "zh-TW", expect.any(Object));
 
     state.table["zh-TW:歡迎"] = { zhuyin: "ㄏㄨㄢ ㄧㄥˊ", pinyin: "huān yíng" };
-    view.rerender(card(item, "en"));
+    // The card is memoised; a reading arriving re-renders it from inside usePhonetics, which the mock stands in for.
+    view.rerender(card({ ...item }, "en"));
     expect(within(button).queryByText("歡迎")).not.toBeInTheDocument();
     expect(within(button).getByText("huān yíng")).toBeVisible();
   });

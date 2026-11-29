@@ -1206,6 +1206,8 @@ const japanese: TranslationDictionary = {
       previousWord: "前の単語",
       nextWord: "次の単語",
       swipeHint: "スワイプして単語カードを見る",
+      meaning: "意味",
+      bookHint: "ドラッグでページをめくる · カードをタップで裏返す",
     },
     quickStart: {
       eyebrow: "クイックスタート",

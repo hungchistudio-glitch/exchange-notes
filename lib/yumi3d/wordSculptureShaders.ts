@@ -57,6 +57,8 @@ export const CARD_VERTEX = /* glsl */ `
   uniform vec3 uEyeCentre;
   uniform mat3 uEyeTurn;
   uniform float uGrowth;
+  /* The reader's voice while the search listens (0–1): rings out from her eye. */
+  uniform float uVoice;
   varying float vDue;
   varying float vLasso;
   varying vec2 vUv;
@@ -145,6 +147,9 @@ export const CARD_VERTEX = /* glsl */ `
     /* The shockwave as she forms, from her eye outward. */
     float shock = uShockAt < 0.0 ? 0.0 : exp(-pow((uTime - uShockAt - aMeta.y * 0.32) / 0.1, 2.0));
 
+    /* Her listening (Chi, 2026-11-29: 字卡隨聲波動): rings travel out from
+       her eye as the reader speaks, each card lifted and lit as one passes. */
+    float voiceRing = uVoice <= 0.0 ? 0.0 : pow(0.5 + 0.5 * sin(uTime * 9.0 - aMeta.y * 16.0), 3.0);
     float arrive = easeOut(clamp((uArrive - aMeta.y * 0.4) / 0.6, 0.0, 1.0));
     float born = aTimes.z < 0.0 ? 1.0 : clamp((uTime - aTimes.z) / 0.45, 0.0, 1.0);
     float chosen = abs(aMeta.x - uSelected) < 0.5 ? clamp((uTime - uSelectAt) / 0.25, 0.0, 1.0) : 0.0;
@@ -174,7 +179,8 @@ export const CARD_VERTEX = /* glsl */ `
       + pulse * 0.06
       + shock * 0.1
       + sin(turned * 0.5) * 0.12
-      + sin(uTime * 1.7 + aMeta.y * 9.0 + aMeta.x * 0.37) * 0.014 * uBreath;
+      + sin(uTime * 1.7 + aMeta.y * 9.0 + aMeta.x * 0.37) * 0.014 * uBreath
+      + uVoice * (0.01 + 0.05 * voiceRing);
     pos += nrm * lift;
     if (turned > 0.0) {
       up = turnAbout(up, side, turned);
@@ -190,7 +196,7 @@ export const CARD_VERTEX = /* glsl */ `
     vec4 world = modelMatrix * vec4(local, 1.0);
     vNormal = normalize(mat3(modelMatrix) * normalize(side * normal.x + up * normal.y + nrm * normal.z));
     vView = normalize(cameraPosition - world.xyz);
-    vGlow = max(max(flight * (0.35 + 0.65 * uCosmic), pulse), shock);
+    vGlow = max(max(max(flight * (0.35 + 0.65 * uCosmic), pulse), shock), uVoice * voiceRing * 0.5);
     gl_Position = projectionMatrix * viewMatrix * world;
   }
 `;

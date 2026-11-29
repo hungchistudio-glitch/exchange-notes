@@ -1268,6 +1268,8 @@ const italian: TranslationDictionary = {
       previousWord: "Parola precedente",
       nextWord: "Parola successiva",
       swipeHint: "Scorri per sfogliare le schede di vocabolario",
+      meaning: "Significato",
+      bookHint: "Trascina per sfogliare · tocca una carta per girarla",
     },
     quickStart: {
       eyebrow: "Avvio rapido",

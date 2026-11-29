@@ -14,7 +14,6 @@ import type { YumiMood } from "@/lib/pet/types";
 import useInView from "@/hooks/useInView";
 
 import YumiFeedingFace from "./YumiFeedingFace";
-import YumiOwnFigure from "./YumiOwnFigure";
 import styles from "./YumiMark.module.css";
 
 type YumiMarkProps = {
@@ -46,12 +45,6 @@ type YumiMarkProps = {
    * lifts, and the seam brightens.
    */
   attracted?: boolean;
-  /*
-   * The reader's own 3D Yumi in the shell instead of the flat mark (the
-   * library; Chi, 2026-11-28: 把yumi換成自己的yumi). The shell keeps its
-   * float, moods and wake; the mouth is only a target for a thrown cookie.
-   */
-  own?: boolean;
 };
 
 /*
@@ -186,7 +179,6 @@ export default function YumiMark({
   lookTarget = "viewer",
   cosmic = false,
   attracted = false,
-  own = false,
 }: YumiMarkProps) {
   const resolvedFeedingPhase =
     feedingPhase ?? (isEating ? "chewing" : "idle");
@@ -338,9 +330,6 @@ export default function YumiMark({
           }
         }}
       >
-        {own ? (
-          <YumiOwnFigure look={glanceDown && lookTarget === "viewer" ? "down" : lookTarget} cosmic={cosmic} />
-        ) : (
         <ExchangeNotesMark
           /*
            * The refit is the mark's own, not a second Yumi drawn for this
@@ -371,21 +360,12 @@ export default function YumiMark({
           surfaceColor={cosmic ? "#e9f3ff" : "#faf7f0"}
           highlightColor="#ffffff"
         />
-        )}
 
-        {own ? (
-          /* The mouth stays measurable, for a cookie to fly at; the flat
-             mouth is not drawn over her (as on the Standard home). */
-          <div className={styles.feedingAnchor}>
-            <YumiFeedingFace phase={resolvedFeedingPhase} chewBeat={chewBeat} targetRef={feedTargetRef} />
-          </div>
-        ) : (
-          <YumiFeedingFace
-            phase={resolvedFeedingPhase}
-            chewBeat={chewBeat}
-            targetRef={feedTargetRef}
-          />
-        )}
+        <YumiFeedingFace
+          phase={resolvedFeedingPhase}
+          chewBeat={chewBeat}
+          targetRef={feedTargetRef}
+        />
       </div>
     </div>
   );

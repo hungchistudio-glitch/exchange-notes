@@ -1315,6 +1315,8 @@ const english: TranslationDictionary = {
       previousWord: "Previous word",
       nextWord: "Next word",
       swipeHint: "Swipe to browse vocabulary cards",
+      meaning: "Meaning",
+      bookHint: "Drag to turn the pages · tap a card to turn it over",
     },
 
     quickStart: {

@@ -1314,6 +1314,8 @@ const spanish: TranslationDictionary = {
       previousWord: "Palabra anterior",
       nextWord: "Palabra siguiente",
       swipeHint: "Desliza para ver las tarjetas de vocabulario",
+      meaning: "Significado",
+      bookHint: "Arrastra para pasar las páginas · toca una tarjeta para darle la vuelta",
     },
 
     quickStart: {

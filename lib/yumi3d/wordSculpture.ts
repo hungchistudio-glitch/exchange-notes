@@ -154,6 +154,12 @@ export type SculptureScene = {
   wave(changes: ReadonlyArray<{ index: number; from: number }>, pulses: readonly number[]): void;
   /** Her eye looks at a point of the canvas (CSS px), or rests (null). */
   lookAt(point: { x: number; y: number } | null): void;
+  /**
+   * The search listening (Chi, 2026-11-29): the voice's level (0–1) rings
+   * out over her cards, and her eye turns to the microphone (`mic`, canvas
+   * CSS px). Null when it stops listening.
+   */
+  setVoice(level: number | null, mic?: { x: number; y: number } | null): void;
   /** The phone's tilt, -1 to 1 each way, relative to how it is held (lib/home/deviceMotion.ts). */
   tilt(x: number, y: number): void;
   /** CSS px at the foot of the canvas covered by something (the phone's word sheet). */
@@ -445,6 +451,8 @@ export function createWordSculptureScene(
     uEyeCentre: { value: eyeCentre.clone() },
     uEyeTurn: { value: new THREE.Matrix3() },
     uGrowth: { value: 1 },
+    uVoice: { value: 0 },
+
     uDue: { value: new THREE.Color(palette.due) },
   };
   const material = new THREE.ShaderMaterial({ vertexShader: CARD_VERTEX, fragmentShader: CARD_FRAGMENT, uniforms });
@@ -591,6 +599,9 @@ export function createWordSculptureScene(
   let lastFrame = performance.now();
   let lastActive = performance.now();
   let breathEnd = 0;
+  /* The search listening: how loud (0–1), and where her eye looks meanwhile. */
+  let voiceTarget = 0;
+  let voiceLook: { x: number; y: number } | null = null;
   const started = performance.now();
   const clock = () => (performance.now() - started) / 1000;
   let arrival: { from: number; coreMs: number; ms: number; burst: boolean; formed: boolean; landed: number } | null = null;
@@ -692,8 +703,11 @@ export function createWordSculptureScene(
     uniforms.uPart.value += (partTarget - uniforms.uPart.value) * soft;
     uniforms.uFilter.value += (filterTarget - uniforms.uFilter.value) * soft;
 
-    // Her eye: toward the finger, else the phone's tilt, else ahead.
-    const wanted = pointer ?? tilted;
+    // Her eye: toward the finger, else the microphone while it listens, else the phone's tilt, else ahead.
+    const wanted = pointer ?? voiceLook ?? tilted;
+    uniforms.uVoice.value += (voiceTarget - uniforms.uVoice.value) * (options.reducedMotion ? 1 : 1 - Math.exp(-dt * 14));
+    if (uniforms.uVoice.value < 0.002 && voiceTarget === 0) uniforms.uVoice.value = 0;
+    const hearing = voiceTarget > 0 || uniforms.uVoice.value > 0;
     lookTarget.x = wanted.x;
     lookTarget.y = wanted.y;
     const eyeSoft = options.reducedMotion ? 1 : 1 - Math.exp(-dt * 7);
@@ -834,7 +848,7 @@ export function createWordSculptureScene(
     composer.render();
     options.onFrame?.({ view: { ...view }, lock: lockBox(), scan: scanInfo, labels: labelsNow(formed) });
     const breathing = !options.reducedMotion && now < breathEnd;
-    if (!settled || tweening || spinning || scanning || waving || shockAt !== null || now < animateUntil || breathing) frame = requestAnimationFrame(draw);
+    if (!settled || tweening || spinning || scanning || waving || shockAt !== null || now < animateUntil || breathing || hearing) frame = requestAnimationFrame(draw);
   };
 
   /** Something moves for `forMs`: draw until then, and breathe after it. */
@@ -1143,6 +1157,25 @@ export function createWordSculptureScene(
         x: THREE.MathUtils.clamp((point.x - eye.x) / (canvas.clientWidth * 0.45), -1, 1),
         y: THREE.MathUtils.clamp((point.y - eye.y) / (canvas.clientHeight * 0.45), -1, 1),
       };
+      glance();
+    },
+    setVoice(level, mic) {
+      if (level === null) {
+        voiceTarget = 0;
+        voiceLook = null;
+        glance();
+        return;
+      }
+      // Under reduced motion the cards stay still; her eye still turns.
+      voiceTarget = options.reducedMotion ? 0 : THREE.MathUtils.clamp(level, 0, 1);
+      if (mic) {
+        group.updateMatrixWorld();
+        const eye = screenOf(eyeCentre.clone().applyMatrix4(group.matrixWorld));
+        voiceLook = {
+          x: THREE.MathUtils.clamp((mic.x - eye.x) / (canvas.clientWidth * 0.45), -1, 1),
+          y: THREE.MathUtils.clamp((mic.y - eye.y) / (canvas.clientHeight * 0.45), -1, 1),
+        };
+      }
       glance();
     },
     tilt(x, y) {
