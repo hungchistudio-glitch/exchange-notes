@@ -48,6 +48,11 @@ export function holdIdleWork(maxMs = 6000): () => void {
   return release;
 }
 
+/** Whether something holds heavy work right now. */
+export function idleWorkHeld(): boolean {
+  return holds > 0;
+}
+
 /** Resolves at once, or when the last hold is released. */
 export function whenQuiet(): Promise<void> {
   return holds === 0 ? Promise.resolve() : new Promise<void>((resolve) => { waiting.push(resolve); });

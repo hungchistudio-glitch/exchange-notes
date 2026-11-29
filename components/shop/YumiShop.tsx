@@ -5,7 +5,7 @@ import { ArrowLeft, BookmarkPlus, Check, ChevronRight, Globe, Layers, Lock, Moon
 import Link from "next/link";
 import RollingNumber from "@/components/foundation/motion/RollingNumber";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import useReducedMotion from "@/hooks/useReducedMotion";
 import BottomSheet from "@/components/foundation/overlays/BottomSheet";
@@ -186,7 +186,10 @@ export default function YumiShop({
   const [holo, setHolo] = useState<"scan" | "done">(entrance ? "scan" : "done");
   const reducedMotion = useReducedMotion();
   const scanning = holo === "scan" && !reducedMotion;
-  const endHolo = useCallback(() => setHolo("done"), []);
+  /* Ending the scan re-renders the whole catalogue: as a transition, which
+     gives the screen its frames while it runs, so the sign's scramble and
+     Yumi's beam are not held up by it (2026-11-29). */
+  const endHolo = useCallback(() => startTransition(() => setHolo("done")), []);
   const topRef = useRef<HTMLDivElement>(null);
   const catalogRef = useRef<HTMLElement>(null);
   useShopReveal(catalogRef, `.${styles.grid} > li, .${styles.shelfRow} > li`);
@@ -210,9 +213,13 @@ export default function YumiShop({
     wallet.load()
       .then(loaded => {
         if (cancelled) return;
-        setState(loaded);
-        setDraft(loaded.outfit);
-        setAvailability("open");
+        /* The wardrobe arriving re-renders every piece (owned, prices): as a
+           transition, so it lands between the entrance's frames. */
+        startTransition(() => {
+          setState(loaded);
+          setDraft(loaded.outfit);
+          setAvailability("open");
+        });
         if (!preview) setWornOutfit(loaded.outfit);
       })
       .catch(error => {

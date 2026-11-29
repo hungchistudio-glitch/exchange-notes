@@ -159,6 +159,12 @@
   /* The ellipsis of a name too long for the plate, in the rule's gold. */
   color: var(--sign-rule);
   filter: drop-shadow(0 0 6px var(--sign-glow));
+  transition: filter 420ms ease;
+}
+
+/* The glow waits for the name to settle (as the shop's sign does). */
+.signName:has([data-decoding]) {
+  filter: none;
 }
 
 /*

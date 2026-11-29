@@ -9,6 +9,7 @@ import ModeTransitionStage from "@/components/cosmic/ModeTransitionStage";
 import HomeModePortal from "./HomeModePortal";
 import HomeHangyumiKey from "./HomeHangyumiKey";
 import HomeShopKey from "./HomeShopKey";
+import HomeWordYumiKey from "./HomeWordYumiKey";
 import { InterfaceModeProvider, useInterfaceMode } from "@/contexts/InterfaceModeContext";
 import { LexiconSearchProvider, useLexiconSearchSheet } from "@/contexts/LexiconSearchContext";
 import { LearningLanguageProvider } from "@/contexts/LearningLanguageContext";
@@ -77,7 +78,7 @@ function PreviewShell() {
   const { isCosmic, interfaceMode, setInterfaceMode, modeTransition } = useInterfaceMode();
   const { open: searchOpen, closeSearch } = useLexiconSearchSheet();
   return <>
-    <HomeHangyumiKey /><HomeShopKey /><HomeModePortal />{isCosmic ? <CommandDeck /> : <StandardPreview />}<ModeTransitionStage />
+    <HomeHangyumiKey /><HomeShopKey /><HomeModePortal /><HomeWordYumiKey />{isCosmic ? <CommandDeck /> : <StandardPreview />}<ModeTransitionStage />
     {/* The tour's card over this home, as if on /home. Draws nothing unless
         this browser is mid-tour, so set `yumi-coach-step` (and
         `yumi-coach-track`) in localStorage to review a step. */}

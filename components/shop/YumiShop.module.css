@@ -266,6 +266,14 @@
   /* The ellipsis of a name too long for the plate, in the rule's gold. */
   color: var(--sign-rule);
   filter: drop-shadow(0 0 6px var(--sign-glow));
+  transition: filter 420ms ease;
+}
+
+/* While the name decodes, its glow waits: a drop-shadow repainted under
+   every changing glyph was what made the sign stutter (Chi, 2026-11-29:
+   進入商店的招牌跑亂碼的動畫卡卡的). It comes up as the name settles. */
+.signName:has([data-decoding]) {
+  filter: none;
 }
 
 /*
@@ -1377,6 +1385,13 @@
 
 .shelf {
   margin: 16px 0 4px;
+  /* A shelf off the screen is not styled, laid out or painted until it
+     comes near: they are nine-tenths of the shop's 4,400 elements, and a
+     whole-page restyle (a font arriving) cost a quarter of a second on a
+     slowed phone, in the middle of the entrance (2026-11-29). Its height
+     until then is a shelf's, then the one it last had. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 260px;
 }
 
 /* The new arrivals' window: the station's two newest colours, edge to edge. */

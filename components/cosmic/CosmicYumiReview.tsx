@@ -6,6 +6,7 @@ import CommandDeck from "@/components/cosmic/CommandDeck";
 import HomeHangyumiKey from "@/components/home/HomeHangyumiKey";
 import HomeModePortal from "@/components/home/HomeModePortal";
 import HomeShopKey from "@/components/home/HomeShopKey";
+import HomeWordYumiKey from "@/components/home/HomeWordYumiKey";
 import { InterfaceModeProvider } from "@/contexts/InterfaceModeContext";
 import { LearningLanguageProvider } from "@/contexts/LearningLanguageContext";
 import { LexiconSearchProvider } from "@/contexts/LexiconSearchContext";
@@ -68,6 +69,7 @@ export default function CosmicYumiReview({
             {/* Home's corner keys, as the real home has them over the
                 deck's bar (Chi, 2026-11-12: the obsidian bridge). */}
             <HomeHangyumiKey />
+            <HomeWordYumiKey />
             <HomeShopKey />
             <HomeModePortal />
             <CommandDeck />
