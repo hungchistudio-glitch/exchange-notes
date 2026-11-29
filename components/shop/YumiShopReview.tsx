@@ -48,7 +48,8 @@ export default function YumiShopReview({ startCosmic, sky = null, collection03 =
   }, []);
 
   useEffect(() => {
-    document.documentElement.setAttribute("data-interface-mode", isCosmic ? "yumi-cosmic" : "standard");
+    const mode = isCosmic ? "yumi-cosmic" : "standard";
+    if (document.documentElement.getAttribute("data-interface-mode") !== mode) document.documentElement.setAttribute("data-interface-mode", mode);
   }, [isCosmic]);
 
   // A sky asked for by link.

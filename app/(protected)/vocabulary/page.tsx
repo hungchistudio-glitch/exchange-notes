@@ -12,6 +12,7 @@ import YumiCompanion from "@/components/vocabulary/pet/YumiCompanion";
 import VocabularyMainContent from "@/components/vocabulary/sections/VocabularyMainContent";
 import useVocabularyPage from "@/hooks/pages/useVocabularyPage";
 import useVocabulary from "@/hooks/useVocabulary";
+import { useInterfaceMode } from "@/contexts/InterfaceModeContext";
 
 /* Word Yumi, opened by a link (Home's entry, or the way back from a review
    started in it). Loaded only then; the library's own key opens it too. */
@@ -50,7 +51,9 @@ export default function VocabularyPage({ searchParams }: VocabularyPageProps) {
    */
   const wordYumiFromHome = first(from) === "home";
   const [wordYumiClosed, setWordYumiClosed] = useState(false);
-  const wordYumiOpen = first(view) === "word-yumi" && !wordYumiClosed;
+  /* Word Yumi is Cosmic's alone (Chi, 2026-11-29): in Standard the link opens the library. */
+  const { isCosmic } = useInterfaceMode();
+  const wordYumiOpen = isCosmic && first(view) === "word-yumi" && !wordYumiClosed;
   const closeWordYumi = () => {
     setWordYumiClosed(true);
     router.replace(wordYumiFromHome ? "/home" : "/vocabulary", { scroll: false });

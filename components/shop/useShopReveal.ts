@@ -29,7 +29,8 @@ export default function useShopReveal(rootRef: RefObject<HTMLElement | null>, it
       root.dataset.reveal = "off";
       return;
     }
-    root.dataset.reveal = "on";
+    // Rendered "on" already; written again it would restyle the whole catalogue.
+    if (root.dataset.reveal !== "on") root.dataset.reveal = "on";
 
     const observer = new IntersectionObserver(entries => {
       const arriving = entries

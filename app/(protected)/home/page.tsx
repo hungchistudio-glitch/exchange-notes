@@ -5,6 +5,7 @@ import StandardHome from "@/components/home/StandardHome";
 import HomeModePortal from "@/components/home/HomeModePortal";
 import HomeHangyumiKey from "@/components/home/HomeHangyumiKey";
 import HomeShopKey from "@/components/home/HomeShopKey";
+import HomeWordYumiKey from "@/components/home/HomeWordYumiKey";
 import { useInterfaceMode } from "@/contexts/InterfaceModeContext";
 
 /**
@@ -22,5 +23,5 @@ import { useInterfaceMode } from "@/contexts/InterfaceModeContext";
 export default function HomePage() {
   const { isCosmic } = useInterfaceMode();
 
-  return <><HomeHangyumiKey /><HomeShopKey /><HomeModePortal />{isCosmic ? <CommandDeck /> : <StandardHome />}</>;
+  return <><HomeHangyumiKey /><HomeShopKey /><HomeModePortal /><HomeWordYumiKey />{isCosmic ? <CommandDeck /> : <StandardHome />}</>;
 }

@@ -27,6 +27,27 @@
   right: 176px;
 }
 
+/* Word Yumi's key, in the corner past the mode switch (Cosmic only; HomeWordYumiKey). */
+.key[data-slot="word-yumi"] {
+  right: 16px;
+}
+
+.wordYumi {
+  width: 21px;
+  height: 21px;
+  overflow: visible;
+  color: var(--ob-ice, #b8e8e5);
+}
+
+.wordYumi [data-part] {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 140ms steps(3, end);
+}
+
+.key[data-slot="word-yumi"]:active .wordYumi [data-part="U"] { transform: translateX(-1.5px); }
+.key[data-slot="word-yumi"]:active .wordYumi [data-part="O"] { transform: translateX(1.5px); }
+
 .key[data-cosmic="true"] {
   color: rgb(245 242 240 / 0.78);
 }

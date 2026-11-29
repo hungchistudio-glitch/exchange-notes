@@ -229,12 +229,24 @@ function buildAtlas(tiles: readonly SculptureTile[]) {
   // One channel, its rows turned the way a canvas texture's are (so the rects above hold).
   const width = canvas.width;
   const height = canvas.height;
-  const pixels = context ? context.getImageData(0, 0, width, height).data : new Uint8ClampedArray(width * height * 4);
   const alpha = new Uint8Array(width * height);
-  for (let row = 0; row < height; row += 1) {
-    const from = row * width * 4;
-    const to = (height - 1 - row) * width;
-    for (let column = 0; column < width; column += 1) alpha[to + column] = pixels[from + column * 4 + 3];
+  /* Only the rows drawn on are read back: the atlas is a power of two tall,
+     and below the last row of words it is clear. On a slowed phone the
+     whole read took 240 ms of one frame as Word Yumi opened (2026-11-29).
+     A canvas on the CPU reads back faster but draws the words slower, and
+     was slower in all. */
+  const used = Math.min(height, Math.ceil(tiles.length / PER_ROW) * CELL_H);
+  if (context && used > 0) {
+    const pixels = context.getImageData(0, 0, width, used).data;
+    // Four bytes a pixel read as one number: alpha is its top byte on a little-endian device, its last on a big one.
+    const words = new Uint32Array(pixels.buffer, pixels.byteOffset, width * used);
+    const little = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+    for (let row = 0; row < used; row += 1) {
+      const from = row * width;
+      const to = (height - 1 - row) * width;
+      if (little) for (let column = 0; column < width; column += 1) alpha[to + column] = words[from + column] >>> 24;
+      else for (let column = 0; column < width; column += 1) alpha[to + column] = words[from + column] & 0xff;
+    }
   }
   const texture = new THREE.DataTexture(alpha, width, height, THREE.RedFormat, THREE.UnsignedByteType);
   texture.colorSpace = THREE.NoColorSpace;

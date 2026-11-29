@@ -377,43 +377,6 @@
   color: rgb(0 0 0 / 0.58);
 }
 
-/* Word Yumi's entry: her mark, and on a press her parts move a little
-   apart and back, the way the sculpture gathers when it opens. */
-.wordYumiGlyph {
-  width: 15px;
-  height: 15px;
-  overflow: visible;
-  color: #8a6a2a;
-}
-
-.wordYumiGlyph [data-part] {
-  transform-box: fill-box;
-  transform-origin: center;
-  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.wordYumi:active .wordYumiGlyph [data-part="U"] {
-  transform: translateX(-1.2px) rotate(-8deg);
-}
-
-.wordYumi:active .wordYumiGlyph [data-part="I"] {
-  transform: scaleX(0.7);
-}
-
-.wordYumi:active .wordYumiGlyph [data-part="O"] {
-  transform: translateX(1.2px) scale(1.18);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wordYumiGlyph [data-part] {
-    transition: none;
-  }
-
-  .wordYumi:active .wordYumiGlyph [data-part] {
-    transform: none;
-  }
-}
-
 .live .notices {
   pointer-events: auto;
 }

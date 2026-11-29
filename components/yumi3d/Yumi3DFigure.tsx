@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type MutableRefObject, type RefObject } from "react";
 
-import { prepareWhenIdle, whenQuiet } from "@/lib/yumi3d/prepareWhenIdle";
+import { idleWorkHeld, prepareWhenIdle, whenQuiet } from "@/lib/yumi3d/prepareWhenIdle";
 import type { YumiOutfit } from "@/lib/shop/catalog";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 
@@ -205,10 +205,17 @@ export default function Yumi3DFigure({
      * on arrival.
      */
     const whenIdle = (task: () => void) => {
+      /* A hold that began while she waited for her moment (the library's
+         stones thrown: her making landed in their dust, 2026-11-29) is
+         waited out too. */
+      const go = () => {
+        if (idleWorkHeld()) void whenQuiet().then(() => whenIdle(task));
+        else task();
+      };
       if (typeof window.requestIdleCallback === "function") {
-        window.requestIdleCallback(task, { timeout: 1200 });
+        window.requestIdleCallback(go, { timeout: 1200 });
       } else {
-        window.setTimeout(task, 0);
+        window.setTimeout(go, 0);
       }
     };
 

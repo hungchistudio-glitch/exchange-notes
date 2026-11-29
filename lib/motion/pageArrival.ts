@@ -226,14 +226,66 @@ export function playLampArrival(layers: HTMLElement[], rows: string) {
    right, in about half a second. The title's own text never changes: it
    keeps its place and reads to a screen reader the whole time, drawn
    transparent, while an overlay above it (aria-hidden) shows the
-   scramble. A timer, not animation frames, so a hidden tab still ends it.
+   scramble. It runs on the screen's frames, and a timer ends it all the
+   same in a hidden tab, which draws none.
    ========================================================= */
 
-export const DECODE_MS = 520;
+export const DECODE_MS = 560;
 const DECODE_TICK_MS = 34;
+/** How long a scrambled cell keeps one glyph, on average. */
+const GLYPH_MS = 72;
 /** The first fifth is all scramble; the rest resolves left to right. */
 const DECODE_HOLD = 0.2;
-const GLYPHS = "▓▒░#%&@$0123456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+/** The most one frame moves a scramble on: two frames at 60 Hz. */
+const DECODE_MOST_STEP_MS = 34;
+/** How long past its time a scramble may run, paused by a busy page. */
+const DECODE_GRACE_MS = 1400;
+/** A resolved letter's rise into place. */
+const DECODE_RISE_MS = 190;
+
+/*
+ * One frame loop for every scramble on the screen (Word Yumi decodes forty
+ * pieces at once). Each gets the time since the frame before, which is 0 on
+ * its first frame.
+ */
+const decodeSteps = new Set<(dt: number) => void>();
+let decodeFrameId = 0;
+let decodeLast = 0;
+function decodeTick(now: number) {
+  const dt = decodeLast ? now - decodeLast : 0;
+  decodeLast = now;
+  decodeFrameId = 0;
+  decodeSteps.forEach((step) => step(dt));
+  if (decodeSteps.size > 0) decodeFrameId = requestAnimationFrame(decodeTick);
+  else decodeLast = 0;
+}
+function decodeTicker(step: (dt: number) => void): () => void {
+  let first = true;
+  /* A scramble that joins a running loop starts from its next frame, not
+     from the time the loop has been running. */
+  const own = (dt: number) => {
+    step(first ? 0 : dt);
+    first = false;
+  };
+  decodeSteps.add(own);
+  if (!decodeFrameId) {
+    decodeLast = 0;
+    decodeFrameId = requestAnimationFrame(decodeTick);
+  }
+  return () => {
+    decodeSteps.delete(own);
+    if (decodeSteps.size === 0 && decodeFrameId) {
+      cancelAnimationFrame(decodeFrameId);
+      decodeFrameId = 0;
+      decodeLast = 0;
+    }
+  };
+}
+/* Only characters every page already has a face for. The shaded blocks it
+   began with (▓▒░) are in none of them: the first one drawn fetched a slice
+   of a Chinese web font, and its arrival restyled the whole page in the
+   middle of the scramble (the shop's sign, 2026-11-29). */
+const GLYPHS = "#%&@$*+=<>/0123456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
 /** What the title shows at `progress` (0–1) of its decode. */
 export function decodeFrame(text: string, progress: number, random: () => number = Math.random) {
@@ -273,6 +325,8 @@ function paintLike(overlay: HTMLElement, target: HTMLElement) {
   }
 }
 
+type DecodeOptions = { delayMs?: number; text?: string };
+
 /**
  * Decodes one title in place, once: an overlay scrambles and resolves over
  * it while the real text, kept for a screen reader, is hidden. Returns what
@@ -288,13 +342,46 @@ export function decodeElement(
    * furigana over it). Such an element is marked data-decode-host, which
    * app/hud.css hides and positions as it does a title.
    */
-  options: { delayMs?: number; text?: string } = {},
+  options: DecodeOptions = {},
 ): () => void {
-  if (target.hasAttribute("data-decoding")) return () => undefined;
+  const plan = planDecode(target, options);
+  if (!plan) return () => undefined;
+  plan.mount();
+  plan.read();
+  return plan.run();
+}
+
+/**
+ * Many at once (Word Yumi's forty pieces): every letter of every one is
+ * measured first, then every scramble put in place, then read once, then
+ * run. One at a time, each scramble put in made the next one's measuring
+ * lay the page out again: two hundred milliseconds as Word Yumi opened on a
+ * slowed phone (2026-11-29).
+ */
+export function decodeElements(list: ReadonlyArray<{ element: HTMLElement; delayMs?: number; text?: string }>): () => void {
+  const seen = new Set<HTMLElement>();
+  const plans = list.flatMap(({ element, ...options }) => {
+    if (seen.has(element)) return [];
+    seen.add(element);
+    const plan = planDecode(element, options);
+    return plan ? [plan] : [];
+  });
+  plans.forEach((plan) => plan.mount());
+  plans.forEach((plan) => plan.read());
+  const stops = plans.map((plan) => plan.run());
+  return () => stops.forEach((stop) => stop());
+}
+
+/*
+ * One scramble in four steps, so that many can share each: what is read
+ * before anything changes (planDecode itself), the overlay put in (mount),
+ * what is read of it in place (read) and the letters made and run (run).
+ */
+function planDecode(target: HTMLElement, options: DecodeOptions) {
+  if (target.hasAttribute("data-decoding")) return null;
   const text = options.text ?? target.textContent ?? "";
-  if (!text.trim()) return () => undefined;
+  if (!text.trim()) return null;
   const delay = Math.max(0, options.delayMs ?? 0);
-  if (!target.hasAttribute("data-title-text")) target.setAttribute("data-decode-host", "");
 
   const overlay = document.createElement("span");
   overlay.setAttribute("data-title-decode", "");
@@ -307,25 +394,188 @@ export function decodeElement(
     if (real && clipsToText(getComputedStyle(real))) overlay.style.color = "transparent";
     else paintLike(overlay, target);
   }
-  overlay.textContent = decodeFrame(text, 0);
-  target.setAttribute("data-decoding", "");
-  target.appendChild(overlay);
 
-  const started = Date.now() + delay;
+  /* Each letter's own place, measured once while the real text is still laid out. */
+  const cells = measureCells(target);
+  let finished = false;
+  let stopTicking: () => void = () => undefined;
+
   const finish = () => {
+    if (finished) return;
+    finished = true;
+    stopTicking();
     window.clearInterval(timer);
     window.clearTimeout(safety);
     overlay.remove();
     target.removeAttribute("data-decoding");
   };
-  const timer = window.setInterval(() => {
-    const progress = (Date.now() - started) / DECODE_MS;
-    if (progress >= 1 || !overlay.isConnected) finish();
-    else overlay.textContent = decodeFrame(text, Math.max(0, progress));
-  }, DECODE_TICK_MS);
-  // React may replace the title's text under it; the title never stays hidden.
-  const safety = window.setTimeout(finish, delay + DECODE_MS + 400);
-  return finish;
+
+  let timer = 0;
+  let safety = 0;
+  const mount = () => {
+    if (!target.hasAttribute("data-title-text")) target.setAttribute("data-decode-host", "");
+    target.setAttribute("data-decoding", "");
+    target.appendChild(overlay);
+  };
+  /* The scramble's own paint (a gilt rule may match it) and box, in place. */
+  let gilt = "none";
+  let box = { width: 0, height: 0 };
+  const read = () => {
+    if (!cells) return;
+    const paint = getComputedStyle(overlay);
+    gilt = clipsToText(paint) || overlay.style.color === "transparent" ? paint.backgroundImage || "none" : "none";
+    const rect = overlay.getBoundingClientRect();
+    box = { width: rect.width, height: rect.height };
+  };
+  const run = () => {
+    if (cells) {
+      /*
+       * The smooth scramble (Chi, 2026-11-29: 招牌跑亂碼的動畫卡卡的): one cell
+       * per letter at that letter's own place, so nothing reflows while it
+       * runs; glyphs change on the screen's own frames, each cell on a beat of
+       * its own; a letter, as it resolves, rises into place with a soft fade.
+       * Gilt is painted by each cell, continuous across the name, rather than
+       * clipped by a parent (iOS does not repaint that; 2026-11-21).
+       *
+       * Its clock is its own frames, not the wall: it starts at the first
+       * frame drawn, and a frame that comes late (the page still busy
+       * arriving: a hydration, a 3D scene compiled) moves it on by one frame's
+       * worth at most. A stall pauses it, then it carries on from where it
+       * was, rather than jumping half its letters at once. All the scrambles
+       * on a screen share one frame loop (decodeTicker).
+       */
+      if (gilt && gilt !== "none") overlay.style.background = "none";
+      const spans = cells.map((cell) => {
+        const span = document.createElement("span");
+        span.setAttribute("data-decode-cell", "");
+        span.style.left = `${cell.x}px`;
+        span.style.top = `${cell.y}px`;
+        span.style.width = `${cell.w}px`;
+        span.style.height = `${cell.h}px`;
+        span.style.lineHeight = `${cell.h}px`;
+        if (gilt && gilt !== "none") {
+          span.style.backgroundImage = gilt;
+          span.style.backgroundSize = `${Math.max(1, box.width)}px ${Math.max(1, box.height)}px`;
+          span.style.backgroundPosition = `${-cell.x}px ${-cell.y}px`;
+          span.style.setProperty("-webkit-background-clip", "text");
+          span.style.backgroundClip = "text";
+          span.style.color = "transparent";
+        }
+        /* One text node per cell, its value swapped in place: no node made
+           and dropped on every change. */
+        const glyph = document.createTextNode(/\s/.test(cell.char) ? cell.char : GLYPHS[Math.floor(Math.random() * GLYPHS.length)]);
+        span.appendChild(glyph);
+        overlay.appendChild(span);
+        return { span, glyph, char: cell.char, settled: /\s/.test(cell.char), next: -delay + Math.random() * GLYPH_MS, rising: -1 };
+      });
+      /* Where it is, in its own time: below zero while it waits its turn. */
+      let elapsed = -delay;
+      let rising = 0;
+      stopTicking = decodeTicker((dt) => {
+        if (finished || !overlay.isConnected) {
+          finish();
+          return;
+        }
+        elapsed += Math.min(dt, DECODE_MOST_STEP_MS);
+        if (elapsed >= DECODE_MS && rising === 0) {
+          finish();
+          return;
+        }
+        const progress = elapsed / DECODE_MS;
+        // All scramble at first, resolved from the left, done a little before the end.
+        const resolving = Math.max(0, Math.min(1, (progress - DECODE_HOLD) / (0.86 - DECODE_HOLD)));
+        const settled = Math.floor(spans.length * resolving);
+        rising = 0;
+        spans.forEach((cell, index) => {
+          if (cell.settled) {
+            /* A letter rises into place as it resolves, with a soft fade: drawn
+               here rather than as an animation of its own, which would give
+               every letter a compositor layer of its own for a fifth of a second. */
+            if (cell.rising < 0) return;
+            const t = Math.min(1, (elapsed - cell.rising) / DECODE_RISE_MS);
+            if (t >= 1) {
+              cell.rising = -1;
+              cell.span.style.opacity = "";
+              cell.span.style.transform = "";
+              return;
+            }
+            rising += 1;
+            const eased = 1 - (1 - t) ** 4;
+            cell.span.style.opacity = (0.35 + 0.65 * eased).toFixed(3);
+            cell.span.style.transform = `translateY(${(0.14 * (1 - eased)).toFixed(3)}em)`;
+            return;
+          }
+          if (index < settled) {
+            cell.settled = true;
+            cell.glyph.nodeValue = cell.char;
+            cell.rising = elapsed;
+            cell.span.style.opacity = "0.35";
+            cell.span.style.transform = "translateY(0.14em)";
+            rising += 1;
+            return;
+          }
+          if (elapsed >= cell.next) {
+            cell.glyph.nodeValue = GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+            /* Waiting its turn, it only shimmers, a third as often: Word Yumi
+               holds forty of them at once while the cyclone turns. */
+            cell.next = elapsed + GLYPH_MS * (elapsed < 0 ? 3 : 1) * (0.7 + Math.random() * 0.6);
+          }
+        });
+      });
+    } else {
+      // No layout to measure (a hidden element, a test): the plain scramble, on a timer.
+      const started = performance.now() + delay;
+      overlay.textContent = decodeFrame(text, 0);
+      timer = window.setInterval(() => {
+        const progress = (performance.now() - started) / DECODE_MS;
+        if (progress >= 1 || !overlay.isConnected) finish();
+        else overlay.textContent = decodeFrame(text, Math.max(0, progress));
+      }, DECODE_TICK_MS);
+    }
+    /* It ends whatever the frames do (a hidden tab draws none): never left
+       hidden. With room for the pauses a busy page gives it. */
+    safety = window.setTimeout(finish, delay + DECODE_MS + (cells ? DECODE_GRACE_MS : 0));
+    return finish;
+  };
+  return { mount, read, run };
+}
+
+/**
+ * Where each letter of `target` is, relative to it: one cell per grapheme
+ * of its laid-out text (furigana and an earlier scramble left out). Null
+ * when there is nothing laid out to measure.
+ */
+function measureCells(target: HTMLElement): Array<{ char: string; x: number; y: number; w: number; h: number }> | null {
+  if (typeof document.createRange !== "function") return null;
+  const origin = target.getClientRects()[0];
+  if (!origin || origin.width === 0) return null;
+  const range = document.createRange();
+  if (typeof range.getBoundingClientRect !== "function") return null;
+  const segmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+  const cells: Array<{ char: string; x: number; y: number; w: number; h: number }> = [];
+  const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const parent = node.parentElement;
+    if (parent?.closest("[data-title-decode], rt, rp")) continue;
+    const value = node.nodeValue ?? "";
+    const parts = segmenter
+      ? Array.from(segmenter.segment(value), (part) => ({ char: part.segment, at: part.index }))
+      : Array.from(value).reduce<Array<{ char: string; at: number }>>((all, char) => {
+          const at = all.length ? all[all.length - 1].at + all[all.length - 1].char.length : 0;
+          all.push({ char, at });
+          return all;
+        }, []);
+    for (const part of parts) {
+      range.setStart(node, part.at);
+      range.setEnd(node, part.at + part.char.length);
+      const rect = range.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) continue;
+      cells.push({ char: part.char, x: rect.left - origin.left, y: rect.top - origin.top, w: rect.width, h: rect.height });
+    }
+    // A long text is decoded whole by the plain scramble; cells are for what reads at a glance.
+    if (cells.length > 160) return null;
+  }
+  return cells.length > 0 ? cells : null;
 }
 
 /** Decodes the first title (`[data-title-text]`) under `root`, once. */

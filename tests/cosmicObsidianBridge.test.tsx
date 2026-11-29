@@ -183,13 +183,13 @@ describe("the six, folded into the orbit key", () => {
 
     const links = within(rooms).getAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      "/vocabulary", "/vocabulary?view=word-yumi&from=home", "/review", "/scanner/menu", "/messages", "/discover", "/profile",
+      "/vocabulary", "/review", "/scanner/menu", "/messages", "/discover", "/profile",
     ]);
     expect(links.map((link) => link.textContent)).toEqual([
-      "Vocabulary", "", "Review", "Menu Translator", "4Messages", "Discover", "Profile",
+      "Vocabulary", "Review", "Menu Translator", "4Messages", "Discover", "Profile",
     ]);
-    /* Word Yumi's small key on the lexicon's shoulder (2026-11-28), named for a screen reader. */
-    expect(within(rooms).getByRole("link", { name: "Open Word Yumi" })).toHaveAttribute("href", "/vocabulary?view=word-yumi&from=home");
+    /* Word Yumi's key left the orbit for the home's top-right corner (2026-11-29; HomeWordYumiKey). */
+    expect(within(rooms).queryByRole("link", { name: "Open Word Yumi" })).toBeNull();
     expect(within(rooms).getByRole("link", { name: /Messages — 4 unread/ })).toBeInTheDocument();
   });
 

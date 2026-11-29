@@ -226,9 +226,20 @@ export default function ShopStage({
         handle.setView?.("three-quarter", true);
         measurePlinth();
         applyGroundRef.current();
-        setLive(true);
-        /* Held out of sight until her beam comes for her. */
-        if (!reduced) setBeam("wait");
+        /* Compiled first, off the frames where the browser can (ready), then
+           shown and beamed in: drawn at once, her first two frames compiled
+           her shaders on the spot, a quarter of a second each on a slowed
+           phone, just as the beam began (2026-11-29). */
+        const go = () => {
+          if (cancelled || !handle) return;
+          setLive(true);
+          /* Held out of sight until her beam comes for her. */
+          if (!reduced) setBeam("wait");
+          raf = requestAnimationFrame(loop);
+        };
+        const compiled = handle.ready?.();
+        if (compiled) void compiled.then(go);
+        else go();
         if (process.env.NODE_ENV === "development") {
           // For checking the stand from a script while the window is hidden.
           (window as unknown as { __yumiStand?: unknown }).__yumiStand = {
@@ -239,7 +250,6 @@ export default function ShopStage({
             },
           };
         }
-        raf = requestAnimationFrame(loop);
       }
     };
 

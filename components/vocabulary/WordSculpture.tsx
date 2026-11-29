@@ -16,7 +16,7 @@ import { fill, plural } from "@/lib/i18n/format";
 import { getLanguage, type LanguageCode } from "@/lib/languages";
 import { readOutbox, subscribeToOutbox } from "@/lib/offline/vocabulary";
 import { scopeParam, scopedReviewCount, type ReviewScope } from "@/lib/review/scope";
-import { decodeElement } from "@/lib/motion/pageArrival";
+import { decodeElement, decodeElements } from "@/lib/motion/pageArrival";
 import { mapReviewWord } from "@/lib/review/getTodaysReview";
 import { beginReviewRound, saveReviewResult } from "@/lib/review/saveReviewResult";
 import type { ReviewUpdate } from "@/lib/review/sm2";
@@ -535,12 +535,15 @@ export default function WordSculpture({
         const step = kind === "cyclone" ? 38 : 22;
         root.style.setProperty("--wy-delay", `${Math.round(first)}ms`);
         root.dataset.arrival = cyclone && sculpture.tiles.length > 0 ? kind : "none";
-        // Every word round her scrambled in as it arrives (Chi: 文字應該一樣要亂碼開場動畫).
-        root.querySelectorAll("[data-scramble]").forEach((element) => {
-          const piece = element.closest<HTMLElement>("[data-condense]");
-          const order = Number(piece?.style.getPropertyValue("--i") || 0);
-          scramble(element, cyclone ? first + order * step + 90 : order * 18);
-        });
+        // Every word round her scrambled in as it arrives (Chi: 文字應該一樣要亂碼開場動畫),
+        // all measured before any is put in (decodeElements).
+        if (!reducedMotion()) {
+          decodeElements(Array.from(root.querySelectorAll<HTMLElement>("[data-scramble]"), (element) => {
+            const piece = element.closest<HTMLElement>("[data-condense]");
+            const order = Number(piece?.style.getPropertyValue("--i") || 0);
+            return { element, delayMs: cyclone ? first + order * step + 90 : order * 18 };
+          }));
+        }
         // Once she has formed, what mounts later (a filtered list) just appears.
         if (cyclone) window.setTimeout(() => root.isConnected && (root.dataset.arrival = "done"), ms + 900);
       }

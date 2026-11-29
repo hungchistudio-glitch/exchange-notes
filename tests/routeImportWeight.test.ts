@@ -276,10 +276,16 @@ describe("what the heaviest tabs drag in with them", () => {
    * opens Word Yumi and wears her mark (Chi: star map 可以刪掉). The same
    * WordYumiGlyph, which imports nothing; the star chart it replaced was
    * behind next/dynamic, and so is Word Yumi.
+   *
+   * Raised home 201 → 202 (2026-11-29, later): Word Yumi is Cosmic's alone
+   * and its one way in is the Cosmic home's top-right key (Chi: 只保留 cosmic
+   * 模式下的 word yumi，按鈕改到最右上角). components/home/HomeWordYumiKey
+   * imports the same glyph and the shop key's own sheet; the library's key
+   * and the orbit's went, which leaves the library's graph lighter.
    */
   it.each([
     ["vocabulary", TABS.vocabulary, 194],
-    ["home", TABS.home, 201],
+    ["home", TABS.home, 202],
   ] as const)(
     "keeps %s's static graph inside its ceiling",
     (_tab, entry, ceiling) => {

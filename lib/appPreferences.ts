@@ -123,11 +123,12 @@ export function applyAppFontSize(
 ) {
   if (typeof document === "undefined") return;
 
-  document.documentElement.dataset.appFontSize =
-    size;
-
-  document.documentElement.style.fontSize =
-    ROOT_FONT_SIZES[size];
+  /* Only what differs is written: <html> re-written with the value it
+     already has is still a change to the browser, which restyles every
+     element under it (230 ms on a slowed phone, as each page hydrated). */
+  const root = document.documentElement;
+  if (root.dataset.appFontSize !== size) root.dataset.appFontSize = size;
+  if (root.style.fontSize !== ROOT_FONT_SIZES[size]) root.style.fontSize = ROOT_FONT_SIZES[size];
 }
 
 export function setAppFontSize(
@@ -466,10 +467,12 @@ export function applyInterfaceLanguage(
 
   const root = document.documentElement;
 
-  root.dataset.interfaceLanguage = language;
+  // Only what differs (applyAppFontSize says why).
+  if (root.dataset.interfaceLanguage !== language) root.dataset.interfaceLanguage = language;
   // Read from the language table rather than decided here, so the next
   // interface language needs a row and not an extra branch.
-  root.lang = getInterfaceLanguageMeta(language).htmlLang;
+  const lang = getInterfaceLanguageMeta(language).htmlLang;
+  if (root.lang !== lang) root.lang = lang;
 }
 
 export function setInterfaceLanguage(
@@ -620,7 +623,8 @@ function setHeadMeta(name: string, content: string) {
 export function applyInterfaceMode(mode: InterfaceMode) {
   if (typeof document === "undefined") return;
 
-  document.documentElement.dataset.interfaceMode = mode;
+  // Only what differs (applyAppFontSize says why).
+  if (document.documentElement.dataset.interfaceMode !== mode) document.documentElement.dataset.interfaceMode = mode;
   setHeadMeta("theme-color", THEME_COLOR[mode]);
   setHeadMeta("color-scheme", COLOR_SCHEME[mode]);
 }

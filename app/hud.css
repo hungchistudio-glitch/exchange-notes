@@ -213,6 +213,11 @@ html[data-interface-mode="yumi-cosmic"] .hud-led {
   overflow: hidden;
   pointer-events: none;
   /* Its colour is the title's own, read as the decode starts. */
+  /* A layer of its own, sized by its title: a glyph changing repaints this
+     scramble alone, not the page under it (Word Yumi runs forty at once;
+     each change repainted the whole screen, 2026-11-29). */
+  contain: strict;
+  will-change: transform;
 }
 
 /* Anything else that decodes (Word Yumi's chips, rows and cards): hidden
@@ -225,13 +230,27 @@ html[data-interface-mode="yumi-cosmic"] .hud-led {
   color: transparent;
 }
 
-[data-decode-host][data-decoding] * {
+/* Everything of its own, but not its scramble: the scramble's letters take
+   the colour the overlay was given. */
+[data-decode-host][data-decoding] *:not([data-title-decode], [data-decode-cell]) {
   color: transparent;
 }
 
 [data-decode-host] > [data-title-decode] {
   white-space: inherit;
   text-overflow: ellipsis;
+}
+
+/* The smooth scramble's cells: each at its letter's own place (lib/motion/pageArrival.ts). */
+[data-decode-cell] {
+  position: absolute;
+  display: block;
+  overflow: hidden;
+  text-align: center;
+  white-space: pre;
+  /* Its size is set where it is made: a glyph changing in it lays out
+     nothing outside it. */
+  contain: strict;
 }
 
 /* ------------------------------------------------------- Cosmic's sky (D) */
@@ -287,7 +306,10 @@ html[data-interface-mode="yumi-cosmic"] body::after {
  * and its headword keeps a faint split of colour at its edges. The flicker
  * is opacity only and plays once, as the card mounts.
  */
-html[data-interface-mode="yumi-cosmic"] [data-holo] {
+/* Only a card's bare data-holo: the shop's page carries data-holo="scan" or
+   "done" for its own way in, and this flickered the whole shop as it opened
+   in Cosmic, which read as a stutter (2026-11-29). */
+html[data-interface-mode="yumi-cosmic"] [data-holo=""] {
   animation: hudHoloIn 560ms linear both;
 }
 
@@ -359,7 +381,7 @@ html[data-interface-mode="yumi-cosmic"] [data-holo-word] {
   .hud-radar::before,
   .hud-radar::after,
   html[data-interface-mode="yumi-cosmic"] body::after,
-  html[data-interface-mode="yumi-cosmic"] [data-holo] {
+  html[data-interface-mode="yumi-cosmic"] [data-holo=""] {
     animation: none;
   }
 }
