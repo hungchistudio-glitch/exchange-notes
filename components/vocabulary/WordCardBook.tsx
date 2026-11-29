@@ -163,10 +163,12 @@ type Reading = { script: "zhuyin" | "pinyin" | "ipa"; text: string };
  * Text that lights word by word as it is said (SpokenText, SpokenReading)
  * only where it can be said: the current card, and only its first strip.
  * Every other page and every strip's copy shows the same words plain. Each
- * spoken text reads the interface language from the cookie on every render
- * (useInterfaceLanguage), and three strips of nine pages of them made a
- * riffle's every page cost a tenth of a second on a slowed phone
- * (2026-11-29).
+ * spoken text subscribes to the interface language and to what is being
+ * said, with effects of its own. When this was written it also read the
+ * language cookie on every render, and three strips of nine pages of them
+ * made a riffle's every page cost a tenth of a second on a slowed phone
+ * (2026-11-29). PR #291 made that a read once per task, but a copy that
+ * cannot be said still gains nothing from being spoken text.
  */
 function Said({ text, lang, rich }: { text: string; lang: SpeechTag; rich: boolean }) {
   return rich ? <SpokenText text={text} lang={lang} /> : <>{text}</>;
