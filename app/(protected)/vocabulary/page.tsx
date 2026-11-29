@@ -15,7 +15,7 @@ import useVocabulary from "@/hooks/useVocabulary";
 
 /* Word Yumi, opened by a link (Home's entry, or the way back from a review
    started in it). Loaded only then; the library's own key opens it too. */
-const VocabularyStarMap = dynamic(() => import("@/components/vocabulary/VocabularyStarMap"), {
+const WordYumiOverlay = dynamic(() => import("@/components/vocabulary/WordYumiOverlay"), {
   ssr: false,
   loading: () => null,
 });
@@ -105,8 +105,7 @@ export default function VocabularyPage({ searchParams }: VocabularyPageProps) {
       {overlaysOpen ? <VocabularyOverlays {...overlaysProps} /> : null}
 
       {wordYumiOpen ? (
-        <VocabularyStarMap
-          initialView="word-yumi"
+        <WordYumiOverlay
           from={wordYumiFromHome ? "home" : "vocabulary"}
           onClose={closeWordYumi}
         />

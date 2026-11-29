@@ -1908,11 +1908,11 @@ export default function YumiRingOverlay({
                 <Link
                   href="/vocabulary?view=word-yumi&from=home"
                   className={`${styles.notice} ${styles.wordYumi}`}
-                  aria-label={t.starMap.wordYumi.entryLabel}
+                  aria-label={t.wordYumi.entryLabel}
                   data-word-yumi-entry=""
                 >
                   <WordYumiGlyph className={styles.wordYumiGlyph} />
-                  <span aria-hidden="true">{t.starMap.wordYumi.entry}</span>
+                  <span aria-hidden="true">{t.wordYumi.entry}</span>
                 </Link>
               </div>
             ) : null}

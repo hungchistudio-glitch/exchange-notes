@@ -3,7 +3,12 @@
 import { X } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import WordSculpture from "@/components/vocabulary/WordSculpture";
+import type { Arrival } from "@/lib/yumi3d/wordSculpture";
+
+/* In the browser only, as in the app (it reads the place kept in this tab). */
+const WordSculpture = dynamic(() => import("@/components/vocabulary/WordSculpture"), { ssr: false });
+
+import dynamic from "next/dynamic";
 import { InterfaceModeProvider } from "@/contexts/InterfaceModeContext";
 import { LearningLanguageProvider } from "@/contexts/LearningLanguageContext";
 import { VocabularyProvider } from "@/contexts/VocabularyContext";
@@ -57,6 +62,7 @@ function fixtures(count: number, long: boolean) {
       image_url: null,
       confidence: "high",
       status: STATUSES[i % STATUSES.length],
+      last_reviewed_at: "2026-11-28T08:00:00.000Z",
       created_at: new Date(Date.UTC(2026, 0, 1) + i * 3_600_000).toISOString(),
       updated_at: "2026-11-28T08:00:00.000Z",
     } as unknown as VocabularyItem);
@@ -64,9 +70,35 @@ function fixtures(count: number, long: boolean) {
   return items;
 }
 
-function View({ count, cosmic, long }: { count: number; cosmic: boolean; long: boolean }) {
+/*
+ * ?select=N and ?wave=1 pretend the reader is coming back to Word Yumi:
+ * the place it keeps for the way back from a review is written before it
+ * reads it. With ?wave=1, every fourth word "was" new before the review
+ * (it turns over) and every seventh was reviewed without changing (it
+ * pulses).
+ */
+function pretendReturn(items: VocabularyItem[], select: number | null, wave: boolean) {
+  if (typeof window === "undefined" || (select === null && !wave)) return;
+  const statuses: Record<string, [string, string | null]> = {};
+  items.forEach((item, index) => {
+    if (index % 4 === 0 && item.status !== "new") statuses[item.id] = ["new", item.last_reviewed_at ?? null];
+    else if (index % 7 === 0) statuses[item.id] = [item.status, null];
+    else statuses[item.id] = [item.status, item.last_reviewed_at ?? null];
+  });
+  const selected = select !== null ? items[Math.min(items.length - 1, Math.max(0, select))]?.id ?? null : null;
+  window.sessionStorage.setItem(
+    "exchange-notes:word-yumi",
+    JSON.stringify({ owner: "review", filter: null, selected, view: { yaw: -0.22, pitch: 0.12, zoom: 1 }, at: Date.now(), ...(wave ? { statuses } : {}) }),
+  );
+}
+
+function View({ count, cosmic, long, arrival, select, wave }: Props) {
   const { t } = useTranslation();
   const items = useMemo(() => fixtures(count, long), [count, long]);
+  useState(() => {
+    pretendReturn(items, select, wave);
+    return true;
+  });
   const rows = useMemo(
     () => ({
       collections: COLLECTIONS,
@@ -78,17 +110,15 @@ function View({ count, cosmic, long }: { count: number; cosmic: boolean; long: b
     }),
     [items],
   );
-  const [fellBack, setFellBack] = useState(false);
   return (
-    <div className="star-map fixed inset-0 z-[70] flex flex-col">
+    <div className="word-yumi-room fixed inset-0 z-[70] flex flex-col">
       <header className="flex items-start gap-3 px-5 pb-3 pt-[max(env(safe-area-inset-top),16px)]">
         <div className="min-w-0 flex-1">
           <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.16em] opacity-70">Fixture words · review only</p>
-          <h2 className="mt-1 text-[1.5rem] font-bold tracking-[-0.02em]">{t.starMap.wordYumi.title}</h2>
-          <p className="mt-0.5 text-[0.8125rem] opacity-75">{t.starMap.wordYumi.subtitle}</p>
-          {fellBack ? <p role="status" className="mt-1 text-[0.75rem]">{t.starMap.wordYumi.fallback}</p> : null}
+          <h2 className="mt-1 text-[1.5rem] font-bold tracking-[-0.02em]">{t.wordYumi.title}</h2>
+          <p className="mt-0.5 text-[0.8125rem] opacity-75">{t.wordYumi.subtitle}</p>
         </div>
-        <span className="star-map-key flex h-11 w-11 shrink-0 items-center justify-center rounded-full" aria-hidden="true">
+        <span className="word-yumi-key flex h-11 w-11 shrink-0 items-center justify-center rounded-full" aria-hidden="true">
           <X size={18} />
         </span>
       </header>
@@ -100,18 +130,21 @@ function View({ count, cosmic, long }: { count: number; cosmic: boolean; long: b
         supportLanguage="zh-TW"
         from="vocabulary"
         cosmic={cosmic}
-        onFallback={() => setFellBack(true)}
+        arrival={arrival}
       />
     </div>
   );
 }
 
-export default function WordYumiReview({ count, cosmic, long }: { count: number; cosmic: boolean; long: boolean }) {
+type Props = { count: number; cosmic: boolean; long: boolean; arrival?: Arrival; select: number | null; wave: boolean };
+
+export default function WordYumiReview(props: Props) {
+  const { cosmic } = props;
   return (
     <InterfaceModeProvider initialMode={cosmic ? "yumi-cosmic" : "standard"} preview>
       <LearningLanguageProvider initialLearningLanguage="en" initialNativeLanguage="zh-TW">
         <VocabularyProvider>
-          <View count={count} cosmic={cosmic} long={long} />
+          <View {...props} />
         </VocabularyProvider>
       </LearningLanguageProvider>
     </InterfaceModeProvider>

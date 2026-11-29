@@ -271,9 +271,14 @@ describe("what the heaviest tabs drag in with them", () => {
    * components/vocabulary/WordYumiGlyph.tsx, is an SVG that imports
    * nothing; the sculpture and three.js stay behind the library's
    * next/dynamic, so the homes build no renderer for it.
+   *
+   * Raised vocabulary 193 → 194 (2026-11-29): the library's own key now
+   * opens Word Yumi and wears her mark (Chi: star map 可以刪掉). The same
+   * WordYumiGlyph, which imports nothing; the star chart it replaced was
+   * behind next/dynamic, and so is Word Yumi.
    */
   it.each([
-    ["vocabulary", TABS.vocabulary, 193],
+    ["vocabulary", TABS.vocabulary, 194],
     ["home", TABS.home, 201],
   ] as const)(
     "keeps %s's static graph inside its ceiling",

@@ -1,0 +1,465 @@
+/* =========================================================
+   Word Yumi's shaders (lib/yumi3d/wordSculpture.ts draws with them)
+
+   Every card is one instance of one small box: a front with its word, a
+   back, and four edges that catch the light as she turns (Chi, 2026-11-29:
+   材質與光). Where it is and how it turns are worked out here, from its
+   home (its instance matrix) and a few numbers per card, so the burst,
+   the cyclone, the lock-on, the scan, the links, the status wave, the
+   shockwave and the eye that follows you are all a handful of uniforms:
+   no per-frame work on the main thread beyond writing them.
+   ========================================================= */
+
+const EASING = /* glsl */ `
+  const float PI = 3.141592653589793;
+  float easeOut(float t) { return 1.0 - pow(1.0 - t, 3.0); }
+  float easeOutExpo(float t) { return t >= 1.0 ? 1.0 : 1.0 - pow(2.0, -10.0 * t); }
+  float easeBack(float t) { float c = 1.7; return 1.0 + (c + 1.0) * pow(t - 1.0, 3.0) + c * pow(t - 1.0, 2.0); }
+  vec3 turnAbout(vec3 v, vec3 axis, float a) {
+    float c = cos(a);
+    float s = sin(a);
+    return v * c + cross(axis, v) * s + axis * dot(axis, v) * (1.0 - c);
+  }
+  /* The funnel leans toward the viewer, so its turning is seen, not edge-on. */
+  vec3 lean(vec3 v) {
+    float c = cos(0.52);
+    float s = sin(0.52);
+    return vec3(v.x, v.y * c - v.z * s, v.y * s + v.z * c);
+  }
+`;
+
+export const CARD_VERTEX = /* glsl */ `
+  /* Packed four to an attribute: a GPU may have no more than 16, and the
+     instance matrix alone takes four. */
+  attribute vec4 aUv;
+  attribute vec4 aOrbit;
+  attribute vec4 aState;  // status, status before a review, kept by the filter, linked to the chosen
+  attribute vec4 aTimes;  // turned over at, pulsed at, joined at (or -1), waiting for the server
+  attribute vec4 aMeta;   // index, distance from the eye, when it leaves the cyclone, part (0 U, 1 I, 2 O)
+  uniform float uTime;
+  uniform float uArrive;
+  uniform float uCyclone;
+  uniform float uCycloneTime;
+  uniform float uBurst;
+  uniform vec3 uCore;
+  uniform float uCosmic;
+  uniform float uSelected;
+  uniform float uSelectAt;
+  uniform vec3 uSelPos;
+  uniform float uPart;
+  uniform float uFilter;
+  uniform float uScanY;
+  uniform float uBreath;
+  uniform float uLinkOn;
+  uniform float uShockAt;
+  uniform float uThick;
+  uniform vec3 uEyeCentre;
+  uniform mat3 uEyeTurn;
+  varying vec2 vUv;
+  varying vec4 vAtlas;
+  varying float vStatus;
+  varying float vMatch;
+  varying float vSelect;
+  varying float vPending;
+  varying vec2 vAspect;
+  varying float vScan;
+  varying float vGlow;
+  varying float vLink;
+  varying float vFace;
+  varying float vBlur;
+  varying vec3 vNormal;
+  varying vec3 vView;
+  ${EASING}
+
+  void main() {
+    vUv = uv;
+    vAtlas = aUv;
+    vMatch = aState.z;
+    vPending = aTimes.w;
+    vLink = aState.w * uLinkOn;
+    vec3 sideFull = vec3(instanceMatrix[0].xyz);
+    vec3 upFull = vec3(instanceMatrix[1].xyz);
+    float w = length(sideFull);
+    float h = length(upFull);
+    vAspect = vec2(w, h);
+    vec3 side = sideFull / w;
+    vec3 up = upFull / h;
+    vec3 nrm = normalize(cross(side, up));
+    vec3 home = vec3(instanceMatrix[3].xyz);
+
+    /* Her eye looks at you: its cards turn about the eye's centre. */
+    if (aMeta.w > 1.5) {
+      home = uEyeCentre + uEyeTurn * (home - uEyeCentre);
+      side = uEyeTurn * side;
+      up = uEyeTurn * up;
+      nrm = uEyeTurn * nrm;
+    }
+
+    vec3 pos = home;
+    float grow = 1.0;
+    float flight = 0.0;
+
+    /* The arrival (Chi, 2026-11-29: 旋風聚合, 進場更震撼): out of a core
+       of light in a burst, onto a funnel round her that tightens and
+       quickens; each card leaves the wind at its own moment (the outside
+       of her first, the eye last) and lands with one overshoot. Paper
+       tumbles; Cosmic's cards ride the flow flat, like data. */
+    if (uCyclone < 1.0) {
+      float e = clamp((uCyclone - aMeta.z) / 0.2, 0.0, 1.0);
+      float tighten = smoothstep(0.0, max(aMeta.z, 0.05), uCyclone);
+      float height = aOrbit.z * mix(2.5, 1.5, tighten);
+      float radius = mix(3.0 + aOrbit.y * 1.1, 1.7 + aOrbit.y * 0.4, tighten) * (1.0 + 0.3 * height);
+      float angle = aOrbit.x + height * 1.1 + uCycloneTime * (1.4 + 3.0 * tighten);
+      vec3 orbit = lean(vec3(cos(angle) * radius, height + sin(uCycloneTime * 2.3 + aOrbit.x * 3.0) * 0.08, sin(angle) * radius * 0.62));
+      vec3 along = lean(normalize(vec3(-sin(angle), 0.0, cos(angle) * 0.62)));
+      vec3 outward = lean(normalize(vec3(cos(angle), 0.0, sin(angle) * 0.62)));
+      vec3 flying = turnAbout(outward, along, uCycloneTime * aOrbit.w * mix(1.0, 0.18, uCosmic));
+      float land = smoothstep(0.0, 1.0, e);
+      pos = mix(orbit, home, easeBack(e));
+      side = normalize(mix(along, side, land));
+      nrm = normalize(mix(flying, nrm, land));
+      up = normalize(cross(nrm, side));
+      side = normalize(cross(up, nrm));
+      flight = 1.0 - e;
+      // The burst: thrown out of the core onto the wind.
+      float b = clamp((uBurst - 0.62 - aOrbit.y * 0.1) / 0.28, 0.0, 1.0);
+      pos = mix(uCore, pos, easeOutExpo(b));
+      grow = smoothstep(0.0, 0.35, b);
+    }
+
+    /* A status the review changed: one whole turn, the new colour from its first edge. */
+    float turned = 0.0;
+    vStatus = aState.x;
+    if (aTimes.x >= 0.0) {
+      float f = clamp((uTime - aTimes.x) / 0.5, 0.0, 1.0);
+      turned = 2.0 * PI * (1.0 - pow(1.0 - f, 2.0));
+      vStatus = (f <= 0.0 || turned < PI * 0.5) ? aState.y : aState.x;
+    }
+    float pulse = aTimes.y < 0.0 ? 0.0 : exp(-pow((uTime - aTimes.y) / 0.22, 2.0));
+    /* The shockwave as she forms, from her eye outward. */
+    float shock = uShockAt < 0.0 ? 0.0 : exp(-pow((uTime - uShockAt - aMeta.y * 0.32) / 0.1, 2.0));
+
+    float arrive = easeOut(clamp((uArrive - aMeta.y * 0.4) / 0.6, 0.0, 1.0));
+    float born = aTimes.z < 0.0 ? 1.0 : clamp((uTime - aTimes.z) / 0.45, 0.0, 1.0);
+    float chosen = abs(aMeta.x - uSelected) < 0.5 ? clamp((uTime - uSelectAt) / 0.25, 0.0, 1.0) : 0.0;
+    vSelect = chosen;
+
+    /* The lock-on: the chosen card rises, its neighbours step aside along
+       her surface, and the rest fall out of focus with distance from it. */
+    vec3 away = home - uSelPos;
+    float dist = length(away);
+    bool locked = uSelected >= 0.0 && chosen <= 0.0;
+    float near = (locked && dist > 0.0001) ? (1.0 - smoothstep(0.0, 0.62, dist)) * uPart : 0.0;
+    vec3 push = dist > 0.0001 ? away / dist : vec3(0.0);
+    pos += (push - nrm * dot(push, nrm)) * near * 0.16;
+    vBlur = locked ? smoothstep(0.3, 1.5, dist) * uPart : 0.0;
+
+    /* The scan: a band of light passing down her, each card lifted as it passes. */
+    float band = 1.0 - smoothstep(0.0, 0.18, abs(home.y - uScanY));
+    vScan = band;
+
+    float lift = (1.0 - arrive) * 0.32
+      + (1.0 - easeBack(born)) * 0.22
+      + easeOut(chosen) * 0.16
+      + aState.z * uFilter * 0.08
+      + near * 0.04
+      + band * 0.03
+      + pulse * 0.06
+      + shock * 0.1
+      + sin(turned * 0.5) * 0.12
+      + sin(uTime * 1.7 + aMeta.y * 9.0 + aMeta.x * 0.37) * 0.014 * uBreath;
+    pos += nrm * lift;
+    if (turned > 0.0) {
+      up = turnAbout(up, side, turned);
+      nrm = turnAbout(nrm, side, turned);
+    }
+
+    float stretch = 1.0 + uCosmic * flight * 0.8;
+    vec3 local = pos + side * position.x * w * grow * stretch + up * position.y * h * grow + nrm * position.z * uThick * grow;
+    vFace = normal.z;
+    vec4 world = modelMatrix * vec4(local, 1.0);
+    vNormal = normalize(mat3(modelMatrix) * normalize(side * normal.x + up * normal.y + nrm * normal.z));
+    vView = normalize(cameraPosition - world.xyz);
+    vGlow = max(max(flight * (0.35 + 0.65 * uCosmic), pulse), shock);
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
+
+export const CARD_FRAGMENT = /* glsl */ `
+  uniform sampler2D uAtlas;
+  uniform vec3 uPaper[3];
+  uniform vec3 uInk[3];
+  uniform vec3 uEdge[3];
+  uniform vec3 uGround;
+  uniform vec3 uFrame;
+  uniform vec3 uGlow;
+  uniform vec3 uLightDir;
+  uniform vec3 uLightColor;
+  uniform vec2 uGloss;
+  uniform float uCosmic;
+  varying vec2 vUv;
+  varying vec4 vAtlas;
+  varying float vStatus;
+  varying float vMatch;
+  varying float vSelect;
+  varying float vPending;
+  varying vec2 vAspect;
+  varying float vScan;
+  varying float vGlow;
+  varying float vLink;
+  varying float vFace;
+  varying float vBlur;
+  varying vec3 vNormal;
+  varying vec3 vView;
+
+  float box(vec2 p, vec2 extent, float r) {
+    vec2 q = abs(p) - extent + r;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+  }
+
+  void main() {
+    int s = int(vStatus + 0.5);
+    vec3 paper = s == 2 ? uPaper[2] : s == 1 ? uPaper[1] : uPaper[0];
+    vec3 ink = s == 2 ? uInk[2] : s == 1 ? uInk[1] : uInk[0];
+    vec3 rim = s == 2 ? uEdge[2] : s == 1 ? uEdge[1] : uEdge[0];
+    vec3 n = normalize(vNormal);
+    vec3 l = normalize(uLightDir);
+    vec3 v = normalize(vView);
+    float lit = max(dot(n, l), 0.0);
+    float gloss = pow(max(dot(n, normalize(l + v)), 0.0), uGloss.y) * uGloss.x;
+    float edgeLine = 0.0;
+    vec3 color;
+    if (vFace > 0.5) {
+      // Its face: round corners, its word, a hairline edge (dashed while it waits for the server).
+      vec2 size = vAspect / max(vAspect.x, vAspect.y);
+      vec2 p = (vUv - 0.5) * size;
+      float d = box(p, size * 0.5, 0.12 * size.y);
+      if (d > 0.0) discard;
+      // Out of focus, the word blurs (a softer level of the atlas) and fades into its paper.
+      float text = texture2D(uAtlas, vAtlas.xy + vUv * vAtlas.zw, vBlur * 3.5).a * (1.0 - vBlur * 0.5);
+      color = mix(paper, ink, text);
+      edgeLine = smoothstep(-0.05 * size.y, 0.0, d);
+      float dash = vPending > 0.5 ? step(0.5, fract((vUv.x + vUv.y) * 7.0)) : 1.0;
+      color = mix(color, ink * 0.7, edgeLine * 0.5 * dash);
+      color *= 0.62 + 0.38 * lit;
+      color += uLightColor * gloss * (s == 2 ? 1.5 : 0.8);
+      float frame = smoothstep(-0.11 * size.y, -0.07 * size.y, d);
+      color = mix(color, uFrame, frame * max(vSelect, vLink * 0.6));
+    } else if (vFace < -0.5) {
+      color = paper * (0.55 + 0.25 * lit);
+    } else {
+      // Its edges: they catch the light as she turns (gilt or ice the better it is known).
+      color = rim * (0.7 + 0.5 * lit) + uLightColor * gloss * 1.8;
+      color = mix(color, uFrame, max(vSelect, vLink * 0.5) * 0.85);
+      edgeLine = 1.0;
+    }
+    // Left out by the filter: sunk toward the ground, in its place.
+    color = mix(uGround, color, mix(0.22, 1.0, vMatch));
+    // Waiting for the server: paler, never as settled as a saved word.
+    color = mix(color, uGround, vPending * 0.35);
+    // Out of focus: softened, a little toward the ground.
+    color = mix(color, mix(paper, uGround, 0.4), vBlur * 0.35);
+    // The scan's light, and the light of a card in flight, pulsed by a review, or struck by the shockwave.
+    color += uGlow * vScan * (0.22 + 0.38 * uCosmic) * (0.6 + 0.4 * edgeLine);
+    color += uGlow * vGlow * (0.16 + 0.32 * uCosmic);
+    gl_FragColor = vec4(color, 1.0);
+  }
+`;
+
+/* The arrival's own air: specks gathered into the core, thrown out with
+   the cards, then riding the cyclone. Paper (Standard) or data (Cosmic). */
+export const SPECK_VERTEX = /* glsl */ `
+  attribute vec4 aOrbit;
+  attribute float aSize;
+  uniform float uCyclone;
+  uniform float uCycloneTime;
+  uniform float uBurst;
+  uniform vec3 uCore;
+  uniform float uPixel;
+  varying float vAlpha;
+  ${EASING}
+
+  void main() {
+    float tighten = smoothstep(0.0, 0.8, uCyclone);
+    float height = aOrbit.z * mix(2.6, 1.7, tighten);
+    float radius = mix(3.2 + aOrbit.y * 1.3, 1.4 + aOrbit.y * 0.9, tighten) * (1.0 + 0.3 * height);
+    float angle = aOrbit.x + height * 1.1 + uCycloneTime * (1.6 + 3.4 * tighten) * (0.8 + aOrbit.w * 0.4);
+    vec3 p = lean(vec3(cos(angle) * radius, height + sin(uCycloneTime * 3.1 + aOrbit.x * 5.0) * 0.1, sin(angle) * radius * 0.62));
+    float alpha = (1.0 - smoothstep(0.62, 0.95, uCyclone)) * (0.35 + 0.65 * aOrbit.w);
+    if (uBurst < 1.0) {
+      // Gathering: drawn in on a spiral toward the core, faster the closer.
+      float g = smoothstep(0.0, 0.62, uBurst);
+      float r = mix(3.6 + aOrbit.y * 1.6, 0.08 + aOrbit.y * 0.18, g * g);
+      float a = aOrbit.x + uBurst * (5.0 + 9.0 * g);
+      vec3 gather = uCore + lean(vec3(cos(a) * r, (aOrbit.z * 1.4) * (1.0 - g), sin(a) * r * 0.62));
+      float b = clamp((uBurst - 0.62) / 0.3, 0.0, 1.0);
+      p = mix(gather, p, easeOutExpo(b));
+      alpha *= smoothstep(0.0, 0.2, uBurst);
+    }
+    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+    gl_PointSize = aSize * uPixel * (8.0 / -mv.z);
+    vAlpha = alpha;
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+
+export const SPECK_FRAGMENT = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uCosmic;
+  varying float vAlpha;
+
+  void main() {
+    vec2 q = gl_PointCoord - 0.5;
+    float a = uCosmic > 0.5 ? smoothstep(0.5, 0.0, length(q)) : step(max(abs(q.x), abs(q.y)), 0.36);
+    if (a * vAlpha <= 0.01) discard;
+    gl_FragColor = vec4(uColor, a * vAlpha);
+  }
+`;
+
+/* The core of light the arrival bursts out of: a billboard at her eye. */
+export const CORE_VERTEX = /* glsl */ `
+  uniform float uSize;
+  varying vec2 vUv;
+
+  void main() {
+    vUv = uv;
+    vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+    mv.xy += position.xy * uSize;
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+
+export const CORE_FRAGMENT = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  uniform float uTime;
+  varying vec2 vUv;
+
+  void main() {
+    vec2 q = (vUv - 0.5) * 2.0;
+    float r = length(q);
+    float halo = pow(max(1.0 - r, 0.0), 2.2);
+    float heart = exp(-r * r * 26.0);
+    // Rays turning slowly, so it is alive and not a dot.
+    float rays = pow(max(cos(atan(q.y, q.x) * 6.0 + uTime * 2.4), 0.0), 8.0) * max(1.0 - r, 0.0) * 0.5;
+    float alpha = (halo * 0.7 + heart + rays) * uOpacity;
+    if (alpha <= 0.003) discard;
+    gl_FragColor = vec4(uColor * (1.0 + heart * 1.6), min(1.0, alpha));
+  }
+`;
+
+/* The chosen word's lines to the rest of its group, growing out from it. */
+export const LINK_VERTEX = /* glsl */ `
+  attribute float aT;
+  attribute float aDelay;
+  varying float vT;
+  varying float vDelay;
+
+  void main() {
+    vT = aT;
+    vDelay = aDelay;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+export const LINK_FRAGMENT = /* glsl */ `
+  uniform float uTime;
+  uniform float uLinkAt;
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying float vT;
+  varying float vDelay;
+
+  void main() {
+    float t = uTime - uLinkAt - vDelay;
+    float grown = clamp(t / 0.32, 0.0, 1.0);
+    if (vT > grown) discard;
+    // A pulse runs out along each line for a few seconds, then the lines rest.
+    float running = 1.0 - smoothstep(2.6, 3.4, t);
+    float pulse = exp(-pow((vT - fract(t * 0.7)) * 9.0, 2.0)) * running;
+    float alpha = uOpacity * (0.3 + 0.7 * pulse) * (0.55 + 0.45 * (1.0 - vT));
+    gl_FragColor = vec4(uColor, alpha);
+  }
+`;
+
+/* A flat sheet: the scan's plane, the waves' rings, the light under her. */
+export const SHEET_VERTEX = /* glsl */ `
+  varying vec2 vP;
+
+  void main() {
+    vP = position.xy;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+export const SCAN_FRAGMENT = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  uniform float uCosmic;
+  uniform vec2 uExtent;
+  varying vec2 vP;
+
+  void main() {
+    float edge = 1.0 - smoothstep(0.5, 1.0, length(vP / uExtent));
+    float grid = uCosmic * (step(0.93, fract(vP.x * 4.0)) + step(0.93, fract(vP.y * 4.0))) * 0.7;
+    float alpha = uOpacity * edge * (0.3 + grid);
+    if (alpha <= 0.002) discard;
+    gl_FragColor = vec4(uColor, alpha);
+  }
+`;
+
+export const RING_FRAGMENT = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  uniform float uRadius;
+  uniform float uWidth;
+  uniform vec2 uCentre;
+  varying vec2 vP;
+
+  void main() {
+    float r = length(vP - uCentre);
+    float ring = exp(-pow((r - uRadius) / uWidth, 2.0)) + 0.25 * exp(-pow((r - uRadius + uWidth * 2.8) / (uWidth * 1.6), 2.0));
+    float alpha = uOpacity * ring;
+    if (alpha <= 0.002) discard;
+    gl_FragColor = vec4(uColor, alpha);
+  }
+`;
+
+/* Under her: a soft shadow on paper (Standard), a pool of cold light (Cosmic). */
+export const FLOOR_FRAGMENT = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  uniform float uCosmic;
+  varying vec2 vP;
+
+  void main() {
+    float r = length(vP / vec2(2.3, 0.9));
+    float pool = pow(max(1.0 - r, 0.0), 1.6);
+    float rings = uCosmic * step(0.9, fract(r * 7.0)) * max(1.0 - r, 0.0) * 0.6;
+    float alpha = uOpacity * (pool + rings);
+    if (alpha <= 0.002) discard;
+    gl_FragColor = vec4(uColor, alpha);
+  }
+`;
+
+/* The stage's own backdrop, drawn first: the canvas is opaque so its light can bloom. */
+export const BACKDROP_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+
+  void main() {
+    vUv = uv;
+    gl_Position = vec4(position.xy * 2.0, 0.9999, 1.0);
+  }
+`;
+
+export const BACKDROP_FRAGMENT = /* glsl */ `
+  uniform vec3 uInner;
+  uniform vec3 uOuter;
+  uniform float uAspect;
+  varying vec2 vUv;
+
+  void main() {
+    vec2 p = (vUv - vec2(0.5, 0.58)) * vec2(uAspect, 1.0);
+    gl_FragColor = vec4(mix(uInner, uOuter, smoothstep(0.0, 0.85, length(p))), 1.0);
+  }
+`;

@@ -12,7 +12,6 @@ import {
   LoaderCircle,
   Search,
   SlidersHorizontal,
-  Sparkle,
   X,
 } from "lucide-react";
 
@@ -32,12 +31,14 @@ import { useLearningLanguageContext } from "@/contexts/LearningLanguageContext";
 import { getLanguage, type LanguageCode } from "@/lib/languages";
 import useVoiceInput from "@/hooks/useVoiceInput";
 import type { VocabularyViewMode } from "@/lib/vocabulary/viewMode";
+import WordYumiGlyph from "@/components/vocabulary/WordYumiGlyph";
 
 /* The listening sea is its own chunk: none of it is needed until a
    microphone opens (tests/routeImportWeight.test.ts). */
 const VoiceSea = dynamic(() => import("@/components/voice/VoiceSea"), { ssr: false });
-/* The star chart loads when it is opened (Chi, 2026-11-15: 單字星圖). */
-const VocabularyStarMap = dynamic(() => import("@/components/vocabulary/VocabularyStarMap"), { ssr: false });
+/* Word Yumi loads when it is opened, three.js and all (Chi, 2026-11-28). It
+   replaced the star chart that opened here (2026-11-29: star map 可以刪掉). */
+const WordYumiOverlay = dynamic(() => import("@/components/vocabulary/WordYumiOverlay"), { ssr: false });
 
 type QuickFilter = {
   value: "all" | VocabularyStatus;
@@ -83,7 +84,7 @@ export default function VocabularySearch({
   languageCount,
 }: VocabularySearchProps) {
   const { t, locale } = useTranslation();
-  const [starMapOpen, setStarMapOpen] = useState(false);
+  const [wordYumiOpen, setWordYumiOpen] = useState(false);
   const { learningLanguage } = useLearningLanguageContext();
   const { openSearch } = useLexiconSearchSheet();
   const search = t.vocabulary.search;
@@ -436,17 +437,19 @@ export default function VocabularySearch({
           <span aria-hidden="true"> · </span>
           <span className="text-ink-soft">{sortLabels[sortMode]}</span>
         </p>
-        {/* The library as a star chart (Chi, 2026-11-15: 單字星圖). */}
+        {/* The library as Word Yumi, its words made into her. */}
         <button
           type="button"
-          onClick={() => setStarMapOpen(true)}
-          className="star-map-entry flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-black/[0.07] bg-white px-3 text-[0.75rem] font-semibold text-ink-soft"
+          onClick={() => setWordYumiOpen(true)}
+          className="word-yumi-entry flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-black/[0.07] bg-white px-3 text-[0.75rem] font-semibold text-ink-soft"
+          aria-label={t.wordYumi.entryLabel}
+          data-word-yumi-entry=""
         >
-          <Sparkle size={13} strokeWidth={1.9} aria-hidden="true" />
-          {t.starMap.open}
+          <WordYumiGlyph className="h-[13px] w-[13px]" />
+          <span aria-hidden="true">{t.wordYumi.entry}</span>
         </button>
       </div>
-      {starMapOpen ? <VocabularyStarMap onClose={() => setStarMapOpen(false)} /> : null}
+      {wordYumiOpen ? <WordYumiOverlay onClose={() => setWordYumiOpen(false)} /> : null}
     </section>
   );
 }

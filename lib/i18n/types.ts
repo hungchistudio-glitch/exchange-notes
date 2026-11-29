@@ -1449,13 +1449,12 @@ export type TranslationDictionary = {
   };
 
   /** The library as a star chart (2026-11-15). */
-  starMap: {
-    open: string;
+  /**
+   * Word Yumi, the library as a sculpture of Yumi (Chi, 2026-11-28). It
+   * replaced the library's star map (2026-11-29: star map 可以刪掉).
+   */
+  wordYumi: {
     eyebrow: string;
-    title: string;
-    subtitle: string;
-    subtitleOne: string;
-    newest: string;
     kinds: {
       people: string;
       objects: string;
@@ -1464,41 +1463,46 @@ export type TranslationDictionary = {
     };
     zoomIn: string;
     zoomOut: string;
-    empty: string;
-    hint: string;
     openWord: string;
-    /** The two views of the library's map (Word Yumi, 2026-11-28). */
-    views: { stars: string; wordYumi: string };
-    /** Word Yumi, the library as a sculpture of Yumi (Chi, 2026-11-28). */
-    wordYumi: {
-      title: string;
-      subtitle: string;
-      counts: string;
-      countsAll: string;
-      all: string;
-      filterLabel: string;
-      empty: string;
-      emptyAction: string;
-      reset: string;
-      stageLabel: string;
-      search: string;
-      listLabel: string;
-      more: string;
-      notShown: string;
-      partOfSpeech: string;
-      status: string;
-      noPartOfSpeech: string;
-      noExample: string;
-      noMeaning: string;
-      review: string;
-      reviewNone: string;
-      chooseGroup: string;
-      fallback: string;
-      pending: string;
-      entry: string;
-      entryLabel: string;
-      closeCard: string;
-    };
+    title: string;
+    subtitle: string;
+    counts: string;
+    countsAll: string;
+    all: string;
+    filterLabel: string;
+    empty: string;
+    emptyAction: string;
+    reset: string;
+    stageLabel: string;
+    search: string;
+    listLabel: string;
+    more: string;
+    notShown: string;
+    partOfSpeech: string;
+    status: string;
+    noPartOfSpeech: string;
+    noExample: string;
+    noMeaning: string;
+    review: string;
+    reviewNone: string;
+    chooseGroup: string;
+    pending: string;
+    entry: string;
+    entryLabel: string;
+    closeCard: string;
+    /** Where the 3D view cannot be drawn: the list is the view. */
+    fallback: string;
+    /** Cosmic's readouts on the stage (2026-11-29: 全像掃描). */
+    hud: { parts: string; scan: string; angle: string; lock: string; sync: string };
+    /** Back from a review: the words it changed turn over (2026-11-29: 狀態波). */
+    wave: string;
+    waveOne: string;
+    /** The chosen word's lines to the rest of its group (2026-11-29: 資料連線). */
+    links: string;
+    linksOne: string;
+    /** The phone's word sheet: pulled up, let down (2026-11-29: 手機版面). */
+    sheetMore: string;
+    sheetLess: string;
   };
 
   /** The weekly recap card (2026-11-15). */
