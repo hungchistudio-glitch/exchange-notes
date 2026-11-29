@@ -189,6 +189,45 @@ function gust(length: number, volume: number) {
   body.stop(end + 0.05);
 }
 
+/*
+ * Word Yumi's cyclone (Chi, 2026-11-29: 旋風聚合, 有聲音): wind wound round
+ * the stage, its band rising as the funnel tightens and quickens, and a
+ * whistle that climbs with it, then everything let go as she forms.
+ */
+function whirl(length: number, volume: number) {
+  if (!context) return;
+  noiseBuffer(context);
+  const start = context.currentTime;
+  const end = start + length;
+  const body = context.createBufferSource();
+  body.buffer = noise;
+  body.loop = true;
+  const band = context.createBiquadFilter();
+  band.type = "bandpass";
+  band.Q.value = 1.4;
+  band.frequency.setValueAtTime(260, start);
+  band.frequency.exponentialRampToValueAtTime(1500, start + length * 0.75);
+  band.frequency.exponentialRampToValueAtTime(600, end);
+  const gain = context.createGain();
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(volume, start + length * 0.3);
+  gain.gain.setValueAtTime(volume, start + length * 0.7);
+  gain.gain.exponentialRampToValueAtTime(0.0001, end);
+  body.connect(band).connect(gain).connect(context.destination);
+  const whistle = context.createBiquadFilter();
+  whistle.type = "bandpass";
+  whistle.Q.value = 14;
+  whistle.frequency.setValueAtTime(900, start);
+  whistle.frequency.exponentialRampToValueAtTime(2900, start + length * 0.8);
+  const whistleGain = context.createGain();
+  whistleGain.gain.setValueAtTime(0.0001, start);
+  whistleGain.gain.exponentialRampToValueAtTime(volume * 0.22, start + length * 0.6);
+  whistleGain.gain.exponentialRampToValueAtTime(0.0001, end);
+  body.connect(whistle).connect(whistleGain).connect(context.destination);
+  body.start(start);
+  body.stop(end + 0.05);
+}
+
 /** A radio search, ended by finding the signal or by being stopped. */
 export type RadioSearch = {
   /** Found: the static falls away under a clear tone. */
@@ -451,6 +490,30 @@ export const interfaceSounds = {
   lock: () => play(() => {
     tone(2600, 0, 0.02, 0.03, "square");
     tone(1960, 0.045, 0.07, 0.024, "triangle");
+  }),
+  /* Word Yumi's cyclone, for `seconds`. */
+  whirl: (seconds: number) => play(() => whirl(Math.max(0.6, seconds), 0.04)),
+  /*
+   * Cards landing on Word Yumi, `count` of them at once: paper set down in
+   * Standard, a latch clicking home in Cosmic. Softer the more there are,
+   * so a crowd is a patter, not a din.
+   */
+  land: (count: number, cosmic: boolean) => play(() => {
+    const volume = 0.016 / Math.sqrt(Math.max(1, count));
+    const pitch = 1 + (Math.random() - 0.5) * 0.18;
+    if (cosmic) tone(2500 * pitch, 0, 0.016, volume * 1.3, "square");
+    else tone(1350 * pitch, 0, 0.03, volume, "triangle", 900 * pitch);
+  }),
+  /* She has formed: a warm two-note chime, or Cosmic's latch and a high clear tone. */
+  formed: (cosmic: boolean) => play(() => {
+    if (cosmic) {
+      tone(2600, 0, 0.02, 0.026, "square");
+      tone(1960, 0.045, 0.07, 0.022, "triangle");
+      tone(1568, 0.1, 0.5, 0.02, "sine");
+    } else {
+      tone(659, 0, 0.3, 0.032);
+      tone(988, 0.09, 0.42, 0.028);
+    }
   }),
   /* An energy capsule clicking open (EnergyReward): a tick and a small chime. */
   capsule: () => play(() => {

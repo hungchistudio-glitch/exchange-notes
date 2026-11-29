@@ -446,8 +446,8 @@ export default function CommandDeck() {
                         href="/vocabulary?view=word-yumi&from=home"
                         className={styles.wordYumiKey}
                         onClick={() => setOpen(false)}
-                        aria-label={t.starMap.wordYumi.entryLabel}
-                        title={t.starMap.wordYumi.entry}
+                        aria-label={t.wordYumi.entryLabel}
+                        title={t.wordYumi.entry}
                         data-word-yumi-entry=""
                       >
                         <WordYumiGlyph className={styles.wordYumiGlyph} />

@@ -446,183 +446,39 @@ html[data-interface-mode="yumi-cosmic"] .weak-radar-dot-weakest {
 }
 
 /* =========================================================
-   The star chart of the library (Chi, 2026-11-15: 單字星圖)
+   Word Yumi's room (Chi, 2026-11-28; it replaced the library's star map,
+   2026-11-29: star map 可以刪掉)
 
-   Standard: ink on warm paper, a mastered word a filled dot, a new one an
-   open ring. Cosmic: a night sky, stars glowing and slowly twinkling, the
-   constellation lines in ice. Brighter means better known, in both.
+   Standard: warm paper. Cosmic: the obsidian night of app/cosmic.css with
+   a cold light from above. The stage, its card and its readouts are
+   components/vocabulary/WordSculpture.module.css.
    ========================================================= */
 
-.star-map {
+.word-yumi-room {
   background: #f6f1e7;
   color: #1d1b17;
 }
 
-.star-map-key,
-.star-map-entry {
+.word-yumi-key,
+.word-yumi-entry {
   border: 1px solid rgb(0 0 0 / 0.1);
   background: rgb(255 255 255 / 0.85);
 }
 
-.star-map-card {
-  background: #fffdf8;
-  border: 1px solid rgb(0 0 0 / 0.08);
-  box-shadow: 0 -8px 30px rgb(0 0 0 / 0.08);
-}
-
-.star-map-open {
-  background: #1d1b17;
-  color: #fffdf8;
-}
-
-/* The map's two views (Word Yumi, 2026-11-28). */
-.star-map-views {
-  border: 1px solid rgb(0 0 0 / 0.1);
-  background: rgb(255 255 255 / 0.7);
-}
-.star-map-view[aria-selected="true"] {
-  background: #1d1b17;
-  color: #fffdf8;
-}
-
-.star-line {
-  stroke: rgb(29 27 23 / 0.28);
-  stroke-width: 0.8;
-}
-
-.star-line-root {
-  stroke: rgb(181 119 42 / 0.55);
-  stroke-dasharray: 3 4;
-}
-
-.star {
-  fill: #1d1b17;
-  stroke: #1d1b17;
-  stroke-width: 1;
-}
-
-.star-new {
-  fill: transparent;
-  opacity: 0.6;
-}
-
-.star-learning {
-  fill: rgb(29 27 23 / 0.55);
-}
-
-.star-selected {
-  stroke: var(--hud-alert);
-  stroke-width: 2.5;
-}
-
-.star-hit {
-  fill: transparent;
-}
-
-.star-point {
-  cursor: pointer;
-  outline: none;
-}
-
-.star-point:focus-visible .star {
-  stroke: var(--hud-alert);
-  stroke-width: 2.5;
-}
-
-.star-label {
-  fill: currentColor;
-  font-size: 0.5625rem;
-  opacity: 0.72;
-}
-
-.star-group-name {
-  fill: currentColor;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  opacity: 0.8;
-}
-
-html[data-interface-mode="yumi-cosmic"] .star-map {
+html[data-interface-mode="yumi-cosmic"] .word-yumi-room {
   background:
-    radial-gradient(ellipse at 30% 20%, rgb(64 92 120 / 0.35), transparent 60%),
-    radial-gradient(ellipse at 75% 70%, rgb(120 70 140 / 0.22), transparent 55%),
+    radial-gradient(ellipse at 50% -10%, rgb(126 214 255 / 0.16), transparent 55%),
+    radial-gradient(ellipse at 30% 20%, rgb(64 92 120 / 0.3), transparent 60%),
+    radial-gradient(ellipse at 75% 75%, rgb(120 70 140 / 0.18), transparent 55%),
     #070b10;
   color: #e4ecee;
 }
 
-html[data-interface-mode="yumi-cosmic"] .star-map-key,
-html[data-interface-mode="yumi-cosmic"] .star-map-entry {
+html[data-interface-mode="yumi-cosmic"] .word-yumi-key,
+html[data-interface-mode="yumi-cosmic"] .word-yumi-entry {
   border-color: var(--hud-line);
   background: rgb(16 24 32 / 0.85);
   color: #e4ecee;
-}
-
-html[data-interface-mode="yumi-cosmic"] .star-map-card {
-  background: rgb(16 24 32 / 0.92);
-  border-color: var(--hud-line);
-  box-shadow: 0 -8px 30px rgb(0 0 0 / 0.5);
-}
-
-html[data-interface-mode="yumi-cosmic"] .star-map-views {
-  border-color: var(--hud-line);
-  background: rgb(16 24 32 / 0.7);
-}
-html[data-interface-mode="yumi-cosmic"] .star-map-view[aria-selected="true"] {
-  background: rgb(126 214 255 / 0.14);
-  color: #b8e8e5;
-  box-shadow: inset 0 0 0 1px rgb(126 214 255 / 0.4);
-}
-
-html[data-interface-mode="yumi-cosmic"] .star-map-open {
-  background: transparent;
-  border: 1px solid var(--hud-tick);
-  color: var(--hud-tick);
-}
-
-html[data-interface-mode="yumi-cosmic"] .star-line {
-  stroke: rgb(134 216 210 / 0.35);
-}
-
-html[data-interface-mode="yumi-cosmic"] .star-line-root {
-  stroke: rgb(233 197 126 / 0.45);
-}
-
-html[data-interface-mode="yumi-cosmic"] .star {
-  fill: #f4fbff;
-  stroke: none;
-  filter: drop-shadow(0 0 3px rgb(184 232 229 / 0.9));
-}
-
-html[data-interface-mode="yumi-cosmic"] .star-new {
-  fill: #7d97a6;
-  opacity: 0.7;
-  filter: none;
-}
-
-html[data-interface-mode="yumi-cosmic"] .star-learning {
-  fill: #b8e8e5;
-}
-
-html[data-interface-mode="yumi-cosmic"] .star-mastered {
-  filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 9px rgb(134 216 210 / 0.9));
-}
-
-html[data-interface-mode="yumi-cosmic"] .star-selected {
-  stroke: var(--hud-alert);
-  stroke-width: 2.5;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html[data-interface-mode="yumi-cosmic"] .star-mastered,
-  html[data-interface-mode="yumi-cosmic"] .star-learning {
-    animation: starTwinkle 3.6s ease-in-out infinite;
-  }
-}
-
-@keyframes starTwinkle {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.55; }
 }
 
 /* The recap's milestone line, its seven days and its word picker

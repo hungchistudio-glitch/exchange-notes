@@ -288,7 +288,7 @@ export default function ReviewPage() {
         : scope.kind === "category"
           ? loading
             ? { state: "loading" }
-            : { state: "ready", name: t.starMap.kinds[scope.category], words: scopedReviewWords(allWords, scope, null, scopeLanguage) }
+            : { state: "ready", name: t.wordYumi.kinds[scope.category], words: scopedReviewWords(allWords, scope, null, scopeLanguage) }
           : collectionScope?.id !== scope.id || loading
             ? { state: "loading" }
             : collectionScope.failed
