@@ -1,10 +1,12 @@
 "use client";
 
-import { ArrowUpRight, Headphones, History, Lasso, Mic, MicOff, Minus, Plus, RotateCcw, X, Zap } from "lucide-react";
+import { ArrowUpRight, Headphones, History, Lasso, Minus, Plus, RotateCcw, X, Zap } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import useSheetBodyDrag from "@/components/foundation/overlays/useSheetBodyDrag";
+import { VoiceCaptureStatus, VoiceMicButton } from "@/components/lexicon/VoiceCapture";
 import { SpeakKey, SpokenText } from "@/components/speech/Spoken";
 import { GrowthBar, LassoBar, QuizDone, QuizPanel, TourBar } from "@/components/vocabulary/WordYumiStudy";
 import useTranslation from "@/hooks/i18n/useTranslation";
@@ -22,6 +24,7 @@ import { beginReviewRound, saveReviewResult } from "@/lib/review/saveReviewResul
 import type { ReviewUpdate } from "@/lib/review/sm2";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 import { speak, stopSpeech } from "@/lib/speech";
+import { voiceSignal, voiceStage } from "@/lib/voice/signal";
 import { createClient } from "@/lib/supabase/client";
 import { getSessionUser } from "@/lib/supabase/sessionUser";
 import { addItemToCollection, createCollection } from "@/lib/vocabulary/collections";
@@ -32,6 +35,10 @@ import type { Arrival, FrameInfo, SculptureScene, SculptureView } from "@/lib/yu
 import type { ReviewGrade } from "@/types/vocabulary";
 
 import styles from "./WordSculpture.module.css";
+
+/* The sea that listens (components/voice/VoiceSea.tsx), as under the
+   library's search: loaded only when the room is. */
+const VoiceSea = dynamic(() => import("@/components/voice/VoiceSea"), { ssr: false });
 
 /* =========================================================
    Word Yumi's screen (Chi, 2026-11-28: 詞語雕塑)
@@ -1059,6 +1066,35 @@ export default function WordSculpture({
   }, [query, quiz, tour, sculpture, byId, locale]);
   const voice = useVoiceInput({ lang: getLanguage(learningLanguage).speechTag, onResult: setQuery, onCaption: setQuery });
 
+  /*
+   * She listens with the reader (Chi, 2026-11-29: 眼睛看麥克風＋字卡隨聲波動):
+   * while the search's microphone is open, her eye turns to the key that
+   * was pressed and the voice's level rings out over her cards. The level
+   * is what the voice meters write every frame (lib/voice/signal.ts),
+   * pulses per word heard on a phone.
+   */
+  useEffect(() => {
+    const scene = sceneRef.current;
+    const canvas = canvasRef.current;
+    if (!scene || !canvas) return;
+    if (!voice.listening) {
+      scene.setVoice(null);
+      return;
+    }
+    const box = canvas.getBoundingClientRect();
+    let frame = 0;
+    const loop = () => {
+      frame = requestAnimationFrame(loop);
+      const mic = voiceStage.mic ? { x: voiceStage.mic.x - box.left, y: voiceStage.mic.y - box.top } : null;
+      scene.setVoice(voiceSignal.level, mic);
+    };
+    frame = requestAnimationFrame(loop);
+    return () => {
+      cancelAnimationFrame(frame);
+      scene.setVoice(null);
+    };
+  }, [voice.listening, engine]);
+
   /* A wheel or trackpad zooms; it never scrolls the page under the stage. */
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -1262,6 +1298,8 @@ export default function WordSculpture({
       data-arrival="waiting"
       data-sheet={narrow && chosen ? "true" : "false"}
     >
+      {/* While the search listens, the sea at the foot of the screen moves with the voice. */}
+      <VoiceSea phase={voice.phase} />
       <div className={styles.filters} role="group" aria-label={copy.filterLabel}>
         <button type="button" className={styles.chip} aria-pressed={filter === null} onClick={() => setFilter(null)} {...piece()}>
           <span data-scramble="">{copy.all}</span>
@@ -1553,12 +1591,46 @@ export default function WordSculpture({
                 placeholder={copy.search}
                 aria-label={copy.search}
               />
+              {/* The library search's own microphone (Chi, 2026-11-29: 像收尋單字收音時的動畫及設定):
+                  its ring swells with the voice, it holds to talk, and a new dictation starts from an
+                  empty field. */}
               {voice.supported ? (
-                <button type="button" className={styles.key} aria-label={voice.listening ? copy.voiceStop : copy.voiceFind} aria-pressed={voice.listening} onClick={voice.toggle}>
-                  {voice.listening ? <MicOff size={15} aria-hidden="true" /> : <Mic size={15} aria-hidden="true" />}
-                </button>
+                <VoiceMicButton
+                  phase={voice.phase}
+                  listening={voice.listening}
+                  levelRef={voice.bindLevel}
+                  onPress={() => {
+                    if (!voice.listening) setQuery("");
+                    voice.toggle();
+                  }}
+                  hold={{
+                    start: () => { setQuery(""); voice.start({ hold: true }); },
+                    stop: voice.stop,
+                  }}
+                  labels={{ idle: copy.voiceFind, listening: copy.voiceStop }}
+                  iconSize={16}
+                  className={styles.key}
+                  idleClassName=""
+                  activeClassName={styles.keyListening}
+                />
               ) : null}
             </div>
+            {/* What the microphone could not do, and the way to turn it on (micNoticeFor). */}
+            {voice.listening ? null : (
+              <VoiceCaptureStatus
+                phase={voice.phase}
+                listening={voice.listening}
+                notice={voice.notice}
+                better={voice.better}
+                onBetter={() => {
+                  const text = voice.takeBetter();
+                  if (text) setQuery(text);
+                }}
+                tone={cosmic ? "cosmic" : "warm"}
+                compact
+                className={styles.voiceStatus}
+              />
+            )}
             <ul aria-label={copy.listLabel}>
               {found.slice(0, LIST_LIMIT).map((item, row) => {
                 const itemTexts = (item.texts as Partial<Record<LanguageCode, string>>) ?? {};

@@ -496,8 +496,6 @@ export default function YumiCompanion({
             onWakeAnimationEnd={handleWakeEnd}
             cosmic={isCosmic}
             attracted={coreAttracted}
-            /* Her own 3D self, as in the games (Chi, 2026-11-28). */
-            own
           />
         </button>
 

@@ -1268,6 +1268,8 @@ const french: TranslationDictionary = {
       previousWord: "Mot précédent",
       nextWord: "Mot suivant",
       swipeHint: "Faites glisser pour parcourir les fiches de vocabulaire",
+      meaning: "Sens",
+      bookHint: "Faites glisser pour tourner les pages · touchez une carte pour la retourner",
     },
     quickStart: {
       eyebrow: "Démarrage rapide",

@@ -6,7 +6,7 @@ import DailyFocusCard from "@/components/dashboard/DailyFocusCard";
 import PageTitle from "@/components/foundation/layout/PageTitle";
 import RouteStage from "@/components/foundation/layout/RouteStage";
 import StoneStage from "@/components/motion/StoneStage";
-import { TodayWordDeck } from "@/components/pronunciation/TodayWordCard";
+import WordCardBook from "@/components/vocabulary/WordCardBook";
 import AppPage from "@/components/ui/AppPage";
 import VocabularyList from "@/components/vocabulary/VocabularyList";
 import { DEFAULT_SORT_MODE } from "@/components/vocabulary/SortBottomSheet";
@@ -94,7 +94,7 @@ function Library() {
             <DailyFocusCard due={16} clearedToday={5} retention={82} accuracy={76} reviewed={40} reviewHref="#" />
           </div>
           <div className="mt-5" data-stone="heavy">
-            <TodayWordDeck
+            <WordCardBook
               items={ITEMS.slice(0, 4)}
               copy={t.home.todayWord}
               vocabularyCopy={t.vocabulary}

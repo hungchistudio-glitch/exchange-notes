@@ -1300,6 +1300,8 @@ const traditionalChinese: TranslationDictionary = {
       previousWord: "上一個單字",
       nextWord: "下一個單字",
       swipeHint: "左右滑動翻閱單字卡",
+      meaning: "意思",
+      bookHint: "拖曳翻頁 · 點卡片翻面",
     },
 
     quickStart: {

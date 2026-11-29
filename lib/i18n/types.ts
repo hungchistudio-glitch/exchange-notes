@@ -1284,6 +1284,10 @@ export type TranslationDictionary = {
       previousWord: string;
       nextWord: string;
       swipeHint: string;
+      /** The back of a card in the library's book: its meaning. */
+      meaning: string;
+      /** Under the library's book of cards. */
+      bookHint: string;
     };
 
     quickStart: {

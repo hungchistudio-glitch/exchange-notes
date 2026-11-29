@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 
 import DailyFocusCard from "@/components/dashboard/DailyFocusCard";
 import TodayTrainingCard from "@/components/pronunciation/lab/TodayTrainingCard";
-import { TodayWordDeck } from "@/components/pronunciation/TodayWordCard";
+import WordCardBook from "@/components/vocabulary/WordCardBook";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import type { DailyTrainingPlan } from "@/lib/pronunciation/lab/dailyTraining";
 import type { VocabularyItem } from "@/lib/types/app";
@@ -82,7 +82,7 @@ export default function VocabularyYumiReview() {
           reviewHref="/vocabulary-yumi-review/practice"
         />
         <div className="mt-5" data-review-deck="">
-          <TodayWordDeck
+          <WordCardBook
             items={SAMPLE_WORDS}
             copy={t.home.todayWord}
             vocabularyCopy={t.vocabulary}

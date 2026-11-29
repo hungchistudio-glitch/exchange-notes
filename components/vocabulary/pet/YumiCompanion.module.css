@@ -12,11 +12,10 @@
    * line and nothing else.
    *
    * Locked, and smaller (Chi, 2026-11-28: 把詞彙頁的yumi比例鎖定並縮小，整體
-   * 看起來比較舒服). Since she became the reader's own 3D Yumi she read
-   * heavier than the flat mark did, and she grew and shrank with the
-   * screen's width (56vw), differently in each mode. Now one size in both
-   * modes, on every phone, in px so the font-size preference does not move
-   * her either; the figure keeps the same share of it (YumiOwnFigure).
+   * 看起來比較舒服). She grew and shrank with the screen's width (56vw),
+   * differently in each mode. Now one size in both modes, on every phone,
+   * in px so the font-size preference does not move her either. Kept when
+   * the flat mark came back in place of her 3D figure (2026-11-29).
    */
   --yumi-size: 188px;
   position: relative;

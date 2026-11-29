@@ -1206,6 +1206,8 @@ const korean: TranslationDictionary = {
       previousWord: "이전 단어",
       nextWord: "다음 단어",
       swipeHint: "밀어서 단어 카드 둘러보기",
+      meaning: "뜻",
+      bookHint: "끌어서 넘기기 · 카드를 누르면 뒤집혀요",
     },
     quickStart: {
       eyebrow: "빠른 시작",
