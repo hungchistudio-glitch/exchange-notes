@@ -36,6 +36,7 @@ export const CARD_VERTEX = /* glsl */ `
   attribute vec4 aState;  // status, status before a review, kept by the filter, linked to the chosen
   attribute vec4 aTimes;  // turned over at, pulsed at, joined at (or -1), waiting for the server
   attribute vec4 aMeta;   // index, distance from the eye, when it leaves the cyclone, part (0 U, 1 I, 2 O)
+  attribute vec4 aExtra;  // when it was saved (0 to 1), due today, drawn round by the lasso
   uniform float uTime;
   uniform float uArrive;
   uniform float uCyclone;
@@ -55,6 +56,9 @@ export const CARD_VERTEX = /* glsl */ `
   uniform float uThick;
   uniform vec3 uEyeCentre;
   uniform mat3 uEyeTurn;
+  uniform float uGrowth;
+  varying float vDue;
+  varying float vLasso;
   varying vec2 vUv;
   varying vec4 vAtlas;
   varying float vStatus;
@@ -98,6 +102,8 @@ export const CARD_VERTEX = /* glsl */ `
     vec3 pos = home;
     float grow = 1.0;
     float flight = 0.0;
+    vDue = aExtra.y;
+    vLasso = aExtra.z;
 
     /* The arrival (Chi, 2026-11-29: 旋風聚合, 進場更震撼): out of a core
        of light in a burst, onto a funnel round her that tightens and
@@ -162,6 +168,7 @@ export const CARD_VERTEX = /* glsl */ `
       + (1.0 - easeBack(born)) * 0.22
       + easeOut(chosen) * 0.16
       + aState.z * uFilter * 0.08
+      + aExtra.z * 0.07
       + near * 0.04
       + band * 0.03
       + pulse * 0.06
@@ -173,6 +180,9 @@ export const CARD_VERTEX = /* glsl */ `
       up = turnAbout(up, side, turned);
       nrm = turnAbout(nrm, side, turned);
     }
+
+    /* The growth timeline: a card is there from the moment it was saved, popping in as the time passes it. */
+    grow *= uGrowth >= 1.0 ? 1.0 : smoothstep(aExtra.x - 0.012, aExtra.x, uGrowth);
 
     float stretch = 1.0 + uCosmic * flight * 0.8;
     vec3 local = pos + side * position.x * w * grow * stretch + up * position.y * h * grow + nrm * position.z * uThick * grow;
@@ -197,6 +207,9 @@ export const CARD_FRAGMENT = /* glsl */ `
   uniform vec3 uLightColor;
   uniform vec2 uGloss;
   uniform float uCosmic;
+  uniform vec3 uDue;
+  varying float vDue;
+  varying float vLasso;
   varying vec2 vUv;
   varying vec4 vAtlas;
   varying float vStatus;
@@ -236,7 +249,9 @@ export const CARD_FRAGMENT = /* glsl */ `
       float d = box(p, size * 0.5, 0.12 * size.y);
       if (d > 0.0) discard;
       // Out of focus, the word blurs (a softer level of the atlas) and fades into its paper.
-      float text = texture2D(uAtlas, vAtlas.xy + vUv * vAtlas.zw, vBlur * 3.5).a * (1.0 - vBlur * 0.5);
+      // A little sharper than the mipmaps alone would choose; softer out of focus.
+      float text = texture2D(uAtlas, vAtlas.xy + vUv * vAtlas.zw, vBlur * 3.5 - 0.4).r * (1.0 - vBlur * 0.5);
+      text = smoothstep(0.08, 0.72, text);
       color = mix(paper, ink, text);
       edgeLine = smoothstep(-0.05 * size.y, 0.0, d);
       float dash = vPending > 0.5 ? step(0.5, fract((vUv.x + vUv.y) * 7.0)) : 1.0;
@@ -244,13 +259,16 @@ export const CARD_FRAGMENT = /* glsl */ `
       color *= 0.62 + 0.38 * lit;
       color += uLightColor * gloss * (s == 2 ? 1.5 : 0.8);
       float frame = smoothstep(-0.11 * size.y, -0.07 * size.y, d);
-      color = mix(color, uFrame, frame * max(vSelect, vLink * 0.6));
+      // Due today: a frame in the due colour. Chosen, linked or drawn round: the mode's light.
+      color = mix(color, uDue, frame * vDue * (1.0 - vSelect));
+      color = mix(color, uFrame, frame * max(max(vSelect, vLink * 0.6), vLasso));
     } else if (vFace < -0.5) {
       color = paper * (0.55 + 0.25 * lit);
     } else {
       // Its edges: they catch the light as she turns (gilt or ice the better it is known).
       color = rim * (0.7 + 0.5 * lit) + uLightColor * gloss * 1.8;
-      color = mix(color, uFrame, max(vSelect, vLink * 0.5) * 0.85);
+      color = mix(color, uDue, vDue * 0.55 * (1.0 - vSelect));
+      color = mix(color, uFrame, max(max(vSelect, vLink * 0.5), vLasso) * 0.85);
       edgeLine = 1.0;
     }
     // Left out by the filter: sunk toward the ground, in its place.

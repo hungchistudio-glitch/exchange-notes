@@ -1,11 +1,14 @@
 "use client";
 
-import { ArrowUpRight, Minus, Plus, RotateCcw, X } from "lucide-react";
+import { ArrowUpRight, Headphones, History, Lasso, Mic, MicOff, Minus, Plus, RotateCcw, X, Zap } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
+import useSheetBodyDrag from "@/components/foundation/overlays/useSheetBodyDrag";
 import { SpeakKey, SpokenText } from "@/components/speech/Spoken";
+import { GrowthBar, LassoBar, QuizDone, QuizPanel, TourBar } from "@/components/vocabulary/WordYumiStudy";
 import useTranslation from "@/hooks/i18n/useTranslation";
+import useVoiceInput from "@/hooks/useVoiceInput";
 import useVocabulary from "@/hooks/useVocabulary";
 import { reducedMotion, takeFullArrival } from "@/lib/discover/newsWindDay";
 import { deviceTilt, watchDeviceMotion } from "@/lib/home/deviceMotion";
@@ -13,11 +16,20 @@ import { fill, plural } from "@/lib/i18n/format";
 import { getLanguage, type LanguageCode } from "@/lib/languages";
 import { readOutbox, subscribeToOutbox } from "@/lib/offline/vocabulary";
 import { scopeParam, scopedReviewCount, type ReviewScope } from "@/lib/review/scope";
+import { decodeElement } from "@/lib/motion/pageArrival";
+import { mapReviewWord } from "@/lib/review/getTodaysReview";
+import { beginReviewRound, saveReviewResult } from "@/lib/review/saveReviewResult";
+import type { ReviewUpdate } from "@/lib/review/sm2";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
+import { speak, stopSpeech } from "@/lib/speech";
+import { createClient } from "@/lib/supabase/client";
+import { getSessionUser } from "@/lib/supabase/sessionUser";
+import { addItemToCollection, createCollection } from "@/lib/vocabulary/collections";
 import type { VocabularyItem } from "@/lib/types/app";
 import { buildWordSculpture, matchesGroup, MAX_TILES, type SculptureGrouping } from "@/lib/vocabulary/wordSculpture";
 import { reviewChanges, snapshotOf, type StatusSnapshot } from "@/lib/vocabulary/wordYumiReturn";
 import type { Arrival, FrameInfo, SculptureScene, SculptureView } from "@/lib/yumi3d/wordSculpture";
+import type { ReviewGrade } from "@/types/vocabulary";
 
 import styles from "./WordSculpture.module.css";
 
@@ -108,6 +120,45 @@ function readSaved(owner: string | null): Saved | null {
 
 const STATUS_NUMBER = { new: 0, learning: 1, mastered: 2 } as const;
 
+/** Due for review now: never reviewed, or its next review has come. */
+const isDue = (item: VocabularyItem, now: number) => !item.next_review_at || Date.parse(item.next_review_at) <= now;
+/** A word the review can ask: it has a word and a meaning (as the review page reads them). */
+const reviewable = (item: VocabularyItem) => {
+  const word = mapReviewWord(item as unknown as Parameters<typeof mapReviewWord>[0]);
+  return Boolean(word.term && word.translation);
+};
+/** The filter for words due today, beside the groups'. */
+const DUE = "due";
+/** Scrambled in (lib/motion/pageArrival.ts), unless reduced motion asks for nothing to move. */
+const scramble = (element: Element | null, delayMs = 0, text?: string) => {
+  if (!(element instanceof HTMLElement) || reducedMotion()) return;
+  decodeElement(element, { delayMs, text });
+};
+/** Whether a point is inside a polygon (the lasso). */
+const inside = (x: number, y: number, polygon: ReadonlyArray<readonly [number, number]>) => {
+  let hit = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i, i += 1) {
+    const [xi, yi] = polygon[i];
+    const [xj, yj] = polygon[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi || 1e-9) + xi) hit = !hit;
+  }
+  return hit;
+};
+
+type Quiz = {
+  ids: string[];
+  index: number;
+  revealed: boolean;
+  roundId?: string;
+  saving: boolean;
+  error: boolean;
+  graded: ReadonlyMap<string, ReviewUpdate>;
+  done: boolean;
+  mastered: number;
+};
+type Tour = { ids: string[]; index: number; paused: boolean };
+type LassoState = { selected: string[]; busy: boolean; error: boolean; done: string | null };
+
 /* Phones and narrow windows: the chosen word is a sheet, not a side column. */
 const NARROW = "(max-width: 1023px)";
 const watchNarrow = (change: () => void) => {
@@ -127,6 +178,7 @@ export default function WordSculpture({
   from,
   cosmic,
   arrival: arrivalOverride,
+  onCollectionsChanged,
 }: {
   /** The view's words: in the learning language or translated into it. */
   items: readonly VocabularyItem[];
@@ -140,11 +192,13 @@ export default function WordSculpture({
   cosmic: boolean;
   /** For the review page only: how she arrives, instead of today's choice. */
   arrival?: Arrival;
+  /** Words were added to a collection here (the lasso): read the collections again. */
+  onCollectionsChanged?: () => void;
 }) {
   const { t, locale } = useTranslation();
   const copy = t.wordYumi;
   const statuses = t.vocabulary.search.statuses;
-  const { refresh } = useVocabulary();
+  const { refresh, updateItem } = useVocabulary();
   const owner = library[0]?.user_id ?? null;
   const saved = useMemo(() => readSaved(owner), [owner]);
 
@@ -165,6 +219,12 @@ export default function WordSculpture({
     setSelected(saved.selected);
   }
   const [query, setQuery] = useState("");
+  /* The study tools (Chi, 2026-11-29: 真正能實用). */
+  const [now] = useState(() => Date.now());
+  const [quiz, setQuiz] = useState<Quiz | null>(null);
+  const [tour, setTour] = useState<Tour | null>(null);
+  const [growth, setGrowth] = useState<{ value: number; playing: boolean } | null>(null);
+  const [lasso, setLasso] = useState<LassoState | null>(null);
   const [scopeChoice, setScopeChoice] = useState<string | null>(null);
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
   /* Set once the library has been read again after a review: the wave can run. */
@@ -264,6 +324,23 @@ export default function WordSculpture({
   const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const tileIndex = useMemo(() => new Map((sculpture?.tiles ?? []).map((tile, index) => [tile.id, index])), [sculpture]);
 
+  /* A word as it stands now: with this quiz's answers on it until they are folded into the library. */
+  const graded = quiz?.graded;
+  const effective = useCallback(
+    (item: VocabularyItem) => {
+      const update = graded?.get(item.id);
+      return update ? ({ ...item, ...update } as VocabularyItem) : item;
+    },
+    [graded],
+  );
+  /* Due today, and the review can ask it. */
+  const dueIds = useMemo(() => new Set(items.filter((item) => reviewable(item) && isDue(effective(item), now)).map((item) => item.id)), [items, effective, now]);
+  /* The filter: a group, or the words due today. */
+  const matchFilter = useCallback(
+    (item: VocabularyItem) => (filter === DUE ? dueIds.has(item.id) : matchesGroup(item, filter, grouping)),
+    [filter, dueIds, grouping],
+  );
+
   /* ---- what the stage reports, written straight to the DOM (no render per frame) ---- */
   const hudCopy = useRef(copy.hud);
   const shownRef = useRef(0);
@@ -315,6 +392,10 @@ export default function WordSculpture({
       element.style.transform = `translate3d(${Math.round(box.l)}px, ${Math.round(box.t)}px, 0)`;
       element.style.opacity = alpha.toFixed(2);
       element.dataset.on = alpha > 0.4 ? "true" : "false";
+      if (alpha > 0.4 && !element.dataset.decoded) {
+        element.dataset.decoded = "true";
+        scramble(element.querySelector("[data-label-name]"));
+      }
       if (alpha > 0.05) shown.push(box);
     }
     for (const [key, element] of labelRefs.current) {
@@ -449,7 +530,17 @@ export default function WordSculpture({
       if (root) {
         const ms = kind === "cyclone" ? 2800 : 1500;
         root.style.setProperty("--wy-ms", `${ms}ms`);
+        // The pieces round her are let go as the outside of her condenses: after the core and the first of the wind.
+        const first = kind === "cyclone" ? 750 + ms * 0.42 : 360 + ms * 0.4;
+        const step = kind === "cyclone" ? 38 : 22;
+        root.style.setProperty("--wy-delay", `${Math.round(first)}ms`);
         root.dataset.arrival = cyclone && sculpture.tiles.length > 0 ? kind : "none";
+        // Every word round her scrambled in as it arrives (Chi: 文字應該一樣要亂碼開場動畫).
+        root.querySelectorAll("[data-scramble]").forEach((element) => {
+          const piece = element.closest<HTMLElement>("[data-condense]");
+          const order = Number(piece?.style.getPropertyValue("--i") || 0);
+          scramble(element, cyclone ? first + order * step + 90 : order * 18);
+        });
         // Once she has formed, what mounts later (a filtered list) just appears.
         if (cyclone) window.setTimeout(() => root.isConnected && (root.dataset.arrival = "done"), ms + 900);
       }
@@ -466,15 +557,28 @@ export default function WordSculpture({
     const scene = sceneRef.current;
     if (!scene || !sculpture) return;
     const before = known.current;
-    const now = new Map<string, boolean>();
+    const nowKnown = new Map<string, boolean>();
     sculpture.tiles.forEach((tile, index) => {
       const waiting = pending.has(tile.id);
-      now.set(tile.id, waiting);
+      nowKnown.set(tile.id, waiting);
       if (before && !waiting && (!before.has(tile.id) || before.get(tile.id))) scene.settle(index);
     });
-    known.current = now;
+    known.current = nowKnown;
     scene.setPending(sculpture.tiles.map((tile) => (pending.has(tile.id) ? 1 : 0)));
   }, [sculpture, pending]);
+
+  /* Due today (a frame in the due colour), and when each was saved (the growth timeline). */
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene || !sculpture) return;
+    const times = sculpture.tiles.map((tile) => Date.parse(byId.get(tile.id)?.created_at ?? "") || 0);
+    const first = Math.min(...times);
+    const last = Math.max(...times);
+    scene.setExtras(
+      sculpture.tiles.map((tile) => (dueIds.has(tile.id) ? 1 : 0)),
+      times.map((time) => (last > first ? (time - first) / (last - first) : 1)),
+    );
+  }, [sculpture, dueIds, byId]);
 
   /* The filter dims the rest in place, lifts what it keeps, and a scan passes to show them. */
   const filterSeen = useRef<string | null | undefined>(undefined);
@@ -484,7 +588,7 @@ export default function WordSculpture({
     scene.setMatch(
       sculpture.tiles.map((tile) => {
         const item = byId.get(tile.id);
-        return item && matchesGroup(item, filter, grouping) ? 1 : 0;
+        return item && matchFilter(item) ? 1 : 0;
       }),
       filter !== null,
     );
@@ -493,7 +597,7 @@ export default function WordSculpture({
       interfaceSounds.scan();
     }
     filterSeen.current = filter;
-  }, [sculpture, filter, byId, grouping]);
+  }, [sculpture, filter, byId, matchFilter]);
 
   /* Her eye follows the phone's tilt, where the reader turned that on in Settings (never asked for here). */
   useEffect(() => {
@@ -510,7 +614,8 @@ export default function WordSculpture({
   }, [engine]);
 
   /* The lock-on. */
-  const selectedIndex = selected ? tileIndex.get(selected) ?? null : null;
+  const current = quiz && !quiz.done ? quiz.ids[quiz.index] : tour ? tour.ids[tour.index] : selected;
+  const selectedIndex = current ? tileIndex.get(current) ?? null : null;
   useEffect(() => {
     sceneRef.current?.setSelected(selectedIndex);
   }, [selectedIndex, sculpture]);
@@ -581,7 +686,17 @@ export default function WordSculpture({
     moved: boolean;
     pinch: number | null;
     multi: boolean;
-  }>({ pointers: new Map(), startX: 0, startY: 0, moved: false, pinch: null, multi: false });
+    drawing: boolean;
+    hold: number;
+  }>({ pointers: new Map(), startX: 0, startY: 0, moved: false, pinch: null, multi: false, drawing: false, hold: 0 });
+  const lassoPath = useRef<SVGPolylineElement | null>(null);
+  const lassoPoints = useRef<Array<[number, number]>>([]);
+  const lassoOn = lasso !== null;
+  const lassoOnRef = useRef(false);
+  useEffect(() => {
+    lassoOnRef.current = lassoOn;
+  }, [lassoOn]);
+  const drawLasso = () => lassoPath.current?.setAttribute("points", lassoPoints.current.map(([x, y]) => `${x},${y}`).join(" "));
 
   const choose = (id: string | null) => {
     if (id && id !== selected && tileIndex.has(id)) interfaceSounds.lock();
@@ -598,7 +713,28 @@ export default function WordSculpture({
       g.startY = event.clientY;
       g.moved = false;
       g.multi = false;
+      const box = event.currentTarget.getBoundingClientRect();
+      const at: [number, number] = [event.clientX - box.left, event.clientY - box.top];
+      if (lassoOnRef.current) {
+        // Drawing round words: one finger draws, nothing turns.
+        g.drawing = true;
+        lassoPoints.current = [at];
+        drawLasso();
+      } else if (!quiz && !tour) {
+        // Held still for a moment: the lasso, drawn from here.
+        window.clearTimeout(g.hold);
+        g.hold = window.setTimeout(() => {
+          if (g.moved || g.multi || g.pointers.size !== 1) return;
+          navigator.vibrate?.(12);
+          startLasso();
+          g.drawing = true;
+          lassoPoints.current = [at];
+          drawLasso();
+        }, 450);
+      }
     } else {
+      window.clearTimeout(g.hold);
+      g.drawing = false;
       g.multi = true;
       const [a, b] = [...g.pointers.values()];
       g.pinch = Math.hypot(a.x - b.x, a.y - b.y);
@@ -613,6 +749,16 @@ export default function WordSculpture({
     if (!last) return;
     const scene = sceneRef.current;
     g.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (g.drawing && g.pointers.size === 1) {
+      const point: [number, number] = [event.clientX - box.left, event.clientY - box.top];
+      const previous = lassoPoints.current[lassoPoints.current.length - 1];
+      if (!previous || Math.hypot(point[0] - previous[0], point[1] - previous[1]) > 4) {
+        lassoPoints.current.push(point);
+        drawLasso();
+      }
+      g.moved = true;
+      return;
+    }
     if (g.pointers.size >= 2) {
       const [a, b] = [...g.pointers.values()];
       const distance = Math.hypot(a.x - b.x, a.y - b.y);
@@ -621,25 +767,294 @@ export default function WordSculpture({
       g.moved = true;
       return;
     }
-    if (!g.moved && Math.hypot(event.clientX - g.startX, event.clientY - g.startY) > DRAG_PX) g.moved = true;
+    if (!g.moved && Math.hypot(event.clientX - g.startX, event.clientY - g.startY) > DRAG_PX) {
+      g.moved = true;
+      window.clearTimeout(g.hold);
+    }
     if (g.moved) scene?.rotateBy(event.clientX - last.x, event.clientY - last.y);
   };
   const onPointerUp = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const g = gesture.current;
+    window.clearTimeout(g.hold);
     if (event.pointerType !== "mouse") sceneRef.current?.lookAt(null);
     const wasTap = g.pointers.size === 1 && !g.moved && !g.multi;
     g.pointers.delete(event.pointerId);
     if (g.pointers.size < 2) g.pinch = null;
-    if (!wasTap) return;
+    if (g.drawing) {
+      g.drawing = false;
+      finishLasso();
+      return;
+    }
+    // While the quiz or the tour runs, they choose the word.
+    if (!wasTap || quiz || tour) return;
     const box = event.currentTarget.getBoundingClientRect();
     const index = sceneRef.current?.pick(event.clientX - box.left, event.clientY - box.top) ?? null;
     const tile = index === null ? null : sculpture?.tiles[index];
     choose(tile ? tile.id : null);
   };
   const onPointerCancel = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    window.clearTimeout(gesture.current.hold);
+    gesture.current.drawing = false;
     gesture.current.pointers.delete(event.pointerId);
     gesture.current.pinch = null;
   };
+
+  /* ---- a word as the tools say it: its word, its meaning, in their voices ---- */
+  const wordOf = useCallback(
+    (item: VocabularyItem) => {
+      const texts = (item.texts as Partial<Record<LanguageCode, string>> | undefined) ?? {};
+      const examples = (item.examples as Partial<Record<LanguageCode, string>> | undefined) ?? {};
+      const lang = (tileIndex.has(item.id) ? sculpture?.tiles[tileIndex.get(item.id)!]?.lang : undefined) ?? (texts[learningLanguage] ? learningLanguage : (item.word_language as LanguageCode));
+      const word = texts[lang]?.trim() || item.word;
+      const meaning = texts[supportLanguage]?.trim() || item.translation;
+      const example = examples[lang]?.trim() || (item.word_language === lang ? item.example_sentence : null);
+      return { word, wordTag: getLanguage(lang).speechTag, meaning, meaningTag: getLanguage(supportLanguage).speechTag, example };
+    },
+    [tileIndex, sculpture, learningLanguage, supportLanguage],
+  );
+
+  /* ---- the quick quiz: today's words, one by one, answered and recorded ---- */
+  const dueQueue = useMemo(
+    () =>
+      (sculpture?.tiles ?? [])
+        .filter((tile) => dueIds.has(tile.id))
+        .map((tile) => byId.get(tile.id)!)
+        .sort((a, b) => (Date.parse(a.next_review_at ?? "") || 0) - (Date.parse(b.next_review_at ?? "") || 0))
+        .slice(0, 50)
+        .map((item) => item.id),
+    [sculpture, dueIds, byId],
+  );
+  const startQuiz = async (ids: string[]) => {
+    const queue = ids.filter((id) => {
+      const item = byId.get(id);
+      return item ? reviewable(item) : false;
+    });
+    if (queue.length === 0) return;
+    stopSpeech();
+    setTour(null);
+    // The round is opened before the first card, as on the review page; without it, the answers still count.
+    const roundId = crypto.randomUUID();
+    let round: string | undefined = roundId;
+    try {
+      await beginReviewRound(queue, roundId);
+    } catch (error) {
+      console.error(error);
+      round = undefined;
+    }
+    setQuiz({ ids: queue, index: 0, revealed: false, roundId: round, saving: false, error: false, graded: new Map(), done: false, mastered: 0 });
+    setScopeChoice(null);
+  };
+  const gradeQuiz = async (grade: ReviewGrade) => {
+    if (!quiz || quiz.saving || quiz.done) return;
+    const id = quiz.ids[quiz.index];
+    const item = byId.get(id);
+    if (!item) return;
+    setQuiz({ ...quiz, saving: true, error: false });
+    try {
+      const update = await saveReviewResult(id, grade, quiz.roundId);
+      const before = effective(item).status;
+      const index = tileIndex.get(id);
+      if (index !== undefined) sceneRef.current?.setTileStatus(index, STATUS_NUMBER[update.status], STATUS_NUMBER[before]);
+      const newlyMastered = update.status === "mastered" && before !== "mastered";
+      if (newlyMastered) interfaceSounds.reward();
+      else interfaceSounds.tap();
+      setQuiz((current) => {
+        if (!current) return current;
+        const nextGraded = new Map(current.graded);
+        nextGraded.set(id, update);
+        const mastered = current.mastered + (newlyMastered ? 1 : 0);
+        const next = current.index + 1;
+        if (next >= current.ids.length) return { ...current, graded: nextGraded, mastered, saving: false, done: true };
+        return { ...current, graded: nextGraded, mastered, index: next, revealed: false, saving: false };
+      });
+    } catch (error) {
+      console.error(error);
+      setQuiz((current) => (current ? { ...current, saving: false, error: true } : current));
+    }
+  };
+  /* Over: its answers folded into the library, which then lays her again once. */
+  const finishQuiz = () => {
+    for (const [id, update] of quiz?.graded ?? []) {
+      const item = byId.get(id);
+      if (item) updateItem({ ...item, ...update } as VocabularyItem);
+    }
+    setQuiz(null);
+  };
+
+  /* ---- the listen tour: word by word through what is shown, said aloud ---- */
+  const tourToken = useRef(0);
+  const startTour = () => {
+    const ids = (sculpture?.tiles ?? [])
+      .filter((tile) => {
+        const item = byId.get(tile.id);
+        return item ? matchFilter(item) : false;
+      })
+      .map((tile) => tile.id)
+      .slice(0, 80);
+    if (ids.length === 0) return;
+    setQuiz(null);
+    setTour({ ids, index: 0, paused: false });
+  };
+  const advanceTour = useCallback(() => {
+    setTour((current) => {
+      if (!current) return current;
+      const next = current.index + 1;
+      return next >= current.ids.length ? null : { ...current, index: next, paused: false };
+    });
+  }, []);
+  useEffect(() => {
+    if (!tour || tour.paused) return;
+    const item = byId.get(tour.ids[tour.index]);
+    if (!item) return;
+    const token = ++tourToken.current;
+    const alive = () => tourToken.current === token;
+    const { word, wordTag, meaning, meaningTag } = wordOf(item);
+    let timer = 0;
+    speak(word, wordTag, {
+      onEnd: () => {
+        if (!alive()) return;
+        timer = window.setTimeout(() => {
+          if (!alive()) return;
+          speak(meaning, meaningTag, { onEnd: () => alive() && (timer = window.setTimeout(() => alive() && advanceTour(), 700)) });
+        }, 320);
+      },
+      onError: () => alive() && (timer = window.setTimeout(() => alive() && advanceTour(), 1200)),
+    });
+    return () => {
+      tourToken.current += 1;
+      window.clearTimeout(timer);
+      stopSpeech();
+    };
+  }, [tour, byId, wordOf, advanceTour]);
+
+  /* ---- the growth timeline ---- */
+  const growthValue = useRef(1);
+  const timeline = useMemo(() => {
+    const times = (sculpture?.tiles ?? []).map((tile) => Date.parse(byId.get(tile.id)?.created_at ?? "") || 0).sort((a, b) => a - b);
+    return { times, first: times[0] ?? now, last: times[times.length - 1] ?? now };
+  }, [sculpture, byId, now]);
+  const moveGrowth = (value: number) => {
+    growthValue.current = value;
+    sceneRef.current?.setGrowth(value);
+    setGrowth((current) => (current ? { value, playing: false } : current));
+  };
+  const closeGrowth = () => {
+    growthValue.current = 1;
+    sceneRef.current?.setGrowth(1);
+    setGrowth(null);
+  };
+  const playing = Boolean(growth?.playing);
+  useEffect(() => {
+    if (!playing) return;
+    let raf = 0;
+    let last = performance.now();
+    let shown = last;
+    if (growthValue.current >= 1) growthValue.current = 0;
+    const step = (time: number) => {
+      const value = Math.min(1, growthValue.current + (time - last) / 6000);
+      last = time;
+      growthValue.current = value;
+      sceneRef.current?.setGrowth(value);
+      if (time - shown > 90 || value >= 1) {
+        shown = time;
+        setGrowth((current) => (current ? { value, playing: value < 1 } : current));
+      }
+      if (value < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [playing]);
+  const growthAt = timeline.first + (growth?.value ?? 1) * (timeline.last - timeline.first);
+  const growthCount = timeline.times.filter((time) => time <= growthAt + 1).length;
+  const growthLabel = fill(copy.growth.at, {
+    date: new Intl.DateTimeFormat(locale, { year: "numeric", month: "short", day: "numeric" }).format(new Date(growthAt)),
+    count: String(growthCount),
+  });
+  const weekAdded = items.filter((item) => now - (Date.parse(item.created_at) || 0) < 7 * 24 * 60 * 60 * 1000).length;
+  const masteredCount = items.filter((item) => effective(item).status === "mastered").length;
+
+  /* ---- the lasso: drawn round words, then put in a collection or quizzed ---- */
+  function startLasso() {
+    stopSpeech();
+    setTour(null);
+    setGrowth(null);
+    sceneRef.current?.setGrowth(1);
+    setLasso({ selected: [], busy: false, error: false, done: null });
+  }
+  function finishLasso() {
+    const scene = sceneRef.current;
+    const polygon = lassoPoints.current;
+    lassoPoints.current = [];
+    drawLasso();
+    if (!scene || !sculpture || polygon.length < 3) return;
+    const places = scene.projectAll();
+    const flags = places.map((place) => (place.facing && inside(place.x, place.y, polygon) ? 1 : 0));
+    scene.setLassoed(flags);
+    const picked = sculpture.tiles.filter((_, index) => flags[index]).map((tile) => tile.id);
+    if (picked.length > 0) interfaceSounds.lock();
+    setLasso((current) => (current ? { ...current, selected: picked, done: null, error: false } : current));
+  }
+  const cancelLasso = () => {
+    sceneRef.current?.setLassoed([]);
+    lassoPoints.current = [];
+    drawLasso();
+    setLasso(null);
+  };
+  const addLassoTo = async (collectionId: string, name: string) => {
+    if (!lasso) return;
+    const picked = lasso.selected;
+    setLasso({ ...lasso, busy: true, error: false, done: null });
+    try {
+      const supabase = createClient();
+      const members = new Set((rows?.members ?? []).filter((member) => member.collection_id === collectionId).map((member) => member.vocabulary_item_id));
+      for (const id of picked) if (!members.has(id)) await addItemToCollection(supabase, collectionId, id);
+      onCollectionsChanged?.();
+      setLasso((current) => (current ? { ...current, busy: false, done: fill(copy.lasso.added, { count: String(picked.length), name }) } : current));
+    } catch (error) {
+      console.error(error);
+      setLasso((current) => (current ? { ...current, busy: false, error: true } : current));
+    }
+  };
+  const createLassoCollection = async (name: string) => {
+    if (!lasso) return;
+    setLasso({ ...lasso, busy: true, error: false });
+    try {
+      const supabase = createClient();
+      const user = await getSessionUser(supabase);
+      if (!user) throw new Error("Not signed in.");
+      const collection = await createCollection(supabase, user.id, name, "📚");
+      await addLassoTo(collection.id, `📚 ${name}`);
+    } catch (error) {
+      console.error(error);
+      setLasso((current) => (current ? { ...current, busy: false, error: true } : current));
+    }
+  };
+
+  /* ---- typing (or saying) a word flies to it ---- */
+  const currentRef = useRef<string | null>(null);
+  useEffect(() => {
+    currentRef.current = current;
+  }, [current]);
+  useEffect(() => {
+    const needle = query.trim().toLocaleLowerCase(locale);
+    if (!needle || quiz || tour || !sculpture) return;
+    const timer = window.setTimeout(() => {
+      const label = (tile: { label: string }) => tile.label.toLocaleLowerCase(locale);
+      const hit =
+        sculpture.tiles.find((tile) => label(tile).startsWith(needle)) ??
+        sculpture.tiles.find((tile) => label(tile).includes(needle)) ??
+        sculpture.tiles.find((tile) => {
+          const item = byId.get(tile.id);
+          return item ? [item.translation, ...Object.values((item.texts as Record<string, string | undefined>) ?? {})].some((text) => text?.toLocaleLowerCase(locale).includes(needle)) : false;
+        });
+      if (hit && hit.id !== currentRef.current) {
+        setSelected(hit.id);
+        setScopeChoice(null);
+      }
+    }, 260);
+    return () => window.clearTimeout(timer);
+  }, [query, quiz, tour, sculpture, byId, locale]);
+  const voice = useVoiceInput({ lang: getLanguage(learningLanguage).speechTag, onResult: setQuery, onCaption: setQuery });
 
   /* A wheel or trackpad zooms; it never scrolls the page under the stage. */
   useEffect(() => {
@@ -675,10 +1090,10 @@ export default function WordSculpture({
   };
 
   /* ---- the list, the counts and the chosen word ---- */
-  const matching = useMemo(() => items.filter((item) => matchesGroup(item, filter, grouping)), [items, filter, grouping]);
+  const matching = useMemo(() => items.filter((item) => matchFilter(item)), [items, matchFilter]);
   const shownMatching = (sculpture?.tiles ?? []).filter((tile) => {
     const item = byId.get(tile.id);
-    return item ? matchesGroup(item, filter, grouping) : false;
+    return item ? matchFilter(item) : false;
   }).length;
   const found = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase(locale);
@@ -690,8 +1105,8 @@ export default function WordSculpture({
     );
   }, [matching, query, locale]);
 
-  const chosen = selected ? byId.get(selected) : undefined;
-  const chosenTile = selected ? sculpture?.tiles[tileIndex.get(selected) ?? -1] : undefined;
+  const chosen = current ? byId.get(current) : undefined;
+  const chosenTile = current ? sculpture?.tiles[tileIndex.get(current) ?? -1] : undefined;
   const offStage = Boolean(chosen && sculpture && !tileIndex.has(chosen.id));
   const texts = (chosen?.texts as Partial<Record<LanguageCode, string>> | undefined) ?? {};
   const examples = (chosen?.examples as Partial<Record<LanguageCode, string>> | undefined) ?? {};
@@ -755,6 +1170,8 @@ export default function WordSculpture({
           ],
       { duration: cosmic ? 460 : 560, easing: cosmic ? "cubic-bezier(0.2, 0.8, 0.2, 1)" : "cubic-bezier(0.22, 1, 0.36, 1)" },
     );
+    scramble(card.querySelector("[data-scramble-word]"), 60, word);
+    if (meaning) scramble(card.querySelector("[data-scramble-meaning]"), 140, meaning);
     // On a phone, the stage is brought fully into view above the sheet.
     if (narrow) rootRef.current?.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" });
     // Once per word chosen.
@@ -790,35 +1207,38 @@ export default function WordSculpture({
     };
   }, [narrow, chosen?.id, expanded]);
 
-  /* The sheet's grip: a tap pulls it up or lets it down; a drag down past a little closes it. */
-  const grip = useRef<{ y: number; dy: number; id: number } | null>(null);
-  const onGripDown = (event: React.PointerEvent<HTMLButtonElement>) => {
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-    grip.current = { y: event.clientY, dy: 0, id: event.pointerId };
-  };
-  const onGripMove = (event: React.PointerEvent<HTMLButtonElement>) => {
-    const g = grip.current;
-    const card = cardRef.current;
-    if (!g || !card || g.id !== event.pointerId) return;
-    g.dy = event.clientY - g.y;
-    card.style.transition = "none";
-    card.style.transform = `translate3d(0, ${Math.max(-40, g.dy)}px, 0)`;
-  };
-  const onGripUp = () => {
-    const g = grip.current;
-    const card = cardRef.current;
-    grip.current = null;
-    if (!g || !card || !chosen) return;
-    card.style.transition = "";
-    card.style.transform = "";
-    if (Math.abs(g.dy) < 6) setExpandedFor(expanded ? null : chosen.id);
-    else if (g.dy < -30) setExpandedFor(chosen.id);
-    else if (g.dy > 70) {
-      if (expanded) setExpandedFor(null);
-      else choose(null);
-    }
-  };
+  /* Each quiz word scrambled in (its card is new for each). */
+  const quizIndex = quiz && !quiz.done ? quiz.index : null;
+  useEffect(() => {
+    if (quizIndex === null) return;
+    scramble(cardRef.current?.querySelector("[data-quiz-word]") ?? null, 80);
+  }, [quizIndex]);
 
+  /* The sheet moves when the sheet is dragged, anywhere on it (Chi, 2026-11-29: 只要拉該視窗就可以展開):
+     up to show all of the word, down to show less, then to let it go. Its grip is a tap. */
+  const [cardElement, setCardElement] = useState<HTMLElement | null>(null);
+  const setCard = useCallback((element: HTMLElement | null) => {
+    cardRef.current = element;
+    setCardElement(element);
+  }, []);
+  useSheetBodyDrag(cardElement, {
+    enabled: narrow && Boolean(chosen),
+    canGrow: !expanded && !quiz,
+    onRelease: (step) => {
+      if (!chosen) return;
+      if (step === "up") setExpandedFor(chosen.id);
+      else if (step === "down") {
+        if (expanded) setExpandedFor(null);
+        else if (quiz) return;
+        else if (tour) setTour(null);
+        else choose(null);
+      }
+    },
+  });
+  const toggleSheet = () => chosen && setExpandedFor(expanded ? null : chosen.id);
+
+  const quizItem = quiz && !quiz.done ? byId.get(quiz.ids[quiz.index]) : undefined;
+  const quizWord = quizItem ? wordOf(quizItem) : null;
   const tag = getLanguage(wordLang).speechTag;
   const supportTag = getLanguage(supportLanguage).speechTag;
   const empty = items.length === 0;
@@ -841,8 +1261,14 @@ export default function WordSculpture({
     >
       <div className={styles.filters} role="group" aria-label={copy.filterLabel}>
         <button type="button" className={styles.chip} aria-pressed={filter === null} onClick={() => setFilter(null)} {...piece()}>
-          {copy.all}
+          <span data-scramble="">{copy.all}</span>
         </button>
+        {dueIds.size > 0 ? (
+          <button type="button" className={`${styles.chip} ${styles.dueChip}`} aria-pressed={filter === DUE} onClick={() => setFilter(filter === DUE ? null : DUE)} {...piece()}>
+            <span className={styles.dueDot} aria-hidden="true" />
+            <span data-scramble="">{fill(copy.due, { count: String(dueIds.size) })}</span>
+          </button>
+        ) : null}
         {(sculpture?.groups ?? []).map((group) => (
           <button
             key={group.key}
@@ -853,7 +1279,7 @@ export default function WordSculpture({
             {...piece()}
           >
             {group.emoji ? `${group.emoji} ` : ""}
-            {group.name}
+            <span data-scramble="">{group.name}</span>
           </button>
         ))}
       </div>
@@ -894,10 +1320,15 @@ export default function WordSculpture({
                   onClick={() => setFilter(filter === group.key ? null : group.key)}
                 >
                   {group.emoji ? <span aria-hidden="true">{group.emoji}</span> : null}
-                  <span>{group.name}</span>
+                  <span data-label-name="">{group.name}</span>
                   <i>{group.shown}</i>
                 </button>
               ))}
+              {lasso ? (
+                <svg className={styles.lassoLayer} aria-hidden="true">
+                  <polyline ref={lassoPath} points="" />
+                </svg>
+              ) : null}
               {/* The lock-on's reticle, placed by the stage on every frame. */}
               <div ref={reticleRef} className={styles.reticle} data-on="false" aria-hidden="true">
                 <span ref={reticleInner} className={styles.reticleInner}>
@@ -911,7 +1342,7 @@ export default function WordSculpture({
               {/* Cosmic's readouts: her parts, the scan, the angle (Chi: 全像掃描). */}
               {cosmic && !empty ? (
                 <div ref={hudRef} className={styles.hud} aria-hidden="true" {...piece()}>
-                  <p>{fill(copy.hud.parts, { u: String(parts.U), i: String(parts.I), o: String(parts.O) })}</p>
+                  <p data-scramble="">{fill(copy.hud.parts, { u: String(parts.U), i: String(parts.I), o: String(parts.O) })}</p>
                   <p ref={scanReadout}>{fill(copy.hud.scan, { shown: String(sculpture?.shown ?? 0), total: String(items.length) })}</p>
                   <p ref={angleReadout} className={styles.hudAngle} />
                 </div>
@@ -937,36 +1368,119 @@ export default function WordSculpture({
               </div>
             </div>
           )}
+          {/* The study tools (Chi, 2026-11-29: 真正能實用): one bar at a time. */}
+          {!fellBack && !empty ? (
+            tour ? (
+              <TourBar
+                index={tour.index}
+                total={tour.ids.length}
+                paused={tour.paused}
+                onToggle={() => setTour({ ...tour, paused: !tour.paused })}
+                onNext={advanceTour}
+                onStop={() => setTour(null)}
+              />
+            ) : growth ? (
+              <GrowthBar
+                value={growth.value}
+                label={growthLabel}
+                week={weekAdded}
+                mastered={masteredCount}
+                playing={growth.playing}
+                onChange={moveGrowth}
+                onTogglePlay={() => setGrowth({ ...growth, playing: !growth.playing })}
+                onClose={closeGrowth}
+              />
+            ) : lasso ? (
+              <LassoBar
+                count={lasso.selected.length}
+                collections={rows?.collections ?? []}
+                busy={lasso.busy}
+                error={lasso.error}
+                done={lasso.done}
+                onAdd={(id) => {
+                  const collection = rows?.collections.find((entry) => entry.id === id);
+                  void addLassoTo(id, collection ? `${collection.emoji ? `${collection.emoji} ` : ""}${collection.name}` : "");
+                }}
+                onCreate={(name) => void createLassoCollection(name)}
+                onQuiz={() => {
+                  const picked = lasso.selected;
+                  cancelLasso();
+                  void startQuiz(picked);
+                }}
+                onCancel={cancelLasso}
+              />
+            ) : (
+              <div className={styles.tools} {...piece()}>
+                <button type="button" className={`${styles.tool} ${styles.toolMain}`} disabled={dueQueue.length === 0 || Boolean(quiz)} onClick={() => void startQuiz(dueQueue)}>
+                  <Zap size={14} aria-hidden="true" />
+                  <span data-scramble="">{dueQueue.length > 0 ? fill(copy.quiz.start, { count: String(dueQueue.length) }) : copy.quiz.none}</span>
+                </button>
+                <button type="button" className={styles.tool} disabled={Boolean(quiz)} onClick={startTour}>
+                  <Headphones size={14} aria-hidden="true" />
+                  <span data-scramble="">{copy.tour.start}</span>
+                </button>
+                <button type="button" className={styles.tool} disabled={Boolean(quiz)} onClick={() => setGrowth({ value: 1, playing: false })}>
+                  <History size={14} aria-hidden="true" />
+                  <span data-scramble="">{copy.growth.open}</span>
+                </button>
+                <button type="button" className={styles.tool} disabled={Boolean(quiz)} onClick={startLasso}>
+                  <Lasso size={14} aria-hidden="true" />
+                  <span data-scramble="">{copy.lasso.start}</span>
+                </button>
+              </div>
+            )
+          ) : null}
           <p className={styles.counts} {...piece()}>
-            {shownMatching === matching.length
-              ? fill(copy.countsAll, { total: String(matching.length) })
-              : fill(copy.counts, { shown: String(shownMatching), total: String(matching.length) })}
+            <span data-scramble="">
+              {shownMatching === matching.length
+                ? fill(copy.countsAll, { total: String(matching.length) })
+                : fill(copy.counts, { shown: String(shownMatching), total: String(matching.length) })}
+            </span>
           </p>
           {/* What a review changed, said for anyone not watching the wave. */}
           <p ref={liveRef} className={styles.live} role="status" aria-live="polite" />
         </div>
 
         <div className={styles.side}>
-          {chosen ? (
-            <section key={chosen.id} ref={cardRef} className={styles.card} aria-label={word} data-expanded={expanded || !narrow ? "true" : "false"}>
+          {chosen || quiz ? (
+            <section
+              key={quiz ? `quiz-${quiz.done ? "done" : quiz.index}` : chosen?.id}
+              ref={setCard}
+              className={styles.card}
+              aria-label={quizWord?.word ?? word}
+              data-expanded={expanded || !narrow || Boolean(quiz) ? "true" : "false"}
+            >
+              {quiz ? (
+                quiz.done ? (
+                  <QuizDone count={quiz.graded.size} mastered={quiz.mastered} onFinish={finishQuiz} />
+                ) : quizWord ? (
+                  <QuizPanel
+                    word={quizWord.word}
+                    wordTag={quizWord.wordTag}
+                    meaning={quizWord.meaning}
+                    meaningTag={quizWord.meaningTag}
+                    example={quizWord.example}
+                    index={quiz.index}
+                    total={quiz.ids.length}
+                    revealed={quiz.revealed}
+                    saving={quiz.saving}
+                    error={quiz.error}
+                    onReveal={() => setQuiz({ ...quiz, revealed: true })}
+                    onGrade={(grade) => void gradeQuiz(grade)}
+                    onStop={finishQuiz}
+                  />
+                ) : null
+              ) : chosen ? (
+              <>
               {narrow ? (
-                <button
-                  type="button"
-                  className={styles.grip}
-                  aria-label={expanded ? copy.sheetLess : copy.sheetMore}
-                  aria-expanded={expanded}
-                  onPointerDown={onGripDown}
-                  onPointerMove={onGripMove}
-                  onPointerUp={onGripUp}
-                  onPointerCancel={onGripUp}
-                />
+                <button type="button" className={styles.grip} aria-label={expanded ? copy.sheetLess : copy.sheetMore} aria-expanded={expanded} onClick={toggleSheet} />
               ) : null}
               <div className={styles.cardHead}>
                 <div className={styles.cardWords}>
-                  <p className={styles.word} lang={tag}>
+                  <p className={styles.word} lang={tag} data-scramble-word="">
                     <SpokenText text={word} lang={tag} />
                   </p>
-                  <p className={styles.meaning} lang={supportTag}>
+                  <p className={styles.meaning} lang={supportTag} data-scramble-meaning="">
                     {meaning ? <SpokenText text={meaning} lang={supportTag} /> : <span className={styles.missing}>{copy.noMeaning}</span>}
                   </p>
                 </div>
@@ -1021,19 +1535,27 @@ export default function WordSculpture({
               <Link href={`/vocabulary?widgetAction=open-word&widgetWordId=${encodeURIComponent(chosen.id)}`} className={`${styles.open} ${styles.cardMoreLink}`}>
                 {copy.openWord}
               </Link>
+              </>
+              ) : null}
             </section>
           ) : null}
 
           <div className={styles.list}>
-            <input
-              type="search"
-              className={styles.search}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={copy.search}
-              aria-label={copy.search}
-              {...piece()}
-            />
+            <div className={styles.searchRow} {...piece()}>
+              <input
+                type="search"
+                className={styles.search}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={copy.search}
+                aria-label={copy.search}
+              />
+              {voice.supported ? (
+                <button type="button" className={styles.key} aria-label={voice.listening ? copy.voiceStop : copy.voiceFind} aria-pressed={voice.listening} onClick={voice.toggle}>
+                  {voice.listening ? <MicOff size={15} aria-hidden="true" /> : <Mic size={15} aria-hidden="true" />}
+                </button>
+              ) : null}
+            </div>
             <ul aria-label={copy.listLabel}>
               {found.slice(0, LIST_LIMIT).map((item, row) => {
                 const itemTexts = (item.texts as Partial<Record<LanguageCode, string>>) ?? {};
@@ -1042,9 +1564,9 @@ export default function WordSculpture({
                 return (
                   <li key={item.id} {...(row < CONDENSED_ROWS ? piece() : {})}>
                     <button type="button" className={styles.row} aria-current={selected === item.id ? "true" : undefined} onClick={() => choose(item.id)}>
-                      <span className={styles.dot} data-status={item.status} aria-hidden="true" />
-                      <span className={styles.rowWord}>{label}</span>
-                      <span className={styles.rowGloss}>{gloss}</span>
+                      <span className={styles.dot} data-status={effective(item).status} aria-hidden="true" />
+                      <span className={styles.rowWord} data-scramble={row < CONDENSED_ROWS ? "" : undefined}>{label}</span>
+                      <span className={styles.rowGloss} data-scramble={row < CONDENSED_ROWS ? "" : undefined}>{gloss}</span>
                       {pending.has(item.id) ? <span className={styles.rowPending}>{copy.pending}</span> : null}
                     </button>
                   </li>
