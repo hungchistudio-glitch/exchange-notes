@@ -26,6 +26,8 @@ export type ReviewWord = {
   translationLanguage: LanguageCode;
   termExample?: string | null;
   translationExample?: string | null;
+  /** The word's kind, for a review of one kind (lib/review/scope.ts). */
+  category?: string;
 };
 
 type VocabularyRow = Record<string, unknown>;
@@ -61,7 +63,12 @@ function languageOf(value: unknown, fallback: LanguageCode): LanguageCode {
   return isLanguageCode(value) ? value : fallback;
 }
 
-function mapReviewWord(
+/**
+ * A row as the review screen reads it. Exported for the scoped review's
+ * counts (lib/review/scope.ts), so a count shown before a review and the
+ * queue the review builds come from the same reading of the same row.
+ */
+export function mapReviewWord(
   row: VocabularyRow,
 ): ReviewWord {
   const termLanguage = languageOf(
@@ -103,10 +110,12 @@ function mapReviewWord(
     translationExample:
       optionalString(examples[translationLanguage]) ??
       optionalString(row.translated_example),
+
+    category: optionalString(row.category) ?? undefined,
   };
 }
 
-function cleanReviewWords(
+export function cleanReviewWords(
   rows: VocabularyRow[],
 ): ReviewWord[] {
   return rows

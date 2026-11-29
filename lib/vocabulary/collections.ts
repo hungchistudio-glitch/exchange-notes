@@ -132,3 +132,30 @@ export async function listCollectionWords(
     .map((row) => row.vocabulary_items as unknown as VocabularyItem)
     .filter(Boolean);
 }
+
+/**
+ * One collection's name and the ids of its words, for a review of just that
+ * collection (lib/review/scope.ts). Null when there is no such collection
+ * the reader can read: deleted, or not theirs (row-level security answers
+ * both the same way).
+ */
+export async function readCollectionScope(
+  supabase: SupabaseClient,
+  collectionId: string,
+): Promise<{ name: string; emoji: string; itemIds: string[] } | null> {
+  const { data, error } = await supabase
+    .from("vocabulary_collections")
+    .select("name, emoji, vocabulary_collection_items(vocabulary_item_id)")
+    .eq("id", collectionId)
+    .maybeSingle();
+
+  if (error) throw error;
+  if (!data) return null;
+
+  const row = data as { name: string; emoji: string; vocabulary_collection_items?: { vocabulary_item_id: string }[] | null };
+  return {
+    name: row.name,
+    emoji: row.emoji,
+    itemIds: (row.vocabulary_collection_items ?? []).map((item) => item.vocabulary_item_id),
+  };
+}

@@ -10,16 +10,37 @@
    would be an open redirect.
    ========================================================= */
 
-/** The review page's doors. With none, leaving it goes Home, as it always has. */
-export type ReviewDoor = "vocabulary" | "settings";
+/**
+ * The review page's doors. With none, leaving it goes Home, as it always has.
+ * Word Yumi's card (2026-11-28) is a door of its own, twice: opened inside
+ * the library, or opened from Home's light entry, so going back reopens
+ * Word Yumi and its own close key still knows where it came from.
+ */
+export type ReviewDoor = "vocabulary" | "settings" | "word-yumi" | "word-yumi-home";
+
+const REVIEW_DOORS: readonly ReviewDoor[] = ["vocabulary", "settings", "word-yumi", "word-yumi-home"];
 
 export function reviewDoor(from: string | null): ReviewDoor | null {
-  return from === "vocabulary" || from === "settings" ? from : null;
+  return (REVIEW_DOORS as readonly (string | null)[]).includes(from) ? (from as ReviewDoor) : null;
 }
 
 export function reviewExitHref(door: ReviewDoor | null): string {
-  return door === "vocabulary" ? "/vocabulary" : door === "settings" ? "/profile" : "/home";
+  switch (door) {
+    case "vocabulary":
+      return "/vocabulary";
+    case "settings":
+      return "/profile";
+    case "word-yumi":
+      return "/vocabulary?view=word-yumi";
+    case "word-yumi-home":
+      return "/vocabulary?view=word-yumi&from=home";
+    default:
+      return "/home";
+  }
 }
+
+/** Whether a door is Word Yumi's, in or out of the library. */
+export const isWordYumiDoor = (door: ReviewDoor | null) => door === "word-yumi" || door === "word-yumi-home";
 
 /** The ?from= a link out of the review page carries: the review page, and how it was reached. */
 export function recapFromReview(door: ReviewDoor | null): string {
@@ -40,6 +61,10 @@ export function recapBackHref(from: string | null): string {
       return "/review?from=settings";
     case "review-vocabulary":
       return "/review?from=vocabulary";
+    case "review-word-yumi":
+      return "/review?from=word-yumi";
+    case "review-word-yumi-home":
+      return "/review?from=word-yumi-home";
     default:
       return "/review";
   }

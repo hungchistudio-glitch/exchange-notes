@@ -1467,6 +1467,38 @@ export type TranslationDictionary = {
     empty: string;
     hint: string;
     openWord: string;
+    /** The two views of the library's map (Word Yumi, 2026-11-28). */
+    views: { stars: string; wordYumi: string };
+    /** Word Yumi, the library as a sculpture of Yumi (Chi, 2026-11-28). */
+    wordYumi: {
+      title: string;
+      subtitle: string;
+      counts: string;
+      countsAll: string;
+      all: string;
+      filterLabel: string;
+      empty: string;
+      emptyAction: string;
+      reset: string;
+      stageLabel: string;
+      search: string;
+      listLabel: string;
+      more: string;
+      notShown: string;
+      partOfSpeech: string;
+      status: string;
+      noPartOfSpeech: string;
+      noExample: string;
+      noMeaning: string;
+      review: string;
+      reviewNone: string;
+      chooseGroup: string;
+      fallback: string;
+      pending: string;
+      entry: string;
+      entryLabel: string;
+      closeCard: string;
+    };
   };
 
   /** The weekly recap card (2026-11-15). */
@@ -2475,6 +2507,16 @@ export type TranslationDictionary = {
     backToVocabulary: string;
     backToHome: string;
     backToSettings: string;
+    backToWordYumi: string;
+    /** A review of one collection or kind (lib/review/scope.ts). */
+    scope: {
+      title: string;
+      count: string;
+      countOne: string;
+      start: string;
+      gone: string;
+      empty: string;
+    };
     grades: {
       again: {
         label: string;

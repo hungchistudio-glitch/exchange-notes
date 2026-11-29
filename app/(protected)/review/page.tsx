@@ -20,11 +20,14 @@ import { beginReviewRound, saveReviewResult } from "@/lib/review/saveReviewResul
 import type { ReviewGrade } from "@/types/vocabulary";
 import { SpeakKey, SpokenText } from "@/components/speech/Spoken";
 import MilestoneBanner from "@/components/review/MilestoneBanner";
-import { recapFromReview, reviewDoor, reviewExitHref } from "@/lib/navigation/cameFrom";
+import { isWordYumiDoor, recapFromReview, reviewDoor, reviewExitHref } from "@/lib/navigation/cameFrom";
+import { parseReviewScope, scopedReviewWords } from "@/lib/review/scope";
+import { readCollectionScope } from "@/lib/vocabulary/collections";
+import { createClient } from "@/lib/supabase/client";
 import WeakSpotRadar from "@/components/review/WeakSpotRadar";
 import LanguageOriginBadge from "@/components/language/LanguageOriginBadge";
 import PronunciationBlock from "@/components/pronunciation/PronunciationBlock";
-import { getLanguage, type LanguageCode } from "@/lib/languages";
+import { getLanguage, isLanguageCode, type LanguageCode } from "@/lib/languages";
 import FeatureMark from "@/components/features/FeatureMark";
 import { insertValues } from "@/lib/utils";
 import useTranslation from "@/hooks/i18n/useTranslation";
@@ -34,8 +37,16 @@ type Phase = "landing" | "session" | "complete";
 
 /** How many of today's due words the slab names before "+N more". */
 const DUE_WORDS_SHOWN = 6;
-/* "weak": only the words the weak-spot radar names (Chi, 2026-11-15). */
-type Mode = "due" | "all" | "weak";
+/* "weak": only the words the weak-spot radar names (Chi, 2026-11-15).
+   "scope": one collection or one kind, from Word Yumi's card (2026-11-28). */
+type Mode = "due" | "all" | "weak" | "scope";
+
+/** A collection read for a scoped review: found, gone, or not readable right now. */
+type CollectionScope = {
+  id: string;
+  found: { name: string; emoji: string; members: ReadonlySet<string> } | null;
+  failed?: boolean;
+};
 
 function BackIcon() {
   return (
@@ -136,7 +147,28 @@ export default function ReviewPage() {
   const recapDay = useSyncExternalStore(noSubscription, isRecapDay, () => false);
   /* Settings' "Continue review" says ?from=settings (Chi, 2026-11-20). */
   const exitHref = reviewExitHref(door);
-  const exitLabel = cameFromVocabulary ? copy.backToVocabulary : door === "settings" ? copy.backToSettings : copy.backToHome;
+  const exitLabel = cameFromVocabulary
+    ? copy.backToVocabulary
+    : door === "settings"
+      ? copy.backToSettings
+      : isWordYumiDoor(door)
+        ? copy.backToWordYumi
+        : copy.backToHome;
+
+  /*
+   * A review of one collection or one kind (lib/review/scope.ts). A scope
+   * that was asked for and does not hold is an empty state on this page,
+   * never the whole library instead: the reader chose a group, and quietly
+   * reviewing everything would be a different session from the one they
+   * started.
+   */
+  const scopeText = searchParams.get("scope");
+  const scopeRequested = scopeText !== null;
+  const scope = parseReviewScope(scopeText);
+  const scopeCollectionId = scope?.kind === "collection" ? scope.id : null;
+  const langText = searchParams.get("lang");
+  const scopeLanguage = isLanguageCode(langText) ? langText : null;
+  const [collectionScope, setCollectionScope] = useState<CollectionScope | null>(null);
   const recapHref = `/recap?from=${recapFromReview(door)}`;
 
   const [phase, setPhase] = useState<Phase>("landing");
@@ -227,13 +259,56 @@ export default function ReviewPage() {
   const dueInLanguage = dueWords.filter(inReviewLanguage);
   const allInLanguage = allWords.filter(inReviewLanguage);
 
+  /* The collection behind a collection scope: its name, and which words are in it. */
+  useEffect(() => {
+    if (!scopeCollectionId) return;
+    let active = true;
+    readCollectionScope(createClient(), scopeCollectionId)
+      .then((found) => {
+        if (!active) return;
+        setCollectionScope({
+          id: scopeCollectionId,
+          found: found ? { name: found.name, emoji: found.emoji, members: new Set(found.itemIds) } : null,
+        });
+      })
+      .catch((error) => {
+        console.error(error);
+        if (active) setCollectionScope({ id: scopeCollectionId, found: null, failed: true });
+      });
+    return () => {
+      active = false;
+    };
+  }, [scopeCollectionId]);
+
+  const scopeView: { state: "loading" | "gone" | "error" } | { state: "ready"; name: string; emoji?: string; words: ReviewWord[] } | null =
+    !scopeRequested
+      ? null
+      : !scope
+        ? { state: "gone" }
+        : scope.kind === "category"
+          ? loading
+            ? { state: "loading" }
+            : { state: "ready", name: t.starMap.kinds[scope.category], words: scopedReviewWords(allWords, scope, null, scopeLanguage) }
+          : collectionScope?.id !== scope.id || loading
+            ? { state: "loading" }
+            : collectionScope.failed
+              ? { state: "error" }
+              : !collectionScope.found
+                ? { state: "gone" }
+                : {
+                    state: "ready",
+                    name: collectionScope.found.name,
+                    emoji: collectionScope.found.emoji,
+                    words: scopedReviewWords(allWords, scope, collectionScope.found.members, scopeLanguage),
+                  };
+
   const startSession = useCallback(
     async (selectedMode: Mode, only?: readonly string[]) => {
       if (startingRef.current) return;
       const source = (
         selectedMode === "due"
           ? dueWords
-          : selectedMode === "weak"
+          : selectedMode === "weak" || selectedMode === "scope"
             ? allWords.filter((word) => only?.includes(word.id))
             : allWords
       ).filter(
@@ -568,7 +643,9 @@ export default function ReviewPage() {
               ? copy.today
               : mode === "weak"
                 ? t.weakSpots.title
-                : copy.freePractice}
+                : mode === "scope" && scopeView?.state === "ready"
+                  ? scopeView.name
+                  : copy.freePractice}
         </p>
         <h1 {...rise(1, "mt-1 text-2xl font-bold")}>{copy.completeTitle}</h1>
         <p {...rise(2, "mt-2 max-w-xs text-ink-soft")}>
@@ -604,6 +681,91 @@ export default function ReviewPage() {
           ) : (
             summary
           )}
+        </div>
+      </Screen>
+    );
+  }
+
+  if (scopeView) {
+    const ready = scopeView.state === "ready" ? scopeView : null;
+    const count = ready?.words.length ?? 0;
+    return (
+      <Screen>
+        <PageTitle
+          back={{ href: exitHref, label: exitLabel }}
+          eyebrow={copy.eyebrow}
+          title={copy.title}
+          mark={<FeatureMark feature="review" />}
+        />
+        <div className="px-4 sm:px-6">
+          {errorMessage && <p className="mt-4 text-sm font-semibold text-red-600">{errorMessage}</p>}
+          <section
+            data-review-scope={scopeView.state}
+            aria-busy={scopeView.state === "loading"}
+            className="ob-slab ob-edge mt-6 rounded-[28px] bg-black p-6 text-white"
+          >
+            <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink-invert-faint">
+              {scopeLanguage ? getLanguage(scopeLanguage).endonym : t.vocabulary.language.allLanguages}
+            </p>
+            {scopeView.state === "loading" ? (
+              <p className="hud-figure mt-3 text-[2.5rem] font-bold leading-none">…</p>
+            ) : ready ? (
+              <>
+                <h2 className="mt-2 text-xl font-bold">
+                  {ready.emoji ? <span aria-hidden="true">{ready.emoji} </span> : null}
+                  {insertValues(copy.scope.title, { name: ready.name })}
+                </h2>
+                {count > 0 ? (
+                  <>
+                    <p className="hud-figure mt-4 text-[2.5rem] font-bold leading-none">{count}</p>
+                    <p className="mt-2 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink-invert-faint">
+                      {plural(count, locale, copy.scope.countOne, copy.scope.count)}
+                    </p>
+                    <span role="list" aria-label={copy.dueWordsLabel} className="mt-4 flex flex-wrap gap-1.5">
+                      {ready.words.slice(0, DUE_WORDS_SHOWN).map((word) => (
+                        <span
+                          key={word.id}
+                          role="listitem"
+                          className="max-w-full truncate rounded-full bg-[color-mix(in_oklab,currentColor_14%,transparent)] px-3 py-1 text-[0.8125rem] font-semibold"
+                        >
+                          {word.term}
+                        </span>
+                      ))}
+                      {count > DUE_WORDS_SHOWN ? (
+                        <span role="listitem" className="rounded-full px-2 py-1 text-[0.8125rem] font-semibold text-ink-invert-faint">
+                          {insertValues(copy.moreWords, { count: count - DUE_WORDS_SHOWN })}
+                        </span>
+                      ) : null}
+                    </span>
+                    <button
+                      type="button"
+                      aria-busy={starting}
+                      disabled={starting}
+                      onClick={() => void startSession("scope", ready.words.map((word) => word.id))}
+                      className="mt-5 flex w-full items-center justify-between border-t border-white/10 pt-4 text-left text-sm font-semibold disabled:opacity-50"
+                    >
+                      {copy.scope.start}
+                      <ArrowRightIcon />
+                    </button>
+                  </>
+                ) : (
+                  <p className="mt-3 text-sm text-ink-invert-faint">{copy.scope.empty}</p>
+                )}
+              </>
+            ) : (
+              <p className="mt-3 text-sm text-ink-invert-faint">
+                {scopeView.state === "error" ? copy.loadError : copy.scope.gone}
+              </p>
+            )}
+          </section>
+          {scopeView.state !== "loading" && count === 0 ? (
+            <Link
+              href={exitHref}
+              className="ob-key mt-4 flex h-12 items-center justify-center rounded-full border border-line px-5 text-sm font-semibold"
+            >
+              {exitLabel}
+            </Link>
+          ) : null}
         </div>
       </Screen>
     );
