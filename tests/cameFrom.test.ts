@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { recapBackHref, recapFromReview, reviewDoor, reviewExitHref } from "@/lib/navigation/cameFrom";
+import { isWordYumiDoor, recapBackHref, recapFromReview, reviewDoor, reviewExitHref } from "@/lib/navigation/cameFrom";
 
 /* =========================================================
    Back to the door a page was opened from (Chi, 2026-11-20: 從哪進來就回哪)
@@ -47,5 +47,26 @@ describe("leaving the review page", () => {
     const recapBack = throughReview("settings").recapBack;
     const backOnReview = new URL(recapBack, "https://app.example").searchParams.get("from");
     expect(throughReview(backOnReview).exit).toBe("/profile");
+  });
+});
+
+describe("Word Yumi's review (2026-11-28: 複習此分類)", () => {
+  it("goes back to Word Yumi, and to Home through it when it was opened from Home", () => {
+    expect(throughReview("word-yumi").exit).toBe("/vocabulary?view=word-yumi");
+    expect(throughReview("word-yumi-home").exit).toBe("/vocabulary?view=word-yumi&from=home");
+    expect(isWordYumiDoor(reviewDoor("word-yumi"))).toBe(true);
+    expect(isWordYumiDoor(reviewDoor("word-yumi-home"))).toBe(true);
+    expect(isWordYumiDoor(reviewDoor("vocabulary"))).toBe(false);
+  });
+
+  it("keeps the door through the weekly recap", () => {
+    expect(throughReview("word-yumi").recapBack).toBe("/review?from=word-yumi");
+    expect(throughReview("word-yumi-home").recapBack).toBe("/review?from=word-yumi-home");
+  });
+
+  it("matches the door exactly", () => {
+    for (const from of ["word-yumi ", "WORD-YUMI", "word-yumi-elsewhere", "word-yumi?x=1"]) {
+      expect(reviewDoor(from)).toBeNull();
+    }
   });
 });

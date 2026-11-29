@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { use } from "react";
+import { useRouter } from "next/navigation";
+import { use, useState } from "react";
 
 import PageTitle from "@/components/foundation/layout/PageTitle";
 import StoneStage from "@/components/motion/StoneStage";
@@ -11,6 +12,13 @@ import YumiCompanion from "@/components/vocabulary/pet/YumiCompanion";
 import VocabularyMainContent from "@/components/vocabulary/sections/VocabularyMainContent";
 import useVocabularyPage from "@/hooks/pages/useVocabularyPage";
 import useVocabulary from "@/hooks/useVocabulary";
+
+/* Word Yumi, opened by a link (Home's entry, or the way back from a review
+   started in it). Loaded only then; the library's own key opens it too. */
+const VocabularyStarMap = dynamic(() => import("@/components/vocabulary/VocabularyStarMap"), {
+  ssr: false,
+  loading: () => null,
+});
 
 const VocabularyOverlays = dynamic(
   () => import("@/components/vocabulary/sections/VocabularyOverlays"),
@@ -25,12 +33,28 @@ type VocabularyPageProps = {
     widgetAction?: string | string[];
     widgetWordId?: string | string[];
     widgetNonce?: string | string[];
+    view?: string | string[];
+    from?: string | string[];
   }>;
 };
 
+const first = (value?: string | string[]) => (Array.isArray(value) ? value[0] : value);
+
 export default function VocabularyPage({ searchParams }: VocabularyPageProps) {
   const { t } = useTranslation();
-  const { widgetAction, widgetWordId, widgetNonce } = use(searchParams);
+  const { widgetAction, widgetWordId, widgetNonce, view, from } = use(searchParams);
+  const router = useRouter();
+  /*
+   * ?view=word-yumi opens Word Yumi over the library; &from=home says its
+   * close key goes back Home. Both are matched, never used as paths.
+   */
+  const wordYumiFromHome = first(from) === "home";
+  const [wordYumiClosed, setWordYumiClosed] = useState(false);
+  const wordYumiOpen = first(view) === "word-yumi" && !wordYumiClosed;
+  const closeWordYumi = () => {
+    setWordYumiClosed(true);
+    router.replace(wordYumiFromHome ? "/home" : "/vocabulary", { scroll: false });
+  };
   const normalizedWidgetAction = Array.isArray(widgetAction)
     ? widgetAction[0]
     : widgetAction;
@@ -79,6 +103,14 @@ export default function VocabularyPage({ searchParams }: VocabularyPageProps) {
       </StoneStage>
 
       {overlaysOpen ? <VocabularyOverlays {...overlaysProps} /> : null}
+
+      {wordYumiOpen ? (
+        <VocabularyStarMap
+          initialView="word-yumi"
+          from={wordYumiFromHome ? "home" : "vocabulary"}
+          onClose={closeWordYumi}
+        />
+      ) : null}
     </AppPage>
   );
 }

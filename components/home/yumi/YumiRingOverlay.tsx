@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import WordYumiGlyph from "@/components/vocabulary/WordYumiGlyph";
 import { useRouter } from "next/navigation";
 import {
   lazy,
@@ -1901,6 +1902,18 @@ export default function YumiRingOverlay({
                     <i>{notices.friendRequests}</i>
                   </Link>
                 ) : null}
+
+                {/* Word Yumi's light entry (Chi, 2026-11-28: Yumi 旁提示列):
+                    a link and a drawing, nothing built until it is opened. */}
+                <Link
+                  href="/vocabulary?view=word-yumi&from=home"
+                  className={`${styles.notice} ${styles.wordYumi}`}
+                  aria-label={t.starMap.wordYumi.entryLabel}
+                  data-word-yumi-entry=""
+                >
+                  <WordYumiGlyph className={styles.wordYumiGlyph} />
+                  <span aria-hidden="true">{t.starMap.wordYumi.entry}</span>
+                </Link>
               </div>
             ) : null}
 

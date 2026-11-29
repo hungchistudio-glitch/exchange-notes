@@ -265,10 +265,16 @@ describe("what the heaviest tabs drag in with them", () => {
    * StoneStage, lib/motion/stoneArrival.ts (pure physics and a canvas) and
    * lib/discover/newsWindDay.ts (the day); its director loads behind
    * next/dynamic.
+   *
+   * Raised home 200 → 201 (2026-11-28): Word Yumi's light entry on both
+   * homes (Chi: 一般：Yumi 旁提示列；Cosmic：字庫房間旁小鍵). Its mark,
+   * components/vocabulary/WordYumiGlyph.tsx, is an SVG that imports
+   * nothing; the sculpture and three.js stay behind the library's
+   * next/dynamic, so the homes build no renderer for it.
    */
   it.each([
     ["vocabulary", TABS.vocabulary, 193],
-    ["home", TABS.home, 200],
+    ["home", TABS.home, 201],
   ] as const)(
     "keeps %s's static graph inside its ceiling",
     (_tab, entry, ceiling) => {

@@ -6,7 +6,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import OverlayPortal from "@/components/foundation/overlays/OverlayPortal";
 import { SpeakKey, SpokenText } from "@/components/speech/Spoken";
+import WordSculpture from "@/components/vocabulary/WordSculpture";
 import useTranslation from "@/hooks/i18n/useTranslation";
+import useCosmicMode from "@/hooks/useCosmicMode";
 import useDisplayLanguages from "@/hooks/useDisplayLanguages";
 import useVocabulary from "@/hooks/useVocabulary";
 import { fill, plural } from "@/lib/i18n/format";
@@ -22,7 +24,16 @@ import { buildStarMap, MAX_STARS, type Grouping } from "@/lib/vocabulary/starMap
    this draws it, lets the reader zoom and pan it, and opens a word they
    tap: said aloud, lit as it is, and a way into its card in the library.
    Obsidian sky and glowing stars in Cosmic; ink on paper in Standard.
+
+   Two views since 2026-11-28 (Chi: 字庫星圖增加立體視圖): the star map,
+   and Word Yumi (components/vocabulary/WordSculpture.tsx), the same words
+   as a sculpture of Yumi. The library's key opens the star map, as it
+   always has; Home's small key opens Word Yumi. Switching keeps the
+   collections already read and never reloads the library. Where the 3D
+   view cannot be drawn, it falls back here, and says so.
    ========================================================= */
+
+export type StarMapView = "stars" | "word-yumi";
 
 /* How far the sky zooms: from the whole sky on a phone to a close look. */
 const MIN_SCALE = 0.35;
@@ -48,11 +59,23 @@ async function loadCollections(): Promise<CollectionRows> {
   };
 }
 
-export default function VocabularyStarMap({ onClose }: { onClose: () => void }) {
+export default function VocabularyStarMap({
+  onClose,
+  initialView = "stars",
+  from = "vocabulary",
+}: {
+  onClose: () => void;
+  initialView?: StarMapView;
+  /** Where it was opened from, so a review started in it comes back here. */
+  from?: "home" | "vocabulary";
+}) {
   const { t, locale } = useTranslation();
   const copy = t.starMap;
   const statuses = t.vocabulary.search.statuses;
   const { items } = useVocabulary();
+  const cosmic = useCosmicMode();
+  const [view, setView] = useState<StarMapView>(initialView);
+  const [fellBack, setFellBack] = useState(false);
   const { learningLanguage, supportLanguage } = useDisplayLanguages();
   const [rows, setRows] = useState<CollectionRows | null>(null);
   /* Null until the sky is measured: then the whole of it, fitted. */
@@ -143,11 +166,33 @@ export default function VocabularyStarMap({ onClose }: { onClose: () => void }) 
               <span className="hud-led" aria-hidden="true" />
               {copy.eyebrow}
             </p>
-            <h2 id="star-map-title" className="mt-1 text-[1.5rem] font-bold tracking-[-0.02em]">{copy.title}</h2>
+            <h2 id="star-map-title" className="mt-1 text-[1.5rem] font-bold tracking-[-0.02em]">{view === "word-yumi" ? copy.wordYumi.title : copy.title}</h2>
             <p className="mt-0.5 text-[0.8125rem] opacity-75">
-              {plural(map.stars.length, locale, copy.subtitleOne, copy.subtitle)}
-              {inLanguage.length > MAX_STARS ? ` ${fill(copy.newest, { count: MAX_STARS })}` : ""}
+              {view === "word-yumi" ? copy.wordYumi.subtitle : (
+                <>
+                  {plural(map.stars.length, locale, copy.subtitleOne, copy.subtitle)}
+                  {inLanguage.length > MAX_STARS ? ` ${fill(copy.newest, { count: MAX_STARS })}` : ""}
+                </>
+              )}
             </p>
+            <div className="star-map-views mt-2 inline-flex rounded-full p-0.5" role="tablist" aria-label={copy.title}>
+              {(["stars", "word-yumi"] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  role="tab"
+                  aria-selected={view === option}
+                  onClick={() => {
+                    setView(option);
+                    if (option === "word-yumi") setFellBack(false);
+                  }}
+                  className="star-map-view h-8 rounded-full px-3 text-[0.8125rem] font-semibold"
+                >
+                  {option === "stars" ? copy.views.stars : copy.views.wordYumi}
+                </button>
+              ))}
+            </div>
+            {fellBack ? <p className="mt-1 text-[0.75rem] opacity-75" role="status">{copy.wordYumi.fallback}</p> : null}
           </div>
           <button
             type="button"
@@ -159,6 +204,22 @@ export default function VocabularyStarMap({ onClose }: { onClose: () => void }) 
           </button>
         </header>
 
+        {view === "word-yumi" ? (
+          <WordSculpture
+            items={inLanguage}
+            library={items}
+            rows={rows}
+            learningLanguage={learningLanguage}
+            supportLanguage={supportLanguage}
+            from={from}
+            cosmic={cosmic}
+            onFallback={() => {
+              setFellBack(true);
+              setView("stars");
+            }}
+          />
+        ) : (
+        <>
         <div className="star-map-legend flex flex-wrap items-center gap-x-4 gap-y-1 px-5 pb-2 text-[0.75rem]">
           {(["new", "learning", "mastered"] as const).map((status) => (
             <span key={status} className="flex items-center gap-1.5">
@@ -281,6 +342,8 @@ export default function VocabularyStarMap({ onClose }: { onClose: () => void }) 
           </div>
         ) : (
           <p className="star-map-hint px-5 pb-[max(env(safe-area-inset-bottom),16px)] pt-2 text-center text-[0.75rem] opacity-60">{copy.hint}</p>
+        )}
+        </>
         )}
       </div>
     </OverlayPortal>

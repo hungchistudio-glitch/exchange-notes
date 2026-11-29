@@ -10,6 +10,7 @@ import {
   type ComponentType,
 } from "react";
 import Link from "next/link";
+import WordYumiGlyph from "@/components/vocabulary/WordYumiGlyph";
 
 import BookIcon from "@/components/foundation/icons/BookIcon";
 import MenuScanIcon from "@/components/foundation/icons/MenuScanIcon";
@@ -438,6 +439,20 @@ export default function CommandDeck() {
                       </span>
                       <span className={styles.roomName} aria-hidden="true">{label}</span>
                     </Link>
+                    {/* Word Yumi's small key beside the lexicon (Chi,
+                        2026-11-28: 字庫房間旁小鍵): a link, no renderer. */}
+                    {room.key === "lexicon" ? (
+                      <Link
+                        href="/vocabulary?view=word-yumi&from=home"
+                        className={styles.wordYumiKey}
+                        onClick={() => setOpen(false)}
+                        aria-label={t.starMap.wordYumi.entryLabel}
+                        title={t.starMap.wordYumi.entry}
+                        data-word-yumi-entry=""
+                      >
+                        <WordYumiGlyph className={styles.wordYumiGlyph} />
+                      </Link>
+                    ) : null}
                   </li>
                 );
               })}
