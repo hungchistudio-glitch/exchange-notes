@@ -369,6 +369,15 @@ export default function useSheetMotion({
   const pointerRef = useRef<DragPointer | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
   const originRef = useRef<HTMLElement | null>(null);
+  /*
+   * Two heights for a long sheet (Chi, 2026-11-29: 長內容的視窗改兩段): one
+   * taller than most of the screen opens half way, is pulled up to its
+   * whole height, and is let down to half before it closes. A short sheet
+   * has its one height. The half is a smaller max-height (its footer, the
+   * sheet's actions, stays in view), written as data-detent.
+   */
+  const detentRef = useRef<"full" | "half">("full");
+  const hasHalfRef = useRef(false);
 
   // A callback ref so it can be spread onto whatever element a sheet uses for
   // its panel — a section, a div — without the hook having to know which.
@@ -413,6 +422,27 @@ export default function useSheetMotion({
     },
     [],
   );
+
+  const setDetent = useCallback((detent: "full" | "half") => {
+    detentRef.current = detent;
+    const panel = panelRef.current;
+    if (!panel) return;
+    // Kept on a long sheet at either height, so the change between them is animated both ways.
+    if (hasHalfRef.current) panel.setAttribute("data-detent", detent);
+    else panel.removeAttribute("data-detent");
+  }, []);
+
+  /* Measured as it opens, before it is seen: does this sheet open half way? */
+  const measureDetents = useCallback(() => {
+    hasHalfRef.current = false;
+    setDetent("full");
+    const panel = panelRef.current;
+    if (!panel || presentation !== "sheet" || window.innerWidth >= 640 || closeDisabled) return;
+    if (panel.offsetHeight > window.innerHeight * 0.7) {
+      hasHalfRef.current = true;
+      setDetent("half");
+    }
+  }, [closeDisabled, presentation, setDetent]);
 
   const clearMotionTimers = useCallback(() => {
     if (closeTimerRef.current) {
@@ -489,6 +519,7 @@ export default function useSheetMotion({
         writeDrag(null);
         secondFrameRef.current = requestAnimationFrame(() => {
           secondFrameRef.current = null;
+          measureDetents();
           setVisible(true);
           settleAfterMotion();
         });
@@ -508,7 +539,7 @@ export default function useSheetMotion({
         setClosing(false);
       }, animationDuration());
     });
-  }, [animationDuration, clearMotionTimers, open, settleAfterMotion, writeDrag]);
+  }, [animationDuration, clearMotionTimers, measureDetents, open, settleAfterMotion, writeDrag]);
 
   useEffect(() => {
     if (!rendered) return;
@@ -653,6 +684,8 @@ export default function useSheetMotion({
 
   function handlePointerDown(event: ReactPointerEvent<HTMLElement>) {
     if (closingRef.current || closeDisabled || event.button !== 0) return;
+    // A finger drags the whole sheet (the effect below); the handle is for a mouse or a pen.
+    if (event.pointerType === "touch") return;
 
     // The sheet header doubles as the drag handle and also holds the close
     // button. Capturing the pointer retargets pointerup to the header, so the
@@ -736,13 +769,149 @@ export default function useSheetMotion({
 
     const projectedY = pointer.currentY + pointer.velocityY * 180;
     if (projectedY > dismissThreshold() || pointer.velocityY > 0.62) {
+      // A long sheet at its whole height goes down to half first.
+      if (detentRef.current === "full" && hasHalfRef.current) {
+        setDetent("half");
+        writeDrag(null);
+        settleAfterMotion();
+        return;
+      }
       requestClose();
       return;
     }
+    if ((projectedY < -60 || pointer.velocityY < -0.5) && detentRef.current === "half") setDetent("full");
 
     writeDrag(null);
     settleAfterMotion();
   }
+
+  /* =========================================================
+     The whole sheet answers a finger, not only its bar (Chi, 2026-11-29:
+     應該只要拉該視窗就可以展開，目前一定要點到那個 bar 才可以使用; chose
+     像 iPhone 一樣)
+
+     - A vertical drag decides itself after a few pixels; a sideways one (a
+       row of chips, a carousel) is left alone, and so is anything that does
+       its own dragging (touch-action: none or pan-x, a range input, or
+       [data-sheet-no-drag]).
+     - Down, with what it started on scrolled to the top: the sheet follows
+       and, let go past the line, steps down (whole → half on a long sheet,
+       else closed). Up, while it is half way: it follows and steps up.
+       Otherwise the content scrolls as it always did.
+     - A drag that began on a button is a drag: the click is swallowed.
+     Touch events, because only a non-passive touchmove can stop the page
+     scrolling at the moment the sheet takes the gesture.
+     ========================================================= */
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!rendered || !panel) return;
+    type Gesture = { x: number; y: number; lastY: number; lastTime: number; velocity: number; dy: number; mode: "undecided" | "sheet" | "content" | "sideways"; scroller: HTMLElement | null };
+    let gesture: Gesture | null = null;
+    let swallowClick = false;
+
+    const scrollerFrom = (target: EventTarget | null) => {
+      for (let element = target instanceof Element ? target : null; element && element !== panel.parentElement; element = element.parentElement) {
+        if (element instanceof HTMLElement) {
+          const overflow = getComputedStyle(element).overflowY;
+          if ((overflow === "auto" || overflow === "scroll") && element.scrollHeight > element.clientHeight + 1) return element;
+        }
+        if (element === panel) break;
+      }
+      return null;
+    };
+    const dragsItself = (target: EventTarget | null) => {
+      for (let element = target instanceof Element ? target : null; element && element !== panel; element = element.parentElement) {
+        // The bar and the header are the sheet's own handle: they drag it.
+        if (element.classList.contains(styles.handle)) return false;
+        if (element.matches("input[type=range], [data-sheet-no-drag]")) return true;
+        const touchAction = getComputedStyle(element).touchAction;
+        if (touchAction === "none" || touchAction === "pan-x") return true;
+      }
+      return false;
+    };
+
+    const onTouchStart = (event: TouchEvent) => {
+      if (closingRef.current || closeDisabled || event.touches.length !== 1 || dragsItself(event.target)) {
+        gesture = null;
+        return;
+      }
+      const touch = event.touches[0];
+      gesture = { x: touch.clientX, y: touch.clientY, lastY: touch.clientY, lastTime: performance.now(), velocity: 0, dy: 0, mode: "undecided", scroller: scrollerFrom(event.target) };
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      const g = gesture;
+      const touch = event.touches[0];
+      if (!g || !touch) return;
+      const now = performance.now();
+      g.velocity = g.velocity * 0.64 + ((touch.clientY - g.lastY) / Math.max(1, now - g.lastTime)) * 0.36;
+      g.lastY = touch.clientY;
+      g.lastTime = now;
+      if (g.mode === "undecided") {
+        const dy = touch.clientY - g.y;
+        const dx = touch.clientX - g.x;
+        if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return;
+        if (Math.abs(dx) > Math.abs(dy)) g.mode = "sideways";
+        else if (dy > 0 ? (g.scroller?.scrollTop ?? 0) <= 0 : detentRef.current === "half") g.mode = "sheet";
+        else g.mode = "content";
+        if (g.mode !== "sheet") return;
+        // Measured from where the sheet took it, so it does not jump.
+        g.y = touch.clientY;
+        setSettled(false);
+        setDragging(true);
+      }
+      if (g.mode !== "sheet") return;
+      if (event.cancelable) event.preventDefault();
+      const rawY = touch.clientY - g.y;
+      g.dy = rawY;
+      const threshold = dismissThreshold();
+      const y = rawY < 0
+        ? detentRef.current === "half" ? rawY * 0.45 : -Math.min(Math.abs(rawY) * 0.12, 18)
+        : rawY > threshold ? threshold + (rawY - threshold) * 0.5 : rawY;
+      writeDrag({ y, progress: Math.min(1, Math.max(0, y) / threshold) });
+    };
+    const onTouchEnd = () => {
+      const g = gesture;
+      gesture = null;
+      if (!g || g.mode !== "sheet") return;
+      setDragging(false);
+      swallowClick = true;
+      window.setTimeout(() => {
+        swallowClick = false;
+      }, 0);
+      const projected = g.dy + g.velocity * 180;
+      if (projected > dismissThreshold() || g.velocity > 0.62) {
+        if (detentRef.current === "full" && hasHalfRef.current) {
+          setDetent("half");
+        } else {
+          requestClose();
+          return;
+        }
+      } else if ((projected < -60 || g.velocity < -0.5) && detentRef.current === "half") {
+        setDetent("full");
+      }
+      writeDrag(null);
+      settleAfterMotion();
+    };
+    const onClick = (event: MouseEvent) => {
+      if (!swallowClick) return;
+      event.preventDefault();
+      event.stopPropagation();
+      swallowClick = false;
+    };
+
+    panel.addEventListener("touchstart", onTouchStart, { passive: true });
+    panel.addEventListener("touchmove", onTouchMove, { passive: false });
+    panel.addEventListener("touchend", onTouchEnd);
+    panel.addEventListener("touchcancel", onTouchEnd);
+    panel.addEventListener("click", onClick, true);
+    return () => {
+      panel.removeEventListener("touchstart", onTouchStart);
+      panel.removeEventListener("touchmove", onTouchMove);
+      panel.removeEventListener("touchend", onTouchEnd);
+      panel.removeEventListener("touchcancel", onTouchEnd);
+      panel.removeEventListener("click", onClick, true);
+    };
+  }, [closeDisabled, rendered, requestClose, setDetent, settleAfterMotion, writeDrag]);
 
   function cancelPointer(event: ReactPointerEvent<HTMLElement>) {
     const pointer = pointerRef.current;

@@ -41,6 +41,20 @@
   transform: translate3d(0, var(--sheet-drag-y), 0);
 }
 
+/* A long sheet half way (useSheetMotion: data-detent): shorter, so its
+   footer stays in view; pulled up, it grows to its whole height. */
+.panel[data-detent="half"] {
+  max-height: 56dvh !important;
+}
+
+.panel[data-visible="true"][data-settled="true"],
+.panel[data-detent] {
+  transition:
+    transform var(--spring-sheet-duration) var(--spring-sheet),
+    opacity 260ms ease,
+    max-height 360ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
 /*
  * A full-screen child surface should not travel an entire screen before the
  * reader can use it. It arrives over a short distance and fades into place;
