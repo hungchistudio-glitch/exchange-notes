@@ -278,10 +278,23 @@ function paintLike(overlay: HTMLElement, target: HTMLElement) {
  * it while the real text, kept for a screen reader, is hidden. Returns what
  * stops it early (a title that unmounts, a text that changes).
  */
-export function decodeElement(target: HTMLElement): () => void {
+export function decodeElement(
+  target: HTMLElement,
+  /*
+   * Beyond titles (Word Yumi, 2026-11-29: 文字應該一樣要亂碼開場動畫): any
+   * element can decode. `delayMs` keeps it scrambled until its turn (the
+   * pieces round Word Yumi decode as the cyclone lets go of them); `text` is
+   * what it settles into when its textContent is not that (a word with
+   * furigana over it). Such an element is marked data-decode-host, which
+   * app/hud.css hides and positions as it does a title.
+   */
+  options: { delayMs?: number; text?: string } = {},
+): () => void {
   if (target.hasAttribute("data-decoding")) return () => undefined;
-  const text = target.textContent ?? "";
+  const text = options.text ?? target.textContent ?? "";
   if (!text.trim()) return () => undefined;
+  const delay = Math.max(0, options.delayMs ?? 0);
+  if (!target.hasAttribute("data-title-text")) target.setAttribute("data-decode-host", "");
 
   const overlay = document.createElement("span");
   overlay.setAttribute("data-title-decode", "");
@@ -298,7 +311,7 @@ export function decodeElement(target: HTMLElement): () => void {
   target.setAttribute("data-decoding", "");
   target.appendChild(overlay);
 
-  const started = Date.now();
+  const started = Date.now() + delay;
   const finish = () => {
     window.clearInterval(timer);
     window.clearTimeout(safety);
@@ -308,10 +321,10 @@ export function decodeElement(target: HTMLElement): () => void {
   const timer = window.setInterval(() => {
     const progress = (Date.now() - started) / DECODE_MS;
     if (progress >= 1 || !overlay.isConnected) finish();
-    else overlay.textContent = decodeFrame(text, progress);
+    else overlay.textContent = decodeFrame(text, Math.max(0, progress));
   }, DECODE_TICK_MS);
   // React may replace the title's text under it; the title never stays hidden.
-  const safety = window.setTimeout(finish, DECODE_MS + 400);
+  const safety = window.setTimeout(finish, delay + DECODE_MS + 400);
   return finish;
 }
 

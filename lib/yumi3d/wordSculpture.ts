@@ -158,6 +158,16 @@ export type SculptureScene = {
   tilt(x: number, y: number): void;
   /** CSS px at the foot of the canvas covered by something (the phone's word sheet). */
   setInset(bottom: number): void;
+  /** Which cards are due today (1), and when each was saved (0 the first, 1 the last). */
+  setExtras(due: ArrayLike<number>, rank: ArrayLike<number>): void;
+  /** The growth timeline: only the cards saved up to `value` (0 to 1) are there; 1 is all of them. */
+  setGrowth(value: number): void;
+  /** Cards drawn round by the lasso (1). */
+  setLassoed(flags: ArrayLike<number>): void;
+  /** One card's status changed here (the quick quiz): it turns over from `from` to `to`. */
+  setTileStatus(index: number, to: number, from: number): void;
+  /** Every card's place on the canvas (CSS px), and whether it faces the viewer. */
+  projectAll(): Array<{ x: number; y: number; facing: boolean }>;
   /** The card under a point of the canvas (CSS px), or null. */
   pick(x: number, y: number): number | null;
   /** Where a card is on the canvas now (CSS px). */
@@ -178,16 +188,20 @@ const PART_NUMBER = { U: 0, I: 1, O: 2 } as const;
    The atlas: each word once, white on clear, in its script's face
    --------------------------------------------------------------- */
 
-const CELL_W = 192;
-const CELL_H = 56;
+/* Sharp on a phone (Chi, 2026-11-29: 單字卡在手機版解析度應該要更好): each
+   word drawn at 256×80, kept as one channel (a quarter of the memory of
+   colour), so 300 words fit a 2048×4096 atlas of 8 MB. */
+const CELL_W = 256;
+const CELL_H = 80;
 const ATLAS = 2048;
+const ATLAS_MAX_H = 4096;
 const PER_ROW = Math.floor(ATLAS / CELL_W);
 
 function buildAtlas(tiles: readonly SculptureTile[]) {
   const canvas = document.createElement("canvas");
   const rows = Math.max(1, Math.ceil(tiles.length / PER_ROW));
   canvas.width = ATLAS;
-  canvas.height = Math.min(ATLAS, THREE.MathUtils.ceilPowerOfTwo(rows * CELL_H));
+  canvas.height = Math.min(ATLAS_MAX_H, THREE.MathUtils.ceilPowerOfTwo(rows * CELL_H));
   const context = canvas.getContext("2d");
   const rects: Array<[number, number, number, number]> = [];
   tiles.forEach((tile, index) => {
@@ -199,28 +213,42 @@ function buildAtlas(tiles: readonly SculptureTile[]) {
     if (!context || y + CELL_H > canvas.height) return;
     // Its whole word, never split into code units; shrunk to fit, then cut.
     const face = `${cjkSansFor(tile.label, tile.lang)}, ui-sans-serif, system-ui, sans-serif`;
-    let size = 30;
-    context.font = `600 ${size}px ${face}`;
-    while (size > 15 && context.measureText(tile.label).width > CELL_W - 18) {
+    let size = 44;
+    context.font = `650 ${size}px ${face}`;
+    while (size > 22 && context.measureText(tile.label).width > CELL_W - 24) {
       size -= 2;
-      context.font = `600 ${size}px ${face}`;
+      context.font = `650 ${size}px ${face}`;
     }
     let text = tile.label;
-    while (text.length > 1 && context.measureText(text).width > CELL_W - 18) text = `${Array.from(text).slice(0, -2).join("")}…`;
+    while (text.length > 1 && context.measureText(text).width > CELL_W - 24) text = `${Array.from(text).slice(0, -2).join("")}…`;
     context.fillStyle = "#fff";
     context.textAlign = "center";
     context.textBaseline = "middle";
     context.fillText(text, x + CELL_W / 2, y + CELL_H / 2 + 1);
   });
-  const texture = new THREE.CanvasTexture(canvas);
+  // One channel, its rows turned the way a canvas texture's are (so the rects above hold).
+  const width = canvas.width;
+  const height = canvas.height;
+  const pixels = context ? context.getImageData(0, 0, width, height).data : new Uint8ClampedArray(width * height * 4);
+  const alpha = new Uint8Array(width * height);
+  for (let row = 0; row < height; row += 1) {
+    const from = row * width * 4;
+    const to = (height - 1 - row) * width;
+    for (let column = 0; column < width; column += 1) alpha[to + column] = pixels[from + column * 4 + 3];
+  }
+  const texture = new THREE.DataTexture(alpha, width, height, THREE.RedFormat, THREE.UnsignedByteType);
   texture.colorSpace = THREE.NoColorSpace;
-  texture.anisotropy = 4;
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.unpackAlignment = 1;
+  texture.needsUpdate = true;
   return { texture, rects };
 }
 
 type Palette = {
+  /** The frame of a word due for review today. */
+  due: string;
   paper: string[];
   ink: string[];
   edge: string[];
@@ -247,6 +275,7 @@ type Palette = {
    means better known, and only that. */
 const PALETTES: Record<"standard" | "cosmic", Palette> = {
   standard: {
+    due: "#d9622b",
     paper: ["#fbf6ea", "#f3e0b4", "#e2b55e"],
     ink: ["#6b5b45", "#4a3b25", "#2b2112"],
     edge: ["#d9c7a0", "#d6ad5c", "#a8761d"],
@@ -266,6 +295,7 @@ const PALETTES: Record<"standard" | "cosmic", Palette> = {
     bloom: { strength: 0.32, radius: 0.35, threshold: 1.0 },
   },
   cosmic: {
+    due: "#ffb35c",
     paper: ["#101820", "#1b2c35", "#b8e8e5"],
     ink: ["#8fb3b3", "#e4ecee", "#0b1218"],
     edge: ["#2a4250", "#4fa9c9", "#9ff0ff"],
@@ -317,7 +347,8 @@ export function createWordSculptureScene(
     return null;
   }
   const phone = typeof window !== "undefined" && window.innerWidth < 768;
-  const pixelRatio = Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 2);
+  // Up to twice the density on a phone as well: the words must be sharp there (Chi).
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
   renderer.setPixelRatio(pixelRatio);
 
   const cosmic = options.cosmic;
@@ -401,8 +432,11 @@ export function createWordSculptureScene(
     uThick: { value: THICKNESS },
     uEyeCentre: { value: eyeCentre.clone() },
     uEyeTurn: { value: new THREE.Matrix3() },
+    uGrowth: { value: 1 },
+    uDue: { value: new THREE.Color(palette.due) },
   };
   const material = new THREE.ShaderMaterial({ vertexShader: CARD_VERTEX, fragmentShader: CARD_FRAGMENT, uniforms });
+  const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
   let mesh: THREE.InstancedMesh | null = null;
   let atlas: THREE.Texture | null = null;
   let tiles: readonly SculptureTile[] = [];
@@ -826,6 +860,9 @@ export function createWordSculptureScene(
     pulseAt: ["aTimes", 1],
     born: ["aTimes", 2],
     pending: ["aTimes", 3],
+    rank: ["aExtra", 0],
+    due: ["aExtra", 1],
+    lassoed: ["aExtra", 2],
   } as const;
   const write = (field: keyof typeof FIELD, index: number, value: number) => {
     const [name, component] = FIELD[field];
@@ -850,6 +887,7 @@ export function createWordSculptureScene(
       atlas?.dispose();
       const built = buildAtlas(next);
       atlas = built.texture;
+      atlas.anisotropy = maxAnisotropy;
       uniforms.uAtlas.value = atlas;
       // Uploaded now, not on the first frame of the arrival.
       renderer.initTexture(atlas);
@@ -888,6 +926,8 @@ export function createWordSculptureScene(
       const condense = next.map((_, i) => 0.3 + (1 - eyeDistance(i)) * 0.42 + noise(i, 6) * 0.06);
       // Its index; its distance from the eye; when it leaves the cyclone; which part of her it is.
       make("aMeta", 4, (i) => [i, eyeDistance(i), condense[i], PART_NUMBER[next[i].part]]);
+      // When it was saved (0 the first, 1 the last: the growth timeline), due today, drawn round.
+      make("aExtra", 4, () => [0, 0, 0, 0]);
       landings = condense.map((value) => value + 0.2).sort((a, b) => a - b);
       tilesByHeight = next.map((tile) => tile.position[1]).sort((a, b) => b - a);
 
@@ -1105,6 +1145,40 @@ export function createWordSculptureScene(
       if (next === inset) return;
       inset = next;
       invalidate(300);
+    },
+    setExtras(due, rank) {
+      for (let i = 0; i < tiles.length; i += 1) {
+        write("due", i, due[i] ?? 0);
+        write("rank", i, rank[i] ?? 0);
+      }
+      invalidate();
+    },
+    setGrowth(value) {
+      uniforms.uGrowth.value = THREE.MathUtils.clamp(value, 0, 1);
+      glance();
+    },
+    setLassoed(flags) {
+      for (let i = 0; i < tiles.length; i += 1) write("lassoed", i, flags[i] ?? 0);
+      invalidate(300);
+    },
+    setTileStatus(index, to, from) {
+      if (!tiles[index]) return;
+      write("status", index, to);
+      write("statusFrom", index, from);
+      write("flipAt", index, options.reducedMotion ? -1 : clock());
+      options.onTurn?.(1);
+      invalidate(700);
+    },
+    projectAll() {
+      group.updateMatrixWorld();
+      const rotation = new THREE.Matrix3().setFromMatrix4(group.matrixWorld);
+      return tiles.map((tile) => {
+        const here = placed(tile);
+        const point = here.position.applyMatrix4(group.matrixWorld);
+        const facing = here.normal.applyMatrix3(rotation).normalize().dot(camera.position.clone().sub(point).normalize()) > 0.05;
+        const at = screenOf(point);
+        return { x: at.x, y: at.y, facing };
+      });
     },
     pick(x, y) {
       if (!mesh || tiles.length === 0) return null;

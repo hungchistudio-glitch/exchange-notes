@@ -1503,6 +1503,14 @@ export type TranslationDictionary = {
     /** The phone's word sheet: pulled up, let down (2026-11-29: 手機版面). */
     sheetMore: string;
     sheetLess: string;
+    /** Study in Word Yumi (Chi, 2026-11-29: 真正能實用). */
+    due: string;
+    quiz: { start: string; none: string; progress: string; think: string; reveal: string; done: string; doneOne: string; mastered: string; finish: string; stop: string; saveError: string; quizThese: string };
+    tour: { start: string; pause: string; resume: string; next: string; stop: string; progress: string };
+    growth: { open: string; close: string; play: string; pause: string; label: string; at: string; week: string; mastered: string };
+    lasso: { start: string; hint: string; selected: string; addTo: string; newCollection: string; namePlaceholder: string; create: string; cancel: string; added: string; error: string };
+    voiceFind: string;
+    voiceStop: string;
   };
 
   /** The weekly recap card (2026-11-15). */

@@ -215,6 +215,25 @@ html[data-interface-mode="yumi-cosmic"] .hud-led {
   /* Its colour is the title's own, read as the decode starts. */
 }
 
+/* Anything else that decodes (Word Yumi's chips, rows and cards): hidden
+   under its scramble like a title, and wrapping as it does. */
+[data-decode-host] {
+  position: relative;
+}
+
+[data-decode-host][data-decoding] {
+  color: transparent;
+}
+
+[data-decode-host][data-decoding] * {
+  color: transparent;
+}
+
+[data-decode-host] > [data-title-decode] {
+  white-space: inherit;
+  text-overflow: ellipsis;
+}
+
 /* ------------------------------------------------------- Cosmic's sky (D) */
 
 /*

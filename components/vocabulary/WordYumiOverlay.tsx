@@ -1,14 +1,17 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { TitleText } from "@/components/foundation/layout/PageTitle";
 import OverlayPortal from "@/components/foundation/overlays/OverlayPortal";
 import WordSculpture from "@/components/vocabulary/WordSculpture";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import useCosmicMode from "@/hooks/useCosmicMode";
 import useDisplayLanguages from "@/hooks/useDisplayLanguages";
 import useVocabulary from "@/hooks/useVocabulary";
+import { reducedMotion } from "@/lib/discover/newsWindDay";
+import { decodeElement } from "@/lib/motion/pageArrival";
 import { createClient } from "@/lib/supabase/client";
 import { getSessionUser } from "@/lib/supabase/sessionUser";
 
@@ -58,15 +61,24 @@ export default function WordYumiOverlay({
   const cosmic = useCosmicMode();
   const { learningLanguage, supportLanguage } = useDisplayLanguages();
   const [rows, setRows] = useState<CollectionRows | null>(null);
+  const [revision, setRevision] = useState(0);
+  const subtitleRef = useRef<HTMLParagraphElement | null>(null);
 
   useEffect(() => {
     let alive = true;
     loadCollections()
       .then((loaded) => alive && setRows(loaded))
-      .catch(() => alive && setRows({ collections: [], members: [] }));
+      .catch(() => alive && setRows((current) => current ?? { collections: [], members: [] }));
     return () => {
       alive = false;
     };
+  }, [revision]);
+  /* Words were put in a collection in the room (its lasso): read them again. */
+  const reloadRows = useCallback(() => setRevision((value) => value + 1), []);
+
+  /* The subtitle scrambles in under the title (Chi, 2026-11-29: 文字應該一樣要亂碼開場動畫). */
+  useEffect(() => {
+    if (subtitleRef.current && !reducedMotion()) return decodeElement(subtitleRef.current, { delayMs: 140 });
   }, []);
 
   useEffect(() => {
@@ -92,8 +104,12 @@ export default function WordYumiOverlay({
               <span className="hud-led" aria-hidden="true" />
               {copy.eyebrow}
             </p>
-            <h2 id="word-yumi-title" className="mt-1 text-[1.5rem] font-bold tracking-[-0.02em]">{copy.title}</h2>
-            <p className="mt-0.5 text-[0.8125rem] opacity-75">{copy.subtitle}</p>
+            <h2 id="word-yumi-title" className="mt-1 text-[1.5rem] font-bold tracking-[-0.02em]">
+              <TitleText text={copy.title} />
+            </h2>
+            <p ref={subtitleRef} className="mt-0.5 text-[0.8125rem] opacity-75">
+              {copy.subtitle}
+            </p>
           </div>
           <button
             type="button"
@@ -113,6 +129,7 @@ export default function WordYumiOverlay({
           supportLanguage={supportLanguage}
           from={from}
           cosmic={cosmic}
+          onCollectionsChanged={reloadRows}
         />
       </div>
     </OverlayPortal>
