@@ -43,8 +43,9 @@ export default function YumiOwnFigure({ look, cosmic }: { look: YumiLookTarget |
         dressedFirst
         cosmic={cosmic}
         prepare="idle"
-        /* 0.44 of the shell, in a canvas 1.6 times it. */
-        fill={0.44 / 1.6}
+        /* 0.38 of the shell, in a canvas 1.6 times it: a little smaller than
+           the flat mark's body, so her 3D weight sits easy on the page. */
+        fill={0.38 / 1.6}
         gaze={GAZE[look] ?? null}
         onLive={() => holder.current?.setAttribute("data-yumi-live", "")}
         className={styles.ownFigure}
