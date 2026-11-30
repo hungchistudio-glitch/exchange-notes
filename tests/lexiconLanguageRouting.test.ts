@@ -182,6 +182,18 @@ describe("settling the languages once the dictionary has answered", () => {
     expect(languages.candidates).toContain("it");
   });
 
+  it("never asks about katakana, and never offers one language twice", () => {
+    // ピーマン, filmed 2026-11-30: the model called the query French (its
+    // etymology is *piment*) and the picker offered Japanese, Japanese.
+    const japaneseLearner: LanguageRoles = { learning: "ja", support: "en", native: "zh-TW" };
+    const routing = routeQuery("ピーマン", japaneseLearner);
+    const languages = settleLanguages(routing, entry("ja", "en", "fr"));
+
+    expect(languages.ambiguous).toBe(false);
+    expect(languages.queryLanguage).toBe("ja");
+    expect(new Set(languages.candidates).size).toBe(languages.candidates.length);
+  });
+
   it("leads the card in the language the reader asked for", () => {
     // The control says "change language", and what it changes is the language
     // the card leads with — not a guess about what the reader typed.

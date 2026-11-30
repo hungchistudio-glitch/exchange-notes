@@ -24,6 +24,10 @@ type NameStepProps = {
   onChangeExchangeId: (value: string) => void;
   onChangeAvatarUrl: (value: string | null) => void;
   onContinue: () => void;
+  /** The key's words: this page ends onboarding now. */
+  ctaLabel?: string;
+  /** A quiet line over the key. */
+  note?: string;
 };
 
 // The DB trigger's fallback handle looks like "user_9f2a1c..." — not
@@ -52,6 +56,8 @@ export default function NameStep({
   onChangeExchangeId,
   onChangeAvatarUrl,
   onContinue,
+  ctaLabel,
+  note,
 }: NameStepProps) {
   const { t } = useTranslation();
   const copy = t.onboarding.name;
@@ -78,23 +84,32 @@ export default function NameStep({
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState("");
   const photoInputRef = useRef<HTMLInputElement | null>(null);
-  const suggestedOnce = useRef(false);
 
-  // One-shot: if the current handle is still the trigger's generated
-  // fallback, swap in a nicer suggestion derived from the display name as
-  // soon as one is available (e.g. once it's been prefilled from Google).
+  /*
+   * The username is filled in for them and follows the name as they type it
+   * (Chi, 2026-11-30: 自動產生，可改), until they edit the username
+   * themself. Only while it is still the trigger's generated "user_…"
+   * fallback: a handle they chose in an earlier visit is theirs. A name with
+   * no Latin letters (陳, 지민) gets a short "yumi_" handle instead.
+   */
+  const idEdited = useRef(false);
+  const [fallbackId] = useState(
+    () => `yumi_${Math.random().toString(36).slice(2, 7)}`,
+  );
+
   useEffect(() => {
-    if (suggestedOnce.current) return;
+    if (idEdited.current) return;
     if (!initialExchangeId.startsWith("user_")) return;
-    if (exchangeId !== initialExchangeId) return;
 
-    const suggestion = suggestExchangeIdFromName(displayName);
-    if (!suggestion) return;
-
-    suggestedOnce.current = true;
-    onChangeExchangeId(suggestion);
+    const suggestion = suggestExchangeIdFromName(displayName) || fallbackId;
+    if (suggestion !== exchangeId) onChangeExchangeId(suggestion);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [displayName, initialExchangeId]);
+
+  function editExchangeId(value: string) {
+    idEdited.current = true;
+    onChangeExchangeId(value);
+  }
 
   const needsIdCheck =
     exchangeId.length >= 3 && exchangeId !== initialExchangeId;
@@ -284,7 +299,7 @@ export default function NameStep({
               minLength={3}
               maxLength={24}
               value={exchangeId}
-              onChange={(event) => onChangeExchangeId(normalizeExchangeId(event.target.value))}
+              onChange={(event) => editExchangeId(normalizeExchangeId(event.target.value))}
               placeholder={copy.usernamePlaceholder}
               autoCapitalize="none"
               autoCorrect="off"
@@ -293,7 +308,7 @@ export default function NameStep({
             />
 
             {exchangeId && (
-              <ClearFieldButton onClear={() => onChangeExchangeId("")} />
+              <ClearFieldButton onClear={() => editExchangeId("")} />
             )}
 
             {idStatus === "checking" ? (
@@ -307,14 +322,16 @@ export default function NameStep({
         {error ? <p className="mt-4 text-xs leading-5 text-red-600">{error}</p> : null}
       </div>
 
+      {note ? <p className="mt-6 text-center text-xs leading-5 text-ink-faint">{note}</p> : null}
+
       <button
         type="button"
         onClick={onContinue}
         disabled={!canContinue}
-        className="mt-8 flex h-13 min-h-12 w-full items-center justify-center gap-2 rounded-full bg-black px-6 text-[0.9375rem] font-semibold text-white transition active:scale-[0.98] disabled:opacity-40"
+        className="mt-3 flex h-13 min-h-12 w-full items-center justify-center gap-2 rounded-full bg-black px-6 text-[0.9375rem] font-semibold text-white transition active:scale-[0.98] disabled:opacity-40"
       >
         {saving ? <LoaderCircle size={16} className="animate-spin" /> : null}
-        {t.onboarding.continue}
+        {ctaLabel ?? t.onboarding.continue}
       </button>
     </div>
   );
