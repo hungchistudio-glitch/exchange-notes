@@ -65,10 +65,17 @@ import { interfaceSounds, type RadioSearch } from "@/lib/sound/interfaceSounds";
 
 type Timing = { minGustMs: number; sweepMs: number; afterMs: number; scale: number; budget: number };
 
-function timingFor(full: boolean): Timing {
+function timingFor(full: boolean, brisk = false): Timing {
   const phone = typeof window !== "undefined" && window.innerWidth < 768;
   const slow = typeof navigator !== "undefined" && (navigator.hardwareConcurrency ?? 8) <= 4;
   const budget = Math.round((full ? (phone ? 460 : 800) : phone ? 170 : 260) * (slow ? 0.7 : 1));
+  /* The landing (brisk): nothing is loading, so the gust before the front
+     is only long enough to be seen. */
+  if (brisk) {
+    return full
+      ? { minGustMs: 520, sweepMs: 760, afterMs: 360, scale: 1, budget }
+      : { minGustMs: 260, sweepMs: 480, afterMs: 0, scale: 0.62, budget };
+  }
   return full
     ? { minGustMs: 950, sweepMs: 740, afterMs: 360, scale: 1, budget }
     : { minGustMs: 420, sweepMs: 430, afterMs: 0, scale: 0.62, budget };
@@ -230,6 +237,9 @@ export default function NewsWind({
   glyphs,
   gustKey,
   cosmic,
+  night = false,
+  brisk = false,
+  onSweep,
 }: {
   /** The element whose data-news-wind the page's CSS follows. */
   stageRef: React.RefObject<HTMLElement | null>;
@@ -240,6 +250,12 @@ export default function NewsWind({
   /** Goes up when a refresh starts: a short gust over the page. */
   gustKey: number;
   cosmic: boolean;
+  /** The landing's colours (lib/discover/newsWind.ts). */
+  night?: boolean;
+  /** A shorter wait before the front: nothing on the page is loading. */
+  brisk?: boolean;
+  /** The front has set off, at `plan.start`, for `plan.duration`. */
+  onSweep?: (plan: FrontPlan) => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const run = useRef<{
@@ -265,8 +281,8 @@ export default function NewsWind({
       return;
     }
     run.current?.finish();
-    const timing = timingFor(full);
-    const wind = createNewsWind(canvas, { cosmic, budget: timing.budget, glyphs: () => glyphsRef.current });
+    const timing = timingFor(full, brisk);
+    const wind = createNewsWind(canvas, { cosmic, night, budget: timing.budget, glyphs: () => glyphsRef.current });
     stage.setAttribute("data-news-wind", "gust");
     if (full) stage.setAttribute("data-news-wind-logo", "waiting");
     canvas.style.display = "block";
@@ -355,6 +371,7 @@ export default function NewsWind({
       clipTo(plan.from);
       stage.setAttribute("data-news-wind", "sweep");
       wind.sweep(plan, content ? paperOf(content) : "");
+      onSweep?.(plan);
 
       const after: FrontPlan | null = timing.afterMs
         ? { start: start + timing.sweepMs * 0.9, duration: timing.afterMs, tilt: TILT, from: plan.from, to: plan.to }
