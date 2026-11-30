@@ -1115,53 +1115,52 @@
 
 /* ------------------------------------------------------------ dark */
 
-@media (prefers-color-scheme: dark) {
-  /* She lands at dusk on a dark page: the sky ends in the page's own night. */
-  .sky {
-    background:
-      linear-gradient(
-        180deg,
-        #1b2a4a 0%,
-        #3a4a72 30%,
-        #7a6a86 56%,
-        #c08f7a 74%,
-        #3b2f3a 90%,
-        var(--landing-paper, #070b12) 100%
-      );
-  }
-
-  .sun {
-    top: 52%;
-    right: 18%;
-    background: radial-gradient(
-      closest-side,
-      rgba(255, 214, 160, 0.95) 0 14%,
-      rgba(255, 170, 110, 0.5) 32%,
-      rgba(255, 140, 90, 0.14) 62%,
-      transparent 100%
+/* She lands at dusk on a dark page: the sky ends in the page's own night. */
+.sky {
+  background:
+    linear-gradient(
+      180deg,
+      #1b2a4a 0%,
+      #3a4a72 30%,
+      #7a6a86 56%,
+      #c08f7a 74%,
+      #3b2f3a 90%,
+      var(--landing-paper, #070b12) 100%
     );
-  }
-
-  .cloudOne,
-  .cloudTwo {
-    background: radial-gradient(closest-side, rgba(255, 214, 196, 0.5), rgba(255, 214, 196, 0) 100%);
-  }
-
-  .endCard {
-    color: #fbf3e6;
-    text-shadow: 0 1px 18px rgba(10, 12, 24, 0.55);
-  }
-
-  .endText {
-    color: rgba(251, 243, 230, 0.82);
-  }
-
-  .screen {
-    box-shadow:
-      0 40px 80px -36px rgba(0, 0, 0, 0.9),
-      0 0 0 1px rgba(232, 237, 246, 0.04);
-  }
 }
+
+.sun {
+  top: 52%;
+  right: 18%;
+  background: radial-gradient(
+    closest-side,
+    rgba(255, 214, 160, 0.95) 0 14%,
+    rgba(255, 170, 110, 0.5) 32%,
+    rgba(255, 140, 90, 0.14) 62%,
+    transparent 100%
+  );
+}
+
+.cloudOne,
+.cloudTwo {
+  background: radial-gradient(closest-side, rgba(255, 214, 196, 0.5), rgba(255, 214, 196, 0) 100%);
+}
+
+.endCard {
+  color: #fbf3e6;
+  text-shadow: 0 1px 18px rgba(10, 12, 24, 0.55);
+}
+
+.endText {
+  color: rgba(251, 243, 230, 0.82);
+}
+
+.screen {
+  box-shadow:
+    0 40px 80px -36px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(232, 237, 246, 0.04);
+}
+
 
 /* ------------------------------------------------------------ phones */
 

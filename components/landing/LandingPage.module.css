@@ -39,7 +39,7 @@
     radial-gradient(circle at 82% 10%, rgba(201, 150, 46, 0.09), transparent 26rem),
     var(--landing-paper);
   color: var(--landing-ink);
-  color-scheme: light dark;
+  color-scheme: dark;
   isolation: isolate;
 }
 
@@ -512,43 +512,42 @@
 }
 
 /*
- * The root document keeps a white canvas for the installed PWA opening. The
- * public landing page is different: it supports both system appearances and
- * therefore owns a complete, scoped palette for each one.
- * Keeping this on `.page` also prevents the signed-in interface mode from
- * leaking into the introduction shown before authentication.
+ * The landing's own colour is the night (Chi, 2026-11-30: "直接把我的真實底色
+ * 換成這樣，而不是只因為是 dark mode"). It used to be night only under a dark
+ * system appearance and paper otherwise; now it is night for everyone, and
+ * the paper palette above is only the base these values override.
+ * Kept on `.page`, so the signed-in interface mode never leaks into it.
  */
-@media (prefers-color-scheme: dark) {
-  .page {
-    --landing-paper: #070b12;
-    --landing-card: #101722;
-    --landing-ink: #f5f2e8;
-    --landing-soft: #c8c3b8;
-    --landing-faint: #aaa49a;
-    --landing-line: #303a49;
-    --landing-amber: #dfad46;
-    --landing-amber-wash: #292416;
-    --landing-blue: #9db9d7;
-    --landing-green: #a0b499;
-    --landing-rose: #d2a0a7;
-    --landing-on-ink: #090d14;
-    --landing-logo: #f5f2e8;
-    --landing-elevated: #131b27;
-    --landing-raised: rgba(17, 24, 36, 0.94);
-    --landing-translucent: rgba(17, 24, 36, 0.82);
-    --landing-control: rgba(20, 28, 40, 0.88);
-    --landing-chip: rgba(255, 255, 255, 0.07);
-    --landing-muted-surface: #0d131d;
-    --landing-subtle-fill: rgba(255, 255, 255, 0.08);
-    --landing-selected-subtle: rgba(7, 11, 18, 0.12);
-    --landing-rule: rgba(255, 255, 255, 0.055);
-    --landing-grid: rgba(255, 255, 255, 0.024);
-    --landing-elevated-line: rgba(255, 255, 255, 0.1);
-    --landing-recognition-ink: #f0c774;
-    --yumi-canvas: #0d0d11;
-    --yumi-mark: #ffffff;
-  }
+.page {
+  --landing-paper: #070b12;
+  --landing-card: #101722;
+  --landing-ink: #f5f2e8;
+  --landing-soft: #c8c3b8;
+  --landing-faint: #aaa49a;
+  --landing-line: #303a49;
+  --landing-amber: #dfad46;
+  --landing-amber-wash: #292416;
+  --landing-blue: #9db9d7;
+  --landing-green: #a0b499;
+  --landing-rose: #d2a0a7;
+  --landing-on-ink: #090d14;
+  --landing-logo: #f5f2e8;
+  --landing-elevated: #131b27;
+  --landing-raised: rgba(17, 24, 36, 0.94);
+  --landing-translucent: rgba(17, 24, 36, 0.82);
+  --landing-control: rgba(20, 28, 40, 0.88);
+  --landing-chip: rgba(255, 255, 255, 0.07);
+  --landing-muted-surface: #0d131d;
+  --landing-subtle-fill: rgba(255, 255, 255, 0.08);
+  --landing-selected-subtle: rgba(7, 11, 18, 0.12);
+  --landing-rule: rgba(255, 255, 255, 0.055);
+  --landing-grid: rgba(255, 255, 255, 0.024);
+  --landing-elevated-line: rgba(255, 255, 255, 0.1);
+  --landing-recognition-ink: #f0c774;
+  --yumi-canvas: #0d0d11;
+  --yumi-mark: #ffffff;
 }
+
 
 .brand:focus-visible,
 .languageOption:focus-visible,
