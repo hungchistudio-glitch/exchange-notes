@@ -918,7 +918,7 @@
   font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #f3efe6;
+  color: #e9f2ee;
   background: rgba(255, 255, 255, 0.06);
 }
 
@@ -935,13 +935,13 @@
   place-items: center;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 50%;
-  color: #f3efe6;
+  color: #e9f2ee;
   background: rgba(255, 255, 255, 0.06);
 }
 
 .toolRound[aria-pressed="true"] {
   color: #141416;
-  background: #f3efe6;
+  background: #e9f2ee;
 }
 
 .menu {
@@ -977,7 +977,7 @@
   padding: 0 10px;
   border-radius: 10px;
   font-size: 0.8125rem;
-  color: #f3efe6;
+  color: #e9f2ee;
   text-align: left;
 }
 
@@ -1020,7 +1020,7 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #121214;
-  background: var(--tab, #e5dfcf);
+  background: var(--tab, #d5e3dd);
   box-shadow: 2px 1px 0 rgba(0, 0, 0, 0.25);
 }
 
@@ -1062,7 +1062,7 @@
   place-items: center;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #f3efe6;
+  color: #e9f2ee;
   background: rgba(255, 255, 255, 0.06);
 }
 
@@ -1209,7 +1209,7 @@
   place-items: center;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 50%;
-  color: #f3efe6;
+  color: #e9f2ee;
   background: rgba(255, 255, 255, 0.06);
 }
 

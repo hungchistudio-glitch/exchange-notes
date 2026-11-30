@@ -9,13 +9,13 @@ import { getServerInterfaceLanguage } from "@/lib/preferences/serverPreferences"
 import { createClient } from "@/lib/supabase/server";
 
 /*
- * The landing is always at night (Chi, 2026-11-30), so the phone's bars are
- * too: the root layout's colour follows the signed-in look, which a visitor
- * does not have yet.
+ * The landing is always celadon mist (Chi, 2026-11-30), so the phone's bars
+ * are too: the root layout's colour follows the signed-in look, which a
+ * visitor does not have yet.
  */
 export const viewport: Viewport = {
-  themeColor: "#070b12",
-  colorScheme: "dark",
+  themeColor: "#e8eeeb",
+  colorScheme: "light",
 };
 
 /*

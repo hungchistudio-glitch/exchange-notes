@@ -16,11 +16,11 @@
 .hud {
   --focus-bg: #121214;
   --focus-line: rgba(245, 243, 237, 0.08);
-  --focus-ink: #f5f3ed;
+  --focus-ink: #eff5f2;
   --focus-ink-2: rgba(245, 243, 237, 0.56);
   --focus-lit: #f3d998;
   --focus-cell: rgba(245, 243, 237, 0.1);
-  --focus-go-bg: #f5f3ed;
+  --focus-go-bg: #eff5f2;
   --focus-go-ink: #121214;
   --focus-go-line: transparent;
 

@@ -32,7 +32,10 @@ export type HtmlMarkerName =
   /** data-app-shell: the app's viewport is on the page (AppViewport). */
   | "appShell"
   /** data-cosmic-settings: a settings page is on the page. */
-  | "cosmicSettings";
+  | "cosmicSettings"
+  /* The tour's bookmark is out (TutorialCoach): Cosmic's deck name gives
+     it its corner. */
+  | "coachBookmark";
 
 const mounted = new Map<HtmlMarkerName, number>();
 

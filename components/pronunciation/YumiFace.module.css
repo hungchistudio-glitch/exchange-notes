@@ -17,7 +17,7 @@
 }
 
 :global(html[data-interface-mode="yumi-cosmic"]) .stage {
-  --yumi-face-ink: #f5f2f0;
+  --yumi-face-ink: #f1f3f2;
 }
 
 .ink {

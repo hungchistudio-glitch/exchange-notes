@@ -14,12 +14,12 @@
   cutting from one palette to the other.
 */
 .portal {
-  --slot: #e8e6e0;
+  --slot: #e2e8e5;
   --slot-edge: rgb(0 0 0 / 0.16);
   --slot-edge-hover: rgb(0 0 0 / 0.3);
   --slot-depth: inset 0 1px 2px rgb(0 0 0 / 0.16), inset 0 -1px 0 rgb(255 255 255 / 0.55);
   --slot-lip: 0 1px 0 rgb(255 255 255 / 0.9);
-  --knob: #fbfaf7;
+  --knob: #f8fbfa;
   --knob-edge: rgb(0 0 0 / 0.16);
   --knob-lift: 0 1px 1.5px rgb(0 0 0 / 0.22), 0 3px 7px -2px rgb(0 0 0 / 0.18);
   --dimple: rgb(0 0 0 / 0.07);
@@ -73,7 +73,7 @@
   --dimple-depth: 0 0 0 0.5px rgb(255 255 255 / 0.4);
   --lamp: 1;
   --mark: rgb(255 255 255 / 0.55);
-  --focus: #f5f2f0;
+  --focus: #f1f3f2;
 }
 
 /* Above the veil (HomeModeTransitionScene, 200) for the length of a crossing. */

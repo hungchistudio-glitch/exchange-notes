@@ -33,7 +33,7 @@
   --grid-strong: rgb(29 27 23 / 0.085);
   /* A page's eyebrow and title, as the app sets them (app/tactile.css). */
   --eyebrow: #94733a;
-  --serif: Georgia, var(--cjk-serif), serif;
+  --serif: var(--font-display);
   --cut: 1.25rem;
   --cut-small: 0.75rem;
 
@@ -164,7 +164,7 @@
    (Chi, 2026-11-15: 使用這種字體), and as the shared card. */
 .greetingLine {
   margin: 0;
-  font-family: var(--serif);
+  font-family: var(--font-display);
   font-size: 1.875rem;
   font-weight: 400;
   line-height: 1.22;
@@ -398,7 +398,7 @@
 
 .word {
   margin: 0;
-  font-family: var(--serif);
+  font-family: var(--font-display);
   font-size: 2.125rem;
   font-weight: 400;
   letter-spacing: -0.01em;

@@ -42,6 +42,8 @@ import { subscribeToWordSaved } from "@/lib/pet/wordSaved";
 import { insideIphoneApp } from "@/lib/pocket/device";
 
 import type { CoachTarget } from "./CoachLight";
+import HtmlMarker from "@/components/foundation/HtmlMarker";
+
 import styles from "./TutorialCoach.module.css";
 
 /*
@@ -760,6 +762,7 @@ export default function TutorialCoach({
 
       return (
         <aside className={styles.bookmarkDock} data-coach-bookmark="">
+          <HtmlMarker name="coachBookmark" />
           <button
             type="button"
             className={styles.bookmark}

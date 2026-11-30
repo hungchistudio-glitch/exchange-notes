@@ -90,7 +90,7 @@
 
 .phraseText {
   color: var(--landing-ink);
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, var(--cjk-serif), serif;
+  font-family: var(--font-display);
   font-size: clamp(1.9rem, 6vw, 2.4rem);
   font-weight: 500;
   letter-spacing: -0.02em;
@@ -251,7 +251,7 @@
   display: flex;
   align-items: center;
   color: var(--landing-ink, #171717);
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-family: var(--font-display);
   font-size: clamp(1.9rem, 6vw, 2.4rem);
   font-weight: 500;
   line-height: 1.1;

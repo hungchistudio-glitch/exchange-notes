@@ -70,10 +70,10 @@
   the same repaint budget the grid had.
 */
 .surface {
-  background-color: #f3efe6;
+  background-color: #e9f2ee;
   background-image:
-    radial-gradient(90% 55% at 50% -6%, #fffdf8f2 0%, #fffdf800 70%),
-    radial-gradient(140% 90% at 50% 40%, #f3efe600 55%, #e6dfd1 100%);
+    radial-gradient(90% 55% at 50% -6%, #fafefcf2 0%, #fafefc00 70%),
+    radial-gradient(140% 90% at 50% 40%, #e9f2ee00 55%, #d6e3de 100%);
   background-size: 100% 100%;
   background-repeat: no-repeat;
 }

@@ -40,7 +40,7 @@
 .halo {
   background: radial-gradient(
     circle at 50% 35%,
-    #fff6dc 0%,
+    #ebfaf4 0%,
     color-mix(in oklab, var(--accent-amber-soft) 85%, transparent) 45%,
     color-mix(in oklab, var(--accent-amber) 0%, transparent) 72%
   );

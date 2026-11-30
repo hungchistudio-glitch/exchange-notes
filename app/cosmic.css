@@ -16,7 +16,7 @@ html[data-interface-mode="yumi-cosmic"] {
   --foreground: #e4ecee;
   --surface: #16212a;
   --line: #34444e;
-  --font-sans: var(--font-geist-sans), var(--font-cjk), Arial, sans-serif;
+  --font-sans: var(--font-latin-face), var(--font-cjk), Arial, sans-serif;
 
   /* Vocabulary still consumes the legacy card contract. Keep its surfaces
      opaque and its hover state in this palette as well. */

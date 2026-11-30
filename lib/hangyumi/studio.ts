@@ -309,7 +309,7 @@ export function createHangyumiStudio(
     ink.lineWidth = 4;
     ink.strokeRect(6, 6, 500, 84);
     ink.fillStyle = "#3a2c10";
-    ink.font = "600 46px Georgia, 'Times New Roman', serif";
+    ink.font = '600 46px "Noto Sans", sans-serif';
     ink.textAlign = "center";
     ink.textBaseline = "middle";
     ink.fillText("H A N G Y U M I", 256, 51);
@@ -333,7 +333,7 @@ export function createHangyumiStudio(
       ink.strokeStyle = "rgba(120,90,40,0.25)";
       ink.strokeRect(6, 6, 116, 116);
       ink.fillStyle = "#16171a";
-      ink.font = "700 84px Georgia, 'Times New Roman', serif";
+      ink.font = '700 84px "Noto Sans", sans-serif';
       ink.textAlign = "center";
       ink.textBaseline = "middle";
       ink.fillText(letter, 64, 70);

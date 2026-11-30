@@ -427,7 +427,7 @@
   top: calc(env(safe-area-inset-top) + 24px);
 }
 
-:global(html[data-interface-mode="yumi-cosmic"] body:has([data-coach-bookmark]) [data-deck-identity]) {
+:global(html[data-interface-mode="yumi-cosmic"][data-coach-bookmark] [data-deck-identity]) {
   visibility: hidden;
 }
 

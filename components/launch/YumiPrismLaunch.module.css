@@ -71,7 +71,7 @@
   isolation: isolate;
   contain: layout paint style;
   color: var(--ink);
-  font-family: var(--font-geist-sans), "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-latin-face), "Helvetica Neue", Arial, sans-serif;
   overscroll-behavior: none;
 }
 
@@ -367,7 +367,7 @@
   border-radius: 10px;
   background: #f8fbfd;
   color: #51697b;
-  font: 500 0.6875rem/1.4 var(--font-geist-sans), sans-serif;
+  font: 500 0.6875rem/1.4 var(--font-latin-face), sans-serif;
 }
 .reviewControls button:hover { background: #eef5fa; }
 .controlButtons .primaryControl { background: #294b65; color: white; border-color: #294b65; }

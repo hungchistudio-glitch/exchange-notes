@@ -160,7 +160,7 @@
 }
 
 .name {
-  font-family: var(--font-display, Georgia, serif);
+  font-family: var(--font-display);
   font-size: 1.3125rem;
   font-weight: 700;
   line-height: 1.15;

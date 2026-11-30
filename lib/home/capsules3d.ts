@@ -221,7 +221,7 @@ function letterAtlas() {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const size = Array.from(glyph).length > 1 ? 66 : 88;
-    ctx.font = `600 ${size}px Georgia, ${cjkSerifFor(glyph)}, serif`;
+    ctx.font = `600 ${size}px "Noto Sans", ${cjkSerifFor(glyph)}, sans-serif`;
     /* A faint light edge under the ink, as the beads' letters had. */
     ctx.shadowColor = "rgba(255,255,255,0.65)";
     ctx.shadowOffsetY = 2;

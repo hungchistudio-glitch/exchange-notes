@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { preload } from "react-dom";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono } from "next/font/google";
 
 import OrbitField from "@/components/foundation/ambience/OrbitField";
 import PressFeedback from "@/components/foundation/interaction/PressFeedback";
@@ -17,11 +17,6 @@ import {
 
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
@@ -36,14 +31,9 @@ const geistMono = Geist_Mono({
  * Google Fonts stylesheets, applied without blocking the first paint
  * (RootLayout's <head>). Not next/font, deliberately:
  *
- *  - Noto Sans TC is the fallback for Traditional Chinese on platforms
- *    without a refined native CJK font (Windows without JhengHei, Linux,
- *    some Android builds). Google's CDN subsets it per character on the
- *    fly; self-hosting a full CJK family would bundle several MB.
- *  - Noto Serif TC is the serif Standard Mode sets titles and words in
- *    (app/tactile.css), for the Chinese Georgia has no glyphs for. Same
- *    slicing, so a screen downloads only the slices its headings use, and
- *    Cosmic, which never asks for the family, downloads no font files.
+ *  - Noto Sans, and Noto Sans TC / JP / KR: the app's one family in
+ *    every language (Chi, 2026-11-30). Google's CDN slices each per
+ *    unicode-range; self-hosting a full CJK family would bundle several MB.
  *  - The last two are pinned to exact character lists with `text=`, which
  *    next/font cannot express: the Pronunciation Lab's Zhuyin symbols and
  *    tone marks, and its IPA symbols (lib/pronunciation/{zhuyinSounds,
@@ -52,8 +42,16 @@ const geistMono = Geist_Mono({
  *    bug).
  */
 const FONT_STYLESHEETS = [
+  /* The app's one family, in every language (Chi, 2026-11-30): Latin,
+     then Traditional Chinese, Japanese and Korean. Google slices each by
+     unicode-range, so a page fetches only the scripts it shows. Not
+     next/font for the Latin either: its family would be renamed, and the
+     canvases (lib/share/hud.ts, lib/fonts/cjkFaces.ts) ask for "Noto Sans"
+     by name. */
+  { href: "https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,300..700;1,400&display=swap" },
   { href: "https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" },
-  { href: "https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600&display=swap" },
+  { href: "https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" },
+  { href: "https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" },
   {
     href: "https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&text=%CB%87%CB%8A%CB%8B%CB%99%E3%84%85%E3%84%86%E3%84%87%E3%84%88%E3%84%89%E3%84%8A%E3%84%8B%E3%84%8C%E3%84%8D%E3%84%8E%E3%84%8F%E3%84%90%E3%84%91%E3%84%92%E3%84%93%E3%84%94%E3%84%95%E3%84%96%E3%84%97%E3%84%98%E3%84%99%E3%84%9A%E3%84%9B%E3%84%9C%E3%84%9D%E3%84%9E%E3%84%9F%E3%84%A0%E3%84%A1%E3%84%A2%E3%84%A3%E3%84%A4%E3%84%A5%E3%84%A6%E3%84%A7%E3%84%A8%E3%84%A9&display=swap",
   },
@@ -192,7 +190,7 @@ export default async function RootLayout({
        * preventing-flash-before-hydration.md.
        */
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistMono.variable} h-full antialiased`}
       /*
        * Inline, and on <html> rather than in a stylesheet, because the moment
        * this covers is the one before any stylesheet has applied. An attribute

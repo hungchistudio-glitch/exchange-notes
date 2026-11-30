@@ -35,7 +35,7 @@
 }
 .chip[aria-pressed="true"] {
   border-color: #c9962e;
-  background: #fbf1d8;
+  background: #e7f6ef;
 }
 .chip:active { transform: scale(0.95); }
 
@@ -54,7 +54,7 @@
   min-height: 280px;
   border-radius: 24px;
   overflow: hidden;
-  background: radial-gradient(ellipse at 50% 42%, #fffaf0, #f1e9da 75%);
+  background: radial-gradient(ellipse at 50% 42%, #f4fdf9, #dfeee8 75%);
   border: 1px solid rgb(0 0 0 / 0.06);
 }
 .canvas {
@@ -114,7 +114,7 @@
   padding: 0 16px;
   border-radius: 999px;
   background: #1d1b17;
-  color: #fffdf8;
+  color: #fafefc;
   font-weight: 600;
 }
 
@@ -138,7 +138,7 @@
   z-index: 1;
   border-radius: 22px;
   padding: 14px 14px 12px;
-  background: #fffdf8;
+  background: #fafefc;
   border: 1px solid rgb(0 0 0 / 0.08);
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.08);
   transform-origin: 50% 0;
@@ -199,7 +199,7 @@
   gap: 6px;
   border-radius: 16px;
   background: #1d1b17;
-  color: #fffdf8;
+  color: #fafefc;
   font-size: 0.875rem;
   font-weight: 600;
   text-align: center;
@@ -523,7 +523,7 @@
 }
 .groupLabel[aria-pressed="true"] {
   border-color: #c9962e;
-  background: #fbf1d8;
+  background: #e7f6ef;
 }
 .view[data-cosmic="true"] .groupLabel {
   border-color: rgb(126 214 255 / 0.35);
@@ -640,7 +640,7 @@
 .toolMain {
   border-color: transparent;
   background: #1d1b17;
-  color: #fffdf8;
+  color: #fafefc;
 }
 .view[data-cosmic="true"] .tool {
   border-color: var(--hud-line, #34444e);

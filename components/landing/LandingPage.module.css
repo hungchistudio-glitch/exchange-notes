@@ -39,7 +39,7 @@
     radial-gradient(circle at 82% 10%, rgba(201, 150, 46, 0.09), transparent 26rem),
     var(--landing-paper);
   color: var(--landing-ink);
-  color-scheme: dark;
+  color-scheme: light;
   isolation: isolate;
 }
 
@@ -286,7 +286,7 @@
 .sectionTitle,
 .moodHeading h2,
 .closing h2 {
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-family: var(--font-display);
   font-weight: 500;
   letter-spacing: -0.045em;
   text-wrap: balance;
@@ -512,42 +512,47 @@
 }
 
 /*
- * The landing's own colour is the night (Chi, 2026-11-30: "直接把我的真實底色
- * 換成這樣，而不是只因為是 dark mode"). It used to be night only under a dark
- * system appearance and paper otherwise; now it is night for everyone, and
- * the paper palette above is only the base these values override.
+ * The landing's own colour is 霧灰青瓷, celadon mist (Chi, 2026-11-30): the
+ * same ground, paper and ink as the app's Standard look (app/tactile.css),
+ * for everyone whatever the system appearance. It was a night palette for a
+ * day before that. The warm base above is only what these values override.
  * Kept on `.page`, so the signed-in interface mode never leaks into it.
+ * "amber" names the accent's role; it is celadon now, dark enough (#28705f,
+ * 5.0:1 on the ground) to be set as text.
  */
 .page {
-  --landing-paper: #070b12;
-  --landing-card: #101722;
-  --landing-ink: #f5f2e8;
-  --landing-soft: #c8c3b8;
-  --landing-faint: #aaa49a;
-  --landing-line: #303a49;
-  --landing-amber: #dfad46;
-  --landing-amber-wash: #292416;
-  --landing-blue: #9db9d7;
-  --landing-green: #a0b499;
-  --landing-rose: #d2a0a7;
-  --landing-on-ink: #090d14;
-  --landing-logo: #f5f2e8;
-  --landing-elevated: #131b27;
-  --landing-raised: rgba(17, 24, 36, 0.94);
-  --landing-translucent: rgba(17, 24, 36, 0.82);
-  --landing-control: rgba(20, 28, 40, 0.88);
-  --landing-chip: rgba(255, 255, 255, 0.07);
-  --landing-muted-surface: #0d131d;
-  --landing-subtle-fill: rgba(255, 255, 255, 0.08);
-  --landing-selected-subtle: rgba(7, 11, 18, 0.12);
-  --landing-rule: rgba(255, 255, 255, 0.055);
-  --landing-grid: rgba(255, 255, 255, 0.024);
-  --landing-elevated-line: rgba(255, 255, 255, 0.1);
-  --landing-recognition-ink: #f0c774;
-  --yumi-canvas: #0d0d11;
-  --yumi-mark: #ffffff;
+  --landing-paper: #e8eeeb;
+  --landing-card: #f7f9f8;
+  --landing-ink: #1c2a26;
+  --landing-soft: #43534e;
+  --landing-faint: #56655f;
+  --landing-line: #d3ddd8;
+  --landing-amber: #28705f;
+  --landing-amber-wash: #e1ece7;
+  --landing-blue: #6f8fae;
+  --landing-green: #6f9184;
+  --landing-rose: #b08389;
+  --landing-on-ink: #f7f9f8;
+  --landing-logo: #1c2a26;
+  --landing-elevated: #f7f9f8;
+  --landing-raised: rgba(247, 249, 248, 0.94);
+  --landing-translucent: rgba(247, 249, 248, 0.8);
+  --landing-control: rgba(247, 249, 248, 0.78);
+  --landing-chip: rgba(255, 255, 255, 0.62);
+  --landing-muted-surface: #e1e9e5;
+  --landing-subtle-fill: rgba(28, 42, 38, 0.06);
+  --landing-selected-subtle: rgba(255, 255, 255, 0.15);
+  --landing-rule: rgba(28, 42, 38, 0.05);
+  --landing-grid: rgba(28, 42, 38, 0.02);
+  --landing-elevated-line: rgba(28, 42, 38, 0.08);
+  --landing-recognition-ink: #1f5a4c;
+  --color-black: #1c2a26;
+  --yumi-canvas: #ffffff;
+  --yumi-mark: #000000;
+  background:
+    radial-gradient(circle at 82% 10%, rgba(47, 125, 107, 0.09), transparent 26rem),
+    var(--landing-paper);
 }
-
 
 .brand:focus-visible,
 .languageOption:focus-visible,

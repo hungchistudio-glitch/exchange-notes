@@ -9,6 +9,8 @@
 @import "./hud.css";
 
 :root {
+  /* The app's one Latin face (app/layout.tsx loads it). */
+  --font-latin-face: "Noto Sans";
   --background: #ffffff;
   --foreground: #171717;
 
@@ -16,10 +18,10 @@
      identical hex codes (#f5f3ed, #f4f1ea, #f4f2ed, #f0efec, #f1eee7,
      #f6f4ef, #f7f4ed, #f5f2eb, #f7f4ee, #f7f6f3, #f8f8f6, #e9e8e4, #ebe7de)
      that had drifted apart across the app. */
-  --surface: #f5f3ed;
+  --surface: #e8eeeb;
 
   /* Warm neutral border/divider, replacing #e3e3dc and #e8e8e2. */
-  --line: #e3e3dc;
+  --line: #d3ddd8;
 
   /* =========================================================
      The dock's geometry, declared once
@@ -476,7 +478,8 @@
   --color-ink-strong: var(--ink-strong);
   --color-ink-invert-soft: var(--ink-invert-soft);
   --color-ink-invert-faint: var(--ink-invert-faint);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-latin-face), var(--cjk-sans);
+  --font-serif: var(--font-latin-face), var(--cjk-sans);
   --font-mono: var(--font-geist-mono);
 
   /* Dedicated stacks for the Pronunciation Lab (and anywhere else mixing
@@ -488,13 +491,13 @@
      through to a CJK-capable font. These four are additive utilities
      (font-latin / font-cjk / font-phonetic / font-zhuyin) — use whichever
      matches the text being rendered. */
-  --font-latin: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  --font-latin: var(--font-latin-face), Arial, Helvetica, sans-serif;
   /* Follows the text's language (see "Han characters by language" below):
      Traditional Chinese by default, Japanese or Korean under [lang]. */
   --font-cjk: var(--cjk-sans);
-  --font-phonetic: "Noto Sans", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-phonetic: "Noto Sans", "Noto Sans TC", "PingFang TC", sans-serif;
   --font-zhuyin:
-    "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", "Heiti TC",
+    "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC",
     sans-serif;
 }
 
@@ -521,45 +524,37 @@
    than in a Traditional Chinese face.
    ===================================================================== */
 @layer base {
+  /* One family for every language (Chi, 2026-11-30: 整個 app 統一字體):
+     Noto Sans for Latin and Noto Sans TC / JP / KR for the rest, the same
+     design in all seven. Titles are the same family, heavier; there is no
+     serif any more, so --cjk-serif, --font-display and --serif all name
+     the sans and exist only so older rules keep resolving. */
   :root {
-    --cjk-sans:
-      "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", "Heiti TC",
-      sans-serif;
-    --cjk-serif: "Noto Serif TC", "Songti TC";
+    --cjk-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    --cjk-serif: var(--cjk-sans);
+    --font-display: "Noto Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    --serif: var(--font-display);
   }
 
   [lang|="zh"] {
-    --cjk-sans:
-      "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", "Heiti TC",
-      sans-serif;
-    --cjk-serif: "Noto Serif TC", "Songti TC";
-    --font-display: Georgia, "Noto Serif TC", "Songti TC", serif;
-    --serif: Georgia, "Noto Serif TC", "Songti TC", serif;
+    --cjk-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    --cjk-serif: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    --font-display: "Noto Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    --serif: "Noto Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
   }
 
   [lang|="ja"] {
-    --cjk-sans:
-      "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", YuGothic,
-      Meiryo, "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
-    --cjk-serif:
-      "Hiragino Mincho ProN", "Yu Mincho", YuMincho, "Noto Serif JP",
-      "Noto Serif CJK JP";
-    --font-display:
-      Georgia, "Hiragino Mincho ProN", "Yu Mincho", YuMincho, "Noto Serif JP",
-      serif;
-    --serif:
-      Georgia, "Hiragino Mincho ProN", "Yu Mincho", YuMincho, "Noto Serif JP",
-      serif;
+    --cjk-sans: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+    --cjk-serif: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+    --font-display: "Noto Sans", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+    --serif: "Noto Sans", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
   }
 
   [lang|="ko"] {
-    --cjk-sans:
-      "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR",
-      "Noto Sans CJK KR", sans-serif;
-    --cjk-serif: AppleMyungjo, "Nanum Myeongjo", "Noto Serif KR", "Noto Serif CJK KR";
-    --font-display:
-      Georgia, AppleMyungjo, "Nanum Myeongjo", "Noto Serif KR", serif;
-    --serif: Georgia, AppleMyungjo, "Nanum Myeongjo", "Noto Serif KR", serif;
+    --cjk-sans: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    --cjk-serif: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    --font-display: "Noto Sans", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    --serif: "Noto Sans", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   }
 
   /* An element in Japanese or Korean (or Chinese inside a Japanese or
@@ -567,7 +562,7 @@
      for the page's language. Not inside a heading, which keeps the serif. */
   :is([lang|="ja"], [lang|="ko"]):not(html, :is(h1, h2, h3) *),
   html:is([lang|="ja"], [lang|="ko"]) [lang|="zh"]:not(:is(h1, h2, h3) *) {
-    font-family: var(--font-geist-sans), var(--cjk-sans);
+    font-family: var(--font-latin-face), var(--cjk-sans);
   }
 
   html:not([data-interface-mode="yumi-cosmic"]) :is(h1, h2, h3) :is([lang|="ja"], [lang|="ko"], [lang|="zh"]) {
@@ -868,7 +863,7 @@ ruby.furigana > rt {
   line-height: 1.1;
   letter-spacing: 0;
   color: var(--ink-soft);
-  font-family: var(--font-geist-sans), var(--cjk-sans);
+  font-family: var(--font-latin-face), var(--cjk-sans);
   user-select: none;
 }
 

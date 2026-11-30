@@ -537,7 +537,7 @@ export function createWordvaultStudio(
       if (!ink) continue;
       ink.fillStyle = "#b8883a";
       /* The answer's own script's faces: Hangul is in no Chinese face. */
-      ink.font = `600 86px Georgia, ${cjkSerifFor(answer)}, serif`;
+      ink.font = `600 86px "Noto Sans", ${cjkSerifFor(answer)}, sans-serif`;
       ink.textAlign = "center";
       ink.textBaseline = "middle";
       ink.fillText(char, 64, 68);
