@@ -282,10 +282,14 @@ describe("what the heaviest tabs drag in with them", () => {
    * 模式下的 word yumi，按鈕改到最右上角). components/home/HomeWordYumiKey
    * imports the same glyph and the shop key's own sheet; the library's key
    * and the orbit's went, which leaves the library's graph lighter.
+   *
+   * Raised home 202 → 204 (2026-11-30): the tour's bookmark raises an
+   * HtmlMarker flag so Cosmic's deck name can give it its corner without a
+   * :has() on <html> (components/tutorial/TutorialCoach.tsx): HtmlMarker and its InlineScript.
    */
   it.each([
     ["vocabulary", TABS.vocabulary, 194],
-    ["home", TABS.home, 202],
+    ["home", TABS.home, 204],
   ] as const)(
     "keeps %s's static graph inside its ceiling",
     (_tab, entry, ceiling) => {
