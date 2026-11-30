@@ -9,7 +9,7 @@
   --page-w: min(61cqw, 232px);
   --page-h: calc(var(--page-w) * 1.34);
   --spine-x: calc(50cqw - var(--page-w) * 0.3);
-  --stage-h: calc(var(--page-h) + 78px);
+  --stage-h: calc(var(--page-h) + 84px);
   position: relative;
   overflow: hidden;
   isolation: isolate;
@@ -81,27 +81,203 @@
   will-change: transform;
 }
 
+/* ------------------------------------------------------- the book's body
+   (Chi, 2026-11-29: 書的厚度與書背) */
+
+/* The stitched spine: a rounded binding with its thread. */
 .spine {
   position: absolute;
   left: var(--spine-x);
-  top: calc(50% - var(--page-h) / 2 - 18px);
-  width: 2px;
-  height: calc(var(--page-h) + 26px);
-  margin-left: -1px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.55) 12%, rgba(255, 255, 255, 0.18) 88%, transparent);
+  top: calc(50% - var(--page-h) / 2 - 10px);
+  width: 7px;
+  height: calc(var(--page-h) + 20px);
+  margin-left: -3.5px;
+  border-radius: 4px;
+  background:
+    linear-gradient(90deg, transparent 2.6px, rgba(255, 255, 255, 0.55) 2.6px 4.4px, transparent 4.4px) center / 100% 9px repeat-y,
+    linear-gradient(90deg, #3b322b, #5b4c40 50%, #2e2621);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
   transform: translateZ(1px);
 }
 
+/* The boards: one behind the pages to come, one behind the pages turned. */
+.cover {
+  position: absolute;
+  left: var(--spine-x);
+  top: calc(50% - var(--page-h) / 2 - 7px);
+  width: calc(var(--page-w) + 8px);
+  height: calc(var(--page-h) + 14px);
+  transform-origin: 0 50%;
+  border-radius: 3px 12px 12px 3px;
+  background:
+    repeating-linear-gradient(35deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 5px),
+    linear-gradient(160deg, #3d332c, #241e1a);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  transition: opacity 500ms ease;
+}
+
+/* The edges of the pages left on each side, stacked as thick as what is left. */
+.edgeSheet {
+  position: absolute;
+  left: var(--spine-x);
+  top: calc(50% - var(--page-h) / 2 + 1px);
+  width: calc(var(--page-w) - 2px);
+  height: calc(var(--page-h) - 2px);
+  transform-origin: 0 50%;
+  border-radius: 4px 12px 12px 4px;
+  /* Out of the light, as the pages either side are (pageShade). */
+  background: #8f897e;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+/* The ribbon, falling from the foot of the spine. */
+.ribbon {
+  position: absolute;
+  left: calc(var(--spine-x) + 4px);
+  top: calc(50% + var(--page-h) / 2 - 4px);
+  width: 8px;
+  height: 44px;
+  background: linear-gradient(90deg, #8f1d22, #c8343a 50%, #8f1d22);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+  transform: translateZ(3px) rotateZ(5deg);
+  transform-origin: 50% 0;
+}
+
+/* The stage light's pool on the floor under the reading place (Chi: 地面光圈),
+   with the book's own contact shadow at its spine. It narrows a little as a
+   page stands edge-on in a turn (the --word-book timeline, word-book-pool). */
 .ground {
   position: absolute;
-  left: 8%;
-  right: 8%;
-  bottom: 14px;
-  height: 34px;
+  left: calc(var(--spine-x) - var(--page-w) * 0.32);
+  width: calc(var(--page-w) * 1.6);
+  bottom: 6px;
+  height: 48px;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent);
-  filter: blur(6px);
+  background:
+    radial-gradient(closest-side, rgba(0, 0, 0, 0.6), transparent) 22% 46% / 30% 62% no-repeat,
+    radial-gradient(closest-side, rgba(255, 234, 196, 0.42), rgba(255, 234, 196, 0.14) 58%, transparent);
+  filter: blur(3px);
+  transform-origin: 52% 50%;
+  pointer-events: none;
+  transition: opacity 700ms ease 150ms;
+}
+
+/* -------------------------------------------------------- the stage light
+   (Chi, 2026-11-29: 卡片翻到的頁面應該要有spotlight在該頁面，而不是被陰影蓋上;
+   舞台頂光). One light from above on the reading place; pageShade and
+   pageLight (lib/vocabulary/cardBook.ts) say how much of it each page has. */
+
+/* Its glow on the dark behind the book, round the reading place. */
+.spot {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    calc(var(--page-w) * 1.05) calc(var(--page-h) * 0.82) at calc(var(--spine-x) + var(--page-w) * 0.5) 42%,
+    rgba(255, 236, 202, 0.2),
+    rgba(255, 236, 202, 0.06) 60%,
+    transparent
+  );
+  transition: opacity 700ms ease 150ms;
+}
+
+/* The light falling onto the reading place, in front of the book: a haze,
+   brightest at its source, never a wash over the page. */
+.beam {
+  position: absolute;
+  top: 0;
+  left: calc(var(--spine-x) - var(--page-w) * 0.14);
+  width: calc(var(--page-w) * 1.28);
+  height: calc(50% + var(--page-h) * 0.52);
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 240, 212, 0.15), rgba(255, 240, 212, 0.045) 52%, transparent 94%);
+  clip-path: polygon(36% 0, 64% 0, 100% 100%, 0 100%);
+  transition: opacity 700ms ease 150ms;
+}
+
+/* The light catching a page as it comes to rest (Chi: 落定時光一亮), written
+   per frame (flashAt). In the reading place's own plane. */
+.flash {
+  position: absolute;
+  left: var(--spine-x);
+  top: 50%;
+  width: var(--page-w);
+  height: var(--page-h);
+  margin-top: calc(var(--page-h) / -2);
+  border-radius: 6px 14px 14px 6px;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(120% 82% at 55% 8%, rgba(255, 249, 232, 0.62), rgba(255, 249, 232, 0.14) 62%, transparent);
+  transform: translateZ(3px);
+  will-change: opacity;
+}
+
+.book[data-assembling] .spot,
+.book[data-assembling] .beam,
+.book[data-assembling] .ground {
+  opacity: 0;
+}
+
+/* Until the page has arrived the pages are away; they fly in (WordCardBook). */
+.book[data-assembling] .wobble,
+.book[data-assembling] .cover,
+.book[data-assembling] .edgeSheet,
+.book[data-assembling] .ribbon {
+  visibility: hidden;
+}
+
+/* The riffle's own stack (Chi: 拇指快速翻閱), moved by the script while the
+   thumb is down; the book's pages wait under it, hidden. */
+.book[data-riffling] .page {
+  visibility: hidden;
+}
+
+.riffleStack {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.rifflePage {
+  position: absolute;
+  left: var(--spine-x);
+  top: 50%;
+  width: var(--page-w);
+  height: var(--page-h);
+  margin-top: calc(var(--page-h) / -2);
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.riffleFace {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 14px 14px 22px 18px;
+  overflow: hidden;
+  border-radius: 6px 14px 14px 6px;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: inset 6px 0 10px -8px rgba(0, 0, 0, 0.45);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  contain: strict;
+}
+
+.riffleFace[data-back] {
+  transform: rotateY(180deg);
+  border-radius: 14px 6px 6px 14px;
+  padding: 14px 18px 22px 14px;
+}
+
+.riffleShade {
+  position: absolute;
+  inset: 0;
+  background: #050506;
+  opacity: 0;
   pointer-events: none;
 }
 
@@ -119,21 +295,47 @@
   will-change: transform;
 }
 
-/* Each page's turn is its own keyframes (named inline) on the scroller's
-   timeline. Only where that is understood: elsewhere the script draws it,
-   and a duration-less animation would jump each page to its end. */
+/* Each page's turn, curl, shadow and sheen are its own keyframes (named
+   inline) on the scroller's timeline. Only where that is understood:
+   elsewhere the script draws them, and a duration-less animation would
+   jump each one to its end. */
 @supports (animation-timeline: scroll()) {
   .book[data-timeline] .page,
-  .book[data-timeline] .shade {
+  .book[data-timeline] .shade,
+  .book[data-timeline] .gloss,
+  .book[data-timeline] .lit,
+  .book[data-timeline] .cast,
+  .book[data-timeline] .ground,
+  .book[data-timeline] .strip:not([data-first]) {
     animation-duration: auto;
     animation-timing-function: linear;
     animation-fill-mode: both;
     animation-timeline: --word-book;
   }
+
+  /* Named by the page's place in the window, set on the page (WordCardBook). */
+  .book[data-timeline] .shade { animation-name: var(--page-shade); }
+  .book[data-timeline] .gloss { animation-name: var(--page-gloss); }
+  .book[data-timeline] .lit { animation-name: var(--page-light); }
+  .book[data-timeline] .cast { animation-name: var(--page-cast); }
+  .book[data-timeline] .ground { animation-name: word-book-pool; }
+  .book[data-timeline] .strip[data-strip="1"] { animation-name: var(--page-bend1); }
+  .book[data-timeline] .strip[data-strip="2"] { animation-name: var(--page-bend2); }
 }
 
 .page[data-current] {
   cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* The settle and the arrival are added here, inside the page's place. */
+.wobble {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
 }
 
 /* Turned over in place by a tap, like a card in the hand. */
@@ -148,26 +350,61 @@
   transform: rotateY(-180deg);
 }
 
+/* A page in strips (Chi: 紙張彎曲翻頁): each hinged on the one before it. */
+.strip {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+}
+
+.strip:not([data-first]) {
+  /* A hair over the seam, so no light shows between two strips. */
+  margin-left: -0.5px;
+}
+
 .face {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
   overflow: hidden;
-  padding: 14px 14px 12px 18px;
-  border-radius: 6px 14px 14px 6px;
-  color: var(--ink);
-  background: var(--paper);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  box-shadow:
-    inset 6px 0 10px -8px rgba(0, 0, 0, 0.45),
-    0 1px 0 rgba(255, 255, 255, 0.35) inset;
 }
 
 .face[data-face="back"] {
   transform: rotateY(180deg);
-  border-radius: 14px 6px 6px 14px;
+}
+
+/* The page's corners: soft at the spine, round at the edge it is turned by. */
+.strip[data-first] > .face[data-face="front"] { border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+.strip[data-last] > .face[data-face="front"] { border-top-right-radius: 14px; border-bottom-right-radius: 14px; }
+.strip[data-first] > .face[data-face="back"] { border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
+.strip[data-last] > .face[data-face="back"] { border-top-left-radius: 14px; border-bottom-left-radius: 14px; }
+
+/* One slice of the whole design, set where its strip is. */
+.slice {
+  position: absolute;
+  top: 0;
+  width: var(--page-w);
+  height: 100%;
+}
+
+.design {
+  position: absolute;
+  inset: 0;
+  /* Its size is its page's: what is inside lays out alone. */
+  contain: strict;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 14px 14px 12px 18px;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: inset 6px 0 10px -8px rgba(0, 0, 0, 0.45);
+}
+
+.design[data-side="back"] {
   padding: 14px 18px 12px 14px;
   box-shadow: inset -6px 0 10px -8px rgba(0, 0, 0, 0.45);
 }
@@ -187,10 +424,72 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  border-radius: inherit;
   background: #050506;
   opacity: 0;
   will-change: opacity;
+}
+
+/* The light caught as a page turns toward it (Chi: 光影). */
+.gloss {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(105deg, transparent 18%, rgba(255, 255, 255, 0.7) 46%, rgba(255, 255, 255, 0.15) 58%, transparent 74%);
+  mix-blend-mode: soft-light;
+  will-change: opacity;
+}
+
+/* The stage light on the page at the reading place (pageLight): brightest
+   at its head and falling off toward its foot, as a light from above does.
+   Page-wide inside each strip's slice, so it runs whole across the strips.
+   Drawn only on the pages one turn from the light. */
+.lit {
+  position: absolute;
+  inset: 0;
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(180deg, rgba(255, 250, 236, 0.62), rgba(255, 250, 236, 0.16) 36%, rgba(255, 250, 236, 0) 60%, rgba(24, 16, 8, 0.2) 100%);
+  mix-blend-mode: soft-light;
+  will-change: opacity;
+}
+
+.page[data-near] .lit {
+  display: block;
+}
+
+/* The light's glint, near the head of the page; it slides against the
+   phone's tilt where Settings let the app feel it (Chi: 傾斜時反光移動). */
+.glint {
+  position: absolute;
+  left: 16%;
+  top: -16%;
+  width: 72%;
+  height: 46%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.62), transparent);
+}
+
+.book[data-tilting] .page[data-current] .glint {
+  will-change: transform;
+}
+
+/* The soft band a page being turned casts by the spine of the page it
+   uncovers (pageCast): only there, never over the whole page. */
+.cast {
+  position: absolute;
+  inset: 0;
+  display: none;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, rgba(5, 5, 6, 0.6), rgba(5, 5, 6, 0.2) calc(var(--page-w) * 0.12), transparent calc(var(--page-w) * 0.32));
+  will-change: opacity;
+}
+
+.page[data-near] .cast {
+  display: block;
 }
 
 /* -------------------------------------------------------- the type */
@@ -283,6 +582,140 @@
 .word[data-size="small"],
 .meaning[data-size="small"] { font-size: 1.25rem; letter-spacing: -0.02em; line-height: 1.02; }
 
+/* ------------------------------------------- the posters (Chi: 海報式多版型) */
+
+/* Set upright down the page, with notes in a column beside it. */
+.posterVertical {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: 10px;
+  align-items: stretch;
+  padding: 8px 0 10px;
+}
+.posterVertical .word {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  transform: rotate(180deg);
+  line-height: 0.86;
+}
+.posterVertical .word[data-size="huge"] { font-size: 3.4rem; }
+.posterVertical .word[data-size="large"] { font-size: 2.7rem; }
+.posterNotes {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  border-left: 1.5px solid currentColor;
+  padding-left: 8px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.5625rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Broken over lines, each as large as the page allows. */
+.posterSplit {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  justify-content: center;
+}
+.posterSplit .word {
+  display: flex;
+  flex-direction: column;
+  line-height: 0.84;
+}
+.posterSplit .word[data-size="huge"],
+.posterSplit .word[data-size="large"] { font-size: 3.1rem; }
+.posterSplit .word span:nth-child(2n) { padding-left: 0.5em; }
+
+/* A grid sheet with its number, the word on a band across it. */
+.posterGrid {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  margin: 6px -14px 8px -18px;
+  padding: 0 14px 0 18px;
+  background:
+    linear-gradient(currentColor, currentColor) 0 33% / 100% 1px no-repeat,
+    linear-gradient(currentColor, currentColor) 0 66% / 100% 1px no-repeat,
+    linear-gradient(currentColor, currentColor) 50% 0 / 1px 100% no-repeat;
+  background-blend-mode: normal;
+}
+.posterGrid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--paper);
+  opacity: 0.82;
+}
+.posterNumber {
+  position: relative;
+  font-size: 3.6rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--ink);
+}
+.posterBand {
+  position: relative;
+  margin: 0 -14px 0 -18px;
+  padding: 7px 14px 8px 18px;
+  color: var(--paper);
+  background: var(--ink);
+}
+.posterKind {
+  position: relative;
+  align-self: flex-end;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.5625rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* A disc, an arrow, the word beneath. */
+.posterOrbit {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: 10px;
+}
+.posterDisc {
+  position: absolute;
+  top: 6px;
+  right: -26px;
+  width: 64%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.4), transparent 60%), rgba(0, 0, 0, 0.06);
+}
+.posterArrow {
+  position: relative;
+  margin-bottom: 8px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* ------------------------------------------------------- the back */
+
 .example {
   margin-top: 12px;
   font-size: 0.75rem;
@@ -314,6 +747,77 @@
   letter-spacing: 0.18em;
   text-transform: uppercase;
   opacity: 0.66;
+}
+
+/* Again and got it (Chi: 翻背面後自評); a swipe up or down does the same. */
+.grades {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.grade {
+  display: flex;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1.5px solid currentColor;
+  border-radius: 10px;
+  font-size: 0.75rem;
+  font-weight: 750;
+  color: inherit;
+  background: transparent;
+}
+
+.grade[data-grade="good"] {
+  color: var(--paper);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.grade:disabled {
+  opacity: 0.55;
+}
+
+.stamp {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  padding: 6px 14px;
+  border: 3px solid currentColor;
+  border-radius: 8px;
+  font-size: 1.35rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  animation: stampIn 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  pointer-events: none;
+}
+
+.stamp[data-grade="good"] {
+  color: #136b3a;
+}
+
+.stamp[data-grade="again"] {
+  color: #a3271f;
+}
+
+@keyframes stampIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-24deg) scale(1.8);
+  }
+}
+
+.gradeError {
+  position: relative;
+  margin-bottom: 6px;
+  font-size: 0.6875rem;
+  font-weight: 700;
 }
 
 .bottom {
@@ -362,10 +866,11 @@
   line-height: 1.2;
 }
 
-.turnHint {
+.turnHint,
+.open {
   display: grid;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   flex: none;
   place-items: center;
   border-radius: 50%;
@@ -373,15 +878,158 @@
   background: var(--ink);
 }
 
-.open {
+/* ------------------------------------------------------- the tools */
+
+.toolbar {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 14px 0;
+}
+
+.toolSpacer {
+  flex: 1;
+}
+
+.tool {
+  display: inline-flex;
+  max-width: 62%;
+  height: 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #f3efe6;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.tool span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toolRound {
   display: grid;
   width: 34px;
   height: 34px;
-  flex: none;
   place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 50%;
-  color: var(--paper);
-  background: var(--ink);
+  color: #f3efe6;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.toolRound[aria-pressed="true"] {
+  color: #141416;
+  background: #f3efe6;
+}
+
+.menu {
+  position: absolute;
+  top: 52px;
+  left: 14px;
+  min-width: 210px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  background: rgba(24, 24, 27, 0.96);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(12px);
+}
+
+.menuLabel {
+  padding: 8px 10px 4px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.5625rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(243, 239, 230, 0.5);
+}
+
+.menuItem {
+  display: flex;
+  width: 100%;
+  min-height: 40px;
+  align-items: center;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: 0.8125rem;
+  color: #f3efe6;
+  text-align: left;
+}
+
+.menuItem[aria-checked="true"] {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.menuItem[aria-checked="true"]::after {
+  content: "●";
+  margin-left: auto;
+  font-size: 0.5rem;
+}
+
+.emptyOrder {
+  padding: 60px 24px;
+  text-align: center;
+  color: rgba(243, 239, 230, 0.7);
+}
+
+/* The index tabs, standing out from the current page's edge (Chi: 側邊索引標籤). */
+.tabs {
+  position: absolute;
+  z-index: 3;
+  left: calc(var(--spine-x) + var(--page-w) - 3px);
+  top: calc(50% - var(--page-h) / 2 + 22px);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tab {
+  display: block;
+  min-height: 34px;
+  padding: 7px 4px 7px 5px;
+  border-radius: 0 7px 7px 0;
+  writing-mode: vertical-rl;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.5rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #121214;
+  background: var(--tab, #e5dfcf);
+  box-shadow: 2px 1px 0 rgba(0, 0, 0, 0.25);
+}
+
+.tab[data-kind="due"] {
+  color: #fff;
+  background: var(--accent-amber, #c9962e);
+}
+
+/* The thumb's edge: drawn down, the pages riffle (Chi: 拇指快速翻閱). */
+.grip {
+  position: absolute;
+  z-index: 3;
+  left: calc(var(--spine-x) + var(--page-w) - 16px);
+  top: calc(50% + var(--page-h) * 0.08);
+  width: 30px;
+  height: calc(var(--page-h) * 0.38);
+  border-radius: 0 10px 10px 0;
+  touch-action: none;
+  cursor: ns-resize;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0 1px, transparent 1px 4px) 70% 50% / 4px 46% no-repeat;
 }
 
 /* -------------------------------------------------------- below the book */
@@ -419,7 +1067,7 @@
   padding: 2px 16px 16px;
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 0.5625rem;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   text-align: center;
   text-transform: uppercase;
   color: rgba(243, 239, 230, 0.48);
@@ -434,6 +1082,125 @@
   white-space: nowrap;
 }
 
+/* ---------------------------------------------- the wheel (BookWheel.tsx)
+   (Chi: 雙指展開 360° 卡片輪) */
+
+.wheel {
+  position: relative;
+  height: calc(var(--stage-h) + 40px);
+  perspective: 900px;
+  perspective-origin: 50% 12%;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.wheelTilt {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  /* Seen from above, as the reference's wheel is. */
+  transform: rotateX(20deg);
+}
+
+.wheelSpin {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.wheelSpine {
+  position: absolute;
+  left: -1px;
+  top: calc(var(--page-h) * -0.42);
+  width: 2px;
+  height: calc(var(--page-h) * 0.84);
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.7) 10%, rgba(255, 255, 255, 0.2) 90%, transparent);
+}
+
+.wheelCard {
+  position: absolute;
+  left: 0;
+  top: calc(var(--page-h) * -0.28);
+  width: calc(var(--page-w) * 0.56);
+  height: calc(var(--page-h) * 0.56);
+  padding: 0;
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+  transition: transform 720ms cubic-bezier(0.2, 0.85, 0.25, 1.06);
+}
+
+.wheelFace {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 10px 10px 10px 12px;
+  border-radius: 4px 10px 10px 4px;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: inset 5px 0 8px -6px rgba(0, 0, 0, 0.45);
+  text-align: left;
+}
+
+.wheelFace[data-back] {
+  transform: rotateY(180deg);
+  border-radius: 10px 4px 4px 10px;
+  box-shadow: inset -5px 0 8px -6px rgba(0, 0, 0, 0.45);
+}
+
+.wheelWord {
+  font-weight: 820;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.wheelWord[data-size="huge"] { font-size: 1.5rem; }
+.wheelWord[data-size="large"] { font-size: 1.08rem; }
+.wheelWord[data-size="medium"] { font-size: 0.88rem; }
+.wheelWord[data-size="small"] { font-size: 0.72rem; }
+
+.wheelMeaning {
+  font-size: 0.6875rem;
+  font-weight: 650;
+  opacity: 0.75;
+}
+
+.wheelHintLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.5625rem;
+  letter-spacing: 0.14em;
+  text-align: center;
+  text-transform: uppercase;
+  color: rgba(243, 239, 230, 0.5);
+}
+
+.wheelClose {
+  position: absolute;
+  top: 6px;
+  right: 14px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 50%;
+  color: #f3efe6;
+  background: rgba(255, 255, 255, 0.06);
+}
+
 /* -------------------------------------------------------- Yumi Cosmic
    Obsidian pages in the deck's own palette (app/cosmic.css), the kind's
    colour kept as a light along the spine's edge and in the type's rule. */
@@ -445,7 +1212,7 @@
     #0a1016;
 }
 
-:global(html[data-interface-mode="yumi-cosmic"]) .face {
+:global(html[data-interface-mode="yumi-cosmic"]) .design {
   color: #e4ecee;
   background:
     linear-gradient(90deg, color-mix(in srgb, var(--paper) 34%, transparent) 0 3px, transparent 3px),
@@ -455,13 +1222,56 @@
     inset 8px 0 18px -12px var(--paper);
 }
 
-:global(html[data-interface-mode="yumi-cosmic"]) .face[data-face="back"] {
+:global(html[data-interface-mode="yumi-cosmic"]) .design[data-side="back"] {
   background:
     linear-gradient(270deg, color-mix(in srgb, var(--paper) 34%, transparent) 0 3px, transparent 3px),
     linear-gradient(200deg, color-mix(in srgb, var(--paper) 14%, #101820), #101820 60%);
   box-shadow:
     inset 0 0 0 1px #34444e,
     inset -8px 0 18px -12px var(--paper);
+}
+
+/* The stage light in ice (Chi: Cosmic 冰光邊緣): the page in it is drawn round
+   with an ice rim and lifted out of the obsidian, its type brighter. */
+:global(html[data-interface-mode="yumi-cosmic"]) .lit {
+  border-radius: 6px 14px 14px 6px;
+  background: linear-gradient(180deg, rgba(184, 232, 229, 0.24), rgba(184, 232, 229, 0.07) 42%, transparent 70%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(214, 246, 243, 0.95),
+    inset 0 0 0 1px rgba(184, 232, 229, 0.6),
+    inset 0 0 22px rgba(184, 232, 229, 0.2);
+  mix-blend-mode: screen;
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .face[data-face="back"] .lit {
+  border-radius: 14px 6px 6px 14px;
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .glint {
+  background: radial-gradient(closest-side, rgba(184, 232, 229, 0.36), transparent);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .spot {
+  background: radial-gradient(
+    calc(var(--page-w) * 1.05) calc(var(--page-h) * 0.82) at calc(var(--spine-x) + var(--page-w) * 0.5) 42%,
+    rgba(184, 232, 229, 0.18),
+    rgba(184, 232, 229, 0.05) 60%,
+    transparent
+  );
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .beam {
+  background: linear-gradient(180deg, rgba(184, 232, 229, 0.14), rgba(184, 232, 229, 0.04) 52%, transparent 94%);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .ground {
+  background:
+    radial-gradient(closest-side, rgba(0, 0, 0, 0.7), transparent) 22% 46% / 30% 62% no-repeat,
+    radial-gradient(closest-side, rgba(184, 232, 229, 0.36), rgba(184, 232, 229, 0.11) 58%, transparent);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .flash {
+  background: radial-gradient(120% 82% at 55% 8%, rgba(200, 244, 240, 0.5), rgba(184, 232, 229, 0.12) 62%, transparent);
 }
 
 :global(html[data-interface-mode="yumi-cosmic"]) .grain {
@@ -474,29 +1284,102 @@
   box-shadow: 0 0 10px var(--paper);
 }
 
-:global(html[data-interface-mode="yumi-cosmic"]) .sound {
+:global(html[data-interface-mode="yumi-cosmic"]) .posterNumber {
+  -webkit-text-stroke-color: var(--paper);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .posterBand {
+  color: #0a1016;
+  background: var(--paper);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .posterGrid::before {
+  background: #101820;
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .posterDisc {
+  border-color: var(--paper);
+  background: radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--paper) 40%, transparent), transparent 62%);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--paper) 35%, transparent);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .sound,
+:global(html[data-interface-mode="yumi-cosmic"]) .grade {
   border-color: rgba(184, 232, 229, 0.5);
   background: rgba(184, 232, 229, 0.06);
 }
 
+:global(html[data-interface-mode="yumi-cosmic"]) .grade[data-grade="good"],
 :global(html[data-interface-mode="yumi-cosmic"]) .turnHint,
 :global(html[data-interface-mode="yumi-cosmic"]) .open {
   color: #0a1016;
   background: #b8e8e5;
+  border-color: #b8e8e5;
 }
+
+:global(html[data-interface-mode="yumi-cosmic"]) .stamp[data-grade="good"] { color: #7fe3b0; }
+:global(html[data-interface-mode="yumi-cosmic"]) .stamp[data-grade="again"] { color: #ff8a7a; }
 
 :global(html[data-interface-mode="yumi-cosmic"]) .spine {
-  background: linear-gradient(180deg, transparent, rgba(184, 232, 229, 0.8) 12%, rgba(184, 232, 229, 0.2) 88%, transparent);
-  box-shadow: 0 0 8px rgba(184, 232, 229, 0.5);
+  background:
+    linear-gradient(90deg, transparent 2.6px, rgba(184, 232, 229, 0.8) 2.6px 4.4px, transparent 4.4px) center / 100% 9px repeat-y,
+    linear-gradient(90deg, #14222b, #22343f 50%, #101b22);
+  box-shadow: 0 0 10px rgba(184, 232, 229, 0.35);
 }
 
-:global(html[data-interface-mode="yumi-cosmic"]) .nav {
+:global(html[data-interface-mode="yumi-cosmic"]) .cover {
+  background:
+    repeating-linear-gradient(35deg, rgba(184, 232, 229, 0.04) 0 2px, transparent 2px 5px),
+    linear-gradient(160deg, #18252e, #0d151b);
+  box-shadow: inset 0 0 0 1px #34444e;
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .edgeSheet {
+  background: #1d2b34;
+  box-shadow: inset 0 0 0 1px #34444e;
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .ribbon {
+  background: linear-gradient(90deg, #5fb4b0, #b8e8e5 50%, #5fb4b0);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .riffleFace {
+  color: #e4ecee;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--paper) 16%, #101820), #101820 62%);
+  box-shadow: inset 0 0 0 1px #34444e, inset 8px 0 18px -12px var(--paper);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .wheelFace {
+  color: #e4ecee;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--paper) 18%, #101820), #101820 65%);
+  box-shadow: inset 0 0 0 1px #34444e, inset 6px 0 14px -10px var(--paper);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .nav,
+:global(html[data-interface-mode="yumi-cosmic"]) .tool,
+:global(html[data-interface-mode="yumi-cosmic"]) .toolRound,
+:global(html[data-interface-mode="yumi-cosmic"]) .wheelClose {
   border-color: #34444e;
   color: #b8e8e5;
 }
 
+:global(html[data-interface-mode="yumi-cosmic"]) .toolRound[aria-pressed="true"] {
+  color: #0a1016;
+  background: #b8e8e5;
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .menu {
+  border-color: #34444e;
+  background: rgba(10, 16, 22, 0.96);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .leaf {
+  .leaf,
+  .wheelCard {
     transition: none;
+  }
+
+  .stamp {
+    animation: none;
   }
 }

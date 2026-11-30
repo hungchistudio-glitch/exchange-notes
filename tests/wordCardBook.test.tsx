@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import WordCardBook from "@/components/vocabulary/WordCardBook";
 import english from "@/lib/i18n/en";
 import type { VocabularyItem } from "@/lib/types/app";
-import { BOOK_OPEN, BOOK_PAGES, bookKeyframes, cardColour, pageAngle, pageLift, pageShade, wordSize } from "@/lib/vocabulary/cardBook";
+import { BOOK_OPEN, BOOK_PAGES, OUT_OF_LIGHT, bookKeyframes, cardColour, cardLayout, flashAt, flyInAt, isDue, landingAt, nextOfKind, orderBook, pageAngle, pageBend, pageCast, pageGloss, pageLift, pageLight, pageShade, poolAt, splitWord, wordSize } from "@/lib/vocabulary/cardBook";
 
 /*
  * The library's word cards as a fanned book (Chi, 2026-11-29: 扇形翻頁書,
@@ -43,12 +43,12 @@ describe("the book's shape", () => {
     expect(pageShade(3)).toBeGreaterThan(pageShade(1));
   });
 
-  it("writes one turn and one shadow for each of the nine pages", () => {
+  it("writes the turn, shadow, sheen and curl of each of the nine pages", () => {
     const css = bookKeyframes();
     for (let k = 0; k < BOOK_PAGES; k += 1) {
-      expect(css).toContain(`@keyframes word-book-page-${k}{`);
-      expect(css).toContain(`@keyframes word-book-shade-${k}{`);
+      for (const part of ["page", "shade", "gloss", "light", "cast", "bend1", "bend2"]) expect(css).toContain(`@keyframes word-book-${part}-${k}{`);
     }
+    expect(css).toContain("@keyframes word-book-pool{0.000%{transform:scale(1.000,1.000)}");
     expect(css).toContain("0.000%{transform:rotateY(36.00deg)");
   });
 
@@ -59,6 +59,83 @@ describe("the book's shape", () => {
     expect(wordSize("cat")).toBe("huge");
     expect(wordSize("antidisestablishmentarian")).toBe("small");
     expect(wordSize("圖書館")).toBe("huge");
+  });
+});
+
+describe("paper, light and the book's order (the second pass)", () => {
+  it("curls a page only while it turns, its outer strips lagging", () => {
+    expect(pageBend(0)).toEqual([0, 0]);
+    expect(pageBend(-1)).toEqual([0, 0]);
+    const [first, second] = pageBend(-0.5);
+    expect(first).toBeGreaterThan(5);
+    expect(second).toBeGreaterThan(first);
+  });
+
+  it("keeps the page at the reading place in the light, the rest out of it (Chi: spotlight)", () => {
+    // The page there is lit whole and in no shadow; a page either side is out of the light.
+    expect(pageShade(0)).toBe(0);
+    expect(pageLight(0)).toBe(1);
+    expect(pageShade(1)).toBeCloseTo(OUT_OF_LIGHT);
+    expect(pageShade(-1)).toBeCloseTo(OUT_OF_LIGHT);
+    expect(pageLight(1)).toBe(0);
+    expect(pageLight(-1)).toBe(0);
+    expect(pageShade(-1.5)).toBeGreaterThan(pageShade(-1));
+    // The page coming in is nearly lit once the turning page stands over the spine (a ≈ 0.6)...
+    expect(pageShade(0.6)).toBeLessThan(0.1);
+    expect(pageLight(0.6)).toBeGreaterThan(0.75);
+    // ...and brightens all the way to the reading place, never darker on the way.
+    for (let a = 1; a > 0; a -= 0.05) {
+      expect(pageShade(a - 0.05)).toBeLessThan(pageShade(a) + 1e-9);
+      expect(pageLight(a - 0.05)).toBeGreaterThan(pageLight(a) - 1e-9);
+    }
+    // The page turned over it casts only its band by the spine, while it stands over it.
+    expect(pageCast(0)).toBe(0);
+    expect(pageCast(1)).toBe(0);
+    expect(pageCast(-0.5)).toBe(0);
+    expect(pageCast(0.5)).toBeGreaterThan(0.4);
+    expect(pageGloss(0)).toBe(0);
+    expect(pageGloss(-0.5)).toBeGreaterThan(0.3);
+  });
+
+  it("narrows the floor's pool of light mid-turn, and flashes the light once as a page comes to rest", () => {
+    expect(poolAt(4)).toEqual({ scaleX: 1, scaleY: 1 });
+    expect(poolAt(4.5).scaleX).toBeLessThan(0.9);
+    expect(flashAt(0)).toBe(0);
+    expect(flashAt(1)).toBe(0);
+    expect(flashAt(0.16)).toBeCloseTo(1);
+    expect(flashAt(0.6)).toBeLessThan(flashAt(0.3));
+  });
+
+  it("settles and arrives back at rest", () => {
+    expect(landingAt(0, true, 0)).toBe("rotateY(0.00deg)");
+    expect(landingAt(0, true, 1)).toBe("rotateY(0.00deg)");
+    expect(landingAt(0, true, 0.2)).not.toBe("rotateY(0.00deg)");
+    expect(flyInAt(3, "book", 1)).toBe("translate3d(0.0px, 0.0px, 0.0px) rotateZ(0.00deg) rotateX(0.00deg)");
+    expect(flyInAt(3, "book", 0)).not.toBe(flyInAt(3, "book", 1));
+    expect(flyInAt(3, "book", 0)).toBe(flyInAt(3, "book", 0));
+  });
+
+  it("orders the book: newest, oldest, due first, and a shuffle that keeps every word", () => {
+    const now = Date.parse("2026-11-29T12:00:00Z");
+    const list = [
+      { id: "a", created_at: "2026-11-01", next_review_at: "2026-12-10" },
+      { id: "b", created_at: "2026-11-20", next_review_at: "2026-11-28" },
+      { id: "c", created_at: "2026-11-10", next_review_at: null },
+    ];
+    expect(orderBook(list, "newest", now).map((item) => item.id)).toEqual(["b", "c", "a"]);
+    expect(orderBook(list, "oldest", now).map((item) => item.id)).toEqual(["a", "c", "b"]);
+    expect(orderBook(list, "due", now).map((item) => item.id)).toEqual(["c", "b", "a"]);
+    expect(orderBook(list, "shuffle", now, 7).map((item) => item.id).sort()).toEqual(["a", "b", "c"]);
+    expect(isDue(list[0], now)).toBe(false);
+    expect(nextOfKind([{ id: "x", category: "people" }, { id: "y", category: "objects" }, { id: "z", category: "people" }], 0, (item) => item.category === "people")).toBe(2);
+  });
+
+  it("chooses a poster the word fits, and breaks a word for the split one", () => {
+    for (const id of ["a", "b", "c", "d", "e", "f", "g", "h"]) {
+      expect(cardLayout(id, "antidisestablishmentarianism")).not.toMatch(/vertical|split/);
+    }
+    expect(splitWord("harbour")).toEqual(["harb", "our"]);
+    expect(splitWord("圖書館")).toEqual(["圖", "書", "館"]);
   });
 });
 
@@ -77,25 +154,70 @@ describe("the book on the page", () => {
     expect(container.querySelector("[aria-live]")!.textContent).toBe("01 / 03");
   });
 
+  const tap = (element: Element) => {
+    fireEvent.pointerDown(element, { pointerId: 1, clientX: 50, clientY: 50 });
+    fireEvent.pointerUp(element, { pointerId: 1, clientX: 50, clientY: 50 });
+  };
+
   it("turns the current card over with a tap, and back with another", () => {
     const { container } = book();
     const current = container.querySelector<HTMLElement>("[data-current]")!;
     const leaf = () => current.querySelector<HTMLElement>("[data-flipped]")!;
     expect(leaf().dataset.flipped).toBe("false");
-    fireEvent.click(current.querySelector("h3")!);
+    tap(current.querySelector("h3")!);
     expect(leaf().dataset.flipped).toBe("true");
-    // The back is the meaning and the example.
+    // The back is the meaning, the example, and its two grades.
     expect(current.querySelector('[data-face="back"] p[lang="zh-TW"]')!.textContent).toBe("港口");
-    expect(within(current).getByText("The harbour was here.")).toBeInTheDocument();
-    fireEvent.click(current.querySelector("h3")!);
+    expect(within(current).getAllByText("The harbour was here.").length).toBeGreaterThan(0);
+    expect(within(current).getAllByRole("button", { name: /Got it/ }).length).toBeGreaterThan(0);
+    tap(current.querySelector("h3")!);
     expect(leaf().dataset.flipped).toBe("false");
+  });
+
+  it("lights only the pages one turn from the light, with the stage light, its beam and its flash", () => {
+    const { container } = book();
+    const near = container.querySelectorAll<HTMLElement>("[data-near]");
+    expect(near).toHaveLength(3);
+    const current = container.querySelector<HTMLElement>("[data-current]")!;
+    expect(current.hasAttribute("data-near")).toBe(true);
+    expect(current.style.getPropertyValue("--page-light")).toBe("word-book-light-4");
+    // Each of its three strips, front and back, carries the light; the band falls on the front of the first.
+    expect(current.querySelectorAll('[class*="_lit_"]')).toHaveLength(6);
+    expect(current.querySelectorAll('[class*="_cast_"]')).toHaveLength(1);
+    for (const part of ["spot", "beam", "flash", "ground"]) {
+      expect(container.querySelector(`[class*="_${part}_"]`)).not.toBeNull();
+    }
+  });
+
+  it("curls the page a swipe turns, and draws the far pages as their paper and word", () => {
+    const { container } = book();
+    const current = container.querySelector<HTMLElement>("[data-current]")!;
+    expect(current.querySelectorAll('[data-strip]')).toHaveLength(3);
+    expect(current.style.getPropertyValue("--page-bend1")).toBe("word-book-bend1-4");
+    const far = container.querySelectorAll<HTMLElement>("[inert]")[0];
+    expect(far.querySelectorAll('[data-strip]')).toHaveLength(1);
+    expect(far.querySelector("[data-ghost]")).not.toBeNull();
+    expect(far.querySelectorAll("button")).toHaveLength(0);
+    // Only the first strip's copy of a key is in the focus order.
+    const keys = within(current).getAllByRole("button", { name: /English: harbour/, hidden: true });
+    expect(keys.filter((key) => key.tabIndex === 0)).toHaveLength(1);
   });
 
   it("does not turn the card over when its keys are pressed", () => {
     const { container } = book();
     const current = container.querySelector<HTMLElement>("[data-current]")!;
-    fireEvent.click(within(current).getByRole("button", { name: /English: harbour/ }));
+    tap(within(current).getAllByRole("button", { name: /English: harbour/ })[0]);
     expect(current.querySelector<HTMLElement>("[data-flipped]")!.dataset.flipped).toBe("false");
+  });
+
+  it("offers the order, the wheel and a spoken landing", () => {
+    book();
+    expect(screen.getByRole("button", { name: english.home.todayWord.autoSpeak })).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(screen.getByRole("button", { name: english.home.todayWord.orderNewest }));
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    expect(screen.getByRole("menuitemradio", { name: english.home.todayWord.orderDue })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: english.home.todayWord.wheelOpen }));
+    expect(screen.getByRole("listbox", { name: english.home.todayWord.wheelHint })).toBeInTheDocument();
   });
 
   it("says how to use it", () => {

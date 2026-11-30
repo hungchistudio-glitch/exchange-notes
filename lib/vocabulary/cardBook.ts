@@ -24,7 +24,8 @@
      opening angle on the left: the long way round, 0° down to the opening
      angle less a whole turn. Swung the short way, behind, it fell back
      under the next page, which then seemed simply to cover it.
-     Lifted a little off the stack as it goes, darker as it passes edge-on.
+     Lifted a little off the stack as it goes, and out of the light as it
+     leaves the reading place (pageShade).
    ========================================================= */
 
 /** Pages either side of the current one: nine in all, whatever the library's size. */
@@ -59,11 +60,96 @@ export function pageLift(a: number): number {
   return a < 0 && a > -1 ? LIFT * Math.sin(Math.PI * -a) : 0;
 }
 
-/** How much of the page is in shadow (0–1): deeper in the fan, and edge-on mid-turn. */
+/*
+ * The light (Chi, 2026-11-29: 卡片翻到的頁面應該要有spotlight在該頁面，而不是被
+ * 陰影蓋上). One stage light from above falls on the reading place, the page
+ * lying flat to the right of the spine: whichever page is there is lit, and
+ * the rest of the book stands out of it. Chi chose 舞台頂光, 下一頁一路亮起 and
+ * 明顯但看得見. So the page coming into the light brightens all the way in, and
+ * the page turned over it casts only a soft band by the spine (pageCast),
+ * never a shadow over the whole page it is uncovering. Until then the page
+ * under a turning one darkened by a third as it was uncovered, and the
+ * reader's next word came up out of the dark.
+ */
+
+/** How dark a page stands out of the light: about four tenths (明顯但看得見). */
+export const OUT_OF_LIGHT = 0.4;
+
+const smooth = (t: number) => t * t * (3 - 2 * t);
+
+/*
+ * How far out of the light a page is (0–1). The next page lies under the
+ * one being read, 9° back: once that one lifts off it, the light reaches it
+ * almost at once, so it comes into the light fast as it is uncovered (by
+ * the time the turning page stands over the spine it is nearly lit). A page
+ * turned away leaves the light evenly as it goes over.
+ */
+function outOfLight(a: number): number {
+  if (a >= 0) return Math.min(1, a) ** 3;
+  return smooth(Math.min(1, -a));
+}
+
+/**
+ * How much of the page is in shadow (0–1): none at the reading place, out
+ * of the light a page either side of it, a little deeper still down the fan.
+ */
 export function pageShade(a: number): number {
-  if (a >= 0) return Math.min(0.42, a * 0.085);
-  if (a >= -1) return 0.3 * Math.sin(Math.PI * -a) + -a * 0.1;
-  return Math.min(0.55, 0.1 + (-a - 1) * 0.09);
+  const deeper = Math.max(0, Math.abs(a) - 1) * 0.035;
+  return Math.min(0.52, OUT_OF_LIGHT * outOfLight(a) + deeper);
+}
+
+/** How much of the stage light a page catches (0–1): all of it at the reading place. */
+export function pageLight(a: number): number {
+  return 1 - outOfLight(a);
+}
+
+/**
+ * The soft band a page being turned casts by the spine of the page it
+ * uncovers (0–1), deepest as it stands over the spine. Only on that page.
+ */
+export function pageCast(a: number): number {
+  return a > 0 && a < 1 ? 0.5 * Math.sin(Math.PI * a) : 0;
+}
+
+/**
+ * The pool of light on the floor under the reading place, at deck position
+ * `position`: whole while a page lies in the light, narrowing a little as
+ * one stands edge-on in a turn (Chi: 地面光圈).
+ */
+export function poolAt(position: number): { scaleX: number; scaleY: number } {
+  const edgeOn = Math.sin(Math.PI * (position - Math.floor(position)));
+  return { scaleX: 1 - 0.16 * edgeOn, scaleY: 1 - 0.08 * edgeOn };
+}
+
+/** The light catching a page as it comes to rest (Chi: 落定時光一亮), 0–1 over the flash. */
+export function flashAt(t: number): number {
+  if (t <= 0 || t >= 1) return 0;
+  const rise = 0.16;
+  return t < rise ? t / rise : (1 - (t - rise) / (1 - rise)) ** 2;
+}
+
+/** A sheen crossing the page as it turns toward the light (0–1). */
+export function pageGloss(a: number): number {
+  if (a >= 0 || a <= -1) return 0;
+  return 0.55 * Math.sin(Math.PI * -a) ** 2;
+}
+
+/*
+ * Paper, not board (Chi, 2026-11-29: 紙張彎曲翻頁): a page is three strips
+ * hinged one on the next, the outer two lagging as it turns, so it curls
+ * from its free edge over the spine and lies flat again as it lands. Only
+ * the strips' own turns are added: at rest every page is flat.
+ */
+export const SEGMENTS = [0.52, 0.28, 0.2] as const;
+
+/** How far each outer strip lags the one before it, in degrees, at `a`. */
+export function pageBend(a: number): [number, number] {
+  if (a >= 0 || a <= -1) return [0, 0];
+  const t = -a;
+  const curl = Math.sin(Math.PI * t);
+  // A little more lag early in the turn than late: the page is pulled from its hinge.
+  const early = 1 + 0.35 * Math.cos(Math.PI * t);
+  return [20 * curl * early, 28 * curl * early];
 }
 
 /** The page's transform for a position `a` pages from the current one. */
@@ -86,16 +172,39 @@ export function bookKeyframes(prefix = "word-book"): string {
   for (let k = 0; k < BOOK_PAGES; k += 1) {
     const turn: string[] = [];
     const shade: string[] = [];
+    const gloss: string[] = [];
+    const light: string[] = [];
+    const cast: string[] = [];
+    const bend1: string[] = [];
+    const bend2: string[] = [];
     for (let stop = 0; stop <= travel * STOPS_PER_PAGE; stop += 1) {
       const position = stop / STOPS_PER_PAGE;
       const at = `${((position / travel) * 100).toFixed(3)}%`;
       const a = k - position;
       turn.push(`${at}{transform:${pageTransform(a)}}`);
       shade.push(`${at}{opacity:${pageShade(a).toFixed(3)}}`);
+      gloss.push(`${at}{opacity:${pageGloss(a).toFixed(3)}}`);
+      light.push(`${at}{opacity:${pageLight(a).toFixed(3)}}`);
+      cast.push(`${at}{opacity:${pageCast(a).toFixed(3)}}`);
+      const [first, second] = pageBend(a);
+      bend1.push(`${at}{transform:rotateY(${first.toFixed(2)}deg)}`);
+      bend2.push(`${at}{transform:rotateY(${second.toFixed(2)}deg)}`);
     }
     rules.push(`@keyframes ${prefix}-page-${k}{${turn.join("")}}`);
     rules.push(`@keyframes ${prefix}-shade-${k}{${shade.join("")}}`);
+    rules.push(`@keyframes ${prefix}-gloss-${k}{${gloss.join("")}}`);
+    rules.push(`@keyframes ${prefix}-light-${k}{${light.join("")}}`);
+    rules.push(`@keyframes ${prefix}-cast-${k}{${cast.join("")}}`);
+    rules.push(`@keyframes ${prefix}-bend1-${k}{${bend1.join("")}}`);
+    rules.push(`@keyframes ${prefix}-bend2-${k}{${bend2.join("")}}`);
   }
+  const pool: string[] = [];
+  for (let stop = 0; stop <= travel * STOPS_PER_PAGE; stop += 1) {
+    const position = stop / STOPS_PER_PAGE;
+    const { scaleX, scaleY } = poolAt(position);
+    pool.push(`${((position / travel) * 100).toFixed(3)}%{transform:scale(${scaleX.toFixed(3)},${scaleY.toFixed(3)})}`);
+  }
+  rules.push(`@keyframes ${prefix}-pool{${pool.join("")}}`);
   return rules.join("\n");
 }
 
@@ -142,4 +251,164 @@ export function wordSize(word: string): "huge" | "large" | "medium" | "small" {
   if (width <= 11) return "large";
   if (width <= 16) return "medium";
   return "small";
+}
+
+/* ---------------------------------------------------------------
+   The poster's layout (Chi, 2026-11-29: 海報式多版型)
+   --------------------------------------------------------------- */
+
+export type CardLayout = "stack" | "vertical" | "split" | "grid" | "orbit";
+
+const WIDE = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/;
+
+/**
+ * Which poster a card is, by its id (stable between visits) and what fits
+ * its word: a word set upright down the page needs to be short, one broken
+ * over lines needs enough letters to break.
+ */
+export function cardLayout(id: string, word: string): CardLayout {
+  const characters = Array.from(word.trim());
+  const wide = characters.some((character) => WIDE.test(character));
+  const length = characters.length;
+  const fits: CardLayout[] = ["stack", "grid", "orbit"];
+  if (wide ? length <= 5 : length <= 10) fits.push("vertical");
+  if (wide ? length >= 2 && length <= 4 : length >= 5 && length <= 13 && !word.includes(" ")) fits.push("split");
+  return fits[hash(`${id}:layout`) % fits.length];
+}
+
+/** A word broken for the split poster: a wide script a character a line, others in two near halves. */
+export function splitWord(word: string): string[] {
+  const characters = Array.from(word.trim());
+  if (characters.some((character) => WIDE.test(character))) return characters;
+  const middle = Math.ceil(characters.length / 2);
+  return [characters.slice(0, middle).join(""), characters.slice(middle).join("")];
+}
+
+/* ---------------------------------------------------------------
+   The order the book is read in (Chi, 2026-11-29: 排序／篩選切換)
+   --------------------------------------------------------------- */
+
+export type BookOrder = "newest" | "due" | "oldest" | "shuffle";
+
+type Ordered = { id: string; created_at?: string | null; next_review_at?: string | null };
+
+/** Whether a word is due: never reviewed, or its next review has come. */
+export function isDue(item: Ordered, now: number) {
+  return !item.next_review_at || Date.parse(item.next_review_at) <= now;
+}
+
+export function orderBook<T extends Ordered>(items: readonly T[], order: BookOrder, now: number, seed = 1): T[] {
+  const created = (item: T) => Date.parse(item.created_at ?? "") || 0;
+  const list = [...items];
+  if (order === "newest") return list.sort((a, b) => created(b) - created(a));
+  if (order === "oldest") return list.sort((a, b) => created(a) - created(b));
+  if (order === "due") {
+    const due = (item: T) => (isDue(item, now) ? 0 : 1);
+    const next = (item: T) => (item.next_review_at ? Date.parse(item.next_review_at) : 0);
+    return list.sort((a, b) => due(a) - due(b) || next(a) - next(b) || created(b) - created(a));
+  }
+  return list.sort((a, b) => hash(`${seed}:${a.id}`) - hash(`${seed}:${b.id}`));
+}
+
+/** The first word of each kind after `from` (wrapping), for the index tabs. */
+export function nextOfKind<T extends Ordered & { category?: string | null }>(items: readonly T[], from: number, matches: (item: T) => boolean): number | null {
+  for (let step = 1; step <= items.length; step += 1) {
+    const index = (from + step) % items.length;
+    if (matches(items[index])) return index;
+  }
+  return null;
+}
+
+/* ---------------------------------------------------------------
+   Coming to rest, and coming together (Chi, 2026-11-29: 落定彈性＋餘波;
+   書卡從四面八方飛進來組合再一起)
+   --------------------------------------------------------------- */
+
+/**
+ * The settle after a turn, for the page `offset` from where the turned page
+ * came down (0 the turned page itself): a small rebound off the stack and a
+ * shiver through the pages beside it, less the further away, dying out.
+ * The rotation about the spine at `t` (0–1), added inside the page's own
+ * place. Forward is a page turned to the left; backward, to the right.
+ */
+export function landingAt(offset: number, forward: boolean, t: number): string {
+  const amplitude = offset === 0 ? 7 : 2.6 / Math.max(1, Math.abs(offset));
+  const lean = (forward ? 1 : -1) * (offset <= 0 ? 1 : -1);
+  const angle = amplitude * lean * Math.sin(t * Math.PI * 2.4) * (1 - t) ** 2;
+  return `rotateY(${angle.toFixed(2)}deg)`;
+}
+
+/** Overshooting a little and settling back, as a thing thrown and caught does. */
+function easeOutBack(t: number) {
+  const c1 = 1.25;
+  const c3 = c1 + 1;
+  return 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2;
+}
+
+/**
+ * Where page `k` is at `t` (0–1) of its flight as the book comes together:
+ * from somewhere off the book on every side, turned, further or nearer
+ * (by a hash, so the same page always comes the same way), into its place.
+ */
+export function flyInAt(k: number, seed: string, t: number): string {
+  const h = hash(`${seed}:${k}`);
+  const angle = ((h % 360) / 180) * Math.PI;
+  const distance = 380 + (h % 160);
+  const left = 1 - easeOutBack(Math.min(1, Math.max(0, t)));
+  const x = Math.cos(angle) * distance * left;
+  const y = Math.sin(angle) * distance * 0.8 * left;
+  const z = (-260 + ((h >> 8) % 420)) * left;
+  const spin = (((h >> 4) % 100) - 50) * left;
+  const tumble = (((h >> 12) % 80) - 40) * left;
+  return `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px) rotateZ(${spin.toFixed(2)}deg) rotateX(${tumble.toFixed(2)}deg)`;
+}
+
+/*
+ * Run on the page's own frames, not as Web Animations: an animated
+ * transform on a page's inner layer, inside the book's 3D and its sticky
+ * stage, was not drawn by the compositor (Chrome, 2026-11-29) though the
+ * page read it as moving; written per frame it is. Each job is a few
+ * hundred milliseconds, on nine elements at most.
+ */
+export type TransformJob = {
+  element: HTMLElement;
+  delay: number;
+  duration: number;
+  at: (t: number) => string;
+  /** What `at` writes: the transform, or (for a light) the opacity. */
+  property?: "transform" | "opacity";
+};
+
+export function runTransforms(jobs: TransformJob[], onDone?: () => void): () => void {
+  if (jobs.length === 0) {
+    onDone?.();
+    return () => undefined;
+  }
+  const write = (job: TransformJob, value: string) => {
+    if (job.property === "opacity") job.element.style.opacity = value;
+    else job.element.style.transform = value;
+  };
+  const start = performance.now();
+  const finished = new Set<TransformJob>();
+  let frame = 0;
+  jobs.forEach((job) => write(job, job.at(0)));
+  const tick = (now: number) => {
+    for (const job of jobs) {
+      if (finished.has(job)) continue;
+      const t = (now - start - job.delay) / job.duration;
+      if (t >= 1) {
+        write(job, "");
+        finished.add(job);
+      } else {
+        write(job, job.at(Math.max(0, t)));
+      }
+    }
+    if (finished.size < jobs.length) frame = requestAnimationFrame(tick);
+    else onDone?.();
+  };
+  frame = requestAnimationFrame(tick);
+  return () => {
+    cancelAnimationFrame(frame);
+    jobs.forEach((job) => write(job, ""));
+  };
 }

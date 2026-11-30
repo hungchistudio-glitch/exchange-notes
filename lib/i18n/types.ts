@@ -1288,6 +1288,24 @@ export type TranslationDictionary = {
       meaning: string;
       /** Under the library's book of cards. */
       bookHint: string;
+      orderLabel: string;
+      orderNewest: string;
+      orderDue: string;
+      orderOldest: string;
+      orderShuffle: string;
+      orderCollections: string;
+      autoSpeak: string;
+      wheelOpen: string;
+      wheelClose: string;
+      wheelHint: string;
+      riffle: string;
+      indexLabel: string;
+      indexDue: string;
+      gradeAgain: string;
+      gradeGood: string;
+      gradeSaved: string;
+      gradeFailed: string;
+      collect: string;
     };
 
     quickStart: {

@@ -1,24 +1,75 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, BookOpen, RotateCw } from "lucide-react";
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, ListFilter, Orbit, RotateCcw, RotateCw, Volume2, VolumeX } from "lucide-react";
+import {
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
+import { flushSync } from "react-dom";
 
 import { SpokenReading, SpokenText } from "@/components/speech/Spoken";
+import { useOptionalVocabulary } from "@/contexts/VocabularyContext";
 import usePhonetics from "@/hooks/usePhonetics";
 import { deviceTilt, watchDeviceMotion } from "@/lib/home/deviceMotion";
 import type { TranslationDictionary } from "@/lib/i18n/types";
-import { getLanguage, type LanguageCode } from "@/lib/languages";
+import { getLanguage, type LanguageCode, type SpeechTag } from "@/lib/languages";
+import { saveReviewResult } from "@/lib/review/saveReviewResult";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 import { getSpoken, playSpoken, spokenKey, stopSpoken } from "@/lib/spokenWords";
-import type { VocabularyItem } from "@/lib/types/app";
-import { BOOK_PAGES, BOOK_RADIUS, bookKeyframes, cardColour, pageShade, pageTransform, wordSize } from "@/lib/vocabulary/cardBook";
+import { createClient } from "@/lib/supabase/client";
+import { getSessionUser } from "@/lib/supabase/sessionUser";
+import type { VocabularyCollection, VocabularyItem } from "@/lib/types/app";
+import {
+  BOOK_PAGES,
+  BOOK_RADIUS,
+  SEGMENTS,
+  bookKeyframes,
+  cardColour,
+  cardLayout,
+  flashAt,
+  flyInAt,
+  isDue,
+  landingAt,
+  nextOfKind,
+  orderBook,
+  pageAngle,
+  pageBend,
+  pageCast,
+  pageGloss,
+  pageLight,
+  pageShade,
+  pageTransform,
+  poolAt,
+  runTransforms,
+  type TransformJob,
+  splitWord,
+  wordSize,
+  type BookOrder,
+  type CardLayout,
+} from "@/lib/vocabulary/cardBook";
 import { getVocabularyCardSides, type VocabularyCardSide } from "@/lib/vocabulary/cardSides";
+import { listCollections, readCollectionScope } from "@/lib/vocabulary/collections";
+import type { ReviewGrade } from "@/types/vocabulary";
 
+import BookWheel from "./BookWheel";
 import styles from "./WordCardBook.module.css";
+
+const CollectionPickerSheet = dynamic(() => import("./CollectionPickerSheet"), { ssr: false });
 
 type TodayWordCopy = TranslationDictionary["home"]["todayWord"];
 type VocabularyCopy = TranslationDictionary["vocabulary"];
+type KindsCopy = TranslationDictionary["wordYumi"]["kinds"];
 
 /* =========================================================
    The library's word cards, a fanned book (Chi, 2026-11-29)
@@ -27,57 +78,124 @@ type VocabularyCopy = TranslationDictionary["vocabulary"];
    the current one lies flat, those to come fan out behind it, those
    turned stand open on the left. A finger turns them over the spine.
 
-   How it stays smooth: the gesture is a native scroller's, so its
-   momentum and its snap to one page ("慣性＋吸附") are the browser's own,
-   and every page's turn is a scroll-driven animation on that scroller's
-   timeline, which the compositor runs with no script at all during a
-   swipe. The pages sit in a sticky stage inside the scroller, so a finger
-   on a card scrolls it and a tap on a card reaches it. Script runs only
-   when the deck settles on a page (the counter, the window of nine pages
-   re-pointed at other words), for the page's sound, and for the phone's
-   tilt where the reader has allowed it. A browser without scroll-driven
-   animations gets the same turn from a frame loop on scroll.
+   The second pass (Chi: 可以做的更好), all of it Chi's choices:
+   - the book comes together as the page arrives, its pages flying in
+     from every side once the stones have landed;
+   - paper that curls as it turns (three strips per page near the middle
+     of the book), its shadow on the page under it and a sheen as it
+     catches the light;
+   - a book's body: hard covers, the stacked edges of the pages left on
+     each side, a stitched spine and a ribbon;
+   - a page that comes down rebounds a little, and the pages beside it
+     shiver;
+   - a thumb's riffle down the right edge, index tabs by kind, the whole
+     book spread round its spine as a wheel (two fingers apart), and the
+     order it is read in;
+   - on a card's back, "again" and "got it", saved to the reviews; each
+     word said as the book stops on it, if asked; a long press to put the
+     card in a collection;
+   - posters of five layouts, chosen by each word.
 
-   A tap on the current card turns it over, to its meaning and example; a
-   page turned past shows its back the same way, as a book's would.
+   How it stays smooth: the gesture is a native scroller's, so its
+   momentum and its snap are the browser's own, and every page's turn,
+   curl, shadow and sheen are scroll-driven animations on that scroller's
+   timeline, run by the compositor with no script during a swipe. The book
+   sits in a sticky stage inside the scroller, so a finger on a card
+   scrolls it and a tap reaches it. Script runs when the deck settles, for
+   the riffle and the wheel, for the sounds, and for the phone's tilt where
+   the reader has allowed it. A browser without scroll-driven animations
+   gets the same turn from a frame loop on scroll.
    ========================================================= */
 
 const KEYFRAMES = bookKeyframes();
+const ORDER_KEY = "word-book-order-v1";
+const SPEAK_KEY = "word-book-speak-v1";
+const LONG_PRESS_MS = 520;
 
 function wrapIndex(index: number, count: number) {
   if (count <= 0) return 0;
   return ((index % count) + count) % count;
 }
 
-/** Whether this browser can tie the pages to the scroller's own timeline. */
 function scrollTimelines() {
   return typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("animation-timeline: scroll()");
 }
 
 const subscribeNothing = () => () => undefined;
-
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
-/**
- * One language of the card: its name and every reading it has, which is also
- * the key that says the word (zhuyin and pinyin together for Traditional
- * Chinese, IPA for the others, the word itself while a reading loads).
+/* A device's choice kept in localStorage, read without an effect. */
+function storedChoice<T extends string>(key: string, fallback: T, allowed: readonly T[]) {
+  const listeners = new Set<() => void>();
+  const read = (): T => {
+    try {
+      const value = window.localStorage.getItem(key) as T | null;
+      return value && allowed.includes(value) ? value : fallback;
+    } catch {
+      return fallback;
+    }
+  };
+  return {
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    read,
+    server: () => fallback,
+    write(value: T) {
+      try {
+        window.localStorage.setItem(key, value);
+      } catch {
+        // Private mode: the choice lasts for this page.
+      }
+      listeners.forEach((listener) => listener());
+    },
+  };
+}
+const ORDER = storedChoice<BookOrder>(ORDER_KEY, "newest", ["newest", "due", "oldest", "shuffle"]);
+const SPEAK = storedChoice<"on" | "off">(SPEAK_KEY, "off", ["on", "off"]);
+
+/* ---------------------------------------------------------------
+   One card's two designs
+   --------------------------------------------------------------- */
+
+type Reading = { script: "zhuyin" | "pinyin" | "ipa"; text: string };
+
+/*
+ * Text that lights word by word as it is said (SpokenText, SpokenReading)
+ * only where it can be said: the current card, and only its first strip.
+ * Every other page and every strip's copy shows the same words plain. Each
+ * spoken text subscribes to the interface language and to what is being
+ * said, with effects of its own. When this was written it also read the
+ * language cookie on every render, and three strips of nine pages of them
+ * made a riffle's every page cost a tenth of a second on a slowed phone
+ * (2026-11-29). PR #291 made that a read once per task, but a copy that
+ * cannot be said still gains nothing from being spoken text.
  */
+function Said({ text, lang, rich }: { text: string; lang: SpeechTag; rich: boolean }) {
+  return rich ? <SpokenText text={text} lang={lang} /> : <>{text}</>;
+}
+
 function SoundKey({
   side,
   readings,
   interactive,
+  focusable,
 }: {
   side: VocabularyCardSide;
-  readings: Array<{ script: "zhuyin" | "pinyin" | "ipa"; text: string }>;
+  readings: Reading[];
   interactive: boolean;
+  focusable: boolean;
 }) {
   const language = getLanguage(side.language);
+  const rich = interactive && focusable;
   return (
     <button
       type="button"
       disabled={!interactive}
-      tabIndex={interactive ? 0 : -1}
+      tabIndex={interactive && focusable ? 0 : -1}
       onClick={() =>
         getSpoken()?.run === spokenKey(side.text, language.speechTag)
           ? stopSpoken()
@@ -95,54 +213,267 @@ function SoundKey({
             data-script={reading.script}
             lang={reading.script === "pinyin" ? "zh-Latn" : reading.script === "zhuyin" ? side.language : undefined}
           >
-            <SpokenReading reading={reading.text} text={side.text} lang={language.speechTag} />
+            {rich ? <SpokenReading reading={reading.text} text={side.text} lang={language.speechTag} /> : reading.text}
           </span>
         ))
       ) : (
         <span className={styles.soundValue} data-script="word" lang={side.language}>
-          <SpokenText text={side.text} lang={language.speechTag} />
+          <Said text={side.text} lang={language.speechTag} rich={rich} />
         </span>
       )}
     </button>
   );
 }
 
-/**
- * One card, both faces: the word on the front, its meaning and example on
- * the back. `interactive` is the current card's: the others take no focus.
- * Memoised: when the book settles on another page, only the page new to
- * its window is drawn again.
+type CardView = {
+  item: VocabularyItem;
+  word: string;
+  meaning: string;
+  sides: ReturnType<typeof getVocabularyCardSides>;
+  readings: { primary: Reading[]; secondary: Reading[] };
+  status: string;
+  kind: string;
+  serial: string;
+  layout: CardLayout;
+  detailHref: string;
+};
+
+/** The word, as a poster (Chi, 2026-11-29: 海報式多版型). */
+function FrontDesign({ view, interactive, focusable, rich }: { view: CardView; interactive: boolean; focusable: boolean; rich: boolean }) {
+  const language = getLanguage(view.sides.primary.language);
+  const size = wordSize(view.word);
+  const spoken = <Said text={view.word} lang={language.speechTag} rich={rich} />;
+  const key = view.sides.primary.text ? (
+    <SoundKey side={view.sides.primary} readings={view.readings.primary} interactive={interactive} focusable={focusable} />
+  ) : <span />;
+  let body: ReactNode;
+  switch (view.layout) {
+    case "vertical":
+      body = (
+        <div className={styles.posterVertical}>
+          <h3 className={styles.word} data-size={size} lang={view.sides.primary.language}>{spoken}</h3>
+          <ul className={styles.posterNotes} aria-hidden="true">
+            <li>{view.kind}</li>
+            <li>{language.endonym}</li>
+            <li>→ {view.serial.split(" / ")[0]}</li>
+          </ul>
+        </div>
+      );
+      break;
+    case "split":
+      body = (
+        <div className={styles.posterSplit}>
+          <span className={styles.rule} aria-hidden="true" />
+          <h3 className={styles.word} data-size={size} lang={view.sides.primary.language} aria-label={view.word}>
+            {splitWord(view.word).map((part, index) => <span key={index} aria-hidden="true">{part}</span>)}
+          </h3>
+        </div>
+      );
+      break;
+    case "grid":
+      body = (
+        <div className={styles.posterGrid}>
+          <span className={styles.posterNumber} aria-hidden="true">{view.serial.split(" / ")[0]}</span>
+          <div className={styles.posterBand}>
+            <h3 className={styles.word} data-size={size} lang={view.sides.primary.language}>{spoken}</h3>
+          </div>
+          <span className={styles.posterKind} aria-hidden="true">{view.kind} ●</span>
+        </div>
+      );
+      break;
+    case "orbit":
+      body = (
+        <div className={styles.posterOrbit}>
+          <span className={styles.posterDisc} aria-hidden="true" />
+          <span className={styles.posterArrow} aria-hidden="true">{view.kind} ⟶</span>
+          <h3 className={styles.word} data-size={size} lang={view.sides.primary.language}>{spoken}</h3>
+        </div>
+      );
+      break;
+    default:
+      body = (
+        <div className={styles.wordBlock}>
+          <span className={styles.rule} aria-hidden="true" />
+          <h3 className={styles.word} data-size={size} lang={view.sides.primary.language}>{spoken}</h3>
+        </div>
+      );
+  }
+  return (
+    <div className={styles.design} data-layout={view.layout}>
+      <div className={styles.grain} aria-hidden="true" />
+      <header className={styles.top}>
+        <span className={styles.status} data-status={view.item.status}>{view.status}</span>
+        <span className={styles.serial}>{view.serial}</span>
+      </header>
+      <span className={styles.edgeLabel} aria-hidden="true">{language.endonym}</span>
+      {body}
+      <footer className={styles.bottom}>
+        {key}
+        <span className={styles.turnHint} aria-hidden="true"><RotateCw size={13} strokeWidth={2.2} /></span>
+      </footer>
+    </div>
+  );
+}
+
+/*
+ * A page far down either fan shows little more than its edge: its paper
+ * and its word (or, turned, its meaning) are all that is drawn there, so a
+ * page entering the window costs almost nothing.
  */
+function GhostDesign({ view, back }: { view: CardView; back: boolean }) {
+  const text = back ? view.meaning || view.word : view.word;
+  return (
+    <div className={styles.design} data-side={back ? "back" : undefined} data-ghost="">
+      <div className={styles.wordBlock}>
+        <span className={styles.rule} aria-hidden="true" />
+        <p className={back ? styles.meaning : styles.word} data-size={wordSize(text)} lang={back ? view.sides.secondary.language : view.sides.primary.language}>{text}</p>
+      </div>
+    </div>
+  );
+}
+
+type GradeState = { id: string; state: "saving" | "saved" | "failed"; grade?: ReviewGrade } | null;
+
+/** The meaning and its example; on the book, "again" and "got it". */
+function BackDesign({
+  view,
+  interactive,
+  focusable,
+  rich,
+  copy,
+  onGrade,
+  grade,
+}: {
+  view: CardView;
+  interactive: boolean;
+  focusable: boolean;
+  rich: boolean;
+  copy: TodayWordCopy;
+  onGrade?: (grade: ReviewGrade) => void;
+  grade: GradeState;
+}) {
+  const language = getLanguage(view.sides.primary.language);
+  const mine = grade && grade.id === view.item.id ? grade : null;
+  return (
+    <div className={styles.design} data-side="back">
+      <div className={styles.grain} aria-hidden="true" />
+      <header className={styles.top}>
+        <span className={styles.status}>{copy.meaning}</span>
+        <span className={styles.serial} lang={view.sides.primary.language}>{view.word}</span>
+      </header>
+      <div className={styles.meaningBlock}>
+        {view.meaning ? (
+          <p className={styles.meaning} data-size={wordSize(view.meaning)} lang={view.sides.secondary.language}>{view.meaning}</p>
+        ) : null}
+        {view.sides.primary.example ? (
+          <figure className={styles.example}>
+            <figcaption className={styles.exampleLabel}>{copy.example}</figcaption>
+            <blockquote lang={view.sides.primary.language}>
+              <Said text={view.sides.primary.example} lang={language.speechTag} rich={rich} />
+            </blockquote>
+            {view.sides.secondary.example ? <p lang={view.sides.secondary.language}>{view.sides.secondary.example}</p> : null}
+          </figure>
+        ) : null}
+      </div>
+      {onGrade ? (
+        <div className={styles.grades}>
+          <button type="button" className={styles.grade} data-grade="again" disabled={!interactive || mine?.state === "saving"} tabIndex={interactive && focusable ? 0 : -1} onClick={() => onGrade("again")}>
+            <RotateCcw size={13} aria-hidden="true" /> {copy.gradeAgain}
+          </button>
+          <button type="button" className={styles.grade} data-grade="good" disabled={!interactive || mine?.state === "saving"} tabIndex={interactive && focusable ? 0 : -1} onClick={() => onGrade("good")}>
+            <Check size={13} aria-hidden="true" /> {copy.gradeGood}
+          </button>
+        </div>
+      ) : null}
+      <footer className={styles.bottom}>
+        {view.meaning ? <SoundKey side={view.sides.secondary} readings={view.readings.secondary} interactive={interactive} focusable={focusable} /> : <span />}
+        {interactive ? (
+          <Link href={view.detailHref} className={styles.open} aria-label={copy.continueLearning} title={copy.continueLearning} tabIndex={focusable ? 0 : -1}>
+            <BookOpen size={14} />
+          </Link>
+        ) : null}
+      </footer>
+      {mine?.state === "saved" ? (
+        <span className={styles.stamp} data-grade={mine.grade} aria-hidden="true">{mine.grade === "again" ? copy.gradeAgain : copy.gradeGood}</span>
+      ) : null}
+      {mine?.state === "failed" ? <p className={styles.gradeError} role="alert">{copy.gradeFailed}</p> : null}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------
+   One page: its strips, each showing its slice of both designs
+   --------------------------------------------------------------- */
+
+/** A strip's face, showing the part [start, end) of a design (the back's mirrored). */
+function Slice({ start, end, back, children, primary }: {
+  start: number;
+  end: number;
+  back: boolean;
+  children: ReactNode;
+  primary: boolean;
+}) {
+  const from = back ? 1 - end : start;
+  return (
+    <div className={styles.face} data-face={back ? "back" : "front"} aria-hidden={primary ? undefined : true}>
+      <div className={styles.slice} style={{ left: `calc(var(--page-w) * ${(-from).toFixed(4)})` }}>
+        {children}
+        {/* The stage light on this page (pageLight), page-wide in the slice so
+            it runs whole across the strips; its glint moves with the phone. */}
+        <span className={styles.lit} aria-hidden="true"><span className={styles.glint} /></span>
+      </div>
+      <span className={styles.shade} aria-hidden="true" />
+      {!back && start === 0 ? <span className={styles.cast} aria-hidden="true" /> : null}
+      <span className={styles.gloss} aria-hidden="true" />
+    </div>
+  );
+}
+
 export const BookWordCard = memo(function BookWordCard({
   item,
   index,
   total,
   interactive,
   flipped,
-  shade,
+  curls = false,
+  ghost = false,
   copy,
   vocabularyCopy,
+  kinds,
   learningLanguage,
   supportLanguage,
+  onGrade,
+  grade = null,
 }: {
   item: VocabularyItem;
   index: number;
   total: number;
   interactive: boolean;
   flipped: boolean;
-  /** The page's shadow: the scroll-driven animation's name, or its opacity where the script draws it. */
-  shade?: string | number;
+  /**
+   * Turned as paper, in three strips: in the book, the current page and the
+   * one before it, the two a swipe turns. Its turn, curl, shadow and sheen
+   * are named by its place in the window on the page around it
+   * (--page-shade and the rest), not here, so a page that keeps its look as
+   * the window moves past it is not drawn again.
+   */
+  curls?: boolean;
+  /** Far down a fan: its paper and its word only (GhostDesign). */
+  ghost?: boolean;
   copy: TodayWordCopy;
   vocabularyCopy: VocabularyCopy;
+  kinds?: KindsCopy;
   learningLanguage: LanguageCode;
   supportLanguage: LanguageCode;
+  onGrade?: (grade: ReviewGrade) => void;
+  grade?: GradeState;
 }) {
   const sides = getVocabularyCardSides(item, learningLanguage, supportLanguage);
   const phoneticsFor = usePhonetics([
     { text: sides.primary.text, language: sides.primary.language },
     { text: sides.secondary.text, language: sides.secondary.language },
   ]);
-  const readingsOf = (side: VocabularyCardSide) => {
+  const readingsOf = (side: VocabularyCardSide): Reading[] => {
     const phonetics = phoneticsFor({ text: side.text, language: side.language });
     return ([
       ["zhuyin", phonetics?.zhuyin],
@@ -151,134 +482,173 @@ export const BookWordCard = memo(function BookWordCard({
     ] as const).flatMap(([script, text]) => (text ? [{ script, text }] : []));
   };
   const word = sides.primary.text || item.word?.trim() || copy.untitledWord;
-  const meaning = sides.secondary.text;
+  const view: CardView = {
+    item,
+    word,
+    meaning: sides.secondary.text,
+    sides,
+    readings: { primary: readingsOf(sides.primary), secondary: readingsOf(sides.secondary) },
+    status:
+      item.status === "new"
+        ? vocabularyCopy.detail.levels.new
+        : item.status === "learning"
+          ? vocabularyCopy.detail.levels.learning
+          : vocabularyCopy.detail.levels.mastered,
+    kind: kinds?.[(item.category ?? "other") as keyof KindsCopy] ?? "",
+    serial: `${String(index + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`,
+    layout: cardLayout(item.id, word),
+    detailHref:
+      `/vocabulary?widgetAction=open-word&widgetWordId=${encodeURIComponent(item.id)}`
+      + `&widgetNonce=book-${encodeURIComponent(item.id)}`,
+  };
   const colour = cardColour(item.category, item.id);
-  const status =
-    item.status === "new"
-      ? vocabularyCopy.detail.levels.new
-      : item.status === "learning"
-        ? vocabularyCopy.detail.levels.learning
-        : vocabularyCopy.detail.levels.mastered;
-  const serial = `${String(index + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
-  const detailHref =
-    `/vocabulary?widgetAction=open-word&widgetWordId=${encodeURIComponent(item.id)}`
-    + `&widgetNonce=book-${encodeURIComponent(item.id)}`;
   const frontLive = interactive && !flipped;
   const backLive = interactive && flipped;
-  const primaryLanguage = getLanguage(sides.primary.language);
-  const shadeStyle: CSSProperties | undefined =
-    typeof shade === "string" ? { animationName: shade } : typeof shade === "number" ? { opacity: shade } : undefined;
+  const front = (focusable: boolean) => ghost
+    ? <GhostDesign view={view} back={false} />
+    : <FrontDesign view={view} interactive={frontLive} focusable={focusable} rich={interactive && focusable} />;
+  const back = (focusable: boolean) => ghost
+    ? <GhostDesign view={view} back />
+    : <BackDesign view={view} interactive={backLive} focusable={focusable} rich={interactive && focusable} copy={copy} onGrade={onGrade} grade={grade} />;
+
+  /* The strips, nested so each turns on the one before it. */
+  const strips: readonly number[] = curls ? SEGMENTS : [1];
+  const bounds = strips.map((_, level) => {
+    const start = strips.slice(0, level).reduce((sum, width) => sum + width, 0);
+    return { start, end: start + strips[level] };
+  });
+  const strip = (level: number): ReactNode => {
+    const { start, end } = bounds[level];
+    const primary = level === 0;
+    const width = strips[level] / (level === 0 ? 1 : strips[level - 1]);
+    return (
+      <div
+        className={styles.strip}
+        data-strip={level}
+        data-first={level === 0 ? "" : undefined}
+        data-last={level === strips.length - 1 ? "" : undefined}
+        style={{ width: `${(width * 100).toFixed(3)}%`, left: level === 0 ? 0 : "100%" }}
+      >
+        <Slice start={start} end={end} back={false} primary={primary}>{front(primary)}</Slice>
+        <Slice start={start} end={end} back primary={primary}>{back(primary)}</Slice>
+        {level + 1 < strips.length ? strip(level + 1) : null}
+      </div>
+    );
+  };
 
   return (
     <div className={styles.leaf} data-flipped={flipped ? "true" : "false"} style={{ "--paper": colour.paper, "--ink": colour.ink, "--accent": colour.accent } as CSSProperties}>
-      <article className={styles.face} data-face="front" aria-hidden={interactive ? undefined : true}>
-        <div className={styles.grain} aria-hidden="true" />
-        <header className={styles.top}>
-          <span className={styles.status} data-status={item.status}>{status}</span>
-          <span className={styles.serial}>{serial}</span>
-        </header>
-        <span className={styles.edgeLabel} aria-hidden="true">{primaryLanguage.endonym}</span>
-        <div className={styles.wordBlock}>
-          <span className={styles.rule} aria-hidden="true" />
-          <h3 className={styles.word} data-size={wordSize(word)} lang={sides.primary.language}>
-            <SpokenText text={word} lang={primaryLanguage.speechTag} />
-          </h3>
-        </div>
-        <footer className={styles.bottom}>
-          {sides.primary.text ? <SoundKey side={sides.primary} readings={readingsOf(sides.primary)} interactive={frontLive} /> : <span />}
-          <span className={styles.turnHint} aria-hidden="true">
-            <RotateCw size={13} strokeWidth={2.2} />
-          </span>
-        </footer>
-        <span className={styles.shade} style={shadeStyle} aria-hidden="true" />
-      </article>
-
-      <article className={styles.face} data-face="back" aria-hidden={interactive ? undefined : true}>
-        <div className={styles.grain} aria-hidden="true" />
-        <header className={styles.top}>
-          <span className={styles.status}>{copy.meaning}</span>
-          <span className={styles.serial} lang={sides.primary.language}>{word}</span>
-        </header>
-        <div className={styles.meaningBlock}>
-          {meaning ? (
-            <p className={styles.meaning} data-size={wordSize(meaning)} lang={sides.secondary.language}>{meaning}</p>
-          ) : null}
-          {sides.primary.example ? (
-            <figure className={styles.example}>
-              <figcaption className={styles.exampleLabel}>{copy.example}</figcaption>
-              <blockquote lang={sides.primary.language}>
-                <SpokenText text={sides.primary.example} lang={primaryLanguage.speechTag} />
-              </blockquote>
-              {sides.secondary.example ? <p lang={sides.secondary.language}>{sides.secondary.example}</p> : null}
-            </figure>
-          ) : null}
-        </div>
-        <footer className={styles.bottom}>
-          {meaning ? <SoundKey side={sides.secondary} readings={readingsOf(sides.secondary)} interactive={backLive} /> : <span />}
-          {interactive ? (
-            <Link href={detailHref} className={styles.open} aria-label={copy.continueLearning} title={copy.continueLearning} tabIndex={backLive ? 0 : -1}>
-              <BookOpen size={14} />
-            </Link>
-          ) : null}
-        </footer>
-        <span className={styles.shade} style={shadeStyle} aria-hidden="true" />
-      </article>
+      {strip(0)}
     </div>
   );
 });
 
+/* ---------------------------------------------------------------
+   The book
+   --------------------------------------------------------------- */
+
+/** Where the page's arrival is: the stones' stage, while it still holds the page. */
+function arrivalStage(element: HTMLElement | null) {
+  for (let node = element?.parentElement; node; node = node.parentElement) {
+    if (node.hasAttribute("data-stones")) return node;
+  }
+  return null;
+}
+
 export default function WordCardBook({
-  items,
+  items: given,
   copy,
   vocabularyCopy,
+  kinds,
   learningLanguage,
   supportLanguage,
+  onItemUpdate,
 }: {
   items: VocabularyItem[];
   copy: TodayWordCopy;
   vocabularyCopy: VocabularyCopy;
+  kinds?: KindsCopy;
   learningLanguage: LanguageCode;
   supportLanguage: LanguageCode;
+  /** A word reviewed from the book's back (its new schedule). */
+  onItemUpdate?: (item: VocabularyItem) => void;
 }) {
+  const vocabulary = useOptionalVocabulary();
+  const bookRef = useRef<HTMLElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const tiltRef = useRef<HTMLDivElement>(null);
+  const flashRef = useRef<HTMLSpanElement>(null);
+  const groundRef = useRef<HTMLSpanElement>(null);
   const pagesRef = useRef<Array<HTMLDivElement | null>>([]);
   const lastRound = useRef(BOOK_RADIUS);
+  const riffling = useRef(false);
+  const landing = useRef<{ forward: boolean } | null>(null);
+  /* The settle or the arrival running now, to be stopped by the next. */
+  const stopSettle = useRef<(() => void) | null>(null);
+  const press = useRef<{ x: number; y: number; at: number; timer: number; long: boolean; id: number } | null>(null);
+  const pinch = useRef<{ distance: number } | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
-  /* Known after hydration: the server draws the book at rest either way. */
+  const [grade, setGrade] = useState<GradeState>(null);
+  const [wheel, setWheel] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [collections, setCollections] = useState<VocabularyCollection[] | null>(null);
+  const [collection, setCollection] = useState<{ id: string; name: string; emoji: string; ids: Set<string> } | null>(null);
+  const [collecting, setCollecting] = useState<VocabularyItem | null>(null);
+  const [seed] = useState(() => Math.floor(Math.random() * 1e6));
+  const [now] = useState(() => Date.now());
+  const order = useSyncExternalStore(ORDER.subscribe, ORDER.read, ORDER.server);
+  const speakOn = useSyncExternalStore(SPEAK.subscribe, SPEAK.read, SPEAK.server) === "on";
   const timelines = useSyncExternalStore(subscribeNothing, scrollTimelines, () => false);
+
+  const items = useMemo(() => {
+    const inCollection = collection ? given.filter((item) => collection.ids.has(item.id)) : given;
+    return orderBook(inCollection, order, now, seed);
+  }, [given, collection, order, now, seed]);
+  const count = items.length;
+  const current = count ? items[wrapIndex(activeIndex, count)] : null;
 
   const pages = useMemo(
     () => Array.from({ length: BOOK_PAGES }, (_, k) => {
       /* Keyed by its place in the whole deck, so a page keeps its element
          (and its drawn card) as the window moves past it. */
       const at = activeIndex + k - BOOK_RADIUS;
-      const index = wrapIndex(at, items.length);
+      const index = wrapIndex(at, count);
       return { k, at, index, item: items[index] };
     }),
-    [items, activeIndex],
+    [items, activeIndex, count],
   );
+  /* What is left each side, for the thickness of the pages' edges. */
+  const ahead = Math.max(0, count - 1 - wrapIndex(activeIndex, count));
+  const behind = wrapIndex(activeIndex, count);
 
   const slotWidth = () => scrollerRef.current?.clientWidth ?? 0;
 
-  /* Without scroll-driven animations, the same turn drawn on each scroll frame. */
   const drawAt = (position: number) => {
     pagesRef.current.forEach((page, k) => {
       if (!page) return;
       const a = k - position;
       page.style.transform = pageTransform(a);
-      page.querySelectorAll<HTMLElement>(`.${styles.shade}`).forEach((shade) => {
-        shade.style.opacity = pageShade(a).toFixed(3);
-      });
+      page.querySelectorAll<HTMLElement>(`.${styles.shade}`).forEach((shade) => { shade.style.opacity = pageShade(a).toFixed(3); });
+      page.querySelectorAll<HTMLElement>(`.${styles.gloss}`).forEach((gloss) => { gloss.style.opacity = pageGloss(a).toFixed(3); });
+      page.querySelectorAll<HTMLElement>(`.${styles.lit}`).forEach((lit) => { lit.style.opacity = pageLight(a).toFixed(3); });
+      page.querySelectorAll<HTMLElement>(`.${styles.cast}`).forEach((cast) => { cast.style.opacity = pageCast(a).toFixed(3); });
+      const [first, second] = pageBend(a);
+      page.querySelectorAll<HTMLElement>(`[data-strip="1"]`).forEach((strip) => { strip.style.transform = `rotateY(${first.toFixed(2)}deg)`; });
+      page.querySelectorAll<HTMLElement>(`[data-strip="2"]`).forEach((strip) => { strip.style.transform = `rotateY(${second.toFixed(2)}deg)`; });
     });
+    const ground = groundRef.current;
+    if (ground) {
+      const { scaleX, scaleY } = poolAt(position);
+      ground.style.transform = `scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)})`;
+    }
   };
 
   /* The middle slot under the snap point, in the same paint as the window
-     re-pointed at the new words (as the deck before it did). */
+     re-pointed at the new words. Not while a riffle moves it itself. */
   useIsomorphicLayoutEffect(() => {
     const scroller = scrollerRef.current;
-    if (!scroller || items.length === 0) return;
+    if (!scroller || count === 0 || riffling.current) return;
     const centre = () => {
       const width = slotWidth();
       if (!width) return false;
@@ -290,13 +660,48 @@ export default function WordCardBook({
     if (centre()) return;
     const frame = requestAnimationFrame(centre);
     return () => cancelAnimationFrame(frame);
-  }, [activeIndex, items.length, timelines]);
+  }, [activeIndex, count, timelines, wheel]);
 
-  /* Where the deck comes to rest, its sound as each page goes over, and the
-     turn itself where the browser cannot draw it from the timeline. */
+  /* A page come down: it rebounds off the stack, the pages beside it shiver
+     (Chi: 落定彈性＋餘波). Inside each page's place, so the turn is untouched. */
+  useEffect(() => {
+    const landed = landing.current;
+    landing.current = null;
+    if (!landed) return;
+    if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      const turned = landed.forward ? BOOK_RADIUS - 1 : BOOK_RADIUS;
+      const jobs: TransformJob[] = [];
+      pagesRef.current.forEach((page, k) => {
+        const wobble = page?.querySelector<HTMLElement>(`.${styles.wobble}`);
+        const offset = k - turned;
+        if (!wobble || Math.abs(offset) > 2) return;
+        jobs.push({
+          element: wobble,
+          delay: Math.abs(offset) * 40,
+          duration: offset === 0 ? 680 : 560,
+          at: (t) => landingAt(offset, landed.forward, t),
+        });
+      });
+      /* The light catches the page come to rest in it (Chi: 落定時光一亮). */
+      if (flashRef.current) {
+        jobs.push({ element: flashRef.current, property: "opacity", delay: 30, duration: 620, at: (t) => flashAt(t).toFixed(3) });
+      }
+      stopSettle.current?.();
+      stopSettle.current = runTransforms(jobs);
+    }
+    /* Each word said as the book stops on it, if asked (Chi: 停下自動唸). */
+    if (speakOn && current) {
+      const sides = getVocabularyCardSides(current, learningLanguage, supportLanguage);
+      if (sides.primary.text) playSpoken({ text: sides.primary.text, lang: getLanguage(sides.primary.language).speechTag });
+    }
+    // Once per page come to rest: what it reads of the rest is as it stands then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeIndex]);
+
+  /* Where the deck comes to rest, and its sound as each page goes over. */
   useEffect(() => {
     const scroller = scrollerRef.current;
-    if (!scroller || items.length === 0) return;
+    if (!scroller || count === 0 || wheel) return;
     let settleTimer = 0;
     let frame = 0;
     let lastAt = performance.now();
@@ -304,27 +709,30 @@ export default function WordCardBook({
     const hasScrollEnd: boolean = "onscrollend" in window;
 
     const settle = () => {
+      if (riffling.current) return;
       const width = slotWidth();
       if (!width) return;
       const moved = Math.round(scroller.scrollLeft / width) - BOOK_RADIUS;
       if (moved === 0) return;
+      landing.current = { forward: moved > 0 };
       setFlipped(false);
-      setActiveIndex((current) => wrapIndex(current + moved, items.length));
+      setGrade(null);
+      setActiveIndex((index) => wrapIndex(index + moved, count));
     };
     const onScroll = () => {
       const width = slotWidth();
       if (!width) return;
       const position = scroller.scrollLeft / width;
-      const now = performance.now();
+      const time = performance.now();
       const round = Math.round(position);
-      if (round !== lastRound.current) {
+      if (round !== lastRound.current && !riffling.current) {
         lastRound.current = round;
-        const speed = Math.abs(position - lastPosition) / Math.max(8, now - lastAt);
+        const speed = Math.abs(position - lastPosition) / Math.max(8, time - lastAt);
         interfaceSounds.leaf(Math.min(1, 0.35 + speed * 30));
       }
-      lastAt = now;
+      lastAt = time;
       lastPosition = position;
-      if (!timelines && !frame) {
+      if (!timelines && !frame && !riffling.current) {
         frame = requestAnimationFrame(() => {
           frame = 0;
           drawAt(scroller.scrollLeft / Math.max(1, slotWidth()));
@@ -343,7 +751,72 @@ export default function WordCardBook({
       window.clearTimeout(settleTimer);
       cancelAnimationFrame(frame);
     };
-  }, [items.length, timelines]);
+  }, [count, timelines, wheel]);
+
+  /* The book comes together once the page has arrived (Chi: 打開字彙頁動畫
+     定位後書卡從四面八方飛進來組合再一起): when the stones have landed and
+     the book is in view, each page flies in from its own side and settles
+     into place, the nearest first. The pages wait hidden until then, and
+     are shown after a while whatever happens. */
+  const [assembling, setAssembling] = useState(true);
+  useIsomorphicLayoutEffect(() => {
+    const book = bookRef.current;
+    if (!book) return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduced || typeof IntersectionObserver === "undefined" || typeof book.animate !== "function") {
+      setAssembling(false);
+      return;
+    }
+    let cancelled = false;
+    let observer: IntersectionObserver | null = null;
+    let watcher: MutationObserver | null = null;
+    const safety = window.setTimeout(() => setAssembling(false), 9000);
+    const fly = () => {
+      if (cancelled) return;
+      window.clearTimeout(safety);
+      const jobs: TransformJob[] = [];
+      pagesRef.current.forEach((page, k) => {
+        const wobble = page?.querySelector<HTMLElement>(`.${styles.wobble}`);
+        const distance = Math.abs(k - BOOK_RADIUS);
+        if (wobble) jobs.push({
+          element: wobble,
+          delay: 60 + distance * 90 + (k > BOOK_RADIUS ? 35 : 0),
+          duration: 820 + distance * 40,
+          at: (t) => flyInAt(k, "book", t),
+        });
+      });
+      // Placed away before they are shown, so none is seen in its place first.
+      jobs.forEach((job) => { job.element.style.transform = job.at(0); });
+      flushSync(() => setAssembling(false));
+      stopSettle.current = runTransforms(jobs);
+      [0, 1, 2, 3].forEach((n) => window.setTimeout(() => interfaceSounds.leaf(0.55 - n * 0.1), 640 + n * 110));
+    };
+    const whenSeen = () => {
+      observer = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer?.disconnect();
+        fly();
+      }, { threshold: 0.3 });
+      observer.observe(book);
+    };
+    const stage = arrivalStage(book);
+    if (stage) {
+      watcher = new MutationObserver(() => {
+        if (stage.hasAttribute("data-stones")) return;
+        watcher?.disconnect();
+        whenSeen();
+      });
+      watcher.observe(stage, { attributes: true, attributeFilter: ["data-stones"] });
+    } else {
+      whenSeen();
+    }
+    return () => {
+      cancelled = true;
+      window.clearTimeout(safety);
+      observer?.disconnect();
+      watcher?.disconnect();
+    };
+  }, []);
 
   /* The phone's tilt turns the whole book a little (Chi: 手機傾斜微轉), where
      the reader has let the app feel it (Settings; never asked from here). */
@@ -359,15 +832,26 @@ export default function WordCardBook({
       ? null
       : new IntersectionObserver((entries) => { visible = entries.some((entry) => entry.isIntersecting); });
     observer?.observe(tilt);
+    /* The light stays where it is, so as the book tilts its glint slides
+       the other way across the page in the light (Chi: 傾斜時反光移動). */
+    let glintPage: HTMLDivElement | null = null;
     const loop = () => {
       frame = requestAnimationFrame(loop);
       if (!visible || !deviceTilt.live) return;
       const nx = x + (deviceTilt.x - x) * 0.12;
       const ny = y + (deviceTilt.y - y) * 0.12;
-      if (Math.abs(nx - x) + Math.abs(ny - y) < 0.0015) return;
-      x = nx;
-      y = ny;
-      tilt.style.transform = `rotateX(${(11 - y * 7).toFixed(2)}deg) rotateY(${(x * 12).toFixed(2)}deg)`;
+      const moved = Math.abs(nx - x) + Math.abs(ny - y) >= 0.0015;
+      const page = pagesRef.current[BOOK_RADIUS] ?? null;
+      if (!moved && page === glintPage) return;
+      if (moved) {
+        x = nx;
+        y = ny;
+        tilt.style.transform = `rotateX(${(11 - y * 7).toFixed(2)}deg) rotateY(${(x * 12).toFixed(2)}deg)`;
+      }
+      if (page !== glintPage) bookRef.current?.setAttribute("data-tilting", "");
+      glintPage = page;
+      const glint = `translate3d(${(-x * 42).toFixed(1)}px, ${(-y * 30).toFixed(1)}px, 0)`;
+      page?.querySelectorAll<HTMLElement>(`.${styles.glint}`).forEach((element) => { element.style.transform = glint; });
     };
     frame = requestAnimationFrame(loop);
     return () => {
@@ -375,9 +859,18 @@ export default function WordCardBook({
       observer?.disconnect();
       stopWatching();
     };
+  }, [wheel]);
+
+  useEffect(() => () => {
+    stopSpoken();
+    stopSettle.current?.();
   }, []);
 
-  useEffect(() => () => stopSpoken(), []);
+  /* While the card shows its back, an up or down swipe is a grade, so the
+     page under it does not scroll with it. */
+  useEffect(() => {
+    if (scrollerRef.current) scrollerRef.current.style.touchAction = flipped ? "pan-x" : "";
+  }, [flipped]);
 
   const step = (direction: -1 | 1) => {
     const scroller = scrollerRef.current;
@@ -386,81 +879,465 @@ export default function WordCardBook({
     scroller.scrollBy({ left: direction * width, behavior: "smooth" });
   };
 
-  /* A tap on the current card turns it over; on its keys, they do their own work. */
-  const onCardClick = (event: MouseEvent) => {
-    if ((event.target as HTMLElement).closest("button, a")) return;
-    interfaceSounds.page();
-    setFlipped((current) => !current);
+  /* ---------------------------------------------- the thumb's riffle
+     (Chi: 拇指快速翻閱): held on the right edge and drawn down, pages flick
+     past as fast as the thumb is drawn; let go, and the book stops on the
+     nearest. The riffle is its own light stack of pages, laid out once as
+     it starts (the words either side, each its paper and word) and moved
+     on the page's frames by one transform per page near where it is: no
+     page is drawn again and the book's window does not move until the
+     thumb lets go, when the book opens where the riffle stopped. A tab
+     further than three pages away is riffled to the same way. */
+  const RIFFLE_REACH = Math.min(30, Math.max(0, count - 1));
+  const [riffleAt, setRiffleAt] = useState<number | null>(null);
+  const riffle = useRef<{ y: number; speed: number; position: number; last: number; frame: number; target: number | null; sound: number } | null>(null);
+  const riffleStackRef = useRef<HTMLDivElement>(null);
+  const drawRiffle = (position: number) => {
+    const stack = riffleStackRef.current;
+    if (!stack) return;
+    for (const child of Array.from(stack.children) as HTMLElement[]) {
+      const offset = Number(child.dataset.offset);
+      const a = offset - position;
+      if (a > BOOK_RADIUS + 0.5 || a < -(BOOK_RADIUS + 1.5)) {
+        if (child.style.visibility !== "hidden") child.style.visibility = "hidden";
+        continue;
+      }
+      if (child.style.visibility === "hidden") child.style.visibility = "";
+      child.style.transform = pageTransform(a);
+      const shade = pageShade(a).toFixed(3);
+      for (const face of Array.from(child.children) as HTMLElement[]) {
+        const overlay = face.lastElementChild as HTMLElement | null;
+        if (overlay) overlay.style.opacity = shade;
+      }
+    }
   };
+  const endRiffle = (landed: number) => {
+    const state = riffle.current;
+    if (state) cancelAnimationFrame(state.frame);
+    riffle.current = null;
+    riffling.current = false;
+    // The book opens where the riffle stopped, in the same frame the riffle goes.
+    flushSync(() => {
+      if (landed !== 0) {
+        landing.current = { forward: landed > 0 };
+        setActiveIndex((index) => wrapIndex(index + landed, count));
+      }
+      setRiffleAt(null);
+    });
+  };
+  const startRiffle = (y: number, target: number | null = null) => {
+    if (count < 2 || riffle.current) return;
+    riffling.current = true;
+    flushSync(() => {
+      setFlipped(false);
+      setRiffleAt(wrapIndex(activeIndex, count));
+    });
+    drawRiffle(0);
+    const state = { y, speed: 0, position: 0, last: performance.now(), frame: 0, target, sound: 0 };
+    riffle.current = state;
+    const loop = (time: number) => {
+      const live = riffle.current;
+      if (!live) return;
+      const dt = Math.min(0.05, (time - live.last) / 1000);
+      live.last = time;
+      if (live.target !== null) {
+        const left = live.target - live.position;
+        if (Math.abs(left) < 0.01) {
+          drawRiffle(live.target);
+          endRiffle(Math.round(live.target));
+          return;
+        }
+        live.speed = Math.sign(left) * Math.min(18, Math.max(1.5, Math.abs(left) * 8));
+      }
+      const before = live.position;
+      live.position = Math.max(-RIFFLE_REACH, Math.min(RIFFLE_REACH, live.position + live.speed * dt));
+      if (Math.round(live.position) !== Math.round(before) && time - live.sound > 40) {
+        live.sound = time;
+        interfaceSounds.leaf(0.45 + Math.min(0.4, Math.abs(live.speed) / 30));
+      }
+      drawRiffle(live.position);
+      live.frame = requestAnimationFrame(loop);
+    };
+    state.frame = requestAnimationFrame(loop);
+  };
+  /* Let go: it settles on the nearest page, the way it was going. */
+  const releaseRiffle = () => {
+    const state = riffle.current;
+    if (!state || state.target !== null) return;
+    const ahead = state.position + Math.sign(state.speed) * Math.min(0.45, Math.abs(state.speed) * 0.03);
+    state.target = Math.max(-RIFFLE_REACH, Math.min(RIFFLE_REACH, Math.round(ahead)));
+  };
+  const onGripDown = (event: ReactPointerEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+    startRiffle(event.clientY);
+  };
+  const onGripMove = (event: ReactPointerEvent) => {
+    const state = riffle.current;
+    if (!state || state.target !== null) return;
+    state.speed = Math.max(-16, Math.min(16, (event.clientY - state.y) / 12));
+  };
+  const onGripUp = () => releaseRiffle();
+  const riffleStack = riffleAt === null ? null : Array.from({ length: RIFFLE_REACH * 2 + 1 }, (_, n) => {
+    const offset = n - RIFFLE_REACH;
+    const index = wrapIndex(riffleAt + offset, count);
+    return { offset, item: items[index] };
+  });
+
+  /* The index tabs (Chi: 側邊索引標籤): the next word of a kind, or the next one due. */
+  const jumpTo = (index: number | null) => {
+    if (index === null || count < 2) return;
+    let delta = index - wrapIndex(activeIndex, count);
+    if (delta > count / 2) delta -= count;
+    if (delta < -count / 2) delta += count;
+    if (delta === 0) return;
+    const scroller = scrollerRef.current;
+    const width = slotWidth();
+    if (!scroller || !width) return;
+    interfaceSounds.tap();
+    if (Math.abs(delta) <= 3) {
+      scroller.scrollTo({ left: (BOOK_RADIUS + delta) * width, behavior: "smooth" });
+      return;
+    }
+    startRiffle(0, Math.max(-RIFFLE_REACH, Math.min(RIFFLE_REACH, delta)));
+  };
+  const kindsPresent = useMemo(() => {
+    const seen = new Set(items.map((item) => item.category ?? "other"));
+    return (["people", "objects", "actions", "other"] as const).filter((kind) => seen.has(kind));
+  }, [items]);
+  const anyDue = useMemo(() => items.some((item) => isDue(item, now)), [items, now]);
+
+  /* A grade from the back, saved as the review page saves it; then on to the next page. */
+  const gradeCurrent = async (value: ReviewGrade) => {
+    if (!current || grade?.state === "saving") return;
+    const item = current;
+    setGrade({ id: item.id, state: "saving", grade: value });
+    try {
+      const update = await saveReviewResult(item.id, value);
+      const next = { ...item, ...update } as VocabularyItem;
+      onItemUpdate?.(next);
+      vocabulary?.updateItem(next);
+      if (update.status === "mastered" && item.status !== "mastered") interfaceSounds.reward();
+      else interfaceSounds.capsule();
+      setGrade({ id: item.id, state: "saved", grade: value });
+      window.setTimeout(() => {
+        setFlipped(false);
+        window.setTimeout(() => step(1), 260);
+      }, 620);
+    } catch (error) {
+      console.error(error);
+      setGrade({ id: item.id, state: "failed", grade: value });
+    }
+  };
+
+  /* --------------------------------------------- touches on the card */
+  const onCardPointerDown = (event: ReactPointerEvent) => {
+    if ((event.target as HTMLElement).closest("button, a")) return;
+    const id = event.pointerId;
+    const timer = window.setTimeout(() => {
+      // Held still: into a collection (Chi: 長按加入收藏夾).
+      if (!press.current || press.current.id !== id || !current) return;
+      press.current.long = true;
+      interfaceSounds.tap();
+      setCollecting(current);
+    }, LONG_PRESS_MS);
+    press.current = { x: event.clientX, y: event.clientY, at: performance.now(), timer, long: false, id };
+  };
+  const onCardPointerMove = (event: ReactPointerEvent) => {
+    const state = press.current;
+    if (!state || state.id !== event.pointerId) return;
+    if (Math.hypot(event.clientX - state.x, event.clientY - state.y) > 10) window.clearTimeout(state.timer);
+  };
+  const onCardPointerUp = (event: ReactPointerEvent) => {
+    const state = press.current;
+    press.current = null;
+    if (!state || state.id !== event.pointerId) return;
+    window.clearTimeout(state.timer);
+    if (state.long) return;
+    const dx = event.clientX - state.x;
+    const dy = event.clientY - state.y;
+    // On its back, a swipe up is "got it", down is "again" (Chi: 翻背面後自評).
+    if (flipped && Math.abs(dy) > 56 && Math.abs(dy) > Math.abs(dx) * 1.4) {
+      void gradeCurrent(dy < 0 ? "good" : "again");
+      return;
+    }
+    if (Math.hypot(dx, dy) > 10 || (event.target as HTMLElement).closest("button, a")) return;
+    interfaceSounds.page();
+    setFlipped((value) => !value);
+  };
+
+  /* Two fingers drawn apart spread the book into its wheel (Chi: 雙指展開 360° 卡片輪). */
+  const onTouchStart = (event: React.TouchEvent) => {
+    if (event.touches.length !== 2) return;
+    const [a, b] = [event.touches[0], event.touches[1]];
+    pinch.current = { distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) };
+  };
+  const onTouchMove = (event: React.TouchEvent) => {
+    if (!pinch.current || event.touches.length !== 2) return;
+    const [a, b] = [event.touches[0], event.touches[1]];
+    if (Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pinch.current.distance > 1.35) {
+      pinch.current = null;
+      setWheel(true);
+    }
+  };
+
+  /* ------------------------------------------------------ the order */
+  const openMenu = async () => {
+    const opening = !menu;
+    setMenu(opening);
+    if (!opening || collections) return;
+    try {
+      const supabase = createClient();
+      const user = await getSessionUser(supabase);
+      setCollections(user ? await listCollections(supabase, user.id) : []);
+    } catch {
+      setCollections([]);
+    }
+  };
+  const chooseOrder = (next: BookOrder) => {
+    ORDER.write(next);
+    setCollection(null);
+    setActiveIndex(0);
+    setFlipped(false);
+    setMenu(false);
+  };
+  const chooseCollection = async (chosen: VocabularyCollection) => {
+    setMenu(false);
+    try {
+      const scope = await readCollectionScope(createClient(), chosen.id);
+      if (!scope) return;
+      setCollection({ id: chosen.id, name: scope.name, emoji: scope.emoji, ids: new Set(scope.itemIds) });
+      setActiveIndex(0);
+      setFlipped(false);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
   const onKeyDown = (event: KeyboardEvent) => {
+    if ((event.target as HTMLElement).closest("[role=menu], [role=listbox]")) return;
     if (event.key === "ArrowRight") { event.preventDefault(); step(1); }
     if (event.key === "ArrowLeft") { event.preventDefault(); step(-1); }
   };
 
-  if (items.length === 0) return null;
+  if (given.length === 0) return null;
+
+  const orderLabels: Record<BookOrder, string> = { newest: copy.orderNewest, due: copy.orderDue, oldest: copy.orderOldest, shuffle: copy.orderShuffle };
+  const ghosts = (n: number) => Math.min(6, Math.max(0, Math.round(Math.log2(1 + n) * 1.6)));
 
   return (
     <section
+      ref={bookRef}
       className={styles.book}
       data-timeline={timelines ? "" : undefined}
+      data-assembling={assembling ? "" : undefined}
+      data-riffling={riffleAt !== null ? "" : undefined}
       aria-roledescription={copy.carouselRole}
       aria-label={copy.title}
       onKeyDown={onKeyDown}
     >
       <style>{KEYFRAMES}</style>
-      <div ref={scrollerRef} className={styles.scroller}>
-        <div className={styles.stage}>
-          <div ref={tiltRef} className={styles.tilt}>
-            <span className={styles.spine} aria-hidden="true" />
-            {pages.map(({ k, at, index, item }) => {
-              const current = k === BOOK_RADIUS;
-              return (
-                <div
-                  key={at}
-                  ref={(node) => { pagesRef.current[k] = node; }}
-                  className={styles.page}
-                  data-current={current ? "true" : undefined}
-                  style={{ animationName: timelines ? `word-book-page-${k}` : "none", transform: timelines ? undefined : pageTransform(k - BOOK_RADIUS) }}
-                  inert={!current}
-                  onClick={current ? onCardClick : undefined}
-                >
-                  <BookWordCard
-                    item={item}
-                    index={index}
-                    total={items.length}
-                    interactive={current}
-                    flipped={current && flipped}
-                    shade={timelines ? `word-book-shade-${k}` : Number(pageShade(k - BOOK_RADIUS).toFixed(3))}
-                    copy={copy}
-                    vocabularyCopy={vocabularyCopy}
-                    learningLanguage={learningLanguage}
-                    supportLanguage={supportLanguage}
-                  />
-                </div>
-              );
-            })}
+
+      <div className={styles.toolbar}>
+        <button type="button" className={styles.tool} aria-haspopup="menu" aria-expanded={menu} onClick={() => void openMenu()}>
+          <ListFilter size={14} aria-hidden="true" />
+          <span>{collection ? `${collection.emoji} ${collection.name}` : orderLabels[order]}</span>
+        </button>
+        <span className={styles.toolSpacer} />
+        <button
+          type="button"
+          className={styles.toolRound}
+          aria-pressed={speakOn}
+          aria-label={copy.autoSpeak}
+          title={copy.autoSpeak}
+          onClick={() => SPEAK.write(speakOn ? "off" : "on")}
+        >
+          {speakOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
+        </button>
+        <button type="button" className={styles.toolRound} aria-pressed={wheel} aria-label={wheel ? copy.wheelClose : copy.wheelOpen} title={copy.wheelOpen} onClick={() => setWheel((value) => !value)}>
+          <Orbit size={15} />
+        </button>
+        {menu ? (
+          <div className={styles.menu} role="menu">
+            <p className={styles.menuLabel}>{copy.orderLabel}</p>
+            {(["newest", "due", "oldest", "shuffle"] as const).map((value) => (
+              <button key={value} type="button" role="menuitemradio" aria-checked={!collection && order === value} className={styles.menuItem} onClick={() => chooseOrder(value)}>
+                {orderLabels[value]}
+              </button>
+            ))}
+            {collections && collections.length > 0 ? (
+              <>
+                <p className={styles.menuLabel}>{copy.orderCollections}</p>
+                {collections.map((entry) => (
+                  <button key={entry.id} type="button" role="menuitemradio" aria-checked={collection?.id === entry.id} className={styles.menuItem} onClick={() => void chooseCollection(entry)}>
+                    {entry.emoji} {entry.name}
+                  </button>
+                ))}
+              </>
+            ) : null}
           </div>
-          <span className={styles.ground} aria-hidden="true" />
-        </div>
-        {pages.map(({ k }) => <div key={k} className={styles.slot} aria-hidden="true" />)}
+        ) : null}
       </div>
 
-      {items.length > 1 ? (
+      {count === 0 ? (
+        <p className={styles.emptyOrder}>{copy.emptyDescription}</p>
+      ) : wheel ? (
+        <BookWheel
+          items={items}
+          start={wrapIndex(activeIndex, count)}
+          copy={copy}
+          learningLanguage={learningLanguage}
+          supportLanguage={supportLanguage}
+          onChoose={(index) => { setWheel(false); setFlipped(false); setActiveIndex(index); }}
+          onClose={() => setWheel(false)}
+        />
+      ) : (
+        <div ref={scrollerRef} className={styles.scroller} onTouchStart={onTouchStart} onTouchMove={onTouchMove}>
+          <div className={styles.stage}>
+            {/* The stage light (Chi: 舞台頂光): its glow on the dark behind the
+                reading place, the beam falling onto it in front, and the pool it
+                makes on the floor (the ground, below). */}
+            <span className={styles.spot} aria-hidden="true" />
+            <div ref={tiltRef} className={styles.tilt}>
+              {/* The book's body (Chi: 書的厚度與書背): boards behind each side, the
+                  stacked edges of what is left to read and what has been read,
+                  the stitched spine, and its ribbon. */}
+              <span className={styles.cover} data-side="right" style={{ transform: `rotateY(${(pageAngle(BOOK_RADIUS + 0.5) + 6).toFixed(1)}deg)` }} aria-hidden="true" />
+              <span className={styles.cover} data-side="left" style={{ transform: `rotateY(${(pageAngle(-(BOOK_RADIUS + 1.5)) - 6).toFixed(1)}deg)` }} aria-hidden="true" />
+              {Array.from({ length: ghosts(ahead) }, (_, n) => (
+                <span key={`r${n}`} className={styles.edgeSheet} style={{ transform: `rotateY(${(pageAngle(BOOK_RADIUS + 0.5) + 1 + n * 0.8).toFixed(2)}deg)` }} aria-hidden="true" />
+              ))}
+              {Array.from({ length: ghosts(behind) }, (_, n) => (
+                <span key={`l${n}`} className={styles.edgeSheet} data-side="left" style={{ transform: `rotateY(${(pageAngle(-(BOOK_RADIUS + 1.5)) - 1 - n * 0.8).toFixed(2)}deg)` }} aria-hidden="true" />
+              ))}
+              <span className={styles.spine} aria-hidden="true" />
+              <span className={styles.ribbon} aria-hidden="true" />
+              {riffleStack ? (
+                <div ref={riffleStackRef} className={styles.riffleStack} aria-hidden="true">
+                  {riffleStack.map(({ offset, item }) => {
+                    const colour = cardColour(item.category, item.id);
+                    const sides = getVocabularyCardSides(item, learningLanguage, supportLanguage);
+                    const word = sides.primary.text || item.word || copy.untitledWord;
+                    const meaning = sides.secondary.text || word;
+                    return (
+                      <div key={offset} className={styles.rifflePage} data-offset={offset} style={{ "--paper": colour.paper, "--ink": colour.ink, visibility: "hidden" } as CSSProperties}>
+                        <span className={styles.riffleFace}><span className={styles.word} data-size={wordSize(word)}>{word}</span><span className={styles.riffleShade} /></span>
+                        <span className={styles.riffleFace} data-back=""><span className={styles.meaning} data-size={wordSize(meaning)}>{meaning}</span><span className={styles.riffleShade} /></span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : null}
+              {pages.map(({ k, at, index, item }) => {
+                const isCurrent = k === BOOK_RADIUS;
+                const away = Math.abs(k - BOOK_RADIUS);
+                return (
+                  <div
+                    key={at}
+                    ref={(node) => { pagesRef.current[k] = node; }}
+                    className={styles.page}
+                    data-current={isCurrent ? "true" : undefined}
+                    data-near={away <= 1 ? "" : undefined}
+                    style={{
+                      animationName: timelines ? `word-book-page-${k}` : "none",
+                      transform: timelines ? undefined : pageTransform(k - BOOK_RADIUS),
+                      "--page-shade": `word-book-shade-${k}`,
+                      "--page-gloss": `word-book-gloss-${k}`,
+                      "--page-light": `word-book-light-${k}`,
+                      "--page-cast": `word-book-cast-${k}`,
+                      "--page-bend1": `word-book-bend1-${k}`,
+                      "--page-bend2": `word-book-bend2-${k}`,
+                    } as CSSProperties}
+                    inert={!isCurrent}
+                    onPointerDown={isCurrent ? onCardPointerDown : undefined}
+                    onPointerMove={isCurrent ? onCardPointerMove : undefined}
+                    onPointerUp={isCurrent ? onCardPointerUp : undefined}
+                    onPointerCancel={isCurrent ? () => { if (press.current) window.clearTimeout(press.current.timer); press.current = null; } : undefined}
+                    onContextMenu={isCurrent ? (event) => event.preventDefault() : undefined}
+                  >
+                    <div className={styles.wobble}>
+                      <BookWordCard
+                        item={item}
+                        index={index}
+                        total={count}
+                        interactive={isCurrent}
+                        flipped={isCurrent && flipped}
+                        curls={k === BOOK_RADIUS || k === BOOK_RADIUS - 1}
+                        ghost={away >= 3}
+                        copy={copy}
+                        vocabularyCopy={vocabularyCopy}
+                        kinds={kinds}
+                        learningLanguage={learningLanguage}
+                        supportLanguage={supportLanguage}
+                        onGrade={isCurrent ? gradeCurrent : undefined}
+                        grade={isCurrent ? grade : null}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+              {/* In the plane of the reading place, so it lies on the page there. */}
+              <span ref={flashRef} className={styles.flash} aria-hidden="true" />
+            </div>
+            <span className={styles.beam} aria-hidden="true" />
+            <span ref={groundRef} className={styles.ground} aria-hidden="true" />
+            {count > 1 ? (
+              <nav className={styles.tabs} aria-label={copy.indexLabel}>
+                {anyDue ? (
+                  <button type="button" className={styles.tab} data-kind="due" onClick={() => jumpTo(nextOfKind(items, wrapIndex(activeIndex, count), (item) => isDue(item, now)))}>
+                    {copy.indexDue}
+                  </button>
+                ) : null}
+                {kindsPresent.map((kind) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    className={styles.tab}
+                    data-kind={kind}
+                    style={{ "--tab": cardColour(kind, kind).accent } as CSSProperties}
+                    onClick={() => jumpTo(nextOfKind(items, wrapIndex(activeIndex, count), (item) => (item.category ?? "other") === kind))}
+                  >
+                    {kinds?.[kind] ?? kind}
+                  </button>
+                ))}
+              </nav>
+            ) : null}
+            {count > 1 ? (
+              <span
+                className={styles.grip}
+                role="button"
+                tabIndex={-1}
+                aria-label={copy.riffle}
+                title={copy.riffle}
+                onPointerDown={onGripDown}
+                onPointerMove={onGripMove}
+                onPointerUp={onGripUp}
+                onPointerCancel={onGripUp}
+              />
+            ) : null}
+          </div>
+          {pages.map(({ k }) => <div key={k} className={styles.slot} aria-hidden="true" />)}
+        </div>
+      )}
+
+      {count > 1 && !wheel ? (
         <nav className={styles.meta} aria-label={copy.title}>
           <button type="button" aria-label={copy.previousWord} className={styles.nav} onClick={() => step(-1)}>
             <ArrowLeft size={15} />
           </button>
           <p className={styles.counter} aria-live="polite">
-            {String(activeIndex + 1).padStart(2, "0")}
+            {String(wrapIndex(activeIndex, count) + 1).padStart(2, "0")}
             <span aria-hidden="true"> / </span>
-            {String(items.length).padStart(2, "0")}
+            {String(count).padStart(2, "0")}
           </p>
           <button type="button" aria-label={copy.nextWord} className={styles.nav} onClick={() => step(1)}>
             <ArrowRight size={15} />
           </button>
         </nav>
       ) : null}
-      <p className={styles.hint}>{copy.bookHint}</p>
+      {wheel ? null : <p className={styles.hint}>{copy.bookHint}</p>}
+      {collecting ? <CollectionPickerSheet item={collecting} onClose={() => setCollecting(null)} /> : null}
     </section>
   );
 }
