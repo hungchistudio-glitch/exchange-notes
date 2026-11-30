@@ -418,6 +418,19 @@
   pointer-events: none;
 }
 
+/*
+  Cosmic's Home keeps its deck's name in that corner (CommandDeck's
+  identity). While the bookmark is out it takes the name's place, on the
+  same line, and the name comes back when the tour goes on.
+*/
+:global(html[data-interface-mode="yumi-cosmic"]) .bookmarkDock {
+  top: calc(env(safe-area-inset-top) + 24px);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"] body:has([data-coach-bookmark]) [data-deck-identity]) {
+  visibility: hidden;
+}
+
 :global(html[data-interface-mode="yumi-cosmic"]) .bookmark {
   border-color: var(--cosmic-hairline);
   background: rgb(10 10 14 / 0.72);

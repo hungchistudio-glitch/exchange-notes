@@ -334,7 +334,7 @@ export default function CommandDeck() {
           className={styles.toolbar}
           style={{ paddingTop: "calc(env(safe-area-inset-top) + 18px)" }}
         >
-          <p className={styles.identity} data-arrive="text">
+          <p className={styles.identity} data-arrive="text" data-deck-identity="">
             <span aria-hidden="true" className={styles.identityDot} />
             <span className={styles.identityName}>{copy.deck.eyebrow}</span>
           </p>
