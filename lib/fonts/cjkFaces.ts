@@ -23,16 +23,14 @@ export function cjkScriptOf(text: string, hint?: string): CjkScript {
 }
 
 const SANS: Record<CjkScript, string> = {
-  ko: '"Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR"',
-  ja: '"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, "Noto Sans JP"',
-  zh: '"PingFang TC", "Microsoft JhengHei", "Noto Sans TC"',
+  ko: '"Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic"',
+  ja: '"Noto Sans JP", "Hiragino Sans", "Yu Gothic", Meiryo',
+  zh: '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei"',
 };
 
-const SERIF: Record<CjkScript, string> = {
-  ko: 'AppleMyungjo, "Nanum Myeongjo", "Noto Serif KR"',
-  ja: '"Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP"',
-  zh: '"Noto Serif TC", "Songti TC"',
-};
+/* No serif any more (Chi, 2026-11-30: one family everywhere): kept as a
+   name so callers need not change, it is the sans. */
+const SERIF: Record<CjkScript, string> = SANS;
 
 /** A sans stack fragment for this text, script's own faces first. */
 export function cjkSansFor(text: string, hint?: string): string {

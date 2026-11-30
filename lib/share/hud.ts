@@ -76,18 +76,18 @@ export function hudColors(cosmic: boolean): HudColors {
       };
 }
 
-/** `serif` is the app's title face (app/tactile.css --font-display): Georgia, Noto Serif TC for Chinese. */
+/** `serif` is the app's title face (--font-display): since 2026-11-30 the same Noto Sans as the words. */
 export type HudFonts = { sans: string; mono: string; phonetic: string; serif: string };
 
 const FALLBACK_FONTS: HudFonts = {
-  sans: 'system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Hiragino Sans", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif',
+  sans: '"Noto Sans", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", system-ui, sans-serif',
   mono: 'ui-monospace, SFMono-Regular, Menlo, monospace',
   phonetic: '"Noto Sans", "PingFang TC", sans-serif',
-  serif: 'Georgia, "Noto Serif TC", "Songti TC", "Hiragino Mincho ProN", AppleMyungjo, "Noto Serif KR", serif',
+  serif: '"Noto Sans", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", system-ui, sans-serif',
 };
 
 /**
- * The app's own faces, as the page has them (app/globals.css): Geist, then
+ * The app's own faces, as the page has them (app/globals.css): Noto Sans, then
  * a CJK stack, for words; Geist Mono for figures. A canvas cannot read a
  * CSS variable, so the family lists are read off the document.
  */

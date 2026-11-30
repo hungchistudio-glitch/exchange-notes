@@ -23,7 +23,7 @@
 }
 
 .top h2 {
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-family: var(--font-display);
   font-size: clamp(1.35rem, 2vw, 1.6rem);
   font-weight: 520;
   letter-spacing: -0.03em;
@@ -119,7 +119,7 @@
 }
 
 .phrase strong {
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-family: var(--font-display);
   font-size: clamp(2.2rem, 4vw, 3rem);
   font-weight: 500;
   letter-spacing: -0.02em;
@@ -140,7 +140,7 @@
 }
 
 .phraseSmall strong {
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-family: var(--font-display);
   font-size: 1.6rem;
   font-weight: 500;
   line-height: 1.1;
@@ -497,7 +497,7 @@
 }
 
 .rendering strong {
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-family: var(--font-display);
   font-size: 1.45rem;
   font-weight: 500;
   line-height: 1.2;
@@ -629,7 +629,7 @@
 }
 
 .flashWord {
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-family: var(--font-display);
   font-size: clamp(2rem, 3.6vw, 2.6rem);
   font-weight: 500;
   line-height: 1.1;

@@ -58,7 +58,7 @@
 }
 
 .heading h2 {
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-family: var(--font-display);
   font-size: clamp(2.25rem, 5vw, 3.5rem);
   font-weight: 500;
   line-height: 1.04;
@@ -563,7 +563,7 @@
 }
 
 .captionTitle {
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-family: var(--font-display);
   font-size: clamp(1.5rem, 2.8vw, 2.25rem);
   font-weight: 500;
   line-height: 1.12;
@@ -645,7 +645,7 @@
 }
 
 .endTitle {
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-family: var(--font-display);
   font-size: clamp(1.75rem, 3.6vw, 2.75rem);
   font-weight: 500;
   line-height: 1.06;
@@ -719,7 +719,7 @@
 }
 
 .wordText {
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, var(--cjk-serif), serif;
+  font-family: var(--font-display);
   font-size: clamp(1.25rem, 4.2cqw, 1.9rem);
   font-weight: 500;
   line-height: 1.1;
@@ -767,7 +767,7 @@
 .wordKept > span[lang] {
   grid-column: 1 / -1;
   grid-row: 2;
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, var(--cjk-serif), serif;
+  font-family: var(--font-display);
   font-size: 1.0625rem;
   font-weight: 500;
   line-height: 1.2;
@@ -1113,55 +1113,6 @@
   opacity: 0.4;
 }
 
-/* ------------------------------------------------------------ dark */
-
-/* She lands at dusk on a dark page: the sky ends in the page's own night. */
-.sky {
-  background:
-    linear-gradient(
-      180deg,
-      #1b2a4a 0%,
-      #3a4a72 30%,
-      #7a6a86 56%,
-      #c08f7a 74%,
-      #3b2f3a 90%,
-      var(--landing-paper, #070b12) 100%
-    );
-}
-
-.sun {
-  top: 52%;
-  right: 18%;
-  background: radial-gradient(
-    closest-side,
-    rgba(255, 214, 160, 0.95) 0 14%,
-    rgba(255, 170, 110, 0.5) 32%,
-    rgba(255, 140, 90, 0.14) 62%,
-    transparent 100%
-  );
-}
-
-.cloudOne,
-.cloudTwo {
-  background: radial-gradient(closest-side, rgba(255, 214, 196, 0.5), rgba(255, 214, 196, 0) 100%);
-}
-
-.endCard {
-  color: #fbf3e6;
-  text-shadow: 0 1px 18px rgba(10, 12, 24, 0.55);
-}
-
-.endText {
-  color: rgba(251, 243, 230, 0.82);
-}
-
-.screen {
-  box-shadow:
-    0 40px 80px -36px rgba(0, 0, 0, 0.9),
-    0 0 0 1px rgba(232, 237, 246, 0.04);
-}
-
-
 /* ------------------------------------------------------------ phones */
 
 @media (max-width: 720px) {
@@ -1390,7 +1341,7 @@
   border-color: color-mix(in srgb, currentColor 20%, transparent);
 }
 .firstWordLabel { display: flex; align-items: center; gap: 8px; font-size: 0.75rem; opacity: 0.8; }
-.firstWordText { font-family: var(--cjk-serif), Georgia, serif; font-size: clamp(1.8rem, 3.4vw, 3rem); line-height: 1.2; overflow-wrap: anywhere; }
+.firstWordText { font-family: var(--font-display); font-size: clamp(1.8rem, 3.4vw, 3rem); line-height: 1.2; overflow-wrap: anywhere; }
 .firstWordReading { font-size: 0.85rem; opacity: 0.7; }
 .endTitle { font-size: clamp(1.3rem, 2.3vw, 2.1rem); line-height: 1.2; letter-spacing: -0.025em; }
 .endText { font-size: 0.875rem; line-height: 1.5; }

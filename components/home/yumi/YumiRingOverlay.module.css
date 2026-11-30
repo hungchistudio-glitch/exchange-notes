@@ -293,7 +293,7 @@
   line-height: 1.5;
   /* Readable over her reflection in the lacquer just under it (Chi,
      2026-11-22): a breath of the paper around each letter. */
-  text-shadow: 0 0 2px #f3efe6, 0 0 6px #f3efe6, 0 0 12px #f3efe6cc;
+  text-shadow: 0 0 2px #e9f2ee, 0 0 6px #e9f2ee, 0 0 12px #e9f2eecc;
   color: #171717;
 }
 
@@ -388,7 +388,7 @@
 /* The greeting has a quiet, fixed place; the search still follows the
    keyboard-aware answer anchor and retains its full result column. */
 .above { left:max(28px,calc(50vw - 370px)); top:clamp(72px,13svh,140px); transform:none; align-items:flex-start; width:calc(100vw - 56px); max-width:740px; text-align:left; gap:8px; }
-.greeting { font-family:Georgia,var(--cjk-serif),serif; font-size:clamp(1.25rem,5.5vw,1.75rem); font-weight:400; letter-spacing:-.025em; color:#46513a; }
+.greeting { font-family: var(--font-display); font-size:clamp(1.25rem,5.5vw,1.75rem); font-weight:400; letter-spacing:-.025em; color:#46513a; }
 .when { font-size:.7rem; letter-spacing:.015em; color:#7f8973; }
 .voice { color:#49573d; font-size:.9375rem; font-weight:500; }
 .below { gap:1rem; }

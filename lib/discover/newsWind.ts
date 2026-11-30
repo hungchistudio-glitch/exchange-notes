@@ -251,7 +251,7 @@ export type NewsWind = {
 
 type Streak = { y: number; offset: number; length: number; alpha: number; phase: number; width: number };
 
-const DEFAULT_FAMILY = "ui-sans-serif, system-ui, sans-serif";
+const DEFAULT_FAMILY = '"Noto Sans", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", system-ui, sans-serif';
 /** The blown letters are drawn from glyphs rasterised at this size (CSS px). */
 const BLOWN_RASTER = 22;
 

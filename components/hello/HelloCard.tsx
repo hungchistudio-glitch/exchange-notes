@@ -252,7 +252,7 @@ function SideView({
   return (
     <article className={styles.side} lang={meta.htmlLang}>
       <p className={styles.sideLanguage}>{languageName}</p>
-      {/* The title serif, Georgia with Noto Serif TC for Chinese (Hello.module.css). */}
+      {/* The title face: the app's one family, Noto Sans (Hello.module.css). */}
       <p className={styles.word}>
         <SpokenText text={side.text.trim()} lang={meta.speechTag} ruby={ruby} />
       </p>

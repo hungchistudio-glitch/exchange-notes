@@ -34,16 +34,16 @@ function contrast(foreground: string, background: string) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-function darkPalette() {
-  /* The night block is the last `.page` rule that sets the paper: it
+function landingPalette() {
+  /* The celadon block is the last `.page` rule that sets the paper: it
      overrides the base for everyone (Chi, 2026-11-30). */
   const block = [...landingCss.matchAll(/^\.page \{([\s\S]*?)\n\}/gm)]
     .map((match) => match[1])
     .filter((body) => body.includes("--landing-paper"))
     .at(-1);
 
-  if (!block || !block.includes("--landing-paper: #070b12")) {
-    throw new Error("The landing page has no night palette");
+  if (!block || !block.includes("--landing-paper: #e8eeeb")) {
+    throw new Error("The landing page has no celadon palette");
   }
 
   return Object.fromEntries(
@@ -53,12 +53,10 @@ function darkPalette() {
   );
 }
 
-describe("the public landing page's night palette", () => {
-  it("is night whatever the device appearance, without changing the signed-in mode", () => {
-    expect(landingCss).toContain("color-scheme: dark;");
+describe("the public landing page's celadon palette", () => {
+  it("is celadon mist whatever the device appearance, without changing the signed-in mode", () => {
+    expect(landingCss).toContain("color-scheme: light;");
     expect(landingCss).not.toContain("prefers-color-scheme");
-    expect(landingCss).toContain("--yumi-canvas: #0d0d11");
-    expect(landingCss).toContain("--yumi-mark: #ffffff");
   });
 
   it.each([
@@ -70,8 +68,9 @@ describe("the public landing page's night palette", () => {
     ["landing-faint", "landing-card"],
     ["landing-on-ink", "landing-ink"],
     ["landing-recognition-ink", "landing-amber-wash"],
+    ["landing-amber", "landing-paper"],
   ])("keeps %s readable on %s", (foregroundName, backgroundName) => {
-    const palette = darkPalette();
+    const palette = landingPalette();
     const foreground = palette[foregroundName];
     const background = palette[backgroundName];
 

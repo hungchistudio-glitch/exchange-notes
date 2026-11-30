@@ -317,7 +317,7 @@ export default function SignalStarMap({
       // moved up or down out of another name's way (Seoul, Taipei and Tokyo
       // sit close together), or left out when there is no room: the list
       // below names them all.
-      context.font = "600 11px ui-sans-serif, system-ui, sans-serif";
+      context.font = '600 11px "Noto Sans", system-ui, sans-serif';
       const placed: Array<{ x: number; y: number; w: number; h: number }> = [];
       const room = (x: number, y: number, w: number) => {
         const box = { x, y: y - 10, w, h: 13 };

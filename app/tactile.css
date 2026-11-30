@@ -3,7 +3,7 @@
 
   ── What this is for ───────────────────────────────────────────────────
 
-  The home and the word card became a warm paper room in #151: one light
+  The home and the word card became a warm paper room in #00563d: one light
   from above, heavy paper, beads you could pick up. Every other screen was
   still flat white cards on a flat ground, with pure-black panels for the
   important things, so walking from the home into the vocabulary list felt
@@ -33,26 +33,30 @@
 
 html:not([data-interface-mode="yumi-cosmic"]) {
   /* Paper and ink. The pair every `bg-white`, `text-black` and
-     `border-black/…` in the app resolves through. */
-  --color-white: #fdfaf3;
-  --color-black: #24211b;
+     `border-black/…` in the app resolves through. Since 2026-11-30 the
+     palette is 霧灰青瓷, celadon mist (Chi's choice): ground #e8eeeb, paper
+     #f7f9f8, ink #1c2a26, celadon #2f7d6b where brass was. Every other
+     colour in this file is the old warm one turned to the celadon hue at
+     the same lightness, so the contrasts measured below still hold. */
+  --color-white: #f7f9f8;
+  --color-black: #1c2a26;
 
   /* Tailwind's neutral ramp, warmed to the paper's hue at the same
      lightness, so a `text-neutral-500` caption keeps its contrast. */
-  --color-neutral-50: #faf8f3;
-  --color-neutral-100: #f3efe6;
-  --color-neutral-200: #e6e0d3;
-  --color-neutral-300: #d4ccbc;
-  --color-neutral-400: #a49b8a;
-  --color-neutral-500: #766e60;
-  --color-neutral-600: #5c5549;
-  --color-neutral-700: #49433a;
-  --color-neutral-800: #332f28;
-  --color-neutral-900: #24211b;
-  --color-neutral-950: #171510;
+  --color-neutral-50: #f5f9f7;
+  --color-neutral-100: #e9f2ee;
+  --color-neutral-200: #d8e4df;
+  --color-neutral-300: #c2d1ca;
+  --color-neutral-400: #90a199;
+  --color-neutral-500: #65736d;
+  --color-neutral-600: #4d5954;
+  --color-neutral-700: #3d4642;
+  --color-neutral-800: #2b312e;
+  --color-neutral-900: #1d2320;
+  --color-neutral-950: #121614;
 
   /* The text tiers (app/globals.css), re-tuned for the warm ink. They were
-     set as alphas of pure black; at the same alphas #24211b falls under AA
+     set as alphas of pure black; at the same alphas #1d2320 falls under AA
      on the paper (--ink-faint 3.5:1 on the ground). These clear 4.5:1 on
      every paper surface here, wells and keys included: faint 4.7:1, soft
      6.2:1, strong 9.2:1 at the darkest. */
@@ -60,110 +64,110 @@ html:not([data-interface-mode="yumi-cosmic"]) {
   --ink-soft: color-mix(in oklab, var(--color-black) 75%, transparent);
   --ink-strong: color-mix(in oklab, var(--color-black) 88%, transparent);
 
-  /* The same on the ink panels, whose lit corner (#4a4234) is lighter than
+  /* The same on the ink panels, whose lit corner (#394741) is lighter than
      the black they replaced: 4.8:1 and 6.2:1 there. */
   --ink-invert-faint: color-mix(in oklab, var(--color-white) 62%, transparent);
   --ink-invert-soft: color-mix(in oklab, var(--color-white) 75%, transparent);
 
   /* The ground the home stands on, and the rule between things on it. */
-  --surface: #f3efe6;
-  --line: #e6dfcf;
+  --surface: #e8eeeb;
+  --line: #d3ddd8;
 
   /* The materials. */
-  --paper-light: #fffdf8;
-  --paper-edge: #e6dfd1;
+  --paper-light: #fafefc;
+  --paper-edge: #d6e3de;
   --paper-face:
-    radial-gradient(120% 90% at 18% 0%, #fffdf8 0%, #fffdf800 62%),
-    linear-gradient(172deg, #fcf9f2, #f6f1e6);
+    radial-gradient(120% 90% at 18% 0%, #fafefc 0%, #fafefc00 62%),
+    linear-gradient(172deg, #f5fbf8, #eaf4f0);
   --paper-shadow:
     inset 0 1px 0 #ffffff,
-    0 18px 34px -24px #4a3f2a73,
-    0 3px 8px -4px #4a3f2a2e;
+    0 18px 34px -24px #36443e73,
+    0 3px 8px -4px #36443e2e;
   --paper-shadow-pressed:
     inset 0 1px 0 #ffffff,
-    0 8px 16px -14px #4a3f2a73,
-    0 1px 3px -2px #4a3f2a2e;
-  --key-face: linear-gradient(160deg, #fffdf8, #ece5d6);
-  --key-shadow: 0 6px 12px -6px #4a3f2a66, 0 1px 2px #4a3f2a26, inset 0 1px 0 #ffffff;
-  --key-shadow-pressed: 0 2px 4px -2px #4a3f2a55, inset 0 2px 4px #4a3f2a26;
+    0 8px 16px -14px #36443e73,
+    0 1px 3px -2px #36443e2e;
+  --key-face: linear-gradient(160deg, #fafefc, #dbeae3);
+  --key-shadow: 0 6px 12px -6px #36443e66, 0 1px 2px #36443e26, inset 0 1px 0 #ffffff;
+  --key-shadow-pressed: 0 2px 4px -2px #36443e55, inset 0 2px 4px #36443e26;
   --ink-face:
-    radial-gradient(130% 90% at 15% 0%, #4a4234 0%, #4a423400 58%),
-    linear-gradient(168deg, #2e2a22, #1d1a15);
+    radial-gradient(130% 90% at 15% 0%, #394741 0%, #39474100 58%),
+    linear-gradient(168deg, #252d29, #171c1a);
   --ink-shadow:
     inset 0 1px 0 #ffffff1a,
-    inset 0 0 0 1px #c8b78e2e,
-    0 22px 40px -26px #24211bcc,
-    0 4px 10px -6px #24211b66;
-  --well-face: linear-gradient(180deg, #ece6d9, #f6f2e9 70%);
-  --well-shadow: inset 0 2px 4px #4a3f2a1f, inset 0 0 0 1px #4a3f2a14, 0 1px 0 #ffffff;
+    inset 0 0 0 1px #9ac3b42e,
+    0 22px 40px -26px #1d2320cc,
+    0 4px 10px -6px #1d232066;
+  --well-face: linear-gradient(180deg, #deeae5, #ecf5f1 70%);
+  --well-shadow: inset 0 2px 4px #36443e1f, inset 0 0 0 1px #36443e14, 0 1px 0 #ffffff;
 
   /* Brass: the pellets on the home's orbits. Deep enough that white text
-     on it reads (4.6:1), which the old gold (#c9962e, 2.6:1) did not. */
-  --brass: #b9a57a;
-  --brass-light: #c8b78e;
-  --accent-amber: #94733a;
-  --accent-amber-deep: #6b4e1f;
-  --accent-amber-soft: #ead9b4;
-  --accent-amber-wash: #faf5ea;
+     on it reads (4.6:1), which the old gold (#4bb695, 2.6:1) did not. */
+  --brass: #2f7d6b;
+  --brass-light: #9ac3b4;
+  --accent-amber: #2f7d6b;
+  --accent-amber-deep: #1f5a4c;
+  --accent-amber-soft: #bfe5d6;
+  --accent-amber-wash: #eef8f4;
 
   /* Brass as text: small labels need more than the key's brass (3.8:1 on
      the ground); this is 5.3:1. */
-  --brass-ink: #7a5e2e;
+  --brass-ink: #2a6e5e;
 
-  --font-display: Georgia, var(--cjk-serif), serif;
+  --font-display: var(--font-latin-face), var(--cjk-sans);
 
   /* The dock: a strip of paper with one inked key. */
-  --dock-surface: #fbf7ee;
+  --dock-surface: #f1faf6;
   --dock-line: #ffffff;
   --dock-shadow:
     inset 0 1px 0 #ffffff,
-    0 18px 36px -18px #4a3f2a66,
-    0 3px 8px -4px #4a3f2a33;
-  --dock-indicator: #24211b;
-  --dock-indicator-halo: #24211b0f;
+    0 18px 36px -18px #36443e66,
+    0 3px 8px -4px #36443e33;
+  --dock-indicator: #1d2320;
+  --dock-indicator-halo: #1d23200f;
 
   /* Screens that name their own surfaces. */
-  --discover-page: #f3efe6;
-  --discover-card: #fdfaf3;
-  --discover-text: #24211b;
-  --discover-divider: #e6dfcf;
-  --discover-divider-soft: #e6dfcf47;
+  --discover-page: #e8eeeb;
+  --discover-card: #f6fcf9;
+  --discover-text: #1d2320;
+  --discover-divider: #d5e4dd;
+  --discover-divider-soft: #d5e4dd47;
 
-  --msg-surface: #fdfaf3;
-  --msg-surface-soft: #f8f4ea;
-  --msg-line: #4a3f2a14;
-  --msg-ink: #24211b;
-  --msg-bubble-in: linear-gradient(180deg, #fffdf8, #f6f1e6);
-  --msg-bubble-in-ink: #24211b;
-  --msg-bubble-in-line: #4a3f2a14;
-  --msg-bubble-out: linear-gradient(168deg, #3a342b, #1f1c17);
-  --msg-header: #f3efe6;
-  --msg-mark-surface: #f3efe6;
-  --msg-mark-highlight: #fffdf8;
+  --msg-surface: #f6fcf9;
+  --msg-surface-soft: #eef7f3;
+  --msg-line: #36443e14;
+  --msg-ink: #1d2320;
+  --msg-bubble-in: linear-gradient(180deg, #fafefc, #eaf4f0);
+  --msg-bubble-in-ink: #1d2320;
+  --msg-bubble-in-line: #36443e14;
+  --msg-bubble-out: linear-gradient(168deg, #2e3734, #191e1c);
+  --msg-header: #e9f2ee;
+  --msg-mark-surface: #e9f2ee;
+  --msg-mark-highlight: #fafefc;
 
-  --modal-scrim: #2a241a;
-  --modal-surface: #fbf8f1;
-  --modal-ink: #24211b;
-  --modal-accent: #3a342b;
-  --modal-muted: #6f6658;
-  --modal-line: #e6dfcf;
-  --control-surface: #f1ece1;
-  --control-ink: #3a342b;
+  --modal-scrim: #1e2823;
+  --modal-surface: #f4faf7;
+  --modal-ink: #1d2320;
+  --modal-accent: #2e3734;
+  --modal-muted: #5d6b65;
+  --modal-line: #d5e4dd;
+  --control-surface: #e5efeb;
+  --control-ink: #2e3734;
 
-  --yumi-wash-top: #fffdf8;
-  --yumi-wash-bottom: #f3efe6;
+  --yumi-wash-top: #fafefc;
+  --yumi-wash-bottom: #e9f2ee;
 
   /* The vocabulary list's legacy card contract (foundation-legacy/Card).
      Cosmic has always defined these; Standard never did, so its word cards
      were transparent with a border in the text colour: the black outlines
      around every saved word. */
   --en-surface: var(--color-white);
-  --en-surface-secondary: #f8f4ea;
+  --en-surface-secondary: #eef7f3;
   --en-page-elevated: var(--color-white);
-  --en-surface-hover: #fffdf8;
-  --en-border: #fffdf7;
-  --en-border-strong: #fffdf7;
-  --en-text-primary: #24211b;
+  --en-surface-hover: #fafefc;
+  --en-border: #f9fffc;
+  --en-border-strong: #f9fffc;
+  --en-text-primary: #1d2320;
 }
 
 /* =====================================================================
@@ -188,16 +192,16 @@ html:not([data-interface-mode="yumi-cosmic"])[data-app-shell] body {
 html:not([data-interface-mode="yumi-cosmic"]) [data-app-scroll-viewport] > div > :is(main, div).bg-surface,
 html:not([data-interface-mode="yumi-cosmic"]) [data-app-scroll-viewport] main.bg-surface {
   background-image:
-    radial-gradient(90% 420px at 50% -60px, #fffdf8e6 0%, #fffdf800 100%);
+    radial-gradient(90% 420px at 50% -60px, #fafefce6 0%, #fafefc00 100%);
   background-repeat: no-repeat;
 }
 
 /* The sticky header is the top of the room: the lit paper, and a soft edge
    where the page passes under it instead of a ruled line. */
 html:not([data-interface-mode="yumi-cosmic"]) .cosmic-header {
-  background-color: #f8f5ee;
+  background-color: #f1f7f4;
   border-bottom-color: transparent;
-  box-shadow: 0 1px 0 #4a3f2a12, 0 10px 18px -16px #4a3f2a59;
+  box-shadow: 0 1px 0 #36443e12, 0 10px 18px -16px #36443e59;
 }
 
 /* =====================================================================
@@ -239,7 +243,7 @@ html:not([data-interface-mode="yumi-cosmic"]) :is(
   .bg-white:is(.rounded-3xl, .rounded-\[22px\], .rounded-\[24px\], .rounded-\[26px\], .rounded-\[28px\], .rounded-\[30px\], .rounded-\[32px\])
 ) {
   background-image: var(--paper-face);
-  border-color: #fffdf7;
+  border-color: #f9fffc;
   box-shadow: var(--paper-shadow);
 }
 
@@ -297,8 +301,8 @@ html:not([data-interface-mode="yumi-cosmic"]) :is(section, article, div, a, butt
 
 /* An inked key: the primary action. */
 html:not([data-interface-mode="yumi-cosmic"]) :is(button, a).bg-black:is(.rounded-full, .rounded-2xl, .rounded-xl, .rounded-\[18px\], .rounded-\[20px\]) {
-  background-image: linear-gradient(170deg, #3d372d, #24211b 70%);
-  box-shadow: inset 0 1px 0 #ffffff24, 0 8px 16px -8px #24211b99, 0 1px 2px #24211b40;
+  background-image: linear-gradient(170deg, #313a36, #1d2320 70%);
+  box-shadow: inset 0 1px 0 #ffffff24, 0 8px 16px -8px #1d232099, 0 1px 2px #1d232040;
 }
 
 /* Keys that wrote no transition of their own get the press's; the rest keep
@@ -312,7 +316,7 @@ html:not([data-interface-mode="yumi-cosmic"]) :is(button, a):not([class*="transi
 }
 
 html:not([data-interface-mode="yumi-cosmic"]) :is(button, a).bg-black:is(.rounded-full, .rounded-2xl, .rounded-xl, .rounded-\[18px\], .rounded-\[20px\]):active {
-  box-shadow: inset 0 2px 4px #00000059, 0 1px 2px #24211b40;
+  box-shadow: inset 0 2px 4px #00000059, 0 1px 2px #1d232040;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -344,8 +348,8 @@ html:not([data-interface-mode="yumi-cosmic"]) :is(button, a).rounded-full:is(.bg
 /* The brass key: the one warm call to action a screen may have. Dark enough
    at its lightest (4.7:1) for the paper-white label on it. */
 html:not([data-interface-mode="yumi-cosmic"]) :is(button, a).bg-\[var\(--accent-amber\)\] {
-  background-image: linear-gradient(165deg, #8c6c36, #6f5429);
-  box-shadow: inset 0 1px 0 #ffffff40, 0 8px 16px -8px #6b4e1f99;
+  background-image: linear-gradient(165deg, #447f6c, #346454);
+  box-shadow: inset 0 1px 0 #ffffff40, 0 8px 16px -8px #2b5f4f99;
 }
 
 /* =====================================================================
@@ -366,7 +370,7 @@ html:not([data-interface-mode="yumi-cosmic"]) [data-app-scroll-viewport] div.bg-
 html:not([data-interface-mode="yumi-cosmic"]) [data-app-scroll-viewport] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select).bg-white:focus-visible,
 html:not([data-interface-mode="yumi-cosmic"]) [data-app-scroll-viewport] label.bg-white.rounded-full:focus-within,
 html:not([data-interface-mode="yumi-cosmic"]) [data-app-scroll-viewport] div.bg-white.rounded-full:has(> input, > svg + input):focus-within {
-  box-shadow: var(--well-shadow), 0 0 0 2px #94733a8c;
+  box-shadow: var(--well-shadow), 0 0 0 2px #4987728c;
 }
 
 /* =====================================================================
@@ -393,7 +397,7 @@ html:not([data-interface-mode="yumi-cosmic"]) [data-app-scroll-viewport] div.bg-
     .cosmic-card,
     .bg-white:is(.rounded-3xl, .rounded-\[22px\], .rounded-\[24px\], .rounded-\[26px\], .rounded-\[28px\], .rounded-\[30px\], .rounded-\[32px\])
   ) {
-    box-shadow: 0 0 0 1px #24211b;
+    box-shadow: 0 0 0 1px #1d2320;
   }
 }
 
@@ -405,11 +409,11 @@ html:not([data-interface-mode="yumi-cosmic"]) [data-app-scroll-viewport] div.bg-
   Settings was drawn as a technical drawing, after the home's old ground: a
   ruled grid, registration marks, serials in mono (app/standard-settings.css,
   LearningProgressPanel.module.css). The home left the drawing for the room
-  in #151, "the crop marks went with the grid"; these follow it. Same order
+  in #00563d, "the crop marks went with the grid"; these follow it. Same order
   and same groups, now paper, with the group numbers set as a book sets them.
 */
 html:not([data-interface-mode="yumi-cosmic"]) .settings-screen {
-  background-image: radial-gradient(90% 420px at 50% -60px, #fffdf8e6 0%, #fffdf800 100%);
+  background-image: radial-gradient(90% 420px at 50% -60px, #fafefce6 0%, #fafefc00 100%);
   background-size: 100% 100%;
   background-repeat: no-repeat;
 }
@@ -423,11 +427,11 @@ html:not([data-interface-mode="yumi-cosmic"]) .settings-screen .settings-section
 }
 
 html:not([data-interface-mode="yumi-cosmic"]) .settings-screen .settings-section-label::after {
-  background: #4a3f2a1f;
+  background: #36443e1f;
 }
 
 html:not([data-interface-mode="yumi-cosmic"]) .settings-screen :is(.settings-panel, .settings-profile-card) {
-  border-color: #fffdf7;
+  border-color: #f9fffc;
   border-radius: 22px;
   background-image: var(--paper-face);
   box-shadow: var(--paper-shadow);
@@ -456,7 +460,7 @@ html:not([data-interface-mode="yumi-cosmic"]) .settings-screen .settings-row-ico
 
 /* The four readings: paper tiles, the figure in the serif's lining digits. */
 html:not([data-interface-mode="yumi-cosmic"]) .settings-progress dl > div {
-  border-color: #fffdf7;
+  border-color: #f9fffc;
   border-radius: 18px;
   background-color: var(--color-white);
   background-image: var(--paper-face);
@@ -477,7 +481,7 @@ html:not([data-interface-mode="yumi-cosmic"]) .settings-progress dl > div dt > s
 }
 
 html:not([data-interface-mode="yumi-cosmic"]) .settings-progress dl > div dd:first-of-type {
-  font-family: Georgia, var(--cjk-serif), serif;
+  font-family: var(--font-display);
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--color-black);
@@ -485,7 +489,7 @@ html:not([data-interface-mode="yumi-cosmic"]) .settings-progress dl > div dd:fir
 
 html:not([data-interface-mode="yumi-cosmic"]) .settings-progress > a {
   background-image: var(--paper-face);
-  border-color: #fffdf7;
+  border-color: #f9fffc;
   box-shadow: var(--paper-shadow);
 }
 

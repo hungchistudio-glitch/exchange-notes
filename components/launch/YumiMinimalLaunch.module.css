@@ -33,7 +33,7 @@
    * composited layer instead of repainting the viewport every frame.
    */
   background-color: transparent;
-  font-family: var(--font-geist-sans), "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-latin-face), "Helvetica Neue", Arial, sans-serif;
 
   contain: layout paint style;
   isolation: isolate;
@@ -363,7 +363,7 @@
   border-radius: 999px;
   background: #ffffff;
   font-weight: 650;
-  font-family: var(--font-geist-sans), sans-serif;
+  font-family: var(--font-latin-face), sans-serif;
   line-height: 1;
 }
 
