@@ -207,6 +207,11 @@ function frontSpeed(plan: FrontPlan, now: number) {
 
 export type NewsWindOptions = {
   cosmic: boolean;
+  /**
+   * The landing's night (Chi, 2026-11-30): cream letters with amber among
+   * them, lit like Cosmic's, on #070b12. Overrides `cosmic`'s colours.
+   */
+  night?: boolean;
   /** How many letters the wind may carry at once. */
   budget: number;
   /** Today's letters, updated as the stories arrive. */
@@ -396,6 +401,7 @@ export function createNewsWind(canvas: HTMLCanvasElement, options: NewsWindOptio
   const blownPx = Math.round(BLOWN_RASTER * ratio);
   const blownFont = `600 ${blownPx}px ${DEFAULT_FAMILY}`;
   const ink = (tint: number, alpha: number) => {
+    if (options.night) return tint < 0.2 ? `rgba(223, 173, 70, ${alpha})` : `rgba(245, 242, 232, ${alpha})`;
     if (options.cosmic) return tint < 0.18 ? `rgba(126, 214, 255, ${alpha})` : `rgba(184, 232, 229, ${alpha})`;
     return tint < 0.16 ? `rgba(176, 120, 38, ${alpha})` : `rgba(28, 25, 20, ${alpha})`;
   };
@@ -531,8 +537,9 @@ export function createNewsWind(canvas: HTMLCanvasElement, options: NewsWindOptio
       // The page fades into the air just behind the line, so it is never seen cut.
       if (paper) band(f - 46 * norm, f + 2 * norm, [[0, withAlpha(paper, 0)], [0.7, withAlpha(paper, 0.6)], [1, withAlpha(paper, 1)]]);
       // The haze: brighter air along the front, as a gust lifts dust into the light.
-      const tone = options.cosmic ? "126, 214, 255" : "255, 253, 247";
-      band(f - 70 * norm, f + 26 * norm, [[0, `rgba(${tone}, 0)`], [0.72, `rgba(${tone}, ${options.cosmic ? 0.14 : 0.55})`], [1, `rgba(${tone}, 0)`]]);
+      const tone = options.night ? "240, 199, 116" : options.cosmic ? "126, 214, 255" : "255, 253, 247";
+      const haze = options.night ? 0.12 : options.cosmic ? 0.14 : 0.55;
+      band(f - 70 * norm, f + 26 * norm, [[0, `rgba(${tone}, 0)`], [0.72, `rgba(${tone}, ${haze})`], [1, `rgba(${tone}, 0)`]]);
     }
     // The streaks, running with it: one soft line, stretched.
     const image = streakImage();
@@ -563,7 +570,7 @@ export function createNewsWind(canvas: HTMLCanvasElement, options: NewsWindOptio
     for (const wisp of wisps) {
       const { points } = wisp;
       if (points.length < 3) continue;
-      const a = Math.min(1, wisp.life * 3) * envelope * (options.cosmic ? 0.18 : 0.12);
+      const a = Math.min(1, wisp.life * 3) * envelope * (options.cosmic || options.night ? 0.18 : 0.12);
       if (a < 0.01) continue;
       context.strokeStyle = ink(0.5, a);
       context.beginPath();
@@ -585,7 +592,7 @@ export function createNewsWind(canvas: HTMLCanvasElement, options: NewsWindOptio
       context.fill(shades[i]);
     });
 
-    if (options.cosmic) context.globalCompositeOperation = "lighter";
+    if (options.cosmic || options.night) context.globalCompositeOperation = "lighter";
     for (const particle of particles) {
       if (particle.alpha <= 0.01) continue;
       const sprite = spriteOf(particle);

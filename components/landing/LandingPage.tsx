@@ -10,6 +10,7 @@ import YumiOriginStory from "@/components/landing/story/YumiOriginStory";
 import { playLoginExit } from "@/components/landing/loginTransition";
 import HeroQuickCard from "@/components/landing/trial/HeroQuickCard";
 import HeroTrial from "@/components/landing/trial/HeroTrial";
+import LandingWind, { ExchangedTitle, landingWindScript } from "@/components/landing/LandingWind";
 import ExchangeShowcase from "@/components/landing/sections/ExchangeShowcase";
 import LensShowcase from "@/components/landing/sections/LensShowcase";
 import NotesShowcase from "@/components/landing/sections/NotesShowcase";
@@ -228,6 +229,7 @@ function SectionHeading({
 
 export default function LandingPage() {
   const viewTrackedRef = useRef(false);
+  const pageRef = useRef<HTMLElement | null>(null);
   const { t, language } = useTranslation();
   const copy = t.landing;
   const interfaceLang = getInterfaceLanguageMeta(language).htmlLang;
@@ -239,7 +241,10 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <main id="top" className={styles.page}>
+    /* The wind's attributes are written onto <main> by the script below
+       before the first paint, so the server's HTML cannot match them. */
+    <main id="top" ref={pageRef} className={styles.page} suppressHydrationWarning>
+      <script dangerouslySetInnerHTML={{ __html: landingWindScript }} />
       <nav className={styles.nav} aria-label={copy.navigation.ariaLabel}>
         <a
           href="#top"
@@ -259,20 +264,35 @@ export default function LandingPage() {
         </div>
       </nav>
 
-      <section className={styles.hero} aria-labelledby="landing-hero-title">
+      <section
+        className={styles.hero}
+        aria-labelledby="landing-hero-title"
+        data-wind-content=""
+      >
         <div className={styles.heroCopy}>
-          <LandingLanguagePicker
-            copy={copy.languagePicker}
-            language={language}
-          />
-          <p className={styles.eyebrow}>{copy.hero.eyebrow}</p>
-          {/* The About page's own first line, which is what this app is for. */}
-          <h1 id="landing-hero-title">{copy.hero.title}</h1>
+          <div data-wind-piece="light">
+            <LandingLanguagePicker
+              copy={copy.languagePicker}
+              language={language}
+            />
+          </div>
+          <p className={styles.eyebrow} data-wind-piece="light" data-wind-text="">
+            {copy.hero.eyebrow}
+          </p>
+          {/* The About page's own first line, which is what this app is for;
+              it exchanges through the seven languages on its way in. */}
+          <ExchangedTitle id="landing-hero-title" text={copy.hero.title} />
           {/* What it is for, in plain words, under the poem (Chi, 2026-11-21). */}
-          <p className={styles.plainLine}>{copy.hero.plainLine}</p>
-          <HeroQuickCard copy={copy.hero} trialId="hero-trial" />
-          <p className={styles.heroIntro}>{copy.hero.intro}</p>
-          <div className={styles.heroCta}>
+          <p className={styles.plainLine} data-wind-piece="light" data-wind-text="">
+            {copy.hero.plainLine}
+          </p>
+          <div data-wind-piece="heavy">
+            <HeroQuickCard copy={copy.hero} trialId="hero-trial" />
+          </div>
+          <p className={styles.heroIntro} data-wind-piece="medium" data-wind-text="">
+            {copy.hero.intro}
+          </p>
+          <div className={styles.heroCta} data-wind-piece="medium">
             <LandingLoginLink
               label={copy.hero.cta}
               analyticsEvent="landing_primary_cta_click"
@@ -280,10 +300,15 @@ export default function LandingPage() {
               className={styles.primaryButton}
             />
           </div>
-          <p className={styles.heroPromise}>{copy.hero.promise}</p>
+          <p className={styles.heroPromise} data-wind-piece="light">
+            {copy.hero.promise}
+          </p>
         </div>
-        <HeroTrial id="hero-trial" copy={copy.hero} language={language} />
+        <div data-wind-piece="heavy" className={styles.heroTrialPiece}>
+          <HeroTrial id="hero-trial" copy={copy.hero} language={language} />
+        </div>
       </section>
+      <LandingWind stageRef={pageRef} />
 
       <YumiOriginStory
         copy={copy.story}

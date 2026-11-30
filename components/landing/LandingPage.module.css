@@ -647,3 +647,8 @@
     padding: 26px 18px;
   }
 }
+
+/* The trial's column, as one piece for the wind (LandingWind.tsx). */
+.heroTrialPiece {
+  min-width: 0;
+}
