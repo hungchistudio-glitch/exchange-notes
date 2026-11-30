@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import WordCardBook from "@/components/vocabulary/WordCardBook";
 import english from "@/lib/i18n/en";
 import type { VocabularyItem } from "@/lib/types/app";
-import { BOOK_OPEN, BOOK_PAGES, bookKeyframes, cardColour, cardLayout, flyInAt, isDue, landingAt, nextOfKind, orderBook, pageAngle, pageBend, pageGloss, pageLift, pageShade, splitWord, wordSize } from "@/lib/vocabulary/cardBook";
+import { BOOK_OPEN, BOOK_PAGES, OUT_OF_LIGHT, bookKeyframes, cardColour, cardLayout, flashAt, flyInAt, isDue, landingAt, nextOfKind, orderBook, pageAngle, pageBend, pageCast, pageGloss, pageLift, pageLight, pageShade, poolAt, splitWord, wordSize } from "@/lib/vocabulary/cardBook";
 
 /*
  * The library's word cards as a fanned book (Chi, 2026-11-29: 扇形翻頁書,
@@ -46,8 +46,9 @@ describe("the book's shape", () => {
   it("writes the turn, shadow, sheen and curl of each of the nine pages", () => {
     const css = bookKeyframes();
     for (let k = 0; k < BOOK_PAGES; k += 1) {
-      for (const part of ["page", "shade", "gloss", "bend1", "bend2"]) expect(css).toContain(`@keyframes word-book-${part}-${k}{`);
+      for (const part of ["page", "shade", "gloss", "light", "cast", "bend1", "bend2"]) expect(css).toContain(`@keyframes word-book-${part}-${k}{`);
     }
+    expect(css).toContain("@keyframes word-book-pool{0.000%{transform:scale(1.000,1.000)}");
     expect(css).toContain("0.000%{transform:rotateY(36.00deg)");
   });
 
@@ -70,12 +71,36 @@ describe("paper, light and the book's order (the second pass)", () => {
     expect(second).toBeGreaterThan(first);
   });
 
-  it("darkens the page under a turning one, and lights the turning one", () => {
-    expect(pageShade(0.5)).toBeGreaterThan(pageShade(0.5 - 1e-9) - 0.01);
-    expect(pageShade(0.5)).toBeGreaterThan(0.25);
+  it("keeps the page at the reading place in the light, the rest out of it (Chi: spotlight)", () => {
+    // The page there is lit whole and in no shadow; a page either side is out of the light.
+    expect(pageShade(0)).toBe(0);
+    expect(pageLight(0)).toBe(1);
+    expect(pageShade(1)).toBeCloseTo(OUT_OF_LIGHT);
+    expect(pageShade(-1)).toBeCloseTo(OUT_OF_LIGHT);
+    expect(pageLight(1)).toBe(0);
+    expect(pageLight(-1)).toBe(0);
     expect(pageShade(-1.5)).toBeGreaterThan(pageShade(-1));
+    // The page coming in brightens all the way to the reading place, never darker on the way.
+    for (let a = 1; a > 0; a -= 0.05) {
+      expect(pageShade(a - 0.05)).toBeLessThan(pageShade(a) + 1e-9);
+      expect(pageLight(a - 0.05)).toBeGreaterThan(pageLight(a) - 1e-9);
+    }
+    // The page turned over it casts only its band by the spine, while it stands over it.
+    expect(pageCast(0)).toBe(0);
+    expect(pageCast(1)).toBe(0);
+    expect(pageCast(-0.5)).toBe(0);
+    expect(pageCast(0.5)).toBeGreaterThan(0.4);
     expect(pageGloss(0)).toBe(0);
     expect(pageGloss(-0.5)).toBeGreaterThan(0.3);
+  });
+
+  it("narrows the floor's pool of light mid-turn, and flashes the light once as a page comes to rest", () => {
+    expect(poolAt(4)).toEqual({ scaleX: 1, scaleY: 1 });
+    expect(poolAt(4.5).scaleX).toBeLessThan(0.9);
+    expect(flashAt(0)).toBe(0);
+    expect(flashAt(1)).toBe(0);
+    expect(flashAt(0.16)).toBeCloseTo(1);
+    expect(flashAt(0.6)).toBeLessThan(flashAt(0.3));
   });
 
   it("settles and arrives back at rest", () => {
@@ -144,6 +169,21 @@ describe("the book on the page", () => {
     expect(within(current).getAllByRole("button", { name: /Got it/ }).length).toBeGreaterThan(0);
     tap(current.querySelector("h3")!);
     expect(leaf().dataset.flipped).toBe("false");
+  });
+
+  it("lights only the pages one turn from the light, with the stage light, its beam and its flash", () => {
+    const { container } = book();
+    const near = container.querySelectorAll<HTMLElement>("[data-near]");
+    expect(near).toHaveLength(3);
+    const current = container.querySelector<HTMLElement>("[data-current]")!;
+    expect(current.hasAttribute("data-near")).toBe(true);
+    expect(current.style.getPropertyValue("--page-light")).toBe("word-book-light-4");
+    // Each of its three strips, front and back, carries the light; the band falls on the front of the first.
+    expect(current.querySelectorAll('[class*="_lit_"]')).toHaveLength(6);
+    expect(current.querySelectorAll('[class*="_cast_"]')).toHaveLength(1);
+    for (const part of ["spot", "beam", "flash", "ground"]) {
+      expect(container.querySelector(`[class*="_${part}_"]`)).not.toBeNull();
+    }
   });
 
   it("curls the page a swipe turns, and draws the far pages as their paper and word", () => {

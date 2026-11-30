@@ -37,6 +37,7 @@ import {
   bookKeyframes,
   cardColour,
   cardLayout,
+  flashAt,
   flyInAt,
   isDue,
   landingAt,
@@ -44,9 +45,12 @@ import {
   orderBook,
   pageAngle,
   pageBend,
+  pageCast,
   pageGloss,
+  pageLight,
   pageShade,
   pageTransform,
+  poolAt,
   runTransforms,
   type TransformJob,
   splitWord,
@@ -412,8 +416,14 @@ function Slice({ start, end, back, children, primary }: {
   const from = back ? 1 - end : start;
   return (
     <div className={styles.face} data-face={back ? "back" : "front"} aria-hidden={primary ? undefined : true}>
-      <div className={styles.slice} style={{ left: `calc(var(--page-w) * ${(-from).toFixed(4)})` }}>{children}</div>
+      <div className={styles.slice} style={{ left: `calc(var(--page-w) * ${(-from).toFixed(4)})` }}>
+        {children}
+        {/* The stage light on this page (pageLight), page-wide in the slice so
+            it runs whole across the strips; its glint moves with the phone. */}
+        <span className={styles.lit} aria-hidden="true"><span className={styles.glint} /></span>
+      </div>
       <span className={styles.shade} aria-hidden="true" />
+      {!back && start === 0 ? <span className={styles.cast} aria-hidden="true" /> : null}
       <span className={styles.gloss} aria-hidden="true" />
     </div>
   );
@@ -567,6 +577,8 @@ export default function WordCardBook({
   const bookRef = useRef<HTMLElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const tiltRef = useRef<HTMLDivElement>(null);
+  const flashRef = useRef<HTMLSpanElement>(null);
+  const groundRef = useRef<HTMLSpanElement>(null);
   const pagesRef = useRef<Array<HTMLDivElement | null>>([]);
   const lastRound = useRef(BOOK_RADIUS);
   const riffling = useRef(false);
@@ -619,10 +631,17 @@ export default function WordCardBook({
       page.style.transform = pageTransform(a);
       page.querySelectorAll<HTMLElement>(`.${styles.shade}`).forEach((shade) => { shade.style.opacity = pageShade(a).toFixed(3); });
       page.querySelectorAll<HTMLElement>(`.${styles.gloss}`).forEach((gloss) => { gloss.style.opacity = pageGloss(a).toFixed(3); });
+      page.querySelectorAll<HTMLElement>(`.${styles.lit}`).forEach((lit) => { lit.style.opacity = pageLight(a).toFixed(3); });
+      page.querySelectorAll<HTMLElement>(`.${styles.cast}`).forEach((cast) => { cast.style.opacity = pageCast(a).toFixed(3); });
       const [first, second] = pageBend(a);
       page.querySelectorAll<HTMLElement>(`[data-strip="1"]`).forEach((strip) => { strip.style.transform = `rotateY(${first.toFixed(2)}deg)`; });
       page.querySelectorAll<HTMLElement>(`[data-strip="2"]`).forEach((strip) => { strip.style.transform = `rotateY(${second.toFixed(2)}deg)`; });
     });
+    const ground = groundRef.current;
+    if (ground) {
+      const { scaleX, scaleY } = poolAt(position);
+      ground.style.transform = `scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)})`;
+    }
   };
 
   /* The middle slot under the snap point, in the same paint as the window
@@ -663,6 +682,10 @@ export default function WordCardBook({
           at: (t) => landingAt(offset, landed.forward, t),
         });
       });
+      /* The light catches the page come to rest in it (Chi: 落定時光一亮). */
+      if (flashRef.current) {
+        jobs.push({ element: flashRef.current, property: "opacity", delay: 30, duration: 620, at: (t) => flashAt(t).toFixed(3) });
+      }
       stopSettle.current?.();
       stopSettle.current = runTransforms(jobs);
     }
@@ -809,15 +832,26 @@ export default function WordCardBook({
       ? null
       : new IntersectionObserver((entries) => { visible = entries.some((entry) => entry.isIntersecting); });
     observer?.observe(tilt);
+    /* The light stays where it is, so as the book tilts its glint slides
+       the other way across the page in the light (Chi: 傾斜時反光移動). */
+    let glintPage: HTMLDivElement | null = null;
     const loop = () => {
       frame = requestAnimationFrame(loop);
       if (!visible || !deviceTilt.live) return;
       const nx = x + (deviceTilt.x - x) * 0.12;
       const ny = y + (deviceTilt.y - y) * 0.12;
-      if (Math.abs(nx - x) + Math.abs(ny - y) < 0.0015) return;
-      x = nx;
-      y = ny;
-      tilt.style.transform = `rotateX(${(11 - y * 7).toFixed(2)}deg) rotateY(${(x * 12).toFixed(2)}deg)`;
+      const moved = Math.abs(nx - x) + Math.abs(ny - y) >= 0.0015;
+      const page = pagesRef.current[BOOK_RADIUS] ?? null;
+      if (!moved && page === glintPage) return;
+      if (moved) {
+        x = nx;
+        y = ny;
+        tilt.style.transform = `rotateX(${(11 - y * 7).toFixed(2)}deg) rotateY(${(x * 12).toFixed(2)}deg)`;
+      }
+      if (page !== glintPage) bookRef.current?.setAttribute("data-tilting", "");
+      glintPage = page;
+      const glint = `translate3d(${(-x * 42).toFixed(1)}px, ${(-y * 30).toFixed(1)}px, 0)`;
+      page?.querySelectorAll<HTMLElement>(`.${styles.glint}`).forEach((element) => { element.style.transform = glint; });
     };
     frame = requestAnimationFrame(loop);
     return () => {
@@ -1161,6 +1195,10 @@ export default function WordCardBook({
       ) : (
         <div ref={scrollerRef} className={styles.scroller} onTouchStart={onTouchStart} onTouchMove={onTouchMove}>
           <div className={styles.stage}>
+            {/* The stage light (Chi: 舞台頂光): its glow on the dark behind the
+                reading place, the beam falling onto it in front, and the pool it
+                makes on the floor (the ground, below). */}
+            <span className={styles.spot} aria-hidden="true" />
             <div ref={tiltRef} className={styles.tilt}>
               {/* The book's body (Chi: 書的厚度與書背): boards behind each side, the
                   stacked edges of what is left to read and what has been read,
@@ -1200,11 +1238,14 @@ export default function WordCardBook({
                     ref={(node) => { pagesRef.current[k] = node; }}
                     className={styles.page}
                     data-current={isCurrent ? "true" : undefined}
+                    data-near={away <= 1 ? "" : undefined}
                     style={{
                       animationName: timelines ? `word-book-page-${k}` : "none",
                       transform: timelines ? undefined : pageTransform(k - BOOK_RADIUS),
                       "--page-shade": `word-book-shade-${k}`,
                       "--page-gloss": `word-book-gloss-${k}`,
+                      "--page-light": `word-book-light-${k}`,
+                      "--page-cast": `word-book-cast-${k}`,
                       "--page-bend1": `word-book-bend1-${k}`,
                       "--page-bend2": `word-book-bend2-${k}`,
                     } as CSSProperties}
@@ -1236,8 +1277,11 @@ export default function WordCardBook({
                   </div>
                 );
               })}
+              {/* In the plane of the reading place, so it lies on the page there. */}
+              <span ref={flashRef} className={styles.flash} aria-hidden="true" />
             </div>
-            <span className={styles.ground} aria-hidden="true" />
+            <span className={styles.beam} aria-hidden="true" />
+            <span ref={groundRef} className={styles.ground} aria-hidden="true" />
             {count > 1 ? (
               <nav className={styles.tabs} aria-label={copy.indexLabel}>
                 {anyDue ? (

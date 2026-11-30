@@ -24,7 +24,8 @@
      opening angle on the left: the long way round, 0° down to the opening
      angle less a whole turn. Swung the short way, behind, it fell back
      under the next page, which then seemed simply to cover it.
-     Lifted a little off the stack as it goes, darker as it passes edge-on.
+     Lifted a little off the stack as it goes, and out of the light as it
+     leaves the reading place (pageShade).
    ========================================================= */
 
 /** Pages either side of the current one: nine in all, whatever the library's size. */
@@ -59,20 +60,61 @@ export function pageLift(a: number): number {
   return a < 0 && a > -1 ? LIFT * Math.sin(Math.PI * -a) : 0;
 }
 
+/*
+ * The light (Chi, 2026-11-29: 卡片翻到的頁面應該要有spotlight在該頁面，而不是被
+ * 陰影蓋上). One stage light from above falls on the reading place, the page
+ * lying flat to the right of the spine: whichever page is there is lit, and
+ * the rest of the book stands out of it. Chi chose 舞台頂光, 下一頁一路亮起 and
+ * 明顯但看得見. So the page coming into the light brightens all the way in, and
+ * the page turned over it casts only a soft band by the spine (pageCast),
+ * never a shadow over the whole page it is uncovering. Until then the page
+ * under a turning one darkened by a third as it was uncovered, and the
+ * reader's next word came up out of the dark.
+ */
+
+/** How dark a page stands out of the light: about four tenths (明顯但看得見). */
+export const OUT_OF_LIGHT = 0.4;
+
+const smooth = (t: number) => t * t * (3 - 2 * t);
+
 /**
- * How much of the page is in shadow (0–1): deeper in the fan, edge-on
- * mid-turn, and under the shadow of the page being turned over it (Chi,
- * 2026-11-29: 光影) — the page below a turning one darkens as it passes
- * over, and the page it lands on darkens as it comes down.
+ * How much of the page is in shadow (0–1): none at the reading place, out
+ * of the light a page either side of it, a little deeper still down the fan.
  */
 export function pageShade(a: number): number {
-  if (a >= 0) {
-    const cast = a > 0 && a < 1 ? 0.3 * Math.sin(Math.PI * a) : 0;
-    return Math.min(0.5, a * 0.085 + cast);
-  }
-  if (a >= -1) return 0.3 * Math.sin(Math.PI * -a) + -a * 0.1;
-  const cast = a > -2 ? 0.22 * Math.sin(Math.PI * (-1 - a)) : 0;
-  return Math.min(0.6, 0.1 + (-a - 1) * 0.09 + cast);
+  const away = Math.min(1, Math.abs(a));
+  const deeper = Math.max(0, Math.abs(a) - 1) * 0.035;
+  return Math.min(0.52, OUT_OF_LIGHT * smooth(away) + deeper);
+}
+
+/** How much of the stage light a page catches (0–1): all of it at the reading place. */
+export function pageLight(a: number): number {
+  return 1 - smooth(Math.min(1, Math.abs(a)));
+}
+
+/**
+ * The soft band a page being turned casts by the spine of the page it
+ * uncovers (0–1), deepest as it stands over the spine. Only on that page.
+ */
+export function pageCast(a: number): number {
+  return a > 0 && a < 1 ? 0.5 * Math.sin(Math.PI * a) : 0;
+}
+
+/**
+ * The pool of light on the floor under the reading place, at deck position
+ * `position`: whole while a page lies in the light, narrowing a little as
+ * one stands edge-on in a turn (Chi: 地面光圈).
+ */
+export function poolAt(position: number): { scaleX: number; scaleY: number } {
+  const edgeOn = Math.sin(Math.PI * (position - Math.floor(position)));
+  return { scaleX: 1 - 0.16 * edgeOn, scaleY: 1 - 0.08 * edgeOn };
+}
+
+/** The light catching a page as it comes to rest (Chi: 落定時光一亮), 0–1 over the flash. */
+export function flashAt(t: number): number {
+  if (t <= 0 || t >= 1) return 0;
+  const rise = 0.16;
+  return t < rise ? t / rise : (1 - (t - rise) / (1 - rise)) ** 2;
 }
 
 /** A sheen crossing the page as it turns toward the light (0–1). */
@@ -120,6 +162,8 @@ export function bookKeyframes(prefix = "word-book"): string {
     const turn: string[] = [];
     const shade: string[] = [];
     const gloss: string[] = [];
+    const light: string[] = [];
+    const cast: string[] = [];
     const bend1: string[] = [];
     const bend2: string[] = [];
     for (let stop = 0; stop <= travel * STOPS_PER_PAGE; stop += 1) {
@@ -129,6 +173,8 @@ export function bookKeyframes(prefix = "word-book"): string {
       turn.push(`${at}{transform:${pageTransform(a)}}`);
       shade.push(`${at}{opacity:${pageShade(a).toFixed(3)}}`);
       gloss.push(`${at}{opacity:${pageGloss(a).toFixed(3)}}`);
+      light.push(`${at}{opacity:${pageLight(a).toFixed(3)}}`);
+      cast.push(`${at}{opacity:${pageCast(a).toFixed(3)}}`);
       const [first, second] = pageBend(a);
       bend1.push(`${at}{transform:rotateY(${first.toFixed(2)}deg)}`);
       bend2.push(`${at}{transform:rotateY(${second.toFixed(2)}deg)}`);
@@ -136,9 +182,18 @@ export function bookKeyframes(prefix = "word-book"): string {
     rules.push(`@keyframes ${prefix}-page-${k}{${turn.join("")}}`);
     rules.push(`@keyframes ${prefix}-shade-${k}{${shade.join("")}}`);
     rules.push(`@keyframes ${prefix}-gloss-${k}{${gloss.join("")}}`);
+    rules.push(`@keyframes ${prefix}-light-${k}{${light.join("")}}`);
+    rules.push(`@keyframes ${prefix}-cast-${k}{${cast.join("")}}`);
     rules.push(`@keyframes ${prefix}-bend1-${k}{${bend1.join("")}}`);
     rules.push(`@keyframes ${prefix}-bend2-${k}{${bend2.join("")}}`);
   }
+  const pool: string[] = [];
+  for (let stop = 0; stop <= travel * STOPS_PER_PAGE; stop += 1) {
+    const position = stop / STOPS_PER_PAGE;
+    const { scaleX, scaleY } = poolAt(position);
+    pool.push(`${((position / travel) * 100).toFixed(3)}%{transform:scale(${scaleX.toFixed(3)},${scaleY.toFixed(3)})}`);
+  }
+  rules.push(`@keyframes ${prefix}-pool{${pool.join("")}}`);
   return rules.join("\n");
 }
 
@@ -304,26 +359,37 @@ export function flyInAt(k: number, seed: string, t: number): string {
  * page read it as moving; written per frame it is. Each job is a few
  * hundred milliseconds, on nine elements at most.
  */
-export type TransformJob = { element: HTMLElement; delay: number; duration: number; at: (t: number) => string };
+export type TransformJob = {
+  element: HTMLElement;
+  delay: number;
+  duration: number;
+  at: (t: number) => string;
+  /** What `at` writes: the transform, or (for a light) the opacity. */
+  property?: "transform" | "opacity";
+};
 
 export function runTransforms(jobs: TransformJob[], onDone?: () => void): () => void {
   if (jobs.length === 0) {
     onDone?.();
     return () => undefined;
   }
+  const write = (job: TransformJob, value: string) => {
+    if (job.property === "opacity") job.element.style.opacity = value;
+    else job.element.style.transform = value;
+  };
   const start = performance.now();
   const finished = new Set<TransformJob>();
   let frame = 0;
-  jobs.forEach((job) => { job.element.style.transform = job.at(0); });
+  jobs.forEach((job) => write(job, job.at(0)));
   const tick = (now: number) => {
     for (const job of jobs) {
       if (finished.has(job)) continue;
       const t = (now - start - job.delay) / job.duration;
       if (t >= 1) {
-        job.element.style.transform = "";
+        write(job, "");
         finished.add(job);
       } else {
-        job.element.style.transform = job.at(Math.max(0, t));
+        write(job, job.at(Math.max(0, t)));
       }
     }
     if (finished.size < jobs.length) frame = requestAnimationFrame(tick);
@@ -332,6 +398,6 @@ export function runTransforms(jobs: TransformJob[], onDone?: () => void): () => 
   frame = requestAnimationFrame(tick);
   return () => {
     cancelAnimationFrame(frame);
-    jobs.forEach((job) => { job.element.style.transform = ""; });
+    jobs.forEach((job) => write(job, ""));
   };
 }
