@@ -15,18 +15,18 @@ export default function OnboardingReview({ page }: { page: string }) {
   const [learning, setLearning] = useState<LanguageCode>("ja");
   const [name, setName] = useState("陳小明");
   const [handle, setHandle] = useState("user_9f2a1c");
-  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     if (page === "rest" || page === "bookmark") {
       setCoachStep(COACH_STEPS.findIndex((step) => step.chapter === "pages"));
       setCoachBreak(page === "rest" ? "rest" : "paused");
     }
-    setReady(true);
   }, [page]);
 
   if (page === "rest" || page === "bookmark") {
-    return ready ? (
+    /* The coach listens to its store, so it appears once the effect has
+       written the step there. */
+    return (
       <main className="min-h-[100dvh] bg-surface">
         <TutorialCoach
           pathname="/home"
@@ -35,7 +35,7 @@ export default function OnboardingReview({ page }: { page: string }) {
           onNavigate={() => {}}
         />
       </main>
-    ) : null;
+    );
   }
 
   return (
