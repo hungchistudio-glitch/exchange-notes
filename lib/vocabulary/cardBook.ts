@@ -77,19 +77,30 @@ export const OUT_OF_LIGHT = 0.4;
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
+/*
+ * How far out of the light a page is (0–1). The next page lies under the
+ * one being read, 9° back: once that one lifts off it, the light reaches it
+ * almost at once, so it comes into the light fast as it is uncovered (by
+ * the time the turning page stands over the spine it is nearly lit). A page
+ * turned away leaves the light evenly as it goes over.
+ */
+function outOfLight(a: number): number {
+  if (a >= 0) return Math.min(1, a) ** 3;
+  return smooth(Math.min(1, -a));
+}
+
 /**
  * How much of the page is in shadow (0–1): none at the reading place, out
  * of the light a page either side of it, a little deeper still down the fan.
  */
 export function pageShade(a: number): number {
-  const away = Math.min(1, Math.abs(a));
   const deeper = Math.max(0, Math.abs(a) - 1) * 0.035;
-  return Math.min(0.52, OUT_OF_LIGHT * smooth(away) + deeper);
+  return Math.min(0.52, OUT_OF_LIGHT * outOfLight(a) + deeper);
 }
 
 /** How much of the stage light a page catches (0–1): all of it at the reading place. */
 export function pageLight(a: number): number {
-  return 1 - smooth(Math.min(1, Math.abs(a)));
+  return 1 - outOfLight(a);
 }
 
 /**

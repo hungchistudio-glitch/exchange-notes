@@ -80,7 +80,10 @@ describe("paper, light and the book's order (the second pass)", () => {
     expect(pageLight(1)).toBe(0);
     expect(pageLight(-1)).toBe(0);
     expect(pageShade(-1.5)).toBeGreaterThan(pageShade(-1));
-    // The page coming in brightens all the way to the reading place, never darker on the way.
+    // The page coming in is nearly lit once the turning page stands over the spine (a ≈ 0.6)...
+    expect(pageShade(0.6)).toBeLessThan(0.1);
+    expect(pageLight(0.6)).toBeGreaterThan(0.75);
+    // ...and brightens all the way to the reading place, never darker on the way.
     for (let a = 1; a > 0; a -= 0.05) {
       expect(pageShade(a - 0.05)).toBeLessThan(pageShade(a) + 1e-9);
       expect(pageLight(a - 0.05)).toBeGreaterThan(pageLight(a) - 1e-9);
