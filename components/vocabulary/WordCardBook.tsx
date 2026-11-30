@@ -51,6 +51,7 @@ import {
   pageShade,
   pageTransform,
   poolAt,
+  riffleSettleStep,
   runTransforms,
   type TransformJob,
   splitWord,
@@ -119,6 +120,24 @@ function wrapIndex(index: number, count: number) {
 
 function scrollTimelines() {
   return typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("animation-timeline: scroll()");
+}
+
+/*
+ * WebKit (Safari, and every browser on an iPhone) sorts the book's light
+ * layers wrongly in its 3D. Each page's shadow, made a layer of its own (by
+ * its animation or will-change), was drawn in front of the page being read:
+ * the shadows of the pages still to come, four tenths dark and more each,
+ * lay over its first strip (the other two strips are layers of their own
+ * and sorted rightly), and over the page turned last. The page being read
+ * came out most of the way dark while every shadow on it read 0 (Chi's
+ * recording, iPhone, 2026-11-29; the same in Safari on a Mac, where hiding
+ * only the other pages' shadows brought it back). There the lights
+ * (shadow, light, band, sheen) are painted with their page, never layers of
+ * their own: written from the scroll by script, with no will-change, and
+ * only the turns and curls run on the timeline. GestureEvent is WebKit's own.
+ */
+function lightsByScript() {
+  return scrollTimelines() && typeof window !== "undefined" && "GestureEvent" in window;
 }
 
 const subscribeNothing = () => () => undefined;
@@ -547,6 +566,49 @@ export const BookWordCard = memo(function BookWordCard({
    The book
    --------------------------------------------------------------- */
 
+/*
+ * Each page's shadow, light, band and sheen for a position of the deck. A
+ * value is written only when it has moved by a fiftieth, so the far pages,
+ * whose shadow hardly moves in a turn, are not drawn again every frame (in
+ * WebKit these layers are painted with their page; see lightsByScript).
+ */
+const writtenOpacity = new WeakMap<HTMLElement, string>();
+function writeOpacity(element: HTMLElement, value: number) {
+  const next = (Math.round(value * 50) / 50).toFixed(2);
+  // The style reads back normalised ("0.4"), so the last write is remembered as written.
+  if (writtenOpacity.get(element) === next && element.style.opacity !== "") return;
+  writtenOpacity.set(element, next);
+  element.style.opacity = next;
+}
+
+function drawLights(pages: Array<HTMLDivElement | null>, position: number) {
+  pages.forEach((page, k) => {
+    if (!page) return;
+    const a = k - position;
+    page.querySelectorAll<HTMLElement>(`.${styles.shade}`).forEach((shade) => writeOpacity(shade, pageShade(a)));
+    page.querySelectorAll<HTMLElement>(`.${styles.gloss}`).forEach((gloss) => writeOpacity(gloss, pageGloss(a)));
+    page.querySelectorAll<HTMLElement>(`.${styles.lit}`).forEach((lit) => writeOpacity(lit, pageLight(a)));
+    page.querySelectorAll<HTMLElement>(`.${styles.cast}`).forEach((cast) => writeOpacity(cast, pageCast(a)));
+  });
+}
+
+/* All of the book for a position of the deck, where the timeline cannot draw it. */
+function drawPages(pages: Array<HTMLDivElement | null>, ground: HTMLElement | null, position: number) {
+  drawLights(pages, position);
+  pages.forEach((page, k) => {
+    if (!page) return;
+    const a = k - position;
+    page.style.transform = pageTransform(a);
+    const [first, second] = pageBend(a);
+    page.querySelectorAll<HTMLElement>(`[data-strip="1"]`).forEach((strip) => { strip.style.transform = `rotateY(${first.toFixed(2)}deg)`; });
+    page.querySelectorAll<HTMLElement>(`[data-strip="2"]`).forEach((strip) => { strip.style.transform = `rotateY(${second.toFixed(2)}deg)`; });
+  });
+  if (ground) {
+    const { scaleX, scaleY } = poolAt(position);
+    ground.style.transform = `scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)})`;
+  }
+}
+
 /** Where the page's arrival is: the stones' stage, while it still holds the page. */
 function arrivalStage(element: HTMLElement | null) {
   for (let node = element?.parentElement; node; node = node.parentElement) {
@@ -600,6 +662,7 @@ export default function WordCardBook({
   const order = useSyncExternalStore(ORDER.subscribe, ORDER.read, ORDER.server);
   const speakOn = useSyncExternalStore(SPEAK.subscribe, SPEAK.read, SPEAK.server) === "on";
   const timelines = useSyncExternalStore(subscribeNothing, scrollTimelines, () => false);
+  const scriptLights = useSyncExternalStore(subscribeNothing, lightsByScript, () => false);
 
   const items = useMemo(() => {
     const inCollection = collection ? given.filter((item) => collection.ids.has(item.id)) : given;
@@ -624,26 +687,6 @@ export default function WordCardBook({
 
   const slotWidth = () => scrollerRef.current?.clientWidth ?? 0;
 
-  const drawAt = (position: number) => {
-    pagesRef.current.forEach((page, k) => {
-      if (!page) return;
-      const a = k - position;
-      page.style.transform = pageTransform(a);
-      page.querySelectorAll<HTMLElement>(`.${styles.shade}`).forEach((shade) => { shade.style.opacity = pageShade(a).toFixed(3); });
-      page.querySelectorAll<HTMLElement>(`.${styles.gloss}`).forEach((gloss) => { gloss.style.opacity = pageGloss(a).toFixed(3); });
-      page.querySelectorAll<HTMLElement>(`.${styles.lit}`).forEach((lit) => { lit.style.opacity = pageLight(a).toFixed(3); });
-      page.querySelectorAll<HTMLElement>(`.${styles.cast}`).forEach((cast) => { cast.style.opacity = pageCast(a).toFixed(3); });
-      const [first, second] = pageBend(a);
-      page.querySelectorAll<HTMLElement>(`[data-strip="1"]`).forEach((strip) => { strip.style.transform = `rotateY(${first.toFixed(2)}deg)`; });
-      page.querySelectorAll<HTMLElement>(`[data-strip="2"]`).forEach((strip) => { strip.style.transform = `rotateY(${second.toFixed(2)}deg)`; });
-    });
-    const ground = groundRef.current;
-    if (ground) {
-      const { scaleX, scaleY } = poolAt(position);
-      ground.style.transform = `scale(${scaleX.toFixed(3)}, ${scaleY.toFixed(3)})`;
-    }
-  };
-
   /* The middle slot under the snap point, in the same paint as the window
      re-pointed at the new words. Not while a riffle moves it itself. */
   useIsomorphicLayoutEffect(() => {
@@ -654,13 +697,14 @@ export default function WordCardBook({
       if (!width) return false;
       lastRound.current = BOOK_RADIUS;
       scroller.scrollLeft = width * BOOK_RADIUS;
-      if (!timelines) drawAt(BOOK_RADIUS);
+      if (!timelines) drawPages(pagesRef.current, groundRef.current, BOOK_RADIUS);
+      else if (scriptLights) drawLights(pagesRef.current, BOOK_RADIUS);
       return true;
     };
     if (centre()) return;
     const frame = requestAnimationFrame(centre);
     return () => cancelAnimationFrame(frame);
-  }, [activeIndex, count, timelines, wheel]);
+  }, [activeIndex, count, timelines, scriptLights, wheel]);
 
   /* A page come down: it rebounds off the stack, the pages beside it shiver
      (Chi: 落定彈性＋餘波). Inside each page's place, so the turn is untouched. */
@@ -735,9 +779,11 @@ export default function WordCardBook({
       if (!timelines && !frame && !riffling.current) {
         frame = requestAnimationFrame(() => {
           frame = 0;
-          drawAt(scroller.scrollLeft / Math.max(1, slotWidth()));
+          drawPages(pagesRef.current, groundRef.current, scroller.scrollLeft / Math.max(1, slotWidth()));
         });
       }
+      /* In the same frame as the scroll the turns follow, so a page and its light move together. */
+      if (scriptLights && !riffling.current) drawLights(pagesRef.current, position);
       if (!hasScrollEnd) {
         window.clearTimeout(settleTimer);
         settleTimer = window.setTimeout(settle, 140);
@@ -751,7 +797,7 @@ export default function WordCardBook({
       window.clearTimeout(settleTimer);
       cancelAnimationFrame(frame);
     };
-  }, [count, timelines, wheel]);
+  }, [count, timelines, scriptLights, wheel]);
 
   /* The book comes together once the page has arrived (Chi: 打開字彙頁動畫
      定位後書卡從四面八方飛進來組合再一起): when the stones have landed and
@@ -941,13 +987,13 @@ export default function WordCardBook({
       const dt = Math.min(0.05, (time - live.last) / 1000);
       live.last = time;
       if (live.target !== null) {
-        const left = live.target - live.position;
-        if (Math.abs(left) < 0.01) {
+        const step = riffleSettleStep(live.position, live.target, dt);
+        if (step.landed) {
           drawRiffle(live.target);
           endRiffle(Math.round(live.target));
           return;
         }
-        live.speed = Math.sign(left) * Math.min(18, Math.max(1.5, Math.abs(left) * 8));
+        live.speed = step.speed;
       }
       const before = live.position;
       live.position = Math.max(-RIFFLE_REACH, Math.min(RIFFLE_REACH, live.position + live.speed * dt));
@@ -1131,6 +1177,7 @@ export default function WordCardBook({
       ref={bookRef}
       className={styles.book}
       data-timeline={timelines ? "" : undefined}
+      data-script-lights={scriptLights ? "" : undefined}
       data-assembling={assembling ? "" : undefined}
       data-riffling={riffleAt !== null ? "" : undefined}
       aria-roledescription={copy.carouselRole}

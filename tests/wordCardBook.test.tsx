@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import WordCardBook from "@/components/vocabulary/WordCardBook";
 import english from "@/lib/i18n/en";
 import type { VocabularyItem } from "@/lib/types/app";
-import { BOOK_OPEN, BOOK_PAGES, OUT_OF_LIGHT, bookKeyframes, cardColour, cardLayout, flashAt, flyInAt, isDue, landingAt, nextOfKind, orderBook, pageAngle, pageBend, pageCast, pageGloss, pageLift, pageLight, pageShade, poolAt, splitWord, wordSize } from "@/lib/vocabulary/cardBook";
+import { BOOK_OPEN, BOOK_PAGES, OUT_OF_LIGHT, bookKeyframes, cardColour, cardLayout, flashAt, flyInAt, isDue, landingAt, nextOfKind, orderBook, pageAngle, pageBend, pageCast, pageGloss, pageLift, pageLight, pageShade, poolAt, riffleSettleStep, splitWord, wordSize } from "@/lib/vocabulary/cardBook";
 
 /*
  * The library's word cards as a fanned book (Chi, 2026-11-29: 扇形翻頁書,
@@ -106,6 +106,27 @@ describe("paper, light and the book's order (the second pass)", () => {
     expect(flashAt(0.6)).toBeLessThan(flashAt(0.3));
   });
 
+  it("always lands a riffle once the thumb lets go, at any frame rate (it swung for ever at 60 Hz)", () => {
+    for (const dt of [1 / 30, 1 / 60, 1 / 120, 0.05]) {
+      for (let start = -3; start <= 3; start += 0.0013) {
+        const target = Math.round(start);
+        let position = start;
+        let frames = 0;
+        let landed = false;
+        while (!landed && frames < 600) {
+          const step = riffleSettleStep(position, target, dt);
+          position = step.position;
+          landed = step.landed;
+          frames += 1;
+        }
+        expect(landed).toBe(true);
+        expect(position).toBe(target);
+      }
+    }
+    // The case from the recording: a hundredth and a bit away, stepping a fortieth a frame.
+    expect(riffleSettleStep(4.988, 5, 1 / 60).landed).toBe(true);
+  });
+
   it("settles and arrives back at rest", () => {
     expect(landingAt(0, true, 0)).toBe("rotateY(0.00deg)");
     expect(landingAt(0, true, 1)).toBe("rotateY(0.00deg)");
@@ -172,6 +193,31 @@ describe("the book on the page", () => {
     expect(within(current).getAllByRole("button", { name: /Got it/ }).length).toBeGreaterThan(0);
     tap(current.querySelector("h3")!);
     expect(leaf().dataset.flipped).toBe("false");
+  });
+
+  it("paints the lights with their page in WebKit, written by script (as layers they sorted in front of the page read)", () => {
+    const realCSS = globalThis.CSS;
+    vi.stubGlobal("CSS", { ...(realCSS ?? {}), escape: realCSS?.escape ?? ((value: string) => value), supports: () => true });
+    vi.stubGlobal("GestureEvent", function GestureEvent() {});
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(320);
+    try {
+      const { container } = book();
+      const root = container.querySelector("[aria-roledescription]")!;
+      expect(root.hasAttribute("data-timeline")).toBe(true);
+      expect(root.hasAttribute("data-script-lights")).toBe(true);
+      const pages = container.querySelectorAll<HTMLElement>('[class*="_page_"]');
+      expect(pages).toHaveLength(BOOK_PAGES);
+      const opacities = (page: HTMLElement, part: string) => [...page.querySelectorAll<HTMLElement>(`[class*="_${part}_"]`)].map((layer) => Number(layer.style.opacity || NaN));
+      // The page being read: in the light, in no shadow.
+      expect(new Set(opacities(pages[4], "shade"))).toEqual(new Set([0]));
+      expect(new Set(opacities(pages[4], "lit"))).toEqual(new Set([1]));
+      // The next one is out of the light, the last turned too.
+      expect(new Set(opacities(pages[5], "shade"))).toEqual(new Set([0.4]));
+      expect(new Set(opacities(pages[3], "shade"))).toEqual(new Set([0.4]));
+    } finally {
+      width.mockRestore();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("lights only the pages one turn from the light, with the stage light, its beam and its flash", () => {

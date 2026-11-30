@@ -128,6 +128,22 @@ export function flashAt(t: number): number {
   return t < rise ? t / rise : (1 - (t - rise) / (1 - rise)) ** 2;
 }
 
+/**
+ * One frame of a riffle settling on `target` once the thumb lets go: where
+ * it is after `dt` seconds, at what speed, and whether it has landed. It
+ * lands as soon as a frame's step would reach the target. It used to stop
+ * only within a hundredth of a page, and at its slowest a 60 Hz phone
+ * steps a fortieth of a page a frame, so from some places it stepped past
+ * the target and back every frame for good: the riffle never ended, and
+ * the book stayed as its plain riffle stack (Chi's recording, 2026-11-29).
+ */
+export function riffleSettleStep(position: number, target: number, dt: number): { position: number; speed: number; landed: boolean } {
+  const left = target - position;
+  const speed = Math.sign(left) * Math.min(18, Math.max(1.5, Math.abs(left) * 8));
+  if (Math.abs(left) < 0.01 || Math.abs(speed * dt) >= Math.abs(left)) return { position: target, speed: 0, landed: true };
+  return { position: position + speed * dt, speed, landed: false };
+}
+
 /** A sheen crossing the page as it turns toward the light (0–1). */
 export function pageGloss(a: number): number {
   if (a >= 0 || a <= -1) return 0;

@@ -301,10 +301,10 @@
    jump each one to its end. */
 @supports (animation-timeline: scroll()) {
   .book[data-timeline] .page,
-  .book[data-timeline] .shade,
-  .book[data-timeline] .gloss,
-  .book[data-timeline] .lit,
-  .book[data-timeline] .cast,
+  .book[data-timeline]:not([data-script-lights]) .shade,
+  .book[data-timeline]:not([data-script-lights]) .gloss,
+  .book[data-timeline]:not([data-script-lights]) .lit,
+  .book[data-timeline]:not([data-script-lights]) .cast,
   .book[data-timeline] .ground,
   .book[data-timeline] .strip:not([data-first]) {
     animation-duration: auto;
@@ -313,11 +313,13 @@
     animation-timeline: --word-book;
   }
 
-  /* Named by the page's place in the window, set on the page (WordCardBook). */
-  .book[data-timeline] .shade { animation-name: var(--page-shade); }
-  .book[data-timeline] .gloss { animation-name: var(--page-gloss); }
-  .book[data-timeline] .lit { animation-name: var(--page-light); }
-  .book[data-timeline] .cast { animation-name: var(--page-cast); }
+  /* Named by the page's place in the window, set on the page (WordCardBook).
+     Not in WebKit, which draws these opacities wrongly on the timeline: there
+     the script writes them from the scroll (data-script-lights). */
+  .book[data-timeline]:not([data-script-lights]) .shade { animation-name: var(--page-shade); }
+  .book[data-timeline]:not([data-script-lights]) .gloss { animation-name: var(--page-gloss); }
+  .book[data-timeline]:not([data-script-lights]) .lit { animation-name: var(--page-light); }
+  .book[data-timeline]:not([data-script-lights]) .cast { animation-name: var(--page-cast); }
   .book[data-timeline] .ground { animation-name: word-book-pool; }
   .book[data-timeline] .strip[data-strip="1"] { animation-name: var(--page-bend1); }
   .book[data-timeline] .strip[data-strip="2"] { animation-name: var(--page-bend2); }
@@ -427,6 +429,16 @@
   background: #050506;
   opacity: 0;
   will-change: opacity;
+}
+
+/* In WebKit the lights are painted with their page, never layers of their
+   own: as layers, the pages behind's shadows were sorted in front of the
+   page being read (lightsByScript in WordCardBook). */
+.book[data-script-lights] .shade,
+.book[data-script-lights] .gloss,
+.book[data-script-lights] .lit,
+.book[data-script-lights] .cast {
+  will-change: auto;
 }
 
 /* The light caught as a page turns toward it (Chi: 光影). */
