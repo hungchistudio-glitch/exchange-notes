@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { redirect } from "next/navigation";
 
 import LandingPage from "@/components/landing/LandingPage";
@@ -7,6 +7,16 @@ import { loadTranslations } from "@/lib/i18n";
 import { openGraphLocale } from "@/lib/info/metadata";
 import { getServerInterfaceLanguage } from "@/lib/preferences/serverPreferences";
 import { createClient } from "@/lib/supabase/server";
+
+/*
+ * The landing is always at night (Chi, 2026-11-30), so the phone's bars are
+ * too: the root layout's colour follows the signed-in look, which a visitor
+ * does not have yet.
+ */
+export const viewport: Viewport = {
+  themeColor: "#070b12",
+  colorScheme: "dark",
+};
 
 /*
  * In the reader's display language, read from the same cookie the page
