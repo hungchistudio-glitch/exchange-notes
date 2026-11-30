@@ -10,6 +10,7 @@ import { trialPhraseFor } from "@/lib/landing/trialPhrases";
 
 import styles from "./HeroQuickCard.module.css";
 import { phraseCardFor } from "./phraseCard";
+import ActText from "@/components/motion/ActText";
 
 type HeroCopy = TranslationDictionary["landing"]["hero"];
 
@@ -190,9 +191,10 @@ export default function HeroQuickCard({
           className={styles.keep}
           onClick={keep}
           aria-pressed={kept}
+          data-act="keep"
         >
-          {kept ? <Check size={15} aria-hidden="true" /> : <Bookmark size={15} aria-hidden="true" />}
-          {kept ? quick.kept : quick.keep}
+          {kept ? <Check size={15} aria-hidden="true" data-act-icon="" /> : <Bookmark size={15} aria-hidden="true" data-act-icon="" />}
+          <ActText text={kept ? quick.kept : quick.keep} />
         </button>
         <span
           ref={pillRef}

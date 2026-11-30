@@ -58,6 +58,7 @@ import { insertValues } from "@/lib/utils";
 import { getVocabularyCardSides } from "@/lib/vocabulary/cardSides";
 import { normalizePartOfSpeech } from "@/lib/vocabulary/partOfSpeech";
 import { formatResetTime } from "@/lib/i18n/format";
+import ActText from "@/components/motion/ActText";
 
 /* =========================================================
    What the app knows, in two layers
@@ -1003,6 +1004,7 @@ function SaveRow({
       ref={keyRef}
       type="button"
       data-coach-target="save-word"
+      data-act={tone === "cosmic" ? undefined : "keep"}
       onClick={() => void save.save(variant)}
       disabled={disabled || state === "saving" || state === "saved"}
       className={`mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full text-[0.8125rem] font-semibold transition-transform active:scale-[0.99] disabled:opacity-40 ${
@@ -1023,8 +1025,8 @@ function SaveRow({
         </>
       ) : (
         <>
-          <BookmarkPlus size={16} aria-hidden="true" />
-          {label ?? copy.save}
+          <BookmarkPlus size={16} aria-hidden="true" data-act-icon="" />
+          <ActText text={label ?? copy.save} />
         </>
       )}
     </button>

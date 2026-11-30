@@ -104,12 +104,12 @@ export default function PageTitle({
     >
       {back ? (
         "href" in back ? (
-          <Link href={back.href} aria-label={back.label} className={BACK_CLASS}>
-            <ArrowLeft size={20} strokeWidth={1.9} aria-hidden="true" />
+          <Link href={back.href} aria-label={back.label} className={BACK_CLASS} data-act="back">
+            <ArrowLeft size={20} strokeWidth={1.9} aria-hidden="true" data-act-icon="" />
           </Link>
         ) : (
-          <button type="button" onClick={back.onClick} aria-label={back.label} className={BACK_CLASS}>
-            <ArrowLeft size={20} strokeWidth={1.9} aria-hidden="true" />
+          <button type="button" onClick={back.onClick} aria-label={back.label} className={BACK_CLASS} data-act="back">
+            <ArrowLeft size={20} strokeWidth={1.9} aria-hidden="true" data-act-icon="" />
           </button>
         )
       ) : null}

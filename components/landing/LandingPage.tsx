@@ -31,6 +31,7 @@ import {
 import { markChosenBeforeSignIn } from "@/lib/preferences/pendingChoices";
 
 import styles from "./LandingPage.module.css";
+import ActText from "@/components/motion/ActText";
 
 type LandingCopy = TranslationDictionary["landing"];
 
@@ -67,8 +68,9 @@ function LandingLoginLink({
         playLoginExit(event.currentTarget, () => router.push("/login"), eye);
       }}
       className={`flex min-h-12 w-full items-center justify-center rounded-full bg-black px-5 text-sm font-medium text-white transition-opacity hover:opacity-85 ${className}`}
+      data-act="start"
     >
-      {label}
+      <ActText text={label} />
     </Link>
   );
 }
@@ -243,7 +245,7 @@ export default function LandingPage() {
   return (
     /* The wind's attributes are written onto <main> by the script below
        before the first paint, so the server's HTML cannot match them. */
-    <main id="top" ref={pageRef} className={styles.page} suppressHydrationWarning>
+    <main id="top" ref={pageRef} className={styles.page} data-landing-page="" suppressHydrationWarning>
       <script dangerouslySetInnerHTML={{ __html: landingWindScript }} />
       <nav className={styles.nav} aria-label={copy.navigation.ariaLabel}>
         <a

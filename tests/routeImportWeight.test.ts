@@ -286,10 +286,14 @@ describe("what the heaviest tabs drag in with them", () => {
    * Raised home 202 → 204 (2026-11-30): the tour's bookmark raises an
    * HtmlMarker flag so Cosmic's deck name can give it its corner without a
    * :has() on <html> (components/tutorial/TutorialCoach.tsx): HtmlMarker and its InlineScript.
+   *
+   * Raised home 204 → 205 (2026-11-30): keys that act out their word
+   * (lib/motion/keyActs.ts). Home's save key spells its label with
+   * components/motion/ActText, which imports nothing.
    */
   it.each([
     ["vocabulary", TABS.vocabulary, 194],
-    ["home", TABS.home, 204],
+    ["home", TABS.home, 205],
   ] as const)(
     "keeps %s's static graph inside its ceiling",
     (_tab, entry, ceiling) => {

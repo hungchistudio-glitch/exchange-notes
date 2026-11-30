@@ -57,6 +57,7 @@ import {
 
 import styles from "./HeroTrial.module.css";
 import { phraseCardFor } from "./phraseCard";
+import ActText from "@/components/motion/ActText";
 
 /* =========================================================
    The hero's trial: the app's four steps, done for real on one phrase
@@ -454,13 +455,14 @@ export default function HeroTrial({
                 className={styles.primary}
                 onClick={keepPhrase}
                 disabled={!!keptPhrase && !edited}
+                data-act="keep"
               >
                 {keptPhrase && !edited ? (
-                  <Check size={16} aria-hidden="true" />
+                  <Check size={16} aria-hidden="true" data-act-icon="" />
                 ) : (
-                  <Bookmark size={16} aria-hidden="true" />
+                  <Bookmark size={16} aria-hidden="true" data-act-icon="" />
                 )}
-                {!keptPhrase ? trial.keep.save : edited ? trial.keep.update : trial.keep.saved}
+                <ActText text={!keptPhrase ? trial.keep.save : edited ? trial.keep.update : trial.keep.saved} />
               </button>
             </div>
           </div>
@@ -600,8 +602,9 @@ export default function HeroTrial({
                   className={styles.secondary}
                   onClick={keepWord}
                   disabled={!!keptWord}
+                  data-act="keep"
                 >
-                  {keptWord ? <Check size={16} aria-hidden="true" /> : <Bookmark size={16} aria-hidden="true" />}
+                  {keptWord ? <Check size={16} aria-hidden="true" data-act-icon="" /> : <Bookmark size={16} aria-hidden="true" data-act-icon="" />}
                   {fill(keptWord ? trial.exchange.keptWord : trial.exchange.keepWord, {
                     word: journey.exchange.replyWord,
                   })}

@@ -412,8 +412,9 @@ export default function VocabularyDetailSheet({
                 className="h-12 w-full"
                 onClick={onDelete}
                 aria-label={detail.deleteWordAriaLabel}
+                data-act="delete"
               >
-                <Trash2 size={18} />
+                <Trash2 size={18} data-act-icon="" />
               </AppButton>
             </div>
 
