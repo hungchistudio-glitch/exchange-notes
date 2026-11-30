@@ -35,12 +35,15 @@ function contrast(foreground: string, background: string) {
 }
 
 function darkPalette() {
-  const block = landingCss.match(
-    /@media \(prefers-color-scheme: dark\) \{\s*\.page \{([\s\S]*?)\n\s*\}\s*\n\}/,
-  )?.[1];
+  /* The night block is the last `.page` rule that sets the paper: it
+     overrides the base for everyone (Chi, 2026-11-30). */
+  const block = [...landingCss.matchAll(/^\.page \{([\s\S]*?)\n\}/gm)]
+    .map((match) => match[1])
+    .filter((body) => body.includes("--landing-paper"))
+    .at(-1);
 
-  if (!block) {
-    throw new Error("The landing page has no system Dark Mode palette");
+  if (!block || !block.includes("--landing-paper: #070b12")) {
+    throw new Error("The landing page has no night palette");
   }
 
   return Object.fromEntries(
@@ -50,10 +53,10 @@ function darkPalette() {
   );
 }
 
-describe("the public landing page Dark Mode palette", () => {
-  it("follows the device appearance without changing the signed-in mode", () => {
-    expect(landingCss).toContain("color-scheme: light dark");
-    expect(landingCss).toContain("@media (prefers-color-scheme: dark)");
+describe("the public landing page's night palette", () => {
+  it("is night whatever the device appearance, without changing the signed-in mode", () => {
+    expect(landingCss).toContain("color-scheme: dark;");
+    expect(landingCss).not.toContain("prefers-color-scheme");
     expect(landingCss).toContain("--yumi-canvas: #0d0d11");
     expect(landingCss).toContain("--yumi-mark: #ffffff");
   });
