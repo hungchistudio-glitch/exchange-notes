@@ -43,6 +43,18 @@ const EDITION = "yumi-coach-edition";
 /** The edition finished before the refresh track began: what is new is newer. */
 const SEEN = "yumi-coach-seen";
 
+/*
+ * A rest between chapters (Chi, 2026-11-30: "給用戶留一點空間，自己去探索").
+ *
+ * "rest" — a chapter has just ended and the card asks whether to go on or
+ * look around first. "paused" — they chose to look around; the card is put
+ * away and a small bookmark keeps their place until they tap it. The step
+ * already points at the next chapter in both, so a reload resumes the same.
+ */
+const BREAK = "yumi-coach-break";
+
+export type CoachBreak = "rest" | "paused" | null;
+
 /**
  * The tour's current edition.
  *
@@ -67,6 +79,7 @@ export type CoachTrack = "full" | "refresh";
 let cached: number | null = null;
 let cachedTrack: CoachTrack = "full";
 let cachedSeen = COACH_EDITION;
+let cachedBreak: CoachBreak = null;
 const listeners = new Set<() => void>();
 
 export function subscribeToCoach(listener: () => void) {
@@ -99,6 +112,9 @@ function read() {
     if (!Number.isFinite(step)) step = COACH_FINISHED;
 
     cachedTrack = window.localStorage.getItem(TRACK) === "refresh" ? "refresh" : "full";
+
+    const pause = window.localStorage.getItem(BREAK);
+    cachedBreak = pause === "rest" || pause === "paused" ? pause : null;
 
     /*
      * Finished an earlier edition: show what is new. `stored` being present
@@ -147,6 +163,26 @@ export function getCoachSeenEdition(): number {
 }
 
 /** The server has no localStorage and nobody is mid-tour on it. */
+export function getCoachBreak(): CoachBreak {
+  if (cached === null) read();
+  return cachedBreak;
+}
+
+export function setCoachBreak(next: CoachBreak) {
+  if (cached === null) read();
+  if (cachedBreak === next) return;
+  cachedBreak = next;
+  try {
+    if (next) window.localStorage.setItem(BREAK, next);
+    else window.localStorage.removeItem(BREAK);
+  } catch {
+    /* Private mode: the rest lasts as long as the page does. */
+  }
+  notify();
+}
+
+export const getServerCoachBreak = (): CoachBreak => null;
+
 export const getServerCoachStep = () => COACH_FINISHED;
 export const getServerCoachTrack = (): CoachTrack => "full";
 export const getServerCoachSeenEdition = () => COACH_EDITION;
@@ -157,6 +193,17 @@ export function setCoachStep(step: number) {
   write(KEY, String(step));
 
   /* Done with whichever track it was: this edition has now been seen. */
+  /* Any move of the step ends a rest; the coach starts one again, after
+     the move, when the move crosses into a new chapter. */
+  if (cachedBreak) {
+    cachedBreak = null;
+    try {
+      window.localStorage.removeItem(BREAK);
+    } catch {
+      /* nothing to clear */
+    }
+  }
+
   if (step === COACH_FINISHED) {
     write(EDITION, String(COACH_EDITION));
     if (cachedTrack !== "full") {
@@ -178,6 +225,12 @@ export function setCoachStep(step: number) {
  */
 export function armCoach() {
   write(ARMED, "1");
+  cachedBreak = null;
+  try {
+    window.localStorage.removeItem(BREAK);
+  } catch {
+    /* nothing to clear */
+  }
   write(EDITION, String(COACH_EDITION));
   write(TRACK, "full");
   cachedTrack = "full";
@@ -193,4 +246,5 @@ export function resetCoachCacheForTests() {
   cached = null;
   cachedTrack = "full";
   cachedSeen = COACH_EDITION;
+  cachedBreak = null;
 }

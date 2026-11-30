@@ -280,7 +280,44 @@ describe("chapter two: around the app", () => {
       });
     }
 
+    // The chapter ends in a rest, not straight into the next (Chi, 2026-11-30).
+    expect(screen.getByText("Chapter 2 · Around the app · done")).toBeInTheDocument();
+    expect(getCoachStep()).toBe(stepOf("cookies"));
+    await act(async () => {
+      screen.getByRole("button", { name: "Chapter 3: Yumi’s shop" }).click();
+    });
+
     // Then the shop, on Home, before the other look.
+    expect(screen.getByText(/Saving a word for the first time earns 3 energy capsules/)).toBeInTheDocument();
+  });
+
+  it("lets the reader look around between chapters, and keeps their place with a bookmark", async () => {
+    setCoachStep(stepOf("readings"));
+    const { again, container } = coach("/profile");
+
+    await act(async () => {
+      screen.getByRole("button", { name: "Next" }).click();
+    });
+    await act(async () => {
+      screen.getByRole("button", { name: "Explore on my own" }).click();
+    });
+
+    /* Away from Home: nothing at all. */
+    expect(container).toBeEmptyDOMElement();
+
+    /* On Home: only the bookmark, and nothing is waited for. */
+    again("/home");
+    expect(container.querySelector("[data-coach-card]")).toBeNull();
+    const bookmark = screen.getByRole("button", { name: /Continue the tour: chapter 3/ });
+
+    resetCoachCacheForTests();
+    again("/home");
+    expect(screen.getByRole("button", { name: /Continue the tour: chapter 3/ })).toBeInTheDocument();
+
+    await act(async () => {
+      screen.getByRole("button", { name: /Continue the tour: chapter 3/ }).click();
+    });
+    expect(bookmark).not.toBeInTheDocument();
     expect(screen.getByText(/Saving a word for the first time earns 3 energy capsules/)).toBeInTheDocument();
   });
 
@@ -354,9 +391,13 @@ describe("chapter four: the games (2026-11-13)", () => {
     });
     vi.useRealTimers();
 
-    /* In the games, the next step is on Home: a door back, not silence. */
+    /* In the games, the next step is on Home: a rest first, then a door
+       back, not silence. */
     expect(getCoachStep()).toBe(stepOf("modeSwitch"));
     again("/games");
+    await act(async () => {
+      screen.getByRole("button", { name: /^Chapter 5:/ }).click();
+    });
     expect(screen.getByRole("link", { name: "Back to Home" })).toHaveAttribute("href", "/home");
   });
 });

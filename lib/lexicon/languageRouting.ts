@@ -258,23 +258,37 @@ export function settleLanguages(
   }
 
   if (reportedHead && reportedQuery) {
+    /*
+     * Kana and Hangul are not a guess to be outvoted. ピーマン is Japanese
+     * whatever the model says its etymology is (French *piment*), and asking
+     * "which language is this?" about katakana offered Japanese twice
+     * (Chi, 2026-11-30). Only a guess the spelling itself cannot settle is
+     * worth putting back to the reader.
+     */
+    const settledByScript =
+      (detected.language === "ja" || detected.language === "ko") &&
+      detected.confidence >= 0.99;
+
+    const typed = settledByScript ? (detected.language as LanguageCode) : reportedQuery;
+
     const contradicted =
+      !settledByScript &&
       detected.language !== null &&
       detected.language !== reportedQuery &&
       detected.confidence >= STRONG_DETECTION;
 
     return {
       sourceLanguage: reportedHead,
-      queryLanguage: reportedQuery,
+      queryLanguage: typed,
       glossLanguage: isLanguageCode(entry?.translationLanguage)
         ? entry.translationLanguage
-        : resolveCardLanguages(reportedQuery, roles).glossLanguage,
+        : resolveCardLanguages(typed, roles).glossLanguage,
       // A model that names a language it was free to choose from all five is
       // worth more than a spelling heuristic, but never as much as a reader.
       confidence: contradicted ? 0.5 : 0.9,
       ambiguous: contradicted,
       candidates: contradicted
-        ? [reportedHead, detected.language as LanguageCode]
+        ? [...new Set([reportedQuery, reportedHead, detected.language as LanguageCode])]
         : detected.candidates,
       chosen: false,
     };

@@ -32,6 +32,9 @@ import {
   getServerCoachStep,
   getServerCoachTrack,
   setCoachStep,
+  setCoachBreak,
+  getCoachBreak,
+  getServerCoachBreak,
   subscribeToCoach,
 } from "@/lib/home/tutorialCoach";
 import type { TranslationDictionary } from "@/lib/i18n/types";
@@ -531,6 +534,10 @@ export default function TutorialCoach({
     getCoachSeenEdition,
     getServerCoachSeenEdition,
   );
+  const pause = useSyncExternalStore(subscribeToCoach, getCoachBreak, getServerCoachBreak);
+  /* Between chapters nothing is asked of the reader: no step waits, routes
+     or counts as done until they choose to go on. */
+  const resting = pause !== null && !refreshing;
   const iphoneApp = useSyncExternalStore(subscribeNothing, insideIphoneApp, () => false);
   const steps = useMemo(() => coachStepsFor(refreshing ? seen : null), [refreshing, seen]);
 
@@ -584,14 +591,31 @@ export default function TutorialCoach({
    * keep one there and then: there is no answer on their screen to keep
    * from, and they know how to get one.
    */
-  const awaiting = refreshing && current?.key === "keep" ? undefined : current?.awaits;
+  const awaiting =
+    resting || (refreshing && current?.key === "keep") ? undefined : current?.awaits;
   const onRoute = current?.route ? pathname === current.route : true;
   const wrongMode = Boolean(current?.mode && current.mode !== interfaceMode);
 
   const advance = useCallback(() => {
     setSatisfied(false);
-    setCoachStep(nextStep(steps, index));
-  }, [index, steps]);
+    const next = nextStep(steps, index);
+    /*
+     * The end of a chapter is a rest, not a turn of the page (Chi,
+     * 2026-11-30: a reader finished chapter one and was straight into two).
+     * The step moves on now so a reload keeps the place; the card asks
+     * whether to go on or look around first.
+     */
+    setCoachStep(next);
+    if (
+      !refreshing &&
+      next !== COACH_FINISHED &&
+      steps[index] &&
+      steps[next] &&
+      steps[next].chapter !== steps[index].chapter
+    ) {
+      setCoachBreak("rest");
+    }
+  }, [index, refreshing, steps]);
 
   /*
    * Past a step the reader cannot do now. The switch is the exception:
@@ -651,10 +675,12 @@ export default function TutorialCoach({
    * over the top of the animation.
    */
   const switched =
-    current?.key === "modeSwitch" && interfaceMode === COSMIC && !switching;
+    !resting && current?.key === "modeSwitch" && interfaceMode === COSMIC && !switching;
 
   /* A step done by going somewhere is done on arrival, by whatever way. */
-  const arrived = Boolean(current?.enters && pathname === current.enters && !wrongMode);
+  const arrived = Boolean(
+    !resting && current?.enters && pathname === current.enters && !wrongMode,
+  );
 
   /* Derived rather than stored: the switch and the arrival are facts about
      the props. */
@@ -683,7 +709,7 @@ export default function TutorialCoach({
    * errand nobody explained.
    */
   const autoRoute =
-    current?.autoGo && current.route && !onRoute && !wrongMode && !switching
+    !resting && current?.autoGo && current.route && !onRoute && !wrongMode && !switching
       ? current.route
       : null;
 
@@ -700,7 +726,7 @@ export default function TutorialCoach({
    * word they just kept go into the library (Chi, 2026-10-03) — the same
    * way home a tap on Yumi takes, card fading and her gliding back.
    */
-  const feeding = current?.key === "feed" && pathname === "/home" && !wrongMode;
+  const feeding = !resting && current?.key === "feed" && pathname === "/home" && !wrongMode;
 
   useEffect(() => {
     if (!feeding) return;
@@ -718,6 +744,83 @@ export default function TutorialCoach({
 
   /* What's new waits for Standard rather than asking for a change of look. */
   if (refreshing && wrongMode) return null;
+
+  if (resting) {
+    const chapterCount = new Set(counted(steps, iphoneApp).map((step) => step.chapter)).size;
+    const nextNumber = CHAPTER_NUMBER[current.chapter];
+    const finished = (Object.keys(CHAPTER_NUMBER) as Chapter[]).find(
+      (chapter) => CHAPTER_NUMBER[chapter] === nextNumber - 1,
+    );
+    const nameOf = (chapter: Chapter) => fill(copy.chapters[chapter], t);
+    const resume = () => setCoachBreak(null);
+
+    /* Put away: only a bookmark on Home, where the reader comes back to. */
+    if (pause === "paused") {
+      if (pathname !== "/home") return null;
+
+      return (
+        <aside className={styles.bookmarkDock} data-coach-bookmark="">
+          <button
+            type="button"
+            className={styles.bookmark}
+            onClick={resume}
+            aria-label={copy.bookmarkAria
+              .replace("{chapter}", String(nextNumber))
+              .replace("{name}", nameOf(current.chapter))}
+          >
+            <span aria-hidden="true">◆</span>
+            {copy.bookmark
+              .replace("{chapter}", String(nextNumber))
+              .replace("{total}", String(chapterCount))}
+          </button>
+        </aside>
+      );
+    }
+
+    const restPlacement =
+      pathname === "/shop" || (pathname === "/home" && interfaceMode === COSMIC)
+        ? ""
+        : pathname !== "/home"
+          ? ` ${styles.docked}`
+          : ` ${styles.foot}`;
+
+    return (
+      <aside className={`${styles.coach}${restPlacement}`} role="status" aria-live="polite">
+        <div
+          ref={cardRef}
+          className={styles.card}
+          data-coach-card=""
+          data-coach-step="rest"
+          data-yumi-protected=""
+        >
+          <p className={styles.label}>
+            {finished
+              ? copy.chapterDone
+                  .replace("{chapter}", String(nextNumber - 1))
+                  .replace("{name}", nameOf(finished))
+              : null}
+          </p>
+          <p className={styles.body}>
+            {copy.restBody.replace("{next}", nameOf(current.chapter))}
+          </p>
+          <div className={styles.keys}>
+            <button type="button" className={styles.next} onClick={resume}>
+              {copy.restNext
+                .replace("{chapter}", String(nextNumber))
+                .replace("{name}", nameOf(current.chapter))}
+            </button>
+            <button
+              type="button"
+              className={styles.skipStep}
+              onClick={() => setCoachBreak("paused")}
+            >
+              {copy.restExplore}
+            </button>
+          </div>
+        </div>
+      </aside>
+    );
+  }
 
   const stepCopy = copy.steps[current.key];
 

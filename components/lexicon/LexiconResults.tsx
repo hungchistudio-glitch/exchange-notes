@@ -317,7 +317,7 @@ export default function LexiconResults({
    * the app raised the question itself.
    */
   const pickerLanguages = languages?.ambiguous
-    ? languages.candidates
+    ? [...new Set(languages.candidates)]
     : LANGUAGE_CODES.filter((code) => LANGUAGES[code].availableAsLearning);
 
   /*

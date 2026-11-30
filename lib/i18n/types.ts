@@ -548,6 +548,12 @@ export type TranslationDictionary = {
       skip: string;
       /** Moves past one step that waits for something the reader cannot do now. */
       skipStep: string;
+      chapterDone: string;
+      restBody: string;
+      restNext: string;
+      restExplore: string;
+      bookmark: string;
+      bookmarkAria: string;
       next: string;
       finish: string;
       /** Said once, briefly, when a step is satisfied. */
