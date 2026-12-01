@@ -10,6 +10,7 @@ import YumiOriginStory from "@/components/landing/story/YumiOriginStory";
 import { playLoginExit } from "@/components/landing/loginTransition";
 import HeroQuickCard from "@/components/landing/trial/HeroQuickCard";
 import HeroTrial from "@/components/landing/trial/HeroTrial";
+import dynamic from "next/dynamic";
 import HeroJourney, { HeroPlainLine, HeroTitle, heroJourneyScript } from "@/components/landing/HeroJourney";
 import ExchangeShowcase from "@/components/landing/sections/ExchangeShowcase";
 import LensShowcase from "@/components/landing/sections/LensShowcase";
@@ -68,6 +69,8 @@ function LandingLoginLink({
         const eye = analyticsSource === "story"
           ? event.currentTarget.closest("[data-story-screen]")?.querySelector<HTMLElement>("[data-story-eye][data-ready]")
           : null;
+        // The first screen's globe rushes toward the reader as the eye takes over.
+        window.dispatchEvent(new Event("landing-start"));
         playLoginExit(event.currentTarget, () => router.push("/login"), eye);
       }}
       className={`flex min-h-12 w-full items-center justify-center rounded-full bg-black px-5 text-sm font-medium text-white transition-opacity hover:opacity-85 ${className}`}
@@ -82,6 +85,10 @@ function LandingLoginLink({
     </Link>
   );
 }
+
+/* The first screen's Earth woven of light, on its own so three.js never
+   holds up the page (components/landing/globe/HeroGlobe.tsx). */
+const HeroGlobe = dynamic(() => import("@/components/landing/globe/HeroGlobe"), { ssr: false });
 
 const LANGUAGE_OPTIONS = (
   Object.keys(INTERFACE_LANGUAGE_CODE) as InterfaceLanguage[]
@@ -279,6 +286,7 @@ export default function LandingPage() {
         aria-labelledby="landing-hero-title"
         data-hero=""
       >
+        <HeroGlobe />
         <div className={styles.heroCopy}>
           <div data-journey="lead-chip">
             <LandingLanguagePicker
