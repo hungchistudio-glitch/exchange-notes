@@ -19,7 +19,7 @@
     radial-gradient(circle at 96% 0%, color-mix(in oklab, var(--landing-amber) 12%, transparent), transparent 36%),
     var(--landing-card);
   padding: clamp(18px, 2.4vw, 26px);
-  box-shadow: 0 28px 80px rgba(41, 37, 28, 0.11);
+  box-shadow: var(--shadow-2xl);
 }
 
 .top h2 {
@@ -83,7 +83,7 @@
 .tabs button[aria-selected="true"] {
   background: var(--landing-elevated);
   color: var(--landing-ink);
-  box-shadow: 0 2px 10px rgba(23, 23, 23, 0.08);
+  box-shadow: var(--shadow-sm);
 }
 
 .tabs button[aria-selected="true"] span {
@@ -395,7 +395,7 @@
 .speed button[aria-pressed="true"] {
   background: var(--landing-elevated);
   color: var(--landing-ink);
-  box-shadow: 0 1px 6px rgba(23, 23, 23, 0.08);
+  box-shadow: var(--shadow-xs);
 }
 
 .listenNote {

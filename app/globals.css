@@ -341,6 +341,19 @@
  * Tailwind never reads) asks for them.
  */
 @theme static {
+  /* Soft ambient shadows, tinted with the celadon ink rather than grey
+     (Chi, 2026-12-01: 陰影不應該有邊邊角角). Several faint layers, each
+     drawn in under the element (negative spread), so a shadow hugs what
+     casts it, never squares off past its corners, and reaches little past
+     its sides, where a scroller or a section would cut it. Tailwind's
+     shadow-* utilities use them, so every card in the app takes them. */
+  --shadow-2xs: 0 1px 1px rgb(28 52 46 / 0.05);
+  --shadow-xs: 0 1px 2px rgb(28 52 46 / 0.06), 0 2px 6px -3px rgb(28 52 46 / 0.08);
+  --shadow-sm: 0 1px 2px rgb(28 52 46 / 0.05), 0 4px 12px -6px rgb(28 52 46 / 0.12);
+  --shadow-md: 0 1px 2px rgb(28 52 46 / 0.05), 0 8px 20px -10px rgb(28 52 46 / 0.14);
+  --shadow-lg: 0 1px 2px rgb(28 52 46 / 0.05), 0 12px 28px -14px rgb(28 52 46 / 0.16), 0 28px 56px -32px rgb(28 52 46 / 0.16);
+  --shadow-xl: 0 2px 4px rgb(28 52 46 / 0.05), 0 18px 40px -20px rgb(28 52 46 / 0.18), 0 44px 80px -44px rgb(28 52 46 / 0.2);
+  --shadow-2xl: 0 2px 4px rgb(28 52 46 / 0.05), 0 24px 52px -24px rgb(28 52 46 / 0.22), 0 60px 110px -56px rgb(28 52 46 / 0.24);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);

@@ -105,14 +105,36 @@
   border: 1px solid color-mix(in oklab, var(--landing-ink, #171717) 12%, transparent);
   border-radius: clamp(18px, 2.4vw, 30px);
   background: var(--story-space);
-  box-shadow:
-    0 40px 80px -36px rgba(4, 6, 12, 0.55),
-    0 14px 30px -18px rgba(4, 6, 12, 0.35);
+  box-shadow: var(--shadow-2xl);
   color: var(--story-starlight);
   isolation: isolate;
   /* The rounded clip stays a clip for the compositor: no layer escapes
      the corners while it moves. */
   transform: translateZ(0);
+  transition:
+    background-color 900ms ease,
+    border-color 900ms ease,
+    box-shadow 900ms ease;
+}
+
+/*
+  The film ends in a morning sky whose foot is the page's own paper, and
+  there it lets go of its frame (Chi, 2026-12-01: 這個動畫後是不是還有個視窗):
+  the screen's own ground goes, so no dark space is left under
+  the rounded corners to show at their anti-aliased edge (an iPhone showed
+  a dark rim and dark corners round the light picture), and its outline and
+  shadow fade, so the keepsake card melts into the page.
+*/
+.screen[data-finale] {
+  border-color: transparent;
+  /* Nothing of its own under the sky at all: the sky covers the screen, so
+     at the rounded edge only the sky and the page meet (a ground of any
+     other colour shows there as a hairline). */
+  background-color: transparent;
+  box-shadow: none;
+  /* And its foot fades into the page. */
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 48px), transparent);
 }
 
 /* Every picture layer fills the screen unless it says otherwise. */
