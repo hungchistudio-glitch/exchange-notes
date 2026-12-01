@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, BookOpen, Check, ListFilter, Orbit, RotateCcw, RotateCw, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, ListFilter, Orbit, RotateCcw, RotateCw, Volume2, VolumeX, Play, Square } from "lucide-react";
 import {
   memo,
   useEffect,
@@ -18,7 +18,8 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
-import { SpokenReading, SpokenText, useSpokenSegment } from "@/components/speech/Spoken";
+import { SpokenReading, SpokenText, useSpokenRun, useSpokenSegment } from "@/components/speech/Spoken";
+import { useReadingDisplay } from "@/components/speech/Furigana";
 import { useOptionalVocabulary } from "@/contexts/VocabularyContext";
 import usePhonetics from "@/hooks/usePhonetics";
 import { deviceTilt, watchDeviceMotion } from "@/lib/home/deviceMotion";
@@ -233,6 +234,12 @@ function sayInBook(text: string, lang: SpeechTag) {
   playSpoken({ text, lang, key, run: key });
 }
 
+/*
+ * A side's sound (Chi, 2026-12-01: 發音設計做簡單一點): one round key, ▶ and
+ * ■ while it plays, with the word's reading beside it as plain text that
+ * lights as it is said. It used to be a framed box holding the language's
+ * name and every reading, which read as three things in one button.
+ */
 function SoundKey({
   side,
   readings,
@@ -246,37 +253,36 @@ function SoundKey({
 }) {
   const language = getLanguage(side.language);
   const rich = interactive && focusable;
+  const run = scopedSpokenKey(BOOK, side.text, language.speechTag);
+  const playing = useSpokenRun(run);
   return (
-    <button
-      type="button"
-      disabled={!interactive}
-      tabIndex={interactive && focusable ? 0 : -1}
-      onClick={() =>
-        getSpoken()?.run === scopedSpokenKey(BOOK, side.text, language.speechTag)
-          ? stopSpoken()
-          : sayInBook(side.text, language.speechTag)
-      }
-      aria-label={`${language.endonym}: ${side.text}`}
-      className={styles.sound}
-    >
-      <span className={styles.soundLabel}>{language.endonym}</span>
+    <div className={styles.say}>
+      <button
+        type="button"
+        disabled={!interactive}
+        tabIndex={interactive && focusable ? 0 : -1}
+        onClick={() => (getSpoken()?.run === run ? stopSpoken() : sayInBook(side.text, language.speechTag))}
+        aria-label={`${language.endonym}: ${side.text}`}
+        aria-pressed={playing}
+        className={styles.sayKey}
+      >
+        {playing ? <Square size={12} strokeWidth={0} fill="currentColor" aria-hidden="true" /> : <Play size={14} strokeWidth={0} fill="currentColor" aria-hidden="true" />}
+      </button>
       {readings.length ? (
-        readings.map((reading) => (
-          <span
-            key={`${reading.script}-${reading.text}`}
-            className={`${styles.soundValue} ${reading.script === "zhuyin" ? "font-zhuyin" : "font-phonetic"}`}
-            data-script={reading.script}
-            lang={reading.script === "pinyin" ? "zh-Latn" : reading.script === "zhuyin" ? side.language : undefined}
-          >
-            {rich ? <SpokenReading reading={reading.text} text={side.text} lang={language.speechTag} scope={BOOK} /> : reading.text}
-          </span>
-        ))
-      ) : (
-        <span className={styles.soundValue} data-script="word" lang={side.language}>
-          <Said text={side.text} lang={language.speechTag} rich={rich} />
+        <span className={styles.sayReadings}>
+          {readings.map((reading) => (
+            <span
+              key={`${reading.script}-${reading.text}`}
+              className={`${styles.soundValue} ${reading.script === "zhuyin" ? "font-zhuyin" : "font-phonetic"}`}
+              data-script={reading.script}
+              lang={reading.script === "pinyin" ? "zh-Latn" : reading.script === "zhuyin" ? side.language : undefined}
+            >
+              {rich ? <SpokenReading reading={reading.text} text={side.text} lang={language.speechTag} scope={BOOK} /> : reading.text}
+            </span>
+          ))}
         </span>
-      )}
-    </button>
+      ) : null}
+    </div>
   );
 }
 
@@ -534,11 +540,13 @@ export const BookWordCard = memo(function BookWordCard({
     { text: sides.primary.text, language: sides.primary.language },
     { text: sides.secondary.text, language: sides.secondary.language },
   ]);
+  /* Chinese readings as Settings' 讀音顯示 has them (zhuyin, pinyin). */
+  const display = useReadingDisplay();
   const readingsOf = (side: VocabularyCardSide): Reading[] => {
     const phonetics = phoneticsFor({ text: side.text, language: side.language });
     return ([
-      ["zhuyin", phonetics?.zhuyin],
-      ["pinyin", phonetics?.pinyin],
+      ["zhuyin", display.zhuyin ? phonetics?.zhuyin : undefined],
+      ["pinyin", display.pinyin ? phonetics?.pinyin : undefined],
       ["ipa", phonetics?.ipa],
     ] as const).flatMap(([script, text]) => (text ? [{ script, text }] : []));
   };
@@ -692,6 +700,13 @@ export default function WordCardBook({
   const press = useRef<{ x: number; y: number; at: number; timer: number; long: boolean; id: number } | null>(null);
   const pinch = useRef<{ distance: number } | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  /*
+   * A page is cut into strips for its curl only while the book is turning
+   * (2026-12-01). Always cut, every key and grade on the page was three
+   * buttons, one per strip, with seams where the strips met ("三個按點"),
+   * and only the first strip's words lit.
+   */
+  const [turning, setTurning] = useState(false);
   const [flipped, setFlipped] = useState(false);
   const [grade, setGrade] = useState<GradeState>(null);
   const [wheel, setWheel] = useState(false);
@@ -794,7 +809,14 @@ export default function WordCardBook({
     let lastPosition = BOOK_RADIUS;
     const hasScrollEnd: boolean = "onscrollend" in window;
 
+    let turningTimer = 0;
+    const rest = () => {
+      window.clearTimeout(turningTimer);
+      setTurning(false);
+    };
     const settle = () => {
+      // Snapped to a page: flat again, whole again.
+      turningTimer = window.setTimeout(rest, 60);
       if (riffling.current) return;
       const width = slotWidth();
       if (!width) return;
@@ -806,6 +828,10 @@ export default function WordCardBook({
       setActiveIndex((index) => wrapIndex(index + moved, count));
     };
     const onScroll = () => {
+      setTurning(true);
+      window.clearTimeout(turningTimer);
+      // A browser without scrollend, or a scroll that never settles on a page.
+      turningTimer = window.setTimeout(rest, 400);
       const width = slotWidth();
       if (!width) return;
       const position = scroller.scrollLeft / width;
@@ -837,6 +863,7 @@ export default function WordCardBook({
       scroller.removeEventListener("scroll", onScroll);
       scroller.removeEventListener("scrollend", settle);
       window.clearTimeout(settleTimer);
+      window.clearTimeout(turningTimer);
       cancelAnimationFrame(frame);
     };
   }, [count, timelines, scriptLights, wheel]);
@@ -1356,7 +1383,7 @@ export default function WordCardBook({
                         total={count}
                         interactive={isCurrent}
                         flipped={isCurrent && flipped}
-                        curls={k === BOOK_RADIUS || k === BOOK_RADIUS - 1}
+                        curls={turning && (k === BOOK_RADIUS || k === BOOK_RADIUS - 1)}
                         ghost={away >= 3}
                         copy={copy}
                         vocabularyCopy={vocabularyCopy}
