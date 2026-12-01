@@ -33,7 +33,7 @@ export default function HeroGlobe() {
   useEffect(() => {
     const canvas = canvasRef.current;
     const hero = canvas?.closest<HTMLElement>("[data-hero]");
-    if (!canvas || !hero) return;
+    if (!canvas || !hero || typeof IntersectionObserver !== "function" || typeof ResizeObserver !== "function") return;
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     const phone = window.innerWidth < 700;
     let globe: FibreGlobe | null = null;

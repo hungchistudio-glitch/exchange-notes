@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ListenButton, Said, useSpeaker } from "@/components/landing/listen";
 import type { TranslationDictionary } from "@/lib/i18n/types";
 
 import styles from "./LandingSections.module.css";
+import { scramble, useDecode } from "./sectionLife";
 
 type LensCopy = TranslationDictionary["landing"]["lens"];
 type LensFeature = "menu" | "target";
@@ -49,7 +50,7 @@ export default function LensShowcase({ copy }: { copy: LensCopy }) {
 
   return (
     <div className={styles.lens}>
-      <div className={styles.lensStage} aria-label={copy.previewAriaLabel} role="group">
+      <div className={styles.lensStage} aria-label={copy.previewAriaLabel} role="group" data-life-card="">
         {feature === "menu" ? <MenuScan copy={copy} /> : <TargetFocus copy={copy.target} />}
       </div>
 
@@ -98,20 +99,64 @@ function MenuScan({ copy }: { copy: LensCopy }) {
   ];
   const [chosen, setChosen] = useState(0);
   const speaker = useSpeaker();
+  const rootRef = useRef<HTMLDivElement>(null);
+  /* The first time it is seen, the camera reads it (Chi, 2026-12-01: 取景鎖定
+     ＋掃描解碼): the viewfinder's corners lock onto the menu, a scan line
+     runs down it, and each dish lights and its name decodes as the line
+     reaches it; the prices stay exactly as printed. "done" until the page
+     is live, so the server's menu is the whole menu. */
+  const [scan, setScan] = useState<"waiting" | "scanning" | "done">("done");
+  const [read, setRead] = useState(dishes.length);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof IntersectionObserver !== "function" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    if (root.getBoundingClientRect().top < window.innerHeight * 0.6) return;
+    const timers: number[] = [];
+    const wait = window.setTimeout(() => {
+      setScan("waiting");
+      setRead(0);
+    }, 0);
+    const watch = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      watch.disconnect();
+      setScan("scanning");
+      const box = root.getBoundingClientRect();
+      Array.from(root.querySelectorAll<HTMLElement>("[data-menu-row]")).forEach((row, i) => {
+        const at = (row.getBoundingClientRect().top + row.offsetHeight * 0.5 - box.top) / box.height;
+        timers.push(window.setTimeout(() => setRead((n) => Math.max(n, i + 1)), 420 + at * 1_400));
+      });
+      timers.push(window.setTimeout(() => setScan("done"), 420 + 1_400 + 500));
+    }, { threshold: 0.55 });
+    watch.observe(root);
+    return () => {
+      window.clearTimeout(wait);
+      watch.disconnect();
+      timers.forEach((id) => window.clearTimeout(id));
+    };
+  }, []);
 
   return (
-    <div className={styles.menuScan}>
+    <div ref={rootRef} className={styles.menuScan} data-scan={scan}>
+      <span className={styles.scanFrame} aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className={styles.scanLine} aria-hidden="true" />
       <ul className={styles.menuList}>
         {dishes.map((dish, index) => (
-          <li key={dish.source} className={styles.menuRow} data-chosen={chosen === index || undefined}>
+          <li key={dish.source} className={styles.menuRow} data-chosen={chosen === index || undefined} data-menu-row="" data-read={index < read || undefined}>
             <button
               type="button"
               className={styles.menuPick}
               aria-pressed={chosen === index}
               onClick={() => setChosen(index)}
+              data-ghost-target={index === 1 ? "" : undefined}
             >
               <span className={styles.menuSource} lang="zh-Hant">{chosen === index ? <Said text={dish.source} speech="zh-TW" /> : dish.source}</span>
-              <span className={styles.menuName}>{dish.name}</span>
+              <DishName name={dish.name} read={index < read} />
               <span className={styles.menuIpa} lang="zh-Latn-pinyin">{dish.reading}</span>
             </button>
             <span className={styles.menuPrice}>{dish.price}</span>
@@ -136,6 +181,19 @@ function MenuScan({ copy }: { copy: LensCopy }) {
         <span>{menu.hint}</span>
       </p>
     </div>
+  );
+}
+
+/** A dish's name: noise until the scan reads it, then decoding into place. */
+function DishName({ name, read }: { name: string; read: boolean }) {
+  const p = useDecode(read, 480);
+  if (read && p >= 1) return <span className={styles.menuName}>{name}</span>;
+  const text = !read ? scramble(name, 0) : scramble(name, p);
+  return (
+    <span className={styles.menuName}>
+      <span className="sr-only">{name}</span>
+      <span aria-hidden="true">{text}</span>
+    </span>
   );
 }
 
