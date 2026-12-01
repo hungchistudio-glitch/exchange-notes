@@ -85,13 +85,16 @@ const TARGETS = /* glsl */ `
   vec3 earth(vec4 rect, vec4 home, float seed) {
     vec2 c = rect.xy + rect.zw * 0.5;
     float R = min(rect.z, rect.w) * 0.5;
-    float roam = home.w > 0.5 ? 0.07 : 0.45;
-    float lon = home.y + sin(uTime * (0.35 + seed * 0.5) + seed * 30.0) * roam;
-    float lat = home.x + cos(uTime * (0.3 + seed * 0.4) + seed * 17.0) * roam * 0.4;
+    bool land = home.w > 0.5;
+    // Land fish hold their place closely; sea fish swim a current round
+    // the outside of the world, along its turn.
+    float roam = land ? 0.025 : 0.0;
+    float lon = land ? home.y + sin(uTime * (0.35 + seed * 0.5) + seed * 30.0) * roam : home.y + uTime * (0.25 + 0.2 * seed);
+    float lat = land ? home.x + cos(uTime * (0.3 + seed * 0.4) + seed * 17.0) * roam * 0.5 : home.x * 0.35;
     vec3 v = vec3(cos(lat) * sin(lon - uYaw), sin(lat), cos(lat) * cos(lon - uYaw));
     float cp = cos(uPitch), sp = sin(uPitch);
     v = vec3(v.x, v.y * cp - v.z * sp, v.y * sp + v.z * cp);
-    float r = R * (1.0 + 0.035 * sin(seed * 91.0 + uTime * 0.8));
+    float r = R * (land ? 1.0 + 0.012 * sin(seed * 91.0 + uTime * 0.8) : 1.16 + 0.06 * seed);
     return vec3(c.x + v.x * r, c.y - v.y * r, v.z * r);
   }
 
@@ -189,7 +192,7 @@ const VELOCITY = /* glsl */ `
 
     // The current: slow, and the same for neighbours, so they turn together.
     vec2 q = pos.xy * 0.0035 + uTime * 0.06;
-    acc.xy += vec2(sin(q.y * 3.1 + q.x * 0.7), cos(q.x * 2.7 - q.y * 0.9)) * (onEarth ? 25.0 : 70.0);
+    acc.xy += vec2(sin(q.y * 3.1 + q.x * 0.7), cos(q.x * 2.7 - q.y * 0.9)) * (onEarth ? 6.0 : 70.0);
 
     float flash = V.w * pow(0.02, uDt);
 
@@ -262,17 +265,29 @@ const POSITION = /* glsl */ `
   }
 `;
 
+/* A fish, drawn in its own quad (Chi, 2026-12-01: 魚要更像魚): a rounded
+   head with an eye, a body swelling and tapering to the tail's root, a
+   forked tail, and the body and tail swinging side to side as it swims,
+   faster the faster it goes; dark along the back and silver along the
+   belly, all silver when it turns to the light. Behind it, a thin trail of
+   light, longer the faster it swims: a fish that is also a fibre. */
 const FISH_VERTEX = /* glsl */ `
   uniform sampler2D tPos;
   uniform sampler2D tVel;
   uniform vec2 uView;
+  uniform float uTime;
   attribute vec2 aCorner;
   attribute vec2 aRef;
   attribute float aTone;
-  varying vec2 vCorner;
+  varying vec2 vLocal;     // px from the head, along and across
+  varying float vBody;     // the body's length, px
+  varying float vTrail;    // the trail's length, px
+  varying float vHalf;     // the quad's half-width, px
   varying float vFlash;
   varying float vNear;
   varying float vTone;
+  varying float vWag;
+  varying float vBack;     // which side of the fish is its back, -1 or 1
 
   void main() {
     vec4 P = texture2D(tPos, aRef);
@@ -281,15 +296,26 @@ const FISH_VERTEX = /* glsl */ `
     vec2 dir = speed > 1e-3 ? V.xy / speed : vec2(1.0, 0.0);
     vec2 side = vec2(-dir.y, dir.x);
     float near = clamp(P.z / 240.0 * 0.5 + 0.5, 0.0, 1.0);
-    float size = mix(0.5, 1.2, near);
-    // Longer the faster it swims: a streak of light, its head forward.
-    float len = clamp(speed * 0.042, 4.5, 30.0) * size;
-    float wid = (2.4 + V.w * 6.0) * size;
-    vec2 p = P.xy + dir * aCorner.x * len + side * aCorner.y * wid;
-    vCorner = aCorner;
+    float size = mix(0.62, 1.15, near) * (0.85 + 0.3 * aTone);
+    float body = 12.0 * size;
+    float trail = clamp(speed * 0.05, 0.0, 34.0) * size;
+    float halfW = body * 0.36 + V.w * 4.0;
+    // The quad runs from the trail's end (x = -1) to the head (x = 1).
+    float total = body + trail;
+    vec2 head = P.xy + dir * body * 0.45;
+    vec2 centre = head - dir * total * 0.5;
+    vec2 p = centre + dir * aCorner.x * total * 0.5 + side * aCorner.y * halfW;
+    vLocal = vec2((1.0 - aCorner.x) * 0.5 * total, aCorner.y * halfW);
+    vBody = body;
+    vTrail = trail;
+    vHalf = halfW;
     vFlash = V.w;
     vNear = near;
     vTone = aTone;
+    // Tail beats: faster when swimming hard, each fish on its own beat.
+    vWag = uTime * (5.0 + speed * 0.025) + aTone * 40.0;
+    // Its back is the side that faces up the screen (countershading).
+    vBack = side.y < 0.0 ? 1.0 : -1.0;
     vec2 clip = p / uView * 2.0 - 1.0;
     gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
   }
@@ -297,25 +323,69 @@ const FISH_VERTEX = /* glsl */ `
 
 const FISH_FRAGMENT = /* glsl */ `
   uniform float uAlpha;
-  varying vec2 vCorner;
+  varying vec2 vLocal;
+  varying float vBody;
+  varying float vTrail;
+  varying float vHalf;
   varying float vFlash;
   varying float vNear;
   varying float vTone;
+  varying float vWag;
+  varying float vBack;
 
   void main() {
-    // The body: thin, brightest at the head, trailing off to the tail.
-    float across = abs(vCorner.y) * (2.4 + vFlash * 6.0) / 2.4;
-    float body = smoothstep(1.0, 0.2, across);
-    float along = smoothstep(-1.0, 0.55, vCorner.x) * smoothstep(1.0, 0.8, vCorner.x);
-    float glow = exp(-abs(vCorner.y) * abs(vCorner.y) * 4.0) * vFlash * 0.55 * along;
-    vec3 deep = vec3(0.12, 0.31, 0.27);
-    vec3 ice = vec3(0.36, 0.78, 0.98);
+    float s = vLocal.x;            // px back from the head
+    float across = vLocal.y;       // px to the side
+    vec3 deep = vec3(0.1, 0.27, 0.24);
+    vec3 ice = vec3(0.42, 0.8, 0.98);
+    vec3 silver = vec3(0.93, 0.98, 1.0);
     vec3 gold = vec3(0.9, 0.7, 0.32);
-    vec3 colour = mix(deep, vTone > 0.88 ? gold : ice, vNear * 0.85 + 0.15 * vCorner.x);
-    // Turned to the light: silver.
-    colour = mix(colour, vec3(0.94, 0.98, 1.0), vFlash);
-    float alpha = body * along * mix(0.1, 0.95, vNear * vNear);
-    gl_FragColor = vec4(colour, max(alpha, glow) * uAlpha);
+    // The far side all but gone, so the near side's oceans stay open and
+    // its continents read; only a ghost of the far side shows through.
+    float depthAlpha = mix(0.035, 1.0, smoothstep(0.4, 0.62, vNear));
+
+    if (s > vBody) {
+      // The trail of light behind it.
+      float t = (s - vBody) / max(vTrail, 1e-3);
+      float line = exp(-across * across * 1.6) * (1.0 - t) * (1.0 - t);
+      vec3 c = mix(ice, silver, vFlash);
+      gl_FragColor = vec4(c, line * 0.55 * depthAlpha * uAlpha);
+      return;
+    }
+
+    float t = s / vBody;           // 0 at the head, 1 at the tail's tip
+    float maxW = vBody * 0.145;
+    // The body bends: more towards the tail.
+    float bend = sin(vWag - t * 4.0) * maxW * 0.55 * t * t;
+    float y = across - bend;
+    // Its outline: a rounded head, swelling, tapering to the tail's root.
+    // A sardine's: a pointed snout, deepest a third of the way back, then a
+    // long taper to a slim root for the tail.
+    float w = t < 0.34 ? maxW * pow(sin(t / 0.34 * 1.5707963), 0.85) : mix(maxW, maxW * 0.18, smoothstep(0.34, 0.78, t));
+    float bodyIn = smoothstep(w + 0.7, w - 0.3, abs(y)) * step(t, 0.8);
+    // The tail: a fork, wide at the tip, notched in the middle.
+    float fin = 0.0;
+    if (t > 0.7) {
+      float f = smoothstep(0.7, 1.0, t);
+      float outer = maxW * (0.22 + 1.35 * f);
+      float notch = maxW * 1.15 * smoothstep(0.84, 1.0, t);
+      fin = smoothstep(outer + 0.6, outer - 0.4, abs(y)) * smoothstep(notch - 0.4, notch + 0.6, abs(y));
+    }
+    float shape = max(bodyIn, fin);
+    if (shape <= 0.0) discard;
+
+    // Dark along the back, silver along the belly; silver all over in a flash.
+    float belly = clamp(0.5 - y / max(w, 0.5) * 0.5 * vBack, 0.0, 1.0);
+    vec3 skin = mix(deep, vTone > 0.88 ? gold : ice, 0.35 + 0.65 * vNear);
+    vec3 c = mix(skin * 0.75, mix(skin, silver, 0.55), belly);
+    c = mix(c, silver, vFlash * 0.9);
+    // The eye, near the head, toward its back.
+    float eye = smoothstep(0.75, 0.2, length(vec2(s - vBody * 0.13, across + vBack * maxW * 0.3)));
+    c = mix(c, vec3(0.08, 0.2, 0.22), eye * 0.6 * smoothstep(0.7, 0.9, vNear) * (1.0 - vFlash));
+    // A rim of light, so the fish still reads as light.
+    float rim = smoothstep(w - 1.2, w, abs(y)) * bodyIn;
+    c = mix(c, ice, rim * 0.35);
+    gl_FragColor = vec4(c, shape * depthAlpha * uAlpha);
   }
 `;
 
@@ -349,13 +419,19 @@ export function createFishSchool(canvas: HTMLCanvasElement, side: number, view: 
   // continents are where the school is thickest.
   const home = new Float32Array(count * 4);
   for (let i = 0; i < count; i += 1) {
-    const seaFish = random() < 0.2;
+    // Nearly all over land, and coasts first, so each continent has an
+    // edge; the few sea fish swim a current round the outside instead of
+    // filling the oceans (Chi, 2026-12-01: 讓大陸形狀更清楚).
+    const seaFish = random() < 0.05;
     let lat = 0;
     let lon = 0;
-    for (let tries = 0; tries < 60; tries += 1) {
+    for (let tries = 0; tries < 120; tries += 1) {
       lat = Math.asin(2 * random() - 1) * (180 / Math.PI);
       lon = random() * 360 - 180;
-      if (seaFish || isLand(lat, lon)) break;
+      if (seaFish) break;
+      if (!isLand(lat, lon)) continue;
+      const coast = !isLand(lat + 2, lon) || !isLand(lat - 2, lon) || !isLand(lat, lon + 2.5) || !isLand(lat, lon - 2.5);
+      if (coast || random() < 0.45) break;
     }
     const land = !seaFish && isLand(lat, lon);
     home.set([(lat * Math.PI) / 180, (lon * Math.PI) / 180, random(), land ? 1 : 0], i * 4);
@@ -433,6 +509,7 @@ export function createFishSchool(canvas: HTMLCanvasElement, side: number, view: 
       tVel: { value: null },
       uView: { value: new THREE.Vector2(view.width, view.height) },
       uAlpha: { value: 1 },
+      uTime: { value: 0 },
     },
     vertexShader: FISH_VERTEX,
     fragmentShader: FISH_FRAGMENT,
@@ -481,6 +558,7 @@ export function createFishSchool(canvas: HTMLCanvasElement, side: number, view: 
       material.uniforms.tPos.value = gpu.getCurrentRenderTarget(position).texture;
       material.uniforms.tVel.value = gpu.getCurrentRenderTarget(velocity).texture;
       material.uniforms.uAlpha.value = frame.alpha;
+      material.uniforms.uTime.value = frame.time;
       renderer.render(scene, camera);
     },
     dispose() {
