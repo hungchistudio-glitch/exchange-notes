@@ -365,11 +365,6 @@ const traditionalChinese: TranslationDictionary = {
   onboarding: {
     back: "返回",
     continue: "繼續",
-    welcome: {
-      title: "歡迎使用 Exchange Notes",
-      subtitle: "讓我們為你打造專屬的學習體驗。",
-      cta: "開始設定",
-    },
     name: {
       title: "我們該怎麼稱呼你？",
       displayNameLabel: "顯示名稱",
@@ -389,28 +384,18 @@ const traditionalChinese: TranslationDictionary = {
       saveError: "無法儲存你的名稱，請再試一次。",
     },
     appLanguage: {
-      title: "選擇 App 語言",
-      subtitle: "這會改變選單、按鈕與操作說明。",
-      note: "App 語言只控制介面，不會改變單字卡中哪個語言是主角。",
       loadError: "無法載入此語言。請檢查網路連線後再試一次。",
     },
     languages: {
       title: "你想學習哪一種語言？",
       nativeLabel: "我已經會的語言",
-      nativeDescription: "用來顯示翻譯與學習說明。",
       learningLabel: "我正在學習的語言",
-      learningDescription: "這會成為單字、新聞與發音練習的主要語言。",
       previewPrimary: "{language} 會成為單字卡與新聞卡的主要內容。",
-      previewSecondary: "{language} 會作為翻譯與解釋。",
       sameLanguageHint: "請選擇與母語不同的學習語言。",
       completeError: "無法儲存語言設定，請再試一次。",
     },
     confirm: {
-      title: "設定完成",
-      nameLabel: "名稱",
       appLanguageLabel: "App 語言",
-      nativeLabelSummary: "母語",
-      learningLabelSummary: "學習語言",
       note: "你隨時可以在設定中修改這些選項。",
       cta: "開始學習",
     },

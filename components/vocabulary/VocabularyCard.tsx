@@ -107,24 +107,26 @@ function VocabularyCard({
           padding="none"
           className={`overflow-hidden ${viewMode === "compact" ? "rounded-[18px]" : ""}`}
         >
-        <div
-          role="button"
-          tabIndex={0}
-          aria-expanded={expanded}
-          aria-label={(expanded
-            ? t.vocabulary.detail.collapseDetailsAriaLabel
-            : t.vocabulary.detail.expandDetailsAriaLabel
-          ).replace("{word}", item.word)}
-          onClick={toggleDetails}
-          onKeyDown={(event) => {
-            if (event.currentTarget !== event.target) return;
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault();
-              toggleDetails();
-            }
-          }}
-          className="group block w-full cursor-pointer text-left transition active:scale-[0.995]"
-        >
+        {/*
+          The whole card opens it, as before, but the control that does is a
+          real button lying under the card's face rather than the face
+          itself (2026-12-01 audit): a role="button" that held the speaker
+          and other keys was a button inside a button, which a screen reader
+          and a keyboard cannot use properly. The face is above it and lets
+          taps through to it, except on its own keys.
+        */}
+        <div className="group relative block w-full text-left transition active:scale-[0.995]">
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-label={(expanded
+              ? t.vocabulary.detail.collapseDetailsAriaLabel
+              : t.vocabulary.detail.expandDetailsAriaLabel
+            ).replace("{word}", item.word)}
+            onClick={toggleDetails}
+            className="absolute inset-0 z-0 h-full w-full cursor-pointer rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current"
+          />
+          <div className="pointer-events-none relative z-[1] [&_:is(a,button,input,select,textarea,[role=button],[role=switch],[tabindex])]:pointer-events-auto">
           {/*
             The card derivative, not the retained source. A vocabulary list
             that decoded a 2048px photograph per row is a list that stutters
@@ -148,6 +150,7 @@ function VocabularyCard({
           ) : (
             <VocabularyCompactHeader item={item} />
           )}
+          </div>
         </div>
 
         <div

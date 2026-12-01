@@ -367,11 +367,6 @@ const spanish: TranslationDictionary = {
   onboarding: {
     back: "Atrás",
     continue: "Continuar",
-    welcome: {
-      title: "Te damos la bienvenida a Exchange Notes",
-      subtitle: "Vamos a personalizar tu experiencia de aprendizaje.",
-      cta: "Empezar",
-    },
     name: {
       title: "¿Cómo quieres que te llamemos?",
       displayNameLabel: "Nombre visible",
@@ -391,28 +386,18 @@ const spanish: TranslationDictionary = {
       saveError: "No se pudo guardar tu nombre. Inténtalo de nuevo.",
     },
     appLanguage: {
-      title: "Elige el idioma de la app",
-      subtitle: "Cambia los menús, los botones y las instrucciones.",
-      note: "El idioma de la app solo controla la interfaz: no cambia cuál es el idioma principal de tus tarjetas de vocabulario.",
       loadError: "No se pudo cargar ese idioma. Comprueba tu conexión e inténtalo de nuevo.",
     },
     languages: {
       title: "¿Qué idioma quieres aprender?",
       nativeLabel: "Ya sé",
-      nativeDescription: "Se usa para las traducciones y las explicaciones.",
       learningLabel: "Estoy aprendiendo",
-      learningDescription: "Será el eje de las palabras, las noticias y la práctica de pronunciación.",
       previewPrimary: "{language} será el contenido principal de tus tarjetas y noticias.",
-      previewSecondary: "{language} aparecerá como traducción y explicación.",
       sameLanguageHint: "Elige un idioma de aprendizaje distinto de tu idioma nativo.",
       completeError: "No se pudieron guardar tus preferencias de idioma. Inténtalo de nuevo.",
     },
     confirm: {
-      title: "Todo en orden",
-      nameLabel: "Nombre",
       appLanguageLabel: "Idioma de la app",
-      nativeLabelSummary: "Idioma nativo",
-      learningLabelSummary: "Idioma de aprendizaje",
       note: "Puedes cambiarlo cuando quieras en Ajustes.",
       cta: "Empezar a aprender",
     },

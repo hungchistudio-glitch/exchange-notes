@@ -368,11 +368,6 @@ const korean: TranslationDictionary = {
   onboarding: {
     back: "뒤로",
     continue: "계속",
-    welcome: {
-      title: "Exchange Notes에 오신 걸 환영해요",
-      subtitle: "나에게 맞는 학습 환경을 만들어 봐요.",
-      cta: "시작하기",
-    },
     name: {
       title: "뭐라고 불러 드릴까요?",
       displayNameLabel: "표시 이름",
@@ -392,28 +387,18 @@ const korean: TranslationDictionary = {
       saveError: "이름을 저장하지 못했어요. 다시 시도해 주세요.",
     },
     appLanguage: {
-      title: "앱 언어 선택",
-      subtitle: "메뉴, 버튼, 안내 문구의 언어가 바뀌어요.",
-      note: "앱 언어는 인터페이스만 바꿔요. 단어 카드의 주 언어는 바뀌지 않아요.",
       loadError: "그 언어를 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.",
     },
     languages: {
       title: "어떤 언어를 배우고 싶나요?",
       nativeLabel: "이미 아는 언어",
-      nativeDescription: "번역과 설명에 쓰여요.",
       learningLabel: "배우는 언어",
-      learningDescription: "단어, 뉴스, 발음 연습의 중심이 돼요.",
       previewPrimary: "단어 카드와 뉴스의 주 내용은 {language}(으)로 나와요.",
-      previewSecondary: "{language}은(는) 번역과 설명으로 나와요.",
       sameLanguageHint: "모국어와 다른 학습 언어를 골라 주세요.",
       completeError: "언어 설정을 저장하지 못했어요. 다시 시도해 주세요.",
     },
     confirm: {
-      title: "모두 준비됐어요",
-      nameLabel: "이름",
       appLanguageLabel: "앱 언어",
-      nativeLabelSummary: "모국어",
-      learningLabelSummary: "학습 언어",
       note: "설정에서 언제든 바꿀 수 있어요.",
       cta: "학습 시작",
     },

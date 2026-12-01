@@ -367,11 +367,6 @@ const english: TranslationDictionary = {
   onboarding: {
     back: "Back",
     continue: "Continue",
-    welcome: {
-      title: "Welcome to Exchange Notes",
-      subtitle: "Let's personalize your learning experience.",
-      cta: "Get started",
-    },
     name: {
       title: "What should we call you?",
       displayNameLabel: "Display name",
@@ -391,28 +386,18 @@ const english: TranslationDictionary = {
       saveError: "Could not save your name. Please try again.",
     },
     appLanguage: {
-      title: "Choose your app language",
-      subtitle: "This changes menus, buttons and instructions.",
-      note: "App language only controls the interface — it doesn't change what's primary in your word cards.",
       loadError: "That language couldn't be loaded. Check your connection and try again.",
     },
     languages: {
       title: "Which language do you want to learn?",
       nativeLabel: "I already know",
-      nativeDescription: "Used for translations and explanations.",
       learningLabel: "I'm learning",
-      learningDescription: "This becomes the main focus of words, news and pronunciation practice.",
       previewPrimary: "{language} will be the main content in your word cards and news.",
-      previewSecondary: "{language} will appear as the translation and explanation.",
       sameLanguageHint: "Please choose a learning language different from your native language.",
       completeError: "Could not save your language preferences. Please try again.",
     },
     confirm: {
-      title: "Everything looks good",
-      nameLabel: "Name",
       appLanguageLabel: "App language",
-      nativeLabelSummary: "Native language",
-      learningLabelSummary: "Learning language",
       note: "You can change these anytime in Settings.",
       cta: "Start learning",
     },

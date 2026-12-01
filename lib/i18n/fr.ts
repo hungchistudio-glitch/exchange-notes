@@ -370,11 +370,6 @@ const french: TranslationDictionary = {
   onboarding: {
     back: "Retour",
     continue: "Continuer",
-    welcome: {
-      title: "Bienvenue sur Exchange Notes",
-      subtitle: "Personnalisons votre apprentissage.",
-      cta: "Commencer",
-    },
     name: {
       title: "Comment devons-nous vous appeler ?",
       displayNameLabel: "Nom affiché",
@@ -394,28 +389,18 @@ const french: TranslationDictionary = {
       saveError: "Impossible d'enregistrer votre nom. Réessayez.",
     },
     appLanguage: {
-      title: "Choisissez la langue de l'app",
-      subtitle: "Cela change les menus, les boutons et les instructions.",
-      note: "La langue de l'app ne concerne que l'interface — elle ne change pas la langue principale de vos fiches de mots.",
       loadError: "Impossible de charger cette langue. Vérifiez votre connexion et réessayez.",
     },
     languages: {
       title: "Quelle langue voulez-vous apprendre ?",
       nativeLabel: "Je connais déjà",
-      nativeDescription: "Utilisée pour les traductions et les explications.",
       learningLabel: "J'apprends",
-      learningDescription: "Elle devient le cœur des mots, des actualités et de la prononciation.",
       previewPrimary: "{language} sera le contenu principal de vos fiches et de vos actualités.",
-      previewSecondary: "{language} apparaîtra comme traduction et explication.",
       sameLanguageHint: "Choisissez une langue d'apprentissage différente de votre langue maternelle.",
       completeError: "Impossible d'enregistrer vos préférences de langue. Réessayez.",
     },
     confirm: {
-      title: "Tout est en ordre",
-      nameLabel: "Nom",
       appLanguageLabel: "Langue de l'app",
-      nativeLabelSummary: "Langue maternelle",
-      learningLabelSummary: "Langue apprise",
       note: "Vous pouvez modifier tout cela à tout moment dans les réglages.",
       cta: "Commencer à apprendre",
     },
