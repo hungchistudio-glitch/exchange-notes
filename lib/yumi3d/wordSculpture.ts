@@ -294,9 +294,12 @@ type Palette = {
 const PALETTES: Record<"standard" | "cosmic", Palette> = {
   standard: {
     due: "#d9622b",
-    paper: ["#fbf6ea", "#f3e0b4", "#e2b55e"],
-    ink: ["#6b5b45", "#4a3b25", "#2b2112"],
-    edge: ["#d9c7a0", "#d6ad5c", "#a8761d"],
+    /* By how well it is known (Chi, 2026-12-01: 顏色依熟練度): new is ice,
+       learning is gold, mastered is white — the sculpture shows the
+       reader's progress at a glance. */
+    paper: ["#e6f4fb", "#f6e4bd", "#ffffff"],
+    ink: ["#245f7c", "#5a4218", "#1c2a26"],
+    edge: ["#8fcdea", "#d6a54e", "#cfdcd7"],
     ground: "#f6f1e7",
     frame: "#c9962e",
     outline: "#b8a888",
@@ -314,9 +317,10 @@ const PALETTES: Record<"standard" | "cosmic", Palette> = {
   },
   cosmic: {
     due: "#ffb35c",
-    paper: ["#101820", "#1b2c35", "#b8e8e5"],
-    ink: ["#8fb3b3", "#e4ecee", "#0b1218"],
-    edge: ["#2a4250", "#4fa9c9", "#9ff0ff"],
+    /* New ice, learning gold, mastered white (as in Standard). */
+    paper: ["#0e2533", "#2b2312", "#e9f4f5"],
+    ink: ["#8fdcff", "#f3cf86", "#0b1218"],
+    edge: ["#3fb7ff", "#d9a441", "#ffffff"],
     ground: "#0b1218",
     frame: "#7ed6ff",
     outline: "#34444e",
