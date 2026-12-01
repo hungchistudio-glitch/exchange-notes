@@ -17,7 +17,7 @@ import {
 
 import BottomSheet from "@/components/foundation/overlays/BottomSheet";
 import useTranslation from "@/hooks/i18n/useTranslation";
-import { mayAct, playRowAct, ROW_ACT_MS, type RowAct } from "@/lib/motion/keyActs";
+import { mayRowAct, playRowAct, ROW_ACT_MS, type RowAct } from "@/lib/motion/keyActs";
 
 /*
  * Everything the dock's four fixed keys are not.
@@ -71,12 +71,13 @@ export default function AllFeaturesSheet({
   /*
    * The row acts out where it goes before it goes (lib/motion/keyActs.ts,
    * playRowAct): the sheet stays up for ROW_ACT_MS so the reaction is seen.
-   * A new tab or window, Cosmic, and reduced motion go at once, as before.
+   * Both looks (Cosmic washes in ice light). A new tab or window, and
+   * reduced motion, go at once, as before.
    */
   const go = (event: MouseEvent<HTMLAnchorElement>, row: Row) => {
     const plain = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
     const row_ = event.currentTarget;
-    if (!plain || !mayAct(row_)) {
+    if (!plain || !mayRowAct()) {
       onClose();
       return;
     }

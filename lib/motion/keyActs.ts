@@ -346,7 +346,14 @@ const ICON_ACTS: Record<RowAct, { frames: Keyframe[]; origin?: string; ms?: numb
   },
 };
 
+/** Whether a row may act: everywhere, Cosmic included, unless motion is reduced. */
+export function mayRowAct(): boolean {
+  return typeof window !== "undefined" && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+}
+
 export function playRowAct(row: HTMLElement, act: RowAct, point?: { x: number; y: number }) {
+  /* Cosmic washes in ice light instead of celadon (Chi, 2026-11-30). */
+  const cosmic = document.documentElement.dataset.interfaceMode === "yumi-cosmic";
   const box = row.getBoundingClientRect();
   const x = (point?.x ?? box.left + box.width * 0.2) - box.left;
   const y = (point?.y ?? box.top + box.height / 2) - box.top;
@@ -362,7 +369,10 @@ export function playRowAct(row: HTMLElement, act: RowAct, point?: { x: number; y
     width: `${reach * 2}px`,
     height: `${reach * 2}px`,
     borderRadius: "50%",
-    background: "radial-gradient(circle, #2f7d6b2e 0%, #2f7d6b1f 60%, #2f7d6b14 100%)",
+    background: cosmic
+      ? "radial-gradient(circle, #7ed6ff40 0%, #b8e8e526 55%, #b8e8e50f 100%)"
+      : "radial-gradient(circle, #2f7d6b2e 0%, #2f7d6b1f 60%, #2f7d6b14 100%)",
+    boxShadow: cosmic ? "inset 0 0 24px #7ed6ff33" : "none",
     pointerEvents: "none",
     zIndex: "0",
   });

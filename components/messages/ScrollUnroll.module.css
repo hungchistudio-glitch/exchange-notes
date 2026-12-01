@@ -1,0 +1,87 @@
+/*
+  The hanging scroll (ScrollUnroll.tsx). The rod rides at the paper's top
+  edge and is moved down by its own animation; the paper is clipped to it.
+*/
+.stage {
+  position: relative;
+}
+
+/* Before the first frame of the roll, the paper is still rolled up. A
+   script that never comes still shows it, after a moment. */
+@media (prefers-reduced-motion: no-preference) {
+  .stage[data-unroll="waiting"] .paper {
+    clip-path: inset(0 0 100% 0);
+    animation: unroll-failsafe 0s linear 2.5s forwards;
+  }
+}
+
+@keyframes unroll-failsafe {
+  to {
+    clip-path: none;
+  }
+}
+
+.rod {
+  position: absolute;
+  z-index: 3;
+  left: -6px;
+  right: -6px;
+  top: -7px;
+  height: 14px;
+  border-radius: 7px;
+  pointer-events: none;
+  opacity: 0;
+  /* Celadon wood: a lit top, a dark underside, a fine grain, and the
+     shadow the roll casts on the paper. */
+  background:
+    repeating-linear-gradient(90deg, #ffffff00 0 9px, #ffffff1f 9px 10px),
+    linear-gradient(180deg, #cfe5dc 0%, #6fa592 38%, #2f7d6b 62%, #1c2a26 100%);
+  box-shadow:
+    0 6px 10px -4px #1c2a2673,
+    0 14px 24px -12px #1c2a2659,
+    inset 0 1px 0 #ffffffb3;
+}
+
+/* The rod's two end caps. */
+.rod::before,
+.rod::after {
+  position: absolute;
+  top: -3px;
+  width: 10px;
+  height: 20px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #e3efe9, #2f7d6b 55%, #1c2a26);
+  box-shadow: 0 3px 6px #1c2a2659;
+  content: "";
+}
+
+.rod::before {
+  left: -4px;
+}
+
+.rod::after {
+  right: -4px;
+}
+
+/* Cosmic: obsidian with an ice rim, lit from inside. */
+.stage[data-cosmic] .rod {
+  background:
+    repeating-linear-gradient(90deg, #b8e8e500 0 9px, #b8e8e526 9px 10px),
+    linear-gradient(180deg, #34444e 0%, #101820 45%, #08090b 100%);
+  box-shadow:
+    0 0 0 1px #b8e8e559,
+    0 0 14px #7ed6ff59,
+    0 10px 20px -10px #000000b3;
+}
+
+.stage[data-cosmic] .rod::before,
+.stage[data-cosmic] .rod::after {
+  background: linear-gradient(180deg, #b8e8e5, #34444e 50%, #08090b);
+  box-shadow: 0 0 8px #7ed6ff73;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rod {
+    display: none;
+  }
+}

@@ -217,38 +217,3 @@
   box-shadow: 0 0 0 1px var(--cosmic-cyan), 0 0 22px color-mix(in oklab, var(--cosmic-cyan) 45%, transparent);
 }
 
-
-/*
-  Drunk by Yumi as the reader scrolls into an answer (CosmicSearchDrop.tsx;
-  Chi, 2026-11-30): the ends pulled in until what is left is a circle the
-  field's own height, filling with liquid ice as its keys fade; then the drop
-  outside the page takes over and this is gone until the reader scrolls back.
-*/
-.field[data-drop] {
-  clip-path: inset(
-    0 calc(var(--gather, 0) * (50% - var(--pill-h, 48px) / 2))
-    round calc(14px + var(--gather, 0) * (var(--pill-h, 48px) / 2 - 14px))
-  );
-}
-
-.field[data-drop] > * {
-  opacity: calc(1 - var(--gather, 0) * 1.8);
-}
-
-.field[data-drop]::after {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background:
-    radial-gradient(ellipse 22% 14% at 32% 22%, #ffffff 0 35%, #ffffff00 100%),
-    radial-gradient(circle at 50% 44%, #0b111766 0 40%, #34444e99 66%, #7ed6ffb3 88%, #b8e8e5 100%);
-  box-shadow: inset 0 -6px 10px #b8e8e566, 0 0 14px #7ed6ff73;
-  opacity: var(--gather, 0);
-  pointer-events: none;
-  content: "";
-}
-
-.field[data-drop="rising"] {
-  opacity: 0;
-  pointer-events: none;
-}
