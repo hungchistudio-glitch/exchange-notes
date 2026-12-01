@@ -130,7 +130,7 @@ function MetricCard({
   unavailable: boolean;
 }) {
   return (
-    <div className={`${styles.card} ${styles.metric} ${styles[tone]}`}>
+    <div data-power-panel="" className={`${styles.card} ${styles.metric} ${styles[tone]}`}>
       <p className={styles.cardLabel}>{label}</p>
       <p className={styles.metricValue}>{display}</p>
       <Scale progress={unavailable ? null : value} />
@@ -261,7 +261,7 @@ export function ProgressHudDisplay({
       )}
 
       <div className={styles.cards}>
-        <div className={`${styles.card} ${styles.goal}`}>
+        <div data-power-panel="" className={`${styles.card} ${styles.goal}`}>
           <p className={styles.cardLabel}>{copy.dailyGoal}</p>
           <GoalDial value={unavailable ? 0 : todayAdded / dailyGoal}>
             {/*
@@ -294,14 +294,14 @@ export function ProgressHudDisplay({
           unavailable={noReviewsYet}
         />
 
-        <div className={`${styles.card} ${styles.tile} ${styles.blue}`}>
+        <div data-power-panel="" className={`${styles.card} ${styles.tile} ${styles.blue}`}>
           <p className={styles.cardLabel}>{copy.mastered}</p>
           <p className={styles.tileValue}>
             {unavailable ? dash : readings.mastered}
           </p>
         </div>
 
-        <div className={`${styles.card} ${styles.tile} ${styles.amber}`}>
+        <div data-power-panel="" className={`${styles.card} ${styles.tile} ${styles.amber}`}>
           <p className={styles.cardLabel}>{copy.reviewed}</p>
           <p className={styles.tileValue}>
             {unavailable ? dash : readings.reviewed}

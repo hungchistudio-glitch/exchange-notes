@@ -1,0 +1,93 @@
+/* ---------------------------------------------------------------
+   Settings powering on (components/settings/ConsolePowerOn.tsx; Chi,
+   2026-11-30: 控制台通電). Celadon light in Standard, ice in Cosmic.
+   --------------------------------------------------------------- */
+
+@property --power-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.settings-screen {
+  --power: #4fc79f;
+  --power-hot: #d9fff1;
+}
+
+html[data-interface-mode="yumi-cosmic"] .settings-screen {
+  --power: #7ed6ff;
+  --power-hot: #effcff;
+}
+
+/* Before the first frame the console is dark, not missing: dimmed panels,
+   lit again by the stylesheet itself if the script never comes. */
+@media (prefers-reduced-motion: no-preference) {
+  .settings-screen:is([data-power="waiting"], [data-power="on"])
+    :is(.settings-panel, .settings-profile-card, [data-power-panel]):not([data-powered]) {
+    opacity: 0.18;
+    animation: power-failsafe 0s linear 9s forwards;
+  }
+}
+
+@keyframes power-failsafe {
+  to {
+    opacity: 1;
+  }
+}
+
+.settings-screen :is(.settings-panel, .settings-profile-card, [data-power-panel]) {
+  position: relative;
+}
+
+/* The trace: a short arc of light running once round the panel's frame,
+   with a bright head, drawn only in the frame's width. */
+.power-trace {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--power-angle),
+    transparent 0deg,
+    transparent 250deg,
+    color-mix(in oklab, var(--power) 50%, transparent) 310deg,
+    var(--power) 345deg,
+    var(--power-hot) 358deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  filter: drop-shadow(0 0 4px var(--power)) drop-shadow(0 0 10px color-mix(in oklab, var(--power) 60%, transparent));
+}
+
+/* A value decoding: its own text held in place, transparent, with the
+   decoding letters drawn over it in the console's light. */
+.settings-row-value[data-decode] {
+  position: relative;
+  color: transparent;
+}
+
+.settings-row-value[data-decode]::after {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--power);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  text-align: right;
+  text-shadow: 0 0 8px color-mix(in oklab, var(--power) 60%, transparent);
+  white-space: nowrap;
+  content: attr(data-decode);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .power-trace {
+    display: none;
+  }
+}
