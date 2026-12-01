@@ -149,6 +149,7 @@ export default function HeroQuickCard({
         <button
           type="button"
           className={styles.phrase}
+          data-journey-phrase=""
           aria-expanded={open}
           aria-controls={readingId}
           onClick={() => setOpen(value => !value)}
@@ -156,11 +157,11 @@ export default function HeroQuickCard({
           <span ref={phraseRef} className={styles.phraseText} lang={journey.phraseLang}>
             <Said text={journey.phrase} speech={phrase.speech} />
           </span>
-          <span className={styles.reading} lang={journey.phraseLang}>
+          <span className={styles.reading} lang={journey.phraseLang} data-journey-reading="">
             {journey.reading}
           </span>
         </button>
-        <span onClickCapture={() => setHeard(true)}>
+        <span onClickCapture={() => setHeard(true)} data-journey-listen="">
           <ListenButton
             id="quick-phrase"
             text={journey.phrase}
@@ -192,6 +193,7 @@ export default function HeroQuickCard({
           onClick={keep}
           aria-pressed={kept}
           data-act="keep"
+          data-journey-key=""
         >
           {kept ? <Check size={15} aria-hidden="true" data-act-icon="" /> : <Bookmark size={15} aria-hidden="true" data-act-icon="" />}
           <ActText text={kept ? quick.kept : quick.keep} />
@@ -199,6 +201,7 @@ export default function HeroQuickCard({
         <span
           ref={pillRef}
           className={styles.notebook}
+          data-journey-pill=""
           data-filled={notebook.length > 0 || undefined}
           role="status"
         >

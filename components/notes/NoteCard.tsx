@@ -57,14 +57,16 @@ export default function NoteCard({
           .then(({ playCardPush }) => playCardPush(card, follow))
           .catch(follow);
       }}
+      /* The parts the notes page writes as it arrives (NotesPenArrival). */
+      data-pen-card=""
       className={`cosmic-note-card ob-edge block min-w-0 rounded-[24px] border border-black/[0.06] bg-white p-4 shadow-sm transition-transform active:scale-[0.99] ${className}`}
     >
       <div className="flex items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink-faint">
+        <span data-pen-lang="" className="inline-flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink-faint">
           <Languages size={13} />
           {getLanguageName(note.originalLanguage, interfaceLanguage)}
         </span>
-        <span className="inline-flex items-center gap-1 text-[0.6875rem] text-ink-faint">
+        <span data-pen-date="" className="inline-flex items-center gap-1 text-[0.6875rem] text-ink-faint">
           {note.isSharedWithMe ? <Users size={12} /> : <LockKeyhole size={11} />}
           {date}
         </span>
@@ -77,18 +79,18 @@ export default function NoteCard({
         or flex row sizes the card, which pushed the home's card past its
         panel (Chi, 2026-11-12).
       */}
-      <p className="tactile-serif mt-3 line-clamp-3 whitespace-pre-wrap text-[0.9375rem] font-semibold leading-6 text-ink-strong [overflow-wrap:anywhere]">
+      <p data-pen-text="" className="tactile-serif mt-3 line-clamp-3 whitespace-pre-wrap text-[0.9375rem] font-semibold leading-6 text-ink-strong [overflow-wrap:anywhere]">
         {note.originalText}
       </p>
 
       {note.personalMeaning ? (
-        <p className="mt-2 line-clamp-2 text-xs leading-5 text-ink-soft [overflow-wrap:anywhere]">{note.personalMeaning}</p>
+        <p data-pen-meaning="" className="mt-2 line-clamp-2 text-xs leading-5 text-ink-soft [overflow-wrap:anywhere]">{note.personalMeaning}</p>
       ) : null}
 
       {note.tags.length ? (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {note.tags.slice(0, 3).map((tag) => (
-            <span key={tag} className="rounded-full bg-surface px-2.5 py-1 text-[0.6875rem] font-medium text-ink-soft">
+            <span key={tag} data-pen-tag="" className="inline-block rounded-full bg-surface px-2.5 py-1 text-[0.6875rem] font-medium text-ink-soft">
               #{tag}
             </span>
           ))}
@@ -96,7 +98,7 @@ export default function NoteCard({
       ) : null}
 
       {note.isSharedWithMe ? (
-        <p className="mt-3 text-[0.6875rem] font-semibold text-ink-soft">
+        <p data-pen-shared="" className="mt-3 text-[0.6875rem] font-semibold text-ink-soft">
           {t.home.notes.sharedBy.replace("{name}", note.sourceOwnerName || note.sourceName || t.home.notes.sharedWithMe)}
         </p>
       ) : null}

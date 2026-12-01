@@ -81,3 +81,56 @@ html:not([data-interface-mode="yumi-cosmic"]) [data-flip-count][data-deal-shown]
     transparent
   );
 }
+
+/* The landing's three-tap card showing what can be touched (heroLife.ts). */
+.hero-hint-ring {
+  position: absolute;
+  inset: -4px;
+  z-index: 1;
+  border: 2px solid color-mix(in oklab, var(--arrive) 70%, transparent);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* ---------- the notes page, written (components/notes/NotesPenArrival.tsx) ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-pen-stage="waiting"] :is(h1, [data-pen]),
+  [data-pen-cards="waiting"] :is([data-pen-card], [data-pen="empty"], [data-pen="retry"]) {
+    opacity: 0;
+    animation: arrive-failsafe 0s linear 2.5s forwards;
+  }
+
+  [data-pen-cards="waiting"] :is([data-pen-card], [data-pen="empty"], [data-pen="retry"]) {
+    animation-delay: 4.5s;
+  }
+}
+
+.pen-stroke {
+  position: absolute;
+  z-index: 2;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.pen-tip {
+  position: absolute;
+  z-index: 3;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.pen-tip > i {
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--arrive-hot);
+  box-shadow:
+    0 0 0 1.5px var(--arrive),
+    0 0 12px 3px color-mix(in oklab, var(--arrive) 55%, transparent);
+  scale: var(--ink, 1);
+}

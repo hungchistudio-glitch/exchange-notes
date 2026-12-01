@@ -20,6 +20,7 @@ import { track } from "@/lib/analytics/track";
 
 import NoteCard from "./NoteCard";
 import NoteComposerSheet from "./NoteComposerSheet";
+import NotesPenArrival from "./NotesPenArrival";
 
 type Filter = "all" | "mine" | "shared";
 
@@ -75,6 +76,7 @@ export default function NotesLibrary() {
 
   return (
     <Screen>
+      <NotesPenArrival ready={!loading}>
       <PageTitle
         back={{ href: "/home", label: t.common.back }}
         eyebrow={copy.eyebrow}
@@ -93,7 +95,7 @@ export default function NotesLibrary() {
       />
 
       <div className="px-4 pb-5 sm:px-6">
-        <label className="mt-5 flex h-13 items-center gap-3 rounded-full border border-line bg-white px-4 shadow-sm">
+        <label data-pen="search" className="mt-5 flex h-13 items-center gap-3 rounded-full border border-line bg-white px-4 shadow-sm">
           <Search size={18} className="shrink-0 text-ink-faint" />
           <input
             value={query}
@@ -116,6 +118,7 @@ export default function NotesLibrary() {
               key={value}
               type="button"
               onClick={() => setFilter(value)}
+              data-pen="chip"
               aria-pressed={filter === value}
               className={`h-10 shrink-0 rounded-full border px-4 text-xs font-semibold ${filter === value ? "border-black bg-black text-white" : "border-line bg-white text-ink-soft"}`}
             >
@@ -133,7 +136,7 @@ export default function NotesLibrary() {
             {[0, 1, 2].map((item) => <div key={item} className="h-32 animate-pulse rounded-[24px] bg-black/[0.04]" />)}
           </div>
         ) : error ? (
-          <button type="button" onClick={() => void load()} className="mt-5 w-full rounded-2xl border border-line px-5 py-8 text-sm font-semibold">
+          <button type="button" data-pen="retry" onClick={() => void load()} className="mt-5 w-full rounded-2xl border border-line px-5 py-8 text-sm font-semibold">
             {copy.loadError} · {copy.retry}
           </button>
         ) : visible.length ? (
@@ -141,12 +144,13 @@ export default function NotesLibrary() {
             {visible.map((note) => <NoteCard key={note.id} note={note} />)}
           </div>
         ) : (
-          <div className="mt-5 rounded-[24px] border border-dashed border-line px-5 py-10 text-center">
+          <div data-pen="empty" className="mt-5 rounded-[24px] border border-dashed border-line px-5 py-10 text-center">
             <p className="text-sm font-semibold">{query ? copy.noResults : copy.emptyTitle}</p>
             <p className="mt-1 text-xs leading-5 text-ink-soft">{copy.emptyDescription}</p>
           </div>
         )}
       </div>
+      </NotesPenArrival>
 
       <NoteComposerSheet open={composerOpen} onClose={() => setComposerOpen(false)} onSave={save} />
     </Screen>
