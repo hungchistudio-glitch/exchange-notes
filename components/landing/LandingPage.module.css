@@ -653,7 +653,41 @@
   }
 }
 
-/* The trial's column, as one piece for the wind (LandingWind.tsx). */
+/* The trial's column, as one piece for the unfold (HeroUnfold.tsx). */
 .heroTrialPiece {
   min-width: 0;
+}
+
+/*
+  The first screen unfolding from its language chip (HeroUnfold.tsx; Chi,
+  2026-11-30). Hidden before the first paint while <main> says "waiting";
+  shown by the stylesheet itself after a moment if the script never runs.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  :global([data-hero-unfold="waiting"]) :is([data-unfold], [data-unfold-origin]) {
+    opacity: 0;
+    animation: unfold-failsafe 0s linear 2.5s forwards;
+  }
+}
+
+@keyframes unfold-failsafe {
+  to {
+    opacity: 1;
+  }
+}
+
+/* The chip's name running through the seven languages: its own name held
+   in place, transparent, the others drawn over it. */
+.page [data-unfold-name][data-unfold-show] {
+  position: relative;
+  color: transparent;
+}
+
+.page [data-unfold-name][data-unfold-show]::after {
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--landing-ink);
+  white-space: nowrap;
+  content: attr(data-unfold-show);
 }
