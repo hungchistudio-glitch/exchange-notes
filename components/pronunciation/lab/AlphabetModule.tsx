@@ -283,7 +283,9 @@ function Chips<Value extends string>({
   small?: boolean;
 }): ReactNode {
   return (
-    <div className={`flex gap-2 overflow-x-auto ${small ? "" : "-mx-4 px-4 pb-1 sm:-mx-6 sm:px-6"}`} role="tablist" aria-label={label}>
+    /* Room above and below inside the scroller, which clips at its own edge:
+       the chips' shadows are not cut flat. */
+    <div className={`-my-2.5 flex gap-2 overflow-x-auto py-2.5 ${small ? "" : "-mx-4 px-4 sm:-mx-6 sm:px-6"}`} role="tablist" aria-label={label}>
       {options.map(([value, text]) => (
         <button
           key={value}

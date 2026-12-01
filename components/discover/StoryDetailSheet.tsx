@@ -174,7 +174,7 @@ export default function StoryDetailSheet({
                 className="fixed inset-0 z-10 cursor-default"
               />
 
-              <div className="absolute bottom-[calc(100%+8px)] right-0 z-20 w-52 overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-[0_12px_32px_rgba(0,0,0,0.14)]">
+              <div className="absolute bottom-[calc(100%+8px)] right-0 z-20 w-52 overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-lg">
                 <button
                   type="button"
                   disabled

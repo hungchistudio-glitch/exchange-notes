@@ -102,7 +102,7 @@ export default function VocabularySearchSection({
       </div>
 
       {/* The search bar is dropped from above into its place (StoneArrival). */}
-      <div className="cosmic-panel rounded-[24px] bg-white p-3 shadow-[0_4px_20px_rgba(0,0,0,0.04)]" data-stone="heavy" data-stone-from="top">
+      <div className="cosmic-panel rounded-[24px] bg-white p-3 shadow-md" data-stone="heavy" data-stone-from="top">
         <VocabularySearch
           query={query}
           quickFilter={quickFilter}

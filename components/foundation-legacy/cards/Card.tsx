@@ -70,7 +70,7 @@ export default function Card<
         "rounded-[24px]",
         "border border-[var(--en-border)]",
         "text-[var(--en-text-primary)]",
-        "shadow-[0_8px_22px_rgba(0,0,0,0.045)]",
+        "shadow-md",
         "transition-colors",
         toneClasses[tone],
         paddingClasses[padding],
@@ -80,7 +80,7 @@ export default function Card<
               "hover:-translate-y-0.5",
               "hover:border-[var(--en-border-strong)]",
               "hover:bg-[var(--en-surface-hover)]",
-              "hover:shadow-[0_12px_30px_rgba(0,0,0,0.09)]",
+              "hover:shadow-lg",
             ].join(" ")
           : "",
         className,

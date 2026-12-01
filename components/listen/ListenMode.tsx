@@ -328,7 +328,7 @@ export default function ListenMode() {
                   aria-label={playing ? copy.pause : copy.play}
                   title={playing ? copy.pause : copy.play}
                   aria-pressed={playing}
-                  className="listen-play flex h-16 w-16 items-center justify-center rounded-full bg-black text-white shadow-[0_8px_24px_rgba(0,0,0,0.18)] transition-transform active:scale-95"
+                  className="listen-play flex h-16 w-16 items-center justify-center rounded-full bg-black text-white shadow-lg transition-transform active:scale-95"
                 >
                   {playing ? (
                     <Pause size={24} fill="currentColor" strokeWidth={0} aria-hidden="true" />

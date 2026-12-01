@@ -30,7 +30,7 @@
    ========================================================= */
 
 :root {
-  --hover-lift: contrast(0.93) brightness(1.02) drop-shadow(0 3px 7px rgb(40 30 10 / 0.18));
+  --hover-lift: contrast(0.93) brightness(1.02) drop-shadow(0 3px 7px rgb(28 52 46 / 0.16));
 }
 
 html[data-interface-mode="yumi-cosmic"] {

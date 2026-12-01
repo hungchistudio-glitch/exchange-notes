@@ -141,7 +141,7 @@ export default function VocabularyDetailSheet({
         aria-modal="true"
         aria-label={insertValues(detail.dialogLabel, { word: item.word })}
         {...motion.panelProps}
-        className={`${motion.panelClassName} relative z-10 max-h-[90dvh] w-full max-w-[640px] touch-pan-y overflow-y-auto overscroll-contain rounded-t-[32px] bg-surface px-4 pb-[calc(24px+env(safe-area-inset-bottom))] shadow-[0_-18px_60px_rgba(0,0,0,0.18)]`}
+        className={`${motion.panelClassName} relative z-10 max-h-[90dvh] w-full max-w-[640px] touch-pan-y overflow-y-auto overscroll-contain rounded-t-[32px] bg-surface px-4 pb-[calc(24px+env(safe-area-inset-bottom))] shadow-sheet`}
       >
         <div
           className={`${motion.handleClassName} -mx-4 flex h-9 items-center justify-center`}
@@ -150,7 +150,7 @@ export default function VocabularyDetailSheet({
           <span className="h-1.5 w-12 rounded-full bg-black/15" />
         </div>
 
-        <div className="overflow-hidden rounded-[28px] bg-white shadow-[0_10px_36px_rgba(16,16,15,0.06)]">
+        <div className="overflow-hidden rounded-[28px] bg-white shadow-md">
           {cardImage && (
             <div
               className="aspect-[16/10] w-full bg-cover bg-center"

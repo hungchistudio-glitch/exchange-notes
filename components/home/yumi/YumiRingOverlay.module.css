@@ -523,7 +523,7 @@
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.16);
+  box-shadow: var(--shadow-md);
   transform: translateY(4px);
 }
 

@@ -73,7 +73,7 @@ export default function InstallPromptCard({ onDismiss, onInstalled }: InstallPro
         alt="Exchange Notes"
         width={64}
         height={64}
-        className="h-16 w-16 rounded-[20px] shadow-[0_6px_20px_rgba(0,0,0,0.1)]"
+        className="h-16 w-16 rounded-[20px] shadow-md"
       />
 
       <h2 className="mt-4 text-[1.1875rem] font-bold tracking-[-0.02em] text-black">

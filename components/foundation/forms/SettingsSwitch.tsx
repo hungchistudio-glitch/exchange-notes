@@ -39,7 +39,7 @@ export default function SettingsSwitch({
         data-switch-thumb=""
         className={[
           "settings-switch-thumb h-[27px] w-[27px] rounded-full bg-[#ffffff]",
-          "shadow-[0_1px_3px_rgba(0,0,0,0.18)]",
+          "shadow-xs",
           // The colour change alone still says on or off, so reduced
           // motion loses the travel and keeps the answer.
           "transition-transform duration-200 ease-out motion-reduce:transition-none",

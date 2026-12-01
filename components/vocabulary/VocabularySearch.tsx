@@ -162,7 +162,7 @@ export default function VocabularySearch({
         {/* cosmic-console turns the field into the brief's glass-tech control
             — cyan hairline, internal gradient, a glow that arrives on focus —
             and does nothing at all in Standard Mode. See app/cosmic.css. */}
-        <label className="cosmic-console flex h-11 min-w-0 flex-1 items-center gap-3 rounded-full border border-[var(--accent-amber)]/[0.18] bg-white px-4 shadow-[0_8px_22px_rgba(0,0,0,0.04)] transition-colors focus-within:border-[var(--accent-amber)]/45">
+        <label className="cosmic-console flex h-11 min-w-0 flex-1 items-center gap-3 rounded-full border border-[var(--accent-amber)]/[0.18] bg-white px-4 shadow-md transition-colors focus-within:border-[var(--accent-amber)]/45">
           <Search
             size={17}
             strokeWidth={1.8}
