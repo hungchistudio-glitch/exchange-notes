@@ -866,6 +866,12 @@ export default function YumiOriginStory({
       >
         <div className={styles.frame}>
           <div ref={screenRef} className={styles.screen} data-story-screen data-finale={endCard || undefined}>
+            {/* Everything the screen shows, inside one layer that never moves and
+                is clipped round its corners by clip-path: Safari does not clip
+                composited layers (the Earth's canvas, the moving camera) by
+                the screen's own rounded overflow, and an iPhone showed their
+                square corners past the frame's (Chi, 2026-12-01). */}
+            <div className={styles.picture}>
             <span ref={eyeAnchorRef} data-story-eye className={styles.eyeAnchor} aria-hidden="true" />
             <div data-track="camera" className={styles.camera}>
               <div className={styles.nebula} />
@@ -990,6 +996,7 @@ export default function YumiOriginStory({
                 <p className={styles.endHint}>{copy.endHint}</p>
               </div>
             ) : null}
+            </div>
           </div>
 
           {/* The scene's words. Visual only: the list below reads all five

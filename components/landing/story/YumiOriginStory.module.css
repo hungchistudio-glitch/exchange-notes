@@ -137,6 +137,16 @@
   mask-image: linear-gradient(#000 calc(100% - 48px), transparent);
 }
 
+/* All of the picture, clipped round the screen's corners by clip-path, which
+   Safari applies to composited layers too (its rounded overflow does not). */
+.picture {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  clip-path: inset(0 round clamp(17px, calc(2.4vw - 1px), 29px));
+}
+
 /* Every picture layer fills the screen unless it says otherwise. */
 .camera,
 .orbit,
