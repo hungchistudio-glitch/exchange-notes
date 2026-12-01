@@ -747,11 +747,13 @@ export default function YumiHomeStage({
       className={styles.stage}
       data-in-view={inView ? "true" : "false"}
     >
-      {/* A radar pad on the floor where she stands (Chi, 2026-11-14:
-          Standard takes the home's radar too), drawn by .hud-radar in
-          app/hud.css and laid flat here. Outside the ground, which clips:
-          the live scene draws her a little below its foot. */}
-      <span className={`hud-radar ${styles.radarPad}`} data-yumi-floor="" aria-hidden="true" />
+      {/* The floor where she stands (Chi, 2026-12-01: 高質感, replacing the
+          pressed radar, whose sweep read as a flat plate): a soft pool of
+          shade (Standard) or light (Cosmic) with no edge to it, one fine
+          ring seen in perspective, and a glint gliding round it. Outside
+          the ground, which clips: the live scene draws her a little below
+          its foot. Its middle is the floor line (YumiRingOverlay reads it). */}
+      <HomeFloor />
       {/* The paper is lacquered where she stands (Chi, 2026-11-21), so
           her scene draws her reflection under this gold horizon. */}
       <span className={styles.lacquer} aria-hidden="true" />
@@ -888,5 +890,15 @@ export default function YumiHomeStage({
         ) : null}
       </div>
     </div>
+  );
+}
+
+/** The floor she stands on (its middle is the floor line); placed by Home's
+    stage, or by a review page at its own height. */
+export function HomeFloor({ style }: { style?: React.CSSProperties }) {
+  return (
+    <span className={styles.floorPad} style={style} data-yumi-floor="" aria-hidden="true">
+      <span className={styles.floorRing} />
+    </span>
   );
 }

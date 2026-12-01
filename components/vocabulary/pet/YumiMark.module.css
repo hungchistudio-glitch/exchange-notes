@@ -84,11 +84,16 @@
   100% { transform: scale(1); opacity: 0; }
 }
 
+/*
+ * No cast shadow on the mark itself (Chi, 2026-12-01: 陰影要高質感). A CSS
+ * drop-shadow on the SVG was clipped square by Safari at the filter's own
+ * box (a grey slab under her with a straight edge on an iPhone), and cost
+ * a repaint of the whole mark; the ground shadow below carries her weight.
+ */
 .logo {
   display: block;
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 18px 30px rgba(28, 26, 22, 0.14));
 }
 
 .pupil,
@@ -836,28 +841,36 @@
 
 /* A faint, breathing ground shadow — Yumi now stands on something,
    rather than floating loose in the middle of the page. */
+/* Where she stands: a contact shadow that is all falloff, darkest right
+   under her and gone before its own edge, in the celadon ink, breathing as
+   she floats. A gradient, not a blurred pill: nothing in it has an edge. */
 .groundShadow {
   position: absolute;
   left: 50%;
-  bottom: 8%;
-  width: 92px;
-  height: 15px;
-  margin-left: -46px;
-  border-radius: 9999px;
-  background: rgba(28, 26, 22, 0.1);
-  filter: blur(2px);
+  bottom: 4%;
+  width: 72%;
+  height: 12%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(28 52 46 / 0.24) 0%,
+    rgb(28 52 46 / 0.13) 34%,
+    rgb(28 52 46 / 0.05) 64%,
+    rgb(28 52 46 / 0) 100%
+  );
   animation: markShadowBreath 3.6s ease-in-out infinite;
 }
 
 @keyframes markShadowBreath {
   0%,
   100% {
-    transform: scale(1);
+    transform: translateX(-50%) scale(1);
     opacity: 1;
   }
   50% {
-    transform: scale(0.94);
-    opacity: 0.85;
+    transform: translateX(-50%) scale(0.92);
+    opacity: 0.8;
   }
 }
 
@@ -946,8 +959,10 @@
  * traces its actual silhouette — and the light around it stays where it was
  * already being drawn.
  */
+/* No cast shadow in Cosmic either: the same Safari clip, and the pad's own
+   glow is her ground here. */
 .stage[data-cosmic="true"] .logo {
-  filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.45));
+  filter: none;
 }
 
 /* The halo is the cyan Yumi used to throw from its own filter. A touch
@@ -1197,21 +1212,58 @@
 .pad {
   position: absolute;
   left: 50%;
-  bottom: 2%;
-  width: 62%;
-  height: 6.2%;
+  bottom: 0;
+  width: 70%;
+  height: 12%;
   transform: translateX(-50%);
   border-radius: 50%;
-  border: 1px solid color-mix(in oklab, var(--cosmic-cyan) 22%, transparent);
+  /* A pool of light that is all falloff: no border, no flat band (the old
+     9px ring of spread read as a plastic plate; Chi, 2026-12-01: 高質感). */
   background: radial-gradient(
-    ellipse at 50% 50%,
-    color-mix(in oklab, var(--cosmic-cyan) 16%, transparent) 0%,
-    transparent 72%
+    closest-side,
+    color-mix(in oklab, var(--cosmic-cyan) 20%, transparent) 0%,
+    color-mix(in oklab, var(--cosmic-cyan) 8%, transparent) 40%,
+    color-mix(in oklab, var(--cosmic-cyan) 2%, transparent) 70%,
+    transparent 100%
   );
-  box-shadow: 0 0 0 9px
-    color-mix(in oklab, var(--cosmic-cyan) 5%, transparent);
-  opacity: 0.7;
+  opacity: 0.8;
   animation: yumiPadBreath 9.3s ease-in-out infinite;
+}
+
+/* One hairline ring on the floor, near side clear and far side fading, as
+   a ring seen from a little above would be. */
+.pad::before {
+  position: absolute;
+  inset: 22% 12%;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--cosmic-cyan) 45%, transparent);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 64%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 64%);
+  content: "";
+}
+
+/* And a glint gliding round it, kept to the hairline by a mask. */
+.pad::after {
+  position: absolute;
+  inset: calc(22% - 1px) calc(12% - 1px);
+  border-radius: 50%;
+  background: conic-gradient(from var(--pad-turn, 0deg), transparent 0deg 300deg, color-mix(in oklab, #effcff 90%, transparent) 350deg, transparent 360deg);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px), #000 calc(100% - 0.5px), transparent 100%);
+  mask: radial-gradient(closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px), #000 calc(100% - 0.5px), transparent 100%);
+  content: "";
+  animation: padGlint 8s linear infinite;
+}
+
+@property --pad-turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes padGlint {
+  to {
+    --pad-turn: 360deg;
+  }
 }
 
 @keyframes yumiPadBreath {
@@ -1346,7 +1398,8 @@
   .signalDot,
   .halo,
   .haloWide,
-  .pad {
+  .pad,
+  .pad::after {
     animation: none;
   }
 
