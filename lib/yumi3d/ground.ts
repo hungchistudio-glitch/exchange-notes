@@ -118,6 +118,20 @@ const fragmentShader = /* glsl */ `
     return sum;
   }
 
+  /* A finer blur for the reflection: twelve taps on two rings, turned a
+     little each pixel, so it melts rather than smearing in a square. */
+  vec4 melt(vec2 uv, float reach) {
+    vec4 sum = tap(uv) * 0.16;
+    float turn = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831853;
+    for (int i = 0; i < 6; i++) {
+      float a = turn + float(i) * 1.0471976;
+      vec2 d = vec2(cos(a), sin(a)) * uTexel;
+      sum += tap(uv + d * reach * 0.5) * 0.08;
+      sum += tap(uv + d * reach) * 0.06;
+    }
+    return sum;
+  }
+
   void main() {
     vec2 px = vec2(gl_FragCoord.x, uCanvasPx.y - gl_FragCoord.y) / uPixelRatio;
     float clipMask = 1.0;
@@ -165,12 +179,22 @@ const fragmentShader = /* glsl */ `
       }
       /* The mirrored pass is upside down relative to this quad. */
       vec2 uv = vec2(vUv.x, 1.0 - vUv.y) + vec2(bend.x, -bend.y) / uRect.zw;
-      vec4 seen = soft(uv, mix(0.6, 3.2, depth));
-      float fade = pow(1.0 - depth, 1.6) * 0.62 * uStrength * clipMask;
+      vec4 seen = melt(uv, mix(0.8, 5.0, depth));
+      /* Faded at the sides too, round, so the reflection never shows the
+         square it is drawn in (Chi, 2026-12-01: 高質感). */
+      float side = abs(px.x - uAnchor.x) / (1.7 * r);
+      float rounded = 1.0 - smoothstep(0.42, 0.98, side + depth * 0.35);
+      float fade = pow(1.0 - depth, 1.6) * 0.62 * uStrength * clipMask * rounded;
       /* Obsidian: darker than she is, and a little of the room's ice in it. */
       vec3 colour = mix(seen.rgb * uShade, uTint * seen.a, 0.12);
       float glint = clamp(shine, 0.0, 1.0) * 0.22 * uStrength * clipMask * (1.0 - depth);
-      gl_FragColor = vec4(colour * fade + uTint * glint, seen.a * fade + glint);
+      /* Where she meets the floor, a soft contact shade under her reflection,
+         so she stands on it rather than hanging over a picture of herself. */
+      vec2 c = (px - vec2(uAnchor.x, uFloorY)) / (vec2(0.95, 0.95 * ${TILT.toFixed(2)} * 1.4) * r);
+      float contact = pow(1.0 - smoothstep(0.0, 1.0, length(c)), 2.2) * 0.32 * uContact * uStrength * clipMask;
+      vec4 mirror = vec4(colour * fade + uTint * glint, seen.a * fade + glint);
+      vec4 shade = vec4(uShadowInk * contact, contact);
+      gl_FragColor = mirror + shade * (1.0 - mirror.a);
     }
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -442,7 +466,7 @@ export function createYumiGround(
       uniforms.uStrength.value = strength;
       uniforms.uLift.value = g.kind === "shadow" ? lift : 0;
       uniforms.uContact.value = g.contact === false ? 0 : 1;
-      uniforms.uShadowInk.value.setHex(g.ink ?? 0x2e2418);
+      uniforms.uShadowInk.value.setHex(g.ink ?? 0x1c342e);
       uniforms.uTint.value.setHex(g.tint ?? 0xb8e8e5);
       uniforms.uShade.value = g.shade ?? 0.82;
       const clip = g.clip;

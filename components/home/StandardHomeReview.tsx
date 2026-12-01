@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import YumiRingOverlay from "@/components/home/yumi/YumiRingOverlay";
+import { HomeFloor } from "@/components/home/yumi/YumiHomeStage";
 import ExchangeNotesMark from "@/components/ui/ExchangeNotesMark";
 import { VocabularyProvider } from "@/contexts/VocabularyContext";
 import CommandDeck from "@/components/cosmic/CommandDeck";
@@ -69,7 +70,8 @@ function StandardPreview() {
             </div>
             {/* The floor under her, as the radar pad marks it on Home, with
                 Home's gold horizon on it (YumiHomeStage.module.css). */}
-            <span data-yumi-floor="" aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, height: 1, top: "calc(42svh + 75px)", pointerEvents: "none", visibility: "visible", background: "linear-gradient(90deg, #b07f3300, #b07f3399 18%, #c9963fe6 50%, #b07f3399 82%, #b07f3300)", boxShadow: "0 0 8px 1px #d9a95040" }} />
+            <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, height: 1, top: "calc(42svh + 75px)", pointerEvents: "none", visibility: "visible", background: "linear-gradient(90deg, #b07f3300, #b07f3399 18%, #c9963fe6 50%, #b07f3399 82%, #b07f3300)", boxShadow: "0 0 8px 1px #d9a95040" }} />
+            <HomeFloor style={{ top: "calc(42svh + 75px - 30px)" }} />
             <FloatingCookieField cookies={cookies} items={reviewWords} stageRef={stageRef} onFeed={cookie => setFed(previous => [...previous, cookie.id])} />
           </YumiRingOverlay>
           <HomeGatherStar />
