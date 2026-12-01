@@ -410,11 +410,6 @@ export type TranslationDictionary = {
   onboarding: {
     back: string;
     continue: string;
-    welcome: {
-      title: string;
-      subtitle: string;
-      cta: string;
-    };
     name: {
       title: string;
       displayNameLabel: string;
@@ -434,28 +429,18 @@ export type TranslationDictionary = {
       saveError: string;
     };
     appLanguage: {
-      title: string;
-      subtitle: string;
-      note: string;
       loadError: string;
     };
     languages: {
       title: string;
       nativeLabel: string;
-      nativeDescription: string;
       learningLabel: string;
-      learningDescription: string;
       previewPrimary: string;
-      previewSecondary: string;
       sameLanguageHint: string;
       completeError: string;
     };
     confirm: {
-      title: string;
-      nameLabel: string;
       appLanguageLabel: string;
-      nativeLabelSummary: string;
-      learningLabelSummary: string;
       note: string;
       cta: string;
     };

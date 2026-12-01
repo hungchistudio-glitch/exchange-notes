@@ -368,11 +368,6 @@ const japanese: TranslationDictionary = {
   onboarding: {
     back: "戻る",
     continue: "続ける",
-    welcome: {
-      title: "Exchange Notes へようこそ",
-      subtitle: "あなたに合った学び方に整えましょう。",
-      cta: "はじめる",
-    },
     name: {
       title: "なんと呼べばいいですか？",
       displayNameLabel: "表示名",
@@ -392,28 +387,18 @@ const japanese: TranslationDictionary = {
       saveError: "名前を保存できませんでした。もう一度お試しください。",
     },
     appLanguage: {
-      title: "アプリの言語を選ぶ",
-      subtitle: "メニュー、ボタン、説明の言語が変わります。",
-      note: "アプリの言語はインターフェースだけに関わります。単語カードのメインの言語は変わりません。",
       loadError: "その言語を読み込めませんでした。接続を確認して、もう一度お試しください。",
     },
     languages: {
       title: "どの言語を学びたいですか？",
       nativeLabel: "すでにわかる言語",
-      nativeDescription: "翻訳や説明に使います。",
       learningLabel: "学んでいる言語",
-      learningDescription: "単語、ニュース、発音練習のメインになります。",
       previewPrimary: "単語カードやニュースのメインは{language}になります。",
-      previewSecondary: "{language}は翻訳と説明として表示されます。",
       sameLanguageHint: "母語とは違う学習言語を選んでください。",
       completeError: "言語の設定を保存できませんでした。もう一度お試しください。",
     },
     confirm: {
-      title: "準備ができました",
-      nameLabel: "名前",
       appLanguageLabel: "アプリの言語",
-      nativeLabelSummary: "母語",
-      learningLabelSummary: "学習言語",
       note: "これらは設定からいつでも変更できます。",
       cta: "学びはじめる",
     },

@@ -370,11 +370,6 @@ const italian: TranslationDictionary = {
   onboarding: {
     back: "Indietro",
     continue: "Continua",
-    welcome: {
-      title: "Benvenuto su Exchange Notes",
-      subtitle: "Personalizziamo il tuo percorso di studio.",
-      cta: "Inizia",
-    },
     name: {
       title: "Come ti chiamiamo?",
       displayNameLabel: "Nome visualizzato",
@@ -394,28 +389,18 @@ const italian: TranslationDictionary = {
       saveError: "Impossibile salvare il tuo nome. Riprova.",
     },
     appLanguage: {
-      title: "Scegli la lingua dell'app",
-      subtitle: "Cambia menu, pulsanti e istruzioni.",
-      note: "La lingua dell'app riguarda solo l'interfaccia — non cambia la lingua principale delle tue schede.",
       loadError: "Impossibile caricare questa lingua. Controlla la connessione e riprova.",
     },
     languages: {
       title: "Quale lingua vuoi imparare?",
       nativeLabel: "Conosco già",
-      nativeDescription: "Usata per traduzioni e spiegazioni.",
       learningLabel: "Sto imparando",
-      learningDescription: "Diventa il centro di parole, notizie e pronuncia.",
       previewPrimary: "{language} sarà il contenuto principale delle tue schede e delle notizie.",
-      previewSecondary: "{language} comparirà come traduzione e spiegazione.",
       sameLanguageHint: "Scegli una lingua di studio diversa dalla tua lingua madre.",
       completeError: "Impossibile salvare le preferenze di lingua. Riprova.",
     },
     confirm: {
-      title: "È tutto a posto",
-      nameLabel: "Nome",
       appLanguageLabel: "Lingua dell'app",
-      nativeLabelSummary: "Lingua madre",
-      learningLabelSummary: "Lingua di studio",
       note: "Puoi modificarli quando vuoi nelle impostazioni.",
       cta: "Inizia a imparare",
     },

@@ -9,7 +9,8 @@
   important things, so walking from the home into the vocabulary list felt
   like changing apps. Chi (2026-10-11) asked for the whole of Standard to be
   the same world: paper cards, soft light, raised keys, warm ink with brass
-  for the panels that were black, and a serif for titles and words.
+  for the panels that were black (and, until 2026-11-30, a serif for titles;
+  since then the whole app is Noto Sans and the palette is celadon mist).
 
   ── How ────────────────────────────────────────────────────────────────
 
@@ -54,6 +55,12 @@ html:not([data-interface-mode="yumi-cosmic"]) {
   --color-neutral-800: #2b312e;
   --color-neutral-900: #1d2320;
   --color-neutral-950: #121614;
+  /* Error text on the celadon ground (2026-12-01 audit): Tailwind's red-600
+     (#e7000b) read 4.06:1 on #e8eeeb, under AA for small text. This red is
+     4.8:1 or better on every Standard surface, paper, ground and wells; red
+     -500, used for the same messages, follows it. */
+  --color-red-600: #c8000a;
+  --color-red-500: #c8000a;
 
   /* The text tiers (app/globals.css), re-tuned for the warm ink. They were
      set as alphas of pure black; at the same alphas #1d2320 falls under AA
