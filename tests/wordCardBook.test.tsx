@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import WordCardBook from "@/components/vocabulary/WordCardBook";
 import english from "@/lib/i18n/en";
 import type { VocabularyItem } from "@/lib/types/app";
-import { BOOK_OPEN, BOOK_PAGES, OUT_OF_LIGHT, bookKeyframes, cardColour, cardLayout, flashAt, flyInAt, isDue, landingAt, nextOfKind, orderBook, pageAngle, pageBend, pageCast, pageGloss, pageLift, pageLight, pageShade, poolAt, riffleSettleStep, splitWord, wordSize } from "@/lib/vocabulary/cardBook";
+import { BOOK_OPEN, BOOK_PAGES, OUT_OF_LIGHT, bookKeyframes, cardColour, cardLayout, flashAt, flyInAt, isDue, openAt, openDelay, landingAt, nextOfKind, orderBook, pageAngle, pageBend, pageCast, pageGloss, pageLift, pageLight, pageShade, poolAt, riffleSettleStep, splitWord, wordSize } from "@/lib/vocabulary/cardBook";
 
 /*
  * The library's word cards as a fanned book (Chi, 2026-11-29: 扇形翻頁書,
@@ -132,6 +132,10 @@ describe("paper, light and the book's order (the second pass)", () => {
     expect(landingAt(0, true, 1)).toBe("rotateY(0.00deg)");
     expect(landingAt(0, true, 0.2)).not.toBe("rotateY(0.00deg)");
     expect(flyInAt(3, "book", 1)).toBe("translate3d(0.0px, 0.0px, 0.0px) rotateZ(0.00deg) rotateX(0.00deg)");
+    // The book opening ends at rest on every page, and the left-hand pages
+    // go over the spine leftmost first (Chi, 2026-12-01: 書本翻開).
+    for (let k = 0; k < BOOK_PAGES; k += 1) expect(openAt(k, 1)).toBe("rotateY(0.00deg) translateZ(0.0px)");
+    expect(openDelay(0)).toBeLessThan(openDelay(1));
     expect(flyInAt(3, "book", 0)).not.toBe(flyInAt(3, "book", 1));
     expect(flyInAt(3, "book", 0)).toBe(flyInAt(3, "book", 0));
   });

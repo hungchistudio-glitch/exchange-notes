@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { use, useState } from "react";
 
 import PageTitle from "@/components/foundation/layout/PageTitle";
-import StoneStage from "@/components/motion/StoneStage";
+import BookOpenStage from "@/components/motion/BookOpenStage";
 import AppPage from "@/components/ui/AppPage";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import YumiCompanion from "@/components/vocabulary/pet/YumiCompanion";
@@ -97,13 +97,13 @@ export default function VocabularyPage({ searchParams }: VocabularyPageProps) {
         <PageTitle flush eyebrow={t.navigation.vocabulary} title={t.vocabulary.hero.library} />
       </div>
 
-      {/* Thrown into place as stones, Yumi last (Chi, 2026-11-28: 像石頭般
-          從四面八方到定位); the title keeps its own decode. */}
-      <StoneStage place="vocabulary" ready={!wordsLoading}>
+      {/* Opens like the book it is (Chi, 2026-12-01: 書本翻開; it was thrown
+          stones); the title keeps its own decode. */}
+      <BookOpenStage ready={!wordsLoading}>
         <YumiCompanion {...yumiProps} />
 
         <VocabularyMainContent {...mainContentProps} />
-      </StoneStage>
+      </BookOpenStage>
 
       {overlaysOpen ? <VocabularyOverlays {...overlaysProps} /> : null}
 

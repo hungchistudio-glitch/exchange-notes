@@ -38,7 +38,8 @@ import {
   cardColour,
   cardLayout,
   flashAt,
-  flyInAt,
+  openAt,
+  openDelay,
   isDue,
   landingAt,
   nextOfKind,
@@ -834,21 +835,25 @@ export default function WordCardBook({
       if (cancelled) return;
       window.clearTimeout(safety);
       const jobs: TransformJob[] = [];
+      /* It opens (Chi, 2026-12-01: 書本翻開): shut on the right, the left-hand
+         pages turned over the spine one after another, the current page
+         uncovered last (openAt). It used to come together from pages flying
+         in from every side. */
       pagesRef.current.forEach((page, k) => {
         const wobble = page?.querySelector<HTMLElement>(`.${styles.wobble}`);
-        const distance = Math.abs(k - BOOK_RADIUS);
         if (wobble) jobs.push({
           element: wobble,
-          delay: 60 + distance * 90 + (k > BOOK_RADIUS ? 35 : 0),
-          duration: 820 + distance * 40,
-          at: (t) => flyInAt(k, "book", t),
+          delay: openDelay(k),
+          duration: k < BOOK_RADIUS ? 560 : 420,
+          at: (t) => openAt(k, t),
         });
       });
       // Placed away before they are shown, so none is seen in its place first.
       jobs.forEach((job) => { job.element.style.transform = job.at(0); });
       flushSync(() => setAssembling(false));
       stopSettle.current = runTransforms(jobs);
-      [0, 1, 2, 3].forEach((n) => window.setTimeout(() => interfaceSounds.leaf(0.55 - n * 0.1), 640 + n * 110));
+      // A leaf for each page turned over the spine.
+      Array.from({ length: BOOK_RADIUS }, (_, n) => n).forEach((n) => window.setTimeout(() => interfaceSounds.leaf(0.5 - n * 0.06), openDelay(n) + 260));
     };
     const whenSeen = () => {
       observer = new IntersectionObserver((entries) => {

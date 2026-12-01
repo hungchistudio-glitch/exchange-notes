@@ -366,6 +366,29 @@ function easeOutBack(t: number) {
  * from somewhere off the book on every side, turned, further or nearer
  * (by a hash, so the same page always comes the same way), into its place.
  */
+/*
+ * The book opening (Chi, 2026-12-01: 書本翻開). At t = 0 every page lies
+ * shut on the right-hand stack; the pages that belong on the left are turned
+ * over the spine one after another (the caller staggers them, leftmost
+ * first, like a quick riffle), lifted a little as they go, and the current
+ * page is uncovered last. A rotation about the spine added to the page's
+ * own (the wobble layer shares its origin), so it ends at nothing.
+ */
+export function openAt(k: number, t: number): string {
+  const a = k - BOOK_RADIUS;
+  const shut = pageAngle(BOOK_RADIUS + 0.5);
+  const eased = 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
+  const delta = (shut - pageAngle(a)) * (1 - eased);
+  const lift = a < 0 ? Math.sin(Math.PI * Math.min(1, Math.max(0, t))) * 22 : 0;
+  return `rotateY(${delta.toFixed(2)}deg) translateZ(${lift.toFixed(1)}px)`;
+}
+
+/** When page `k` starts to turn in the opening, ms: leftmost first, the right-hand pages at once. */
+export function openDelay(k: number): number {
+  const a = k - BOOK_RADIUS;
+  return a < 0 ? 120 + (BOOK_RADIUS + a) * 85 : 0;
+}
+
 export function flyInAt(k: number, seed: string, t: number): string {
   const h = hash(`${seed}:${k}`);
   const angle = ((h % 360) / 180) * Math.PI;
