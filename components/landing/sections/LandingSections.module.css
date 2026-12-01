@@ -23,29 +23,44 @@
   font-size: 0.8125rem;
   font-weight: 650;
   padding: 0 16px;
-  transition: opacity 160ms ease, border-color 160ms ease, background-color 160ms ease;
+  transition: opacity 160ms ease, border-color 160ms ease, background-color 160ms ease, box-shadow 200ms ease, transform 160ms ease;
 }
 
+/* Keys with depth (app/globals.css, --btn-*). */
 .primary {
-  border: 1px solid var(--landing-ink);
-  background: var(--landing-ink);
+  border: 0;
+  background: var(--btn-ink-face);
   color: var(--landing-on-ink);
+  box-shadow: var(--btn-ink-shadow);
 }
 
 .primary:hover:not(:disabled) {
-  opacity: 0.86;
+  box-shadow: var(--btn-ink-shadow-hover);
+}
+
+.primary:active:not(:disabled) {
+  box-shadow: var(--btn-ink-shadow-pressed);
+  transform: translateY(1px);
 }
 
 .secondary,
 .pill {
-  border: 1px solid var(--landing-line);
-  background: var(--landing-elevated);
+  border: 0;
+  background: linear-gradient(180deg, #fbfdfc, var(--landing-elevated));
   color: var(--landing-ink);
+  box-shadow: var(--btn-paper-shadow);
+}
+
+.secondary:active:not(:disabled),
+.pill:active:not(:disabled),
+.iconButton:active:not(:disabled) {
+  box-shadow: var(--btn-paper-shadow-pressed);
+  transform: translateY(1px);
 }
 
 .secondary:hover:not(:disabled),
 .pill:hover:not(:disabled) {
-  border-color: color-mix(in oklab, var(--landing-amber) 55%, var(--landing-line));
+  box-shadow: var(--btn-paper-shadow-hover);
 }
 
 .secondary:disabled {
@@ -69,16 +84,17 @@
   height: 40px;
   flex: none;
   place-items: center;
-  border: 1px solid var(--landing-line);
+  border: 0;
   border-radius: 50%;
-  background: var(--landing-elevated);
+  background: linear-gradient(180deg, #fbfdfc, var(--landing-elevated));
   color: var(--landing-soft);
-  transition: border-color 160ms ease, color 160ms ease;
+  box-shadow: var(--btn-paper-shadow);
+  transition: color 160ms ease, box-shadow 200ms ease, transform 160ms ease;
 }
 
 .iconButton:hover:not(:disabled) {
-  border-color: color-mix(in oklab, var(--landing-amber) 55%, var(--landing-line));
   color: var(--landing-ink);
+  box-shadow: var(--btn-paper-shadow-hover);
 }
 
 .iconButton[data-playing],

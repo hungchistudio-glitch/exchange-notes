@@ -212,29 +212,41 @@
   font-size: 0.8125rem;
   font-weight: 650;
   padding: 0 16px;
-  transition: opacity 160ms ease, background-color 160ms ease, border-color 160ms ease;
+  transition: opacity 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 200ms ease;
 }
 
+/* Keys with depth (app/globals.css, --btn-*). */
 .primary {
-  border: 1px solid var(--landing-ink);
-  background: var(--landing-ink);
+  border: 0;
+  background: var(--btn-ink-face);
   color: var(--landing-on-ink);
+  box-shadow: var(--btn-ink-shadow);
 }
 
 .primary:hover:not(:disabled) {
-  opacity: 0.86;
+  box-shadow: var(--btn-ink-shadow-hover);
+}
+
+.primary:active:not(:disabled) {
+  box-shadow: var(--btn-ink-shadow-pressed);
 }
 
 .secondary,
 .listen {
-  border: 1px solid var(--landing-line);
-  background: var(--landing-elevated);
+  border: 0;
+  background: linear-gradient(180deg, #fbfdfc, var(--landing-elevated));
   color: var(--landing-ink);
+  box-shadow: var(--btn-paper-shadow);
+}
+
+.secondary:active:not(:disabled),
+.listen:active:not(:disabled) {
+  box-shadow: var(--btn-paper-shadow-pressed);
 }
 
 .secondary:hover:not(:disabled),
 .listen:hover:not(:disabled) {
-  border-color: color-mix(in oklab, var(--landing-amber) 55%, var(--landing-line));
+  box-shadow: var(--btn-paper-shadow-hover);
 }
 
 .primary:disabled,
