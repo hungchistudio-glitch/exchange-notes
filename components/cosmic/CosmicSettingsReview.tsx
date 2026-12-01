@@ -30,6 +30,7 @@ import {
   type ModeTransitionPhase,
 } from "@/contexts/InterfaceModeContext";
 import useTranslation from "@/hooks/i18n/useTranslation";
+import ConsolePowerOn from "@/components/settings/ConsolePowerOn";
 import type { InterfaceMode } from "@/lib/appPreferences";
 
 type PreviewSheet = "profile" | "native" | "learning" | "goal" | "pronunciation" | "app-language" | "devices" | "help" | "account" | "navigation";
@@ -53,6 +54,13 @@ export default function CosmicSettingsReview() {
   const [sheet, setSheet] = useState<PreviewSheet | null>(null);
   const [phase, setPhase] = useState<ModeTransitionPhase | null>(null);
   const timersRef = useRef<number[]>([]);
+  const screenRef = useRef<HTMLElement>(null);
+
+  /* ?mode=standard opens the review in Standard, to see both looks power on. */
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read from the URL once, after hydration
+    if (new URLSearchParams(window.location.search).get("mode") === "standard") setMode("standard");
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -141,7 +149,13 @@ export default function CosmicSettingsReview() {
   ];
 
   return (
-    <main className="cosmic-settings-page min-h-[100dvh] bg-surface text-black">
+    <main
+      ref={screenRef}
+      className="settings-screen cosmic-settings-page min-h-[100dvh] bg-surface text-black"
+      data-power="waiting"
+      suppressHydrationWarning
+    >
+      <ConsolePowerOn rootRef={screenRef} />
       <div className="mx-auto flex min-h-[100dvh] w-full max-w-xl flex-col pb-28">
         <AppHeader title={copy.profile.pageTitle} action={<SettingsSearch />} />
         <div className="cosmic-settings-content flex-1 space-y-8 px-5 pt-5 sm:px-6">

@@ -32,6 +32,7 @@ import SettingsAnchor from "@/components/settings/SettingsAnchor";
 import SettingsSearch from "@/components/settings/SettingsSearch";
 import PocketKeysSettingsButton from "@/components/settings/PocketKeysSettingsButton";
 import SettingsSection from "@/components/settings/SettingsSection";
+import ConsolePowerOn from "@/components/settings/ConsolePowerOn";
 import InterfaceSoundsSettingsButton from "@/components/settings/InterfaceSoundsSettingsButton";
 import HomeMotionSettingsButton from "@/components/settings/HomeMotionSettingsButton";
 import MicrophoneSettingsRow from "@/components/settings/MicrophoneSettingsRow";
@@ -128,6 +129,8 @@ export default function ProfilePage() {
    * first tap has not been applied yet when the second one runs.
    */
   const languageSaveInFlight = useRef(false);
+  /* The console powers on as the page opens (ConsolePowerOn). */
+  const screenRef = useRef<HTMLElement>(null);
   const logoutInFlight = useRef(false);
 
   /*
@@ -417,7 +420,15 @@ export default function ProfilePage() {
   }
 
   return (
-    <main className="settings-screen cosmic-settings-page min-h-[100dvh] bg-surface text-black">
+    <main
+      ref={screenRef}
+      className="settings-screen cosmic-settings-page min-h-[100dvh] bg-surface text-black"
+      data-power="waiting"
+      /* It plays its own arrival; the route's stays out of the way. */
+      data-own-arrival=""
+      suppressHydrationWarning
+    >
+      <ConsolePowerOn rootRef={screenRef} />
       <div className="settings-shell mx-auto flex min-h-[100dvh] w-full max-w-xl flex-col pb-28">
         {/* The main pages' one heading (Chi, 2026-11-13: 統一成大標題), at
             the settings column's own 20px. */}

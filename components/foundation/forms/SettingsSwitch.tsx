@@ -36,6 +36,7 @@ export default function SettingsSwitch({
         should stay white in both modes — it reads as the physical part.
       */}
       <span
+        data-switch-thumb=""
         className={[
           "settings-switch-thumb h-[27px] w-[27px] rounded-full bg-[#ffffff]",
           "shadow-[0_1px_3px_rgba(0,0,0,0.18)]",
