@@ -1,13 +1,27 @@
 /*
-  The hanging scroll (ScrollUnroll.tsx). The rod rides at the paper's top
-  edge and is moved down by its own animation; the paper is clipped to it.
+  The hanging scroll as a hologram projector (ScrollUnroll.tsx; Chi,
+  2026-11-30: 看起來不夠科幻高質感 → 全息投影軸). The projector rides the
+  paper's top edge down; above it, the light it casts up over what it has
+  just drawn; each row it passes comes in as a flickering projection, split
+  in colour and lined, and then holds solid.
+
+  One colour pair per look: celadon light in Standard, ice in Cosmic.
 */
 .stage {
   position: relative;
+  --holo: #5fd3b0;
+  --holo-hot: #d9fff1;
+  --holo-deep: #2f7d6b;
 }
 
-/* Before the first frame of the roll, the paper is still rolled up. A
-   script that never comes still shows it, after a moment. */
+.stage[data-cosmic] {
+  --holo: #7ed6ff;
+  --holo-hot: #effcff;
+  --holo-deep: #34444e;
+}
+
+/* Before the first frame of the roll, nothing is projected yet. A script
+   that never comes still shows the page, after a moment. */
 @media (prefers-reduced-motion: no-preference) {
   .stage[data-unroll="waiting"] .paper {
     clip-path: inset(0 0 100% 0);
@@ -21,63 +35,175 @@
   }
 }
 
+/* ---------- the projector ---------- */
+
 .rod {
   position: absolute;
   z-index: 3;
-  left: -6px;
-  right: -6px;
-  top: -7px;
-  height: 14px;
-  border-radius: 7px;
+  left: -4px;
+  right: -4px;
+  top: -5px;
+  height: 10px;
   pointer-events: none;
   opacity: 0;
-  /* Celadon wood: a lit top, a dark underside, a fine grain, and the
-     shadow the roll casts on the paper. */
-  background:
-    repeating-linear-gradient(90deg, #ffffff00 0 9px, #ffffff1f 9px 10px),
-    linear-gradient(180deg, #cfe5dc 0%, #6fa592 38%, #2f7d6b 62%, #1c2a26 100%);
-  box-shadow:
-    0 6px 10px -4px #1c2a2673,
-    0 14px 24px -12px #1c2a2659,
-    inset 0 1px 0 #ffffffb3;
 }
 
-/* The rod's two end caps. */
+/* The emitter: a white-hot core in a coloured tube, blooming. */
+.core {
+  position: absolute;
+  inset: 2px 10px;
+  border-radius: 6px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--holo) 40%, transparent) 0%,
+    var(--holo) 30%,
+    var(--holo-hot) 50%,
+    var(--holo) 70%,
+    color-mix(in oklab, var(--holo) 40%, transparent) 100%
+  );
+  box-shadow:
+    0 0 6px var(--holo),
+    0 0 18px color-mix(in oklab, var(--holo) 70%, transparent),
+    0 0 42px color-mix(in oklab, var(--holo) 40%, transparent);
+}
+
+/* A spark running the length of the tube, back and forth. */
+.core::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 18%;
+  border-radius: inherit;
+  background: radial-gradient(closest-side, #ffffff, #ffffff00);
+  animation: holo-spark 0.6s ease-in-out infinite alternate;
+  content: "";
+}
+
+@keyframes holo-spark {
+  to {
+    transform: translateX(450%);
+  }
+}
+
+/* The two metal clamps that hold it, each with a status light. */
 .rod::before,
 .rod::after {
   position: absolute;
-  top: -3px;
-  width: 10px;
+  top: -5px;
+  width: 16px;
   height: 20px;
-  border-radius: 5px;
-  background: linear-gradient(180deg, #e3efe9, #2f7d6b 55%, #1c2a26);
-  box-shadow: 0 3px 6px #1c2a2659;
+  border-radius: 4px;
+  background:
+    radial-gradient(circle at 50% 50%, var(--holo-hot) 0 2px, var(--holo) 3px, transparent 5px),
+    linear-gradient(180deg, #e9eef0 0%, #8e9aa1 35%, #3c464c 70%, #1b2226 100%);
+  box-shadow: 0 2px 6px #00000059, inset 0 1px 0 #ffffffb3, 0 0 10px color-mix(in oklab, var(--holo) 50%, transparent);
   content: "";
 }
 
 .rod::before {
-  left: -4px;
+  left: 0;
 }
 
 .rod::after {
-  right: -4px;
+  right: 0;
 }
 
-/* Cosmic: obsidian with an ice rim, lit from inside. */
-.stage[data-cosmic] .rod {
+/* The curtain of light it casts up over what it has just drawn: lined like
+   a projection, fading with distance. */
+.curtain {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 6px;
+  height: 140px;
   background:
-    repeating-linear-gradient(90deg, #b8e8e500 0 9px, #b8e8e526 9px 10px),
-    linear-gradient(180deg, #34444e 0%, #101820 45%, #08090b 100%);
-  box-shadow:
-    0 0 0 1px #b8e8e559,
-    0 0 14px #7ed6ff59,
-    0 10px 20px -10px #000000b3;
+    repeating-linear-gradient(180deg, color-mix(in oklab, var(--holo) 22%, transparent) 0 1px, transparent 1px 4px),
+    linear-gradient(0deg, color-mix(in oklab, var(--holo) 30%, transparent), transparent);
+  -webkit-mask: linear-gradient(0deg, #000 0%, #0000 100%);
+  mask: linear-gradient(0deg, #000 0%, #0000 100%);
+  mix-blend-mode: screen;
 }
 
-.stage[data-cosmic] .rod::before,
-.stage[data-cosmic] .rod::after {
-  background: linear-gradient(180deg, #b8e8e5, #34444e 50%, #08090b);
-  box-shadow: 0 0 8px #7ed6ff73;
+.stage:not([data-cosmic]) .curtain {
+  mix-blend-mode: normal;
+  opacity: 0.7;
+}
+
+/* Sparks falling off both ends while it moves. */
+.spark {
+  position: absolute;
+  top: 6px;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: var(--holo-hot);
+  box-shadow: 0 0 6px var(--holo);
+  animation: holo-fall 0.55s ease-in infinite;
+}
+
+.spark:nth-child(odd) {
+  left: 12px;
+}
+
+.spark:nth-child(even) {
+  right: 12px;
+}
+
+.spark:nth-child(3),
+.spark:nth-child(4) {
+  animation-delay: 0.18s;
+}
+
+.spark:nth-child(5),
+.spark:nth-child(6) {
+  animation-delay: 0.36s;
+}
+
+@keyframes holo-fall {
+  from {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--drift, 6px), 34px);
+    opacity: 0;
+  }
+}
+
+.spark:nth-child(odd) {
+  --drift: -7px;
+}
+
+/* ---------- rows coming in as projections ---------- */
+
+.paper [data-unroll-row] {
+  position: relative;
+}
+
+/* Scan lines over a row while it is still light, not yet solid. */
+.paper [data-unroll-row][data-holo-in]::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  background:
+    repeating-linear-gradient(180deg, color-mix(in oklab, var(--holo) 35%, transparent) 0 1px, transparent 1px 3px),
+    linear-gradient(90deg, transparent, color-mix(in oklab, var(--holo) 18%, transparent), transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--holo) 70%, transparent), 0 0 16px color-mix(in oklab, var(--holo) 35%, transparent);
+  pointer-events: none;
+  animation: holo-scan 0.5s ease-out forwards;
+  content: "";
+}
+
+@keyframes holo-scan {
+  0% {
+    opacity: 1;
+    background-position: 0 0, -100% 0;
+  }
+  100% {
+    opacity: 0;
+    background-position: 0 12px, 200% 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
