@@ -13,6 +13,7 @@ import {
   getSpoken,
   isCharByChar,
   playSpoken,
+  scopedSpokenKey,
   playSpokenFrom,
   setWordByWord,
   spokenKey,
@@ -275,5 +276,39 @@ describe("following the lit word", () => {
     offScreen = new Set(["two", "three"]);
     act(() => said[0].onboundary?.({ name: "word", charIndex: 8 }));
     expect(scrolled).toEqual(["two"]);
+  });
+
+  it("never pulls the screen to the same words out of sight when they start (2026-12-01)", () => {
+    render(<p><SpokenText text="Hello there." lang="en-US" /></p>);
+    const scrolled: string[] = [];
+    // The whole text is far below the screen, as the list was under the book.
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      () => ({ top: 3000, bottom: 3020, left: 0, right: 40, width: 40, height: 20 }) as DOMRect,
+    );
+    HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
+      scrolled.push(this.textContent ?? "");
+    };
+
+    act(() => playSpoken({ text: "Hello there.", lang: "en-US" }));
+    act(() => said[0].onstart?.());
+    act(() => said[0].onboundary?.({ name: "word", charIndex: 0 }));
+    expect(scrolled).toEqual([]);
+  });
+});
+
+describe("words said in a scope of their own", () => {
+  it("light only where they were played from, not the same words elsewhere", () => {
+    const { container } = render(
+      <div>
+        <p data-place="book"><SpokenText text="deadline" lang="en-US" scope="word-book" /></p>
+        <p data-place="list"><SpokenText text="deadline" lang="en-US" /></p>
+      </div>,
+    );
+    const key = scopedSpokenKey("word-book", "deadline", "en-US");
+    act(() => playSpoken({ text: "deadline", lang: "en-US", key, run: key }));
+    act(() => said[0].onstart?.());
+
+    expect(container.querySelector('[data-place="book"] [data-spoken-now]')).not.toBeNull();
+    expect(container.querySelector('[data-place="list"] [data-spoken-now]')).toBeNull();
   });
 });

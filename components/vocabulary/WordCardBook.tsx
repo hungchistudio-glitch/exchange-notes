@@ -26,7 +26,7 @@ import type { TranslationDictionary } from "@/lib/i18n/types";
 import { getLanguage, type LanguageCode, type SpeechTag } from "@/lib/languages";
 import { saveReviewResult } from "@/lib/review/saveReviewResult";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
-import { getSpoken, playSpoken, spokenKey, stopSpoken } from "@/lib/spokenWords";
+import { getSpoken, playSpoken, scopedSpokenKey, stopSpoken } from "@/lib/spokenWords";
 import { createClient } from "@/lib/supabase/client";
 import { getSessionUser } from "@/lib/supabase/sessionUser";
 import type { VocabularyCollection, VocabularyItem } from "@/lib/types/app";
@@ -193,8 +193,21 @@ type Reading = { script: "zhuyin" | "pinyin" | "ipa"; text: string };
  * (2026-11-29). PR #291 made that a read once per task, but a copy that
  * cannot be said still gains nothing from being spoken text.
  */
+/*
+ * The book's own scope for what it says (2026-12-01): a word said on a page
+ * lights that page only, not the same word in the list below, which pulled
+ * the screen down to it while the reader was turning pages.
+ */
+const BOOK = "word-book";
+
 function Said({ text, lang, rich }: { text: string; lang: SpeechTag; rich: boolean }) {
-  return rich ? <SpokenText text={text} lang={lang} /> : <>{text}</>;
+  return rich ? <SpokenText text={text} lang={lang} scope={BOOK} /> : <>{text}</>;
+}
+
+/** Plays a side's words as the book's own. */
+function sayInBook(text: string, lang: SpeechTag) {
+  const key = scopedSpokenKey(BOOK, text, lang);
+  playSpoken({ text, lang, key, run: key });
 }
 
 function SoundKey({
@@ -216,9 +229,9 @@ function SoundKey({
       disabled={!interactive}
       tabIndex={interactive && focusable ? 0 : -1}
       onClick={() =>
-        getSpoken()?.run === spokenKey(side.text, language.speechTag)
+        getSpoken()?.run === scopedSpokenKey(BOOK, side.text, language.speechTag)
           ? stopSpoken()
-          : playSpoken({ text: side.text, lang: language.speechTag })
+          : sayInBook(side.text, language.speechTag)
       }
       aria-label={`${language.endonym}: ${side.text}`}
       className={styles.sound}
@@ -232,7 +245,7 @@ function SoundKey({
             data-script={reading.script}
             lang={reading.script === "pinyin" ? "zh-Latn" : reading.script === "zhuyin" ? side.language : undefined}
           >
-            {rich ? <SpokenReading reading={reading.text} text={side.text} lang={language.speechTag} /> : reading.text}
+            {rich ? <SpokenReading reading={reading.text} text={side.text} lang={language.speechTag} scope={BOOK} /> : reading.text}
           </span>
         ))
       ) : (
@@ -736,7 +749,7 @@ export default function WordCardBook({
     /* Each word said as the book stops on it, if asked (Chi: 停下自動唸). */
     if (speakOn && current) {
       const sides = getVocabularyCardSides(current, learningLanguage, supportLanguage);
-      if (sides.primary.text) playSpoken({ text: sides.primary.text, lang: getLanguage(sides.primary.language).speechTag });
+      if (sides.primary.text) sayInBook(sides.primary.text, getLanguage(sides.primary.language).speechTag);
     }
     // Once per page come to rest: what it reads of the rest is as it stands then.
     // eslint-disable-next-line react-hooks/exhaustive-deps
