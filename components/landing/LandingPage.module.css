@@ -864,3 +864,39 @@
     translate: 0 var(--parallax, 0);
   }
 }
+
+/* ---------- the Earth woven of light (globe/HeroGlobe.tsx; Chi, 2026-12-01) ---------- */
+
+.hero {
+  position: relative;
+  isolation: isolate;
+}
+
+.hero :global(.hero-globe) {
+  position: absolute;
+  left: 0;
+  z-index: -1;
+  pointer-events: none;
+  /* Whatever reaches its foot fades out rather than stopping at a line. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 90px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 90px), transparent);
+}
+
+/* Words over the fibres keep a halo of the page's own paper. */
+:global([data-hero-globe]) :is(h1, .plainLine, .eyebrow, .heroIntro, .heroPromise) {
+  text-shadow:
+    0 0 1px var(--landing-paper),
+    0 0 8px color-mix(in oklab, var(--landing-paper) 80%, transparent);
+}
+
+/* The three-tap card, powered by the fibres hanging into it. */
+.hero [data-journey="keep"] > section {
+  transition: box-shadow 420ms ease;
+}
+
+.hero [data-journey="keep"][data-globe-power] > section {
+  box-shadow:
+    0 0 0 1px rgba(102, 204, 255, 0.55),
+    0 0 26px rgba(102, 204, 255, 0.35),
+    0 18px 40px rgba(28, 42, 38, 0.12);
+}
