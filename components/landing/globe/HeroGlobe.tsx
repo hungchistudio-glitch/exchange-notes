@@ -38,7 +38,7 @@ export default function HeroGlobe() {
     const phone = window.innerWidth < 700;
     let globe: FibreGlobe | null = null;
     try {
-      globe = createFibreGlobe(canvas, phone ? 2400 : 5600);
+      globe = createFibreGlobe(canvas, phone ? 1800 : 4200);
     } catch {
       globe = null;
     }
@@ -49,6 +49,7 @@ export default function HeroGlobe() {
     const word = hero.querySelector<HTMLElement>("[data-title-word]");
 
     let layout: GlobeLayout | null = null;
+    let laidOut = "";
     const place = () => {
       const box = hero.getBoundingClientRect();
       const title = hero.querySelector("h1")?.getBoundingClientRect();
@@ -66,6 +67,11 @@ export default function HeroGlobe() {
       const above = Math.max(0, radius * 1.4 - cyInHero);
       const cardTop = cardBox ? cardBox.top - box.top : cyInHero + radius * 2;
       const height = Math.ceil(above + Math.max(cardTop + 60, cyInHero + radius * 1.6));
+      // Re-laid only when something has really moved: resizing the canvas
+      // clears and reallocates it, a visible hitch.
+      const key = [width, height, Math.round(cx), Math.round(cyInHero + above), Math.round(radius), Math.round(cardTop)].join();
+      if (key === laidOut) return;
+      laidOut = key;
       canvas.style.top = `${-above}px`;
       canvas.style.left = `${-side}px`;
       canvas.style.width = `${width}px`;
@@ -81,7 +87,8 @@ export default function HeroGlobe() {
         cardWidth: cardBox ? cardBox.width : radius * 2,
         alpha: wide ? 0.8 : 0.62,
       };
-      scene.layout(layout, Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 2));
+      // 1.5 at most: fine fibres gain little beyond it, and the fill is the cost.
+      scene.layout(layout, Math.min(window.devicePixelRatio || 1, 1.5));
     };
     place();
     const resize = new ResizeObserver(place);

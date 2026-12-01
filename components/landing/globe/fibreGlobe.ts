@@ -157,6 +157,8 @@ const FIBRE_VERTEX = /* glsl */ `
 
   vec2 flying(float t, vec2 home2) {
     float e = woven();
+    // Woven: where it lies, nothing to work out.
+    if (e >= 1.0) return home2;
     float theta = atan(home2.y, home2.x);
     float bundle = aMore.x * TAU / 7.0 - 1.2;
     float a = bundle + wrapAngle(theta - bundle) * 0.16 + 1.7 + 0.55 * t;
@@ -178,8 +180,11 @@ const FIBRE_VERTEX = /* glsl */ `
     vec3 home = laid(t);
     depth = home.z;
     vec2 here = flying(t, home.xy);
+    // Only a fibre letting go needs its root and the hanging curve.
+    float go = letGo();
+    if (go <= 0.0) return uCenter + zoomed(here);
     vec2 root = flying(0.0, laid(0.0).xy);
-    return uCenter + zoomed(mix(here, hangAt(t, root), letGo()));
+    return uCenter + zoomed(mix(here, hangAt(t, root), go));
   }
 
   void main() {
@@ -187,14 +192,22 @@ const FIBRE_VERTEX = /* glsl */ `
     float depth;
     float d2;
     vec2 p = placeAt(t, depth);
-    vec2 q = placeAt(min(1.0, t + 0.05), d2) - placeAt(max(0.0, t - 0.05), d2);
+    // One more sample for the direction (forward, or back at the tip).
+    float step = t < 0.95 ? 0.05 : -0.05;
+    vec2 q = (placeAt(t + step, d2) - p) * sign(step);
     vec2 n = normalize(vec2(-q.y, q.x) + 1e-5);
     float land = aMore.z >= 0.0 ? 1.0 : 0.0;
     float e0 = woven();
+    // The glow is only for lit land and running light: everything else
+    // collapses to nothing in that pass, so it costs no pixels.
+    if (uHalo > 0.5 && letGo() <= 0.0 && e0 >= 1.0 && (land < 0.5 || depth < -0.05)) {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      return;
+    }
     // Far side out of focus: wider and fainter, as through a lens.
-    float blur = mix(1.0, 2.4, (1.0 - smoothstep(-0.3, 0.15, depth)) * e0 * (1.0 - letGo()));
+    float blur = mix(1.0, 1.8, (1.0 - smoothstep(-0.3, 0.15, depth)) * e0 * (1.0 - letGo()));
     // The glow pass draws each fibre again, wide and faint, under itself.
-    float glowWidth = uHalo > 0.5 ? 5.5 : 1.0;
+    float glowWidth = uHalo > 0.5 ? 3.6 : 1.0;
     p += n * aSide * mix(0.45, 1.2, land) * blur * glowWidth * (1.0 + uZoom);
     vLight = mix(1.0, smoothstep(-0.2, 0.75, dot(normalAt(t), SUN)), e0 * (1.0 - letGo()));
     vT = t;
@@ -586,7 +599,9 @@ function quadGeometry(instanced: boolean) {
 export function createFibreGlobe(canvas: HTMLCanvasElement, count: number): FibreGlobe | null {
   let renderer: THREE.WebGLRenderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: false, powerPreference: "high-performance" });
+    // No multisampling: the fibres are soft-edged in their own shader, and at
+    // these pixel ratios MSAA only multiplies the fill (Chi, 2026-12-01: 卡卡的).
+    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, premultipliedAlpha: false, powerPreference: "high-performance" });
   } catch {
     return null;
   }

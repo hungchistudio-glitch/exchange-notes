@@ -121,7 +121,9 @@ export function HeroTitle({ id, title, language }: { id: string; title: string; 
             <span style={{ whiteSpace: "nowrap" }}>
               {group.map((unit, part) => (
                 <span
-                  key={part}
+                  // Keyed by its text, so a change of language makes a new
+                  // span rather than updating one heroLife.ts has rewritten.
+                  key={`${part}-${unit.text}`}
                   data-journey-unit=""
                   data-title-word={unit.word ? "" : undefined}
                   data-own-word={unit.word ? unit.text : undefined}

@@ -136,8 +136,25 @@ function titleLife(stage: HTMLElement, awake: () => boolean) {
   let showingOwn = true;
   let timer = 0;
   let turning: Animation | null = null;
+  // The word's own width, held while another stands in its place: a longer
+  // word is narrowed to fit rather than moving the title, because a title
+  // that rewraps moves the whole first screen, and the globe behind it.
+  let held = 0;
+
+  const fit = () => {
+    if (!held) return;
+    word.style.scale = "";
+    const natural = word.scrollWidth;
+    word.style.scale = natural > held ? `${(held / natural).toFixed(3)} 1` : "";
+  };
 
   const turnTo = (text: string, lang: string) => {
+    if (text !== own && !held) {
+      held = word.getBoundingClientRect().width;
+      word.style.width = `${held}px`;
+      word.style.textAlign = "center";
+      word.style.transformOrigin = "center";
+    }
     turning = word.animate(
       [{ transform: "perspective(400px) rotateX(0deg)", opacity: 1 }, { transform: "perspective(400px) rotateX(90deg)", opacity: 0.4 }],
       { duration: 160, easing: "ease-in" },
@@ -146,6 +163,14 @@ function titleLife(stage: HTMLElement, awake: () => boolean) {
       word.textContent = text;
       if (lang) word.lang = lang;
       else word.removeAttribute("lang");
+      if (text === own) {
+        // Home again: let go of the width, so a resize is measured afresh.
+        held = 0;
+        word.style.width = "";
+        word.style.scale = "";
+      } else {
+        fit();
+      }
       turning = word.animate(
         [{ transform: "perspective(400px) rotateX(-90deg)", opacity: 0.4 }, { transform: "perspective(400px) rotateX(0deg)", opacity: 1 }],
         { duration: 240, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" },
@@ -173,6 +198,9 @@ function titleLife(stage: HTMLElement, awake: () => boolean) {
     turning?.cancel();
     word.textContent = own;
     if (ownLang) word.lang = ownLang;
+    word.style.width = "";
+    word.style.scale = "";
+    word.style.textAlign = "";
   };
 }
 
