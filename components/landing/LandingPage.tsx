@@ -10,7 +10,7 @@ import YumiOriginStory from "@/components/landing/story/YumiOriginStory";
 import { playLoginExit } from "@/components/landing/loginTransition";
 import HeroQuickCard from "@/components/landing/trial/HeroQuickCard";
 import HeroTrial from "@/components/landing/trial/HeroTrial";
-import HeroUnfold, { heroUnfoldScript } from "@/components/landing/HeroUnfold";
+import HeroJourney, { HeroPlainLine, HeroTitle, heroJourneyScript } from "@/components/landing/HeroJourney";
 import ExchangeShowcase from "@/components/landing/sections/ExchangeShowcase";
 import LensShowcase from "@/components/landing/sections/LensShowcase";
 import NotesShowcase from "@/components/landing/sections/NotesShowcase";
@@ -42,11 +42,14 @@ function LandingLoginLink({
   analyticsEvent,
   analyticsSource,
   className,
+  eye = false,
 }: {
   label: string;
   analyticsEvent: "landing_primary_cta_click" | "landing_final_cta_click";
   analyticsSource: "navigation" | "hero" | "story" | "final";
   className: string;
+  /** Yumi's eye on the key, alive on the first screen (heroLife.ts). */
+  eye?: boolean;
 }) {
   const router = useRouter();
   return (
@@ -70,6 +73,11 @@ function LandingLoginLink({
       className={`flex min-h-12 w-full items-center justify-center rounded-full bg-black px-5 text-sm font-medium text-white transition-opacity hover:opacity-85 ${className}`}
       data-act="start"
     >
+      {eye ? (
+        <span className={styles.ctaEye} data-life-eye="" aria-hidden="true">
+          <span className={styles.ctaIris} data-life-iris="" />
+        </span>
+      ) : null}
       <ActText text={label} />
     </Link>
   );
@@ -169,7 +177,7 @@ function LandingLanguagePicker({
       >
         <Languages size={15} strokeWidth={1.8} aria-hidden="true" />
         <span className={styles.languageBadge} aria-hidden="true">{current.badge}</span>
-        <span lang={current.htmlLang} data-unfold-name="">{current.endonym}</span>
+        <span lang={current.htmlLang}>{current.endonym}</span>
         <ChevronDown size={14} strokeWidth={2} aria-hidden="true" className={styles.languageChevron} />
       </button>
       {open ? (
@@ -246,7 +254,7 @@ export default function LandingPage() {
     /* The wind's attributes are written onto <main> by the script below
        before the first paint, so the server's HTML cannot match them. */
     <main id="top" ref={pageRef} className={styles.page} data-landing-page="" suppressHydrationWarning>
-      <script dangerouslySetInnerHTML={{ __html: heroUnfoldScript }} />
+      <script dangerouslySetInnerHTML={{ __html: heroJourneyScript }} />
       <nav className={styles.nav} aria-label={copy.navigation.ariaLabel}>
         <a
           href="#top"
@@ -269,46 +277,46 @@ export default function LandingPage() {
       <section
         className={styles.hero}
         aria-labelledby="landing-hero-title"
+        data-hero=""
       >
         <div className={styles.heroCopy}>
-          <div data-unfold-origin="">
+          <div data-journey="lead-chip">
             <LandingLanguagePicker
               copy={copy.languagePicker}
               language={language}
             />
           </div>
-          <p className={styles.eyebrow} data-unfold="">
+          <p className={styles.eyebrow} data-journey="lead-eyebrow">
             {copy.hero.eyebrow}
           </p>
           {/* The About page's own first line, which is what this app is for. */}
-          <h1 id="landing-hero-title" data-unfold="">{copy.hero.title}</h1>
+          <HeroTitle id="landing-hero-title" title={copy.hero.title} language={language} />
           {/* What it is for, in plain words, under the poem (Chi, 2026-11-21). */}
-          <p className={styles.plainLine} data-unfold="">
-            {copy.hero.plainLine}
-          </p>
-          <div data-unfold="">
+          <HeroPlainLine className={styles.plainLine} text={copy.hero.plainLine} />
+          <div data-journey="keep">
             <HeroQuickCard copy={copy.hero} trialId="hero-trial" />
           </div>
-          <p className={styles.heroIntro} data-unfold="">
+          <p className={styles.heroIntro} data-journey="rest">
             {copy.hero.intro}
           </p>
-          <div className={styles.heroCta} data-unfold="">
+          <div className={styles.heroCta} data-journey="rest">
             <LandingLoginLink
               label={copy.hero.cta}
               analyticsEvent="landing_primary_cta_click"
               analyticsSource="hero"
               className={styles.primaryButton}
+              eye
             />
           </div>
-          <p className={styles.heroPromise} data-unfold="">
+          <p className={styles.heroPromise} data-journey="rest">
             {copy.hero.promise}
           </p>
         </div>
-        <div data-unfold="" className={styles.heroTrialPiece}>
+        <div data-journey="share" className={styles.heroTrialPiece}>
           <HeroTrial id="hero-trial" copy={copy.hero} language={language} />
         </div>
       </section>
-      <HeroUnfold stageRef={pageRef} />
+      <HeroJourney stageRef={pageRef} />
 
       <YumiOriginStory
         copy={copy.story}

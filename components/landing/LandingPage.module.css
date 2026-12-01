@@ -653,41 +653,214 @@
   }
 }
 
-/* The trial's column, as one piece for the unfold (HeroUnfold.tsx). */
+/* The trial's column, as one piece for the journey (HeroJourney.tsx). */
 .heroTrialPiece {
   min-width: 0;
 }
 
 /*
-  The first screen unfolding from its language chip (HeroUnfold.tsx; Chi,
-  2026-11-30). Hidden before the first paint while <main> says "waiting";
-  shown by the stylesheet itself after a moment if the script never runs.
+  The first screen acting out 看到 → 留下 → 讀懂 → 分享 (HeroJourney.tsx;
+  Chi, 2026-12-01). Hidden before the first paint while <main> says
+  "waiting"; shown by the stylesheet itself after a moment if no script runs.
 */
 @media (prefers-reduced-motion: no-preference) {
-  :global([data-hero-unfold="waiting"]) :is([data-unfold], [data-unfold-origin]) {
+  :global([data-hero-journey="waiting"]) :is([data-journey], [data-journey-unit]) {
     opacity: 0;
-    animation: unfold-failsafe 0s linear 2.5s forwards;
+    animation: journey-failsafe 0s linear 2.5s forwards;
+  }
+
+  /* The plain line waits dim, and lights word by word as each is done. */
+  :global([data-hero-journey]) :is([data-journey-step], [data-journey-arrow]):not([data-lit]) {
+    opacity: 0.32;
   }
 }
 
-@keyframes unfold-failsafe {
+@keyframes journey-failsafe {
   to {
     opacity: 1;
   }
 }
 
-/* The chip's name running through the seven languages: its own name held
-   in place, transparent, the others drawn over it. */
-.page [data-unfold-name][data-unfold-show] {
-  position: relative;
-  color: transparent;
+.plainLine [data-journey-step],
+.plainLine [data-journey-arrow] {
+  display: inline-block;
+  white-space: pre;
+  transition: opacity 260ms ease;
 }
 
-.page [data-unfold-name][data-unfold-show]::after {
+/* ---------- alive after (heroLife.ts) ---------- */
+
+.plainLine {
+  position: relative;
+  width: fit-content;
+}
+
+.plainLine [data-line-track] {
   position: absolute;
-  left: 0;
+  inset: auto 0 -7px;
+  height: 4px;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.plainLine [data-line-dot] {
+  position: absolute;
+  left: -2px;
   top: 0;
-  color: var(--landing-ink);
-  white-space: nowrap;
-  content: attr(data-unfold-show);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--landing-amber);
+  box-shadow: 0 0 8px 2px color-mix(in oklab, var(--landing-amber) 45%, transparent);
+}
+
+/* Yumi's eye on the Start key: a white eye, a black ring, a white ring and
+   a black pupil with a glint, as in her mark. It peeks over the key's top
+   edge rather than sitting in its row, so a long label (some languages
+   fill the key) is never pushed or covered. */
+.primaryButton:has(.ctaEye) {
+  position: relative;
+}
+
+.ctaEye {
+  position: absolute;
+  top: -11px;
+  left: 22px;
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border: 2px solid var(--landing-paper);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #e4ece8 70%);
+  box-shadow:
+    inset 0 -1px 2px rgba(0, 0, 0, 0.18),
+    0 2px 6px rgba(28, 42, 38, 0.18);
+  pointer-events: none;
+}
+
+.ctaIris {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 36% 34%, #ffffff 0 1.2px, transparent 1.6px),
+    radial-gradient(circle, #09090b 0 2.6px, #ffffff 2.8px 3.8px, #09090b 4px);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :global([data-hero-life]) .plainLine [data-line-track] {
+    opacity: 1;
+    animation: line-walk 6s linear infinite;
+  }
+
+  :global([data-hero-life]) .plainLine [data-journey-step] {
+    animation: line-word 6s ease-out infinite;
+    animation-delay: calc(var(--at, 0) * 4.8s);
+  }
+
+  :global([data-hero-life][data-hero-still]) .plainLine :is([data-line-track], [data-journey-step]) {
+    animation-play-state: paused;
+  }
+
+  /* The mist behind the first screen, breathing slowly. */
+  .hero {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .hero::before {
+    position: absolute;
+    inset: -4% 0;
+    z-index: -1;
+    background:
+      radial-gradient(60% 55% at 80% 20%, rgba(79, 199, 159, 0.09), transparent 75%),
+      radial-gradient(55% 50% at 15% 75%, rgba(111, 143, 174, 0.07), transparent 75%);
+    content: "";
+    pointer-events: none;
+    animation: hero-breathe 22s ease-in-out infinite alternate;
+  }
+
+  :global([data-hero-still]) .hero::before {
+    animation-play-state: paused;
+  }
+
+  /* Scrolling away, the first screen parts in layers. */
+  @supports (animation-timeline: scroll()) {
+    .hero h1,
+    .hero [data-journey="keep"],
+    .hero [data-journey="share"] {
+      animation: hero-parallax linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
+    }
+
+    .hero h1 {
+      --parallax: -70px;
+    }
+
+    .hero [data-journey="keep"] {
+      --parallax: -28px;
+    }
+
+    .hero [data-journey="share"] {
+      --parallax: 36px;
+    }
+  }
+}
+
+@keyframes line-walk {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+
+  4% {
+    opacity: 1;
+  }
+
+  78% {
+    opacity: 1;
+  }
+
+  80%,
+  100% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes line-word {
+  0% {
+    color: inherit;
+    text-shadow: 0 0 0 transparent;
+  }
+
+  4% {
+    color: var(--landing-recognition-ink);
+    text-shadow: 0 0 10px color-mix(in oklab, var(--landing-amber) 45%, transparent);
+  }
+
+  14%,
+  100% {
+    color: inherit;
+    text-shadow: 0 0 0 transparent;
+  }
+}
+
+@keyframes hero-breathe {
+  from {
+    transform: translate3d(-2%, 0, 0) scale(1);
+  }
+
+  to {
+    transform: translate3d(2%, 3%, 0) scale(1.08);
+  }
+}
+
+@keyframes hero-parallax {
+  to {
+    translate: 0 var(--parallax, 0);
+  }
 }
