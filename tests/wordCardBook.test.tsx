@@ -1,10 +1,11 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import WordCardBook from "@/components/vocabulary/WordCardBook";
 import english from "@/lib/i18n/en";
+import { stopSpoken } from "@/lib/spokenWords";
 import type { VocabularyItem } from "@/lib/types/app";
-import { BOOK_OPEN, BOOK_PAGES, OUT_OF_LIGHT, bookKeyframes, cardColour, cardLayout, flashAt, flyInAt, isDue, landingAt, nextOfKind, orderBook, pageAngle, pageBend, pageCast, pageGloss, pageLift, pageLight, pageShade, poolAt, riffleSettleStep, splitWord, wordSize } from "@/lib/vocabulary/cardBook";
+import { BOOK_OPEN, BOOK_PAGES, OUT_OF_LIGHT, bookKeyframes, cardColour, cardLayout, flashAt, flyInAt, isDue, openAt, openDelay, landingAt, nextOfKind, orderBook, pageAngle, pageBend, pageCast, pageGloss, pageLift, pageLight, pageShade, poolAt, riffleSettleStep, splitWord, wordSize } from "@/lib/vocabulary/cardBook";
 
 /*
  * The library's word cards as a fanned book (Chi, 2026-11-29: 扇形翻頁書,
@@ -132,6 +133,10 @@ describe("paper, light and the book's order (the second pass)", () => {
     expect(landingAt(0, true, 1)).toBe("rotateY(0.00deg)");
     expect(landingAt(0, true, 0.2)).not.toBe("rotateY(0.00deg)");
     expect(flyInAt(3, "book", 1)).toBe("translate3d(0.0px, 0.0px, 0.0px) rotateZ(0.00deg) rotateX(0.00deg)");
+    // The book opening ends at rest on every page, and the left-hand pages
+    // go over the spine leftmost first (Chi, 2026-12-01: 書本翻開).
+    for (let k = 0; k < BOOK_PAGES; k += 1) expect(openAt(k, 1)).toBe("rotateY(0.00deg) translateZ(0.0px)");
+    expect(openDelay(0)).toBeLessThan(openDelay(1));
     expect(flyInAt(3, "book", 0)).not.toBe(flyInAt(3, "book", 1));
     expect(flyInAt(3, "book", 0)).toBe(flyInAt(3, "book", 0));
   });
@@ -247,6 +252,64 @@ describe("the book on the page", () => {
     // Only the first strip's copy of a key is in the focus order.
     const keys = within(current).getAllByRole("button", { name: /English: harbour/, hidden: true });
     expect(keys.filter((key) => key.tabIndex === 0)).toHaveLength(1);
+  });
+
+  /*
+   * Read aloud, the word lights whole across the page (2026-12-01): the page
+   * is three strips for its curl and only the first used to light, so a
+   * word's end and a sentence's right half never did; and the back's meaning
+   * lights as it is said.
+   */
+  it("lights what it says in every strip of the page, and on the back the meaning", () => {
+    const said: Array<{ onstart?: () => void }> = [];
+    vi.stubGlobal("speechSynthesis", {
+      speak: (utterance: unknown) => said.push(utterance as { onstart?: () => void }),
+      cancel: () => {},
+      pause: () => {},
+      resume: () => {},
+      getVoices: () => [],
+      speaking: false,
+      pending: false,
+      paused: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      onvoiceschanged: null,
+    });
+    vi.stubGlobal("SpeechSynthesisUtterance", class {
+      text: string;
+      lang = "";
+      rate = 1;
+      voice = null;
+      onstart?: () => void;
+      onend?: () => void;
+      onerror?: () => void;
+      onboundary?: () => void;
+      constructor(text: string) { this.text = text; }
+    });
+    const speak = { mockRestore: () => vi.unstubAllGlobals() };
+    try {
+      const { container } = book();
+      const current = container.querySelector<HTMLElement>("[data-current]")!;
+      const strips = current.querySelectorAll("[data-strip]").length;
+      expect(strips).toBeGreaterThan(1);
+
+      fireEvent.click(within(current).getAllByRole("button", { name: /harbour/ })[0]);
+      act(() => said.at(-1)?.onstart?.());
+      const front = current.querySelectorAll('[data-face="front"] [data-spoken-now]');
+      expect(front.length).toBeGreaterThanOrEqual(strips);
+
+      act(() => stopSpoken());
+      fireEvent.pointerDown(current.querySelector("h3")!, { pointerId: 1, clientX: 50, clientY: 50 });
+      fireEvent.pointerUp(current.querySelector("h3")!, { pointerId: 1, clientX: 50, clientY: 50 });
+      fireEvent.click(within(current).getAllByRole("button", { name: /港口/ })[0]);
+      act(() => said.at(-1)?.onstart?.());
+      const meaning = Array.from(current.querySelectorAll('[data-face="back"] [data-spoken-now]')).map((mark) => mark.textContent);
+      // A Chinese word lights a character at a time: 港 first, in every strip.
+      expect(meaning.filter((text) => text === "港").length).toBeGreaterThanOrEqual(strips);
+    } finally {
+      act(() => stopSpoken());
+      speak.mockRestore();
+    }
   });
 
   it("does not turn the card over when its keys are pressed", () => {

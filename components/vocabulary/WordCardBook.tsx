@@ -18,7 +18,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
-import { SpokenReading, SpokenText } from "@/components/speech/Spoken";
+import { SpokenReading, SpokenText, useSpokenSegment } from "@/components/speech/Spoken";
 import { useOptionalVocabulary } from "@/contexts/VocabularyContext";
 import usePhonetics from "@/hooks/usePhonetics";
 import { deviceTilt, watchDeviceMotion } from "@/lib/home/deviceMotion";
@@ -38,7 +38,8 @@ import {
   cardColour,
   cardLayout,
   flashAt,
-  flyInAt,
+  openAt,
+  openDelay,
   isDue,
   landingAt,
   nextOfKind,
@@ -184,8 +185,10 @@ type Reading = { script: "zhuyin" | "pinyin" | "ipa"; text: string };
 
 /*
  * Text that lights word by word as it is said (SpokenText, SpokenReading)
- * only where it can be said: the current card, and only its first strip.
- * Every other page and every strip's copy shows the same words plain. Each
+ * only where it can be said: the current card, in every one of its strips
+ * (2026-12-01: only the first strip used to light, so the right 48% of a
+ * card, a long word's end or a sentence's right half, never lit). Every
+ * other page shows the same words plain. Each
  * spoken text subscribes to the interface language and to what is being
  * said, with effects of its own. When this was written it also read the
  * language cookie on every render, and three strips of nine pages of them
@@ -202,6 +205,26 @@ const BOOK = "word-book";
 
 function Said({ text, lang, rich }: { text: string; lang: SpeechTag; rich: boolean }) {
   return rich ? <SpokenText text={text} lang={lang} scope={BOOK} /> : <>{text}</>;
+}
+
+/**
+ * The split poster's word, set in parts for its layout: lit whole while it
+ * is said, as a word on its own always is (it was plain text and never lit).
+ */
+function SaidParts({ text, lang, rich }: { text: string; lang: SpeechTag; rich: boolean }) {
+  const segment = useSpokenSegment(rich ? scopedSpokenKey(BOOK, text, lang) : "");
+  const lit = rich && segment !== null && segment >= 0;
+  return (
+    <>
+      {splitWord(text).map((part, index) =>
+        lit ? (
+          <mark key={index} className="spoken-now" data-spoken-now="" aria-hidden="true">{part}</mark>
+        ) : (
+          <span key={index} aria-hidden="true">{part}</span>
+        ),
+      )}
+    </>
+  );
 }
 
 /** Plays a side's words as the book's own. */
@@ -297,7 +320,7 @@ function FrontDesign({ view, interactive, focusable, rich }: { view: CardView; i
         <div className={styles.posterSplit}>
           <span className={styles.rule} aria-hidden="true" />
           <h3 className={styles.word} data-size={size} lang={view.sides.primary.language} aria-label={view.word}>
-            {splitWord(view.word).map((part, index) => <span key={index} aria-hidden="true">{part}</span>)}
+            <SaidParts text={view.word} lang={language.speechTag} rich={rich} />
           </h3>
         </div>
       );
@@ -395,7 +418,9 @@ function BackDesign({
       </header>
       <div className={styles.meaningBlock}>
         {view.meaning ? (
-          <p className={styles.meaning} data-size={wordSize(view.meaning)} lang={view.sides.secondary.language}>{view.meaning}</p>
+          <p className={styles.meaning} data-size={wordSize(view.meaning)} lang={view.sides.secondary.language}>
+            <Said text={view.meaning} lang={getLanguage(view.sides.secondary.language).speechTag} rich={rich} />
+          </p>
         ) : null}
         {view.sides.primary.example ? (
           <figure className={styles.example}>
@@ -403,7 +428,11 @@ function BackDesign({
             <blockquote lang={view.sides.primary.language}>
               <Said text={view.sides.primary.example} lang={language.speechTag} rich={rich} />
             </blockquote>
-            {view.sides.secondary.example ? <p lang={view.sides.secondary.language}>{view.sides.secondary.example}</p> : null}
+            {view.sides.secondary.example ? (
+              <p lang={view.sides.secondary.language}>
+                <Said text={view.sides.secondary.example} lang={getLanguage(view.sides.secondary.language).speechTag} rich={rich} />
+              </p>
+            ) : null}
           </figure>
         ) : null}
       </div>
@@ -538,10 +567,10 @@ export const BookWordCard = memo(function BookWordCard({
   const backLive = interactive && flipped;
   const front = (focusable: boolean) => ghost
     ? <GhostDesign view={view} back={false} />
-    : <FrontDesign view={view} interactive={frontLive} focusable={focusable} rich={interactive && focusable} />;
+    : <FrontDesign view={view} interactive={frontLive} focusable={focusable} rich={interactive} />;
   const back = (focusable: boolean) => ghost
     ? <GhostDesign view={view} back />
-    : <BackDesign view={view} interactive={backLive} focusable={focusable} rich={interactive && focusable} copy={copy} onGrade={onGrade} grade={grade} />;
+    : <BackDesign view={view} interactive={backLive} focusable={focusable} rich={interactive} copy={copy} onGrade={onGrade} grade={grade} />;
 
   /* The strips, nested so each turns on the one before it. */
   const strips: readonly number[] = curls ? SEGMENTS : [1];
@@ -834,21 +863,25 @@ export default function WordCardBook({
       if (cancelled) return;
       window.clearTimeout(safety);
       const jobs: TransformJob[] = [];
+      /* It opens (Chi, 2026-12-01: 書本翻開): shut on the right, the left-hand
+         pages turned over the spine one after another, the current page
+         uncovered last (openAt). It used to come together from pages flying
+         in from every side. */
       pagesRef.current.forEach((page, k) => {
         const wobble = page?.querySelector<HTMLElement>(`.${styles.wobble}`);
-        const distance = Math.abs(k - BOOK_RADIUS);
         if (wobble) jobs.push({
           element: wobble,
-          delay: 60 + distance * 90 + (k > BOOK_RADIUS ? 35 : 0),
-          duration: 820 + distance * 40,
-          at: (t) => flyInAt(k, "book", t),
+          delay: openDelay(k),
+          duration: k < BOOK_RADIUS ? 560 : 420,
+          at: (t) => openAt(k, t),
         });
       });
       // Placed away before they are shown, so none is seen in its place first.
       jobs.forEach((job) => { job.element.style.transform = job.at(0); });
       flushSync(() => setAssembling(false));
       stopSettle.current = runTransforms(jobs);
-      [0, 1, 2, 3].forEach((n) => window.setTimeout(() => interfaceSounds.leaf(0.55 - n * 0.1), 640 + n * 110));
+      // A leaf for each page turned over the spine.
+      Array.from({ length: BOOK_RADIUS }, (_, n) => n).forEach((n) => window.setTimeout(() => interfaceSounds.leaf(0.5 - n * 0.06), openDelay(n) + 260));
     };
     const whenSeen = () => {
       observer = new IntersectionObserver((entries) => {

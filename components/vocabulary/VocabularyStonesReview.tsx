@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import DailyFocusCard from "@/components/dashboard/DailyFocusCard";
 import PageTitle from "@/components/foundation/layout/PageTitle";
 import RouteStage from "@/components/foundation/layout/RouteStage";
-import StoneStage from "@/components/motion/StoneStage";
+import BookOpenStage from "@/components/motion/BookOpenStage";
 import WordCardBook from "@/components/vocabulary/WordCardBook";
 import AppPage from "@/components/ui/AppPage";
 import VocabularyList from "@/components/vocabulary/VocabularyList";
@@ -75,7 +75,7 @@ function Library() {
       <div className="px-[21px]">
         <PageTitle flush eyebrow={t.navigation.vocabulary} title={t.vocabulary.hero.library} />
       </div>
-      <StoneStage place="vocabulary" ready={ready}>
+      <BookOpenStage ready={ready}>
         <YumiCompanion
           items={[]}
           dailyGoal={5}
@@ -148,7 +148,7 @@ function Library() {
             onInteract={noop}
           />
         </div>
-      </StoneStage>
+      </BookOpenStage>
     </AppPage>
   );
 }
