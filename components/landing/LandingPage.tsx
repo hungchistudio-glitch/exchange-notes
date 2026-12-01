@@ -12,7 +12,9 @@ import HeroQuickCard from "@/components/landing/trial/HeroQuickCard";
 import HeroTrial from "@/components/landing/trial/HeroTrial";
 import dynamic from "next/dynamic";
 import HeroJourney, { HeroPlainLine, HeroTitle, heroJourneyScript } from "@/components/landing/HeroJourney";
+import ClosingFibres from "@/components/landing/sections/ClosingFibres";
 import ExchangeShowcase from "@/components/landing/sections/ExchangeShowcase";
+import { FocusWords, SectionsLife } from "@/components/landing/sections/sectionLife";
 import LensShowcase from "@/components/landing/sections/LensShowcase";
 import NotesShowcase from "@/components/landing/sections/NotesShowcase";
 import YumiShowcase from "@/components/landing/sections/YumiShowcase";
@@ -235,11 +237,11 @@ function SectionHeading({
 }) {
   return (
     <div className={styles.sectionCopy}>
-      <p className={styles.eyebrow}>{eyebrow}</p>
+      <p className={styles.eyebrow} data-life-rule="">{eyebrow}</p>
       <h2 id={id} className={styles.sectionTitle}>
-        {title}
+        <FocusWords text={title} />
       </h2>
-      <p className={styles.sectionDescription}>{description}</p>
+      <p className={styles.sectionDescription} data-life-fade="">{description}</p>
     </div>
   );
 }
@@ -343,6 +345,7 @@ export default function LandingPage() {
       <section
         className={`${styles.storySection} ${styles.storySectionFirst}`}
         aria-labelledby="landing-notes-title"
+        data-life-section=""
       >
         <SectionHeading
           eyebrow={copy.notes.eyebrow}
@@ -356,6 +359,7 @@ export default function LandingPage() {
       <section
         className={`${styles.storySection} ${styles.storyReverse}`}
         aria-labelledby="landing-exchange-title"
+        data-life-section=""
       >
         <SectionHeading
           eyebrow={copy.exchange.eyebrow}
@@ -369,6 +373,7 @@ export default function LandingPage() {
       <section
         className={styles.storySection}
         aria-labelledby="landing-yumi-title"
+        data-life-section=""
       >
         <SectionHeading
           eyebrow={copy.yumi.eyebrow}
@@ -382,11 +387,12 @@ export default function LandingPage() {
       <section
         className={styles.moodSection}
         aria-labelledby="landing-lens-title"
+        data-life-section=""
       >
         <div className={styles.moodHeading}>
-          <p className={styles.eyebrow}>{copy.lens.eyebrow}</p>
-          <h2 id="landing-lens-title">{copy.lens.title}</h2>
-          <p>{copy.lens.subtitle}</p>
+          <p className={styles.eyebrow} data-life-rule="">{copy.lens.eyebrow}</p>
+          <h2 id="landing-lens-title"><FocusWords text={copy.lens.title} /></h2>
+          <p data-life-fade="">{copy.lens.subtitle}</p>
         </div>
         <LensShowcase copy={copy.lens} />
       </section>
@@ -394,14 +400,17 @@ export default function LandingPage() {
       <section
         className={styles.closing}
         aria-labelledby="landing-closing-title"
+        data-life-section=""
       >
-        <ExchangeNotesLogo className={styles.closingLogo} decorative />
+        <div className={styles.closingMark} data-closing-mark="">
+          <ClosingFibres />
+          <ExchangeNotesLogo className={styles.closingLogo} decorative />
+        </div>
         <h2 id="landing-closing-title">
-          {copy.closing.title}
-          <span>{copy.closing.titleSecond}</span>
+          <FocusWords text={copy.closing.title} second={copy.closing.titleSecond} secondClassName={styles.closingSecond} />
         </h2>
-        <p>{copy.closing.description}</p>
-        <div className={styles.finalCta}>
+        <p data-life-fade="">{copy.closing.description}</p>
+        <div className={styles.finalCta} data-life-fade="">
           <LandingLoginLink
             label={copy.closing.cta}
             analyticsEvent="landing_final_cta_click"
@@ -410,6 +419,8 @@ export default function LandingPage() {
           />
         </div>
       </section>
+
+      <SectionsLife />
 
       <footer className={styles.footer}>
         <span>Exchange Notes</span>

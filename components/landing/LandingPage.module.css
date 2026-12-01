@@ -460,9 +460,16 @@
   line-height: 1.02;
 }
 
-.closing h2 span {
+.closing h2 .closingSecond {
   display: block;
   color: var(--landing-soft);
+}
+
+/* The closing's logo, where the fibres gather (sections/ClosingFibres.tsx). */
+.closingMark {
+  position: relative;
+  display: grid;
+  place-items: center;
 }
 
 .closing > p {

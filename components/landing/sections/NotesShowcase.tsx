@@ -1,7 +1,7 @@
 "use client";
 
 import { Lock, X } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { ListenButton, Said, useSpeaker, type Speaker } from "@/components/landing/listen";
 import type { TranslationDictionary } from "@/lib/i18n/types";
@@ -10,6 +10,7 @@ import { LANGUAGE_CODES, getLanguage, type LanguageCode } from "@/lib/languages"
 import { stopSpeech } from "@/lib/speech";
 
 import styles from "./LandingSections.module.css";
+import { scramble, useDecode } from "./sectionLife";
 
 type NotesCopy = TranslationDictionary["landing"]["notes"];
 
@@ -41,6 +42,12 @@ export default function NotesShowcase({ copy }: { copy: NotesCopy }) {
   const [open, setOpen] = useState<LanguageCode | null>(null);
   const speaker = useSpeaker();
   const lookupId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [touched, setTouched] = useState(false);
+  // Only the note's own turning decodes; a language the reader picks is there at once.
+  const [turns, setTurns] = useState(0);
+  const decode = useDecode(turns);
 
   const written = noteOriginalFor(shown);
 
@@ -50,8 +57,53 @@ export default function NotesShowcase({ copy }: { copy: NotesCopy }) {
     setOpen(null);
   }
 
+  /* Left alone and on screen, the note turns through its languages every
+     few seconds, each decoding into place (Chi, 2026-12-01: 七語解碼輪播).
+     A touch of the reader's, or an open word, stops it. */
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || touched || open || typeof IntersectionObserver !== "function") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    let inView = false;
+    const watch = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+    }, { threshold: 0.5 });
+    watch.observe(root);
+    const timer = window.setInterval(() => {
+      if (!inView || document.visibilityState === "hidden") return;
+      const order = LANGUAGE_CODES.filter((code) => code !== written);
+      setTurns((n) => n + 1);
+      setShown((current) => {
+        const at = order.indexOf(current ?? languageCodeFor(copy.translationLang));
+        return order[(at + 1) % order.length];
+      });
+    }, 3_200);
+    return () => {
+      watch.disconnect();
+      window.clearInterval(timer);
+    };
+  }, [touched, open, written, copy.translationLang]);
+
+  /* On a phone the chips are one scrolling row: the language turned to is
+     brought into it (the row only, never the page). */
+  useEffect(() => {
+    const row = rootRef.current?.querySelector<HTMLElement>("[data-chip-row]");
+    const chip = row?.querySelector<HTMLElement>("[aria-pressed='true']");
+    if (!row || !chip || row.scrollWidth <= row.clientWidth) return;
+    const left = chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2;
+    row.scrollTo({ left, behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [shown]);
+
   return (
-    <div className={styles.note} role="group" aria-label={copy.previewAriaLabel}>
+    <div
+      ref={rootRef}
+      className={styles.note}
+      role="group"
+      aria-label={copy.previewAriaLabel}
+      data-life-card=""
+      onPointerDown={() => setTouched(true)}
+      onKeyDown={() => setTouched(true)}
+    >
       <div className={styles.noteTop}>
         <span className={styles.noteDate}>{copy.date}</span>
         <span className={styles.notePrivate}>
@@ -59,7 +111,7 @@ export default function NotesShowcase({ copy }: { copy: NotesCopy }) {
         </span>
       </div>
 
-      <div className={styles.chips} role="group" aria-label={copy.viewLabel}>
+      <div className={styles.chips} role="group" aria-label={copy.viewLabel} data-chip-row="">
         {LANGUAGE_CODES.map(code => (
           <button
             key={code}
@@ -73,7 +125,8 @@ export default function NotesShowcase({ copy }: { copy: NotesCopy }) {
         ))}
       </div>
 
-      <div className={styles.noteBody}>
+      <div ref={bodyRef} className={styles.noteBody}>
+        <WordFibre bodyRef={bodyRef} shown={shown} settled={decode >= 1} />
         <NoteLine
           code={written}
           className={styles.noteOriginal}
@@ -87,6 +140,7 @@ export default function NotesShowcase({ copy }: { copy: NotesCopy }) {
         <NoteLine
           key={shown}
           code={shown}
+          decode={decode}
           className={styles.noteTranslation}
           copy={copy}
           speaker={speaker}
@@ -108,6 +162,7 @@ export default function NotesShowcase({ copy }: { copy: NotesCopy }) {
 /** One line of the note, its key word a button, with a voice of its own. */
 function NoteLine({
   code,
+  decode = 1,
   className,
   copy,
   speaker,
@@ -116,6 +171,8 @@ function NoteLine({
   lookupId,
 }: {
   code: LanguageCode;
+  /** 0..1: how far the line has decoded into place. */
+  decode?: number;
   className: string;
   copy: NotesCopy;
   speaker: Speaker;
@@ -128,13 +185,27 @@ function NoteLine({
   const at = sample.sentence.indexOf(sample.word);
   const isOpen = open === code;
 
-  let body: ReactNode = sample.sentence;
+  // Decoding: the line drawn as noise settling into place, while a screen
+  // reader is given the sentence itself.
+  if (decode < 1) {
+    return (
+      <div className={styles.noteLine}>
+        <p className={className} lang={language.htmlLang}>
+          <span className="sr-only">{sample.sentence}</span>
+          <span aria-hidden="true">{scramble(sample.sentence, decode)}</span>
+        </p>
+      </div>
+    );
+  }
+  const shownText = (text: string) => text;
+  let body: ReactNode = shownText(sample.sentence);
   if (at >= 0) {
     body = (
       <>
-        {sample.sentence.slice(0, at)}
+        {shownText(sample.sentence.slice(0, at))}
         <button
           type="button"
+          data-fibre-end=""
           className={styles.lookupWord}
           // The other line's word lights up with it: the same feeling.
           data-linked={(open !== null && !isOpen) || undefined}
@@ -142,9 +213,9 @@ function NoteLine({
           aria-controls={isOpen ? lookupId : undefined}
           onClick={() => onLookup(isOpen ? null : code)}
         >
-          {sample.word}
+          {shownText(sample.word)}
         </button>
-        {sample.sentence.slice(at + sample.word.length)}
+        {shownText(sample.sentence.slice(at + sample.word.length))}
       </>
     );
   }
@@ -207,5 +278,58 @@ function Lookup({
         </button>
       </div>
     </div>
+  );
+}
+
+/*
+ * A fibre of light between the word for the feeling in the two lines (Chi,
+ * 2026-12-01: 兩個詞之間的光纖), light running down it and back: the same
+ * thread as the first screen's Earth. Drawn once the line has decoded,
+ * redrawn when the note changes size.
+ */
+function WordFibre({
+  bodyRef,
+  shown,
+  settled,
+}: {
+  bodyRef: React.RefObject<HTMLDivElement | null>;
+  shown: LanguageCode;
+  settled: boolean;
+}) {
+  const [path, setPath] = useState<string | null>(null);
+
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    if (!body || !settled) return;
+    const draw = () => {
+      const ends = body.querySelectorAll<HTMLElement>("[data-fibre-end]");
+      if (ends.length < 2) {
+        setPath(null);
+        return;
+      }
+      const box = body.getBoundingClientRect();
+      const a = ends[0].getBoundingClientRect();
+      const b = ends[1].getBoundingClientRect();
+      const x1 = a.left + a.width / 2 - box.left;
+      const y1 = a.bottom - box.top + 2;
+      const x2 = b.left + b.width / 2 - box.left;
+      const y2 = b.top - box.top - 2;
+      const bend = Math.max(18, (y2 - y1) * 0.55);
+      setPath(`M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${x1.toFixed(1)} ${(y1 + bend).toFixed(1)}, ${x2.toFixed(1)} ${(y2 - bend).toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+    };
+    draw();
+    if (typeof ResizeObserver !== "function") return;
+    const resize = new ResizeObserver(draw);
+    resize.observe(body);
+    return () => resize.disconnect();
+  }, [bodyRef, shown, settled]);
+
+  if (!path || !settled) return null;
+  return (
+    <svg className={styles.wordFibre} aria-hidden="true">
+      <path d={path} className={styles.wordFibreGlow} />
+      <path d={path} className={styles.wordFibreCore} />
+      <circle r="3" className={styles.wordFibreSpark} style={{ offsetPath: `path("${path}")` }} />
+    </svg>
   );
 }
