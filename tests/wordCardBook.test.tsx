@@ -232,7 +232,11 @@ describe("the book on the page", () => {
     const current = container.querySelector<HTMLElement>("[data-current]")!;
     expect(current.hasAttribute("data-near")).toBe(true);
     expect(current.style.getPropertyValue("--page-light")).toBe("word-book-light-4");
-    // Each of its three strips, front and back, carries the light; the band falls on the front of the first.
+    // At rest the page is whole: one strip, front and back each lit; the band on the front.
+    expect(current.querySelectorAll('[class*="_lit_"]')).toHaveLength(2);
+    expect(current.querySelectorAll('[class*="_cast_"]')).toHaveLength(1);
+    // Turning, it is three strips, each carrying the light.
+    act(() => { fireEvent.scroll(container.querySelector('[class*="_scroller_"]')!); });
     expect(current.querySelectorAll('[class*="_lit_"]')).toHaveLength(6);
     expect(current.querySelectorAll('[class*="_cast_"]')).toHaveLength(1);
     for (const part of ["spot", "beam", "flash", "ground"]) {
@@ -243,6 +247,11 @@ describe("the book on the page", () => {
   it("curls the page a swipe turns, and draws the far pages as their paper and word", () => {
     const { container } = book();
     const current = container.querySelector<HTMLElement>("[data-current]")!;
+    // Whole at rest (2026-12-01: cut into strips, its keys were three buttons
+    // with seams), and in strips only while the book turns.
+    expect(current.querySelectorAll('[data-strip]')).toHaveLength(1);
+    expect(within(current).getAllByRole("button", { name: /English: harbour/ })).toHaveLength(1);
+    act(() => { fireEvent.scroll(container.querySelector('[class*="_scroller_"]')!); });
     expect(current.querySelectorAll('[data-strip]')).toHaveLength(3);
     expect(current.style.getPropertyValue("--page-bend1")).toBe("word-book-bend1-4");
     const far = container.querySelectorAll<HTMLElement>("[inert]")[0];
@@ -256,11 +265,11 @@ describe("the book on the page", () => {
 
   /*
    * Read aloud, the word lights whole across the page (2026-12-01): the page
-   * is three strips for its curl and only the first used to light, so a
-   * word's end and a sentence's right half never did; and the back's meaning
-   * lights as it is said.
+   * was always three strips for its curl and only the first lit, so a word's
+   * end and a sentence's right half never did. Now it is whole at rest; and
+   * the back's meaning lights as it is said.
    */
-  it("lights what it says in every strip of the page, and on the back the meaning", () => {
+  it("lights what it says across the whole page, and on the back the meaning", () => {
     const said: Array<{ onstart?: () => void }> = [];
     vi.stubGlobal("speechSynthesis", {
       speak: (utterance: unknown) => said.push(utterance as { onstart?: () => void }),
@@ -290,8 +299,9 @@ describe("the book on the page", () => {
     try {
       const { container } = book();
       const current = container.querySelector<HTMLElement>("[data-current]")!;
+      // At rest the page is one whole strip, so what lights is the whole of it.
       const strips = current.querySelectorAll("[data-strip]").length;
-      expect(strips).toBeGreaterThan(1);
+      expect(strips).toBe(1);
 
       fireEvent.click(within(current).getAllByRole("button", { name: /harbour/ })[0]);
       act(() => said.at(-1)?.onstart?.());

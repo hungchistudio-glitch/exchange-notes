@@ -63,15 +63,19 @@ describe("word card readings", () => {
   ] as const)("keeps Mandarin together for %s (%s)", (text, language, translation, support) => {
     // Mandarin as the meaning is on the card's back: turned over, its key says it.
     render(card(word(text, language, translation, support), support, true, support === "zh-TW"));
+    // One round key, its reading beside it as text, zhuyin above pinyin
+    // (2026-12-01: 發音設計做簡單一點).
     const mandarin = screen.getByRole("button", { name: /: 圖書館$/ });
-    const zhuyin = within(mandarin).getByText(chinese.zhuyin);
-    expect(zhuyin.nextElementSibling).toBe(within(mandarin).getByText(chinese.pinyin));
+    const say = mandarin.parentElement as HTMLElement;
+    const zhuyin = within(say).getByText(chinese.zhuyin);
+    expect(zhuyin.nextElementSibling).toBe(within(say).getByText(chinese.pinyin));
+    expect(within(mandarin).queryByText(chinese.pinyin)).toBeNull();
     expect(screen.getByText("/ˈlaɪ.brer.i/")).toBeVisible();
     expect(state.requests).toEqual(expect.arrayContaining([
       { text, language }, { text: translation, language: support },
     ]));
     expect(state.requests).not.toContainEqual({ text: "library", language: "zh-TW" });
-    fireEvent.click(within(mandarin).getByText(chinese.pinyin));
+    fireEvent.click(mandarin);
     expect(state.speak).toHaveBeenCalledWith("圖書館", "zh-TW", expect.any(Object));
   });
 
@@ -91,15 +95,14 @@ describe("word card readings", () => {
     const item = word("歡迎", "zh-TW", "welcome", "en");
     const view = render(card(item, "en"));
     const button = screen.getByRole("button", { name: /: 歡迎$/ });
-    expect(within(button).getByText("歡迎")).toBeVisible();
+    expect(button).toBeEnabled();
     fireEvent.click(button);
     expect(state.speak).toHaveBeenCalledWith("歡迎", "zh-TW", expect.any(Object));
 
     state.table["zh-TW:歡迎"] = { zhuyin: "ㄏㄨㄢ ㄧㄥˊ", pinyin: "huān yíng" };
     // The card is memoised; a reading arriving re-renders it from inside usePhonetics, which the mock stands in for.
     view.rerender(card({ ...item }, "en"));
-    expect(within(button).queryByText("歡迎")).not.toBeInTheDocument();
-    expect(within(button).getByText("huān yíng")).toBeVisible();
+    expect(within(button.parentElement as HTMLElement).getByText("huān yíng")).toBeVisible();
   });
 
   it("keeps offscreen card audio outside the keyboard focus order", () => {

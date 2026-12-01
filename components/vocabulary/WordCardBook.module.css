@@ -1395,3 +1395,48 @@
     animation: none;
   }
 }
+
+/* A side's sound (2026-12-01): one round key and its reading as text. */
+.say {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+}
+
+.sayKey {
+  display: grid;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.16);
+  transition: transform 160ms ease;
+}
+
+.sayKey:active {
+  transform: scale(0.92);
+}
+
+.sayKey[aria-pressed="true"] {
+  background: currentColor;
+}
+
+.sayKey[aria-pressed="true"] svg {
+  color: var(--paper);
+}
+
+.sayReadings {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .sayKey {
+  border-color: rgba(184, 232, 229, 0.5);
+  background: rgba(184, 232, 229, 0.06);
+}
