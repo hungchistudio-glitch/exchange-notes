@@ -12,7 +12,6 @@ import HeroQuickCard from "@/components/landing/trial/HeroQuickCard";
 import HeroTrial from "@/components/landing/trial/HeroTrial";
 import dynamic from "next/dynamic";
 import HeroJourney, { HeroPlainLine, HeroTitle, heroJourneyScript } from "@/components/landing/HeroJourney";
-import ClosingFibres from "@/components/landing/sections/ClosingFibres";
 import ExchangeShowcase from "@/components/landing/sections/ExchangeShowcase";
 import { FocusWords, SectionsLife } from "@/components/landing/sections/sectionLife";
 import LensShowcase from "@/components/landing/sections/LensShowcase";
@@ -71,7 +70,7 @@ function LandingLoginLink({
         const eye = analyticsSource === "story"
           ? event.currentTarget.closest("[data-story-screen]")?.querySelector<HTMLElement>("[data-story-eye][data-ready]")
           : null;
-        // The first screen's globe rushes toward the reader as the eye takes over.
+        // The school flashes as the eye takes over.
         window.dispatchEvent(new Event("landing-start"));
         playLoginExit(event.currentTarget, () => router.push("/login"), eye);
       }}
@@ -88,9 +87,10 @@ function LandingLoginLink({
   );
 }
 
-/* The first screen's Earth woven of light, on its own so three.js never
-   holds up the page (components/landing/globe/HeroGlobe.tsx). */
-const HeroGlobe = dynamic(() => import("@/components/landing/globe/HeroGlobe"), { ssr: false });
+/* The school of fish of light behind the whole landing, the Earth at the
+   first screen (components/landing/school/FishSchool.tsx), on its own so
+   three.js never holds up the page. */
+const FishSchool = dynamic(() => import("@/components/landing/school/FishSchool"), { ssr: false });
 
 const LANGUAGE_OPTIONS = (
   Object.keys(INTERFACE_LANGUAGE_CODE) as InterfaceLanguage[]
@@ -264,6 +264,7 @@ export default function LandingPage() {
        before the first paint, so the server's HTML cannot match them. */
     <main id="top" ref={pageRef} className={styles.page} data-landing-page="" suppressHydrationWarning>
       <script dangerouslySetInnerHTML={{ __html: heroJourneyScript }} />
+      <FishSchool />
       <nav className={styles.nav} aria-label={copy.navigation.ariaLabel}>
         <a
           href="#top"
@@ -288,7 +289,6 @@ export default function LandingPage() {
         aria-labelledby="landing-hero-title"
         data-hero=""
       >
-        <HeroGlobe />
         <div className={styles.heroCopy}>
           <div data-journey="lead-chip">
             <LandingLanguagePicker
@@ -403,7 +403,6 @@ export default function LandingPage() {
         data-life-section=""
       >
         <div className={styles.closingMark} data-closing-mark="">
-          <ClosingFibres />
           <ExchangeNotesLogo className={styles.closingLogo} decorative />
         </div>
         <h2 id="landing-closing-title">

@@ -1,0 +1,494 @@
+import * as THREE from "three";
+import { GPUComputationRenderer, type Variable } from "three/examples/jsm/misc/GPUComputationRenderer.js";
+
+import { isLand } from "@/components/landing/globe/landMask";
+
+/* =========================================================
+   A school of fish of light (Chi, 2026-12-01: 魚群 — after a sardine run
+   in Magdalena Bay: the school that is one creature, parting round a sea
+   lion and closing behind it)
+
+   What a school is, as the research tells it: no fish leads; each keeps
+   near its neighbours, turns as they turn, and the whole moves as one.
+   Under attack it splits round the predator and closes behind it (the
+   fountain effect), turns all at once in a flash that runs across it
+   faster than any fish swims, and, at the last, packs into a ball. That
+   is the app's meaning too: every fibre a language, every one only
+   exchanging with those beside it, and between them a shape no one of
+   them made.
+
+   Drawing and swimming only; FishSchool.tsx says where the school is to
+   be (its formation, in two slots it moves between), where the finger is,
+   and how fast the page is scrolling.
+
+   Every fish is simulated on the GPU (GPUComputationRenderer: a position
+   and a velocity texture, ping-ponged), so the page's own thread does
+   nothing per fish. Each frame a fish:
+   - steers for its place in the formation (the Earth, a ring round a card,
+     a stream, a mill round Yumi, a sweep, a ball), never stopping, so it
+     circles its place the way a schooling fish does;
+   - is carried by a slow current that differs from place to place, which
+     keeps neighbours turning together;
+   - parts round the finger (away from it, and to the side it is not
+     moving toward), or, when the finger rests, comes to circle it;
+   - turns away as a flash wave passes, and flashes silver as it does.
+   Drawn as one streak each, longer the faster it swims, in a single draw.
+   ========================================================= */
+
+export type Formation = {
+  /** 0 Earth, 1 ring round a card, 2 a stream across a card, 3 a mill round a point, 4 a sweep across, 5 a ball. */
+  type: number;
+  /** In CSS px of the viewport: x, y, width, height. */
+  rect: [number, number, number, number];
+};
+
+export type SchoolFrame = {
+  time: number;
+  dt: number;
+  a: Formation;
+  b: Formation;
+  /** 0..1: how far the school has moved from `a` to `b`. */
+  mix: number;
+  /** The Earth's turn and tilt, radians. */
+  yaw: number;
+  pitch: number;
+  pointer: { x: number; y: number; vx: number; vy: number; on: boolean; idle: boolean };
+  /** Flash waves: where, when (seconds, the same clock as `time`), how strong. */
+  waves: Array<{ x: number; y: number; t: number; strength: number }>;
+  /** Px per second, down positive. */
+  scroll: number;
+  /** 0..1: how much of the school is drawn (the opening's swim in fades from nothing). */
+  alpha: number;
+};
+
+export type FishSchool = {
+  resize(width: number, height: number, pixelRatio: number): void;
+  frame(frame: SchoolFrame): void;
+  dispose(): void;
+};
+
+const WAVES = 4;
+
+const TARGETS = /* glsl */ `
+  uniform float uTime;
+  uniform vec4 uRectA;
+  uniform vec4 uRectB;
+  uniform float uTypeA;
+  uniform float uTypeB;
+  uniform float uYaw;
+  uniform float uPitch;
+  uniform vec2 uView;
+  const float TAU = 6.2831853;
+
+  // The Earth: each fish keeps to a place on it, over land mostly; land
+  // fish circle their place closely, sea fish roam the parallels.
+  vec3 earth(vec4 rect, vec4 home, float seed) {
+    vec2 c = rect.xy + rect.zw * 0.5;
+    float R = min(rect.z, rect.w) * 0.5;
+    float roam = home.w > 0.5 ? 0.07 : 0.45;
+    float lon = home.y + sin(uTime * (0.35 + seed * 0.5) + seed * 30.0) * roam;
+    float lat = home.x + cos(uTime * (0.3 + seed * 0.4) + seed * 17.0) * roam * 0.4;
+    vec3 v = vec3(cos(lat) * sin(lon - uYaw), sin(lat), cos(lat) * cos(lon - uYaw));
+    float cp = cos(uPitch), sp = sin(uPitch);
+    v = vec3(v.x, v.y * cp - v.z * sp, v.y * sp + v.z * cp);
+    float r = R * (1.0 + 0.035 * sin(seed * 91.0 + uTime * 0.8));
+    return vec3(c.x + v.x * r, c.y - v.y * r, v.z * r);
+  }
+
+  // Round a card's edge, a little way out, all going the same way round.
+  vec3 ring(vec4 rect, float seed, float band) {
+    float m = 22.0 + band * 46.0;
+    vec4 r = vec4(rect.xy - m, rect.zw + 2.0 * m);
+    float per = 2.0 * (r.z + r.w);
+    float u = fract(seed * 7.13 + uTime * (0.018 + 0.022 * fract(seed * 3.1))) * per;
+    vec2 p;
+    if (u < r.z) p = vec2(r.x + u, r.y);
+    else if (u < r.z + r.w) p = vec2(r.x + r.z, r.y + u - r.z);
+    else if (u < 2.0 * r.z + r.w) p = vec2(r.x + r.z - (u - r.z - r.w), r.y + r.w);
+    else p = vec2(r.x, r.y + r.w - (u - 2.0 * r.z - r.w));
+    return vec3(p, sin(seed * 50.0 + uTime) * 60.0);
+  }
+
+  // A mill: round and round a centre, wide (2: a stream across a card,
+  // its top lane running left to right) or round (3: round Yumi).
+  vec3 mill(vec4 rect, float seed, float band, float wide) {
+    vec2 c = rect.xy + rect.zw * 0.5;
+    // Outside the card it circles, where it can be seen.
+    float rx = wide > 0.5 ? rect.z * (0.6 + band * 0.12) : rect.z * (0.56 + band * 0.16);
+    float ry = wide > 0.5 ? rect.w * (0.6 + band * 0.14) : rect.w * (0.56 + band * 0.14);
+    float a = seed * TAU + uTime * (0.32 + 0.3 * fract(seed * 5.0)) * (wide > 0.5 ? 0.7 : 1.0);
+    return vec3(c.x + cos(a) * rx, c.y + sin(a) * ry + (fract(seed * 9.0) - 0.5) * 26.0, sin(a) * rx * 0.6);
+  }
+
+  // A sweep: bands streaming across, left to right, as if through a lens.
+  vec3 sweep(vec4 rect, float seed, float band) {
+    // From the left edge of the screen, in through the viewfinder and out
+    // just past it, so the words beside it stay clear.
+    float from = -120.0;
+    float to = rect.x + rect.z * 1.08;
+    float x = from + fract(seed * 11.0 + uTime * (0.035 + 0.03 * fract(seed * 7.0))) * (to - from);
+    float y = rect.y - 40.0 + (rect.w + 80.0) * fract(seed * 3.7) + sin(uTime + seed * 20.0) * 8.0;
+    return vec3(x, y, (band - 0.5) * 120.0);
+  }
+
+  // A ball, the last defence: a tight sphere milling round its centre.
+  vec3 ball(vec4 rect, float seed, float band) {
+    vec2 c = rect.xy + rect.zw * 0.5;
+    float lat = asin(2.0 * fract(seed * 5.1) - 1.0);
+    float lon = seed * TAU + uTime * (0.8 + 0.5 * band);
+    float r = 46.0 + 52.0 * band;
+    vec3 v = vec3(cos(lat) * sin(lon), sin(lat), cos(lat) * cos(lon));
+    return vec3(c.x + v.x * r, c.y - v.y * r * 0.8, v.z * r);
+  }
+
+  vec3 targetOf(float type, vec4 rect, vec4 home, float seed, float band) {
+    if (type < 0.5) return earth(rect, home, seed);
+    if (type < 1.5) return ring(rect, seed, band);
+    if (type < 2.5) return mill(rect, seed, band, 1.0);
+    if (type < 3.5) return mill(rect, seed, band, 0.0);
+    if (type < 4.5) return sweep(rect, seed, band);
+    return ball(rect, seed, band);
+  }
+`;
+
+const VELOCITY = /* glsl */ `
+  ${TARGETS}
+  uniform float uDt;
+  uniform float uMix;
+  uniform sampler2D tHome;
+  uniform vec2 uPointer;
+  uniform vec2 uPointerVel;
+  uniform float uPointerOn;
+  uniform float uIdle;
+  uniform vec4 uWaves[${WAVES}];
+  uniform float uScroll;
+
+  void main() {
+    vec2 uv = gl_FragCoord.xy / resolution.xy;
+    vec4 P = texture2D(tPos, uv);
+    vec4 V = texture2D(tVel, uv);
+    vec4 H = texture2D(tHome, uv);
+    float seed = H.z;
+    float band = fract(seed * 5.3);
+    // Each fish leaves for the next formation at its own moment, so the
+    // school moves between them in streams, not all at once.
+    float leave = fract(seed * 13.7);
+    float type = uMix > leave ? uTypeB : uTypeA;
+    vec3 target = uMix > leave ? targetOf(uTypeB, uRectB, H, seed, band) : targetOf(uTypeA, uRectA, H, seed, band);
+    // On the Earth the fish keep close to their places and so swim the way
+    // it turns, together: a school milling round the world.
+    bool onEarth = type < 0.5;
+
+    vec3 pos = P.xyz;
+    vec3 vel = V.xyz;
+    vec3 to = target - pos;
+    float dist = length(to);
+    float top = 360.0 + 240.0 * fract(seed * 2.9);
+    vec3 desired = to / max(dist, 1e-3) * min(top, dist * (onEarth ? 4.0 : 2.4));
+    vec3 acc = (desired - vel) * (onEarth ? 4.5 : 2.6);
+
+    // The current: slow, and the same for neighbours, so they turn together.
+    vec2 q = pos.xy * 0.0035 + uTime * 0.06;
+    acc.xy += vec2(sin(q.y * 3.1 + q.x * 0.7), cos(q.x * 2.7 - q.y * 0.9)) * (onEarth ? 25.0 : 70.0);
+
+    float flash = V.w * pow(0.02, uDt);
+
+    if (uPointerOn > 0.5) {
+      vec2 d = pos.xy - uPointer;
+      float r = length(d);
+      // The predator: away, and to the side it is not swimming toward —
+      // the school parts round it and closes behind (the fountain).
+      float reach = 150.0;
+      if (r < reach) {
+        float f = 1.0 - r / reach;
+        f *= f;
+        vec2 away = d / max(r, 1.0);
+        float sp = length(uPointerVel);
+        vec2 side = away;
+        if (sp > 20.0) {
+          vec2 perp = vec2(-uPointerVel.y, uPointerVel.x) / sp;
+          side = perp * sign(dot(perp, d) + 1e-4);
+        }
+        acc.xy += (away * 0.55 + side * 0.9) * f * (2200.0 + sp * 2.5);
+        flash = max(flash, f * min(1.0, sp / 900.0));
+      }
+      // Curiosity: a finger at rest gathers the fish near it to circle it.
+      if (uIdle > 0.5 && r < 280.0) {
+        float a = atan(d.y, d.x) + 0.9;
+        vec2 round = uPointer + vec2(cos(a), sin(a)) * (64.0 + 70.0 * band);
+        acc.xy += ((round - pos.xy) * 3.0 - vel.xy * 0.6) * (1.0 - r / 280.0) * 1.4;
+      }
+    }
+
+    // Flash waves: a ring running out faster than any fish swims; the fish
+    // it reaches turn away and catch the light.
+    for (int i = 0; i < ${WAVES}; i++) {
+      vec4 w = uWaves[i];
+      if (w.w <= 0.0) continue;
+      float age = uTime - w.z;
+      if (age < 0.0 || age > 1.8) continue;
+      vec2 d = pos.xy - w.xy;
+      float r = length(d);
+      float hit = smoothstep(46.0, 0.0, abs(r - age * 760.0)) * w.w * (1.0 - age / 1.8);
+      flash = max(flash, hit);
+      acc.xy += d / max(r, 1.0) * hit * 1100.0;
+    }
+
+    // The page's own current: scrolled, the school is carried with it.
+    acc.y -= uScroll * 0.9;
+
+    vec3 next = vel + acc * uDt;
+    float speed = length(next);
+    // Never still: a schooling fish swims on and circles back.
+    float least = onEarth ? 10.0 : 46.0 + 40.0 * band;
+    if (speed < least) next = (speed > 1e-3 ? next / speed : vec3(cos(seed * 40.0), sin(seed * 40.0), 0.0)) * least;
+    if (speed > 1400.0) next = next / speed * 1400.0;
+    // A sharp turn catches the light too.
+    if (speed > 60.0 && length(vel) > 60.0) {
+      float turn = 1.0 - dot(normalize(vel.xy + 1e-4), normalize(next.xy + 1e-4));
+      flash = max(flash, smoothstep(0.05, 0.4, turn) * 0.8);
+    }
+    gl_FragColor = vec4(next, min(flash, 1.0));
+  }
+`;
+
+const POSITION = /* glsl */ `
+  uniform float uDt;
+  void main() {
+    vec2 uv = gl_FragCoord.xy / resolution.xy;
+    vec4 P = texture2D(tPos, uv);
+    vec4 V = texture2D(tVel, uv);
+    gl_FragColor = vec4(P.xyz + V.xyz * uDt, 1.0);
+  }
+`;
+
+const FISH_VERTEX = /* glsl */ `
+  uniform sampler2D tPos;
+  uniform sampler2D tVel;
+  uniform vec2 uView;
+  attribute vec2 aCorner;
+  attribute vec2 aRef;
+  attribute float aTone;
+  varying vec2 vCorner;
+  varying float vFlash;
+  varying float vNear;
+  varying float vTone;
+
+  void main() {
+    vec4 P = texture2D(tPos, aRef);
+    vec4 V = texture2D(tVel, aRef);
+    float speed = length(V.xy);
+    vec2 dir = speed > 1e-3 ? V.xy / speed : vec2(1.0, 0.0);
+    vec2 side = vec2(-dir.y, dir.x);
+    float near = clamp(P.z / 240.0 * 0.5 + 0.5, 0.0, 1.0);
+    float size = mix(0.5, 1.2, near);
+    // Longer the faster it swims: a streak of light, its head forward.
+    float len = clamp(speed * 0.042, 4.5, 30.0) * size;
+    float wid = (2.4 + V.w * 6.0) * size;
+    vec2 p = P.xy + dir * aCorner.x * len + side * aCorner.y * wid;
+    vCorner = aCorner;
+    vFlash = V.w;
+    vNear = near;
+    vTone = aTone;
+    vec2 clip = p / uView * 2.0 - 1.0;
+    gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
+  }
+`;
+
+const FISH_FRAGMENT = /* glsl */ `
+  uniform float uAlpha;
+  varying vec2 vCorner;
+  varying float vFlash;
+  varying float vNear;
+  varying float vTone;
+
+  void main() {
+    // The body: thin, brightest at the head, trailing off to the tail.
+    float across = abs(vCorner.y) * (2.4 + vFlash * 6.0) / 2.4;
+    float body = smoothstep(1.0, 0.2, across);
+    float along = smoothstep(-1.0, 0.55, vCorner.x) * smoothstep(1.0, 0.8, vCorner.x);
+    float glow = exp(-abs(vCorner.y) * abs(vCorner.y) * 4.0) * vFlash * 0.55 * along;
+    vec3 deep = vec3(0.12, 0.31, 0.27);
+    vec3 ice = vec3(0.36, 0.78, 0.98);
+    vec3 gold = vec3(0.9, 0.7, 0.32);
+    vec3 colour = mix(deep, vTone > 0.88 ? gold : ice, vNear * 0.85 + 0.15 * vCorner.x);
+    // Turned to the light: silver.
+    colour = mix(colour, vec3(0.94, 0.98, 1.0), vFlash);
+    float alpha = body * along * mix(0.1, 0.95, vNear * vNear);
+    gl_FragColor = vec4(colour, max(alpha, glow) * uAlpha);
+  }
+`;
+
+function rand(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+export function createFishSchool(canvas: HTMLCanvasElement, side: number, view: { width: number; height: number }): FishSchool | null {
+  let renderer: THREE.WebGLRenderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, premultipliedAlpha: false, powerPreference: "high-performance" });
+  } catch {
+    return null;
+  }
+  if (!renderer.capabilities.isWebGL2) {
+    renderer.dispose();
+    return null;
+  }
+  renderer.setClearColor(0x000000, 0);
+  const count = side * side;
+  const gpu = new GPUComputationRenderer(side, side, renderer);
+  // Half floats where a device cannot render to full ones (some phones).
+  if (!renderer.extensions.has("EXT_color_buffer_float")) gpu.setDataType(THREE.HalfFloatType);
+
+  const random = rand(23);
+  // Where each fish belongs on the Earth: mostly over land, so the
+  // continents are where the school is thickest.
+  const home = new Float32Array(count * 4);
+  for (let i = 0; i < count; i += 1) {
+    const seaFish = random() < 0.2;
+    let lat = 0;
+    let lon = 0;
+    for (let tries = 0; tries < 60; tries += 1) {
+      lat = Math.asin(2 * random() - 1) * (180 / Math.PI);
+      lon = random() * 360 - 180;
+      if (seaFish || isLand(lat, lon)) break;
+    }
+    const land = !seaFish && isLand(lat, lon);
+    home.set([(lat * Math.PI) / 180, (lon * Math.PI) / 180, random(), land ? 1 : 0], i * 4);
+  }
+  const homeTexture = new THREE.DataTexture(home, side, side, THREE.RGBAFormat, THREE.FloatType);
+  homeTexture.needsUpdate = true;
+
+  // They begin out of sight, one bundle per language from each of seven
+  // directions, already swimming in.
+  const pos0 = gpu.createTexture();
+  const vel0 = gpu.createTexture();
+  const p = pos0.image.data as Float32Array;
+  const v = vel0.image.data as Float32Array;
+  const cx = view.width / 2;
+  const cy = view.height * 0.4;
+  const far = Math.max(view.width, view.height) * 0.75;
+  for (let i = 0; i < count; i += 1) {
+    const group = Math.floor(home[i * 4 + 2] * 7);
+    const a = (group / 7) * Math.PI * 2 + (random() - 0.5) * 0.35;
+    const out = far + random() * 260;
+    p.set([cx + Math.cos(a) * out, cy + Math.sin(a) * out, (random() - 0.5) * 200, 1], i * 4);
+    v.set([-Math.cos(a + 0.6) * 300, -Math.sin(a + 0.6) * 300, 0, 0], i * 4);
+  }
+
+  const velocity: Variable = gpu.addVariable("tVel", VELOCITY, vel0);
+  const position: Variable = gpu.addVariable("tPos", POSITION, pos0);
+  gpu.setVariableDependencies(velocity, [position, velocity]);
+  gpu.setVariableDependencies(position, [position, velocity]);
+  const vu = velocity.material.uniforms;
+  Object.assign(vu, {
+    uTime: { value: 0 },
+    uDt: { value: 0.016 },
+    uMix: { value: 0 },
+    uRectA: { value: new THREE.Vector4() },
+    uRectB: { value: new THREE.Vector4() },
+    uTypeA: { value: 0 },
+    uTypeB: { value: 0 },
+    uYaw: { value: 0 },
+    uPitch: { value: 0.42 },
+    tHome: { value: homeTexture },
+    uPointer: { value: new THREE.Vector2() },
+    uPointerVel: { value: new THREE.Vector2() },
+    uPointerOn: { value: 0 },
+    uIdle: { value: 0 },
+    uWaves: { value: Array.from({ length: WAVES }, () => new THREE.Vector4()) },
+    uScroll: { value: 0 },
+    uView: { value: new THREE.Vector2(view.width, view.height) },
+  });
+  position.material.uniforms.uDt = { value: 0.016 };
+  const failed = gpu.init();
+  if (failed) {
+    gpu.dispose();
+    homeTexture.dispose();
+    renderer.dispose();
+    return null;
+  }
+
+  // One streak per fish, in a single draw.
+  const geometry = new THREE.InstancedBufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(18), 3));
+  geometry.setAttribute("aCorner", new THREE.BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), 2));
+  const ref = new Float32Array(count * 2);
+  const tone = new Float32Array(count);
+  for (let i = 0; i < count; i += 1) {
+    ref[i * 2] = ((i % side) + 0.5) / side;
+    ref[i * 2 + 1] = (Math.floor(i / side) + 0.5) / side;
+    tone[i] = home[i * 4 + 2];
+  }
+  geometry.setAttribute("aRef", new THREE.InstancedBufferAttribute(ref, 2));
+  geometry.setAttribute("aTone", new THREE.InstancedBufferAttribute(tone, 1));
+  geometry.instanceCount = count;
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      tPos: { value: null },
+      tVel: { value: null },
+      uView: { value: new THREE.Vector2(view.width, view.height) },
+      uAlpha: { value: 1 },
+    },
+    vertexShader: FISH_VERTEX,
+    fragmentShader: FISH_FRAGMENT,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    // The y flip to clip space reverses every streak's winding.
+    side: THREE.DoubleSide,
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.frustumCulled = false;
+  const scene = new THREE.Scene();
+  scene.add(mesh);
+  const camera = new THREE.Camera();
+
+  return {
+    resize(width, height, pixelRatio) {
+      renderer.setPixelRatio(pixelRatio);
+      renderer.setSize(width, height, false);
+      material.uniforms.uView.value.set(width, height);
+      vu.uView.value.set(width, height);
+    },
+    frame(frame) {
+      const dt = Math.min(0.05, Math.max(0.001, frame.dt));
+      vu.uTime.value = frame.time;
+      vu.uDt.value = dt;
+      position.material.uniforms.uDt.value = dt;
+      vu.uMix.value = frame.mix;
+      vu.uRectA.value.set(...frame.a.rect);
+      vu.uRectB.value.set(...frame.b.rect);
+      vu.uTypeA.value = frame.a.type;
+      vu.uTypeB.value = frame.b.type;
+      vu.uYaw.value = frame.yaw;
+      vu.uPitch.value = frame.pitch;
+      vu.uPointer.value.set(frame.pointer.x, frame.pointer.y);
+      vu.uPointerVel.value.set(frame.pointer.vx, frame.pointer.vy);
+      vu.uPointerOn.value = frame.pointer.on ? 1 : 0;
+      vu.uIdle.value = frame.pointer.idle ? 1 : 0;
+      (vu.uWaves.value as THREE.Vector4[]).forEach((wave, i) => {
+        const w = frame.waves[i];
+        if (w) wave.set(w.x, w.y, w.t, w.strength);
+        else wave.set(0, 0, 0, 0);
+      });
+      vu.uScroll.value = frame.scroll;
+      gpu.compute();
+      material.uniforms.tPos.value = gpu.getCurrentRenderTarget(position).texture;
+      material.uniforms.tVel.value = gpu.getCurrentRenderTarget(velocity).texture;
+      material.uniforms.uAlpha.value = frame.alpha;
+      renderer.render(scene, camera);
+    },
+    dispose() {
+      gpu.dispose();
+      homeTexture.dispose();
+      geometry.dispose();
+      material.dispose();
+      renderer.dispose();
+    },
+  };
+}

@@ -440,7 +440,8 @@
   flex-direction: column;
   justify-content: center;
   border-top: 1px solid var(--landing-line);
-  background: var(--landing-muted-surface);
+  /* Half see-through, so the school can be seen gathering behind it. */
+  background: color-mix(in oklab, var(--landing-muted-surface) 55%, transparent);
   padding: 110px 24px;
   text-align: center;
   content-visibility: auto;
@@ -465,7 +466,7 @@
   color: var(--landing-soft);
 }
 
-/* The closing's logo, where the fibres gather (sections/ClosingFibres.tsx). */
+/* The closing's logo, round which the school balls up (school/FishSchool.tsx). */
 .closingMark {
   position: relative;
   display: grid;
@@ -872,21 +873,20 @@
   }
 }
 
-/* ---------- the Earth woven of light (globe/HeroGlobe.tsx; Chi, 2026-12-01) ---------- */
+/* ---------- the school of fish of light (school/FishSchool.tsx; Chi, 2026-12-01) ---------- */
 
 .hero {
   position: relative;
   isolation: isolate;
 }
 
-.hero :global(.hero-globe) {
-  position: absolute;
-  left: 0;
+.page > :global(.fish-school) {
+  position: fixed;
+  inset: 0;
   z-index: -1;
+  width: 100vw;
+  height: 100vh;
   pointer-events: none;
-  /* Whatever reaches its foot fades out rather than stopping at a line. */
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 90px), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 90px), transparent);
 }
 
 /* Words over the fibres keep a halo of the page's own paper. */
@@ -894,16 +894,4 @@
   text-shadow:
     0 0 1px var(--landing-paper),
     0 0 8px color-mix(in oklab, var(--landing-paper) 80%, transparent);
-}
-
-/* The three-tap card, powered by the fibres hanging into it. */
-.hero [data-journey="keep"] > section {
-  transition: box-shadow 420ms ease;
-}
-
-.hero [data-journey="keep"][data-globe-power] > section {
-  box-shadow:
-    0 0 0 1px rgba(102, 204, 255, 0.55),
-    0 0 26px rgba(102, 204, 255, 0.35),
-    0 18px 40px rgba(28, 42, 38, 0.12);
 }
