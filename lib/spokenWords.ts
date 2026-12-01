@@ -88,6 +88,16 @@ export function getServerSpoken(): SpokenState {
 }
 
 /** What a text is called, by the key that says it and the text that shows it. */
+/**
+ * A text's key inside a scope of its own (2026-12-01): the same words in
+ * two places on a screen light up only where they were played from. The
+ * vocabulary book's pages say a word the list below also shows, and the
+ * list lit up with it and pulled the screen down to it.
+ */
+export function scopedSpokenKey(scope: string, text: string, lang: SpeechLanguage | string): string {
+  return `${scope}|${spokenKey(text, lang)}`;
+}
+
 export function spokenKey(text: string, lang: SpeechLanguage | string): string {
   return `${lang}:${text}`;
 }

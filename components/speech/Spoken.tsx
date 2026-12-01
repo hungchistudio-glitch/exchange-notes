@@ -30,6 +30,7 @@ import {
   segmentSpoken,
   segmentWords,
   setWordByWord,
+  scopedSpokenKey,
   spokenKey,
   stopSpoken,
   subscribeToSpoken,
@@ -246,6 +247,13 @@ function rectBetween(container: HTMLElement, start: number, end: number): DOMRec
 /* ---------- following the lit word ---------- */
 
 /** The part of the screen a lit word can be read in: the viewport, inside any scrolling sheet. */
+/** Any part of it within the window. */
+function onScreen(element: HTMLElement): boolean {
+  const rect = element.getBoundingClientRect();
+  if (rect.width === 0 && rect.height === 0) return false;
+  return rect.bottom > 0 && rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth;
+}
+
 function inView(element: HTMLElement): boolean {
   const rect = element.getBoundingClientRect();
   /* Not laid out (hidden, or no layout at all): nothing to follow. */
@@ -272,6 +280,11 @@ function prefersReducedMotion() {
 type SpokenTextProps = {
   text: string;
   lang: SpeechLanguage;
+  /**
+   * Light only when played under this scope (scopedSpokenKey), not whenever
+   * the same words are said anywhere on the screen.
+   */
+  scope?: string;
   /**
    * A tap on a word starts it from there even while it is silent. Leave it
    * off where the text sits inside something that already does a tap's work
@@ -361,8 +374,9 @@ function SpokenTextInner({
   onLongPressWord,
   ruby,
   className,
+  scope,
 }: SpokenTextProps) {
-  const key = spokenKey(text, lang);
+  const key = scope ? scopedSpokenKey(scope, text, lang) : spokenKey(text, lang);
   const segment = useSpokenSegment(key);
   const containerRef = useRef<HTMLSpanElement | null>(null);
   const lastSegment = useRef<number | null>(null);
@@ -426,7 +440,10 @@ function SpokenTextInner({
     const previous = lastSegment.current === null
       ? null
       : container.querySelector<HTMLElement>(`[data-segment="${lastSegment.current}"]`);
-    const following = previous ? inView(previous) : true;
+    /* On the first word, follow only a text that is on the screen as it
+       starts (2026-12-01): the same words somewhere else, out of sight, must
+       not pull the screen to them. */
+    const following = previous ? inView(previous) : onScreen(container);
     if (following && !inView(mark)) {
       mark.scrollIntoView?.({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
     }
@@ -517,8 +534,8 @@ function SpokenTextInner({
  * word said a character at a time, the syllable of the character being said;
  * for any other, the whole reading while the word sounds.
  */
-export function SpokenReading({ reading, text, lang }: { reading: string; text: string; lang: SpeechLanguage }) {
-  const segment = useSpokenSegment(spokenKey(text, lang));
+export function SpokenReading({ reading, text, lang, scope }: { reading: string; text: string; lang: SpeechLanguage; scope?: string }) {
+  const segment = useSpokenSegment(scope ? scopedSpokenKey(scope, text, lang) : spokenKey(text, lang));
   if (segment === null || segment < 0) return <>{reading}</>;
 
   const syllables = reading.trim().split(/\s+/);
