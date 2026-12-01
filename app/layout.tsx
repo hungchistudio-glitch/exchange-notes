@@ -56,9 +56,12 @@ const FONT_STYLESHEETS = [
   {
     href: "https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&text=%CB%87%CB%8A%CB%8B%CB%99%E3%84%85%E3%84%86%E3%84%87%E3%84%88%E3%84%89%E3%84%8A%E3%84%8B%E3%84%8C%E3%84%8D%E3%84%8E%E3%84%8F%E3%84%90%E3%84%91%E3%84%92%E3%84%93%E3%84%94%E3%84%95%E3%84%96%E3%84%97%E3%84%98%E3%84%99%E3%84%9A%E3%84%9B%E3%84%9C%E3%84%9D%E3%84%9E%E3%84%9F%E3%84%A0%E3%84%A1%E3%84%A2%E3%84%A3%E3%84%A4%E3%84%A5%E3%84%A6%E3%84%A7%E3%84%A8%E3%84%A9&display=swap",
   },
-  {
-    href: "https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700&text=abdefghijklmnoprstuvwz%C3%A6%C3%B0%C5%8B%C9%91%C9%94%C9%99%C9%9B%C9%9C%C9%A1%C9%AA%CA%83%CA%8A%CA%8C%CA%92%CB%90%CE%B8&display=swap",
-  },
+  /* No IPA subset of Noto Sans here any more: the full family above has
+     IPA (latin-ext) and θ (greek). A `text=` subset declared its own 400
+     and 700 faces, which the browser preferred to the 300–700 face for
+     those weights, so every character outside the subset (capitals,
+     digits, c q x y, ’ and —) fell through to Noto Sans TC: a full-width
+     apostrophe in "I’m" (Chi, 2026-12-01). */
 ] as const;
 
 export async function generateMetadata(): Promise<Metadata> {

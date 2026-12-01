@@ -136,7 +136,7 @@ export default function NotesPenArrival({ ready, children }: { ready: boolean; c
 }
 
 /** The pen: what it writes, draws and stamps, kept so it can be undone. */
-class Pen {
+export class Pen {
   constructor(
     private stage: HTMLElement,
     private record: { animations: Animation[]; timers: number[]; nodes: Element[] },
