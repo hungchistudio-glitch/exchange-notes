@@ -1,0 +1,62 @@
+/* Messages arriving as transmissions (MessagesReceive.tsx). */
+
+:root {
+  --receive: #4fc79f;
+  --receive-hot: #e3fff4;
+}
+
+html[data-interface-mode="yumi-cosmic"] {
+  --receive: #7ed6ff;
+  --receive-hot: #effcff;
+}
+
+/* The light of a row's reception, crossing it once. */
+.receive-sweep {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 45%;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--receive) 18%, transparent) 40%,
+    color-mix(in oklab, var(--receive-hot) 45%, transparent) 50%,
+    color-mix(in oklab, var(--receive) 18%, transparent) 60%,
+    transparent
+  );
+  mix-blend-mode: screen;
+}
+
+html:not([data-interface-mode="yumi-cosmic"]) .receive-sweep {
+  mix-blend-mode: normal;
+}
+
+/* A radar ring leaving an avatar, or Yumi. */
+.receive-ping {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  border: 1.5px solid var(--receive);
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow: 0 0 10px color-mix(in oklab, var(--receive) 55%, transparent);
+}
+
+/* A name decoding: its own text held in place, the symbols drawn over it. */
+[data-receive-name][data-decode] {
+  position: relative;
+  color: transparent !important;
+}
+
+[data-receive-name][data-decode]::after {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--receive);
+  white-space: nowrap;
+  text-shadow: 0 0 8px color-mix(in oklab, var(--receive) 50%, transparent);
+  content: attr(data-decode);
+}

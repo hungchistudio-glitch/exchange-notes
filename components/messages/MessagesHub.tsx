@@ -23,7 +23,7 @@ import {
 import ClearFieldButton from "@/components/foundation/forms/ClearFieldButton";
 import SwipeActionRow from "@/components/foundation/interaction/SwipeActionRow";
 import ConversationRow from "@/components/messages/ConversationRow";
-import ScrollUnroll from "@/components/messages/ScrollUnroll";
+import MessagesReceive from "@/components/messages/MessagesReceive";
 import {
   CosmicCommsBackdrop,
   CosmicYumiOrbit,
@@ -551,7 +551,7 @@ export default function MessagesHub() {
     );
 
     if (!swipeable || !summary.conversationId) {
-      return <div key={summary.friend.id} data-unroll-row="">{row}</div>;
+      return <div key={summary.friend.id} data-receive-row="">{row}</div>;
     }
 
     return (
@@ -573,7 +573,7 @@ export default function MessagesHub() {
         disabled={pendingId === summary.friend.id}
         className="rounded-[20px]"
       >
-        <div data-unroll-row="">{row}</div>
+        <div data-receive-row="">{row}</div>
       </SwipeActionRow>
     );
   }
@@ -591,8 +591,8 @@ export default function MessagesHub() {
   return (
     <main
       ref={scrollRef}
-      /* The page unrolls itself (ScrollUnroll): the route's own arrival
-         stays out of its way. */
+      /* Each conversation arrives as a transmission (MessagesReceive): the
+         route's own arrival stays out of its way. */
       data-own-arrival=""
       /*
        * Tapping a conversation row is not the only way to leave this page —
@@ -612,6 +612,7 @@ export default function MessagesHub() {
       className="h-[100dvh] overflow-y-auto overscroll-contain px-4 pb-32 pt-6 sm:px-6"
       style={{ background: "var(--msg-page)", color: "var(--msg-ink)" }}
     >
+      <MessagesReceive rootRef={scrollRef} />
       <div className="mx-auto w-full max-w-[720px] lg:max-w-[900px]">
         <div style={{ paddingTop: "env(safe-area-inset-top)" }} />
 
@@ -639,7 +640,10 @@ export default function MessagesHub() {
             pointer events off so it never intercepts a tap meant for the
             header controls beside it.
           */}
-          <div className="pointer-events-none absolute inset-0 z-[5] flex items-center justify-center [--yumi-mark-size:76px] sm:[--yumi-mark-size:104px]">
+          <div
+            className="pointer-events-none absolute inset-0 z-[5] flex items-center justify-center [--yumi-mark-size:76px] sm:[--yumi-mark-size:104px]"
+            data-receive-origin=""
+          >
             {isCosmic ? (
               <CosmicYumiOrbit>
                 <YumiCommsMark cosmic />
@@ -742,9 +746,6 @@ export default function MessagesHub() {
           </header>
         </div>
 
-        {/* Everything under the band unrolls from a hanging scroll's rod
-            each time the page opens (ScrollUnroll; Chi, 2026-11-30). */}
-        <ScrollUnroll cosmic={isCosmic}>
         {/* The border lights while the field has focus: the input itself
             draws no outline, so nothing showed which field was taking text. */}
         <div
@@ -1022,6 +1023,7 @@ export default function MessagesHub() {
               if (rows.length === 0) {
                 return (
                   <div
+                    data-receive-row=""
                     className="mt-8 rounded-[24px] border p-7 text-center"
                     style={{
                       background: "var(--msg-surface)",
@@ -1103,7 +1105,6 @@ export default function MessagesHub() {
             />
           </Link>
         )}
-        </ScrollUnroll>
       </div>
     </main>
   );

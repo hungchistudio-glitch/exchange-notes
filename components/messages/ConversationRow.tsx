@@ -97,7 +97,7 @@ export default function ConversationRow({
         boxShadow: hasUnread ? "var(--msg-glow)" : undefined,
       }}
     >
-      <span className="relative shrink-0">
+      <span className="relative shrink-0" data-receive-avatar="">
         {summary.friend.avatarUrl ? (
           // Avatar hosts vary per account (any OAuth provider a friend signed
           // up with), and next.config's remotePatterns is pinned to one host on
@@ -131,6 +131,7 @@ export default function ConversationRow({
                 hasUnread ? "font-bold" : "font-semibold"
               }`}
               style={{ color: "var(--msg-ink)" }}
+              data-receive-name=""
             >
               {name}
             </span>
@@ -177,6 +178,7 @@ export default function ConversationRow({
             style={{
               color: hasUnread ? "var(--msg-ink)" : "var(--msg-ink-soft)",
             }}
+            data-receive-line=""
           >
             {previewOverride ??
               previewText(
@@ -211,6 +213,7 @@ export default function ConversationRow({
                 aria-label={insertValues(copy.hub.unreadLabel, {
                   count: String(summary.unreadCount),
                 })}
+                data-receive-dot=""
                 className="flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[0.6875rem] font-semibold"
                 style={{
                   background: "var(--msg-accent)",
