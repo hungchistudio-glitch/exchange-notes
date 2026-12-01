@@ -95,8 +95,8 @@ html:not([data-interface-mode="yumi-cosmic"]) {
     0 8px 16px -14px #36443e73,
     0 1px 3px -2px #36443e2e;
   --key-face: linear-gradient(160deg, #fafefc, #dbeae3);
-  --key-shadow: 0 6px 12px -6px #36443e66, 0 1px 2px #36443e26, inset 0 1px 0 #ffffff;
-  --key-shadow-pressed: 0 2px 4px -2px #36443e55, inset 0 2px 4px #36443e26;
+  --key-shadow: var(--btn-paper-shadow);
+  --key-shadow-pressed: var(--btn-paper-shadow-pressed);
   --ink-face:
     radial-gradient(130% 90% at 15% 0%, #394741 0%, #39474100 58%),
     linear-gradient(168deg, #252d29, #171c1a);
@@ -308,8 +308,19 @@ html:not([data-interface-mode="yumi-cosmic"]) :is(section, article, div, a, butt
 
 /* An inked key: the primary action. */
 html:not([data-interface-mode="yumi-cosmic"]) :is(button, a).bg-black:is(.rounded-full, .rounded-2xl, .rounded-xl, .rounded-\[18px\], .rounded-\[20px\]) {
-  background-image: linear-gradient(170deg, #313a36, #1d2320 70%);
-  box-shadow: inset 0 1px 0 #ffffff24, 0 8px 16px -8px #1d232099, 0 1px 2px #1d232040;
+  background-image: var(--btn-ink-face);
+  box-shadow: var(--btn-ink-shadow);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html:not([data-interface-mode="yumi-cosmic"]) :is(button, a).bg-black:is(.rounded-full, .rounded-2xl, .rounded-xl, .rounded-\[18px\], .rounded-\[20px\]):hover:not(:disabled) {
+    box-shadow: var(--btn-ink-shadow-hover);
+  }
+
+  html:not([data-interface-mode="yumi-cosmic"]) :is(button, a).bg-white.rounded-full:hover:not(:disabled),
+  html:not([data-interface-mode="yumi-cosmic"]) :is(button, a).rounded-full:is(.bg-black\/\[0\.04\], .bg-black\/\[0\.05\], .bg-neutral-100):hover:not(:disabled) {
+    box-shadow: var(--btn-paper-shadow-hover);
+  }
 }
 
 /* Keys that wrote no transition of their own get the press's; the rest keep
@@ -323,7 +334,7 @@ html:not([data-interface-mode="yumi-cosmic"]) :is(button, a):not([class*="transi
 }
 
 html:not([data-interface-mode="yumi-cosmic"]) :is(button, a).bg-black:is(.rounded-full, .rounded-2xl, .rounded-xl, .rounded-\[18px\], .rounded-\[20px\]):active {
-  box-shadow: inset 0 2px 4px #00000059, 0 1px 2px #1d232040;
+  box-shadow: var(--btn-ink-shadow-pressed);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -355,8 +366,13 @@ html:not([data-interface-mode="yumi-cosmic"]) :is(button, a).rounded-full:is(.bg
 /* The brass key: the one warm call to action a screen may have. Dark enough
    at its lightest (4.7:1) for the paper-white label on it. */
 html:not([data-interface-mode="yumi-cosmic"]) :is(button, a).bg-\[var\(--accent-amber\)\] {
-  background-image: linear-gradient(165deg, #447f6c, #346454);
-  box-shadow: inset 0 1px 0 #ffffff40, 0 8px 16px -8px #2b5f4f99;
+  background-image: linear-gradient(180deg, #4f8c78 0%, #3a705f 50%, #2e5c4e 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.24),
+    inset 0 -1px 0 rgb(0 0 0 / 0.18),
+    0 1px 1px rgb(31 90 76 / 0.3),
+    0 3px 6px -2px rgb(31 90 76 / 0.26),
+    0 12px 24px -12px rgb(31 90 76 / 0.48);
 }
 
 /* =====================================================================

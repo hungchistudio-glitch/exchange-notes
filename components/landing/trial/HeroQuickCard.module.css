@@ -117,13 +117,19 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: var(--landing-ink);
+  background: var(--btn-ink-face);
   color: var(--landing-on-ink);
-  transition: transform 140ms var(--ease-out);
+  box-shadow: var(--btn-ink-shadow);
+  transition: transform 140ms var(--ease-out), box-shadow 200ms ease;
+}
+
+.listen:hover:not(:disabled) {
+  box-shadow: var(--btn-ink-shadow-hover);
 }
 
 .listen:active {
   transform: scale(0.94);
+  box-shadow: var(--btn-ink-shadow-pressed);
 }
 
 .listen:disabled {
@@ -191,21 +197,29 @@
   align-items: center;
   gap: 7px;
   border-radius: 999px;
-  background: var(--landing-ink);
+  background: var(--btn-ink-face);
   padding: 0 18px;
   color: var(--landing-on-ink);
   font-size: 0.875rem;
   font-weight: 650;
-  transition: transform 140ms var(--ease-out), background-color 200ms var(--ease-out);
+  box-shadow: var(--btn-ink-shadow);
+  transition: transform 140ms var(--ease-out), background-color 200ms var(--ease-out), box-shadow 200ms ease;
+}
+
+.keep:hover:not([aria-pressed="true"]) {
+  box-shadow: var(--btn-ink-shadow-hover);
 }
 
 .keep:active {
   transform: scale(0.97);
+  box-shadow: var(--btn-ink-shadow-pressed);
 }
 
+/* Kept: pressed into the paper, a well rather than a key. */
 .keep[aria-pressed="true"] {
-  background: color-mix(in oklab, var(--landing-ink) 14%, transparent);
+  background: color-mix(in oklab, var(--landing-ink) 10%, transparent);
   color: var(--landing-ink);
+  box-shadow: var(--btn-paper-shadow-pressed);
 }
 
 /* Where the phrase lands. */
