@@ -1,0 +1,54 @@
+/*
+  Cosmic's drop (CosmicSearchDrop.tsx): liquid ice on obsidian. A dark core
+  that reflects the bridge, an ice rim lit from within, a hard white
+  highlight, a cyan glow round it, and a short trail of light behind it as
+  it rises.
+*/
+.drop,
+.sip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.drop {
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 22% 14% at 32% 22%, #ffffff 0 35%, #ffffff00 100%),
+    radial-gradient(circle at 72% 30%, #ffffffb3 0 3%, #ffffff00 7%),
+    radial-gradient(ellipse 44% 22% at 52% 84%, #b8e8e5b3 0 25%, #b8e8e500 100%),
+    radial-gradient(circle at 50% 44%, #0b111766 0 40%, #34444e99 66%, #7ed6ffb3 88%, #b8e8e5 100%);
+  box-shadow:
+    inset 0 -6px 10px #b8e8e566,
+    inset 0 4px 8px #00000080,
+    0 0 14px #7ed6ff73,
+    0 0 32px #7ed6ff33;
+  -webkit-backdrop-filter: blur(0.8px) saturate(1.5) brightness(1.15);
+  backdrop-filter: blur(0.8px) saturate(1.5) brightness(1.15);
+}
+
+/* The trail: a fading line of light below the drop, as long as it is fast. */
+.drop::before {
+  position: absolute;
+  left: 50%;
+  top: 70%;
+  width: 3px;
+  height: var(--trail, 0px);
+  border-radius: 3px;
+  background: linear-gradient(#b8e8e5cc, #7ed6ff00);
+  filter: blur(1px);
+  transform: translateX(-50%);
+  content: "";
+}
+
+.sip {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1.5px solid #b8e8e5;
+  box-shadow: 0 0 14px #7ed6ffb3, inset 0 0 10px #7ed6ff80;
+}

@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useRef, type MouseEvent } from "react";
 import {
   BookOpen,
   Compass,
@@ -15,6 +17,7 @@ import {
 
 import BottomSheet from "@/components/foundation/overlays/BottomSheet";
 import useTranslation from "@/hooks/i18n/useTranslation";
+import { mayAct, playRowAct, ROW_ACT_MS, type RowAct } from "@/lib/motion/keyActs";
 
 /*
  * Everything the dock's four fixed keys are not.
@@ -60,6 +63,33 @@ export default function AllFeaturesSheet({
   onClose,
 }: AllFeaturesSheetProps) {
   const { t } = useTranslation();
+  const router = useRouter();
+  /* Where the finger landed, for the wash to spread from. */
+  const pressed = useRef<{ x: number; y: number } | null>(null);
+  const leaving = useRef(false);
+
+  /*
+   * The row acts out where it goes before it goes (lib/motion/keyActs.ts,
+   * playRowAct): the sheet stays up for ROW_ACT_MS so the reaction is seen.
+   * A new tab or window, Cosmic, and reduced motion go at once, as before.
+   */
+  const go = (event: MouseEvent<HTMLAnchorElement>, row: Row) => {
+    const plain = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+    const row_ = event.currentTarget;
+    if (!plain || !mayAct(row_)) {
+      onClose();
+      return;
+    }
+    event.preventDefault();
+    if (leaving.current) return;
+    leaving.current = true;
+    playRowAct(row_, row.key as RowAct, pressed.current ?? undefined);
+    window.setTimeout(() => {
+      leaving.current = false;
+      onClose();
+      router.push(row.href);
+    }, ROW_ACT_MS);
+  };
 
   const groups: Group[] = [
     {
@@ -186,13 +216,19 @@ export default function AllFeaturesSheet({
                 <Link
                   key={row.key}
                   href={row.href}
-                  onClick={onClose}
+                  onPointerDown={event => {
+                    pressed.current = { x: event.clientX, y: event.clientY };
+                  }}
+                  onClick={event => go(event, row)}
                   className="flex min-h-[44px] items-center gap-3 rounded-2xl px-2 py-2.5 transition active:scale-[0.99]"
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-white">
-                    <row.Icon size={17} strokeWidth={1.8} aria-hidden="true" />
+                  <span
+                    data-act-tile=""
+                    className="relative z-[1] flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-white"
+                  >
+                    <row.Icon size={17} strokeWidth={1.8} aria-hidden="true" data-act-icon="" />
                   </span>
-                  <span className="text-[0.9375rem] font-medium">
+                  <span className="relative z-[1] text-[0.9375rem] font-medium">
                     {row.label}
                   </span>
                 </Link>

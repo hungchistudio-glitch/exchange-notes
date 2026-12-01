@@ -239,3 +239,163 @@ function soundRings(from: Element, dust = false) {
   }
   window.setTimeout(() => svg.remove(), 1_000);
 }
+
+/* =========================================================
+   A row in a list of places, pressed (Chi, 2026-11-30: 點到哪個按鈕應該要有
+   所反應 — 圖示演出＋液態漫開)
+
+   Three things at once, ~0.33s, before the page changes:
+   - a wash of celadon spreads from where the finger landed until it fills
+     the row, as water does on paper;
+   - the icon's tile squashes like jelly and springs back;
+   - the icon does what it names: the book opens and turns, the cap is
+     tossed, the note's corner lifts, the microphone sends sound, the
+     compass needle swings round, the knife and fork cross, a friend
+     waves, the bag hops, a device shakes.
+   ========================================================= */
+
+export type RowAct =
+  | "vocabulary"
+  | "review"
+  | "notes"
+  | "pronunciation"
+  | "discover"
+  | "menu"
+  | "friends"
+  | "shop"
+  | "help"
+  | "devices";
+
+/** How long a row's act is given before the page changes. */
+export const ROW_ACT_MS = 330;
+
+const ICON_ACTS: Record<RowAct, { frames: Keyframe[]; origin?: string; ms?: number }> = {
+  vocabulary: {
+    frames: [
+      { transform: "perspective(60px) rotateY(0)" },
+      { transform: "perspective(60px) rotateY(-150deg)", offset: 0.5 },
+      { transform: "perspective(60px) rotateY(-360deg)" },
+    ],
+  },
+  review: {
+    frames: [
+      { transform: "translateY(0) rotate(0)" },
+      { transform: "translateY(-11px) rotate(-22deg)", offset: 0.45 },
+      { transform: "translateY(1px) rotate(4deg)", offset: 0.8 },
+      { transform: "translateY(0) rotate(0)" },
+    ],
+  },
+  notes: {
+    origin: "0% 100%",
+    frames: [
+      { transform: "rotate(0) skewX(0)" },
+      { transform: "rotate(-10deg) skewX(-6deg)", offset: 0.4 },
+      { transform: "rotate(3deg) skewX(2deg)", offset: 0.75 },
+      { transform: "rotate(0) skewX(0)" },
+    ],
+  },
+  pronunciation: {
+    frames: [{ transform: "scale(1)" }, { transform: "scale(0.85)", offset: 0.3 }, { transform: "scale(1)" }],
+  },
+  discover: {
+    ms: 520,
+    frames: [{ transform: "rotate(0)" }, { transform: "rotate(400deg)", offset: 0.7 }, { transform: "rotate(360deg)" }],
+  },
+  menu: {
+    frames: [
+      { transform: "rotate(0)" },
+      { transform: "rotate(-18deg) scale(1.08)", offset: 0.3 },
+      { transform: "rotate(14deg)", offset: 0.6 },
+      { transform: "rotate(0)" },
+    ],
+  },
+  friends: {
+    origin: "50% 100%",
+    frames: [
+      { transform: "rotate(0)" },
+      { transform: "rotate(-14deg)", offset: 0.25 },
+      { transform: "rotate(12deg)", offset: 0.5 },
+      { transform: "rotate(-8deg)", offset: 0.75 },
+      { transform: "rotate(0)" },
+    ],
+  },
+  shop: {
+    origin: "50% 100%",
+    frames: [
+      { transform: "translateY(0) scale(1)" },
+      { transform: "translateY(1px) scale(1.15, 0.8)", offset: 0.2 },
+      { transform: "translateY(-9px) scale(0.92, 1.1)", offset: 0.5 },
+      { transform: "translateY(0) scale(1)" },
+    ],
+  },
+  help: {
+    frames: [
+      { transform: "translateY(0) rotate(0)" },
+      { transform: "translateY(-10px) rotate(18deg)", offset: 0.45 },
+      { transform: "translateY(0) rotate(0)" },
+    ],
+  },
+  devices: {
+    frames: [
+      { transform: "translateX(0)" },
+      { transform: "translateX(-3px) rotate(-6deg)", offset: 0.2 },
+      { transform: "translateX(3px) rotate(6deg)", offset: 0.4 },
+      { transform: "translateX(-2px) rotate(-3deg)", offset: 0.6 },
+      { transform: "translateX(0)" },
+    ],
+  },
+};
+
+export function playRowAct(row: HTMLElement, act: RowAct, point?: { x: number; y: number }) {
+  const box = row.getBoundingClientRect();
+  const x = (point?.x ?? box.left + box.width * 0.2) - box.left;
+  const y = (point?.y ?? box.top + box.height / 2) - box.top;
+
+  // The wash: a circle from the finger, big enough to reach every corner.
+  const reach = Math.hypot(Math.max(x, box.width - x), Math.max(y, box.height - y));
+  const wash = document.createElement("span");
+  wash.setAttribute("aria-hidden", "true");
+  Object.assign(wash.style, {
+    position: "absolute",
+    left: `${x - reach}px`,
+    top: `${y - reach}px`,
+    width: `${reach * 2}px`,
+    height: `${reach * 2}px`,
+    borderRadius: "50%",
+    background: "radial-gradient(circle, #2f7d6b2e 0%, #2f7d6b1f 60%, #2f7d6b14 100%)",
+    pointerEvents: "none",
+    zIndex: "0",
+  });
+  if (getComputedStyle(row).position === "static") row.style.position = "relative";
+  row.style.overflow = "hidden";
+  row.prepend(wash);
+  const spread = wash.animate(
+    [
+      { transform: "scale(0)", opacity: 1, borderRadius: "50%" },
+      { transform: "scale(1)", opacity: 1, offset: 0.7 },
+      { transform: "scale(1)", opacity: 0 },
+    ],
+    { duration: 620, easing: OUT },
+  );
+  const removeWash = () => wash.remove();
+  spread.finished.then(removeWash, removeWash);
+
+  const tile = row.querySelector<HTMLElement>("[data-act-tile]");
+  tile?.animate(
+    [
+      { transform: "scale(1, 1)" },
+      { transform: "scale(1.14, 0.82)", offset: 0.25 },
+      { transform: "scale(0.94, 1.08)", offset: 0.55 },
+      { transform: "scale(1, 1)" },
+    ],
+    { duration: 420, easing: "ease-out" },
+  );
+
+  const icon = row.querySelector<SVGElement>("[data-act-icon]");
+  const spec = ICON_ACTS[act] as (typeof ICON_ACTS)[RowAct] | undefined;
+  if (icon && spec) {
+    if (spec.origin) icon.style.transformOrigin = spec.origin;
+    icon.animate(spec.frames, { duration: spec.ms ?? 440, easing: OUT });
+  }
+  if (act === "pronunciation") soundRings(icon ?? row);
+}
