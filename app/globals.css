@@ -8,6 +8,7 @@
 @import "./touch.css";
 @import "./hud.css";
 @import "./settings-power.css";
+@import "./arrivals.css";
 
 :root {
   /* The app's one Latin face (app/layout.tsx loads it). */
