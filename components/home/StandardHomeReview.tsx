@@ -30,12 +30,18 @@ function ReviewSearch({ onAnswerChange }: { onAnswerChange: (value: boolean) => 
     onAnswerChange(false);
   }), [onAnswerChange]);
   return <>
+    <form onSubmit={event => event.preventDefault()}>
     <input aria-label="Search preview" value={query} placeholder="Search or add a word"
       onChange={event => { setQuery(event.target.value); onAnswerChange(Boolean(event.target.value)); }}
       style={{ width: "100%", height: 60, padding: "0 24px", border: "1px solid #dfe5d5", borderRadius: 35, background: "white", fontSize: 16 }} />
+    </form>
     {query && <div data-home-search-results="" style={{ background: "white", borderRadius: 28, padding: 28, marginTop: 20, textAlign: "left" }}>
       <small>搜尋過場預覽</small><p style={{ fontSize: 28, marginTop: 12 }}>{query}</p>
       <p>輕點 Yumi 回到主頁；拖曳她仍可打開選單。</p>
+      {/* Long enough to scroll, so Yumi's reading pose can be reviewed. */}
+      {Array.from({ length: 6 }, (_, i) => (
+        <p key={i} style={{ marginTop: 16, lineHeight: 1.7 }}>例句 {i + 1}：I have to finish this report before the deadline. 我必須在截止日期前完成這份報告。</p>
+      ))}
     </div>}
   </>;
 }

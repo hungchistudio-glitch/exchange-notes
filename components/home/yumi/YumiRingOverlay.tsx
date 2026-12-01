@@ -153,6 +153,19 @@ const ANSWER_HEIGHT = 0.2;
 const ANSWER_RADIUS = 48;
 
 /*
+ * Reading down a long answer, she makes room (Chi, 2026-11-30: 往下滑看完整
+ * 的翻譯時，上面 yumi 應該要變小). Over the column's first COLLAPSE_SCROLL
+ * pixels of scroll she shrinks to READING_RADIUS and rises to READING_TOP,
+ * the field and the answer rise with her, and the gap between her and the
+ * field closes; all of it follows the finger, and scrolling back to the top
+ * undoes it. The field stays, stuck to the column's top, a little smaller.
+ */
+const COLLAPSE_SCROLL = 120;
+const READING_RADIUS = 24;
+const READING_TOP = 78;
+const READING_OFFSET = 46;
+
+/*
  * Where she sits while the reader is typing or reading an answer, in pixels
  * from the top of the layer.
  *
@@ -574,6 +587,9 @@ export default function YumiRingOverlay({
   /* The field's own box, for keeping it continuous when the column's
      contents change around it, and the stand-in the keyboard is opened on. */
   const fieldRef = useRef<HTMLDivElement>(null);
+  const belowRef = useRef<HTMLDivElement>(null);
+  /* How far into a long answer the reader has scrolled, 0 to 1. */
+  const collapseRef = useRef(0);
   const proxyRef = useRef<HTMLInputElement>(null);
   /* Set by a tap on the field from a touch screen: a keyboard is on its way
      and has not arrived yet, so she is placed for it in advance. */
@@ -634,6 +650,7 @@ export default function YumiRingOverlay({
       answeringRef.current = false;
       const column = fieldRef.current?.parentElement;
       if (column) column.scrollTop = 0;
+      collapseRef.current = 0;
     };
     const finish = () => {
       returningHomeRef.current = false;
@@ -1019,6 +1036,7 @@ export default function YumiRingOverlay({
 
         let lastRingTransform = "";
         let lastBelowRoom = "";
+        let lastReading = "";
         /* The column's own eased position, at rest and while answering; null
            while the ring is out, which places it outright. */
         let column: { x: number; y: number } | null = null;
@@ -1094,12 +1112,23 @@ export default function YumiRingOverlay({
             }
           }
 
+          const collapse = answeringRef.current ? collapseRef.current : 0;
+          if (collapse > 0) {
+            answerY += (Math.min(answerY, READING_TOP) - answerY) * collapse;
+          }
+          const belowOffset = BELOW_OFFSET + (READING_OFFSET - BELOW_OFFSET) * collapse;
+
           let restPosition: { x: number; y: number } | null = null;
           if (openRef.current) {
             handle.setScreenAnchor(rect.width / 2, rect.height * 0.42, OPEN_RADIUS);
           } else if (answeringRef.current) {
-            /* Up and smaller, so the answer has the page. */
-            handle.setScreenAnchor(rect.width / 2, answerY, ANSWER_RADIUS);
+            /* Up and smaller, so the answer has the page; smaller still as
+               the reader scrolls down it. */
+            handle.setScreenAnchor(
+              rect.width / 2,
+              answerY,
+              ANSWER_RADIUS + (READING_RADIUS - ANSWER_RADIUS) * collapseRef.current,
+            );
           } else {
             const figure = stageRef.current?.querySelector("[data-yumi-figure]");
             const anchor = figure?.getBoundingClientRect();
@@ -1322,11 +1351,17 @@ export default function YumiRingOverlay({
                  moving eye is the same jitter one property along. */
               const belowRoom = `${Math.round(Math.max(
                   0,
-                  Math.min(liveVisible, coachFloor) - answerY - BELOW_OFFSET - BELOW_AIR,
+                  Math.min(liveVisible, coachFloor) - answerY - belowOffset - BELOW_AIR,
                 ))}px`;
               if (belowRoom !== lastBelowRoom) {
                 ringRef.current.style.setProperty("--below-room", belowRoom);
                 lastBelowRoom = belowRoom;
+              }
+              const reading = collapse.toFixed(3);
+              if (reading !== lastReading) {
+                ringRef.current.style.setProperty("--reading", reading);
+                ringRef.current.style.setProperty("--below-offset", `${belowOffset.toFixed(1)}px`);
+                lastReading = reading;
               }
             }
           }
@@ -1859,7 +1894,17 @@ export default function YumiRingOverlay({
             Neither is in the stage underneath, because the stage is hidden
             the moment the scene goes live.
           */}
-          <div className={styles.below} data-yumi-protected="" inert={open || !live || returningHome}>
+          <div
+            ref={belowRef}
+            className={styles.below}
+            data-yumi-protected=""
+            inert={open || !live || returningHome}
+            onScroll={(event) => {
+              collapseRef.current = answeringRef.current
+                ? Math.min(1, Math.max(0, event.currentTarget.scrollTop / COLLAPSE_SCROLL))
+                : 0;
+            }}
+          >
             {lines?.primary ? (
               <p className={styles.voice}>{lines.primary}</p>
             ) : null}
