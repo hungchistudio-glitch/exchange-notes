@@ -164,6 +164,8 @@ const COLLAPSE_SCROLL = 120;
 const READING_RADIUS = 24;
 const READING_TOP = 78;
 const READING_OFFSET = 46;
+/* The search bar becomes a drop she drinks over the same scroll (the field's
+   form, YumiRingOverlay.module.css). */
 
 /*
  * Where she sits while the reader is typing or reading an answer, in pixels
@@ -651,6 +653,8 @@ export default function YumiRingOverlay({
       const column = fieldRef.current?.parentElement;
       if (column) column.scrollTop = 0;
       collapseRef.current = 0;
+      ringRef.current?.style.removeProperty("--pill-h");
+      if (rootRef.current) delete rootRef.current.dataset.drop;
     };
     const finish = () => {
       returningHomeRef.current = false;
@@ -1894,15 +1898,29 @@ export default function YumiRingOverlay({
             Neither is in the stage underneath, because the stage is hidden
             the moment the scene goes live.
           */}
+          {/* The search bar as a drop on its way up to her eye. */}
+          <span className={styles.drop} aria-hidden="true" />
+          <span className={styles.sip} aria-hidden="true" />
           <div
             ref={belowRef}
             className={styles.below}
             data-yumi-protected=""
             inert={open || !live || returningHome}
             onScroll={(event) => {
+              const below = event.currentTarget;
               collapseRef.current = answeringRef.current
-                ? Math.min(1, Math.max(0, event.currentTarget.scrollTop / COLLAPSE_SCROLL))
+                ? Math.min(1, Math.max(0, below.scrollTop / COLLAPSE_SCROLL))
                 : 0;
+              /* The drop is as round as the bar is tall: its height, read
+                 once per answer (YumiRingOverlay.module.css). */
+              const form = fieldRef.current?.querySelector("form");
+              const ring = ringRef.current;
+              if (form && ring && !ring.style.getPropertyValue("--pill-h") && form.offsetHeight > 0) {
+                ring.style.setProperty("--pill-h", `${form.offsetHeight}px`);
+              }
+              /* Past half, more drop than bar: not a field to tap. */
+              const drop = collapseRef.current > 0.5 ? "drop" : "bar";
+              if (rootRef.current && rootRef.current.dataset.drop !== drop) rootRef.current.dataset.drop = drop;
             }}
           >
             {lines?.primary ? (

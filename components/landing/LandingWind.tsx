@@ -164,6 +164,7 @@ export default function LandingWind({
       glyphs={AIR}
       gustKey={0}
       cosmic={false}
+      celadon
       brisk
       onSweep={onSweep}
     />
