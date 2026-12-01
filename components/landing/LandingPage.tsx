@@ -10,7 +10,7 @@ import YumiOriginStory from "@/components/landing/story/YumiOriginStory";
 import { playLoginExit } from "@/components/landing/loginTransition";
 import HeroQuickCard from "@/components/landing/trial/HeroQuickCard";
 import HeroTrial from "@/components/landing/trial/HeroTrial";
-import LandingWind, { ExchangedTitle, landingWindScript } from "@/components/landing/LandingWind";
+import HeroUnfold, { heroUnfoldScript } from "@/components/landing/HeroUnfold";
 import ExchangeShowcase from "@/components/landing/sections/ExchangeShowcase";
 import LensShowcase from "@/components/landing/sections/LensShowcase";
 import NotesShowcase from "@/components/landing/sections/NotesShowcase";
@@ -169,7 +169,7 @@ function LandingLanguagePicker({
       >
         <Languages size={15} strokeWidth={1.8} aria-hidden="true" />
         <span className={styles.languageBadge} aria-hidden="true">{current.badge}</span>
-        <span lang={current.htmlLang}>{current.endonym}</span>
+        <span lang={current.htmlLang} data-unfold-name="">{current.endonym}</span>
         <ChevronDown size={14} strokeWidth={2} aria-hidden="true" className={styles.languageChevron} />
       </button>
       {open ? (
@@ -246,7 +246,7 @@ export default function LandingPage() {
     /* The wind's attributes are written onto <main> by the script below
        before the first paint, so the server's HTML cannot match them. */
     <main id="top" ref={pageRef} className={styles.page} data-landing-page="" suppressHydrationWarning>
-      <script dangerouslySetInnerHTML={{ __html: landingWindScript }} />
+      <script dangerouslySetInnerHTML={{ __html: heroUnfoldScript }} />
       <nav className={styles.nav} aria-label={copy.navigation.ariaLabel}>
         <a
           href="#top"
@@ -269,32 +269,30 @@ export default function LandingPage() {
       <section
         className={styles.hero}
         aria-labelledby="landing-hero-title"
-        data-wind-content=""
       >
         <div className={styles.heroCopy}>
-          <div data-wind-piece="light">
+          <div data-unfold-origin="">
             <LandingLanguagePicker
               copy={copy.languagePicker}
               language={language}
             />
           </div>
-          <p className={styles.eyebrow} data-wind-piece="light" data-wind-text="">
+          <p className={styles.eyebrow} data-unfold="">
             {copy.hero.eyebrow}
           </p>
-          {/* The About page's own first line, which is what this app is for;
-              it exchanges through the seven languages on its way in. */}
-          <ExchangedTitle id="landing-hero-title" text={copy.hero.title} />
+          {/* The About page's own first line, which is what this app is for. */}
+          <h1 id="landing-hero-title" data-unfold="">{copy.hero.title}</h1>
           {/* What it is for, in plain words, under the poem (Chi, 2026-11-21). */}
-          <p className={styles.plainLine} data-wind-piece="light" data-wind-text="">
+          <p className={styles.plainLine} data-unfold="">
             {copy.hero.plainLine}
           </p>
-          <div data-wind-piece="heavy">
+          <div data-unfold="">
             <HeroQuickCard copy={copy.hero} trialId="hero-trial" />
           </div>
-          <p className={styles.heroIntro} data-wind-piece="medium" data-wind-text="">
+          <p className={styles.heroIntro} data-unfold="">
             {copy.hero.intro}
           </p>
-          <div className={styles.heroCta} data-wind-piece="medium">
+          <div className={styles.heroCta} data-unfold="">
             <LandingLoginLink
               label={copy.hero.cta}
               analyticsEvent="landing_primary_cta_click"
@@ -302,15 +300,15 @@ export default function LandingPage() {
               className={styles.primaryButton}
             />
           </div>
-          <p className={styles.heroPromise} data-wind-piece="light">
+          <p className={styles.heroPromise} data-unfold="">
             {copy.hero.promise}
           </p>
         </div>
-        <div data-wind-piece="heavy" className={styles.heroTrialPiece}>
+        <div data-unfold="" className={styles.heroTrialPiece}>
           <HeroTrial id="hero-trial" copy={copy.hero} language={language} />
         </div>
       </section>
-      <LandingWind stageRef={pageRef} />
+      <HeroUnfold stageRef={pageRef} />
 
       <YumiOriginStory
         copy={copy.story}

@@ -236,156 +236,20 @@
   overscroll-behavior: contain;
 }
 
-/* Declared where --reading is written (the ring), so it resolves there. */
-.answering .ring {
-  --r: var(--reading, 0);
-  --gather: clamp(0, calc(var(--r) / 0.55), 1);
-  --rise: clamp(0, calc((var(--r) - 0.55) / 0.45), 1);
-  --sip: clamp(0, calc((var(--r) - 0.86) / 0.14), 1);
-  /*
-   * Water, not paint (Chi, 2026-11-30: 做更虛幻寫實): almost clear, darker
-   * and greener only at the rim where light passes through more of it, a
-   * hard specular highlight where the sky is, a softer one where the page
-   * reflects back, and what is behind it bent and brightened by the
-   * backdrop filter as a lens would.
-   */
-  --drop-water:
-    radial-gradient(ellipse 22% 14% at 32% 22%, #ffffff 0 35%, #ffffff00 100%),
-    radial-gradient(circle at 74% 30%, #ffffffb3 0 3%, #ffffff00 7%),
-    radial-gradient(ellipse 42% 22% at 52% 82%, #f4fffbd9 0 25%, #ffffff00 100%),
-    radial-gradient(circle at 50% 44%, #e8f6f126 0 42%, #5fa59266 66%, #2f7d6b8c 84%, #1c2a26cc 100%);
-  --drop-light:
-    inset 0 -8px 12px #ffffff80,
-    inset 0 4px 8px #1c2a2659,
-    inset 0 0 0 1px #ffffff40,
-    0 14px 22px -10px #2f7d6ba6,
-    0 3px 4px -1px #1c2a2659;
-  --drop-lens: blur(0.6px) saturate(1.6) brightness(1.08) contrast(1.06);
-}
-
 /*
-  The search bar, drunk by Yumi as the reader scrolls into a long answer
-  (Chi, 2026-11-30: 收成水滴被 Yumi 吸走, following the finger).
-
-  --reading (0 to 1, the column's first 120px of scroll, written by the frame
-  loop) drives it in two halves. First the bar pulls in from both ends like
-  water under surface tension until it is a round drop the bar's own height
-  (--pill-h, written once per answer), bulging as it gathers, its
-  words and keys fading and the drop filling with celadon. Then the drop
-  rises the gap to her eye (--below-offset) shrinking, and is gone as it
-  reaches her. Scrolling back plays it backwards: a drop falls from her eye
-  and spreads into the bar. Sticky, so it stays at the column's top while it
-  does; untouchable once it is more drop than bar.
+  The search bar steps aside as the reader scrolls into a long answer (Chi,
+  2026-11-30: 拿掉泡泡的動畫，往下滑時單純將搜尋 bar 消失). --reading (0 to 1
+  over the column's first 120px, written by the frame loop on the ring)
+  fades it and lifts it away; scrolling back brings it back. It stays at
+  the column's top while it goes, and cannot be tapped once mostly gone.
 */
 .answering .field form {
   position: sticky;
   top: 0;
   z-index: 2;
-  /* The ends pulled in toward the middle until what is left is a circle
-     the bar's own height. */
-  clip-path: inset(0 calc(var(--gather) * (50% - var(--pill-h, 60px) / 2)) round 999px);
+  opacity: calc(1 - var(--reading, 0) * 1.6);
+  transform: translateY(calc(var(--reading, 0) * -18px)) scale(calc(1 - var(--reading, 0) * 0.04));
   transform-origin: 50% 0;
-  transform: scaleY(calc(1 + 0.12 * sin(var(--gather) * 180deg)));
-  /* The drop outside the column takes over the moment it starts to rise. */
-  opacity: calc(1 - min(1, var(--rise) * 40));
-}
-
-.answering .field form > * {
-  opacity: calc(1 - var(--gather) * 1.8);
-}
-
-/* The water the drop is made of, filling in as it gathers. */
-.answering .field form::after {
-  position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  background: var(--drop-water);
-  box-shadow: var(--drop-light);
-  -webkit-backdrop-filter: var(--drop-lens);
-  backdrop-filter: var(--drop-lens);
-  opacity: var(--gather);
-  pointer-events: none;
-  content: "";
-}
-
-/*
-  The drop on its way up, outside the scrolling column so it is not cut off
-  at the column's top edge: from where the bar gathered (its centre, the bar
-  being --pill-h tall at the column's top, --below-offset under her eye) to
-  her eye, shrinking, gone as it arrives.
-*/
-.drop {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: var(--pill-h, 60px);
-  height: var(--pill-h, 60px);
-  z-index: 3;
-  border-radius: 50%;
-  background: var(--drop-water);
-  box-shadow: var(--drop-light);
-  -webkit-backdrop-filter: var(--drop-lens);
-  backdrop-filter: var(--drop-lens);
-  pointer-events: none;
-  opacity: 0;
-  transform:
-    translate(-50%, 0)
-    translateY(calc((1 - var(--rise)) * var(--below-offset, 94px) - var(--rise) * var(--pill-h, 60px) / 2))
-    scale(calc(1 - 0.8 * var(--rise)))
-    scaleY(calc(1 + 0.18 * sin(var(--rise) * 180deg)));
-}
-
-.answering .drop {
-  opacity: calc(min(1, var(--rise) * 40) * (1 - clamp(0, calc((var(--r) - 0.9) / 0.1), 1)));
-}
-
-/* A thin film on the water: the faint rainbow a soap-thin surface shows at
-   its rim, turning as the drop flies. The part that is not quite real. */
-.drop::before {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: conic-gradient(from 200deg, #ff9ad64d, #9fe6ff4d, #b7ffd64d, #fff0a04d, #ff9ad64d);
-  mix-blend-mode: screen;
-  -webkit-mask: radial-gradient(circle, transparent 56%, #000 74%, transparent 100%);
-  mask: radial-gradient(circle, transparent 56%, #000 74%, transparent 100%);
-  transform: rotate(calc(var(--rise) * 260deg));
-  content: "";
-}
-
-/* A bead shaken off as it lifts, trailing, then caught up into it again. */
-.drop::after {
-  position: absolute;
-  left: 58%;
-  top: 92%;
-  width: 26%;
-  height: 26%;
-  border-radius: 50%;
-  background: var(--drop-water);
-  box-shadow: inset 0 -2px 3px #ffffff66, 0 3px 5px -2px #2f7d6b8c;
-  opacity: calc(sin(var(--rise) * 180deg));
-  transform: translateY(calc(sin(var(--rise) * 180deg) * 14px)) scale(calc(0.4 + 0.6 * sin(var(--rise) * 180deg)));
-  content: "";
-}
-
-/* Where she drinks it: a ring spreading round her eye as the drop goes in. */
-.sip {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  z-index: 3;
-  border: 1.5px solid #9fd2c2;
-  box-shadow: 0 0 12px #9fd2c299, inset 0 0 8px #ffffff80;
-  pointer-events: none;
-  opacity: 0;
-  transform: translate(-50%, -50%) scale(calc(0.3 + 0.9 * var(--sip, 0)));
-}
-
-.answering .sip {
-  opacity: calc(sin(var(--sip) * 180deg) * 0.85);
 }
 
 .answering[data-drop="drop"] .field form {
