@@ -16,6 +16,7 @@ import {
 } from "@/lib/preferences/serverPreferences";
 
 import "./globals.css";
+import KeyActs from "@/components/motion/KeyActs";
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
@@ -273,6 +274,8 @@ export default async function RootLayout({
         */}
         <OrbitField />
         <PressFeedback />
+        {/* Keys whose icon acts out their word (lib/motion/keyActs.ts). */}
+        <KeyActs />
         <DevicePreferencesProvider
           initial={{
             interfaceLanguage,

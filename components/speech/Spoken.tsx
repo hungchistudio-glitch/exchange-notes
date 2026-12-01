@@ -172,6 +172,7 @@ export function SpeakKey({
       aria-label={name}
       title={name}
       data-speak-key=""
+      data-act="listen"
       className={`${className} ${playing ? playingClassName : ""}`}
       style={style}
     >

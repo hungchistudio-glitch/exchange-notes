@@ -190,9 +190,11 @@ describe("the pre-login product tour", () => {
   it("keeps hero and final conversion events distinct", () => {
     render(<LandingPage />);
 
-    const ctas = screen.getAllByText(
-      "Start with one phrase — Continue with Google",
-    );
+    // The words are spelled out letter by letter for the key's act, with
+    // the whole phrase once for screen readers; the link is around it.
+    const ctas = screen
+      .getAllByText("Start with one phrase — Continue with Google")
+      .map((text) => text.closest("a") as HTMLElement);
     const navigation = screen.getByRole("link", { name: "Start" });
     const entries = [navigation, ...ctas];
     for (const entry of entries) {
