@@ -1,6 +1,6 @@
 /* =========================================================
    Land, one bit a degree (360 × 180, west to east from 180°W, north to
-   south from 90°N), for the hero's globe of fibres (fibreGlobe.ts).
+   south from 90°N), for the landing's school of fish of light (school/schoolSim.ts).
 
    Generated once from Natural Earth's 1:110m land (public domain), via the
    world-atlas package's land-110m.json, rasterised on an equirectangular

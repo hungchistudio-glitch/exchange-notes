@@ -199,27 +199,3 @@ html:not([data-interface-mode="yumi-cosmic"]) [data-flip-count][data-deal-shown]
   border: 2px solid rgba(102, 204, 255, 0.8);
   border-radius: 50%;
 }
-
-/* The closing's fibres, round the mark they gather into. */
-.closing-fibres {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  /* Under the closing's words (its section isolates), over its ground. */
-  z-index: -1;
-  translate: -50% -50%;
-  pointer-events: none;
-}
-
-[data-closing-mark] > svg {
-  position: relative;
-  z-index: 1;
-}
-
-[data-life-section]:has(> [data-closing-mark]) {
-  isolation: isolate;
-}
-
-[data-closing="waiting"] > svg {
-  opacity: 0;
-}
