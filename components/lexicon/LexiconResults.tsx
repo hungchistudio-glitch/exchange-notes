@@ -101,7 +101,7 @@ function eyebrowClass(tone: LexiconTone) {
 function cardClass(tone: LexiconTone) {
   return tone === "cosmic"
     ? "rounded-[20px] border border-[var(--cosmic-cyan-dim)] bg-[color-mix(in_oklab,var(--color-white)_82%,transparent)]"
-    : "rounded-[24px] border border-black/[0.07] bg-white shadow-[0_10px_34px_rgba(0,0,0,0.05)]";
+    : "rounded-[24px] border border-black/[0.07] bg-white shadow-md";
 }
 
 /**
@@ -139,7 +139,7 @@ function SpeakButton({
         tone === "cosmic"
           ? "cosmic-sonar border border-[var(--cosmic-cyan-dim)] text-[var(--cosmic-cyan)]"
           : onSurface
-            ? "bg-white text-ink-strong shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+            ? "bg-white text-ink-strong shadow-xs"
             : "bg-surface text-ink-strong"
       }`}
     />

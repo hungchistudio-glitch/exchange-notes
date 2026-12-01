@@ -27,6 +27,7 @@
  */
 
 .shell {
+  position: relative;
   width: var(--yumi-mark-size, 84px);
   height: var(--yumi-mark-size, 84px);
   color: var(--msg-ink);
@@ -49,11 +50,30 @@
   --yumi-sweep-peak: 0.45;
 }
 
+/*
+ * No drop-shadow filter on the SVG (Chi, 2026-12-01: 陰影要高質感): Safari
+ * clips it square at the filter's own box, a grey slab on an iPhone. Her
+ * weight is a contact shadow under her instead, all falloff, in the celadon
+ * ink; in Cosmic the same place holds a glow of the room's accent.
+ */
 .logo {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 14px 24px rgba(17, 17, 17, 0.1));
+}
+
+.shell::before {
+  position: absolute;
+  left: 50%;
+  bottom: -4%;
+  width: 78%;
+  height: 16%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(28 52 46 / 0.2), rgb(28 52 46 / 0.08) 45%, rgb(28 52 46 / 0) 100%);
+  content: "";
+  pointer-events: none;
+  transform: translateX(-50%);
 }
 
 /*
@@ -79,11 +99,13 @@
   --yumi-sweep-peak: 0.62;
 }
 
-/* In deep space the drop shadow becomes a light source instead. */
-.shellCosmic .logo {
-  filter: drop-shadow(
-    0 6px 22px color-mix(in oklab, var(--msg-accent) 26%, transparent)
-  );
+/* In deep space the shadow becomes a light source instead: a glow round
+   and a little under her, drawn as a gradient, so nothing clips it. */
+.shellCosmic::before {
+  bottom: -14%;
+  width: 130%;
+  height: 90%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--msg-accent) 22%, transparent), color-mix(in oklab, var(--msg-accent) 7%, transparent) 50%, transparent 100%);
 }
 
 /*

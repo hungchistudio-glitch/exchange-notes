@@ -105,7 +105,7 @@ export default function SpeakModule() {
         ) : (
           <>
             <div
-              className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6"
+              className="-mx-4 -my-2.5 flex gap-2 overflow-x-auto px-4 py-2.5 sm:-mx-6 sm:px-6"
               role="tablist"
               aria-label={copy.sounds.title}
             >

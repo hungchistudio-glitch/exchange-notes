@@ -74,7 +74,7 @@ export default function BottomSheet({
             motion.panelClassName,
             "cosmic-sheet relative z-10 flex w-full max-w-md flex-col overflow-hidden rounded-t-[30px]",
             "bg-surface text-black",
-            "shadow-[0_-18px_60px_rgba(0,0,0,0.28)]",
+            "shadow-sheet",
             "sm:rounded-[30px] sm:shadow-2xl",
             className,
           ]

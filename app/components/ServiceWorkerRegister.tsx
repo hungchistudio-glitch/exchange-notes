@@ -95,7 +95,7 @@ export default function ServiceWorkerRegister() {
         "fixed inset-x-3 z-[200] flex items-center gap-3 rounded-full",
         "bottom-[max(18px,env(safe-area-inset-bottom))]",
         "border border-white/10 bg-black/90 px-4 py-3 text-white",
-        "shadow-[0_12px_40px_rgba(0,0,0,0.35)] backdrop-blur",
+        "shadow-xl backdrop-blur",
         "sm:inset-x-auto sm:left-1/2 sm:w-auto sm:-translate-x-1/2",
       ].join(" ")}
     >

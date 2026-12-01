@@ -73,7 +73,7 @@ export default function ThemeWords({
               className={`h-9 rounded-full px-3.5 text-[0.8125rem] font-semibold transition-transform active:scale-95 ${
                 tone === "cosmic"
                   ? "border border-[var(--cosmic-cyan-dim)] text-[var(--cosmic-cyan)]"
-                  : "border border-[#eadfc4] bg-white text-ink-strong shadow-[0_2px_8px_rgba(35,28,12,0.06)]"
+                  : "border border-[#eadfc4] bg-white text-ink-strong shadow-sm"
               }`}
             >
               {word}

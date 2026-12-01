@@ -140,7 +140,7 @@
   padding: 14px 14px 12px;
   background: #fafefc;
   border: 1px solid rgb(0 0 0 / 0.08);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.08);
+  box-shadow: var(--shadow-lg);
   transform-origin: 50% 0;
 }
 

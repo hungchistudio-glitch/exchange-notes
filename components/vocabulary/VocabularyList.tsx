@@ -114,7 +114,7 @@ function VocabularyList({
       <section
         aria-label={t.vocabulary.search.loadingVocabulary}
         aria-live="polite"
-        className="mt-6 flex min-h-40 items-center justify-center rounded-[24px] bg-white shadow-[0_8px_22px_rgba(0,0,0,0.04)]"
+        className="mt-6 flex min-h-40 items-center justify-center rounded-[24px] bg-white shadow-md"
       >
         <div className="flex flex-col items-center gap-3 text-ink-faint">
           <LoaderCircle
@@ -133,7 +133,7 @@ function VocabularyList({
   if (totalItemCount === 0) {
     return (
       <EmptyState
-        className="mt-6 rounded-[24px] py-8 shadow-[0_8px_22px_rgba(0,0,0,0.04)]"
+        className="mt-6 rounded-[24px] py-8 shadow-md"
         icon={<Search size={23} strokeWidth={1.7} />}
         title={t.vocabulary.search.firstWordTitle}
         description={t.vocabulary.search.firstWordDescription}
@@ -163,7 +163,7 @@ function VocabularyList({
     return (
       <div className="mt-6">
         <EmptyState
-          className="rounded-[24px] py-8 shadow-[0_8px_22px_rgba(0,0,0,0.04)]"
+          className="rounded-[24px] py-8 shadow-md"
           icon={<LanguageOriginBadge language={languageFilter[0]} />}
           title={insertValues(t.vocabulary.language.emptyTitle, {
             language: languageName,
@@ -181,7 +181,7 @@ function VocabularyList({
     return (
       <div className="mt-6">
         <EmptyState
-          className="rounded-[24px] py-8 shadow-[0_8px_22px_rgba(0,0,0,0.04)]"
+          className="rounded-[24px] py-8 shadow-md"
           icon={
             trimmedQuery ? (
               <SearchX size={22} strokeWidth={1.7} />

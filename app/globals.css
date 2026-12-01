@@ -159,7 +159,7 @@
      bar with a sharp page showing through it is not the same effect. */
   --dock-surface: #fdfbf6;
   --dock-line: rgba(0, 0, 0, 0.07);
-  --dock-shadow: 0 10px 36px rgba(28, 26, 22, 0.12);
+  --dock-shadow: 0 1px 2px rgb(28 52 46 / 0.05), 0 12px 32px -16px rgb(28 52 46 / 0.18), 0 30px 64px -34px rgb(28 52 46 / 0.16);
   --dock-indicator: #1c1a16;
   --dock-indicator-border: transparent;
   --dock-indicator-halo: rgba(28, 26, 22, 0.05);
@@ -354,6 +354,8 @@
   --shadow-lg: 0 1px 2px rgb(28 52 46 / 0.05), 0 12px 28px -14px rgb(28 52 46 / 0.16), 0 28px 56px -32px rgb(28 52 46 / 0.16);
   --shadow-xl: 0 2px 4px rgb(28 52 46 / 0.05), 0 18px 40px -20px rgb(28 52 46 / 0.18), 0 44px 80px -44px rgb(28 52 46 / 0.2);
   --shadow-2xl: 0 2px 4px rgb(28 52 46 / 0.05), 0 24px 52px -24px rgb(28 52 46 / 0.22), 0 60px 110px -56px rgb(28 52 46 / 0.24);
+  /* A sheet rising from the foot of the screen casts upward. */
+  --shadow-sheet: 0 -1px 0 rgb(28 52 46 / 0.04), 0 -10px 28px -14px rgb(28 52 46 / 0.18), 0 -40px 90px -44px rgb(28 52 46 / 0.26);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);

@@ -144,7 +144,7 @@ export default function SwipeActionRow({
           type="button"
           onClick={() => runAction(trailingAction)}
           aria-label={trailingAction.label}
-          className={`absolute right-3 top-1/2 z-0 flex h-14 w-14 -translate-y-1/2 items-center justify-center rounded-full shadow-[0_6px_16px_rgba(0,0,0,0.18)] transition-transform active:scale-90 ${
+          className={`absolute right-3 top-1/2 z-0 flex h-14 w-14 -translate-y-1/2 items-center justify-center rounded-full shadow-md transition-transform active:scale-90 ${
             trailingAction.className ?? "bg-red-500 text-white"
           }`}
         >
@@ -157,7 +157,7 @@ export default function SwipeActionRow({
           type="button"
           onClick={() => runAction(leadingAction)}
           aria-label={leadingAction.label}
-          className={`absolute left-3 top-1/2 z-0 flex h-14 w-14 -translate-y-1/2 items-center justify-center rounded-full shadow-[0_6px_16px_rgba(0,0,0,0.18)] transition-transform active:scale-90 ${
+          className={`absolute left-3 top-1/2 z-0 flex h-14 w-14 -translate-y-1/2 items-center justify-center rounded-full shadow-md transition-transform active:scale-90 ${
             leadingAction.className ?? "bg-black text-white"
           }`}
         >
