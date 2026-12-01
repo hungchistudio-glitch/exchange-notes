@@ -136,7 +136,9 @@ export default function SwipeActionRow({
   const revealed = isDragging || translateX !== 0;
 
   return (
-    <div className={`relative overflow-hidden rounded-[24px] ${className}`}>
+    /* Clipped across only, so the swiped card cannot spill sideways but its
+       shadow below is not cut off square (Chi, 2026-12-01: 陰影不應該有邊邊角角). */
+    <div className={`relative overflow-x-clip overflow-y-visible rounded-[24px] [overflow-clip-margin:12px] ${className}`}>
       {revealed && trailingAction && (
         <button
           type="button"

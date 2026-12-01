@@ -16,7 +16,7 @@
     radial-gradient(circle at 100% 0%, color-mix(in oklab, var(--landing-amber) 14%, transparent), transparent 42%),
     var(--landing-card);
   padding: 16px 16px 12px;
-  box-shadow: 0 18px 50px rgba(41, 37, 28, 0.1);
+  box-shadow: var(--shadow-xl);
 }
 
 .steps {

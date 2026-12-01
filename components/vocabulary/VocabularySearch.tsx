@@ -274,7 +274,9 @@ export default function VocabularySearch({
         </p>
       ) : null}
 
-      <div className="-mx-1 mt-2.5 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {/* Room above and below inside the scroller, which clips at its own
+          edge: the chips' shadows are not cut flat. */}
+      <div className="-mx-1 mt-1 -mb-0.5 flex gap-2 overflow-x-auto px-1 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {quickFilters.map((filter) => {
           const selected = quickFilter === filter.value;
 

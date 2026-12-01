@@ -191,7 +191,7 @@
     linear-gradient(90deg, transparent 38px, color-mix(in oklab, var(--landing-rose) 34%, transparent) 38px 39px, transparent 39px),
     var(--landing-card);
   padding: 28px 30px 26px 62px;
-  box-shadow: 0 24px 60px rgba(42, 37, 29, 0.1);
+  box-shadow: var(--shadow-xl);
 }
 
 .noteTop {
@@ -334,7 +334,7 @@
   border-radius: 32px;
   background: var(--landing-card);
   padding: 22px;
-  box-shadow: 0 28px 70px rgba(42, 37, 29, 0.08);
+  box-shadow: var(--shadow-xl);
 }
 
 .pane {
@@ -384,7 +384,7 @@
   border-radius: 16px;
   background: var(--landing-elevated);
   padding: 12px 12px 14px 14px;
-  box-shadow: 0 10px 24px rgba(42, 37, 29, 0.08);
+  box-shadow: var(--shadow-md);
 }
 
 .wordCardHead {
@@ -503,7 +503,7 @@
     radial-gradient(circle at 50% 22%, color-mix(in oklab, var(--landing-blue) 16%, transparent), transparent 48%),
     var(--landing-card);
   padding: 26px 24px 24px;
-  box-shadow: 0 28px 70px rgba(42, 37, 29, 0.08);
+  box-shadow: var(--shadow-xl);
 }
 
 .yumiStage {
@@ -628,7 +628,7 @@
   border-radius: 26px;
   background: var(--landing-card);
   padding: 14px;
-  box-shadow: 0 20px 55px rgba(42, 37, 29, 0.09);
+  box-shadow: var(--shadow-xl);
 }
 
 .lensPanel {
@@ -1190,7 +1190,7 @@
   justify-self: start;
   border-radius: 16px 16px 16px 4px;
   background: var(--landing-elevated);
-  box-shadow: 0 6px 16px rgba(42, 37, 29, 0.08);
+  box-shadow: var(--shadow-sm);
   animation: rise 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 

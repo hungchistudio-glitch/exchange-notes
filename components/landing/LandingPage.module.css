@@ -172,7 +172,7 @@
   border-radius: 20px;
   background: var(--landing-raised);
   padding: 8px;
-  box-shadow: 0 18px 44px rgba(23, 23, 23, 0.16);
+  box-shadow: var(--shadow-lg);
   transform-origin: 0 0;
   animation: languageMenuIn 180ms var(--ease-out);
 }
@@ -336,7 +336,7 @@
 
 .primaryButton {
   min-height: 56px !important;
-  box-shadow: 0 12px 30px rgba(23, 23, 23, 0.14);
+  box-shadow: var(--shadow-lg);
   font-size: 0.875rem !important;
 }
 
@@ -348,8 +348,6 @@
   gap: clamp(58px, 9vw, 130px);
   grid-template-columns: minmax(0, 0.86fr) minmax(360px, 1.14fr);
   padding: clamp(96px, 13vw, 168px) 0;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 760px;
 }
 
 .storySectionFirst {
@@ -407,8 +405,6 @@
   margin: 0 auto;
   border-top: 1px solid var(--landing-line);
   padding: clamp(96px, 13vw, 154px) 0;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 760px;
 }
 
 .moodHeading {
@@ -444,8 +440,6 @@
   background: color-mix(in oklab, var(--landing-muted-surface) 55%, transparent);
   padding: 110px 24px;
   text-align: center;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 760px;
 }
 
 .closingLogo {
