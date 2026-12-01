@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
+import WaveArrival from "@/components/motion/WaveArrival";
 import LabScreen from "@/components/pronunciation/lab/LabScreen";
 import YumiCoach from "@/components/pronunciation/lab/YumiCoach";
 import { LabError, LabLoading } from "@/components/pronunciation/lab/StateViews";
@@ -135,7 +136,9 @@ export default function LabLanding() {
         </span>
       }
     >
-      <div className="space-y-5 pb-6">
+      {/* Arrives on a sound wave (WaveArrival; Chi, 2026-11-30). */}
+      <WaveArrival className="space-y-5 pb-6">
+        <div data-wave-origin="">
         <YumiCoach
           pack={pack}
           trace={false}
@@ -143,6 +146,7 @@ export default function LabLanding() {
           onTap={() => setCoachTapped((tapped) => !tapped)}
           tapLabel={copy.coach.eyebrow}
         />
+        </div>
 
         <p className="px-1 text-[0.8125rem] text-ink-faint">
           {fill(copy.learningLabel, { language: languageName })} ·{" "}
@@ -150,11 +154,14 @@ export default function LabLanding() {
         </p>
 
         {/* ── Today's training ──────────────────────────────────── */}
-        <TodayTrainingCard plan={plan} copy={copy} />
+        <div data-wave="" data-wave-lit="">
+          <TodayTrainingCard plan={plan} copy={copy} />
+        </div>
 
         {/* ── Progress ──────────────────────────────────────────── */}
         <section
           aria-label={copy.progress.title}
+          data-wave=""
           className="hud-panel rounded-[26px] border border-black/[0.06] bg-white p-5"
         >
           <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.2em] text-ink-faint">
@@ -229,6 +236,7 @@ export default function LabLanding() {
                   <Link
                     key={module}
                     href={`/pronunciation/${module}`}
+                    data-wave=""
                     className="flex min-h-[116px] flex-col justify-between rounded-3xl border border-black/[0.06] bg-white p-4 transition-colors hover:bg-black/[0.02] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                   >
                     <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-surface text-ink-strong">
@@ -345,7 +353,7 @@ export default function LabLanding() {
             })}
           </ul>
         </section>
-      </div>
+      </WaveArrival>
     </LabScreen>
   );
 }
@@ -362,7 +370,7 @@ function ProgressTile({
   fallback: string;
 }) {
   return (
-    <div className="rounded-2xl bg-surface p-3">
+    <div className="rounded-2xl bg-surface p-3" data-wave-bar="">
       <dt className="font-cjk text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-ink-faint">
         {label}
       </dt>
