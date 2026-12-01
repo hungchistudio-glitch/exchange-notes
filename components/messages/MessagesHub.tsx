@@ -23,6 +23,7 @@ import {
 import ClearFieldButton from "@/components/foundation/forms/ClearFieldButton";
 import SwipeActionRow from "@/components/foundation/interaction/SwipeActionRow";
 import ConversationRow from "@/components/messages/ConversationRow";
+import ScrollUnroll from "@/components/messages/ScrollUnroll";
 import {
   CosmicCommsBackdrop,
   CosmicYumiOrbit,
@@ -550,7 +551,7 @@ export default function MessagesHub() {
     );
 
     if (!swipeable || !summary.conversationId) {
-      return <div key={summary.friend.id}>{row}</div>;
+      return <div key={summary.friend.id} data-unroll-row="">{row}</div>;
     }
 
     return (
@@ -572,7 +573,7 @@ export default function MessagesHub() {
         disabled={pendingId === summary.friend.id}
         className="rounded-[20px]"
       >
-        {row}
+        <div data-unroll-row="">{row}</div>
       </SwipeActionRow>
     );
   }
@@ -590,6 +591,9 @@ export default function MessagesHub() {
   return (
     <main
       ref={scrollRef}
+      /* The page unrolls itself (ScrollUnroll): the route's own arrival
+         stays out of its way. */
+      data-own-arrival=""
       /*
        * Tapping a conversation row is not the only way to leave this page —
        * the dock, the new-conversation button and the browser's own back all
@@ -738,6 +742,9 @@ export default function MessagesHub() {
           </header>
         </div>
 
+        {/* Everything under the band unrolls from a hanging scroll's rod
+            each time the page opens (ScrollUnroll; Chi, 2026-11-30). */}
+        <ScrollUnroll cosmic={isCosmic}>
         {/* The border lights while the field has focus: the input itself
             draws no outline, so nothing showed which field was taking text. */}
         <div
@@ -1096,6 +1103,7 @@ export default function MessagesHub() {
             />
           </Link>
         )}
+        </ScrollUnroll>
       </div>
     </main>
   );

@@ -52,12 +52,25 @@ describe("All features rows", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("goes at once in Cosmic, where nothing plays", () => {
+  it("acts in Cosmic too, then goes", () => {
     document.documentElement.dataset.interfaceMode = "yumi-cosmic";
     const onClose = vi.fn();
     render(<AllFeaturesSheet open onClose={onClose} />);
 
     fireEvent.click(screen.getByRole("link", { name: english.navigation.vocabulary }));
+
+    expect(played).toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(ROW_ACT_MS);
+    });
+    expect(router.push).toHaveBeenCalledWith("/vocabulary");
+  });
+
+  it("goes at once with a modified click, for a new tab", () => {
+    const onClose = vi.fn();
+    render(<AllFeaturesSheet open onClose={onClose} />);
+
+    fireEvent.click(screen.getByRole("link", { name: english.navigation.vocabulary }), { metaKey: true });
 
     expect(played).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();

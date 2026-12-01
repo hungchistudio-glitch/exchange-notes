@@ -14,7 +14,6 @@ import { Keyboard, Mic, Radar } from "lucide-react";
 import ClearFieldButton from "@/components/foundation/forms/ClearFieldButton";
 import LexiconImageMenu from "@/components/lexicon/LexiconImageMenu";
 import LexiconResults from "@/components/lexicon/LexiconResults";
-import CosmicSearchDrop from "@/components/cosmic/CosmicSearchDrop";
 import { VoiceCaptureStatus, usePressToTalk } from "@/components/lexicon/VoiceCapture";
 import FriendPickerModal from "@/components/vocabulary/FriendPickerModal";
 import { useVocabulary } from "@/contexts/VocabularyContext";
@@ -221,8 +220,6 @@ export default function OmniLexiconConsole({
       aria-label={copy.label}
     >
       <span className={styles.beam} aria-hidden="true" />
-      {/* Yumi drinks the bar as the reader scrolls into the answer. */}
-      <CosmicSearchDrop formRef={formRef} active={hasAnswer} />
 
       {/* No title of its own on the bridge (Chi, 2026-11-12): only what it
           is doing, while it is doing something. */}

@@ -290,14 +290,10 @@ describe("what the heaviest tabs drag in with them", () => {
    * Raised home 204 → 205 (2026-11-30): keys that act out their word
    * (lib/motion/keyActs.ts). Home's save key spells its label with
    * components/motion/ActText, which imports nothing.
-   *
-   * Raised home 205 → 207 (2026-11-30): Cosmic's search bar becomes a drop
-   * Yumi drinks (components/cosmic/CosmicSearchDrop.tsx and its stylesheet),
-   * imported by the deck's search console; it imports nothing else.
    */
   it.each([
     ["vocabulary", TABS.vocabulary, 194],
-    ["home", TABS.home, 207],
+    ["home", TABS.home, 205],
   ] as const)(
     "keeps %s's static graph inside its ceiling",
     (_tab, entry, ceiling) => {

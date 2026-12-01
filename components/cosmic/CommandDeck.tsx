@@ -394,7 +394,7 @@ export default function CommandDeck() {
             <span className={styles.sweep} />
           </span>
 
-          <div className={styles.yumi} data-arrive="yumi" data-cosmic-yumi="">
+          <div className={styles.yumi} data-arrive="yumi">
             <CosmicHomeYumi
               paused={omniState !== "idle"}
               fit="stage"
