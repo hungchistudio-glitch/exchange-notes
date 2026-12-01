@@ -8,7 +8,6 @@ import {
   ArrowUpRight,
   BookOpen,
   Camera,
-  Globe2,
   Mail,
   MessagesSquare,
   ShieldCheck,
@@ -21,6 +20,9 @@ import { formatEffective } from "@/lib/legal";
 import { useLegalCopy, type InitialLegalCopy } from "@/lib/legal/useLegalCopy";
 import { getInterfaceLanguageMeta } from "@/lib/languages";
 
+import { SectionsLife } from "@/components/landing/sections/sectionLife";
+
+import { AboutDetails, AboutOpening, AboutStory, MiniGlobe, SaidWords, WarnedText, aboutLifeScript } from "./AboutLife";
 import InfoLanguagePicker from "./InfoLanguagePicker";
 import styles from "./InfoPage.module.css";
 
@@ -79,7 +81,12 @@ export default function InfoPage({ page, publicView = false, legal }: InfoPagePr
     <main
       className={styles.page}
       lang={htmlLang}
+      // About tells its own arrival (AboutLife.tsx); its script hides the
+      // opening before the first paint, so the server's HTML cannot match.
+      data-own-arrival={page === "about" ? "" : undefined}
+      suppressHydrationWarning
     >
+      {page === "about" ? <script dangerouslySetInnerHTML={{ __html: aboutLifeScript }} /> : null}
       <div className={styles.shell}>
         <header className={styles.toolbar}>
           <Link href={back.href} className={styles.back}>
@@ -114,29 +121,38 @@ export default function InfoPage({ page, publicView = false, legal }: InfoPagePr
                   not take a drag, because on a reading page a drag that
                   starts on her should still be a scroll.
                 */}
-                <div className={styles.yumi} aria-hidden="true">
+                <div className={styles.yumi} aria-hidden="true" data-about-yumi="">
                   <Yumi3DFigure interactive={false} fill={0.4} />
                 </div>
-                <h2 className={styles.tagline}>{copy.about.tagline}</h2>
-                <p className={styles.greeting}>{copy.about.greeting}</p>
+                <h2 className={styles.tagline}><SaidWords text={copy.about.tagline} mark="focus" /></h2>
+                <p className={styles.greeting}><SaidWords text={copy.about.greeting} mark="say" /></p>
               </section>
+              <AboutOpening />
 
-              <section className={styles.prose}>
-                <h2>{copy.about.storyTitle}</h2>
-                {copy.about.story.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ))}
-              </section>
+              <AboutStory title={copy.about.storyTitle} paragraphs={copy.about.story} />
 
-              <section className={styles.features}>
+              <section className={styles.features} data-life-section="">
                 <h2>{copy.about.featuresTitle}</h2>
                 <div className={styles.featureGrid}>
                   {copy.about.features.map((feature, index) => {
                     const Icon = FEATURE_ICONS[index] ?? Sparkles;
 
                     return (
-                      <div key={feature.title} className={styles.feature}>
-                        <Icon size={22} strokeWidth={1.6} aria-hidden="true" />
+                      <div key={feature.title} className={styles.feature} data-life-card="" data-feature={index}>
+                        {/* Each icon acts out what it stands for: the camera
+                            scans, the voice sounds, the news turns its pages. */}
+                        <span className={styles.featureIcon} aria-hidden="true">
+                          <Icon size={22} strokeWidth={1.6} />
+                          {index === 0 ? <i className={styles.iconScan} /> : null}
+                          {index === 1 ? (
+                            <span className={styles.iconWave}>
+                              <i />
+                              <i />
+                              <i />
+                              <i />
+                            </span>
+                          ) : null}
+                        </span>
                         <h3>{feature.title}</h3>
                         <p>{feature.body}</p>
                       </div>
@@ -145,13 +161,15 @@ export default function InfoPage({ page, publicView = false, legal }: InfoPagePr
                 </div>
               </section>
 
-              <section className={`${styles.prose} ${styles.ai}`}>
-                <Sparkles size={22} aria-hidden="true" />
+              <section className={`${styles.prose} ${styles.ai}`} data-life-section="">
+                <Sparkles size={22} aria-hidden="true" className={styles.aiSpark} />
                 <h2>{copy.about.ai.title}</h2>
-                <p>{copy.about.ai.body}</p>
+                <p><WarnedText text={copy.about.ai.body} /></p>
               </section>
 
-              <p className={styles.closing}>{copy.about.closing}</p>
+              <p className={styles.closing} data-about-closing="">{copy.about.closing}</p>
+              <SectionsLife />
+              <AboutDetails />
             </>
           ) : page === "community" ? (
             <>
@@ -248,7 +266,7 @@ export default function InfoPage({ page, publicView = false, legal }: InfoPagePr
             </nav>
 
             <p className={styles.planet}>
-              <Globe2 size={17} aria-hidden="true" />
+              <MiniGlobe size={18} />
               {copy.about.planet}
             </p>
           </footer>

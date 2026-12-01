@@ -76,7 +76,10 @@ export function titleUnits(title: string, word: string | undefined): Unit[] {
         { text: word, word: true },
         { text: title.slice(at + word.length), word: false },
       ];
-  const spaced = /\s/.test(title);
+  // Words where the language puts spaces; characters where it mostly does
+  // not, even with a Latin word in it ("我是 Yumi").
+  const cjk = (title.match(/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]/g) ?? []).length;
+  const spaced = /\s/.test(title) && cjk < Array.from(title).length * 0.3;
   for (const piece of pieces) {
     if (!piece.text) continue;
     if (piece.word) {

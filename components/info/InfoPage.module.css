@@ -446,3 +446,232 @@
     border-radius: 1rem;
   }
 }
+
+/* ---------- About, told (AboutLife.tsx; Chi, 2026-12-01) ---------- */
+
+.page {
+  --about-lit: #2f7d6b;
+  --about-glow: rgba(102, 204, 255, 0.85);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .page {
+  --about-lit: #9fe3ff;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :global([data-about-life="waiting"]) :is([data-about-yumi], [data-about-unit]) {
+    opacity: 0;
+    animation: about-failsafe 0s linear 2.5s forwards;
+  }
+}
+
+@keyframes about-failsafe {
+  to {
+    opacity: 1;
+  }
+}
+
+/* The story, read beside Yumi, along a fibre of light. */
+.storyBody {
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0, 1fr);
+  gap: 0 1.25rem;
+}
+
+.storyGutter {
+  position: relative;
+}
+
+.storyYumi {
+  position: sticky;
+  top: 6rem;
+  width: 4.25rem;
+  height: 4.25rem;
+}
+
+.storyText {
+  position: relative;
+  padding-left: 1.5rem;
+}
+
+/* The fibre: a faint thread the length of the story, lit as far as read. */
+.storyFibre {
+  position: absolute;
+  left: 0;
+  top: 0.6rem;
+  bottom: 0.6rem;
+  width: 2px;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--info-line) 80%, transparent);
+}
+
+.storyFibre::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(to bottom, var(--about-lit), var(--about-glow));
+  box-shadow: 0 0 10px var(--about-glow);
+  content: "";
+  transform: scaleY(var(--drawn, 1));
+  transform-origin: top;
+}
+
+.storyText p {
+  position: relative;
+}
+
+.storyNode {
+  position: absolute;
+  left: calc(-1.5rem - 4px);
+  top: 0.65rem;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--info-line);
+  border-radius: 50%;
+  background: var(--info-panel);
+  transition: border-color 400ms ease, background-color 400ms ease, box-shadow 400ms ease;
+}
+
+[data-reading] > .storyNode {
+  border-color: var(--about-lit);
+  background: var(--about-lit);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--about-glow) 30%, transparent), 0 0 14px var(--about-glow);
+}
+
+/* The reading marker, running along the lines in reading order once the
+   paragraph is the one being read (an inline background is laid end to end
+   across its lines, so its width is how far along the text it is). */
+.readMark {
+  background: linear-gradient(transparent 62%, color-mix(in oklab, var(--about-lit) 20%, transparent) 62%) 0 0 / 0% 100% no-repeat;
+  -webkit-box-decoration-break: slice;
+  box-decoration-break: slice;
+}
+
+[data-reading] > .readMark {
+  background-size: 100% 100%;
+  transition: background-size 3.2s cubic-bezier(0.45, 0, 0.55, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .storyFibre::after {
+    transform: none;
+  }
+
+  .readMark {
+    background: none;
+  }
+}
+
+/* The features' icons, each acting out its word. */
+.featureIcon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 1rem;
+  color: var(--info-faint);
+}
+
+.featureIcon > svg {
+  margin-bottom: 0;
+}
+
+.feature {
+  border-radius: 1rem;
+  padding-inline: 1rem;
+}
+
+.iconScan {
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  top: 0;
+  height: 2px;
+  background: var(--about-glow);
+  box-shadow: 0 0 8px var(--about-glow);
+  opacity: 0;
+}
+
+.iconWave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 18px;
+}
+
+.iconWave i {
+  width: 2px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--about-lit);
+  transform: scaleY(0.3);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .iconScan {
+    animation: icon-scan 3.2s ease-in-out infinite;
+  }
+
+  .iconWave i {
+    animation: icon-wave 1.1s ease-in-out infinite;
+  }
+
+  .iconWave i:nth-child(2) { animation-delay: 140ms; }
+  .iconWave i:nth-child(3) { animation-delay: 280ms; }
+  .iconWave i:nth-child(4) { animation-delay: 420ms; }
+
+  [data-feature="2"] .featureIcon > svg {
+    animation: icon-pages 4s ease-in-out infinite;
+    transform-origin: center;
+  }
+
+  .aiSpark {
+    animation: ai-twinkle 2.8s ease-in-out infinite;
+  }
+}
+
+@keyframes icon-scan {
+  0%, 15% { top: 0; opacity: 0; }
+  25% { opacity: 1; }
+  60% { top: 100%; opacity: 1; }
+  70%, 100% { top: 100%; opacity: 0; }
+}
+
+@keyframes icon-wave {
+  0%, 100% { transform: scaleY(0.3); }
+  50% { transform: scaleY(1); }
+}
+
+@keyframes icon-pages {
+  0%, 60%, 100% { transform: perspective(60px) rotateY(0deg); }
+  70% { transform: perspective(60px) rotateY(-160deg); }
+  80% { transform: perspective(60px) rotateY(-180deg); }
+}
+
+@keyframes ai-twinkle {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.75; filter: drop-shadow(0 0 0 transparent); }
+  45% { transform: scale(1.18) rotate(12deg); opacity: 1; filter: drop-shadow(0 0 6px var(--about-glow)); }
+}
+
+/* "They can be wrong", underlined with a wavy line as it comes into view. */
+.wavy {
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-color: color-mix(in oklab, #d9a441 85%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color 900ms ease;
+}
+
+.wavy[data-waiting] {
+  text-decoration-color: transparent;
+}
+
+.closing[data-waiting] {
+  opacity: 0;
+}
+
+.miniGlobe {
+  flex: none;
+  color: var(--about-lit);
+}
