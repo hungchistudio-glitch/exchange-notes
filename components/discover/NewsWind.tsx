@@ -238,6 +238,7 @@ export default function NewsWind({
   gustKey,
   cosmic,
   night = false,
+  celadon = false,
   brisk = false,
   onSweep,
 }: {
@@ -252,6 +253,7 @@ export default function NewsWind({
   cosmic: boolean;
   /** The landing's colours (lib/discover/newsWind.ts). */
   night?: boolean;
+  celadon?: boolean;
   /** A shorter wait before the front: nothing on the page is loading. */
   brisk?: boolean;
   /** The front has set off, at `plan.start`, for `plan.duration`. */
@@ -282,7 +284,7 @@ export default function NewsWind({
     }
     run.current?.finish();
     const timing = timingFor(full, brisk);
-    const wind = createNewsWind(canvas, { cosmic, night, budget: timing.budget, glyphs: () => glyphsRef.current });
+    const wind = createNewsWind(canvas, { cosmic, night, celadon, budget: timing.budget, glyphs: () => glyphsRef.current });
     stage.setAttribute("data-news-wind", "gust");
     if (full) stage.setAttribute("data-news-wind-logo", "waiting");
     canvas.style.display = "block";
