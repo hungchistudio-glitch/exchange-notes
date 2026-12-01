@@ -25,7 +25,7 @@ import { parseReviewScope, scopedReviewWords } from "@/lib/review/scope";
 import { readCollectionScope } from "@/lib/vocabulary/collections";
 import { createClient } from "@/lib/supabase/client";
 import WeakSpotRadar from "@/components/review/WeakSpotRadar";
-import DealArrival from "@/components/motion/DealArrival";
+import FlipArrival from "@/components/motion/FlipArrival";
 import LanguageOriginBadge from "@/components/language/LanguageOriginBadge";
 import PronunciationBlock from "@/components/pronunciation/PronunciationBlock";
 import { getLanguage, isLanguageCode, type LanguageCode } from "@/lib/languages";
@@ -795,8 +795,8 @@ export default function ReviewPage() {
           </Link>
         }
       />
-      {/* Dealt from a deck as the page opens (DealArrival; Chi, 2026-11-30). */}
-      <DealArrival ready={!loading} className="px-4 sm:px-6">
+      {/* Its cards turn over as the page opens (FlipArrival; Chi, 2026-11-30). */}
+      <FlipArrival ready={!loading} className="px-4 sm:px-6">
 
         {errorMessage && (
           <p className="mt-4 text-sm font-semibold text-red-600">
@@ -812,7 +812,7 @@ export default function ReviewPage() {
         {recapDay ? (
           <Link
             href={recapHref}
-            data-deal=""
+            data-flip=""
             className="hud-panel recap-banner mt-4 flex items-center justify-between gap-3 rounded-[22px] border border-line bg-white px-5 py-4"
           >
             <span className="flex items-center gap-2 text-sm font-semibold">
@@ -890,7 +890,7 @@ export default function ReviewPage() {
           aria-busy={starting}
           onClick={() => void startSession("due")}
           disabled={loading || starting || dueInLanguage.length === 0}
-          data-deal=""
+          data-flip="lead"
           className="ob-slab ob-edge mt-6 block w-full rounded-[28px] bg-black p-6 text-left text-white transition active:scale-[0.99] disabled:opacity-50"
         >
           <div className="flex items-start justify-between gap-3">
@@ -900,7 +900,7 @@ export default function ReviewPage() {
             <p className="text-xs text-ink-invert-faint">{copy.introLineOne}</p>
           </div>
 
-          <p className="hud-figure mt-3 text-[2.5rem] font-bold leading-none" data-deal-count="">
+          <p className="hud-figure mt-3 text-[2.5rem] font-bold leading-none" data-flip-count="">
             {loading ? "…" : dueInLanguage.length}
           </p>
           <p className="mt-2 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink-invert-faint">
@@ -950,7 +950,7 @@ export default function ReviewPage() {
           </div>
         </button>
 
-        <div className="hud-panel mt-4 rounded-[28px] border border-line bg-white p-6" data-deal="">
+        <div className="hud-panel mt-4 rounded-[28px] border border-line bg-white p-6" data-flip="">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-black text-white">
               <InfinityIcon />
@@ -975,14 +975,14 @@ export default function ReviewPage() {
         </div>
 
         {/* Where the reader is weakest, and a key for just those words. */}
-        <div data-deal="" data-deal-radar="">
+        <div data-flip="" data-flip-radar="">
           <WeakSpotRadar
             onPractice={(ids) => void startSession("weak", ids)}
             disabled={loading || starting}
           />
         </div>
 
-        <div className="mt-7" data-deal="">
+        <div className="mt-7" data-flip="">
           <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink-faint">
             {copy.queueData}
           </p>
@@ -1006,7 +1006,7 @@ export default function ReviewPage() {
             </Link>
           </div>
         </div>
-      </DealArrival>
+      </FlipArrival>
     </Screen>
   );
 }

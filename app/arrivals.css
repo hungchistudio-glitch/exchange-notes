@@ -1,6 +1,6 @@
 /* ---------------------------------------------------------------
-   Page arrivals: the review page dealt from a deck
-   (components/motion/DealArrival.tsx) and the Pronunciation Lab on a
+   Page arrivals: the review page turning its cards over
+   (components/motion/FlipArrival.tsx) and the Pronunciation Lab on a
    sound wave (components/motion/WaveArrival.tsx). Chi, 2026-11-30.
    Celadon in Standard, ice in Cosmic.
    --------------------------------------------------------------- */
@@ -20,7 +20,7 @@ html[data-interface-mode="yumi-cosmic"] {
 /* Before the first frame, what is to be dealt or sounded is not there yet;
    a script that never runs still shows it after a moment. */
 @media (prefers-reduced-motion: no-preference) {
-  [data-deal-stage="waiting"] [data-deal],
+  [data-flip-stage="waiting"] [data-flip],
   [data-wave-stage="waiting"] :is([data-wave], [data-wave-bar]) {
     opacity: 0;
     animation: arrive-failsafe 0s linear 2.5s forwards;
@@ -34,12 +34,12 @@ html[data-interface-mode="yumi-cosmic"] {
 }
 
 /* A count rolling up shows its rolling number over its own. */
-[data-deal-count][data-deal-shown] {
+[data-flip-count][data-deal-shown] {
   position: relative;
   color: transparent;
 }
 
-[data-deal-count][data-deal-shown]::after {
+[data-flip-count][data-deal-shown]::after {
   position: absolute;
   left: 0;
   top: 0;
@@ -47,7 +47,7 @@ html[data-interface-mode="yumi-cosmic"] {
   content: attr(data-deal-shown);
 }
 
-html:not([data-interface-mode="yumi-cosmic"]) [data-deal-count][data-deal-shown]::after {
+html:not([data-interface-mode="yumi-cosmic"]) [data-flip-count][data-deal-shown]::after {
   color: #ffffff;
 }
 

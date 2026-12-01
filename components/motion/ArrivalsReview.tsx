@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import DealArrival from "@/components/motion/DealArrival";
+import FlipArrival from "@/components/motion/FlipArrival";
 import WaveArrival from "@/components/motion/WaveArrival";
 
 /** /arrivals-review: the two arrivals over pages shaped like theirs. */
@@ -29,18 +29,18 @@ export default function ArrivalsReview({ page, cosmic }: { page: "review" | "spe
     <main style={{ minHeight: "100dvh", background: cosmic ? "#08090b" : "#e8eeeb", color: ink, padding: "24px 16px 120px" }}>
       <h1 style={{ fontSize: 30, fontWeight: 700, margin: "24px 0 20px" }}>{page === "review" ? "Review" : "Pronunciation Lab"}</h1>
       {page === "review" ? (
-        <DealArrival ready={ready}>
-          <button data-deal="" style={{ display: "block", width: "100%", textAlign: "left", background: slab, color: "#fff", borderRadius: 28, padding: 24 }}>
+        <FlipArrival ready={ready}>
+          <button data-flip="lead" style={{ display: "block", width: "100%", textAlign: "left", background: slab, color: "#fff", borderRadius: 28, padding: 24 }}>
             <small style={{ opacity: 0.6, letterSpacing: "0.14em" }}>TODAY</small>
-            <p data-deal-count="" style={{ fontSize: 40, fontWeight: 700, marginTop: 12 }}>{ready ? 12 : "…"}</p>
+            <p data-flip-count="" style={{ fontSize: 40, fontWeight: 700, marginTop: 12 }}>{ready ? 12 : "…"}</p>
             <small style={{ opacity: 0.6 }}>CARDS READY</small>
           </button>
-          <div data-deal="" style={{ ...card, marginTop: 16 }}><strong>Free practice</strong><p style={{ opacity: 0.7, marginTop: 6 }}>Any of your 140 words.</p></div>
-          <div data-deal="" data-deal-radar="" style={{ ...card, marginTop: 16, height: 200, display: "grid", placeItems: "center" }}>
+          <div data-flip="" style={{ ...card, marginTop: 16 }}><strong>Free practice</strong><p style={{ opacity: 0.7, marginTop: 6 }}>Any of your 140 words.</p></div>
+          <div data-flip="" data-flip-radar="" style={{ ...card, marginTop: 16, height: 200, display: "grid", placeItems: "center" }}>
             <span style={{ width: 150, height: 150, borderRadius: "50%", border: `1px solid ${line}` }} />
           </div>
-          <div data-deal="" style={{ marginTop: 24 }}><small style={{ opacity: 0.6 }}>QUEUE</small><p style={{ marginTop: 8 }}>Ready · 12</p></div>
-        </DealArrival>
+          <div data-flip="" style={{ marginTop: 24 }}><small style={{ opacity: 0.6 }}>QUEUE</small><p style={{ marginTop: 8 }}>Ready · 12</p></div>
+        </FlipArrival>
       ) : (
         <WaveArrival>
           <div data-wave-origin="" style={{ height: 96, display: "grid", placeItems: "center" }}><span style={{ width: 80, height: 80, borderRadius: 40, background: line }} /></div>

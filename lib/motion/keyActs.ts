@@ -6,8 +6,9 @@
    the letters askew, About's eyes look at you. Here, on press (and on
    hover where there is a real pointer), on the landing and in Standard:
 
-   - back    the arrow flinches and a hand-drawn line is flung out to the
-             left from it, drawn and gone in ~0.5s.
+   - back    the key gives under the finger and the arrow nudges left,
+             then both spring back (the flung line was taken out on
+             2026-11-30).
    - keep    the bookmark drops in from above and lands on the letters,
              which squash under it and spring back one after another.
    - listen  sound leaves the ▶ as three rings, and the letters (if any)
@@ -57,16 +58,22 @@ export function playKeyAct(key: HTMLElement, act: KeyAct, now = performance.now(
 
   switch (act) {
     case "back":
+      /* A press, nothing more (Chi, 2026-11-30: 返回箭頭的甩線動畫刪除，
+         但按下時要有反應): the key gives under the finger and the arrow
+         nudges the way it goes, then both spring back. */
+      key.animate(
+        [{ transform: "scale(1)" }, { transform: "scale(0.88)", offset: 0.35 }, { transform: "scale(1)" }],
+        { duration: 300, easing: SPRING },
+      );
       icon?.animate(
         [
-          { transform: "translateX(0) rotate(0)" },
-          { transform: "translateX(-5px) rotate(-8deg)", offset: 0.25 },
-          { transform: "translateX(2px) rotate(2deg)", offset: 0.6 },
-          { transform: "translateX(0) rotate(0)" },
+          { transform: "translateX(0)" },
+          { transform: "translateX(-5px)", offset: 0.35 },
+          { transform: "translateX(1px)", offset: 0.7 },
+          { transform: "translateX(0)" },
         ],
-        { duration: 420, easing: OUT },
+        { duration: 340, easing: OUT },
       );
-      flingLine(icon ?? key, -1);
       break;
 
     case "keep":
@@ -177,41 +184,6 @@ function overlay(width: number, height: number, left: number, top: number) {
   });
   document.body.appendChild(svg);
   return svg;
-}
-
-/** A hand-drawn line flung out of the icon, drawn and then gone. */
-function flingLine(from: Element, direction: -1 | 1) {
-  const box = from.getBoundingClientRect();
-  const length = Math.min(140, Math.max(80, window.innerWidth * 0.25));
-  const y = box.top + box.height / 2;
-  const x0 = direction < 0 ? box.left : box.right;
-  const left = direction < 0 ? x0 - length - 8 : x0;
-  const svg = overlay(length + 8, 24, left, y - 12);
-  const path = document.createElementNS(SVG_NS, "path");
-  // A slightly wobbly stroke, as the pen would make it, with an arrowhead.
-  const a = direction < 0 ? length + 8 : 0;
-  const b = direction < 0 ? 4 : length + 4;
-  const mid = (a + b) / 2;
-  const head = direction < 0 ? `M ${b + 7} 6 L ${b} 12 L ${b + 7} 18` : `M ${b - 7} 6 L ${b} 12 L ${b - 7} 18`;
-  path.setAttribute("d", `M ${a} 12 C ${mid + 20 * direction} 9, ${mid - 18 * direction} 15, ${b} 12 ${head}`);
-  path.setAttribute("fill", "none");
-  path.setAttribute("stroke", "currentColor");
-  path.setAttribute("stroke-width", "1.8");
-  path.setAttribute("stroke-linecap", "round");
-  path.setAttribute("stroke-linejoin", "round");
-  svg.appendChild(path);
-  const total = path.getTotalLength?.() ?? length + 30;
-  path.style.strokeDasharray = String(total);
-  const animation = path.animate(
-    [
-      { strokeDashoffset: total, opacity: 1 },
-      { strokeDashoffset: 0, opacity: 1, offset: 0.55 },
-      { strokeDashoffset: -total * 0.2, opacity: 0 },
-    ],
-    { duration: 560, easing: OUT },
-  );
-  const remove = () => svg.remove();
-  animation.finished.then(remove, remove);
 }
 
 /** Rings of sound (or the dust of a blow) leaving an icon. */
