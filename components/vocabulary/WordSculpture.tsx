@@ -248,6 +248,13 @@ export default function WordSculpture({
   const arrivalRef = useRef<Arrival | null>(null);
   const reticleRef = useRef<HTMLDivElement | null>(null);
   const reticleInner = useRef<HTMLSpanElement | null>(null);
+  /* The lock-on's callout (Chi, 2026-12-01: 準星連線＋側邊資訊框): a line of
+     light from the locked card to a panel beside it, following it as she
+     turns, so the word is always read where it is, never a blank strip. */
+  const calloutRef = useRef<HTMLDivElement | null>(null);
+  const calloutBoxRef = useRef<HTMLDivElement | null>(null);
+  const leaderRef = useRef<SVGPathElement | null>(null);
+  const leaderDotRef = useRef<SVGCircleElement | null>(null);
   const scanReadout = useRef<HTMLParagraphElement | null>(null);
   const angleReadout = useRef<HTMLParagraphElement | null>(null);
   const liveRef = useRef<HTMLParagraphElement | null>(null);
@@ -364,6 +371,57 @@ export default function WordSculpture({
         reticle.style.transform = `translate3d(${info.lock.x}px, ${info.lock.y}px, 0)`;
         reticle.style.setProperty("--lock-size", `${Math.round(info.lock.size + 14)}px`);
       } else reticle.dataset.on = "false";
+    }
+    const callout = calloutRef.current;
+    const box = calloutBoxRef.current;
+    const leader = leaderRef.current;
+    if (callout && box && leader) {
+      const host = callout.parentElement;
+      if (info.lock && host) {
+        const w = host.clientWidth;
+        const h = host.clientHeight;
+        const bw = box.offsetWidth;
+        const bh = box.offsetHeight;
+        const { x: lx, y: ly, size } = info.lock;
+        const ring = size / 2 + 8;
+        const gap = 26;
+        const roomLeft = lx - ring - gap - 10;
+        const roomRight = w - lx - ring - gap - 10;
+        let bx: number;
+        let by: number;
+        let path: string;
+        let sx: number;
+        let sy: number;
+        if (Math.max(roomLeft, roomRight) >= bw) {
+          // Beside it, on the side with more room: out at an angle, then level in.
+          const toRight = roomRight >= roomLeft;
+          const dir = toRight ? 1 : -1;
+          bx = toRight ? lx + ring + gap : lx - ring - gap - bw;
+          // Its top a little under the lock's line, clear of the LOCK tag above it.
+          by = Math.min(h - bh - 10, Math.max(10, ly - 16));
+          sx = lx + dir * ring;
+          sy = ly;
+          const edgeX = toRight ? bx : bx + bw;
+          const edgeY = Math.min(by + bh - 14, Math.max(by + 14, ly));
+          const elbowX = sx + (edgeX - sx) * 0.45;
+          path = `M ${sx.toFixed(1)} ${sy.toFixed(1)} L ${elbowX.toFixed(1)} ${edgeY.toFixed(1)} L ${edgeX.toFixed(1)} ${edgeY.toFixed(1)}`;
+        } else {
+          // Too narrow beside it (a phone, the card mid-stage): above or below it.
+          const above = ly - ring - gap - bh >= 10 && (ly > h * 0.5 || ly + ring + gap + bh > h - 10);
+          bx = Math.min(w - bw - 10, Math.max(10, lx - bw / 2));
+          by = above ? ly - ring - gap - bh : Math.min(h - bh - 10, ly + ring + gap);
+          sx = lx;
+          sy = ly + (above ? -ring : ring);
+          const edgeY = above ? by + bh : by;
+          const edgeX = Math.min(bx + bw - 18, Math.max(bx + 18, lx));
+          path = `M ${sx.toFixed(1)} ${sy.toFixed(1)} L ${edgeX.toFixed(1)} ${((sy + edgeY) / 2).toFixed(1)} L ${edgeX.toFixed(1)} ${edgeY.toFixed(1)}`;
+        }
+        box.style.transform = `translate3d(${Math.round(bx)}px, ${Math.round(by)}px, 0)`;
+        leader.setAttribute("d", path);
+        leaderDotRef.current?.setAttribute("cx", sx.toFixed(1));
+        leaderDotRef.current?.setAttribute("cy", sy.toFixed(1));
+        callout.dataset.on = "true";
+      } else callout.dataset.on = "false";
     }
     if (info.scan && scanReadout.current) {
       scanReadout.current.textContent = fill(hudCopy.current.scan, { shown: String(info.scan.passed), total: String(shownRef.current) });
@@ -630,10 +688,12 @@ export default function WordSculpture({
     sceneRef.current?.setSelected(selectedIndex);
   }, [selectedIndex, sculpture]);
 
-  /* The reticle closes on the chosen card: from wide and turned, onto it. */
+  /* The reticle closes on the chosen card: from wide and turned, onto it;
+     on a phone the lock is felt too, a short tap (Android; iOS gives none). */
   useEffect(() => {
     const inner = reticleInner.current;
     if (!inner || selectedIndex === null || reducedMotion()) return;
+    navigator.vibrate?.(9);
     inner.getAnimations().forEach((animation) => animation.cancel());
     inner.animate(
       cosmic
@@ -1153,6 +1213,16 @@ export default function WordSculpture({
   const word = chosen ? (texts[wordLang]?.trim() || chosen.word) : "";
   const meaning = chosen ? (texts[supportLanguage]?.trim() || (chosen.translation_language === supportLanguage ? chosen.translation : "")) : "";
   const example = chosen ? (examples[wordLang]?.trim() || (chosen.word_language === wordLang ? chosen.example_sentence : null)) : null;
+  /* For the callout: when it comes back, and how often it has been right. */
+  // Against the page's own moment (`now`), as everything due here is.
+  const nextAt = chosen?.next_review_at ?? null;
+  const nextReview = useMemo(() => {
+    if (!nextAt) return null;
+    const days = Math.round((new Date(nextAt).getTime() - now) / 86_400_000);
+    if (!Number.isFinite(days)) return null;
+    return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(Math.max(0, days), "day");
+  }, [nextAt, now, locale]);
+  const accuracy = chosen && (chosen.review_count ?? 0) > 0 ? Math.round(((chosen.correct_count ?? 0) / (chosen.review_count ?? 1)) * 100) : null;
 
   /* Its lines on the stage: the rest of its group there. */
   const linkGroup = chosenTile ? sculpture?.groups.find((group) => group.key === chosenTile.group) : undefined;
@@ -1211,6 +1281,19 @@ export default function WordSculpture({
     );
     scramble(card.querySelector("[data-scramble-word]"), 60, word);
     if (meaning) scramble(card.querySelector("[data-scramble-meaning]"), 140, meaning);
+    const box = calloutBoxRef.current;
+    if (box) {
+      scramble(box.querySelector("[data-callout-word]"), 40, word);
+      if (meaning) scramble(box.querySelector("[data-callout-meaning]"), 120, meaning);
+      box.animate(
+        [
+          { opacity: 0, clipPath: "inset(0 0 100% 0 round 14px)" },
+          { opacity: 1, clipPath: "inset(0 0 0% 0 round 14px)" },
+        ],
+        { duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+      );
+      leaderRef.current?.animate([{ strokeDashoffset: 240 }, { strokeDashoffset: 0 }], { duration: 300, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+    }
     // On a phone, the stage is brought fully into view above the sheet.
     if (narrow) rootRef.current?.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" });
     // Once per word chosen.
@@ -1380,6 +1463,33 @@ export default function WordSculpture({
                 </span>
                 {cosmic && chosen ? <span className={styles.reticleLabel}>{copy.hud.lock}</span> : null}
               </div>
+              {/* The callout: a line of light to a panel beside the locked word.
+                  What it says the card below says too, for a screen reader. */}
+              {chosen && !quiz ? (
+                <div ref={calloutRef} className={styles.callout} data-on="false" aria-hidden="true">
+                  <svg className={styles.leader}>
+                    <path ref={leaderRef} d="" />
+                    <circle ref={leaderDotRef} r="2.5" />
+                  </svg>
+                  <div ref={calloutBoxRef} className={styles.calloutBox} data-status={chosen.status}>
+                    <i className={styles.calloutCorner} />
+                    <p className={styles.calloutWord} lang={tag} data-callout-word="">{word}</p>
+                    {meaning ? <p className={styles.calloutMeaning} lang={supportTag} data-callout-meaning="">{meaning}</p> : null}
+                    <div className={styles.calloutFacts}>
+                      <span className={styles.calloutStatus}>
+                        <b />
+                        {statuses[chosen.status]}
+                      </span>
+                      {nextReview ? <span>{nextReview}</span> : null}
+                      {accuracy !== null ? (
+                        <span className={styles.calloutRing} style={{ "--acc": accuracy } as React.CSSProperties}>
+                          {accuracy}%
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+              ) : null}
               {/* Cosmic's readouts: her parts, the scan, the angle (Chi: 全像掃描). */}
               {cosmic && !empty ? (
                 <div ref={hudRef} className={styles.hud} aria-hidden="true" {...piece()}>

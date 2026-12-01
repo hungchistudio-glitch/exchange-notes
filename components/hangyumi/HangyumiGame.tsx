@@ -215,6 +215,13 @@ export default function HangyumiGame({
   const counterRef = useRef<HTMLSpanElement>(null);
   const flightRef = useRef<HTMLDivElement>(null);
   const roundRef = useRef<HangyumiRound | null>(null);
+  /* The counts' landings still to come; let go if the game goes first, so
+     no state is set on a page that has left (a test's torn-down window). */
+  const landTimers = useRef<number[]>([]);
+  useEffect(() => () => {
+    landTimers.current.forEach((id) => window.clearTimeout(id));
+    landTimers.current = [];
+  }, []);
   const pendingRef = useRef(false);
 
   /* The ref moves with the state, not an effect later: a key pressed the
@@ -499,7 +506,7 @@ export default function HangyumiGame({
         if (result.balance !== null) setBalance(result.balance);
       };
       if (paid === 0 || reducedMotion) land();
-      else window.setTimeout(land, 640);
+      else landTimers.current.push(window.setTimeout(land, 640));
     } catch (error) {
       setFailure(error instanceof HangyumiClosedError ? "closed" : "failed");
       setNotice(copy.failed);
