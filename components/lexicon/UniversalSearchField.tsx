@@ -26,6 +26,7 @@ import useVocabularyFriendPicker from "@/hooks/useVocabularyFriendPicker";
 import useVoiceInput, { type VoiceAudioOutcome } from "@/hooks/useVoiceInput";
 import { onHomeSearchDismiss } from "@/lib/home/homeMoments";
 import { getLanguage, getLanguageName } from "@/lib/languages";
+import { announceHomeMoment } from "@/lib/home/homeMoments";
 import { hearText, transcribeSpeech, warmVoiceLookup } from "@/lib/lexicon/voiceLookup";
 import type { VocabularyItem } from "@/lib/types/app";
 import { insertValues } from "@/lib/utils";
@@ -109,6 +110,7 @@ export default function UniversalSearchField({
       if (!acceptsVoice.current || epoch !== voiceEpoch.current) return "handled";
       if (heard.outcome !== "handled") return heard.outcome;
 
+      announceHomeMoment("word-spoken");
       search.submit(heard.text, "voice");
       return "handled";
     },
@@ -118,7 +120,10 @@ export default function UniversalSearchField({
   const voice = useVoiceInput({
     lang: getLanguage(pair[0]).speechTag,
     onResult: (transcript) => {
-      if (acceptsVoice.current) search.submit(transcript, "voice");
+      if (acceptsVoice.current) {
+        announceHomeMoment("word-spoken");
+        search.submit(transcript, "voice");
+      }
     },
     onAudio: handleAudio,
     onStart: warmVoiceLookup,

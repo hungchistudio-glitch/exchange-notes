@@ -481,6 +481,7 @@ const spanish: TranslationDictionary = {
       bookmark: "Recorrido {chapter}/{total}",
       bookmarkAria: "Seguir el recorrido: capítulo {chapter}, {name}",
       next: "Siguiente",
+      tipDismiss: "Entendido",
       finish: "Empezar",
       done: "Bien.",
       backHome: "Volver a Inicio",
@@ -488,10 +489,8 @@ const spanish: TranslationDictionary = {
         "Esta vez esa palabra no trajo significado, así que todavía no hay nada que guardar. Prueba con otra palabra o pasa al siguiente paso.",
       chapters: {
         home: "Inicio",
-        pages: "Por la app",
-        shop: "La tienda de Yumi",
-        games: "Juegos",
-        cosmic: "El otro aspecto",
+        review: "Volver a repasar",
+        extras: "Extras (opcional)",
       },
       whatsNew: "Novedades · {current}/{total}",
       needsStandard:
@@ -514,7 +513,7 @@ const spanish: TranslationDictionary = {
         },
         ask: {
           body:
-            "Ahora busca una palabra: escríbela, dila o fotografíala.",
+            "Empieza aquí: escribe en el buscador de abajo una palabra que quieras aprender y búscala.",
         },
         keep: {
           body:
@@ -528,7 +527,7 @@ const spanish: TranslationDictionary = {
         },
         voice: {
           body:
-            "También puedes tocar el micrófono del buscador y decir la palabra. Mientras hablas, el mar del pie de la pantalla se mueve con tu voz.",
+            "Último paso del capítulo uno: cuando no quieras escribir, pulsa el micrófono del buscador y di una palabra. Mientras hablas, el mar de abajo sube y baja con tu voz.",
         },
         library: {
           body:
@@ -541,7 +540,7 @@ const spanish: TranslationDictionary = {
         },
         review: {
           body:
-            "Repasar: las palabras vuelven justo antes de que las olvides. Una ronda perfecta da 3 cápsulas de energía.",
+            "Repaso: las palabras que estás a punto de olvidar vuelven en el momento justo. Da la vuelta a una tarjeta y elige cuánto la recordabas: la primera de hoy, hecha.",
           action: "Abrir Repasar",
         },
         pronunciation: {

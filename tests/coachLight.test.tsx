@@ -111,30 +111,30 @@ describe("when the tour shows it", () => {
   const light = () => document.querySelector("[data-coach-light]");
 
   it("is up on a step that asks for a press", async () => {
-    setCoachStep(stepOf("meet"));
+    setCoachStep(stepOf("ask"));
     coach();
 
     /* Fetched on first use, so it arrives a moment after the card. */
     await waitFor(() => expect(light()).not.toBeNull());
   });
 
-  it("is not up on a step that only shows", () => {
+  it("is not up on a step that names no key to press", () => {
     setCoachStep(stepOf("review"));
     coach("/review");
 
-    expect(screen.getByText(/A perfect round earns 3 energy capsules/)).toBeInTheDocument();
+    expect(screen.getByText(/today’s first one done/)).toBeInTheDocument();
     expect(light()).toBeNull();
   });
 
   it("confirms during the beat after the step is done, then moves on", async () => {
-    setCoachStep(stepOf("meet"));
+    setCoachStep(stepOf("ask"));
     coach();
     await waitFor(() => expect(light()).not.toBeNull());
     expect(light()).not.toHaveAttribute("data-done");
 
     vi.useFakeTimers();
     await act(async () => {
-      announceHomeMoment("dial-chosen");
+      announceHomeMoment("word-answered");
     });
 
     /* The "Good." beat: it flashes and lets go, rather than vanishing. */
@@ -162,13 +162,11 @@ describe("when the tour shows it", () => {
     const pointing = COACH_STEPS.filter((step) => step.point).map((step) => step.key);
 
     expect(pointing).toEqual([
-      "meet",
       "ask",
       "keep",
       "feed",
       "voice",
       "library",
-      "halo",
       "cookies",
       "tryOn",
       "games",

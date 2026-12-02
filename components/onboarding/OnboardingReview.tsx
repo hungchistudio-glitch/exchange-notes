@@ -18,7 +18,7 @@ export default function OnboardingReview({ page }: { page: string }) {
 
   useEffect(() => {
     if (page === "rest" || page === "bookmark") {
-      setCoachStep(COACH_STEPS.findIndex((step) => step.chapter === "pages"));
+      setCoachStep(COACH_STEPS.findIndex((step) => step.chapter === "review"));
       setCoachBreak(page === "rest" ? "rest" : "paused");
     }
   }, [page]);

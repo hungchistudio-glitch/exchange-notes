@@ -65,11 +65,17 @@ export type CoachBreak = "rest" | "paused" | null;
  * lookup.
  * 4 (2026-11-16, Chi: 七種語言): Japanese and Korean, and 讀音顯示 in
  * Settings.
+ * 5 (2026-12-01, Chi: 教學應該重做 · 三章精簡): three chapters — ask, keep,
+ * feed and say a word on Home; the library's Daily Focus and one card
+ * reviewed; then the optional extras. Everything else became a page's own
+ * first-visit tip. New to readers of 4: speaking a word, reviewing a card.
+ * A tour left mid-way under an earlier edition starts again, since its
+ * stored step counted through a different list.
  *
  * Bump it when steps are marked `since` the new number, and readers who
  * finished an earlier edition are shown the steps newer than theirs.
  */
-export const COACH_EDITION = 4;
+export const COACH_EDITION = 5;
 
 /** Past the last step. Stored as the number so one key carries both. */
 export const COACH_FINISHED = 99;
@@ -129,6 +135,18 @@ function read() {
       write(TRACK, "refresh");
       write(SEEN, String(edition));
       write(EDITION, String(COACH_EDITION));
+    } else if (stored !== null && step !== COACH_FINISHED && edition < COACH_EDITION) {
+      /* Mid-way through an earlier edition's list: its step number means
+         something else now, so that track starts again from its top. */
+      step = 0;
+      cachedBreak = null;
+      if (cachedTrack === "refresh") {
+        const seen = window.localStorage.getItem(SEEN);
+        cachedSeen = seen === null ? edition - 1 : Number(seen) || 0;
+      }
+      write(KEY, "0");
+      write(EDITION, String(COACH_EDITION));
+      window.localStorage.removeItem(BREAK);
     } else if (cachedTrack === "refresh") {
       /* Mid-way through what's new, on a later visit. A device moved onto
          this track before the edition was remembered saw the one before. */

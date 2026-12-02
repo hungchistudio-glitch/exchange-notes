@@ -540,6 +540,8 @@ export type TranslationDictionary = {
       bookmark: string;
       bookmarkAria: string;
       next: string;
+      /** The key that puts away a page's first-visit tip. */
+      tipDismiss: string;
       finish: string;
       /** Said once, briefly, when a step is satisfied. */
       done: string;
@@ -552,11 +554,11 @@ export type TranslationDictionary = {
        */
       unavailable: string;
       /*
-       * The tour runs in chapters: Home and Around the app in Standard Mode,
-       * then The other look in Cosmic. `label` takes {chapter}, {name},
+       * The tour runs in three chapters (fifth edition): Home, Coming back
+       * to review, and the optional Extras. `label` takes {chapter}, {name},
        * {current} and {total}.
        */
-      chapters: { home: string; pages: string; shop: string; games: string; cosmic: string };
+      chapters: { home: string; review: string; extras: string };
       /**
        * The label on the steps shown to a reader who finished an earlier
        * edition of the tour: only what is new. Takes {current} and {total}.

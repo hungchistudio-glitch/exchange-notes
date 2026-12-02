@@ -1,0 +1,84 @@
+/* =========================================================
+   The languages page says hello in seven languages (Chi, 2026-12-01:
+   七語打招呼). LanguagesGreeting.ts plays it; this hides what it is about
+   to bring in, before the first paint, and lets go by itself if no script
+   ever comes.
+   ========================================================= */
+
+/* The title: every language's question in one grid cell, so the cell is as
+   tall as the longest and nothing below moves as they change. */
+.title {
+  display: grid;
+}
+
+.title > * {
+  grid-area: 1 / 1;
+}
+
+.ghost {
+  visibility: hidden;
+}
+
+/* Waiting for the script: the chips and Continue are held back. A fail-safe
+   shows them after 2.4 s whatever happens. */
+.stage[data-greet="wait"] [data-greet-chip],
+.stage[data-greet="wait"] [data-greet-key] {
+  opacity: 0;
+  animation: greet-failsafe 0.01s linear 2.4s forwards;
+}
+
+.stage[data-greet="play"] [data-greet-chip] {
+  animation: greet-pop 420ms var(--greet-spring) both;
+  animation-delay: calc(var(--greet-at, 0) * 1ms);
+}
+
+.stage[data-greet="play"] [data-greet-key] {
+  animation: greet-float 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--greet-at, 0) * 1ms);
+}
+
+.stage {
+  /* A spring with a small overshoot, as a linear() curve. */
+  --greet-spring: linear(0, 0.13 7%, 0.48 17%, 0.86 29%, 1.04 40%, 1.07 47%, 1.04 58%, 1 72%, 0.995 85%, 1);
+}
+
+@keyframes greet-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.86);
+    filter: blur(3px);
+  }
+  60% {
+    filter: blur(0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes greet-float {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes greet-failsafe {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage[data-greet] [data-greet-chip],
+  .stage[data-greet] [data-greet-key] {
+    opacity: 1;
+    animation: none;
+  }
+}

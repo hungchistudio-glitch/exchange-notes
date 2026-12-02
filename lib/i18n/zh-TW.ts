@@ -478,6 +478,7 @@ const traditionalChinese: TranslationDictionary = {
       bookmark: "導覽 {chapter}/{total}",
       bookmarkAria: "繼續導覽：第 {chapter} 章，{name}",
       next: "下一步",
+      tipDismiss: "知道了",
       finish: "開始吧",
       done: "很好。",
       backHome: "回到首頁",
@@ -485,10 +486,8 @@ const traditionalChinese: TranslationDictionary = {
         "這個字這次沒查到意思，所以還不能存。換一個字試試，或先到下一步。",
       chapters: {
         home: "首頁",
-        pages: "各個頁面",
-        shop: "Yumi 的商店",
-        games: "遊戲",
-        cosmic: "另一種樣子",
+        review: "每天回來複習",
+        extras: "加碼（可選）",
       },
       whatsNew: "新功能　{current}/{total}",
       needsStandard:
@@ -511,7 +510,7 @@ const traditionalChinese: TranslationDictionary = {
         },
         ask: {
           body:
-            "現在查一個字給我看：打字、說話或拍照都可以。",
+            "從這裡開始：在下面的搜尋列打一個你想學的字，查給我看。",
         },
         keep: {
           body:
@@ -525,7 +524,7 @@ const traditionalChinese: TranslationDictionary = {
         },
         voice: {
           body:
-            "也可以按搜尋列裡的麥克風，用說的查字。你說話的時候，畫面底部的海會跟著你的聲音起伏。",
+            "第一章最後一步：不想打字的時候，按搜尋列裡的麥克風，說出一個字。你說話時，下面的海會跟著你的聲音起伏。",
         },
         library: {
           body:
@@ -538,7 +537,7 @@ const traditionalChinese: TranslationDictionary = {
         },
         review: {
           body:
-            "複習：快忘的字會在對的時候回來。整輪全對再得 3 顆能量膠囊。",
+            "複習：快忘的字會在對的時候回來。翻開一張卡，選你記得多少（從「再一次」到「簡單」），今天的第一張就完成了。",
           action: "去看看複習",
         },
         pronunciation: {

@@ -480,6 +480,7 @@ const french: TranslationDictionary = {
       bookmark: "Visite {chapter}/{total}",
       bookmarkAria: "Reprendre la visite : chapitre {chapter}, {name}",
       next: "Suivant",
+      tipDismiss: "Compris",
       finish: "Commencer",
       done: "Bien.",
       backHome: "Retour à l'accueil",
@@ -487,10 +488,8 @@ const french: TranslationDictionary = {
         "Ce mot est revenu sans signification cette fois, donc il n'y a encore rien à garder. Essaie un autre mot, ou passe à l'étape suivante.",
       chapters: {
         home: "Accueil",
-        pages: "Dans l'app",
-        shop: "La boutique de Yumi",
-        games: "Jeux",
-        cosmic: "L'autre visage",
+        review: "Revenir réviser",
+        extras: "Bonus (facultatif)",
       },
       whatsNew: "Nouveautés · {current}/{total}",
       needsStandard:
@@ -513,7 +512,7 @@ const french: TranslationDictionary = {
         },
         ask: {
           body:
-            "Maintenant, cherche un mot : écris-le, dis-le ou photographie-le.",
+            "Commencez ici : tapez dans le champ de recherche ci-dessous un mot que vous voulez apprendre, et cherchez-le.",
         },
         keep: {
           body:
@@ -527,7 +526,7 @@ const french: TranslationDictionary = {
         },
         voice: {
           body:
-            "Tu peux aussi toucher le micro du champ de recherche et dire le mot. Pendant que tu parles, la mer en bas de l'écran suit ta voix.",
+            "Dernière étape du chapitre un : quand vous préférez ne pas taper, appuyez sur le micro du champ de recherche et dites un mot. Pendant que vous parlez, la mer en bas monte et descend avec votre voix.",
         },
         library: {
           body:
@@ -540,7 +539,7 @@ const french: TranslationDictionary = {
         },
         review: {
           body:
-            "Réviser : les mots reviennent juste avant que tu les oublies. Une série parfaite rapporte 3 capsules d'énergie.",
+            "Révision : les mots que vous allez oublier reviennent au bon moment. Retournez une carte et choisissez à quel point vous vous en souveniez : la première du jour est faite.",
           action: "Ouvrir Réviser",
         },
         pronunciation: {

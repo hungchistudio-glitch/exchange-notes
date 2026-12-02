@@ -1,0 +1,169 @@
+/*
+ * The sign-in key's life (LoginKey.tsx). Google's key is an iframe; all of
+ * this lies over it or moves its wrapper. --face-* is where its face is.
+ */
+
+.key {
+  position: relative;
+  translate: var(--lean-x, 0px) var(--lean-y, 0px);
+  transition: translate 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  --face-left: 0px;
+  --face-top: 0px;
+  --face-width: 100%;
+  --face-height: 40px;
+}
+
+.face,
+.halo {
+  position: absolute;
+  left: var(--face-left);
+  top: var(--face-top);
+  width: var(--face-width);
+  height: var(--face-height);
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.face {
+  overflow: hidden;
+  /* Its own layer, so the rounded clip holds over a composited sheen. */
+  clip-path: inset(0 round 999px);
+}
+
+/* The light that follows the pointer. */
+.sheen {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle 90px at var(--sheen-x, 50%) var(--sheen-y, 50%),
+    rgb(255 255 255 / 0.28),
+    transparent 70%
+  );
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.key[data-near] .sheen {
+  opacity: calc(0.35 + var(--near, 0) * 0.65);
+}
+
+/* One sweep of light as the key arrives (the card's ignition). */
+.sweep {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.34) 50%, transparent 65%);
+  mix-blend-mode: screen;
+  translate: -110% 0;
+}
+
+:global([data-ignite="play"]) .sweep {
+  animation: key-sweep 900ms cubic-bezier(0.45, 0, 0.2, 1) 2050ms both;
+}
+
+@keyframes key-sweep {
+  to {
+    translate: 110% 0;
+  }
+}
+
+/* A press: a ripple out from where it was pressed. */
+.ripple {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.4);
+  mix-blend-mode: screen;
+  animation: key-ripple 620ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
+@keyframes key-ripple {
+  to {
+    transform: scale(26);
+    opacity: 0;
+  }
+}
+
+/* Left alone: a halo breathes round it once. */
+.halo {
+  box-shadow: 0 0 0 0 rgb(47 125 107 / 0);
+}
+
+.key[data-hint] .halo {
+  animation: key-breathe 1.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes key-breathe {
+  0% {
+    box-shadow: 0 0 0 0 rgb(47 125 107 / 0);
+  }
+  40% {
+    box-shadow: 0 0 0 7px rgb(47 125 107 / 0.18), 0 0 24px 4px rgb(47 125 107 / 0.16);
+  }
+  100% {
+    box-shadow: 0 0 0 12px rgb(47 125 107 / 0);
+  }
+}
+
+/* While it loads: the gold star runs round the key's edge. */
+.orbit {
+  position: absolute;
+  left: calc(var(--face-left) - 6px);
+  top: calc(var(--face-top) - 6px);
+  overflow: visible;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+.key[data-loading] .orbit,
+.key:has([data-status="signing-in"]) .orbit {
+  opacity: 1;
+}
+
+.track,
+.star {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.track {
+  stroke: color-mix(in srgb, currentColor 14%, transparent);
+  stroke-width: 1;
+}
+
+.star {
+  stroke: #e8b04a;
+  stroke-width: 3;
+  stroke-dasharray: 7 93;
+  animation: key-orbit 1.4s linear infinite;
+}
+
+@keyframes key-orbit {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .key {
+    translate: none;
+    transition: none;
+  }
+
+  .sheen,
+  .sweep,
+  .ripple,
+  .halo {
+    display: none;
+  }
+
+  .star {
+    animation: none;
+  }
+}
