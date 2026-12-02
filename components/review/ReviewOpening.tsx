@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useSyncExternalStore, type RefObject } from "r
 import { createPortal } from "react-dom";
 
 import ExchangeNotesMark from "@/components/ui/ExchangeNotesMark";
+import { borrowText } from "@/lib/motion/borrowText";
 import { scramble } from "@/lib/motion/scramble";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 
@@ -412,11 +413,11 @@ export default function ReviewOpening({
     /* The word on it decodes as it comes into focus. */
     const word = card.querySelector("[data-review-word]");
     if (word && !word.querySelector("ruby")) {
-      const nodes = textNodes(word).map((node) => ({ node, text: node.nodeValue ?? "" }));
-      for (const { node, text } of nodes) node.nodeValue = scramble(text, 0);
+      const nodes = textNodes(word).map(borrowText);
+      for (const node of nodes) node.write(scramble(node.original, 0));
       let done = false;
       restores.push(() => {
-        if (!done) for (const { node, text } of nodes) node.nodeValue = text;
+        if (!done) for (const node of nodes) node.giveBack();
       });
       const begin = performance.now() + DRAW + FLIGHT * 0.6;
       let last = 0;
@@ -424,10 +425,11 @@ export default function ReviewOpening({
         const p = (now - begin) / 620;
         if (p >= 1 || now - last > 45) {
           last = now;
-          for (const { node, text } of nodes) node.nodeValue = scramble(text, Math.max(0, p));
+          // React has put in another card's word: it is React's now.
+          for (const node of nodes) if (!node.write(scramble(node.original, Math.max(0, p)))) done = true;
         }
         if (p >= 1) done = true;
-        else if (!ended) frames.add(requestAnimationFrame(tick));
+        if (!done && !ended) frames.add(requestAnimationFrame(tick));
       };
       frames.add(requestAnimationFrame(tick));
     }
@@ -491,19 +493,20 @@ export default function ReviewOpening({
         const text = totalNode.nodeValue ?? "";
         const target = Number(text.replace(/[^\d]/g, ""));
         if (Number.isFinite(target) && target > 1) {
-          totalNode.nodeValue = text.replace(/\d+/, "0");
+          const borrowed = borrowText(totalNode);
+          borrowed.write(text.replace(/\d+/, "0"));
           let done = false;
           restores.push(() => {
-            if (!done) totalNode.nodeValue = text;
+            if (!done) borrowed.giveBack();
           });
           const begin = performance.now() + ORBIT;
           const length = Math.min(900, 400 + target * 12);
           const tick = (now: number) => {
             const p = Math.min(1, Math.max(0, (now - begin) / length));
             const eased = 1 - (1 - p) ** 3;
-            totalNode.nodeValue = p >= 1 ? text : text.replace(/\d+/, String(Math.round(target * eased)));
+            if (!borrowed.write(p >= 1 ? text : text.replace(/\d+/, String(Math.round(target * eased))))) done = true;
             if (p >= 1) done = true;
-            else if (!ended) frames.add(requestAnimationFrame(tick));
+            if (!done && !ended) frames.add(requestAnimationFrame(tick));
           };
           frames.add(requestAnimationFrame(tick));
         }
@@ -542,6 +545,7 @@ export default function ReviewOpening({
       ended = true;
       window.removeEventListener("pointerdown", end, true);
       window.removeEventListener("keydown", end, true);
+      window.removeEventListener("click", end, true);
       timers.forEach((timer) => window.clearTimeout(timer));
       frames.forEach((frame) => cancelAnimationFrame(frame));
       for (const a of animations) a.cancel();
@@ -550,6 +554,8 @@ export default function ReviewOpening({
     };
     window.addEventListener("pointerdown", end, true);
     window.addEventListener("keydown", end, true);
+    // A click without a pointer before it (assistive tech, a script): the same.
+    window.addEventListener("click", end, true);
     later(DRAW + FLIGHT + 1300, end);
     return end;
   }, [cardRef, cosmic, total, mounted]);

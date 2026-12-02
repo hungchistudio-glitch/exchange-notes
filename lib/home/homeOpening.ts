@@ -1,4 +1,5 @@
 import { requestCapsuleThrow } from "@/lib/home/capsuleThrow";
+import { borrowText } from "@/lib/motion/borrowText";
 import { scramble } from "@/lib/motion/scramble";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 
@@ -167,14 +168,14 @@ export function playHomeOpening({ word, afterRelay = false }: Options): () => vo
 
   /* ── 數字與時鐘解碼 ────────────────────────────────────── */
   const decode = (el: Element, startAt: number, length: number) => {
-    const nodes = textNodes(el).map((node) => ({ node, text: node.nodeValue ?? "" }));
+    const nodes = textNodes(el).map(borrowText);
     if (!nodes.length) return;
     // Scrambled from the first frame, so the true text never shows first.
-    for (const { node, text } of nodes) node.nodeValue = decodeFrame(text, 0);
+    for (const node of nodes) node.write(decodeFrame(node.original, 0));
     let done = false;
     // Handed back only if still mid-decode: once done, the clock owns it again.
     restores.push(() => {
-      if (!done) for (const { node, text } of nodes) node.nodeValue = text;
+      if (!done) for (const node of nodes) node.giveBack();
     });
     const begin = performance.now() + startAt;
     let last = 0;
@@ -183,10 +184,11 @@ export function playHomeOpening({ word, afterRelay = false }: Options): () => vo
       // Changing glyphs every frame is a blur; every 50 ms is a readout.
       if (p >= 1 || now - last > 50) {
         last = now;
-        for (const { node, text } of nodes) node.nodeValue = decodeFrame(text, Math.max(0, p));
+        // The minute turned meanwhile: the clock is React's again.
+        for (const node of nodes) if (!node.write(decodeFrame(node.original, Math.max(0, p)))) done = true;
       }
       if (p >= 1) done = true;
-      if (p < 1 && !ended) frames.add(requestAnimationFrame(tick));
+      if (!done && !ended) frames.add(requestAnimationFrame(tick));
     };
     frames.add(requestAnimationFrame(tick));
   };
@@ -201,17 +203,18 @@ export function playHomeOpening({ word, afterRelay = false }: Options): () => vo
     if (!node || !Number.isFinite(target) || target <= 0) return;
     const begin = performance.now() + 200 + shift;
     const length = Math.min(900, 380 + target * 8);
-    node.nodeValue = "0";
+    const borrowed = borrowText(node);
+    borrowed.write("0");
     let done = false;
     restores.push(() => {
-      if (!done) node.nodeValue = text;
+      if (!done) borrowed.giveBack();
     });
     const tick = (now: number) => {
       const p = Math.min(1, Math.max(0, (now - begin) / length));
       const eased = 1 - Math.pow(1 - p, 3);
-      node.nodeValue = p >= 1 ? text : Math.round(target * eased).toLocaleString();
+      if (!borrowed.write(p >= 1 ? text : Math.round(target * eased).toLocaleString())) done = true;
       if (p >= 1) done = true;
-      if (p < 1 && !ended) frames.add(requestAnimationFrame(tick));
+      if (!done && !ended) frames.add(requestAnimationFrame(tick));
     };
     frames.add(requestAnimationFrame(tick));
   });

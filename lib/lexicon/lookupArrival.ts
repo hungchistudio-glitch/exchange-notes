@@ -1,3 +1,4 @@
+import { borrowText } from "@/lib/motion/borrowText";
 import { scramble } from "@/lib/motion/scramble";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 
@@ -263,11 +264,11 @@ export function playLookupArrival(card: HTMLElement): () => void {
   /* ── the headword decodes ────────────────────────────── */
   const word = card.querySelector("[data-holo-word]");
   if (word && !word.querySelector("ruby")) {
-    const nodes = textNodes(word).map((node) => ({ node, text: node.nodeValue ?? "" }));
-    for (const { node, text } of nodes) node.nodeValue = scramble(text, 0);
+    const nodes = textNodes(word).map(borrowText);
+    for (const node of nodes) node.write(scramble(node.original, 0));
     let done = false;
     restores.push(() => {
-      if (!done) for (const { node, text } of nodes) node.nodeValue = text;
+      if (!done) for (const node of nodes) node.giveBack();
     });
     const begin = performance.now() + unfoldAt + 260;
     let last = 0;
@@ -275,10 +276,11 @@ export function playLookupArrival(card: HTMLElement): () => void {
       const p = (now - begin) / 560;
       if (p >= 1 || now - last > 45) {
         last = now;
-        for (const { node, text } of nodes) node.nodeValue = scramble(text, Math.max(0, p));
+        // Another word has come in meanwhile: it is React's now.
+        for (const node of nodes) if (!node.write(scramble(node.original, Math.max(0, p)))) done = true;
       }
       if (p >= 1) done = true;
-      else if (!ended) frames.add(requestAnimationFrame(tick));
+      if (!done && !ended) frames.add(requestAnimationFrame(tick));
     };
     frames.add(requestAnimationFrame(tick));
   }
