@@ -10,6 +10,7 @@ import LoginYumi from "@/components/auth/LoginYumi";
 import { playLoginIgnition } from "@/components/auth/loginIgnition";
 import { playLoginArrival } from "@/components/landing/loginTransition";
 import useTranslation from "@/hooks/i18n/useTranslation";
+import { markSignInArrival } from "@/lib/auth/signInArrival";
 import { learningLanguageList } from "@/lib/languages";
 
 type LoginScreenProps = {
@@ -38,6 +39,9 @@ export default function LoginScreen({ initialError = false }: LoginScreenProps) 
   const cardRef = useRef<HTMLElement>(null);
   useEffect(() => {
     playLoginArrival(cardRef.current);
+    /* Whoever signs in from here arrives: the opening plays again, then
+       Home's relay from this card (lib/auth/signInArrival.ts). */
+    markSignInArrival();
   }, []);
 
   /* Then the card lights up from Yumi's orbit (Chi, 2026-12-02: 軌道點火;

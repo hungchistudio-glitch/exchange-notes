@@ -442,6 +442,10 @@ const japanese: TranslationDictionary = {
       continue: "続ける",
     },
     login: {
+      welcomeBack: "おかえりなさい、{name}",
+      welcomeBackPlain: "おかえりなさい",
+      welcomeFirst: "ようこそ、{name}",
+      welcomeFirstPlain: "ようこそ",
       title: "Exchange Notes",
       subtitle: "あなただけの学習スペースにログインします。",
       googleSubtitle: "本物の会話と毎日の暮らしから、自然に言語を学びましょう。",

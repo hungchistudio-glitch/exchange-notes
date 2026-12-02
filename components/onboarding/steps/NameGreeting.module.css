@@ -1,0 +1,172 @@
+/* The name page's opening (nameGreeting.ts). Hidden before the script,
+   shown by a fail-safe after 2.4 s; reduced motion shows it at once. */
+
+.stage {
+  --ng-spring: linear(0, 0.13 7%, 0.48 17%, 0.86 29%, 1.04 40%, 1.07 47%, 1.04 58%, 1 72%, 0.995 85%, 1);
+}
+
+.stage[data-name-greet="wait"] :is([data-ng-avatar], [data-ng-field], [data-ng-key]) {
+  opacity: 0;
+  animation: ng-failsafe 0.01s linear 2.4s forwards;
+}
+
+.stage[data-name-greet="play"] [data-ng-avatar] {
+  animation: ng-pop 520ms var(--ng-spring) 220ms both;
+}
+
+.stage[data-name-greet="play"] [data-ng-field] {
+  animation: ng-rise 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(700ms + var(--ng-i, 0) * 160ms);
+}
+
+.stage[data-name-greet="play"] [data-ng-key] {
+  animation: ng-float 620ms cubic-bezier(0.22, 1, 0.36, 1) 1180ms both;
+}
+
+/* The orbit round the photo: drawn once, the star running a lap, gone. */
+.orbit {
+  position: absolute;
+  inset: -14px -22px;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 50%;
+  rotate: -14deg;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.star::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: #f3c766;
+  box-shadow: 0 0 10px 2px #e8b04acc;
+}
+
+.star {
+  position: absolute;
+  inset: 0;
+}
+
+.stage[data-name-greet="play"] .orbit {
+  animation: ng-orbit 1300ms cubic-bezier(0.45, 0, 0.2, 1) 300ms both;
+}
+
+.stage[data-name-greet="play"] .star {
+  animation: ng-lap 1000ms cubic-bezier(0.3, 0, 0.25, 1) 360ms both;
+}
+
+/* A line of light along each field as it lands. */
+.stage [data-ng-field] {
+  position: relative;
+}
+
+.stage[data-name-greet="play"] [data-ng-field] [data-ng-line] {
+  animation: ng-line 700ms cubic-bezier(0.45, 0, 0.2, 1) both;
+  animation-delay: calc(900ms + var(--ng-i, 0) * 160ms);
+}
+
+.stage [data-ng-line] {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 1.5px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, transparent, #e8b04a, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: left;
+}
+
+@keyframes ng-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes ng-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ng-float {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ng-orbit {
+  0% {
+    opacity: 0;
+    scale: 0.7;
+  }
+  25%,
+  75% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.06;
+  }
+}
+
+@keyframes ng-lap {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes ng-line {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes ng-failsafe {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage[data-name-greet] :is([data-ng-avatar], [data-ng-field], [data-ng-key]) {
+    opacity: 1;
+    animation: none;
+  }
+
+  .orbit {
+    display: none;
+  }
+}

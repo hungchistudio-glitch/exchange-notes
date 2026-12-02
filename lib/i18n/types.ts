@@ -491,6 +491,12 @@ export type TranslationDictionary = {
     };
 
     login: {
+      /** Home's greeting after a sign-in (SignInRelay); {name} is the reader's. */
+      welcomeBack: string;
+      welcomeBackPlain: string;
+      /** The same, for a reader who has just finished the onboarding. */
+      welcomeFirst: string;
+      welcomeFirstPlain: string;
       title: string;
       subtitle: string;
       googleSubtitle: string;

@@ -47,8 +47,11 @@ export default function ClearFieldButton({
       onClick={onClear}
       aria-label={label ?? t.common.clearField}
       title={label ?? t.common.clearField}
-      className={`hit-44 relative flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-black/[0.05] text-ink-soft transition-transform active:scale-95 ${
-        floating ? "absolute right-3 top-1/2 -translate-y-1/2" : ""
+      /* `relative` and `absolute` are one property; with both, Tailwind's
+         order made `relative` win and a floating key fell out of its field,
+         under it on the left (seen on the onboarding's name page). */
+      className={`hit-44 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-black/[0.05] text-ink-soft transition-transform active:scale-95 ${
+        floating ? "absolute right-3 top-1/2 -translate-y-1/2" : "relative"
       } ${className}`}
     >
       <X size={13} strokeWidth={2} aria-hidden="true" />

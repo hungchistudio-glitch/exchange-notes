@@ -445,6 +445,10 @@ const french: TranslationDictionary = {
       continue: "Continuer",
     },
     login: {
+      welcomeBack: "Bon retour, {name}",
+      welcomeBackPlain: "Bon retour",
+      welcomeFirst: "Bienvenue, {name}",
+      welcomeFirstPlain: "Bienvenue",
       title: "Exchange Notes",
       subtitle: "Connectez-vous à votre espace d'apprentissage privé.",
       googleSubtitle: "Apprenez les langues naturellement, par de vraies conversations et la vie quotidienne.",

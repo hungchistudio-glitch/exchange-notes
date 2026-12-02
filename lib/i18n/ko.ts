@@ -442,6 +442,10 @@ const korean: TranslationDictionary = {
       continue: "계속",
     },
     login: {
+      welcomeBack: "다시 오신 걸 환영해요, {name}",
+      welcomeBackPlain: "다시 오신 걸 환영해요",
+      welcomeFirst: "환영해요, {name}",
+      welcomeFirstPlain: "환영해요",
       title: "Exchange Notes",
       subtitle: "나만의 학습 공간에 로그인하세요.",
       googleSubtitle: "진짜 대화와 일상 속에서 자연스럽게 언어를 배워요.",

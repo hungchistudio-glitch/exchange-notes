@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { setTutorialPending } from "@/lib/appPreferences";
+import { markSignInArrival } from "@/lib/auth/signInArrival";
 import { armCoach } from "@/lib/home/tutorialCoach";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -149,6 +150,8 @@ export default function OnboardingFlow({
 
     setTutorialPending(false);
     armCoach();
+    /* Home welcomes them in, rather than back (SignInRelay). */
+    markSignInArrival("first");
 
     router.replace("/home");
     router.refresh();
