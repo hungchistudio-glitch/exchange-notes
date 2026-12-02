@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import Link from "next/link";
 import { Headphones } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -34,6 +34,9 @@ import { insertValues } from "@/lib/utils";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { announceHomeMoment } from "@/lib/home/homeMoments";
 import { plural } from "@/lib/i18n/format";
+
+/* The deck dealt under a lamp as a review begins; loaded with the session. */
+const ReviewOpening = lazy(() => import("@/components/review/ReviewOpening"));
 
 type Phase = "landing" | "session" | "complete";
 
@@ -398,6 +401,10 @@ export default function ReviewPage() {
     return (
       <Screen>
         {isCosmic && <MissionLaunchStage key={launchToken} />}
+        {/* The deck dealt under a lamp (components/review/ReviewOpening.tsx). */}
+        <Suspense fallback={null}>
+          <ReviewOpening key={launchToken} cardRef={cardRef} total={queue.length} cosmic={isCosmic} />
+        </Suspense>
 
         <div
           className="px-4"
@@ -425,7 +432,7 @@ export default function ReviewPage() {
               </h1>
             </div>
 
-            <p className="shrink-0 pt-1 text-sm font-bold text-black">
+            <p className="shrink-0 pt-1 text-sm font-bold text-black" data-review-count="">
               {index + 1} / {queue.length}
             </p>
           </div>
@@ -435,7 +442,7 @@ export default function ReviewPage() {
             <span>{progress}%</span>
           </div>
 
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-black/[0.06]">
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-black/[0.06]" data-review-bar="">
             <div
               className="h-full w-full rounded-full bg-black transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
               style={{ transform: `translateX(${progress - 100}%)` }}
@@ -466,7 +473,7 @@ export default function ReviewPage() {
               </div>
             </div>
 
-            <p className="mt-4 text-[2.25rem] font-bold tracking-[-0.02em]">
+            <p className="mt-4 text-[2.25rem] font-bold tracking-[-0.02em]" data-review-word="">
               <SpokenText
                 text={currentWord.translation}
                 lang={getLanguage(currentWord.translationLanguage).speechTag}
@@ -588,11 +595,13 @@ export default function ReviewPage() {
                 {copy.revealAnswer}
               </button>
             ) : (
-              <div className="mt-6 grid grid-cols-2 gap-3">
-                {GRADE_OPTIONS.map((option) => (
+              <div className="mt-6 grid grid-cols-2 gap-3" data-review-grades="">
+                {GRADE_OPTIONS.map((option, at) => (
                   <button
                     key={option.value}
                     type="button"
+                    data-review-grade=""
+                    style={{ "--key": at } as CSSProperties}
                     disabled={grading}
                     onClick={() => handleGrade(option.value)}
                     className={`rounded-2xl border px-4 py-4 text-left transition active:scale-[0.98] disabled:opacity-50 ${option.className}`}

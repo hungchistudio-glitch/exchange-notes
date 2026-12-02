@@ -193,9 +193,11 @@
   cursor: progress;
 }
 
-/* A mode change must not dismiss an unfinished search, recording, or tour —
-   except the one step of the tour that is about this switch. */
-:global(body:has([data-coach-card]:not([data-coach-step="modeSwitch"]))) .portal,
+/* A mode change must not dismiss an unfinished search or recording. The
+   tour is not on this list any more (Chi, 2026-12-02: 教學時還是缺少一個
+   icon): its card sits at the foot, it follows the reader across a change of
+   look (the coach lives in the protected layout and steps aside while the
+   look changes), and a Home missing one of its keys is not Home. */
 :global(body:has([aria-modal="true"])) .portal,
 :global(body:has([data-yumi-ring-open="true"])) .portal,
 :global(body:has([data-yumi-answering="true"])) .portal,
