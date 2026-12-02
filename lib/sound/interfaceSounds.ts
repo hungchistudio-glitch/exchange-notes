@@ -546,6 +546,13 @@ export const interfaceSounds = {
       tone(988, 0.09, 0.42, 0.028);
     }
   }),
+  /* One of Home's keys powering on after the opening, `step` from 0: a
+     relay's click, each a little higher, as a console coming up. */
+  power: (step: number) => play(() => {
+    const pitch = 1 + Math.min(6, step) * 0.12;
+    tone(2300 * pitch, 0, 0.014, 0.016, "square");
+    tone(880 * pitch, 0.01, 0.09, 0.012, "sine", 1320 * pitch);
+  }),
   /* An energy capsule clicking open (EnergyReward): a tick and a small chime. */
   capsule: () => play(() => {
     tone(3400, 0, 0.018, 0.026, "square");

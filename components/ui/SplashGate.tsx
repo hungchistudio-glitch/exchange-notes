@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useState } from "react";
 
 import ActiveLaunch, { ACTIVE_LAUNCH } from "@/components/launch/activeLaunch";
-import { setLaunching } from "@/lib/launchState";
+import { markOpeningPlayed, setLaunching } from "@/lib/launchState";
 
 /*
  * How long after the opening should have ended before the gate stops waiting
@@ -129,6 +129,8 @@ export default function SplashGate() {
 
     // A replay was asked for and is now being given; the request is spent.
     markerSuspended = false;
+    // Home's own arrival follows this one (components/home/HomeOpening.tsx).
+    markOpeningPlayed();
 
     // Let the app load underneath, but pause its decorative motion and route
     // transitions so they do not compete with or paint above the opening.

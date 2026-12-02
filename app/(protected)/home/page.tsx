@@ -7,6 +7,10 @@ import HomeHangyumiKey from "@/components/home/HomeHangyumiKey";
 import HomeShopKey from "@/components/home/HomeShopKey";
 import HomeWordYumiKey from "@/components/home/HomeWordYumiKey";
 import { useInterfaceMode } from "@/contexts/InterfaceModeContext";
+import { lazy, Suspense } from "react";
+
+/* Home's arrival after the opening: loaded beside Home, not in its static graph. */
+const HomeOpening = lazy(() => import("@/components/home/HomeOpening"));
 
 /**
  * The one place the two interface shells diverge.
@@ -23,5 +27,5 @@ import { useInterfaceMode } from "@/contexts/InterfaceModeContext";
 export default function HomePage() {
   const { isCosmic } = useInterfaceMode();
 
-  return <><HomeHangyumiKey /><HomeShopKey /><HomeModePortal /><HomeWordYumiKey />{isCosmic ? <CommandDeck /> : <StandardHome />}</>;
+  return <><HomeHangyumiKey /><HomeShopKey /><HomeModePortal /><HomeWordYumiKey /><Suspense fallback={null}><HomeOpening /></Suspense>{isCosmic ? <CommandDeck /> : <StandardHome />}</>;
 }

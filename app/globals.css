@@ -832,6 +832,25 @@ html[data-launching="true"] :is([data-app-viewport], [data-app-ambience]) *::aft
 }
 
 /*
+ * What Home's own arrival brings in after the opening starts unlit
+ * (components/home/HomeOpening.tsx): the keys, the capsules and the counts
+ * under her. While the opening is up nobody sees them; as it goes, Home
+ * lights them one by one instead of showing them already on.
+ * `data-home-arriving` holds them dark for the moment between the opening
+ * going and that arrival's code arriving.
+ */
+html:is([data-launching="true"], [data-home-arriving]) :is(
+  [data-home-shop-key],
+  [data-home-hangyumi-key],
+  [data-home-word-yumi-key],
+  [data-home-mode-portal],
+  [data-capsule-canvas],
+  [data-home-notice]
+) {
+  opacity: 0;
+}
+
+/*
  * Nothing animates while nobody can see it.
  *
  * The app draws a great deal of decoration with infinite CSS animations —

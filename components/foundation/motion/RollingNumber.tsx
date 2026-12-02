@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 import styles from "./RollingNumber.module.css";
 
@@ -20,6 +20,16 @@ import styles from "./RollingNumber.module.css";
    ========================================================= */
 
 const memory = new Map<string, number>();
+
+/**
+ * Every RollingNumber on screen counts up from 0 again (Home's arrival after
+ * the opening, which drew under the opening while nobody could see it roll).
+ */
+export const ROLLING_REPLAY_EVENT = "rolling-number:replay";
+
+export function replayRollingNumbers() {
+  document.dispatchEvent(new CustomEvent(ROLLING_REPLAY_EVENT));
+}
 
 function readMemory(key: string): number | null {
   if (memory.has(key)) return memory.get(key)!;
@@ -95,6 +105,29 @@ export default function RollingNumber({
       cancelAnimationFrame(second);
     };
   }, [value, text, locale, remember, fromZero]);
+
+  useEffect(() => {
+    let firstFrame = 0, second = 0;
+    const replay = () => {
+      if (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      cancelAnimationFrame(firstFrame);
+      cancelAnimationFrame(second);
+      setRolling(false);
+      setShown(text.replace(/\d/g, "0"));
+      firstFrame = requestAnimationFrame(() => {
+        second = requestAnimationFrame(() => {
+          setRolling(true);
+          setShown(text);
+        });
+      });
+    };
+    document.addEventListener(ROLLING_REPLAY_EVENT, replay);
+    return () => {
+      document.removeEventListener(ROLLING_REPLAY_EVENT, replay);
+      cancelAnimationFrame(firstFrame);
+      cancelAnimationFrame(second);
+    };
+  }, [text]);
 
   const chars = Array.from(shown.length === text.length ? shown : text);
   const digitsFromRight = (position: number) => chars.slice(position + 1).filter(char => /\d/.test(char)).length;

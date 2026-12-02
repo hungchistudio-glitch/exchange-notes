@@ -348,7 +348,7 @@ export default function CommandDeck() {
         <dl className={styles.status} data-arrive="text">
           <div className={styles.reading}>
             <dt><span className={`hud-led ${styles.led}`} aria-hidden="true" />{copy.deck.readoutLexicon}</dt>
-            <dd className="hud-figure">{count(items.length)}</dd>
+            <dd className="hud-figure" data-home-count="">{count(items.length)}</dd>
           </div>
           <div className={styles.reading}>
             <dt><span className={`hud-led ${styles.led}`} aria-hidden="true" />{copy.deck.readoutLearning}</dt>
@@ -370,7 +370,7 @@ export default function CommandDeck() {
               />
               {copy.deck.readoutDue}
             </dt>
-            <dd className="hud-figure">{count(reviewStats.due)}</dd>
+            <dd className="hud-figure" data-home-count="">{count(reviewStats.due)}</dd>
           </div>
         </dl>
 

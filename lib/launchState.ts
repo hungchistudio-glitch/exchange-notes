@@ -52,3 +52,29 @@ export function isLaunching() {
 export function isLaunchingOnServer() {
   return true;
 }
+
+/*
+ * Whether this document played the opening, for what comes after it.
+ *
+ * Home plays its own short arrival once the opening ends (Chi, 2026-12-02:
+ * 主頁開場細節, "跟稜鏡開場一起"): the keys lighting, the capsules thrown from
+ * Yumi, the figures decoding, a word written in the search. Only after an
+ * opening — on an ordinary return to Home it would be noise. Spent by the
+ * first Home to take it, which may be later in the same document if the
+ * opening ended on another page.
+ */
+let openingPending = false;
+
+export function markOpeningPlayed() {
+  openingPending = true;
+}
+
+export function hasOpeningPending() {
+  return openingPending;
+}
+
+export function takeOpeningPlayed() {
+  const was = openingPending;
+  openingPending = false;
+  return was;
+}

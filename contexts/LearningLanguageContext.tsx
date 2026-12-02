@@ -174,6 +174,11 @@ export function LearningLanguageProvider({
   );
 }
 
+/** The pair if there is one here, or null (Home's arrival, drawn in tests without it). */
+export function useOptionalLearningLanguageContext() {
+  return useContext(LearningLanguageContext);
+}
+
 export function useLearningLanguageContext() {
   const context = useContext(LearningLanguageContext);
 
