@@ -444,6 +444,10 @@ const english: TranslationDictionary = {
     },
 
     login: {
+      welcomeBack: "Welcome back, {name}",
+      welcomeBackPlain: "Welcome back",
+      welcomeFirst: "Welcome, {name}",
+      welcomeFirstPlain: "Welcome",
       title: "Exchange Notes",
       subtitle: "Log in to your private learning space.",
       googleSubtitle:

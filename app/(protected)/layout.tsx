@@ -17,6 +17,7 @@ import OfflineBanner from "@/components/foundation/OfflineBanner";
 import ProtectedNav from "@/components/foundation/layout/ProtectedNav";
 import AppViewport from "@/components/foundation/layout/AppViewport";
 import SplashGate from "@/components/ui/SplashGate";
+import SignInRelay from "@/components/home/SignInRelay";
 import EnergyRewardObserver from "@/components/shop/EnergyRewardObserver";
 import { AppTutorialCoach } from "@/components/tutorial/TutorialCoach";
 import OnDeviceVisionWarmup from "@/components/foundation/OnDeviceVisionWarmup";
@@ -79,7 +80,7 @@ export default async function ProtectedLayout({
           supabase
             .from("profiles")
             .select(
-              "onboarding_completed, learning_language, native_language, interface_mode",
+              "onboarding_completed, learning_language, native_language, interface_mode, display_name",
             )
             .eq("id", user.id),
           signal,
@@ -180,6 +181,8 @@ export default async function ProtectedLayout({
         <AppUpdateWatcher />
 
         <SplashGate />
+        {/* After a sign-in: the relay from the sign-in card, on Home. */}
+        <SignInRelay name={profile?.display_name ?? null} />
 
         {/*
           The library, once for the whole app.

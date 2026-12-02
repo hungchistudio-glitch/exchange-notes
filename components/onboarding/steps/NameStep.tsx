@@ -10,6 +10,9 @@ import { findProfileByExchangeId } from "@/lib/friends";
 import { createClient } from "@/lib/supabase/client";
 import { normalizeExchangeId } from "@/lib/utils";
 
+import styles from "./NameGreeting.module.css";
+import { playNameGreeting } from "./nameGreeting";
+
 type IdStatus = "idle" | "checking" | "available" | "taken" | "error";
 
 type NameStepProps = {
@@ -84,6 +87,14 @@ export default function NameStep({
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState("");
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+
+  /* The page's opening, once (nameGreeting.ts). */
+  const stageRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    return playNameGreeting(stage);
+  }, []);
 
   /*
    * The username is filled in for them and follows the name as they type it
@@ -230,14 +241,17 @@ export default function NameStep({
     !saving;
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div ref={stageRef} className={`flex flex-1 flex-col ${styles.stage}`} data-name-greet="wait">
       <div className="flex-1">
-        <h1 className="text-[1.5rem] font-bold tracking-[-0.03em] text-black">
+        <h1 className="text-[1.5rem] font-bold tracking-[-0.03em] text-black" data-ng-title="">
           {copy.title}
         </h1>
 
         <div className="mt-6 flex flex-col items-center">
-          <div className="relative">
+          <div className="relative" data-ng-avatar="">
+            <span className={styles.orbit} aria-hidden="true">
+              <i className={styles.star} />
+            </span>
             <Avatar src={avatarUrl} fallback={displayName} size="xl" loading={uploadingPhoto} />
 
             <button
@@ -264,7 +278,7 @@ export default function NameStep({
           ) : null}
         </div>
 
-        <label className="mt-7 block">
+        <label className="mt-7 block" data-ng-field="" style={{ "--ng-i": 0 } as React.CSSProperties}>
           <span className="mb-1.5 block text-[0.8125rem] font-medium text-ink-soft">
             {copy.displayNameLabel}
           </span>
@@ -281,15 +295,16 @@ export default function NameStep({
             {displayName && (
               <ClearFieldButton floating onClear={() => onChangeDisplayName("")} />
             )}
+            <span data-ng-line="" aria-hidden="true" />
           </div>
         </label>
 
-        <label className="mt-4 block">
+        <label className="mt-4 block" data-ng-field="" style={{ "--ng-i": 1 } as React.CSSProperties}>
           <span className="mb-1.5 block text-[0.8125rem] font-medium text-ink-soft">
             {copy.usernameLabel}
           </span>
 
-          <div className="flex items-center rounded-2xl border border-transparent bg-black/[0.035] pl-1.5 pr-4 transition-colors focus-within:border-black focus-within:bg-white">
+          <div className="relative flex items-center rounded-2xl border border-transparent bg-black/[0.035] pl-1.5 pr-4 transition-colors focus-within:border-black focus-within:bg-white">
             <span className="mr-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/[0.05] text-sm font-bold text-ink-soft">
               @
             </span>
@@ -314,6 +329,7 @@ export default function NameStep({
             {idStatus === "checking" ? (
               <LoaderCircle size={15} className="shrink-0 animate-spin text-ink-faint" />
             ) : null}
+            <span data-ng-line="" aria-hidden="true" />
           </div>
 
           <p className={`mt-2 text-xs leading-5 ${idHintTone}`}>{idHint}</p>
@@ -328,6 +344,7 @@ export default function NameStep({
         type="button"
         onClick={onContinue}
         disabled={!canContinue}
+        data-ng-key=""
         className="mt-3 flex h-13 min-h-12 w-full items-center justify-center gap-2 rounded-full bg-black px-6 text-[0.9375rem] font-semibold text-white transition active:scale-[0.98] disabled:opacity-40"
       >
         {saving ? <LoaderCircle size={16} className="animate-spin" /> : null}

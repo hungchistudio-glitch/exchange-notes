@@ -445,6 +445,10 @@ const italian: TranslationDictionary = {
       continue: "Continua",
     },
     login: {
+      welcomeBack: "Bentornato/a, {name}",
+      welcomeBackPlain: "Bentornato/a",
+      welcomeFirst: "Benvenuto/a, {name}",
+      welcomeFirstPlain: "Benvenuto/a",
       title: "Exchange Notes",
       subtitle: "Accedi al tuo spazio di studio privato.",
       googleSubtitle: "Impara le lingue in modo naturale, con conversazioni vere e vita quotidiana.",

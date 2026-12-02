@@ -442,6 +442,10 @@ const traditionalChinese: TranslationDictionary = {
     },
 
     login: {
+      welcomeBack: "歡迎回來，{name}",
+      welcomeBackPlain: "歡迎回來",
+      welcomeFirst: "歡迎，{name}",
+      welcomeFirstPlain: "歡迎",
       title: "Exchange Notes",
       subtitle: "登入你的私人語言學習空間。",
       googleSubtitle: "透過真實對話與日常生活，自然地學習語言。",

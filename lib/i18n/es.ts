@@ -444,6 +444,10 @@ const spanish: TranslationDictionary = {
     },
 
     login: {
+      welcomeBack: "Hola de nuevo, {name}",
+      welcomeBackPlain: "Hola de nuevo",
+      welcomeFirst: "Bienvenido/a, {name}",
+      welcomeFirstPlain: "Te damos la bienvenida",
       title: "Exchange Notes",
       subtitle: "Entra en tu espacio privado de aprendizaje.",
       googleSubtitle:
