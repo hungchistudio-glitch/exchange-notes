@@ -34,6 +34,14 @@
 .button {
   position: relative;
   height: 40px;
+  /*
+   * Google's iframe is a light document. In Yumi Cosmic the page is
+   * `color-scheme: dark` (app/cosmic.css), and an iframe whose scheme
+   * differs from its embedder's is given an opaque canvas: the personalised
+   * "Continue as …" key sat in a white box on the navy card (Chi,
+   * 2026-12-02). Light here, so the iframe stays transparent round its pill.
+   */
+  color-scheme: light;
   opacity: 0;
   transition: opacity 280ms cubic-bezier(0.2, 0, 0, 1);
 }

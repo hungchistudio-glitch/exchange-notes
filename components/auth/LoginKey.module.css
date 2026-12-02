@@ -150,6 +150,27 @@
   }
 }
 
+/* Yumi Cosmic: the breath in ice, the orbit's track a little brighter. */
+:global(html[data-interface-mode="yumi-cosmic"]) .key[data-hint] .halo {
+  animation-name: key-breathe-ice;
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .track {
+  stroke: rgb(184 232 229 / 0.28);
+}
+
+@keyframes key-breathe-ice {
+  0% {
+    box-shadow: 0 0 0 0 rgb(184 232 229 / 0);
+  }
+  40% {
+    box-shadow: 0 0 0 7px rgb(184 232 229 / 0.16), 0 0 26px 4px rgb(184 232 229 / 0.18);
+  }
+  100% {
+    box-shadow: 0 0 0 12px rgb(184 232 229 / 0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .key {
     translate: none;
