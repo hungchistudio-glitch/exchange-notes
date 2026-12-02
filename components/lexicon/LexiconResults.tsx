@@ -508,6 +508,7 @@ export default function LexiconResults({
 
           {/* A hologram in Yumi Cosmic as it arrives (app/hud.css). */}
           <article className={`mt-3 overflow-hidden ${cardClass(tone)}`} data-holo="">
+            <LookupArrival term={entry.term} example={!isSentence && entry.translationExample ? entry.termExample ?? "" : ""} />
             {/*
               The photograph this word came from, above the word — the same
               place, and the same 16:9 container, that a saved card uses.
@@ -552,11 +553,13 @@ export default function LexiconResults({
                         : "bg-black text-white"
                     }`}
                   />
-                  <SpeakButton
-                    text={entry.term}
-                    language={languages.sourceLanguage}
-                    tone={tone}
-                  />
+                  <span data-lookup-speak="" className="contents">
+                    <SpeakButton
+                      text={entry.term}
+                      language={languages.sourceLanguage}
+                      tone={tone}
+                    />
+                  </span>
                 </div>
               </div>
 
@@ -570,7 +573,7 @@ export default function LexiconResults({
                 now, beside the words it belongs to.
               */}
               {!isSentence && (
-                <div className="mt-3 rounded-[18px] bg-surface px-4 py-3">
+                <div className="mt-3 rounded-[18px] bg-surface px-4 py-3" data-lookup-part="reading">
                   <PronunciationBlock
                     entries={[
                       { text: entry.term, language: languages.sourceLanguage },
@@ -641,7 +644,7 @@ export default function LexiconResults({
                   )}
                 </div>
               ) : (
-                <div className="mt-4">
+                <div className="mt-4" data-lookup-part="meaning">
                   <p className={eyebrow}>{copy.translationTitle}</p>
 
                   <div className="mt-1.5 flex items-start gap-3">
@@ -696,7 +699,7 @@ export default function LexiconResults({
               {!isSentence &&
                 entry.termExample &&
                 entry.translationExample && (
-                  <div className="mt-5 rounded-[18px] bg-surface p-4">
+                  <div className="mt-5 rounded-[18px] bg-surface p-4" data-lookup-part="example">
                     <div className="flex items-center justify-between gap-3">
                       <p className={eyebrow}>{copy.example}</p>
                       <WordByWordSwitch tone={tone} />
@@ -943,6 +946,46 @@ function lookupErrorText(error: LexiconLookupError, copy: Copy) {
 }
 
 /**
+ * A looked-up word's arrival (lib/lexicon/lookupArrival.ts): the card
+ * unfolds under Yumi's scan, its star leads to the speaker and the keep key;
+ * the example is lit word by word once it is in. Once per word, not again
+ * when the full answer replaces the dictionary's early one.
+ */
+function LookupArrival({ term, example }: { term: string; example: string }) {
+  const markRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const card = markRef.current?.closest("article");
+    if (!card || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    let stop: (() => void) | null = null;
+    let cancelled = false;
+    void import("@/lib/lexicon/lookupArrival").then(({ playLookupArrival }) => {
+      if (!cancelled) stop = playLookupArrival(card);
+    });
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, [term]);
+  useEffect(() => {
+    const card = markRef.current?.closest("article");
+    if (!card || !example || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    let stop: (() => void) | null = null;
+    let cancelled = false;
+    void import("@/lib/lexicon/lookupArrival").then(({ sweepExample }) => {
+      if (cancelled) return;
+      const lines = Array.from(card.querySelectorAll<HTMLElement>('[data-lookup-part="example"] p.min-w-0'));
+      // After the card has unfolded and the example has risen in.
+      stop = sweepExample(lines, 1500);
+    });
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, [example]);
+  return <span ref={markRef} hidden />;
+}
+
+/**
  * The save control, in whichever of its four states applies.
  *
  * "Already in your vocabulary" is a state of this button rather than an
@@ -977,6 +1020,11 @@ function SaveRow({
     if (was.current === "saving" && state === "saved" && keyRef.current) {
       const key = keyRef.current;
       void import("@/lib/motion/burst").then(({ burstFrom }) => burstFrom(key, { color: tone === "cosmic" ? "#b8e8e5" : "#e2b65a" }));
+      /* 收藏落袋: the word flies into Yumi (lib/lexicon/lookupArrival.ts). */
+      const word = key.closest("article")?.querySelector("[data-holo-word]")?.textContent ?? "";
+      if (word && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+        void import("@/lib/lexicon/lookupArrival").then(({ playKeepFlight }) => playKeepFlight(key, word));
+      }
     }
     was.current = state;
   }, [state, tone]);
