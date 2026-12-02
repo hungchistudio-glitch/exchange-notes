@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { setInterfaceLanguage, type InterfaceLanguage } from "@/lib/appPreferences";
@@ -16,6 +16,9 @@ import {
   type LanguageCode,
 } from "@/lib/languages";
 
+import styles from "./LanguagesGreeting.module.css";
+import { GREETING_TITLES, greetingOrder, playGreeting } from "./languagesGreeting";
+
 /* =========================================================
    The first page: your languages, all three questions on one screen
 
@@ -27,6 +30,10 @@ import {
    language follows the one you speak, because that is nearly always the
    answer, and the line under the rows says which it is with a quiet way
    to change it — still asked, never in the way.
+
+   It opens by saying hello in seven languages (Chi, 2026-12-01: 七語打招呼;
+   languagesGreeting.ts): the question in every language, landing on the
+   reader's; the chips popping in, each name decoding; Continue last.
    ========================================================= */
 
 type LanguagesStepProps = {
@@ -53,11 +60,14 @@ function Chips<T extends string>({
   options,
   value,
   onSelect,
+  greet = false,
 }: {
   label: string;
   options: ReadonlyArray<{ value: T; label: string }>;
   value: T;
   onSelect: (value: T) => void;
+  /** Part of the opening greeting: each chip pops in and decodes. */
+  greet?: boolean;
 }) {
   return (
     <div role="radiogroup" aria-label={label} className="mt-3 flex flex-wrap gap-2">
@@ -70,13 +80,14 @@ function Chips<T extends string>({
             role="radio"
             aria-checked={selected}
             onClick={() => onSelect(option.value)}
+            data-greet-chip={greet ? "" : undefined}
             className={`min-h-11 rounded-full border px-4 text-[0.9375rem] font-medium transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.97] ${
               selected
                 ? "border-black bg-black text-white"
                 : "border-black/[0.1] bg-white text-black hover:border-black/30"
             }`}
           >
-            {option.label}
+            <span data-greet-label="">{option.label}</span>
           </button>
         );
       })}
@@ -139,14 +150,40 @@ export default function LanguagesStep({
     if (nextNative !== nativeLanguage) onChangeNativeLanguage(nextNative);
   }
 
+  /* The greeting, once, as the page first opens. */
+  const stageRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLSpanElement>(null);
+  const ownCode = INTERFACE_LANGUAGE_CODE[interfaceLanguage];
+  const [greetOrder] = useState(() =>
+    greetingOrder(ownCode, getLearningLanguages().map((meta) => meta.code)),
+  );
+  useEffect(() => {
+    const stage = stageRef.current;
+    const title = titleRef.current;
+    if (!stage || !title) return;
+    return playGreeting(stage, title, greetOrder);
+  }, [greetOrder]);
+
   const learningLabel = getLanguage(learningLanguage).endonym;
   const interfaceLabel = getInterfaceLanguageMeta(interfaceLanguage).endonym;
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div ref={stageRef} className={`flex flex-1 flex-col ${styles.stage}`} data-greet="wait">
       <div className="flex-1">
         <h1 className="text-[1.5rem] font-bold tracking-[-0.03em] text-black">
-          {copy.title}
+          {/* Read as one heading; what is seen may be another language for a
+              moment, so it is hidden from reading and the title said once. */}
+          <span className="sr-only">{copy.title}</span>
+          <span className={styles.title} aria-hidden="true">
+            {greetOrder.map((code) => (
+              <span key={code} className={styles.ghost} lang={GREETING_TITLES[code].lang}>
+                {GREETING_TITLES[code].text}
+              </span>
+            ))}
+            <span ref={titleRef} lang={GREETING_TITLES[ownCode].lang}>
+              {copy.title}
+            </span>
+          </span>
         </h1>
 
         <section className="mt-7">
@@ -158,6 +195,7 @@ export default function LanguagesStep({
             options={LANGUAGE_OPTIONS}
             value={nativeLanguage}
             onSelect={handlePickNative}
+            greet
           />
         </section>
 
@@ -170,6 +208,7 @@ export default function LanguagesStep({
             options={LANGUAGE_OPTIONS}
             value={learningLanguage}
             onSelect={handlePickLearning}
+            greet
           />
           <p className="mt-3 text-[0.8125rem] leading-5 text-ink-soft">
             {copy.previewPrimary.replace("{language}", learningLabel)}
@@ -223,6 +262,7 @@ export default function LanguagesStep({
         type="button"
         onClick={onContinue}
         disabled={saving}
+        data-greet-key=""
         className="mt-8 flex h-13 min-h-12 w-full shrink-0 items-center justify-center rounded-full bg-black px-6 text-[0.9375rem] font-semibold text-white transition active:scale-[0.98] disabled:opacity-40"
       >
         {t.onboarding.continue}

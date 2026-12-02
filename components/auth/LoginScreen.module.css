@@ -26,3 +26,82 @@
     animation: none;
   }
 }
+
+/* =========================================================
+   The ignition (Chi, 2026-12-02: 軌道點火; loginIgnition.ts)
+
+   Before the script: everything after Yumi is held back, and shown by a
+   fail-safe after 2.8 s whatever happens. While it plays, each part comes
+   in on its own delay; the text decodes in place.
+   ========================================================= */
+
+.card[data-ignite="wait"] :is([data-ignite-langs], [data-ignite-title], [data-ignite-sub], [data-ignite-key], [data-ignite-legal]) {
+  opacity: 0;
+  animation: ignite-failsafe 0.01s linear 2.8s forwards;
+}
+
+.card[data-ignite="play"] [data-ignite-langs] {
+  animation: ignite-rise 360ms cubic-bezier(0.22, 1, 0.36, 1) 620ms both;
+}
+
+.card[data-ignite="play"] [data-ignite-title] {
+  animation: ignite-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) 960ms both;
+}
+
+.card[data-ignite="play"] [data-ignite-sub] {
+  animation: ignite-focus 520ms cubic-bezier(0.22, 1, 0.36, 1) 1300ms both;
+}
+
+.card[data-ignite="play"] [data-ignite-key] {
+  animation: ignite-float 640ms cubic-bezier(0.22, 1, 0.36, 1) 1550ms both;
+}
+
+.card[data-ignite="play"] [data-ignite-legal] {
+  animation: ignite-focus 420ms ease-out 1850ms both;
+}
+
+@keyframes ignite-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ignite-focus {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+  }
+}
+
+@keyframes ignite-float {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ignite-failsafe {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card[data-ignite] :is([data-ignite-langs], [data-ignite-title], [data-ignite-sub], [data-ignite-key], [data-ignite-legal]) {
+    opacity: 1;
+    animation: none;
+  }
+}

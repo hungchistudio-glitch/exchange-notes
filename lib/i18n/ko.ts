@@ -476,16 +476,15 @@ const korean: TranslationDictionary = {
       bookmark: "둘러보기 {chapter}/{total}",
       bookmarkAria: "둘러보기 계속: {chapter}장, {name}",
       next: "다음",
+      tipDismiss: "알겠어요",
       finish: "시작",
       done: "좋아요.",
       backHome: "홈으로 돌아가기",
       unavailable: "이번에는 이 단어의 뜻이 오지 않아서 아직 간직할 게 없어요. 다른 단어를 찾아보거나 다음 단계로 넘어가 주세요.",
       chapters: {
         home: "홈",
-        pages: "앱 둘러보기",
-        shop: "Yumi의 상점",
-        games: "게임",
-        cosmic: "또 다른 모습",
+        review: "매일 돌아와 복습",
+        extras: "보너스 (선택)",
       },
       whatsNew: "새로운 기능 · {current}/{total}",
       needsStandard: "이 부분은 {standard}에서 진행해요. 전환하면 거기서 이어 갈게요.",
@@ -504,7 +503,7 @@ const korean: TranslationDictionary = {
           },
         },
         ask: {
-          body: "이제 단어 하나를 찾아봐. 입력해도, 말해도, 사진을 찍어도 돼.",
+          body: "여기서 시작해요: 아래 검색창에 배우고 싶은 단어를 입력하고 찾아보세요.",
         },
         keep: {
           body: "새 단어를 저장하면 두 가지를 받아. 홈에서 나에게 줄 글자 캡슐 하나, 그리고 상점에서 쓸 에너지 캡슐 +3.",
@@ -515,7 +514,7 @@ const korean: TranslationDictionary = {
           tag: "먹이 주기 · 에너지 캡슐은 그대로",
         },
         voice: {
-          body: "검색창의 마이크를 탭하고 단어를 말할 수도 있어요. 말하는 동안 화면 아래의 바다가 목소리에 맞춰 움직여요.",
+          body: "1장의 마지막 단계: 입력하기 싫을 때는 검색창의 마이크를 누르고 단어를 말해 보세요. 말하는 동안 아래 바다가 목소리에 맞춰 출렁여요.",
         },
         library: {
           body: "단어장: 간직한 단어가 소리, 예문과 함께 모두 여기 있어요. '오늘의 포커스'의 칸 하나가 오늘 복습할 단어 하나예요.",
@@ -525,7 +524,7 @@ const korean: TranslationDictionary = {
           body: "여기서 나를 탭하면 빛의 고리가 열려. 키 하나하나가 기능이고, 탭하면 바로 날아갈 수 있어.",
         },
         review: {
-          body: "복습: 잊어버리기 직전에 단어가 돌아와요. 모두 맞히면 에너지 캡슐 3개.",
+          body: "복습: 잊어 가는 단어는 딱 맞는 때에 다시 돌아와요. 카드를 뒤집고 얼마나 기억했는지 고르면 오늘의 첫 장 완료예요.",
           action: "복습 열기",
         },
         pronunciation: {

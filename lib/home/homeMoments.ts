@@ -39,7 +39,11 @@ export type HomeMoment =
   /** The dial turned to a different key, by hand, wheel or arrow key. */
   | "dial-turned"
   /** A key on the dial was tapped, and the reader went where it leads. */
-  | "dial-chosen";
+  | "dial-chosen"
+  /** A word was said into a search field's microphone and heard. */
+  | "word-spoken"
+  /** A card was graded in a review (Again, Hard, Good or Easy). */
+  | "review-graded";
 
 type Listener = (moment: HomeMoment) => void;
 

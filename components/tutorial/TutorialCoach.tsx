@@ -54,37 +54,30 @@ import styles from "./TutorialCoach.module.css";
  */
 const CoachLight = lazy(() => import("./CoachLight"));
 
+/* A page's first-visit tip, once the tour is over: also kept out of home's
+   static graph, fetched the first time the coach has nothing else to say. */
+const PageTip = lazy(() => import("./PageTip"));
+
 /* =========================================================
-   The tour you do — in four chapters, across both looks
+   The tour you do — in three chapters (fifth edition, Chi, 2026-12-01:
+   教學應該重做 · 三章精簡)
 
    The old one was seven pages of description, and the page about navigation
    described a dock that no longer exists. This one asks: each step names one
    thing to do on the screen the reader is already looking at, and waits for
    that thing to actually happen.
 
-   ── Why chapters ────────────────────────────────────────────────────────
+     1. Home            — straight from the search field (no dial first):
+                          look a word up, keep it, feed Yumi, and end the
+                          chapter by saying a word into the microphone.
+     2. Coming back     — the library's Daily Focus, then one card reviewed.
+     3. Extras          — optional: the shop, the games, the other look,
+                          and which look to start in.
 
-   Exchange Notes has two looks, Standard and Cosmic, over the same library.
-   The tour used to run in whichever the reader happened to be in, which
-   meant a Cosmic reader was taught Standard's ring and cookies by a card
-   the deck could not even display legibly, and nobody was ever shown that
-   the other look existed.
-
-   So there is one tour, in one order, and it teaches both:
-
-     1. Home            — Standard: open the dial and turn it, look up,
-                          keep (and hear what a kept word earns), feed.
-     2. Around the app  — Vocabulary, Review, the Pronunciation Lab,
-                          Messages, Notes, Discover, Settings.
-     3. Yumi's shop     — where cookies come from, and trying a piece on,
-                          with how buying works said in the same breath.
-     4. The other look  — the reader switches to Cosmic themselves, with
-                          the switch at the top of Home (the one they will
-                          use from then on), and is shown in one card what
-                          is different. Nothing both looks share is taught
-                          twice.
-
-   and ends by asking which look to start in, and taking them there.
+   Everything the earlier editions walked through page by page (the dial,
+   the halo, the Lab, Messages, Notes, Discover, Settings, the readings, the
+   pocket lookup) is now that page's own first-visit tip, shown once after
+   the tour is over or skipped (PageTip.tsx).
 
    Chapters rather than one count, because sixteen steps in a row is a tour
    people skip at step four. "Chapter 2 · 3/7" is a short thing to finish;
@@ -124,7 +117,7 @@ const CoachLight = lazy(() => import("./CoachLight"));
    waking up, is in the way of the very thing it wants the reader to see.
    ========================================================= */
 
-type Chapter = "home" | "pages" | "shop" | "games" | "cosmic";
+type Chapter = "home" | "review" | "extras";
 
 type StepKey =
   | "meet"
@@ -256,24 +249,24 @@ const COSMIC: InterfaceMode = "yumi-cosmic";
  */
 export const COACH_STEPS: readonly Step[] = [
   /*
-   * The dial (Chi, 2026-10-16) turns, and only a tap goes in. A reader who
-   * drags expecting the key under their finger to open is left wondering why
-   * nothing did, so they open it and turn it once while being told.
+   * The fifth edition (Chi, 2026-12-01: 教學應該重做 — 三章精簡, 直接從搜尋列
+   * 開始, 以語音查字作為第一章結尾). The tour teaches the loop the app is
+   * for, in the order it is lived, and leaves the rest to the page it
+   * belongs to (first-visit tips, PageTips below):
+   *
+   *   1. Home   — look a word up in the field already on the screen, keep
+   *               it, feed her its capsule, and end on saying a word instead
+   *               of typing it.
+   *   2. Review — today's Daily Focus in the library, and one card reviewed:
+   *               the reason to come back tomorrow.
+   *   3. Extras — the shop, the games and the other look; worth a look, not
+   *               needed to learn, said so on the rest card before it.
+   *
+   * The dial, the library's halo, the Lab, Messages, Notes, Discover and
+   * Settings were a walk of nine cards that asked nothing of the reader:
+   * each is now a one-line tip the first time its page is opened.
    */
-  {
-    key: "meet",
-    chapter: "home",
-    route: "/home",
-    mode: STANDARD,
-    awaits: ["dial-chosen"],
-    checklist: [
-      { moment: "ring-opened", task: "open" },
-      { moment: "dial-turned", task: "turn" },
-      { moment: "dial-chosen", task: "enter" },
-    ],
-    since: 2,
-    point: POINT.dial,
-  },
+
   /*
    * A lookup that came back empty still counts as having asked. Waiting here
    * for a real answer would hold the whole tour hostage to Gemini being up;
@@ -306,79 +299,49 @@ export const COACH_STEPS: readonly Step[] = [
     point: POINT.cookie,
   },
   /*
-   * Saying a word instead (Chi, 2026-11-13): the microphone in the same
-   * field, and the sea that rises with the voice while it listens. Shown,
-   * not waited for: nobody should have to speak to their phone to go on.
+   * The chapter ends on saying a word instead of typing it (Chi,
+   * 2026-12-01): the microphone in the same field, and the sea that rises
+   * with the voice. Done, now, rather than shown — with the step's own skip
+   * for anyone who cannot speak to their phone where they are.
    */
   {
     key: "voice",
     chapter: "home",
     route: "/home",
     mode: STANDARD,
-    since: 3,
+    awaits: ["word-spoken"],
+    since: 5,
     point: POINT.voice,
   },
 
   /* The library, lighting its Daily Focus: a cell for each word due today. */
   {
     key: "library",
-    chapter: "pages",
+    chapter: "review",
     route: "/vocabulary",
     mode: STANDARD,
     since: 3,
     point: POINT.focus,
   },
-  /* Her halo there: a key for each feature, which flies into the page it
-     opens (Chi, 2026-11-12: Yumi 領航). */
+  /* One card reviewed: the loop that makes a kept word stay. */
   {
-    key: "halo",
-    chapter: "pages",
-    route: "/vocabulary",
+    key: "review",
+    chapter: "review",
+    route: "/review",
     mode: STANDARD,
-    since: 3,
-    point: POINT.halo,
+    awaits: ["review-graded"],
+    since: 5,
   },
-  { key: "review", chapter: "pages", route: "/review", mode: STANDARD },
-  /* On the dial since it replaced the ring, and never once in the tour. */
-  {
-    key: "pronunciation",
-    chapter: "pages",
-    route: "/pronunciation",
-    mode: STANDARD,
-    since: 2,
-  },
-  { key: "share", chapter: "pages", route: "/messages", mode: STANDARD },
-  { key: "notes", chapter: "pages", route: "/notes", mode: STANDARD },
-  { key: "discover", chapter: "pages", route: "/discover", mode: STANDARD },
-  { key: "settings", chapter: "pages", route: "/profile", mode: STANDARD },
-  /* Seven languages (Chi, 2026-11-16): Japanese and Korean, and where the
-     reader chooses which readings they see. Said beside Settings, where the
-     choice lives. */
-  {
-    key: "readings",
-    chapter: "pages",
-    route: "/profile",
-    mode: STANDARD,
-    since: 4,
-  },
-  /* The phone's own Home Screen and share sheet (Yumi Pocket Lookup,
-     2026-11-12): said only inside the iPhone app, where both exist. */
-  { key: "pocket", chapter: "pages", since: 3, iphoneApp: true },
 
   /*
-   * The shop, before the other look (Chi, 2026-10-12: "在最後的模式切換教學前
-   * 教商店及如何賺取 cookie 及購買"). Where cookies come from is said on Home,
-   * with the shop key lit, and the reader goes in by it; then, in the shop,
-   * they try something on themselves and are told in the same breath how
-   * buying works, rather than made to spend.
-   *
-   * Going in is the step (Chi, 2026-10-19). It used to be read and passed
-   * with Next, so a reader who had found the shop already met this card in
-   * there, telling them to go back to Home for the way in.
+   * The extras, which the rest before them says are optional. The shop:
+   * where capsules come from is said on Home, with the shop key lit, and
+   * the reader goes in by it; then they try something on and are told in
+   * the same breath how buying works, rather than made to spend.
    */
   {
     key: "cookies",
-    chapter: "shop",
+    chapter: "extras",
     route: "/home",
     mode: STANDARD,
     since: 2,
@@ -387,48 +350,36 @@ export const COACH_STEPS: readonly Step[] = [
   },
   {
     key: "tryOn",
-    chapter: "shop",
+    chapter: "extras",
     route: "/shop",
     mode: STANDARD,
     awaits: ["shop-tried"],
     point: POINT.item,
   },
-
-  /*
-   * The games (Chi, 2026-11-13), behind the key beside the shop's: three
-   * word games that pay the shop's cookies and unlock pieces no cookie
-   * buys. Going in is the step, as it is for the shop.
-   */
+  /* The games, behind the key beside the shop's. Going in is the step. */
   {
     key: "games",
-    chapter: "games",
+    chapter: "extras",
     route: "/home",
     mode: STANDARD,
     since: 3,
     point: POINT.gamesKey,
     enters: "/games",
   },
-
-  /*
-   * The reader makes the switch, with the real control, and the step waits
-   * for the mode to actually change: where the switch is is the one thing
-   * worth remembering from this chapter (Chi, 2026-10-09: "在首頁教").
-   */
-  { key: "modeSwitch", chapter: "cosmic", route: "/home", point: POINT.modeSwitch },
-  /* The whole deck in one card, lighting the orbit key the six features
-     fold into, which is the one thing on it not to be guessed. */
+  /* The other look: the reader makes the switch with the real control. */
+  { key: "modeSwitch", chapter: "extras", route: "/home", point: POINT.modeSwitch },
   {
     key: "deck",
-    chapter: "cosmic",
+    chapter: "extras",
     route: "/home",
     mode: COSMIC,
     autoGo: true,
     point: POINT.orbit,
   },
-  { key: "choose", chapter: "cosmic" },
+  { key: "choose", chapter: "extras" },
 ];
 
-const CHAPTER_NUMBER: Record<Chapter, number> = { home: 1, pages: 2, shop: 3, games: 4, cosmic: 5 };
+const CHAPTER_NUMBER: Record<Chapter, number> = { home: 1, review: 2, extras: 3 };
 
 /**
  * The steps a reader walks: the whole tour, or on the refresh track (`seen`,
@@ -736,7 +687,18 @@ export default function TutorialCoach({
     return () => window.clearTimeout(timer);
   }, [feeding]);
 
-  if (!current) return null;
+  /* The tour is over (or was skipped): a page's own first-visit tip. */
+  if (!current) {
+    return (
+      <Suspense fallback={null}>
+        <PageTip
+          pathname={pathname}
+          interfaceMode={interfaceMode}
+          hidden={switching || searchOpen}
+        />
+      </Suspense>
+    );
+  }
 
   /* A conversation, a note, a drill: not a place to stand a card. */
   if (!MAIN_SCREENS.has(pathname)) return null;

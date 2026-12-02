@@ -481,6 +481,7 @@ const english: TranslationDictionary = {
       bookmark: "Tour {chapter}/{total}",
       bookmarkAria: "Continue the tour: chapter {chapter}, {name}",
       next: "Next",
+      tipDismiss: "Got it",
       finish: "Start",
       done: "Good.",
       backHome: "Back to Home",
@@ -488,10 +489,8 @@ const english: TranslationDictionary = {
         "That word came back without a meaning this time, so there is nothing to keep yet. Try another word, or go on to the next step.",
       chapters: {
         home: "Home",
-        pages: "Around the app",
-        shop: "Yumi’s shop",
-        games: "Games",
-        cosmic: "The other look",
+        review: "Coming back to review",
+        extras: "Extras (optional)",
       },
       whatsNew: "What’s new · {current}/{total}",
       needsStandard:
@@ -514,7 +513,7 @@ const english: TranslationDictionary = {
         },
         ask: {
           body:
-            "Now look a word up for me: type it, say it or photograph it.",
+            "Start here: type a word you want to learn into the search field below, and look it up for me.",
         },
         keep: {
           body:
@@ -528,7 +527,7 @@ const english: TranslationDictionary = {
         },
         voice: {
           body:
-            "You can also tap the microphone in the search field and say the word. While you speak, the sea at the foot of the screen moves with your voice.",
+            "Last step of chapter one: when you would rather not type, press the microphone in the search field and say a word. While you speak, the sea below rises and falls with your voice.",
         },
         library: {
           body:
@@ -541,7 +540,7 @@ const english: TranslationDictionary = {
         },
         review: {
           body:
-            "Review: words come back just before you'd forget them. A perfect round earns 3 energy capsules.",
+            "Review: words you are about to forget come back at the right time. Turn a card over and choose how well you knew it, from Again to Easy — that is today’s first one done.",
           action: "Open Review",
         },
         pronunciation: {

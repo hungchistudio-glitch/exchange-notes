@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /* =========================================================
-   A tour that waits for the reader — in five chapters
+   A tour that waits for the reader — in three chapters (fifth edition)
 
    The old one advanced when a button was pressed, which meant it could be
    finished without touching the app — and the page it spent describing the
@@ -32,6 +32,7 @@ const {
 const { default: TutorialCoach, COACH_STEPS, REFRESH_STEPS } = await import(
   "@/components/tutorial/TutorialCoach"
 );
+const { resetTipsForTests } = await import("@/components/tutorial/PageTip");
 
 /* By name, so a step added to the tour does not silently retarget these. */
 const stepOf = (key: string) => COACH_STEPS.findIndex((step) => step.key === key);
@@ -76,14 +77,16 @@ function coach(
 
 beforeEach(() => {
   vi.useRealTimers();
+  window.localStorage.removeItem("yumi-tips-seen");
+  resetTipsForTests();
   setCoachStep(0);
 });
 
 describe("chapter one: doing it on the home screen", () => {
-  it("draws nothing at all when nobody is mid-tour", () => {
+  it("draws no card on a page with no tip of its own once the tour is over", () => {
     setCoachStep(COACH_FINISHED);
 
-    const { container } = coach();
+    const { container } = coach("/review");
 
     expect(container).toBeEmptyDOMElement();
   });
@@ -91,60 +94,45 @@ describe("chapter one: doing it on the home screen", () => {
   it("says which chapter it is, and how far into it", () => {
     coach();
 
-    expect(screen.getByText("Chapter 1 · Home · 1/5")).toBeInTheDocument();
+    expect(screen.getByText("Chapter 1 · Home · 1/4")).toBeInTheDocument();
   });
 
-  it("ticks the dial's three moves off as they happen, and is done when a key is tapped", async () => {
+  it("starts straight from the search field, with no dial first (Chi, 2026-12-01)", async () => {
+    const { container } = coach();
+
+    expect(COACH_STEPS[0].key).toBe("ask");
+    expect(container.querySelector("[data-coach-card]")).toHaveAttribute("data-coach-step", "ask");
+    expect(screen.getByText(/Start here: type a word you want to learn/)).toBeInTheDocument();
+    expect(screen.queryByText("Tap me to open the dial")).toBeNull();
+  });
+
+  it("ends chapter one on saying a word, done only when one is heard", async () => {
+    setCoachStep(stepOf("voice"));
     coach();
 
-    const line = (text: string) => screen.getByText(text).closest("li");
-    const open = "Tap me to open the dial";
-    const turn = "Turn the dial to another place";
-    const enter = "Turn to Search and tap it to go in";
+    expect(screen.getByText("Chapter 1 · Home · 4/4")).toBeInTheDocument();
+    expect(screen.getByText(/press the microphone in the search field and say a word/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
 
-    /* The line to do now is marked, so a first reader can see where they
-       are (Chi, 2026-11-13). */
-    expect(line(open)).toHaveAttribute("data-state", "now");
-    expect(line(turn)).toHaveAttribute("data-state", "later");
-
-    /* The wrong events must do nothing. */
+    /* A typed lookup is not a spoken one. */
     await act(async () => {
       announceHomeMoment("word-answered");
     });
-    expect(line(open)).toHaveAttribute("data-state", "now");
-
-    await act(async () => {
-      announceHomeMoment("ring-opened");
-    });
-    expect(line(open)).toHaveAttribute("data-state", "done");
-    expect(line(turn)).toHaveAttribute("data-state", "now");
-
-    await act(async () => {
-      announceHomeMoment("dial-turned");
-    });
-    expect(line(turn)).toHaveAttribute("data-state", "done");
-    expect(line(enter)).toHaveAttribute("data-state", "now");
-
-    /* Opened and turned is not yet in: only a tapped key goes in. */
     expect(screen.queryByText("Good.")).toBeNull();
 
+    vi.useFakeTimers();
     await act(async () => {
-      announceHomeMoment("dial-chosen");
+      announceHomeMoment("word-spoken");
     });
-
     expect(screen.getByText("Good.")).toBeInTheDocument();
-    expect(line(enter)).toHaveAttribute("data-state", "done");
-  });
-
-  it("counts a later move as the earlier ones too", async () => {
-    coach();
-
     await act(async () => {
-      announceHomeMoment("dial-turned");
+      vi.advanceTimersByTime(1_000);
     });
+    vi.useRealTimers();
 
-    expect(screen.getByText("Tap me to open the dial").closest("li")).toHaveAttribute("data-state", "done");
-    expect(screen.getByText("Turn the dial to another place").closest("li")).toHaveAttribute("data-state", "done");
+    /* Then a rest before chapter two. */
+    expect(getCoachStep()).toBe(stepOf("library"));
+    expect(screen.getByText("Chapter 1 · Home · done")).toBeInTheDocument();
   });
 
   it("offers no Next on a step that is waiting, only a way past that one step", async () => {
@@ -161,8 +149,8 @@ describe("chapter one: doing it on the home screen", () => {
       screen.getByRole("button", { name: "Skip this step" }).click();
     });
 
-    expect(getCoachStep()).toBe(stepOf("ask"));
-    expect(screen.getByText(/Now look a word up for me/)).toBeInTheDocument();
+    expect(getCoachStep()).toBe(stepOf("keep"));
+    expect(screen.getByText(/you get two things/)).toBeInTheDocument();
   });
 
   it("does not count a word the reader already had as keeping one", async () => {
@@ -242,62 +230,67 @@ describe("the new home screen", () => {
   });
 });
 
-describe("chapter two: around the app", () => {
-  it("offers a door to a page step's screen, and does not advance for following it", () => {
-    setCoachStep(stepOf("share")); // happens on Messages
+describe("chapter two: coming back to review", () => {
+  it("offers a door to the chapter's screen, and does not advance for following it", () => {
+    setCoachStep(stepOf("library"));
 
     coach("/home");
 
-    expect(screen.getByRole("link", { name: "Open Messages" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Open Vocabulary" })).toHaveAttribute(
       "href",
-      "/messages",
+      "/vocabulary",
     );
     expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
   });
 
-  it("walks every main screen in order", async () => {
+  it("shows the Daily Focus, then waits for one card to be reviewed", async () => {
     setCoachStep(stepOf("library"));
 
     const { again } = coach("/vocabulary");
-
-    /* The iPhone's step is passed over in a browser, and not counted. */
-    for (const [pathname, text, position] of [
-      ["/vocabulary", /Each cell in Daily focus is one word due for review today/, "1/9"],
-      ["/vocabulary", /Tap me here and my halo opens/, "2/9"],
-      ["/review", /A perfect round earns 3 energy capsules/, "3/9"],
-      ["/pronunciation", /Pronunciation Lab: watch how I shape each sound/, "4/9"],
-      ["/messages", /Messages: add a friend/, "5/9"],
-      ["/notes", /Notes: for what a single word can't hold/, "6/9"],
-      ["/discover", /Discover: a few news stories a day/, "7/9"],
-      ["/profile", /Settings: change languages/, "8/9"],
-      ["/profile", /Japanese and Korean are here: seven languages now/, "9/9"],
-    ] as const) {
-      again(pathname);
-      expect(screen.getByText(text)).toBeInTheDocument();
-      expect(screen.getByText(`Chapter 2 · Around the app · ${position}`)).toBeInTheDocument();
-      await act(async () => {
-        screen.getByRole("button", { name: "Next" }).click();
-      });
-    }
-
-    // The chapter ends in a rest, not straight into the next (Chi, 2026-11-30).
-    expect(screen.getByText("Chapter 2 · Around the app · done")).toBeInTheDocument();
-    expect(getCoachStep()).toBe(stepOf("cookies"));
+    expect(screen.getByText("Chapter 2 · Coming back to review · 1/2")).toBeInTheDocument();
+    expect(screen.getByText(/Each cell in Daily focus is one word due for review today/)).toBeInTheDocument();
     await act(async () => {
-      screen.getByRole("button", { name: "Chapter 3: Yumi’s shop" }).click();
+      screen.getByRole("button", { name: "Next" }).click();
     });
 
-    // Then the shop, on Home, before the other look.
+    expect(screen.getByRole("link", { name: "Open Review" })).toHaveAttribute("href", "/review");
+    again("/review");
+    expect(screen.getByText("Chapter 2 · Coming back to review · 2/2")).toBeInTheDocument();
+    expect(screen.getByText(/today’s first one done/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+
+    vi.useFakeTimers();
+    await act(async () => {
+      announceHomeMoment("review-graded");
+    });
+    expect(screen.getByText("Good.")).toBeInTheDocument();
+    await act(async () => {
+      vi.advanceTimersByTime(1_000);
+    });
+    vi.useRealTimers();
+
+    // The chapter ends in a rest, and the extras are named as optional.
+    expect(screen.getByText("Chapter 2 · Coming back to review · done")).toBeInTheDocument();
+    expect(getCoachStep()).toBe(stepOf("cookies"));
+    await act(async () => {
+      screen.getByRole("button", { name: "Chapter 3: Extras (optional)" }).click();
+    });
+    again("/home");
     expect(screen.getByText(/Saving a word for the first time earns 3 energy capsules/)).toBeInTheDocument();
   });
 
   it("lets the reader look around between chapters, and keeps their place with a bookmark", async () => {
-    setCoachStep(stepOf("readings"));
-    const { again, container } = coach("/profile");
+    setCoachStep(stepOf("review"));
+    const { again, container } = coach("/review");
 
+    vi.useFakeTimers();
     await act(async () => {
-      screen.getByRole("button", { name: "Next" }).click();
+      announceHomeMoment("review-graded");
     });
+    await act(async () => {
+      vi.advanceTimersByTime(1_000);
+    });
+    vi.useRealTimers();
     await act(async () => {
       screen.getByRole("button", { name: "Explore on my own" }).click();
     });
@@ -321,8 +314,8 @@ describe("chapter two: around the app", () => {
     expect(screen.getByText(/Saving a word for the first time earns 3 energy capsules/)).toBeInTheDocument();
   });
 
-  it("steps aside on screens that are not one of the six", () => {
-    setCoachStep(stepOf("share"));
+  it("steps aside on screens the tour does not use", () => {
+    setCoachStep(stepOf("library"));
 
     const { container } = coach("/messages/some-conversation");
 
@@ -330,12 +323,12 @@ describe("chapter two: around the app", () => {
   });
 });
 
-describe("chapter three: Yumi's shop", () => {
+describe("chapter three, the extras: Yumi's shop", () => {
   it("asks the reader to go in by the shop key, then waits for a try-on in the shop", async () => {
     setCoachStep(stepOf("cookies"));
 
     const { again, container } = coach("/home");
-    expect(screen.getByText("Chapter 3 · Yumi’s shop · 1/2")).toBeInTheDocument();
+    expect(screen.getByText("Chapter 3 · Extras (optional) · 1/6")).toBeInTheDocument();
     expect(screen.getByText(/Tap the glowing bag at the top right to come in/)).toBeInTheDocument();
     /* The card names the step, which is what keeps the shop key in view
        (HomeShopKey.module.css) while the tour's glow rings it. */
@@ -373,12 +366,12 @@ describe("chapter three: Yumi's shop", () => {
   });
 });
 
-describe("chapter four: the games (2026-11-13)", () => {
+describe("the extras: the games (2026-11-13)", () => {
   it("lights the games key on Home and is done by going in, then shows the way back", async () => {
     setCoachStep(stepOf("games"));
 
     const { again, container } = coach("/home");
-    expect(screen.getByText("Chapter 4 · Games · 1/1")).toBeInTheDocument();
+    expect(screen.getByText("Chapter 3 · Extras (optional) · 3/6")).toBeInTheDocument();
     expect(screen.getByText(/The controller at the top opens three word games/)).toBeInTheDocument();
     expect(container.querySelector("[data-coach-card]")).toHaveAttribute("data-coach-step", "games");
     expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
@@ -391,48 +384,79 @@ describe("chapter four: the games (2026-11-13)", () => {
     });
     vi.useRealTimers();
 
-    /* In the games, the next step is on Home: a rest first, then a door
-       back, not silence. */
+    /* In the games, the next step is on Home: a door back, not silence. */
     expect(getCoachStep()).toBe(stepOf("modeSwitch"));
     again("/games");
-    await act(async () => {
-      screen.getByRole("button", { name: /^Chapter 5:/ }).click();
-    });
     expect(screen.getByRole("link", { name: "Back to Home" })).toHaveAttribute("href", "/home");
   });
 });
 
-describe("the iPhone's step (Yumi Pocket Lookup)", () => {
+describe("first-visit tips, once the tour is over (Chi, 2026-12-01)", () => {
   type BridgeWindow = Window & { webkit?: unknown };
 
   afterEach(() => {
     delete (window as BridgeWindow).webkit;
   });
 
-  it("is said inside the iPhone app, after Settings and its readings", async () => {
-    (window as BridgeWindow).webkit = { messageHandlers: { yumiPocketKey: { postMessage() {} } } };
-    setCoachStep(stepOf("readings"));
+  it("says a page's tip the first time it is opened, and not again once put away", async () => {
+    setCoachStep(COACH_FINISHED);
+    const { again, container } = coach("/messages");
 
-    coach("/profile");
-    expect(screen.getByText("Chapter 2 · Around the app · 9/10")).toBeInTheDocument();
+    expect(container.querySelector("[data-page-tip]")).toHaveAttribute("data-page-tip", "share");
+    expect(screen.getByText(/Messages: add a friend/)).toBeInTheDocument();
     await act(async () => {
-      screen.getByRole("button", { name: "Next" }).click();
+      screen.getByRole("button", { name: "Got it" }).click();
     });
+    expect(container).toBeEmptyDOMElement();
 
-    expect(getCoachStep()).toBe(stepOf("pocket"));
-    expect(screen.getByText(/add the Exchange Notes widget/)).toBeInTheDocument();
-    expect(screen.getByText("Chapter 2 · Around the app · 10/10")).toBeInTheDocument();
+    /* Read fresh, as the next visit would. */
+    resetTipsForTests();
+    again("/notes");
+    again("/messages");
+    expect(container).toBeEmptyDOMElement();
   });
 
-  it("is passed over in a browser", async () => {
-    setCoachStep(stepOf("readings"));
-
+  it("gives Settings its two tips one visit at a time", async () => {
+    setCoachStep(COACH_FINISHED);
     coach("/profile");
-    await act(async () => {
-      screen.getByRole("button", { name: "Next" }).click();
-    });
 
-    expect(getCoachStep()).toBe(stepOf("cookies"));
+    expect(screen.getByText(/Settings: change languages/)).toBeInTheDocument();
+    await act(async () => {
+      screen.getByRole("button", { name: "Got it" }).click();
+    });
+    expect(screen.getByText(/seven languages now/)).toBeInTheDocument();
+  });
+
+  it("explains the dial on Home only in Standard, and the halo on the library", () => {
+    setCoachStep(COACH_FINISHED);
+    const { again, container } = coach("/home");
+
+    expect(screen.getByText("Tap me to open the dial")).toBeInTheDocument();
+    again("/home", "yumi-cosmic");
+    expect(container).toBeEmptyDOMElement();
+    again("/vocabulary", "standard");
+    expect(screen.getByText(/my halo opens/)).toBeInTheDocument();
+  });
+
+  it("says nothing while the tour is still running", () => {
+    setCoachStep(stepOf("library"));
+    const { container } = coach("/messages");
+
+    expect(container.querySelector("[data-page-tip]")).toBeNull();
+  });
+
+  it("tells the iPhone app about the pocket lookup, and a browser nothing", async () => {
+    setCoachStep(COACH_FINISHED);
+    window.localStorage.setItem("yumi-tips-seen", JSON.stringify(["meet"]));
+    resetTipsForTests();
+
+    const { container, unmount } = coach("/home");
+    expect(container).toBeEmptyDOMElement();
+    unmount();
+
+    (window as BridgeWindow).webkit = { messageHandlers: { yumiPocketKey: { postMessage() {} } } };
+    coach("/home");
+    expect(screen.getByText(/add the Exchange Notes widget/)).toBeInTheDocument();
   });
 });
 
@@ -467,13 +491,13 @@ describe("the shop's way in (Chi, 2026-10-19)", () => {
   });
 });
 
-describe("chapter four: the other look", () => {
+describe("the extras: the other look", () => {
   it("teaches the switch on Home, and waits for it and for the crossing to finish", async () => {
     setCoachStep(stepOf("modeSwitch"));
 
     const { again, container } = coach("/home");
 
-    expect(screen.getByText("Chapter 5 · The other look · 1/3")).toBeInTheDocument();
+    expect(screen.getByText("Chapter 3 · Extras (optional) · 4/6")).toBeInTheDocument();
     expect(screen.getByText(/Tap the switch at the top right to go to Yumi Cosmic Mode/)).toBeInTheDocument();
     /* The card names the step, which is what lets the switch show itself
        (HomeModePortal.module.css) while every other step keeps it hidden. */
@@ -518,7 +542,7 @@ describe("chapter four: the other look", () => {
   it("sends a reader who is elsewhere back to Home for the switch, not to Settings", () => {
     setCoachStep(stepOf("modeSwitch"));
 
-    coach("/profile");
+    coach("/vocabulary");
 
     expect(screen.getByRole("link", { name: "Back to Home" })).toHaveAttribute("href", "/home");
   });
@@ -527,7 +551,10 @@ describe("chapter four: the other look", () => {
     vi.useFakeTimers();
     setCoachStep(stepOf("modeSwitch"));
 
-    coach("/profile", "yumi-cosmic");
+    /* Settings is not a screen the tour speaks on now; the switch made
+       there is counted on the next one it does. */
+    const { again } = coach("/profile", "yumi-cosmic");
+    again("/home", "yumi-cosmic");
     expect(screen.getByText("Good.")).toBeInTheDocument();
     act(() => { vi.advanceTimersByTime(1_000); });
     vi.useRealTimers();
@@ -615,61 +642,30 @@ describe("what's new, for a reader who had finished the tour", () => {
     resetCoachCacheForTests();
   }
 
-  const next = () =>
-    act(async () => {
-      screen.getByRole("button", { name: "Next" }).click();
-    });
-
   it("is only the steps this edition added, in tour order", () => {
-    /* The fourth edition (2026-11-16): seven languages, and 讀音顯示. */
-    expect(REFRESH_STEPS.map((step) => step.key)).toEqual(["readings"]);
+    /* The fifth edition (2026-12-01): saying a word, and one card reviewed. */
+    expect(REFRESH_STEPS.map((step) => step.key)).toEqual(["voice", "review"]);
   });
 
-  it("shows a reader who finished the third edition only the readings, on Settings", () => {
-    finishedEdition(3);
-
-    coach("/home");
-    expect(getCoachTrack()).toBe("refresh");
-    expect(screen.getByText("What’s new · 1/1")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open Readings" })).toHaveAttribute("href", "/profile");
-  });
-
-  it("shows them, labelled as new, and then is done for good", async () => {
-    finishedEdition(2);
+  it("shows a reader who finished the fourth edition the microphone, then a review", async () => {
+    finishedEdition(4);
 
     const { again, container } = coach("/home");
-
     expect(getCoachTrack()).toBe("refresh");
-    expect(screen.getByText("What’s new · 1/5")).toBeInTheDocument();
-    expect(screen.getByText(/tap the microphone in the search field/)).toBeInTheDocument();
-    await next();
+    expect(screen.getByText("What’s new · 1/2")).toBeInTheDocument();
+    expect(screen.getByText(/press the microphone in the search field/)).toBeInTheDocument();
+    await act(async () => {
+      screen.getByRole("button", { name: "Skip this step" }).click();
+    });
 
-    /* The library is somewhere else: a door, then the steps on arrival. */
-    expect(screen.getByRole("link", { name: "Open Vocabulary" })).toHaveAttribute("href", "/vocabulary");
-    again("/vocabulary");
-    expect(screen.getByText("What’s new · 2/5")).toBeInTheDocument();
-    expect(screen.getByText(/Each cell in Daily focus/)).toBeInTheDocument();
-    await next();
-    expect(screen.getByText("What’s new · 3/5")).toBeInTheDocument();
-    expect(screen.getByText(/my halo opens/)).toBeInTheDocument();
-    await next();
+    expect(screen.getByRole("link", { name: "Open Review" })).toHaveAttribute("href", "/review");
+    again("/review");
+    expect(screen.getByText("What’s new · 2/2")).toBeInTheDocument();
 
-    /* The fourth edition's step, in Settings. */
-    expect(screen.getByRole("link", { name: "Open Readings" })).toHaveAttribute("href", "/profile");
-    again("/profile");
-    expect(screen.getByText("What’s new · 4/5")).toBeInTheDocument();
-    expect(screen.getByText(/seven languages now/)).toBeInTheDocument();
-    await next();
-
-    /* The iPhone's step is passed over in a browser; the games are on Home. */
-    expect(screen.getByRole("link", { name: "Back to Home" })).toHaveAttribute("href", "/home");
-    again("/home");
-    expect(screen.getByText("What’s new · 5/5")).toBeInTheDocument();
-    expect(screen.getByText(/three word games/)).toBeInTheDocument();
-
-    /* The last of them is done by going in. */
     vi.useFakeTimers();
-    again("/games");
+    await act(async () => {
+      announceHomeMoment("review-graded");
+    });
     await act(async () => {
       vi.advanceTimersByTime(1_000);
     });
@@ -685,16 +681,15 @@ describe("what's new, for a reader who had finished the tour", () => {
     expect(getCoachTrack()).toBe("full");
   });
 
-  it("shows a reader two editions behind what both of them added", () => {
+  it("shows a reader several editions behind what all of them added", () => {
     finishedLastEdition();
 
     coach("/home");
 
-    /* meet, keep, voice, library, halo, pronunciation, readings, cookies,
-       games. */
+    /* keep, voice, library, review, cookies, games. */
     expect(getCoachTrack()).toBe("refresh");
-    expect(screen.getByText("What’s new · 1/9")).toBeInTheDocument();
-    expect(screen.getByText(/Tap me to open the dial/)).toBeInTheDocument();
+    expect(screen.getByText("What’s new · 1/6")).toBeInTheDocument();
+    expect(screen.getByText(/you get two things/)).toBeInTheDocument();
   });
 
   it("remembers on a later visit which edition the reader had finished", () => {
@@ -705,8 +700,24 @@ describe("what's new, for a reader who had finished the tour", () => {
     resetCoachCacheForTests();
     coach("/home");
 
+    /* voice, library, review, games. */
     expect(getCoachTrack()).toBe("refresh");
-    expect(screen.getByText("What’s new · 1/5")).toBeInTheDocument();
+    expect(screen.getByText("What’s new · 1/4")).toBeInTheDocument();
+  });
+
+  it("starts a tour left mid-way under an earlier edition again from the top", () => {
+    window.localStorage.clear();
+    window.localStorage.setItem("yumi-coach-step", "7");
+    window.localStorage.setItem("yumi-coach-edition", "4");
+    window.localStorage.setItem("yumi-coach-break", "paused");
+    resetCoachCacheForTests();
+
+    coach("/home");
+
+    expect(getCoachStep()).toBe(0);
+    expect(getCoachTrack()).toBe("full");
+    expect(screen.getByText("Chapter 1 · Home · 1/4")).toBeInTheDocument();
+    expect(window.localStorage.getItem("yumi-coach-edition")).toBe(String(COACH_EDITION));
   });
 
   it("does not come back after being skipped", async () => {
@@ -734,12 +745,14 @@ describe("what's new, for a reader who had finished the tour", () => {
   it("is not shown to a reader who never began a tour", () => {
     window.localStorage.clear();
     resetCoachCacheForTests();
+    resetTipsForTests();
 
     const { container } = coach("/home");
 
     expect(getCoachStep()).toBe(COACH_FINISHED);
     expect(getCoachTrack()).toBe("full");
-    expect(container).toBeEmptyDOMElement();
+    /* Only Home's own first-visit tip, never a step. */
+    expect(container.querySelector("[data-coach-step]")).toBeNull();
   });
 
   it("gives a reader who starts the tour now the whole of it", () => {
@@ -750,6 +763,6 @@ describe("what's new, for a reader who had finished the tour", () => {
     coach("/home");
 
     expect(getCoachTrack()).toBe("full");
-    expect(screen.getByText("Chapter 1 · Home · 1/5")).toBeInTheDocument();
+    expect(screen.getByText("Chapter 1 · Home · 1/4")).toBeInTheDocument();
   });
 });

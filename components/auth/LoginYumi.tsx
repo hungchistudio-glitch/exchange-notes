@@ -16,8 +16,9 @@ import styles from "./LoginYumi.module.css";
  */
 export default function LoginYumi() {
   return (
-    <div className={styles.stage} aria-hidden="true">
+    <div className={styles.stage} aria-hidden="true" data-login-yumi="">
       <span className={styles.orbit}>
+        <i className={styles.comet} />
         <i className={styles.satellite} />
         <i className={`${styles.satellite} ${styles.satelliteFar}`} />
       </span>

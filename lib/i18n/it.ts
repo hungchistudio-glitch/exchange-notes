@@ -480,6 +480,7 @@ const italian: TranslationDictionary = {
       bookmark: "Tour {chapter}/{total}",
       bookmarkAria: "Riprendi il tour: capitolo {chapter}, {name}",
       next: "Avanti",
+      tipDismiss: "Ho capito",
       finish: "Inizia",
       done: "Bene.",
       backHome: "Torna alla Home",
@@ -487,10 +488,8 @@ const italian: TranslationDictionary = {
         "Questa volta la parola è tornata senza significato, quindi non c'è ancora niente da tenere. Prova un'altra parola o passa al passo successivo.",
       chapters: {
         home: "Home",
-        pages: "Nell'app",
-        shop: "Il negozio di Yumi",
-        games: "Giochi",
-        cosmic: "L'altro aspetto",
+        review: "Tornare a ripassare",
+        extras: "Extra (facoltativi)",
       },
       whatsNew: "Novità · {current}/{total}",
       needsStandard:
@@ -513,7 +512,7 @@ const italian: TranslationDictionary = {
         },
         ask: {
           body:
-            "Ora cerca una parola: scrivila, dilla o fotografala.",
+            "Inizia da qui: scrivi nel campo di ricerca qui sotto una parola che vuoi imparare e cercala.",
         },
         keep: {
           body:
@@ -527,7 +526,7 @@ const italian: TranslationDictionary = {
         },
         voice: {
           body:
-            "Puoi anche toccare il microfono nel campo di ricerca e dire la parola. Mentre parli, il mare in fondo allo schermo segue la tua voce.",
+            "Ultimo passo del capitolo uno: quando non hai voglia di scrivere, premi il microfono nel campo di ricerca e di’ una parola. Mentre parli, il mare in basso sale e scende con la tua voce.",
         },
         library: {
           body:
@@ -540,7 +539,7 @@ const italian: TranslationDictionary = {
         },
         review: {
           body:
-            "Ripassa: le parole tornano poco prima che tu le dimentichi. Un giro perfetto dà 3 capsule energia.",
+            "Ripasso: le parole che stai per dimenticare tornano al momento giusto. Gira una carta e scegli quanto la ricordavi: la prima di oggi è fatta.",
           action: "Apri Ripassa",
         },
         pronunciation: {

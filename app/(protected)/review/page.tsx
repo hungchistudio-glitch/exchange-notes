@@ -32,6 +32,7 @@ import { getLanguage, isLanguageCode, type LanguageCode } from "@/lib/languages"
 import FeatureMark from "@/components/features/FeatureMark";
 import { insertValues } from "@/lib/utils";
 import useTranslation from "@/hooks/i18n/useTranslation";
+import { announceHomeMoment } from "@/lib/home/homeMoments";
 import { plural } from "@/lib/i18n/format";
 
 type Phase = "landing" | "session" | "complete";
@@ -359,6 +360,8 @@ export default function ReviewPage() {
 
     try {
       await saveReviewResult(currentWord.id, grade, roundRef.current);
+      // The tour's second chapter waits for one card reviewed.
+      announceHomeMoment("review-graded");
     } catch (error) {
       console.error(error);
       setErrorMessage(copy.saveError);
