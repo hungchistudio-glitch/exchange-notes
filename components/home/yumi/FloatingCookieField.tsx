@@ -7,6 +7,7 @@ import { COACH_STEPS } from "@/components/tutorial/TutorialCoach";
 import { useOptionalInterfaceMode } from "@/contexts/InterfaceModeContext";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import usePhonetics from "@/hooks/usePhonetics";
+import { THROW_LAPSE_MS, takeCapsuleThrow } from "@/lib/home/capsuleThrow";
 import { onCookieGatherRequest } from "@/lib/home/cookieGather";
 import { floatingCopy } from "@/lib/home/floatingCopy";
 import { returnHomeFromSearch } from "@/lib/home/homeMoments";
@@ -50,6 +51,10 @@ const CALM_MS = 1300;
    three. A frame not drawn is not stepped either: the next one steps
    further, so the drift keeps its speed. */
 const ACTIVE_MS = 2500;
+/* The throw from Yumi after the opening (lib/home/capsuleThrow.ts): each
+   capsule's flight, and the gap between one leaving and the next. */
+const THROW_FLIGHT_MS = 640;
+const THROW_GAP_MS = 70;
 const IDLE_MS = 20_000;
 // Feeding another word must not recolour or resize the remaining cookies.
 const variantFor = (id: string) => Array.from(id).reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 0) % SIZES.length;
@@ -300,10 +305,20 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
     let rippleAt = 0;
     const lastY = new Map<string, number>();
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    /* Thrown from her: asked for at `at`; once begun, each capsule's flight
+       from `from` to where it was floating. */
+    let thrown: {
+      at: number;
+      from?: { x: number; y: number };
+      flights?: Map<string, { tx: number; ty: number; delay: number; landed: boolean; lastX: number; lastY: number }>;
+      startAt?: number;
+    } | null = null;
     const tick = (now: number) => {
+      const asked = takeCapsuleThrow();
+      if (asked && !reduced.matches) thrown = { at: asked.at };
       const sinceActive = now - activeAt;
       const busy = sinceActive < ACTIVE_MS || drag.current !== null || gather.current !== null
-        || farewells.current.size > 0 || now < easeUntil;
+        || farewells.current.size > 0 || now < easeUntil || thrown !== null;
       frameNo += 1;
       if (frameNo % (busy ? 1 : sinceActive > IDLE_MS ? 3 : 2) !== 0) {
         raf = requestAnimationFrame(tick);
@@ -426,6 +441,65 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
             collide(particles[i][1], particles[j][1], drag.current?.cookie.id === particles[i][0], drag.current?.cookie.id === particles[j][0]);
           }
         }
+        /* The throw: hidden until it begins, then each one on its arc. */
+        const throwAlpha = new Map<string, number>();
+        if (thrown && (!idle || now > thrown.at + THROW_LAPSE_MS + THROW_FLIGHT_MS * 3)) thrown = null;
+        if (thrown && !thrown.flights) {
+          if (now >= thrown.at && particles.length) {
+            const figure = stageRef.current?.querySelector("[data-yumi-figure]")?.getBoundingClientRect();
+            if (now > thrown.at + THROW_LAPSE_MS) thrown = null;
+            else {
+              const from = figure && figure.width > 0
+                ? { x: figure.left + figure.width / 2, y: figure.top + figure.height * 0.42 }
+                : { x: width / 2, y: height * 0.42 };
+              /* The words due for review last: they are what she has for you today. */
+              const order = [...particles].sort(([a], [b]) => Number(dueRef.current.has(a)) - Number(dueRef.current.has(b)));
+              thrown.from = from;
+              thrown.startAt = now;
+              thrown.flights = new Map(order.map(([id, body], rank) => [id, {
+                tx: body.x, ty: body.y, delay: rank * THROW_GAP_MS, landed: false, lastX: from.x, lastY: from.y,
+              }]));
+            }
+          } else {
+            for (const [id] of particles) throwAlpha.set(id, 0);
+          }
+        }
+        if (thrown?.flights && thrown.from && thrown.startAt !== undefined) {
+          const from = thrown.from;
+          let flying = false;
+          for (const [id, body] of particles) {
+            const flight = thrown.flights.get(id);
+            if (!flight || flight.landed) continue;
+            flying = true;
+            const t = (now - thrown.startAt - flight.delay) / THROW_FLIGHT_MS;
+            if (t < 0) {
+              body.x = from.x; body.y = from.y; body.vx = 0; body.vy = 0;
+              throwAlpha.set(id, 0);
+              continue;
+            }
+            if (t >= 1) {
+              /* Landed: where it was floating, with a little of its speed
+                 left, so it rocks and settles instead of stopping dead. */
+              flight.landed = true;
+              const dx = flight.tx - from.x, dy = flight.ty - from.y, length = Math.hypot(dx, dy) || 1;
+              body.x = flight.tx; body.y = flight.ty;
+              body.vx = (dx / length) * 46; body.vy = (dy / length) * 46;
+              continue;
+            }
+            const e = 1 - Math.pow(1 - t, 3);
+            /* A rise over the arc's middle, higher the further it goes. */
+            const lift = Math.min(150, 40 + Math.hypot(flight.tx - from.x, flight.ty - from.y) * 0.35);
+            const cx = (from.x + flight.tx) / 2, cy = Math.min(from.y, flight.ty) - lift;
+            const x = (1 - e) * (1 - e) * from.x + 2 * (1 - e) * e * cx + e * e * flight.tx;
+            const y = (1 - e) * (1 - e) * from.y + 2 * (1 - e) * e * cy + e * e * flight.ty;
+            body.vx = (x - flight.lastX) / Math.max(dt, 1 / 120);
+            body.vy = (y - flight.lastY) / Math.max(dt, 1 / 120);
+            body.x = x; body.y = y;
+            flight.lastX = x; flight.lastY = y;
+            throwAlpha.set(id, Math.min(1, t * 5));
+          }
+          if (!flying) thrown = null;
+        }
         const next: CapsuleView[] = [];
         const cookieById = new Map(rows.map(row => [row.id, row]));
         for (const [id, body] of particles) {
@@ -440,7 +514,7 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
               id, x, y, size: SIZES[variant], tone: variant % 4, glyph: glyphRef.current(cookie),
               /* The beads' own opacities: a little back for the far ones,
                  faint while a search answer is up, and only the first four. */
-              alpha: idle ? (hint?.id === id ? 1 : variant > 6 ? 0.9 : 0.95) : body.index < 4 ? 0.15 : 0,
+              alpha: (idle ? (hint?.id === id ? 1 : variant > 6 ? 0.9 : 0.95) : body.index < 4 ? 0.15 : 0) * (throwAlpha.get(id) ?? 1),
               vx: idle ? body.vx : 0, vy: idle ? body.vy : 0,
               eatenAt: consumed.current.get(id),
               feedTo: feedTargets.current.get(id) ?? null,

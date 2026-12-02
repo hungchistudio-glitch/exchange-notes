@@ -1854,7 +1854,7 @@ export default function YumiRingOverlay({
                   ) : null}
                 </span>
               </p>
-              <p className={styles.when}>
+              <p className={styles.when} data-home-when="">
                 {meta.date}
                 <span className={styles.dot} aria-hidden="true">
                   ·
@@ -1925,7 +1925,7 @@ export default function YumiRingOverlay({
             {notices ? (
               <div className={styles.notices}>
                 {notices.reviewDue > 0 ? (
-                  <Link href="/review" className={styles.notice}>
+                  <Link href="/review" className={styles.notice} data-home-notice="">
                     {/* Words wait: a status light, blinking (app/hud.css). */}
                     <span className="hud-led" data-state="alert" aria-hidden="true" />
                     <span>{t.navigation.review}</span>
@@ -1941,14 +1941,14 @@ export default function YumiRingOverlay({
                 ) : null}
 
                 {notices.unread > 0 ? (
-                  <Link href="/messages" className={styles.notice}>
+                  <Link href="/messages" className={styles.notice} data-home-notice="">
                     <span>{t.navigation.messages}</span>
                     <i>{notices.unread}</i>
                   </Link>
                 ) : null}
 
                 {notices.friendRequests > 0 ? (
-                  <Link href="/friends" className={styles.notice}>
+                  <Link href="/friends" className={styles.notice} data-home-notice="">
                     <span>{t.navigation.friends}</span>
                     <i>{notices.friendRequests}</i>
                   </Link>

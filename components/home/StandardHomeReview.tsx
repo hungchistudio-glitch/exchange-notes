@@ -8,6 +8,7 @@ import { VocabularyProvider } from "@/contexts/VocabularyContext";
 import CommandDeck from "@/components/cosmic/CommandDeck";
 import ModeTransitionStage from "@/components/cosmic/ModeTransitionStage";
 import HomeModePortal from "./HomeModePortal";
+import HomeOpening from "./HomeOpening";
 import HomeHangyumiKey from "./HomeHangyumiKey";
 import HomeShopKey from "./HomeShopKey";
 import HomeWordYumiKey from "./HomeWordYumiKey";
@@ -31,7 +32,7 @@ function ReviewSearch({ onAnswerChange }: { onAnswerChange: (value: boolean) => 
     onAnswerChange(false);
   }), [onAnswerChange]);
   return <>
-    <form onSubmit={event => event.preventDefault()}>
+    <form onSubmit={event => event.preventDefault()} data-coach-target="search-field">
     <input aria-label="Search preview" value={query} placeholder="Search or add a word"
       onChange={event => { setQuery(event.target.value); onAnswerChange(Boolean(event.target.value)); }}
       style={{ width: "100%", height: 60, padding: "0 24px", border: "1px solid #dfe5d5", borderRadius: 35, background: "white", fontSize: 16 }} />
@@ -82,11 +83,11 @@ function StandardPreview() {
   </>;
 }
 
-function PreviewShell() {
+function PreviewShell({ opening }: { opening: boolean }) {
   const { isCosmic, interfaceMode, setInterfaceMode, modeTransition } = useInterfaceMode();
   const { open: searchOpen, closeSearch } = useLexiconSearchSheet();
   return <>
-    <HomeHangyumiKey /><HomeShopKey /><HomeModePortal /><HomeWordYumiKey />{isCosmic ? <CommandDeck /> : <StandardPreview />}<ModeTransitionStage />
+    <HomeHangyumiKey /><HomeShopKey /><HomeModePortal /><HomeWordYumiKey />{opening ? <HomeOpening review /> : null}{isCosmic ? <CommandDeck /> : <StandardPreview />}<ModeTransitionStage />
     {/* The tour's card over this home, as if on /home. Draws nothing unless
         this browser is mid-tour, so set `yumi-coach-step` (and
         `yumi-coach-track`) in localStorage to review a step. */}
@@ -96,17 +97,18 @@ function PreviewShell() {
   </>;
 }
 
-function Frame() {
-  return <InterfaceModeProvider initialMode="standard" preview>
+function Frame({ opening, cosmic }: { opening: boolean; cosmic: boolean }) {
+  return <InterfaceModeProvider initialMode={cosmic ? "yumi-cosmic" : "standard"} preview>
     <LearningLanguageProvider initialLearningLanguage="es" initialNativeLanguage="zh-TW">
-      <VocabularyProvider><LexiconSearchProvider><PreviewShell /></LexiconSearchProvider></VocabularyProvider>
+      <VocabularyProvider><LexiconSearchProvider><PreviewShell opening={opening} /></LexiconSearchProvider></VocabularyProvider>
     </LearningLanguageProvider>
   </InterfaceModeProvider>;
 }
 
-export default function StandardHomeReview({ frame }: { frame: boolean }) {
+/** `opening`: Home's arrival after the opening plays (window.__homeOpening() again). */
+export default function StandardHomeReview({ frame, opening = false, cosmic = false }: { frame: boolean; opening?: boolean; cosmic?: boolean }) {
   const [size, setSize] = useState([390, 844]);
-  if (frame) return <Frame />;
+  if (frame) return <Frame opening={opening} cosmic={cosmic} />;
   return <main style={{ padding: 16, background: "#dededb", minHeight: "100vh" }}>
     <h1>Precision dial · 刻度環選單預覽</h1>
     <p>拖曳功能旋轉刻度環，放手吸附，再點功能進入。點空白收起。此預覽會顯示選取結果，方便反覆試用。</p>
