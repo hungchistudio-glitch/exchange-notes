@@ -70,6 +70,7 @@ export default function ShopStage({
   scene,
   celebrateKey,
   holdScene = false,
+  arrival = "beam",
 }: {
   outfit: YumiOutfit;
   isCosmic: boolean;
@@ -81,6 +82,9 @@ export default function ShopStage({
   /** The shop's way in is playing: her scene is not built until it is
       over, so its compile never lands on a frame of the scan. */
   holdScene?: boolean;
+  /** How she comes onto the stand: her beam, or (the boutique way in) she is
+      simply drawn under the velvet the shop's entrance lifts off her. */
+  arrival?: "beam" | "velvet";
   /** A control for the stand's top right: the mode switch, which is its lighting. */
   corner?: ReactNode;
 }) {
@@ -95,6 +99,7 @@ export default function ShopStage({
      At rest she only blinks, and every other frame is plenty. */
   const activeUntil = useRef(0);
   const [live, setLive] = useState(false);
+  const arrivalRef = useRef(arrival);
   const [failed, setFailed] = useState(false);
   const [turned, setTurned] = useState(false);
   const [view, setView] = useState<YumiView | null>("three-quarter");
@@ -234,7 +239,7 @@ export default function ShopStage({
           if (cancelled || !handle) return;
           setLive(true);
           /* Held out of sight until her beam comes for her. */
-          if (!reduced) setBeam("wait");
+          if (!reduced && arrivalRef.current === "beam") setBeam("wait");
           raf = requestAnimationFrame(loop);
         };
         const compiled = handle.ready?.();
@@ -401,7 +406,7 @@ export default function ShopStage({
   }
 
   return (
-    <div ref={boxRef} className={styles.stage} data-holo-frame="">
+    <div ref={boxRef} className={styles.stage} data-holo-frame="" data-shop-stage="">
       <OrbitalBackdrop scene={scene} celebrateKey={celebrateKey} />
       {/* A boutique plinth: a spotlight from above, polished stone and a
           contact shadow under her (Chi, 2026-10-13). Her live reflection

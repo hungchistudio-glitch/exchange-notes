@@ -72,7 +72,7 @@ import { setWornOutfit } from "@/lib/shop/wornOutfit";
 
 import EnergyCookie from "./EnergyCookie";
 import EnergyReward from "./EnergyReward";
-import HoloEntrance from "./HoloEntrance";
+import BoutiqueEntrance from "./BoutiqueEntrance";
 import ShopStage from "./ShopStage";
 import ShopCollectionSwitch, { SHOP_COLLECTION_TILES } from "./ShopCollectionSwitch";
 import ShopFilterSheet from "./ShopFilterSheet";
@@ -180,7 +180,7 @@ export default function YumiShop({
   );
   const pageRef = useRef<HTMLDivElement>(null);
   /* The way in (Chi, 2026-11-12): a soft-light holographic scan, every
-     visit, about 1.2 seconds (HoloEntrance). Drawn with the page from the
+     visit (BoutiqueEntrance since 2026-12-03, the scan before). Drawn with the page from the
      first paint, the server's too, so it never starts late; reduced motion
      hides it by CSS before this takes it away. */
   const [holo, setHolo] = useState<"scan" | "done">(entrance ? "scan" : "done");
@@ -190,6 +190,10 @@ export default function YumiShop({
      gives the screen its frames while it runs, so the sign's scramble and
      Yumi's beam are not held up by it (2026-11-29). */
   const endHolo = useCallback(() => startTransition(() => setHolo("done")), []);
+  /* Yumi's scene waits for the doors (BoutiqueEntrance): built under the
+     velvet once they are open, so its compile never lands on their frames. */
+  const [doorsOpen, setDoorsOpen] = useState(false);
+  const openDoors = useCallback(() => setDoorsOpen(true), []);
   const topRef = useRef<HTMLDivElement>(null);
   const catalogRef = useRef<HTMLElement>(null);
   useShopReveal(catalogRef, `.${styles.grid} > li, .${styles.shelfRow} > li`);
@@ -686,7 +690,7 @@ export default function YumiShop({
 
   return (
     <div ref={pageRef} className={styles.page} data-own-arrival="" data-holo={scanning ? "scan" : "done"}>
-      {scanning && <HoloEntrance onDone={endHolo} />}
+      {scanning && <BoutiqueEntrance title={copy.title} cosmic={isCosmic} onDoorsOpen={openDoors} onDone={endHolo} />}
       <div ref={topRef} className={styles.top} data-shrunk="false">
         <header className={styles.header}>
           <button type="button" className={styles.iconKey} aria-label={copy.goBack} onClick={() => void goBack()}>
@@ -737,7 +741,8 @@ export default function YumiShop({
           isCosmic={isCosmic}
           scene={scene}
           celebrateKey={celebrateKey}
-          holdScene={scanning}
+          holdScene={scanning && !doorsOpen}
+          arrival={entrance ? "velvet" : "beam"}
           corner={
             <>
               <button
@@ -765,7 +770,7 @@ export default function YumiShop({
         />
       </div>
 
-      <section ref={catalogRef} className={styles.catalog} aria-label={copy.title} data-reveal="on">
+      <section ref={catalogRef} className={styles.catalog} aria-label={copy.title} data-reveal="on" data-shop-catalog="">
         {preview && <p className={styles.previewBadge}>{copy.preview}</p>}
         <ShopIntroduction openLabel={copy.boutique.openStory} closeLabel={copy.boutique.closeStory}>
           <aside className={styles.keeperNote} aria-label={copy.boutique.curator}>
