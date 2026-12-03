@@ -14,7 +14,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { getSessionUser } from "@/lib/supabase/sessionUser";
 import {
-  HOME_COVER_MS,
+  homeCoverMs,
   HOME_READY_TIMEOUT_MS,
   HOME_REVEAL_MS,
   type HomeModeTransition,
@@ -237,7 +237,7 @@ export function InterfaceModeProvider({
            pressed vanishing as the veil lifted. */
         updateHomeTransition({ target: mode, step: "covering", ready: [] });
         // The veil's animationend commits; this only covers a missed event.
-        timersRef.current = [window.setTimeout(coverHomeMode, HOME_COVER_MS + 200)];
+        timersRef.current = [window.setTimeout(coverHomeMode, homeCoverMs(mode) + 200)];
         return;
       }
       // Settings retains its existing sequence.
