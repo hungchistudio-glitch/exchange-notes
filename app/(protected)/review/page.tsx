@@ -24,6 +24,7 @@ import { isWordYumiDoor, recapFromReview, reviewDoor, reviewExitHref } from "@/l
 import { parseReviewScope, scopedReviewWords } from "@/lib/review/scope";
 import { readCollectionScope } from "@/lib/vocabulary/collections";
 import { createClient } from "@/lib/supabase/client";
+import { canAnimate } from "@/lib/motion/canAnimate";
 import WeakSpotRadar from "@/components/review/WeakSpotRadar";
 import FlipArrival from "@/components/motion/FlipArrival";
 import LanguageOriginBadge from "@/components/language/LanguageOriginBadge";
@@ -403,7 +404,7 @@ export default function ReviewPage() {
         {isCosmic && <MissionLaunchStage key={launchToken} />}
         {/* The deck dealt under a lamp (components/review/ReviewOpening.tsx). */}
         <Suspense fallback={null}>
-          <ReviewOpening key={launchToken} cardRef={cardRef} total={queue.length} cosmic={isCosmic} />
+          {canAnimate() ? <ReviewOpening key={launchToken} cardRef={cardRef} total={queue.length} cosmic={isCosmic} /> : null}
         </Suspense>
 
         <div

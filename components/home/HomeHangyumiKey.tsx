@@ -55,6 +55,15 @@ export default function HomeHangyumiKey() {
         }
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
+        /* The hub deals its cards out of this key (lib/games/hubArrival.ts,
+           takeGamesFromKey). Written here, at once, rather than by importing
+           that file into Home's first load. */
+        try {
+          const box = key.getBoundingClientRect();
+          window.sessionStorage.setItem("exchange-notes:games-from-key", JSON.stringify({ x: box.left, y: box.top, w: box.width, h: box.height, at: Date.now() }));
+        } catch {
+          /* The hub comes in its own way. */
+        }
         const follow = () => {
           key.dataset.cutPassing = "true";
           key.click();

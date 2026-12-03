@@ -7,6 +7,7 @@ import type { VocabularyItem } from "@/lib/types/app";
 import { useOptionalVocabulary } from "@/contexts/VocabularyContext";
 import { useOptionalLearningLanguageContext } from "@/contexts/LearningLanguageContext";
 import { readSignInArrival } from "@/lib/auth/signInArrival";
+import { hasWebAnimations } from "@/lib/motion/canAnimate";
 import { hasOpeningPending, isLaunching, subscribeToLaunching, takeOpeningPlayed } from "@/lib/launchState";
 
 const NO_ITEMS: VocabularyItem[] = [];
@@ -46,6 +47,8 @@ export default function HomeOpening({ review = false }: { review?: boolean }) {
     const root = document.documentElement;
     let stop: (() => void) | null = null;
     let cancelled = false;
+    // Nothing to fetch where nothing could play (a test runner).
+    if (!hasWebAnimations()) return;
     const load = () => import("@/lib/home/homeOpening");
 
     /* Spent only once it plays, so React's development double mount, which

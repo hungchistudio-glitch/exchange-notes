@@ -8,7 +8,7 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function GamesReviewPage() {
+export default async function GamesReviewPage({ searchParams }: { searchParams: Promise<{ deal?: string }> }) {
   reviewRouteOnly();
-  return <GamesHubReview />;
+  return <GamesHubReview deal={(await searchParams).deal === "1"} />;
 }
