@@ -161,7 +161,13 @@ function keepable(response) {
     response.status === 200 &&
     response.type === "basic" &&
     !response.redirected &&
-    (response.headers.get("content-type") || "").includes("text/html")
+    (response.headers.get("content-type") || "").includes("text/html") &&
+    /*
+     * Not the phone-width column a computer is given in a page's place
+     * (app/phone-frame): kept under the page's own key, it would be handed
+     * back to the column's own request and show the column inside itself.
+     */
+    !response.headers.has("x-exchange-notes-frame")
   );
 }
 
@@ -244,7 +250,17 @@ async function forgetPages() {
 async function pageCopy(key) {
   try {
     const cache = await caches.open(PAGE_CACHE);
-    return (await cache.match(key)) || null;
+    const copy = (await cache.match(key)) || null;
+    /*
+     * The phone-width column a computer is given (app/phone-frame), kept by
+     * a worker from before it knew of it: never a page. Handed to the
+     * column's own request it would show the column inside itself.
+     */
+    if (copy && copy.headers.has("x-exchange-notes-frame")) {
+      await cache.delete(key);
+      return null;
+    }
+    return copy;
   } catch {
     return null;
   }

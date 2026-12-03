@@ -49,8 +49,9 @@ export default function GoogleLoginButton({
       const { createClient } = await import("@/lib/supabase/client");
       const supabase = createClient();
       const redirectTo = `${window.location.origin}/auth/callback`;
+      const framed = window.parent !== window;
 
-      const { error } = await supabase.auth.signInWithOAuth({
+      const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
           redirectTo,
@@ -72,10 +73,15 @@ export default function GoogleLoginButton({
           queryParams: {
             prompt: "select_account",
           },
+          /* In the phone-width column on a computer (lib/frame/phoneFrame.ts)
+             Google's page refuses to be shown inside another: the whole tab
+             goes there instead, and comes back to the column after. */
+          skipBrowserRedirect: framed,
         },
       });
 
       if (error) throw error;
+      if (framed && data?.url) window.top!.location.href = data.url;
     } catch (error) {
       // Never show the raw OAuth/configuration error to the user.
       console.error(error);

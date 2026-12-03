@@ -2,6 +2,8 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
 import { canonicalPageUrl } from "@/lib/auth/canonicalOrigin";
+import { FRAME_PATH, shouldFrame } from "@/lib/frame/phoneFrame";
+import { INTERFACE_MODE_COOKIE } from "@/lib/appPreferences";
 import { updateSession } from "@/lib/supabase/proxy";
 
 /*
@@ -16,6 +18,22 @@ import { updateSession } from "@/lib/supabase/proxy";
 export async function proxy(request: NextRequest) {
   const canonical = canonicalPageUrl(request.nextUrl, request.method);
   if (canonical) return NextResponse.redirect(canonical, 307);
+
+  /* A computer or a tablet sees every page in a phone's proportions: the
+     page is answered with the frame, which loads it again as an iframe
+     (lib/frame/phoneFrame.ts). The address stays the page's own. */
+  if (shouldFrame({
+    method: request.method,
+    path: request.nextUrl.pathname,
+    dest: request.headers.get("sec-fetch-dest"),
+    userAgent: request.headers.get("user-agent"),
+    accept: request.headers.get("accept"),
+  })) {
+    const frame = new URL(FRAME_PATH, request.url);
+    frame.searchParams.set("src", `${request.nextUrl.pathname}${request.nextUrl.search}`);
+    if (request.cookies.get(INTERFACE_MODE_COOKIE)?.value === "yumi-cosmic") frame.searchParams.set("look", "cosmic");
+    return NextResponse.rewrite(frame);
+  }
 
   return updateSession(request);
 }

@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+
+import { GET } from "@/app/phone-frame/route";
+import { FRAME_PATH, frameSource, shouldFrame } from "@/lib/frame/phoneFrame";
+
+const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36";
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+const ANDROID = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36";
+const IPAD_CHROME = "Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/140.0 Mobile/15E148 Safari/604.1";
+const ANDROID_TABLET = "Mozilla/5.0 (Linux; Android 15; SM-X910) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36";
+const page = { method: "GET", path: "/home", dest: "document", userAgent: MAC, accept: "text/html,application/xhtml+xml" };
+
+describe("every page in a phone's proportions", () => {
+  it("frames a computer's page load", () => {
+    expect(shouldFrame(page)).toBe(true);
+  });
+
+  it("frames a tablet, however it names itself", () => {
+    expect(shouldFrame({ ...page, userAgent: IPAD_CHROME })).toBe(true);
+    expect(shouldFrame({ ...page, userAgent: ANDROID_TABLET })).toBe(true);
+  });
+
+  it("never frames a phone", () => {
+    expect(shouldFrame({ ...page, userAgent: IPHONE })).toBe(false);
+    expect(shouldFrame({ ...page, userAgent: ANDROID })).toBe(false);
+  });
+
+  it("serves the column's own request, and anything not a page load, as it is", () => {
+    expect(shouldFrame({ ...page, dest: "iframe" })).toBe(false);
+    expect(shouldFrame({ ...page, dest: "empty" })).toBe(false);
+    expect(shouldFrame({ ...page, dest: null })).toBe(false);
+    expect(shouldFrame({ ...page, method: "POST" })).toBe(false);
+    expect(shouldFrame({ ...page, accept: "text/x-component" })).toBe(false);
+    expect(shouldFrame({ ...page, path: FRAME_PATH })).toBe(false);
+    expect(shouldFrame({ ...page, path: "/standard-home-review" })).toBe(false);
+  });
+
+  it("only ever points the column at a page of this site", () => {
+    expect(frameSource("/vocabulary?tab=due")).toBe("/vocabulary?tab=due");
+    expect(frameSource("//evil.example/")).toBe("/");
+    expect(frameSource("/\\evil.example")).toBe("/");
+    expect(frameSource("https://evil.example/")).toBe("/");
+    expect(frameSource(`${FRAME_PATH}?src=/`)).toBe("/");
+    expect(frameSource(null)).toBe("/");
+  });
+
+  it("answers with a column the service worker will not keep, and that no one can frame", async () => {
+    const response = GET(new Request(`http://localhost${FRAME_PATH}?src=%2Fhome&look=cosmic`));
+    expect(response.headers.get("x-exchange-notes-frame")).toBe("1");
+    expect(response.headers.get("x-frame-options")).toBe("DENY");
+    const html = await response.text();
+    expect(html).toContain('src="/home"');
+    expect(html).toContain('data-look="cosmic"');
+    expect(html).not.toContain('class="device"');
+  });
+
+  it("escapes what it is given", async () => {
+    const html = await GET(new Request(`http://localhost${FRAME_PATH}?src=${encodeURIComponent('/a"><script>x</script>')}`)).text();
+    expect(html).not.toContain("<script>x</script>");
+  });
+});
