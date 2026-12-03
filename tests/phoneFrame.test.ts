@@ -6,11 +6,18 @@ import { FRAME_PATH, frameSource, shouldFrame } from "@/lib/frame/phoneFrame";
 const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36";
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 const ANDROID = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36";
+const IPAD_CHROME = "Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/140.0 Mobile/15E148 Safari/604.1";
+const ANDROID_TABLET = "Mozilla/5.0 (Linux; Android 15; SM-X910) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36";
 const page = { method: "GET", path: "/home", dest: "document", userAgent: MAC, accept: "text/html,application/xhtml+xml" };
 
 describe("every page in a phone's proportions", () => {
   it("frames a computer's page load", () => {
     expect(shouldFrame(page)).toBe(true);
+  });
+
+  it("frames a tablet, however it names itself", () => {
+    expect(shouldFrame({ ...page, userAgent: IPAD_CHROME })).toBe(true);
+    expect(shouldFrame({ ...page, userAgent: ANDROID_TABLET })).toBe(true);
   });
 
   it("never frames a phone", () => {

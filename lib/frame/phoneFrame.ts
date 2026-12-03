@@ -23,8 +23,20 @@
 
 export const FRAME_PATH = "/phone-frame";
 
-/** A phone or a phone-sized tablet browser: shown as it is, never framed. */
-const PHONE = /Mobi|Android|iPhone|iPod|Windows Phone|webOS|BlackBerry/i;
+/*
+ * A phone: shown as it is, never framed. A tablet is framed like a
+ * computer, however it names itself: an iPad says "Mobile" in some browsers
+ * (Chrome on iPad), and an Android tablet says Android without "Mobile" —
+ * both were taken for phones at first and shown full width.
+ */
+const TABLET = /iPad|Tablet|PlayBook|Silk|Kindle/i;
+const PHONE = /iPhone|iPod|Windows Phone|webOS|BlackBerry|Mobi/i;
+
+function isPhone(userAgent: string) {
+  if (TABLET.test(userAgent)) return false;
+  if (/Android/i.test(userAgent)) return /Mobile/i.test(userAgent);
+  return PHONE.test(userAgent);
+}
 
 export function shouldFrame({ method, path, dest, userAgent, accept }: {
   method: string;
@@ -38,7 +50,7 @@ export function shouldFrame({ method, path, dest, userAgent, accept }: {
   // a script or an image is served as it is.
   if (dest !== "document") return false;
   if (accept && !accept.includes("text/html")) return false;
-  if (!userAgent || PHONE.test(userAgent)) return false;
+  if (!userAgent || isPhone(userAgent)) return false;
   if (path === FRAME_PATH || path.startsWith(`${FRAME_PATH}/`)) return false;
   // Development's review screens (they 404 in production anyway).
   if (/-review(?:\/|$)/.test(path)) return false;

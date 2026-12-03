@@ -250,7 +250,17 @@ async function forgetPages() {
 async function pageCopy(key) {
   try {
     const cache = await caches.open(PAGE_CACHE);
-    return (await cache.match(key)) || null;
+    const copy = (await cache.match(key)) || null;
+    /*
+     * The phone-width column a computer is given (app/phone-frame), kept by
+     * a worker from before it knew of it: never a page. Handed to the
+     * column's own request it would show the column inside itself.
+     */
+    if (copy && copy.headers.has("x-exchange-notes-frame")) {
+      await cache.delete(key);
+      return null;
+    }
+    return copy;
   } catch {
     return null;
   }
