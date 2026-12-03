@@ -32,6 +32,16 @@ export default function HomeShopKey() {
       data-cosmic={isCosmic ? "true" : "false"}
       aria-label={t.shop.title}
       title={t.shop.title}
+      onClick={event => {
+        /* The shop's doors take this bag for their emblem
+           (BoutiqueEntrance, takeFromKey): where it was, and when. */
+        try {
+          const box = event.currentTarget.getBoundingClientRect();
+          window.sessionStorage.setItem("exchange-notes:shop-from-key", JSON.stringify({ x: box.left, y: box.top, w: box.width, h: box.height, at: Date.now() }));
+        } catch {
+          /* The doors simply open. */
+        }
+      }}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className={styles.bag}>
         {/* A boutique bag, with Yumi's own C for its clasp. */}
