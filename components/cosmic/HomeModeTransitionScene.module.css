@@ -28,13 +28,36 @@
 
 /* Out of the old home quickly, into the new one unhurried. The swap happens
    at the one moment the veil is opaque and nothing on screen is moving. */
+/* The cover is a scene now (lib/home/modeCrossing.ts, Chi 2026-12-02):
+   dusk into Cosmic, dawn back to Standard, drawn by the layers the scene
+   puts in here, the last of which is the whole night or the whole paper.
+   The veil itself is clear while they play and only keeps the clock: its
+   animationend is what commits the swap. */
 .stage[data-home-mode-transition="covering"] {
+  background: transparent;
+  animation: hold var(--cover-ms) linear both;
+}
+
+@keyframes hold {
+  from { opacity: 1; }
+  to { opacity: 1; }
+}
+
+/* Before the scene has loaded (a first press with nothing fetched yet) the
+   old flood still covers, so a crossing never shows a bare swap. */
+.stage[data-home-mode-transition="covering"]:not(:has(> i)) {
+  background-color: #f4f1ea;
   animation: cover var(--cover-ms) cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
-/* Into Cosmic: the night floods out of the switch, a ripple across the
-   screen, with a ring of ice light on its front (.wave). */
-.stage[data-home-mode-transition="covering"][data-target="yumi-cosmic"] {
+/* The scene has its own sun and stars: the old ripple and bloom stand down. */
+.stage:has(> i) .wave {
+  display: none;
+}
+
+/* Into Cosmic, without the scene: the night floods out of the switch. */
+.stage[data-home-mode-transition="covering"][data-target="yumi-cosmic"]:not(:has(> i)) {
+  background-color: #08090b;
   animation: flood var(--cover-ms) cubic-bezier(0.65, 0, 0.35, 1) both;
 }
 

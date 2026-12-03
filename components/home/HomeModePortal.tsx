@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useInterfaceMode } from "@/contexts/InterfaceModeContext";
 import useTuckOnScroll from "@/hooks/home/useTuckOnScroll";
 import useTranslation from "@/hooks/i18n/useTranslation";
@@ -27,6 +27,13 @@ export default function HomeModePortal() {
   const { t } = useTranslation();
   const buttonRef = useRef<HTMLButtonElement>(null);
 
+  /* The crossing's scene (lib/home/modeCrossing.ts) is fetched while the
+     home is idle, so the dusk starts with the press, not after a download. */
+  useEffect(() => {
+    if (typeof document.body.animate !== "function") return;
+    const timer = window.setTimeout(() => void import("@/lib/home/modeCrossing").catch(() => {}), 1500);
+    return () => window.clearTimeout(timer);
+  }, []);
   useTuckOnScroll(buttonRef);
 
   /* Where the switch has been put, which during a crossing is ahead of the

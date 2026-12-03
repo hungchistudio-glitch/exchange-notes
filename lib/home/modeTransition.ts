@@ -28,7 +28,15 @@ export type HomeModeTransition = {
 /* Out of the old home quickly, into the new one unhurried. The cover floods
    out of the switch (HomeModeTransitionScene; Chi, 2026-11-22: 模式切換的接鏡),
    so it is given the time to cross the screen. */
-export const HOME_COVER_MS = 280;
+/* The cover is a scene now (lib/home/modeCrossing.ts, Chi 2026-12-02):
+   dusk into Cosmic, dawn back. HOME_COVER_MS is the longer, for anything
+   that only needs to outlast either. */
+export const HOME_COVER_COSMIC_MS = 1500;
+export const HOME_COVER_STANDARD_MS = 1300;
+export const HOME_COVER_MS = HOME_COVER_COSMIC_MS;
+export function homeCoverMs(target: InterfaceMode) {
+  return target === "yumi-cosmic" ? HOME_COVER_COSMIC_MS : HOME_COVER_STANDARD_MS;
+}
 export const HOME_REVEAL_MS = 320;
 /** Only a safety net for a part that never reports, never the reveal clock. */
 export const HOME_READY_TIMEOUT_MS = 1500;

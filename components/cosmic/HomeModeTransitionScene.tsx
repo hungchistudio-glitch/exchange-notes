@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useInterfaceMode, type ModeTransitionPhase } from "@/contexts/InterfaceModeContext";
-import { HOME_COVER_MS, HOME_REVEAL_MS, isHomeModeReady, type HomeModeTransition } from "@/lib/home/modeTransition";
+import { HOME_REVEAL_MS, homeCoverMs, isHomeModeReady, type HomeModeTransition } from "@/lib/home/modeTransition";
 import { leaseInlineStyles } from "@/lib/ui/inlineStyleLease";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import styles from "./HomeModeTransitionScene.module.css";
@@ -44,6 +44,38 @@ export default function HomeModeTransitionScene({ phase, transition }: {
   const { t } = useTranslation();
   const ready = isHomeModeReady(transition);
   const [origin] = useState(() => (typeof window === "undefined" ? { x: 0, y: 0, reach: 0 } : floodOrigin()));
+  const stageRef = useRef<HTMLDivElement>(null);
+  const coverMs = homeCoverMs(transition.target);
+
+  /* The scene (lib/home/modeCrossing.ts, Chi 2026-12-02): dusk into Cosmic,
+     dawn back, drawn inside this veil while it covers, and kept up through
+     the swap; then the build over the page as the veil lifts. Loaded on
+     demand (the switch fetches it while Home is idle). */
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    // Nothing to play without Web Animations (or for less motion).
+    if (!stage || typeof stage.animate !== "function" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    let stop: (() => void) | null = null;
+    let cancelled = false;
+    const target = transition.target;
+    void import("@/lib/home/modeCrossing").then(({ playDusk, playDawn }) => {
+      if (cancelled) return;
+      stop = target === "yumi-cosmic" ? playDusk(stage, coverMs) : playDawn(stage, coverMs);
+    });
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+    // Once per crossing: the scene is mounted for exactly one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useLayoutEffect(() => {
+    if (transition.step !== "revealing" || typeof document.body.animate !== "function" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const target = transition.target;
+    // It outlives the veil and ends by itself (or on a touch).
+    void import("@/lib/home/modeCrossing").then(({ playBuild }) => playBuild(target));
+  }, [transition.step, transition.target]);
 
   /* Nothing scrolls under the veil — a flick that was still coasting when
      the switch was pressed must not carry the new home somewhere else. */
@@ -96,13 +128,13 @@ export default function HomeModeTransitionScene({ phase, transition }: {
     };
   }, [finishHomeMode]);
 
-  return <div className={styles.stage}
+  return <div ref={stageRef} className={styles.stage}
     data-home-mode-transition={transition.step}
     data-target={transition.target}
     data-ready={transition.ready.join(" ") || undefined}
     role="status" aria-live="polite"
     style={{
-      "--cover-ms": `${HOME_COVER_MS}ms`,
+      "--cover-ms": `${coverMs}ms`,
       "--reveal-ms": `${HOME_REVEAL_MS}ms`,
       "--ox": `${origin.x}px`,
       "--oy": `${origin.y}px`,
