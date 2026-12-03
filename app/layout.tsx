@@ -17,6 +17,7 @@ import {
 
 import "./globals.css";
 import KeyActs from "@/components/motion/KeyActs";
+import FrameBridge from "@/components/foundation/FrameBridge";
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
@@ -277,6 +278,8 @@ export default async function RootLayout({
         */}
         <OrbitField />
         <PressFeedback />
+        {/* The phone-width column on a computer or tablet (lib/frame/phoneFrame.ts). */}
+        <FrameBridge />
         {/* Keys whose icon acts out their word (lib/motion/keyActs.ts). */}
         <KeyActs />
         <DevicePreferencesProvider

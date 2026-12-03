@@ -161,7 +161,13 @@ function keepable(response) {
     response.status === 200 &&
     response.type === "basic" &&
     !response.redirected &&
-    (response.headers.get("content-type") || "").includes("text/html")
+    (response.headers.get("content-type") || "").includes("text/html") &&
+    /*
+     * Not the phone-width column a computer is given in a page's place
+     * (app/phone-frame): kept under the page's own key, it would be handed
+     * back to the column's own request and show the column inside itself.
+     */
+    !response.headers.has("x-exchange-notes-frame")
   );
 }
 
