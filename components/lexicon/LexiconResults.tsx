@@ -15,6 +15,13 @@ import {
 import Link from "next/link";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
+/* lib/motion/canAnimate.ts, inline: this card is on Home's first load, which
+   is at its ceiling. Web Animations, and a reader who wants motion. */
+function canAnimate() {
+  if (typeof document === "undefined" || typeof document.body?.animate !== "function") return false;
+  return !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+}
+
 import LanguageOriginBadge from "@/components/language/LanguageOriginBadge";
 import PronunciationBlock from "@/components/pronunciation/PronunciationBlock";
 import VocabularyCopyButton from "@/components/vocabulary/ui/VocabularyCopyButton";
@@ -955,7 +962,7 @@ function LookupArrival({ term, example }: { term: string; example: string }) {
   const markRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const card = markRef.current?.closest("article");
-    if (!card || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    if (!card || !canAnimate()) return;
     let stop: (() => void) | null = null;
     let cancelled = false;
     void import("@/lib/lexicon/lookupArrival").then(({ playLookupArrival }) => {
@@ -968,7 +975,7 @@ function LookupArrival({ term, example }: { term: string; example: string }) {
   }, [term]);
   useEffect(() => {
     const card = markRef.current?.closest("article");
-    if (!card || !example || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    if (!card || !example || !canAnimate()) return;
     let stop: (() => void) | null = null;
     let cancelled = false;
     void import("@/lib/lexicon/lookupArrival").then(({ sweepExample }) => {
@@ -1022,7 +1029,7 @@ function SaveRow({
       void import("@/lib/motion/burst").then(({ burstFrom }) => burstFrom(key, { color: tone === "cosmic" ? "#b8e8e5" : "#e2b65a" }));
       /* 收藏落袋: the word flies into Yumi (lib/lexicon/lookupArrival.ts). */
       const word = key.closest("article")?.querySelector("[data-holo-word]")?.textContent ?? "";
-      if (word && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      if (word && canAnimate()) {
         void import("@/lib/lexicon/lookupArrival").then(({ playKeepFlight }) => playKeepFlight(key, word));
       }
     }

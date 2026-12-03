@@ -7,7 +7,11 @@ import HomeHangyumiKey from "@/components/home/HomeHangyumiKey";
 import HomeShopKey from "@/components/home/HomeShopKey";
 import HomeWordYumiKey from "@/components/home/HomeWordYumiKey";
 import { useInterfaceMode } from "@/contexts/InterfaceModeContext";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useSyncExternalStore } from "react";
+
+const subscribeNothing = () => () => {};
+/* lib/motion/canAnimate.ts hasWebAnimations, inline: Home's first load is at its ceiling. */
+const hasWebAnimations = () => typeof document !== "undefined" && typeof document.body?.animate === "function";
 
 /* Home's arrival after the opening: loaded beside Home, not in its static graph. */
 const HomeOpening = lazy(() => import("@/components/home/HomeOpening"));
@@ -26,6 +30,9 @@ const HomeOpening = lazy(() => import("@/components/home/HomeOpening"));
  */
 export default function HomePage() {
   const { isCosmic } = useInterfaceMode();
+  /* Its code is fetched only where it could play (not on the server's pass,
+     not in a test runner). */
+  const animates = useSyncExternalStore(subscribeNothing, hasWebAnimations, () => false);
 
-  return <><HomeHangyumiKey /><HomeShopKey /><HomeModePortal /><HomeWordYumiKey /><Suspense fallback={null}><HomeOpening /></Suspense>{isCosmic ? <CommandDeck /> : <StandardHome />}</>;
+  return <><HomeHangyumiKey /><HomeShopKey /><HomeModePortal /><HomeWordYumiKey />{animates ? <Suspense fallback={null}><HomeOpening /></Suspense> : null}{isCosmic ? <CommandDeck /> : <StandardHome />}</>;
 }
