@@ -3,7 +3,7 @@
 import { TitleText } from "@/components/foundation/layout/PageTitle";
 import { ArrowLeft, ArrowRight, Gift } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import HangyumiGlyph from "@/components/hangyumi/HangyumiGlyph";
 import EnergyCookie from "@/components/shop/EnergyCookie";
@@ -13,6 +13,7 @@ import type { CollectionProgress, GamesProgress } from "@/lib/games/progress";
 import { WORDVAULT_CHEST_AT } from "@/lib/games/progress";
 import { fill, plural } from "@/lib/i18n/format";
 
+import GamesGlyph from "./GamesGlyph";
 import StarweaverGlyph from "./StarweaverGlyph";
 import WordvaultGlyph from "./WordvaultGlyph";
 import styles from "./GamesHub.module.css";
@@ -48,6 +49,18 @@ import styles from "./GamesHub.module.css";
    until three frames in a row come on time, or MOST_WAIT_MS at most
    (about 50ms on a quick phone). Should the page never come alive,
    the stylesheet shows them anyway after a few seconds.
+
+   Since 2026-12-02 (Chi: 開啟遊戲選項頁的動畫可以做的更好; three chosen):
+   - 從遊戲鍵展開: arriving by Home's game key, the key's pad flies to the
+     sign and opens into the three cards as a hand, fanned, then dealt to
+     their places (lib/games/hubArrival.ts). It takes the place of the
+     cards' own ways in, which a link or a reload still gets.
+   - 夜之遊樂場點燈: the sign's bulbs come on in a chase and stay lit; each
+     card's name flickers on like neon, in its game's colour.
+   - 收藏卡的燙金光澤: a band of holographic foil crosses each card as it
+     lights, and afterwards the cards lean toward a finger or the pointer,
+     their foil following it.
+   The lights and foil run once the cards are in (`data-lit`).
    ========================================================= */
 
 /** From the first frame to the last card at rest (Starweaver's, 300ms late). */
@@ -76,6 +89,50 @@ export default function GamesHub({ loadToday, loadBalance, loadProgress, hrefs, 
   /* undefined while it loads (the row keeps its place), null for none. */
   const [progress, setProgress] = useState<GamesProgress | null | undefined>(loadProgress ? undefined : null);
   const [entrance, setEntrance] = useState<"wait" | "play" | "done">("wait");
+  /* The lights and the foil: once the cards are in, by either way. */
+  const [lit, setLit] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const signRef = useRef<HTMLHeadingElement>(null);
+  const padRef = useRef<HTMLSpanElement>(null);
+  const cardsRef = useRef<HTMLUListElement>(null);
+
+  /* Arriving by Home's key: the deal, in place of the cards' own entrance. */
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof root.animate !== "function") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    let stop: (() => void) | null = null;
+    let cancelled = false;
+    void import("@/lib/games/hubArrival").then(({ takeGamesFromKey, playDeal }) => {
+      if (cancelled) return;
+      const from = takeGamesFromKey();
+      const pad = padRef.current;
+      const sign = signRef.current;
+      const cards = Array.from(cardsRef.current?.querySelectorAll<HTMLElement>("[data-tilt-card]") ?? []);
+      if (!from || !pad || !sign || cards.length === 0) return;
+      setEntrance("done");
+      stop = playDeal({ from, pad, sign, cards, done: () => setLit(true) });
+    });
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, []);
+
+  /* The cards lean toward a finger, and their foil follows. */
+  useEffect(() => {
+    const root = cardsRef.current;
+    if (!root || typeof root.animate !== "function") return;
+    let unbind: (() => void) | null = null;
+    let cancelled = false;
+    void import("@/lib/games/hubArrival").then(({ bindCardTilt }) => {
+      if (!cancelled) unbind = bindCardTilt(root);
+    });
+    return () => {
+      cancelled = true;
+      unbind?.();
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -109,10 +166,21 @@ export default function GamesHub({ loadToday, loadBalance, loadProgress, hrefs, 
     };
   }, [entrance]);
 
+  /* Lit once the cards' own entrance is over. */
+  useEffect(() => {
+    if (entrance === "play") {
+      const timer = window.setTimeout(() => setLit(true), ENTRANCE_MS - 250);
+      return () => window.clearTimeout(timer);
+    }
+  }, [entrance]);
+
   /* Over at the last card's rest, or at the first touch, scroll or key. */
   useEffect(() => {
     if (entrance === "done") return;
-    const settle = () => setEntrance("done");
+    const settle = () => {
+      setEntrance("done");
+      setLit(true);
+    };
     const timer = entrance === "play" ? window.setTimeout(settle, ENTRANCE_MS) : 0;
     const events = ["pointerdown", "keydown", "wheel", "touchmove"] as const;
     events.forEach(name => window.addEventListener(name, settle, { once: true, capture: true, passive: true }));
@@ -173,14 +241,20 @@ export default function GamesHub({ loadToday, loadBalance, loadProgress, hrefs, 
   }
 
   return (
-    <div className={`${hy.page} ${styles.hub}`}>
+    <div ref={rootRef} className={`${hy.page} ${styles.hub}`} data-lit={lit ? "" : undefined}>
+      {/* Home's key's pad, for the deal; hidden otherwise. */}
+      <span ref={padRef} className={styles.flyPad} aria-hidden="true">
+        <GamesGlyph className={styles.flyPadGlyph} />
+      </span>
       <header className={`${hy.bar} ${styles.bar}`}>
         <Link href={backHref} className={hy.back} aria-label={copy.back} title={copy.back}>
           <ArrowLeft size={22} strokeWidth={1.9} aria-hidden="true" />
         </Link>
         <div className={hy.signArea}>
-          <h1 className={hy.sign}>
+          <h1 ref={signRef} className={hy.sign}>
             <span className={hy.signHooks} aria-hidden="true" />
+            {/* An arcade's marquee of bulbs round the sign (data-lit). */}
+            <span className={styles.marquee} aria-hidden="true" />
             {/* The gilt name runs its letters into place (Chi, 2026-11-15). */}
             <span className={hy.signName}><TitleText text={copy.title} clipped /></span>
             <span className={hy.signOrbit} aria-hidden="true">
@@ -195,7 +269,7 @@ export default function GamesHub({ loadToday, loadBalance, loadProgress, hrefs, 
       </header>
 
       <p className={styles.choose}>{copy.choose}</p>
-      <ul className={styles.cards} data-entrance={entrance}>
+      <ul ref={cardsRef} className={styles.cards} data-entrance={entrance}>
         {games.map(({ id, href, name, subtitle, glyph: Glyph, howTo, reward }) => (
           <li key={id} data-game={id}>
             {id === "hangyumi" && (
@@ -204,9 +278,11 @@ export default function GamesHub({ loadToday, loadBalance, loadProgress, hrefs, 
               </span>
             )}
             {id === "starweaver" && <span className={styles.gate} aria-hidden="true" />}
-            <Link href={href} className={styles.card} data-game={id}>
+            <Link href={href} className={styles.card} data-game={id} data-tilt-card="">
               {id === "wordvault" && <span className={styles.glint} aria-hidden="true" />}
-              <span className={styles.art} aria-hidden="true">
+              {/* Holographic foil: once across as it lights, then under the finger. */}
+              <span className={styles.foil} aria-hidden="true" />
+              <span className={styles.art} aria-hidden="true" data-card-art="">
                 <Glyph className={styles.glyph} accentClassName={styles.accent} />
               </span>
               <span className={styles.head}>
