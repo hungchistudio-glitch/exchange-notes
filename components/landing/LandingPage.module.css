@@ -86,6 +86,14 @@
   letter-spacing: -0.015em;
 }
 
+/* Positioned, for the canvas the logo's three beats are drawn on
+   (heroMaterial.ts), which sits over the SVG while they play. */
+.logoBox {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
 .logo {
   width: 34px;
   height: 34px;
@@ -293,6 +301,8 @@
 }
 
 .hero h1 {
+  /* Positioned, for the canvas its word's three beats are drawn on. */
+  position: relative;
   max-width: 640px;
   margin-top: 18px;
   font-size: clamp(2.85rem, 4.4vw, 4rem);
@@ -551,6 +561,25 @@
   --color-black: #0d1b2e;
   --yumi-canvas: #ffffff;
   --yumi-mark: #000000;
+  /* The three materials the title's word and the logo arrive in
+     (heroMaterial.ts): the app opening's Standard set, hex only. */
+  --mark-dot-a: #0d1b2e;
+  --mark-dot-b: #2a5bd7;
+  --mark-dot-c: #6fb3e6;
+  --mark-face: #f7f9fc;
+  --mark-layer-hi: #c7d5e6;
+  --mark-layer-lo: #1d3150;
+  --mark-line: #0d1b2e;
+  --mark-glass-a: #2a5bd7;
+  --mark-glass-b: #a8dcf5;
+  --mark-glass-c: #f7f9fc;
+  --mark-glass-d: #0d1b2e;
+  /* The glass's edge in cobalt, not the opening's white: a stroke as thin
+     as a letter's or the small logo's is mostly edge, and white edges
+     vanish into this light ground, so the glass read half as thick as
+     the ink it cuts to. */
+  --mark-rim: #1f46a3;
+  --mark-solid: #0d1b2e;
   background:
     radial-gradient(circle at 82% 10%, rgba(48, 98, 221, 0.09), transparent 26rem),
     var(--landing-paper);
@@ -666,7 +695,7 @@
   "waiting"; shown by the stylesheet itself after a moment if no script runs.
 */
 @media (prefers-reduced-motion: no-preference) {
-  :global([data-hero-journey="waiting"]) :is([data-journey], [data-journey-unit]) {
+  :global([data-hero-journey="waiting"]) :is([data-journey], [data-journey-unit], [data-journey-logo] > svg) {
     opacity: 0;
     animation: journey-failsafe 0s linear 2.5s forwards;
   }

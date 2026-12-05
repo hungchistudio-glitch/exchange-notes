@@ -94,7 +94,47 @@ export type MarkState = {
   sweep: number;
 };
 
-const NO_MARK: MarkState = { beat: -1, scale: 1, rotation: 0, lift: 0, swing: 0, wobble: 0, sweep: 0 };
+export const NO_MARK: MarkState = { beat: -1, scale: 1, rotation: 0, lift: 0, swing: 0, wobble: 0, sweep: 0 };
+
+/** The length of a beat the motion below was drawn for, in ms. */
+export const MATERIAL_BEAT_MS = 420;
+
+/**
+ * The mark `u` of the way through material `beat` (0 at its cut, 1 at the
+ * next), whatever the beat's length: the landing's title and logo run the
+ * same motion in shorter beats. Before the cut it is the beat's first
+ * frame, which is what motion blur asks for there.
+ */
+export function beatMotion(beat: 0 | 1 | 2, u: number): MarkState {
+  const ms = (Number.isFinite(u) ? Math.max(0, u) : 0) * MATERIAL_BEAT_MS;
+  if (beat === 0) {
+    const grow = expo(phase(ms, 0, 320));
+    const turn = expo(phase(ms, 0, 360));
+    return { ...NO_MARK, beat: 0, scale: 0.78 + 0.22 * grow, rotation: -0.245 * (1 - turn) };
+  }
+  if (beat === 1) {
+    return {
+      beat: 1,
+      scale: 0.9 + 0.1 * expo(phase(ms, 0, 300)),
+      rotation: 0.12 * (1 - expo(phase(ms, 0, 340))),
+      lift: expo(phase(ms, 0, 280)),
+      /* The layers fall down and to the right, swinging in from straight
+         down as the stack lifts, the way a turning slab shows its side. */
+      swing: -1.35 + 0.55 * smooth(phase(ms, 0, 420)),
+      wobble: 0,
+      sweep: phase(ms, 40, 420),
+    };
+  }
+  return {
+    beat: 2,
+    scale: 1 + 0.08 * (1 - settle(phase(ms, 0, 360))),
+    rotation: 0,
+    lift: 0,
+    swing: 0,
+    wobble: 1 - expo(phase(ms, 0, 350)),
+    sweep: smooth(phase(ms, 50, 410)),
+  };
+}
 
 /**
  * The mark at `time`, for beat `beat` (by default the one on screen).
@@ -113,40 +153,10 @@ export function markAt(time: number, reduced = false, beat?: 0 | 1 | 2 | 3): Mar
         : t < YUMI_CUT_MS ? 2
           : 3);
   if (which === -1) return NO_MARK;
-
-  if (which === 0) {
-    const grow = expo(phase(t, 60, 380));
-    const turn = expo(phase(t, 60, 420));
-    return { ...NO_MARK, beat: 0, scale: 0.78 + 0.22 * grow, rotation: -0.245 * (1 - turn) };
-  }
-  if (which === 1) {
-    const grow = expo(phase(t, 480, 780));
-    const lift = expo(phase(t, 480, 760));
-    return {
-      beat: 1,
-      scale: 0.9 + 0.1 * grow,
-      rotation: 0.12 * (1 - expo(phase(t, 480, 820))),
-      lift,
-      /* The layers fall down and to the right, swinging in from straight
-         down as the stack lifts, the way a turning slab shows its side. */
-      swing: -1.35 + 0.55 * smooth(phase(t, 480, 900)),
-      wobble: 0,
-      sweep: phase(t, 520, 900),
-    };
-  }
-  if (which === 2) {
-    return {
-      beat: 2,
-      scale: 1 + 0.08 * (1 - settle(phase(t, 900, 1260))),
-      rotation: 0,
-      lift: 0,
-      swing: 0,
-      wobble: 1 - expo(phase(t, 900, 1250)),
-      sweep: smooth(phase(t, 950, 1310)),
-    };
-  }
   /* The solid stand-in, drawn only while the 3D Yumi has not arrived. */
-  return { ...NO_MARK, beat: 3, sweep: 1 };
+  if (which === 3) return { ...NO_MARK, beat: 3, sweep: 1 };
+  const { from, to } = MATERIAL_BEATS[which];
+  return beatMotion(which, (t - from) / (to - from));
 }
 
 /*

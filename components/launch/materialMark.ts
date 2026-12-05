@@ -1,3 +1,5 @@
+import { CONSTRUCTION } from "@/lib/brand/exchangeNotesLogo";
+
 import type { MarkState } from "./yumiMaterialTimeline";
 
 /* =========================================================
@@ -23,6 +25,16 @@ import type { MarkState } from "./yumiMaterialTimeline";
    Motion blur is real: the beat's shape a moment ago and now, several
    samples between, averaged. Grain is a fresh hash every few frames, on
    the shape only. The canvas is transparent; the ground is the page's.
+
+   The landing runs the same three materials over two more shapes (Chi,
+   2026-12-05: 標題關鍵字三拍, and the header logo with it), so the shape
+   is a part of the shader that can be swapped and the materials are not:
+
+   - "yumi", above;
+   - "brand", the flat logo (lib/brand/exchangeNotesLogo.ts's
+     construction), so its last material cuts to the SVG with no step;
+   - a field: a signed-distance texture of anything drawn in a page,
+     here the title's word in its own font (markField.ts makes it).
    ========================================================= */
 
 export type Rgb = [number, number, number];
@@ -109,7 +121,7 @@ attribute vec2 aPos;
 void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
 `;
 
-const FRAGMENT = `
+const HEAD = `
 precision highp float;
 uniform vec2 uCentre;
 uniform float uUnit;
@@ -123,6 +135,7 @@ uniform float uTime;
 uniform float uSeed;
 uniform float uDot;
 uniform float uStep;
+uniform float uWobbleAmp;
 uniform vec3 uDotA, uDotB, uDotC;
 uniform vec3 uFace, uLayerHi, uLayerLo, uLine;
 uniform vec3 uGlassA, uGlassB, uGlassC, uGlassD, uRim;
@@ -134,6 +147,9 @@ float hash(vec2 p) {
   return fract(p.x * p.y);
 }
 
+`;
+
+const YUMI_SHAPE = `
 /* Yumi from the front, in shader units, y up, the C's centre at the origin. */
 float sdShell(vec2 p) {
   float R = ${units(YUMI_FRONT.shellRadius)};
@@ -178,6 +194,105 @@ float partRadius(vec2 p) {
   return ${units(YUMI_FRONT.tubeRadius)};
 }
 
+/* What the stand-in is made of where: lacquer, the silver arm, the white eye. */
+vec3 solidBase(vec2 pu, float px) {
+  if (sdEye(pu) < 0.0) return mix(vec3(0.94, 0.94, 0.91), vec3(0.01), clamp(0.5 - sdInk(pu) * px, 0.0, 1.0));
+  if (sdArm(pu) < sdShell(pu)) return vec3(0.55, 0.57, 0.6);
+  return uSolid;
+}
+
+`;
+
+/*
+ * The flat logo, in its construction units (the 1024 master's pixels), y
+ * up, its bounding box's centre at the origin: the SVG centres that box on
+ * its canvas, so the canvas over it centres the same point. One colour,
+ * so no eye of its own to print lighter and no ink in it.
+ */
+const B = CONSTRUCTION;
+const BRAND_HALF = (B.openingHalfAngle * Math.PI) / 180;
+const BRAND_W = B.mainStroke / 2;
+const BRAND_RING = B.eyeRadius - B.eyeStroke / 2;
+const BRAND_LEFT = -(B.arcRadius + BRAND_W);
+const BRAND_RIGHT = Math.max(B.eyeCentreOffset + B.eyeRadius, B.arcRadius * Math.cos(BRAND_HALF) + BRAND_W);
+/** Where the box's centre sits from the arc's centre, in construction units. */
+const BRAND_BOX_CENTRE = (BRAND_LEFT + BRAND_RIGHT) / 2;
+const f = (n: number) => n.toFixed(4);
+
+const BRAND_SHAPE = `
+float sdArc(vec2 p) {
+  if (abs(atan(p.y, p.x)) > ${f(BRAND_HALF)}) return abs(length(p) - ${f(B.arcRadius)}) - ${f(BRAND_W)};
+  vec2 tip = vec2(${f(B.arcRadius * Math.cos(BRAND_HALF))}, ${f(B.arcRadius * Math.sin(BRAND_HALF))});
+  return min(length(p - tip), length(p - vec2(tip.x, -tip.y))) - ${f(BRAND_W)};
+}
+
+float sdBridge(vec2 p) {
+  float x1 = ${f(-B.arcRadius)};
+  float x2 = ${f(B.eyeCentreOffset - BRAND_RING)};
+  vec2 q = abs(p - vec2((x1 + x2) * 0.5, 0.0)) - vec2((x2 - x1) * 0.5, ${f(BRAND_W)});
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+}
+
+float sdRing(vec2 p) {
+  return abs(length(p - vec2(${f(B.eyeCentreOffset)}, 0.0)) - ${f(BRAND_RING)}) - ${f(B.eyeStroke / 2)};
+}
+
+/* The pupil with its catchlight cut out (the SVG's even-odd hole; y up here). */
+float sdPupil(vec2 p) {
+  vec2 e = p - vec2(${f(B.eyeCentreOffset)}, 0.0);
+  float catchlight = length(e - vec2(${f(B.highlightOffsetX)}, ${f(-B.highlightOffsetY)})) - ${f(B.pupilRadius * B.highlightRatio)};
+  return max(length(e) - ${f(B.pupilRadius)}, -catchlight);
+}
+
+float sdMark(vec2 p) {
+  p.x += ${f(BRAND_BOX_CENTRE)};
+  return min(min(sdArc(p), sdBridge(p)), min(sdRing(p), sdPupil(p)));
+}
+
+float sdInk(vec2 p) { return 1e5; }
+float sdEye(vec2 p) { return 1e5; }
+
+float partRadius(vec2 p) {
+  p.x += ${f(BRAND_BOX_CENTRE)};
+  float pupil = sdPupil(p);
+  float ring = sdRing(p);
+  if (pupil <= ring && pupil <= min(sdArc(p), sdBridge(p))) return ${f(B.pupilRadius)};
+  if (ring < min(sdArc(p), sdBridge(p))) return ${f(B.eyeStroke / 2)};
+  return ${f(BRAND_W)};
+}
+
+vec3 solidBase(vec2 pu, float px) { return uSolid; }
+`;
+
+/*
+ * A field: signed distances in a texture, in texels, 0.5 on the edge and
+ * larger outside (markField.ts encodes them). Shape units are mapped onto
+ * texels by uFieldScale, the shape's origin at uFieldCentre, y down in the
+ * texture as it was drawn. Past the texture's edge the distance keeps
+ * growing, so nothing repeats there.
+ */
+const FIELD_SHAPE = `
+uniform sampler2D uField;
+uniform vec2 uFieldSize;
+uniform vec2 uFieldCentre;
+uniform float uFieldScale;
+uniform float uFieldSpread;
+uniform float uFieldStroke;
+
+float sdMark(vec2 p) {
+  vec2 t = uFieldCentre + vec2(p.x, -p.y) * uFieldScale;
+  float far = length(max(max(-t, t - uFieldSize), 0.0));
+  float v = texture2D(uField, clamp(t, vec2(0.5), uFieldSize - 0.5) / uFieldSize).r;
+  return ((v - 0.5) * 2.0 * uFieldSpread + far) / uFieldScale;
+}
+
+float sdInk(vec2 p) { return 1e5; }
+float sdEye(vec2 p) { return 1e5; }
+float partRadius(vec2 p) { return uFieldStroke; }
+vec3 solidBase(vec2 pu, float px) { return uSolid; }
+`;
+
+const BODY = `
 vec2 toUnits(vec2 fc, vec4 x) {
   vec2 p = fc - uCentre;
   float c = cos(-x.y);
@@ -253,7 +368,7 @@ vec4 layers(vec2 fc, vec4 x) {
 
 vec4 glass(vec2 fc, vec4 x) {
   vec2 pu = toUnits(fc, x);
-  pu += uWobble * vec2(sin(pu.y * 0.026 + uTime * 11.0), cos(pu.x * 0.023 + uTime * 9.0)) * 9.0;
+  pu += uWobble * vec2(sin(pu.y * 0.026 + uTime * 11.0), cos(pu.x * 0.023 + uTime * 9.0)) * uWobbleAmp;
   float px = uUnit * x.x;
   float d = sdMark(pu);
   float a = clamp(0.5 - d * px, 0.0, 1.0);
@@ -281,12 +396,7 @@ vec4 solid(vec2 fc, vec4 x) {
   float a = clamp(0.5 - d * px, 0.0, 1.0);
   if (a <= 0.0) return vec4(0.0);
   vec3 n = tubeNormal(pu, d);
-  vec3 base = uSolid;
-  float shell = sdShell(pu);
-  float arm = sdArm(pu);
-  float eye = sdEye(pu);
-  if (eye < 0.0) base = mix(vec3(0.94, 0.94, 0.91), vec3(0.01), inkCover(pu, px));
-  else if (arm < shell) base = vec3(0.55, 0.57, 0.6);
+  vec3 base = solidBase(pu, px);
   float fres = pow(1.0 - n.z, 2.4);
   float spec = pow(max(dot(n, normalize(vec3(-0.5, 0.8, 1.6))), 0.0), 60.0);
   vec3 col = base * (0.6 + 0.4 * n.z) + uRim * fres * 0.45 + vec3(spec * 0.9);
@@ -314,18 +424,73 @@ void main() {
 }
 `;
 
+/** The outer radius of the logo's C, in its construction units: what `radiusCss` stands for with "brand". */
+export const BRAND_RADIUS_UNITS = B.arcRadius + BRAND_W;
+/** What `radiusCss` stands for with a field: its `radiusCss`, in shader units. */
+export const FIELD_RADIUS_UNITS = 200;
+
+/**
+ * Signed distances to a shape, in a texture (markField.ts). One byte a
+ * texel, rows top to bottom: 128 on the edge, 0 deep inside and 255 far
+ * outside, `spread` texels from the edge either way.
+ */
+export type MarkField = {
+  data: Uint8Array;
+  width: number;
+  height: number;
+  /** Texels from the edge to 0 or 255. */
+  spread: number;
+  /** Texels per CSS pixel. */
+  density: number;
+  /** The shape's origin in the texture, in texels: the canvas's centre is put on it. */
+  centreX: number;
+  centreY: number;
+  /** Half the width of the shape's strokes, in texels: how tall the glass stands. */
+  stroke: number;
+  /** The size the materials are scaled to, in CSS pixels: half the shape's width. */
+  radiusCss: number;
+};
+
+export type MarkShape = "yumi" | "brand" | "field";
+
+export type MarkOptions = {
+  /** The halftone's dot pitch, in CSS pixels. By default a fifteenth of the radius. */
+  dotCss?: number;
+  /** How far apart the contour layers fall, in CSS pixels. By default 4.2% of the radius. */
+  layerCss?: number;
+  /** How far the glass's liquid moves, in shape units (9 by default, Yumi's). */
+  wobbleUnits?: number;
+};
+
+const RADIUS_UNITS: Record<MarkShape, number> = {
+  yumi: SHELL_RADIUS_UNITS,
+  brand: BRAND_RADIUS_UNITS,
+  field: FIELD_RADIUS_UNITS,
+};
+const SHAPES: Record<MarkShape, string> = { yumi: YUMI_SHAPE, brand: BRAND_SHAPE, field: FIELD_SHAPE };
+
 export type MaterialMark = {
   /**
-   * Draws one frame. `radiusCss` is the C's outer radius on screen, in CSS
-   * pixels: the radius the 3D Yumi is given, so the cut lands on her size.
+   * Draws one frame. `radiusCss` is the shape's outer radius on screen, in
+   * CSS pixels: for Yumi the radius the 3D Yumi is given, so the cut lands
+   * on her size; for the logo its C's; for a field its own `radiusCss`.
    */
   draw(now: MarkState, prev: MarkState, timeMs: number, radiusCss: number): void;
+  /** The shape a field draws. Ignored by the other shapes. */
+  setField(field: MarkField): void;
+  /** Clears the canvas. */
+  clear(): void;
   resize(): void;
   dispose(): void;
 };
 
 /** Null where WebGL or the shader is unavailable: the film runs without the beats. */
-export function createMaterialMark(canvas: HTMLCanvasElement, colours: MarkColours): MaterialMark | null {
+export function createMaterialMark(
+  canvas: HTMLCanvasElement,
+  colours: MarkColours,
+  shape: MarkShape = "yumi",
+  options: MarkOptions = {},
+): MaterialMark | null {
   let gl: WebGLRenderingContext | null = null;
   try {
     gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "high-performance" });
@@ -347,7 +512,7 @@ export function createMaterialMark(canvas: HTMLCanvasElement, colours: MarkColou
     return shader;
   };
   const vertex = compile(gl.VERTEX_SHADER, VERTEX);
-  const fragment = compile(gl.FRAGMENT_SHADER, FRAGMENT);
+  const fragment = compile(gl.FRAGMENT_SHADER, HEAD + SHAPES[shape] + BODY);
   const program = gl.createProgram();
   if (!vertex || !fragment || !program) return null;
   gl.attachShader(program, vertex);
@@ -367,7 +532,9 @@ export function createMaterialMark(canvas: HTMLCanvasElement, colours: MarkColou
   const u = {
     centre: at("uCentre"), unit: at("uUnit"), now: at("uNow"), prev: at("uPrev"), beat: at("uBeat"),
     samples: at("uSamples"), wobble: at("uWobble"), sweep: at("uSweep"), time: at("uTime"), seed: at("uSeed"),
-    dot: at("uDot"), step: at("uStep"),
+    dot: at("uDot"), step: at("uStep"), wobbleAmp: at("uWobbleAmp"),
+    field: at("uField"), fieldSize: at("uFieldSize"), fieldCentre: at("uFieldCentre"),
+    fieldScale: at("uFieldScale"), fieldSpread: at("uFieldSpread"), fieldStroke: at("uFieldStroke"),
   };
   const colourUniforms: [WebGLUniformLocation | null, Rgb][] = [
     [at("uDotA"), colours.dotA], [at("uDotB"), colours.dotB], [at("uDotC"), colours.dotC],
@@ -376,6 +543,10 @@ export function createMaterialMark(canvas: HTMLCanvasElement, colours: MarkColou
     [at("uRim"), colours.rim], [at("uSolid"), colours.solid],
   ];
   for (const [location, rgb] of colourUniforms) gl.uniform3f(location, rgb[0], rgb[1], rgb[2]);
+  gl.uniform1f(u.wobbleAmp, options.wobbleUnits ?? 9);
+
+  let texture: WebGLTexture | null = null;
+  let field: MarkField | null = null;
 
   /* Two device pixels per CSS pixel at most: a third buys nothing a
      phone's eye can see at this speed and costs half again in fill. */
@@ -393,21 +564,23 @@ export function createMaterialMark(canvas: HTMLCanvasElement, colours: MarkColou
   resize();
 
   let blank = false;
+  const clear = () => {
+    if (!gl || blank) return;
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    blank = true;
+  };
   return {
     draw(now, prev, timeMs, radiusCss) {
       if (!gl) return;
-      if (now.beat < 0) {
-        if (!blank) {
-          gl.clearColor(0, 0, 0, 0);
-          gl.clear(gl.COLOR_BUFFER_BIT);
-          blank = true;
-        }
+      if (now.beat < 0 || (shape === "field" && !field)) {
+        clear();
         return;
       }
       blank = false;
       const radius = radiusCss * ratio;
-      const unit = radius / SHELL_RADIUS_UNITS;
-      const step = radius * 0.042;
+      const unit = radius / RADIUS_UNITS[shape];
+      const step = options.layerCss !== undefined ? options.layerCss * ratio : radius * 0.042;
       const sample = prev.beat === now.beat ? prev : now;
       gl.uniform2f(u.centre, canvas.width / 2, canvas.height / 2);
       gl.uniform1f(u.unit, unit);
@@ -419,15 +592,41 @@ export function createMaterialMark(canvas: HTMLCanvasElement, colours: MarkColou
       gl.uniform1f(u.sweep, now.sweep);
       gl.uniform1f(u.time, timeMs / 1000);
       gl.uniform1f(u.seed, (Math.floor(timeMs / 41) % 97) * 1.37);
-      gl.uniform1f(u.dot, (radius * 2) / 30);
+      gl.uniform1f(u.dot, options.dotCss !== undefined ? options.dotCss * ratio : (radius * 2) / 30);
       gl.uniform1f(u.step, step);
+      if (field) {
+        /* Shape units to texels: the field's texels per CSS pixel, over
+           the CSS pixels a unit is at this radius. */
+        const scale = field.density * (radiusCss / FIELD_RADIUS_UNITS);
+        gl.uniform1f(u.fieldScale, scale);
+        gl.uniform1f(u.fieldStroke, field.stroke / scale);
+      }
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
+    setField(next) {
+      if (!gl || shape !== "field") return;
+      field = next;
+      if (!texture) texture = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, next.width, next.height, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, next.data);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.uniform1i(u.field, 0);
+      gl.uniform2f(u.fieldSize, next.width, next.height);
+      gl.uniform2f(u.fieldCentre, next.centreX, next.centreY);
+      gl.uniform1f(u.fieldSpread, next.spread);
+    },
+    clear,
     resize,
     dispose() {
       if (!gl) return;
+      if (texture) gl.deleteTexture(texture);
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
       gl.deleteShader(vertex);
