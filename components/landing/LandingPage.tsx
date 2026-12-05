@@ -271,7 +271,9 @@ export default function LandingPage() {
           className={styles.brand}
           aria-label={copy.navigation.homeAriaLabel}
         >
-          <ExchangeNotesLogo className={styles.logo} decorative />
+          <span className={styles.logoBox} data-journey-logo="">
+            <ExchangeNotesLogo className={styles.logo} decorative />
+          </span>
           <span>Exchange Notes</span>
         </a>
         <div className={styles.navCta}>

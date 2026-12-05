@@ -1,3 +1,11 @@
+import {
+  SWAP_MATERIAL_MS,
+  createWordOverlay,
+  heroMarkColours,
+  playMaterialFilm,
+  swapMarkAt,
+  type WordOverlay,
+} from "./heroMaterial";
 import { TITLE_WORDS } from "./heroWords";
 
 /* =========================================================
@@ -9,8 +17,11 @@ import { TITLE_WORDS } from "./heroWords";
 
    - Yumi's eye on the Start key blinks now and then (4–7s apart), its iris
      looks toward the finger or the pointer, and widens as it comes near;
-   - the title's word for "phrase" turns over now and then into the same
-     word in another of the app's languages, and back to the reader's;
+   - the title's word for "phrase" turns now and then into the same word
+     in another of the app's languages, and back to the reader's: a hard
+     cut to the new word in one of the three materials, the next each
+     time, and then to ink (heroMaterial.ts; Chi, 2026-12-05). Where the
+     materials cannot be drawn it turns over as a card does;
    - a point of light walks the plain line, 看到 → 留下 → 讀懂 → 分享,
      each word brightening as it passes (CSS; this sets where they are);
    - the three-tap card, left untouched, shows what can be touched: a ring
@@ -135,7 +146,14 @@ function titleLife(stage: HTMLElement, awake: () => boolean) {
   let next = 0;
   let showingOwn = true;
   let timer = 0;
+  let stopped = false;
   let turning: Animation | null = null;
+  let stopFilm: (() => void) | null = null;
+  // Made at the first turn, and kept: one canvas over the word for its life.
+  let material: WordOverlay | null | undefined;
+  let cuts = 0;
+  // A turn still waiting for its font is not overtaken by the next.
+  let busy = false;
   // The word's own width, held while another stands in its place: a longer
   // word is narrowed to fit rather than moving the title, because a title
   // that rewraps moves the whole first screen, and the globe behind it.
@@ -144,33 +162,44 @@ function titleLife(stage: HTMLElement, awake: () => boolean) {
   const fit = () => {
     if (!held) return;
     word.style.scale = "";
-    const natural = word.scrollWidth;
+    // The text's own width, read from the text itself.
+    const range = document.createRange();
+    range.selectNodeContents(word);
+    const natural = range.getBoundingClientRect().width || word.scrollWidth;
     word.style.scale = natural > held ? `${(held / natural).toFixed(3)} 1` : "";
   };
 
-  const turnTo = (text: string, lang: string) => {
+  const setWord = (text: string, lang: string) => {
     if (text !== own && !held) {
       held = word.getBoundingClientRect().width;
       word.style.width = `${held}px`;
       word.style.textAlign = "center";
-      word.style.transformOrigin = "center";
+      // A word too long for the box is set from its start edge, whatever the
+      // alignment (CSS Text), so it is squeezed toward that edge: from the
+      // centre, it was pushed right by half of what it lost.
+      word.style.transformOrigin = "0 50%";
     }
+    word.textContent = text;
+    if (lang) word.lang = lang;
+    else word.removeAttribute("lang");
+    if (text === own) {
+      // Home again: let go of the width, so a resize is measured afresh.
+      held = 0;
+      word.style.width = "";
+      word.style.scale = "";
+    } else {
+      fit();
+    }
+  };
+
+  /* Where the materials cannot be drawn: over like a card, and back. */
+  const flip = (text: string, lang: string) => {
     turning = word.animate(
       [{ transform: "perspective(400px) rotateX(0deg)", opacity: 1 }, { transform: "perspective(400px) rotateX(90deg)", opacity: 0.4 }],
       { duration: 160, easing: "ease-in" },
     );
     turning.onfinish = () => {
-      word.textContent = text;
-      if (lang) word.lang = lang;
-      else word.removeAttribute("lang");
-      if (text === own) {
-        // Home again: let go of the width, so a resize is measured afresh.
-        held = 0;
-        word.style.width = "";
-        word.style.scale = "";
-      } else {
-        fit();
-      }
+      setWord(text, lang);
       turning = word.animate(
         [{ transform: "perspective(400px) rotateX(-90deg)", opacity: 0.4 }, { transform: "perspective(400px) rotateX(0deg)", opacity: 1 }],
         { duration: 240, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" },
@@ -178,14 +207,46 @@ function titleLife(stage: HTMLElement, awake: () => boolean) {
     };
   };
 
+  const turnTo = async (text: string, lang: string) => {
+    if (material === undefined) {
+      const colours = heroMarkColours(stage);
+      material = colours ? createWordOverlay(word, colours) : null;
+    }
+    // The old word stays in ink until the new one's font is here.
+    busy = true;
+    const ready = material ? await material.ready(text, lang, 1_200) : false;
+    busy = false;
+    if (stopped) return;
+    if (!material || !ready) {
+      flip(text, lang);
+      return;
+    }
+    // In one task: the new word set, drawn into the field, hidden, and
+    // its first material frame drawn over it. Nothing between is seen.
+    setWord(text, lang);
+    if (!material.capture()) return;
+    word.style.opacity = "0";
+    const beat = (cuts % 3) as 0 | 1 | 2;
+    cuts += 1;
+    stopFilm = playMaterialFilm({
+      overlays: [material],
+      markAt: (time) => swapMarkAt(time, beat),
+      inkAt: SWAP_MATERIAL_MS,
+      onInk: () => {
+        word.style.opacity = "";
+        stopFilm = null;
+      },
+    });
+  };
+
   const tick = () => {
-    if (awake()) {
+    if (awake() && !busy) {
       if (showingOwn) {
         const other = others[next % others.length];
         next += 1;
-        turnTo(other.word, other.lang);
+        void turnTo(other.word, other.lang);
       } else {
-        turnTo(own, ownLang);
+        void turnTo(own, ownLang);
       }
       showingOwn = !showingOwn;
     }
@@ -194,13 +255,18 @@ function titleLife(stage: HTMLElement, awake: () => boolean) {
   timer = window.setTimeout(tick, OWN_WORD_MS);
 
   return () => {
+    stopped = true;
     window.clearTimeout(timer);
     turning?.cancel();
+    stopFilm?.();
+    material?.dispose();
+    word.style.opacity = "";
     word.textContent = own;
     if (ownLang) word.lang = ownLang;
     word.style.width = "";
     word.style.scale = "";
     word.style.textAlign = "";
+    word.style.transformOrigin = "";
   };
 }
 
