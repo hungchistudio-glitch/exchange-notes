@@ -404,6 +404,68 @@ function somethingElseIsUp() {
   return Boolean(document.querySelector('[aria-modal="true"]'));
 }
 
+/*
+ * How far above the screen her rest place and her floor must be before she
+ * is not drawn: her shell is 72px round (REST_RADIUS), a hat stands over
+ * it and her reflection lies under the floor line, so three of her.
+ */
+const AWAY_MARGIN = REST_RADIUS * 3;
+
+/*
+ * Whether a sheet hides all of her (2026-12-04). Points round her, as far
+ * as she reaches in any state (OPEN_RADIUS is her largest), and her floor;
+ * each must land on something inside a modal whose own paint is opaque and
+ * not faded, between that element and the modal. A scrim, a glass panel or
+ * a sheet still sliding in is not opaque, and then she is drawn as always.
+ * Read just after a frame, when hit-testing costs no layout.
+ */
+function hiddenUnderSheet(
+  eye: { x: number; y: number },
+  places: { rect: DOMRect; pad: DOMRect | null },
+) {
+  const { rect } = places;
+  // Her eye is in the canvas's pixels; hit-testing is in the window's.
+  const x0 = rect.left + eye.x;
+  const y0 = rect.top + eye.y;
+  const reach = OPEN_RADIUS * 2.4;
+  const points = [
+    [x0, y0],
+    [x0 - reach * 0.7, y0],
+    [x0 + reach * 0.7, y0],
+    [x0, y0 - reach],
+    [x0, y0 + reach],
+  ];
+  if (places.pad && places.pad.height > 0) {
+    points.push([places.pad.left + places.pad.width / 2, places.pad.top + places.pad.height / 2]);
+  }
+  for (const [x, y] of points) {
+    // Off the screen is not drawn anyway.
+    if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) continue;
+    if (!opaqueModalAt(x, y)) return false;
+  }
+  return true;
+}
+
+function opaqueModalAt(x: number, y: number) {
+  const hit = document.elementFromPoint(x, y);
+  const modal = hit?.closest('[aria-modal="true"]');
+  if (!hit || !modal) return false;
+  for (let element: Element | null = hit; element; element = element.parentElement) {
+    const style = getComputedStyle(element);
+    if (Number(style.opacity) < 1) return false;
+    if (opaqueColour(style.backgroundColor) && style.backdropFilter === "none" && style.mixBlendMode === "normal") return true;
+    if (element === modal) return false;
+  }
+  return false;
+}
+
+function opaqueColour(colour: string) {
+  const match = colour.match(/rgba?\(([^)]+)\)/);
+  if (!match) return false;
+  const parts = match[1].split(/[\s,/]+/).filter(Boolean);
+  return parts.length === 3 || (parts.length === 4 && Number(parts[3]) >= 1);
+}
+
 function nextLungeDelay() {
   return LUNGE_MIN_MS + Math.random() * (LUNGE_MAX_MS - LUNGE_MIN_MS);
 }
@@ -926,6 +988,30 @@ export default function YumiRingOverlay({
     let raf = 0;
     let cancelled = false;
 
+    /* Counts what can move the page under her between frames (see
+       readPlaces): a scroll of the page she sits on, a new window size. */
+    let moved = 0;
+    const onMoved = () => { moved += 1; };
+    /* The visible viewport's foot (visibleBottom), kept from its own events
+       rather than read in the frame, where it was a style recalculation of
+       its own; a keyboard on its way up reports each new height by them. */
+    let viewportFoot = Number.POSITIVE_INFINITY;
+    const readViewportFoot = () => {
+      const viewport = window.visualViewport;
+      viewportFoot = viewport ? viewport.offsetTop + viewport.height : Number.POSITIVE_INFINITY;
+    };
+    readViewportFoot();
+    window.visualViewport?.addEventListener("resize", readViewportFoot);
+    window.visualViewport?.addEventListener("scroll", readViewportFoot);
+    window.addEventListener("resize", readViewportFoot);
+    const scroller = stage?.closest<HTMLElement>("[data-app-scroll-viewport]") ?? null;
+    if (scroller) scroller.addEventListener("scroll", onMoved, { passive: true });
+    else document.addEventListener("scroll", onMoved, { capture: true, passive: true });
+    window.addEventListener("resize", onMoved);
+    window.visualViewport?.addEventListener("resize", onMoved);
+    /* Runs once a frame has been drawn: a task posted from the frame. */
+    const afterFrame = new MessageChannel();
+
     /* The dock is hidden on this screen on the strength of this ring
        existing, so every way of not existing has to say so. */
     setYumiRingState("pending");
@@ -1033,6 +1119,12 @@ export default function YumiRingOverlay({
           return;
         }
         sceneRef.current = handle;
+        /* This canvas fills the window and changes size only with it
+           (onResize below), so the scene need not measure it every frame:
+           that read, after this loop's own, was a style recalculation per
+           frame (2026-12-04). Put back when she is parked, for a screen
+           that takes her and does measure (Cosmic's deck). */
+        handle.setEmbedded?.(true);
         window.clearTimeout(giveUp);
         let firstPaint = true;
         let dressed: unknown = null;
@@ -1051,6 +1143,50 @@ export default function YumiRingOverlay({
         const viewportWatch = { value: Number.NaN, since: 0, settled: Number.NaN };
         /* The floor last told to the scene, in canvas px (null: none). */
         let groundFloor: number | null | undefined;
+        /*
+         * Where things are on the page, read just after a frame is drawn
+         * (Chi, 2026-12-04: 首頁 卡卡的, every look kept).
+         *
+         * She sits on the 2D figure, which floats on a CSS animation, so
+         * where it is has to be known every frame. Read at the top of the
+         * frame, before the browser has brought its animations up to date,
+         * that was a style recalculation forced in the middle of every
+         * frame on this screen, the one already drawing WebGL. Read once
+         * the frame is drawn, the page is laid out and up to date and the
+         * reads cost nothing; the next frame uses them. They are one frame
+         * old, which for a float of a few pixels over 3.4 s is nothing to
+         * see; while the page scrolls or the window changes they would
+         * not be, so then the frame reads for itself, as it always did.
+         */
+        type Places = {
+          rect: DOMRect;
+          figure: DOMRect | null;
+          pad: DOMRect | null;
+          offset: number;
+          answering: boolean;
+          coach: DOMRect | null;
+          moved: number;
+        };
+        const readPlaces = (): Places => {
+          const answering = answeringRef.current;
+          return {
+            rect: canvas.getBoundingClientRect(),
+            figure: stageRef.current?.querySelector("[data-yumi-figure]")?.getBoundingClientRect() ?? null,
+            pad: stageRef.current?.querySelector("[data-yumi-floor]")?.getBoundingClientRect() ?? null,
+            offset: fieldRef.current?.offsetTop ?? 0,
+            answering,
+            coach: answering ? document.querySelector("[data-coach-card]")?.getBoundingClientRect() ?? null : null,
+            moved,
+          };
+        };
+        let drawn: Places | null = null;
+        /* Under a sheet that hides all of her, or not; read with the places. */
+        let covered = false;
+        afterFrame.port1.onmessage = () => {
+          if (cancelled || !handle) return;
+          drawn = readPlaces();
+          covered = somethingElseIsUp() && hiddenUnderSheet(handle.eyeScreenPosition(), drawn);
+        };
         void import("@/lib/home/yumiFeel").then(module => {
           if (cancelled) return;
           feelModuleRef.current = module;
@@ -1063,9 +1199,13 @@ export default function YumiRingOverlay({
           lastFrame = now;
 
           // --- where she should be this frame
-          const rect = canvas.getBoundingClientRect();
+          const places =
+            drawn && drawn.moved === moved && drawn.answering === answeringRef.current
+              ? drawn
+              : readPlaces();
+          const rect = places.rect;
 
-          const liveVisible = visibleBottom(rect.height);
+          const liveVisible = Math.min(rect.height, viewportFoot);
           if (liveVisible !== viewportWatch.value) {
             viewportWatch.value = liveVisible;
             viewportWatch.since = now;
@@ -1100,9 +1240,7 @@ export default function YumiRingOverlay({
           );
           let coachFloor = Number.POSITIVE_INFINITY;
           if (answeringRef.current) {
-            const coach = document
-              .querySelector("[data-coach-card]")
-              ?.getBoundingClientRect();
+            const coach = places.coach;
             if (coach && coach.height > 0) {
               if (coach.top - rect.top > rect.height / 2) {
                 coachFloor = Math.round(coach.top - rect.top - COACH_CLEARANCE);
@@ -1133,8 +1271,7 @@ export default function YumiRingOverlay({
               ANSWER_RADIUS + (READING_RADIUS - ANSWER_RADIUS) * collapseRef.current,
             );
           } else {
-            const figure = stageRef.current?.querySelector("[data-yumi-figure]");
-            const anchor = figure?.getBoundingClientRect();
+            const anchor = places.figure;
             if (anchor) {
               restPosition = { x: anchor.left + anchor.width / 2 - rect.left, y: anchor.top + anchor.height / 2 - rect.top };
               handle.setScreenAnchor(
@@ -1222,7 +1359,7 @@ export default function YumiRingOverlay({
              its middle is the floor line, where YumiHomeStage draws the
              gold horizon. Read in the same layout as her figure above;
              told to the scene only when it moves. */
-          const pad = stageRef.current?.querySelector("[data-yumi-floor]")?.getBoundingClientRect();
+          const pad = places.pad;
           const floorY = pad && pad.height > 0 ? Math.round((pad.top + pad.height / 2 - rect.top) * 2) / 2 : null;
           if (floorY !== groundFloor) {
             groundFloor = floorY;
@@ -1236,7 +1373,23 @@ export default function YumiRingOverlay({
             openRef.current || answeringRef.current || returningHomeRef.current ||
             somethingElseIsUp() || getCoachStep() < COACH_STEPS.length,
           );
-          handle.frame(now);
+          /*
+           * Drawn only when some of her can be seen (2026-12-04): not when
+           * the deck has carried her and her floor well above the screen,
+           * and not under a sheet that covers all of her. She is still
+           * stepped, so she comes back exactly where she would have been;
+           * a reach, a pull or a flight is always drawn.
+           */
+          const state = handle.getState?.();
+          const reaching = Boolean(state?.lunging || state?.dragging);
+          const still =
+            !openRef.current && !answeringRef.current && !returningHomeRef.current && !reaching;
+          const eyeNow = handle.eyeScreenPosition();
+          const away =
+            still &&
+            restPosition !== null &&
+            Math.max(restPosition.y, eyeNow.y, floorY ?? Number.NEGATIVE_INFINITY) + AWAY_MARGIN < 0;
+          handle.frame(now, !(away || (covered && !reaching)));
 
           // --- the ring rides on the eye
           if (ringRef.current) {
@@ -1267,7 +1420,7 @@ export default function YumiRingOverlay({
              * amount in the same frame, and the glide below takes it from
              * there — one motion, not a jump and then a slide.
              */
-            const offset = fieldRef.current?.offsetTop ?? 0;
+            const offset = places.offset;
             if (column && !Number.isNaN(fieldOffset) && offset !== fieldOffset) {
               column.y += fieldOffset - offset;
             }
@@ -1377,6 +1530,7 @@ export default function YumiRingOverlay({
             setYumiRingState("live");
             setLive(true);
           }
+          afterFrame.port2.postMessage(null);
           raf = requestAnimationFrame(loop);
         };
 
@@ -1399,6 +1553,15 @@ export default function YumiRingOverlay({
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
+      afterFrame.port1.onmessage = null;
+      afterFrame.port1.close();
+      if (scroller) scroller.removeEventListener("scroll", onMoved);
+      else document.removeEventListener("scroll", onMoved, { capture: true });
+      window.removeEventListener("resize", onMoved);
+      window.visualViewport?.removeEventListener("resize", onMoved);
+      window.visualViewport?.removeEventListener("resize", readViewportFoot);
+      window.visualViewport?.removeEventListener("scroll", readViewportFoot);
+      window.removeEventListener("resize", readViewportFoot);
       window.clearTimeout(giveUp);
       window.removeEventListener("resize", onResize);
       cancelCanvasGesture();
@@ -1422,6 +1585,7 @@ export default function YumiRingOverlay({
       /* Parked, not disposed: the next visit to this screen takes her back
          rather than building her again. */
       handle?.setGround?.(null);
+      handle?.setEmbedded?.(false);
       if (handle) parkYumiScene({ canvas, handle, relay });
       canvas.remove();
       canvasRef.current = null;

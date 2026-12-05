@@ -195,26 +195,34 @@ function passLight(viewportHeight: number) {
  */
 export function playLampArrival(layers: HTMLElement[], rows: string) {
   const viewportHeight = window.innerHeight;
+  /* Every place is read before anything is added or set going: a read
+     after the light went in, or after a block's animation began, made the
+     browser restyle the new page again for it, once per block and row, in
+     the frame the page first appears (2026-12-04). */
+  const plan = layers.map((layer) => ({
+    layer,
+    fixed: holdsFixed(layer),
+    delay: lampDelay(layer.getBoundingClientRect().top, viewportHeight),
+    rows: Array.from(layer.querySelectorAll<HTMLElement>(rows))
+      .filter((row) => row.getBoundingClientRect().top < viewportHeight)
+      .slice(0, LAMP_MAX_ROWS),
+  }));
   passLight(viewportHeight);
-  layers.forEach((layer) => {
-    const delay = lampDelay(layer.getBoundingClientRect().top, viewportHeight);
-    layer.animate(holdsFixed(layer) ? FADE_IN : SETTLE, {
+  plan.forEach(({ layer, fixed, delay, rows: inView }) => {
+    layer.animate(fixed ? FADE_IN : SETTLE, {
       duration: LAMP_LAYER_MS,
       delay,
       easing: ARRIVAL_EASING,
       fill: "backwards",
     });
-    Array.from(layer.querySelectorAll<HTMLElement>(rows))
-      .filter((row) => row.getBoundingClientRect().top < viewportHeight)
-      .slice(0, LAMP_MAX_ROWS)
-      .forEach((row, index) => {
-        row.animate(SLIDE_IN, {
-          duration: LAMP_ROW_MS,
-          delay: delay + LAMP_ROW_LAG_MS + index * LAMP_ROW_STAGGER_MS,
-          easing: ARRIVAL_EASING,
-          fill: "backwards",
-        });
+    inView.forEach((row, index) => {
+      row.animate(SLIDE_IN, {
+        duration: LAMP_ROW_MS,
+        delay: delay + LAMP_ROW_LAG_MS + index * LAMP_ROW_STAGGER_MS,
+        easing: ARRIVAL_EASING,
+        fill: "backwards",
       });
+    });
   });
 }
 

@@ -1,4 +1,6 @@
-import { useId } from "react";
+import { useId, type CSSProperties } from "react";
+
+import MarkEyeLayers from "./MarkEyeLayers";
 
 /*
   The gloss finish's sheen: the body's path, stroked narrower and lighter
@@ -132,9 +134,28 @@ export default function ExchangeNotesMark({
   const platingOpacity = cosmic ? 0.055 + energyLevel * 0.035 : 0;
   const cosmicCyan = "#4de3f0";
 
-  return (
+  /*
+   * Whether a screen moves any part of the eye (or the sweep). Such a mark is
+   * drawn as a body plus layers the compositor moves (MarkEyeLayers); a still
+   * mark, most of them, stays one SVG.
+   */
+  const moving = Boolean(
+    pupilClassName ||
+      upperLidClassName ||
+      lowerLidClassName ||
+      irisClassName ||
+      sweepClassName ||
+      gleamClassName,
+  );
+
+  /**
+   * The mark as an SVG: whole (`eye`), or its body alone, everything but the
+   * eye's insides, its housing and the sweep, which `layers` below draws.
+   */
+  const drawing = (eye: boolean, svgClassName?: string, style?: CSSProperties) => (
     <svg
-      className={className}
+      className={svgClassName}
+      style={style}
       viewBox="0 0 400 400"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
@@ -259,6 +280,7 @@ export default function ExchangeNotesMark({
             {/* The scan pass: cyan at the edges with a near-white core, so the
                 band reads as light travelling through the shell rather than a
                 flat cyan rectangle sliding over it. */}
+            {eye && (
             <linearGradient id={sweepGradientId} x1="0" y1="0" x2="1" y2="0">
               <stop offset="0" stopColor={cosmicCyan} stopOpacity="0" />
               <stop offset="0.4" stopColor={cosmicCyan} stopOpacity="0.5" />
@@ -266,29 +288,34 @@ export default function ExchangeNotesMark({
               <stop offset="0.64" stopColor={cosmicCyan} stopOpacity="0.45" />
               <stop offset="1" stopColor={cosmicCyan} stopOpacity="0" />
             </linearGradient>
+            )}
 
             {/* The gleam is white rather than cyan. It is a reflection off the
                 lens, not something the lens is emitting. */}
+            {eye && (
             <linearGradient id={gleamGradientId} x1="0" y1="0" x2="1" y2="0">
               <stop offset="0" stopColor="#ffffff" stopOpacity="0" />
               <stop offset="0.5" stopColor="#ffffff" stopOpacity="0.55" />
               <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
             </linearGradient>
+            )}
           </>
         )}
 
         {/* The gloss finish's eye: a shallow cup, so the sclera reads as a
             lens set into the body rather than a disc painted on it. */}
-        {!cosmic && (
+        {eye && !cosmic && (
           <radialGradient id={scleraGradientId} cx="0.42" cy="0.38" r="0.62">
             <stop offset="0.55" stopColor="#000000" stopOpacity="0" />
             <stop offset="1" stopColor="#3a342b" stopOpacity="0.32" />
           </radialGradient>
         )}
 
-        <clipPath id={eyeClipId}>
-          <circle cx="285" cy="180" r="39" />
-        </clipPath>
+        {eye && (
+          <clipPath id={eyeClipId}>
+            <circle cx="285" cy="180" r="39" />
+          </clipPath>
+        )}
       </defs>
 
       {withTile ? (
@@ -505,7 +532,7 @@ export default function ExchangeNotesMark({
           gets no sweep, which is correct: this is the deck's behaviour, not
           the identity's.
         */}
-        {cosmic && (
+        {eye && cosmic && (
           <g transform="rotate(-14 200 200)">
             <rect
               className={sweepClassName}
@@ -522,6 +549,8 @@ export default function ExchangeNotesMark({
 
       <circle cx="285" cy="180" r="40" fill={surfaceColor} />
 
+      {eye && (
+      <>
       <g clipPath={`url(#${eyeClipId})`}>
         {/*
           The optics go *under* the pupil group, so the eye is still an eye
@@ -667,6 +696,148 @@ export default function ExchangeNotesMark({
           strokeWidth="2"
         />
       )}
+      </>
+      )}
     </svg>
   );
+
+  if (!moving) return drawing(true, className);
+
+  /*
+   * The moving parts as layers of their own, on MarkEyeLayers' stage, where
+   * one CSS px is one unit of the view box. Each part keeps the place, the
+   * stacking and the box (its old fill-box) it had in the SVG, so a screen's
+   * classes move it exactly as before; the eye's clip is a round box, the
+   * sweep's the body's own strokes as a mask.
+   */
+  const layers = (
+    <>
+      {cosmic && sweepClassName ? (
+        <span style={{ ...at(0, 0, 400, 400), ...BODY_MASK }}>
+          <span style={{ ...at(0, 0, 400, 400), transform: "rotate(-14deg)", transformOrigin: "200px 200px" }}>
+            <span
+              className={sweepClassName}
+              style={{ ...at(140, -120, 118, 640), background: SWEEP, opacity: 0 }}
+            />
+          </span>
+        </span>
+      ) : null}
+
+      <span style={{ ...at(246, 141, 78, 78), borderRadius: "50%", overflow: "hidden" }}>
+        <span style={at(-246, -141, 400, 400)}>
+          {cosmic && (
+            /* Its origin is the one the SVG gave it, measured from its box. */
+            <span className={irisClassName} style={{ ...at(248, 143, 74, 74), transformOrigin: "285px 180px" }}>
+              <svg viewBox="248 143 74 74" width="74" height="74" style={PART}>
+                <circle cx="285" cy="180" r="27" fill="none" stroke={cosmicCyan} strokeOpacity={0.16 + energyLevel * 0.34} strokeWidth="1" />
+                <circle cx="285" cy="180" r="33" fill="none" stroke={cosmicCyan} strokeOpacity={0.12 + energyLevel * 0.28} strokeWidth="0.9" strokeDasharray="9 8" />
+                <circle cx="285" cy="180" r="37" fill="none" stroke={cosmicCyan} strokeOpacity={0.08 + energyLevel * 0.22} strokeWidth="0.8" strokeDasharray="2 6" />
+              </svg>
+            </span>
+          )}
+
+          {!cosmic && (
+            <svg viewBox="245 140 80 80" width="80" height="80" style={{ ...at(245, 140, 80, 80), overflow: "visible" }}>
+              <defs>
+                <radialGradient id={scleraGradientId} cx="0.42" cy="0.38" r="0.62">
+                  <stop offset="0.55" stopColor="#000000" stopOpacity="0" />
+                  <stop offset="1" stopColor="#3a342b" stopOpacity="0.32" />
+                </radialGradient>
+              </defs>
+              <circle
+                data-mark-part="gloss"
+                display="none"
+                cx="285"
+                cy="180"
+                r="40"
+                fill={`url(#${scleraGradientId})`}
+              />
+            </svg>
+          )}
+
+          <span className={pupilClassName} style={at(280, 158, 28, 28)}>
+            <svg viewBox="280 158 28 28" width="28" height="28" style={PART}>
+              <circle cx="294" cy="172" r="14" fill={inkColor} />
+              <circle cx="300" cy="166" r="5" fill={highlightColor} />
+            </svg>
+          </span>
+
+          {cosmic && gleamClassName ? (
+            <span style={{ ...at(0, 0, 400, 400), transform: "rotate(-22deg)", transformOrigin: "285px 180px" }}>
+              <span
+                className={gleamClassName}
+                style={{ ...at(273, 118, 24, 124), background: GLEAM, opacity: 0 }}
+              />
+            </span>
+          ) : null}
+
+          <span className={upperLidClassName} style={{ ...at(245, 100, 80, 120), background: surfaceColor }} />
+          <span className={lowerLidClassName} style={{ ...at(245, 215, 80, 25), background: surfaceColor }} />
+        </span>
+      </span>
+
+      <svg viewBox="0 0 400 400" width="400" height="400" style={{ ...at(0, 0, 400, 400), overflow: "visible" }}>
+        <circle cx="285" cy="180" r="40" fill="none" stroke={inkColor} strokeWidth="12" />
+        {!cosmic && (
+          <g data-mark-part="gloss" display="none" fill="none" strokeLinecap="round">
+            <path d="M 112,170 L 236,170" stroke="#ffffff" strokeOpacity="0.55" strokeWidth="4" />
+            <path d="M 252,158 A 40 40 0 0 1 300,141" stroke="#ffffff" strokeOpacity="0.38" strokeWidth="3" />
+          </g>
+        )}
+        {cosmic && (
+          <circle
+            cx="285"
+            cy="180"
+            r="47.2"
+            fill="none"
+            stroke={cosmicCyan}
+            strokeOpacity={0.3 + energyLevel * 0.5}
+            strokeWidth="2"
+          />
+        )}
+      </svg>
+    </>
+  );
+
+  return (
+    <MarkEyeLayers
+      className={className}
+      whole={drawing(true, undefined, FILL)}
+      body={drawing(false, undefined, FILL)}
+      layers={layers}
+    />
+  );
 }
+
+/** A box on MarkEyeLayers' stage, in view-box units. */
+function at(x: number, y: number, width: number, height: number): CSSProperties {
+  return { position: "absolute", left: x, top: y, width, height };
+}
+
+/** The SVG inside a layered mark fills the box its screen sized. */
+const FILL: CSSProperties = { display: "block", width: "100%", height: "100%" };
+
+const PART: CSSProperties = { display: "block", overflow: "visible" };
+
+/* The sweep's and the gleam's gradients, as the SVG's (left to right). */
+const SWEEP =
+  "linear-gradient(90deg, rgb(77 227 240 / 0) 0%, rgb(77 227 240 / 0.5) 40%, rgb(234 252 255 / 0.92) 52%, rgb(77 227 240 / 0.45) 64%, rgb(77 227 240 / 0) 100%)";
+const GLEAM =
+  "linear-gradient(90deg, rgb(255 255 255 / 0) 0%, rgb(255 255 255 / 0.55) 50%, rgb(255 255 255 / 0) 100%)";
+
+/* The body mask's two strokes, as an image: the sweep crosses Yumi's
+   silhouette and nothing outside it. */
+const BODY_MASK_IMAGE = `url("data:image/svg+xml,${encodeURIComponent(
+  "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'>" +
+    "<g fill='none' stroke='white' stroke-width='52' stroke-linecap='round' stroke-linejoin='round'>" +
+    "<path d='M 300,70 Q 110,70 100,180'/><path d='M 100,180 Q 110,320 300,320'/>" +
+    "</g></svg>",
+)}")`;
+const BODY_MASK: CSSProperties = {
+  maskImage: BODY_MASK_IMAGE,
+  WebkitMaskImage: BODY_MASK_IMAGE,
+  maskSize: "100% 100%",
+  WebkitMaskSize: "100% 100%",
+  maskRepeat: "no-repeat",
+  WebkitMaskRepeat: "no-repeat",
+};

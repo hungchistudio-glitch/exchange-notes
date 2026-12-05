@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { afterFontsSettle } from "@/lib/motion/fontsSettled";
 
 /* =========================================================
    The library opens like the book it is (Chi, 2026-12-01: 書本翻開)
@@ -18,12 +19,16 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
      like books shelved, and the list below the screen is left as it is.
 
    About a second; the page is live throughout; it waits for the words
-   (`ready`) up to a second. The pre-paint hiding is the stones' own
-   ([data-stones="waiting"] in app/globals.css, with its fail-safe).
+   (`ready`) up to a second, then for the faces they are set in up to a
+   third of one (lib/motion/fontsSettled.ts). The pre-paint hiding is the
+   stones' own ([data-stones="waiting"] in app/globals.css, with its
+   fail-safe).
    Reduced motion: none of it.
    ========================================================= */
 
 const WAIT_FOR_DATA_MS = 1_000;
+/** Never held longer than this for the words' faces once they are in. */
+const WAIT_FOR_FONTS_MS = 350;
 const STEP_MS = 70;
 const STEP_CAP_MS = 560;
 const OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
@@ -65,63 +70,19 @@ export default function BookOpenStage({
       return;
     }
 
-    const viewport = window.innerHeight;
-    const parts = Array.from(stage.querySelectorAll<HTMLElement>("[data-stone]"))
-      .filter((part) => {
-        const box = part.getBoundingClientRect();
-        return box.top < viewport && box.bottom > 0;
-      })
-      .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
-    const animations: Animation[] = [];
-
-    let unfold = 0;
-    let shelf = 0;
-    for (const part of parts) {
-      if (part.dataset.stone === "boulder") {
-        // Yumi, as the book opens.
-        animations.push(
-          part.animate(
-            [
-              { transform: "translateY(28px) scale(0.88)", opacity: 0 },
-              { transform: "translateY(-6px) scale(1.03)", opacity: 1, offset: 0.6 },
-              { transform: "translateY(0) scale(1)", opacity: 1 },
-            ],
-            { duration: 560, delay: 380, easing: SPRING, fill: "backwards" },
-          ),
-        );
-      } else if (part.closest("[data-vocabulary-list]") || part.id.startsWith("vocabulary-card-")) {
-        // A word card of the list, shelved from the right.
-        animations.push(
-          part.animate(
-            [
-              { transform: "translateX(28px) rotate(1.5deg)", opacity: 0 },
-              { transform: "translateX(-3px) rotate(0deg)", opacity: 1, offset: 0.7 },
-              { transform: "translateX(0) rotate(0deg)", opacity: 1 },
-            ],
-            { duration: 460, delay: 520 + Math.min(shelf * STEP_MS, STEP_CAP_MS), easing: OUT, fill: "backwards" },
-          ),
-        );
-        shelf += 1;
-      } else {
-        // Everything else unfolds from its top edge, in reading order.
-        animations.push(
-          part.animate(
-            [
-              { clipPath: "inset(0 0 100% 0)", transform: "translateY(-10px)", opacity: 0 },
-              { clipPath: "inset(0 0 0% 0)", transform: "translateY(1px)", opacity: 1, offset: 0.7 },
-              { clipPath: "inset(0 0 0% 0)", transform: "translateY(0)", opacity: 1 },
-            ],
-            { duration: 480, delay: Math.min(unfold * STEP_MS, STEP_CAP_MS), easing: OUT, fill: "backwards" },
-          ),
-        );
-        unfold += 1;
-      }
-    }
-
-    // Let go of the page: the stones' hiding ends and the book opens.
-    stage.removeAttribute("data-stones");
-
-    undo.current = () => animations.forEach((animation) => animation.cancel());
+    /* With the words in, it waits for their faces too, still hidden
+       (lib/motion/fontsSettled.ts); a page whose words never came opens
+       at once. */
+    let stopOpening: (() => void) | null = null;
+    const stopWaiting = afterFontsSettle(
+      stage,
+      () => { stopOpening = openBook(stage); },
+      ready ? WAIT_FOR_FONTS_MS : 0,
+    );
+    undo.current = () => {
+      stopWaiting();
+      stopOpening?.();
+    };
   }, [ready, timedOut]);
 
   return (
@@ -129,4 +90,64 @@ export default function BookOpenStage({
       {children}
     </div>
   );
+}
+
+/** Plays the opening over the page's parts in view; returns its undo. */
+function openBook(stage: HTMLElement): () => void {
+  const viewport = window.innerHeight;
+  const parts = Array.from(stage.querySelectorAll<HTMLElement>("[data-stone]"))
+    .map((part) => ({ part, box: part.getBoundingClientRect() }))
+    .filter(({ box }) => box.top < viewport && box.bottom > 0)
+    .sort((a, b) => a.box.top - b.box.top)
+    .map(({ part }) => part);
+  const animations: Animation[] = [];
+
+  let unfold = 0;
+  let shelf = 0;
+  for (const part of parts) {
+    if (part.dataset.stone === "boulder") {
+      // Yumi, as the book opens.
+      animations.push(
+        part.animate(
+          [
+            { transform: "translateY(28px) scale(0.88)", opacity: 0 },
+            { transform: "translateY(-6px) scale(1.03)", opacity: 1, offset: 0.6 },
+            { transform: "translateY(0) scale(1)", opacity: 1 },
+          ],
+          { duration: 560, delay: 380, easing: SPRING, fill: "backwards" },
+        ),
+      );
+    } else if (part.closest("[data-vocabulary-list]") || part.id.startsWith("vocabulary-card-")) {
+      // A word card of the list, shelved from the right.
+      animations.push(
+        part.animate(
+          [
+            { transform: "translateX(28px) rotate(1.5deg)", opacity: 0 },
+            { transform: "translateX(-3px) rotate(0deg)", opacity: 1, offset: 0.7 },
+            { transform: "translateX(0) rotate(0deg)", opacity: 1 },
+          ],
+          { duration: 460, delay: 520 + Math.min(shelf * STEP_MS, STEP_CAP_MS), easing: OUT, fill: "backwards" },
+        ),
+      );
+      shelf += 1;
+    } else {
+      // Everything else unfolds from its top edge, in reading order.
+      animations.push(
+        part.animate(
+          [
+            { clipPath: "inset(0 0 100% 0)", transform: "translateY(-10px)", opacity: 0 },
+            { clipPath: "inset(0 0 0% 0)", transform: "translateY(1px)", opacity: 1, offset: 0.7 },
+            { clipPath: "inset(0 0 0% 0)", transform: "translateY(0)", opacity: 1 },
+          ],
+          { duration: 480, delay: Math.min(unfold * STEP_MS, STEP_CAP_MS), easing: OUT, fill: "backwards" },
+        ),
+      );
+      unfold += 1;
+    }
+  }
+
+  // Let go of the page: the stones' hiding ends and the book opens.
+  stage.removeAttribute("data-stones");
+
+  return () => animations.forEach((animation) => animation.cancel());
 }

@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { preload } from "react-dom";
 import { Geist_Mono } from "next/font/google";
 
 import OrbitField from "@/components/foundation/ambience/OrbitField";
@@ -18,6 +17,7 @@ import {
 import "./globals.css";
 import KeyActs from "@/components/motion/KeyActs";
 import FrameBridge from "@/components/foundation/FrameBridge";
+import { FONT_STYLESHEET_ORDER, FONT_STYLESHEETS as SHEETS } from "@/lib/fonts/selfHostedFonts";
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
@@ -30,40 +30,26 @@ const geistMono = Geist_Mono({
  * lib/pwa/webManifest.ts for why each language has its own).
  */
 /*
- * Google Fonts stylesheets, applied without blocking the first paint
- * (RootLayout's <head>). Not next/font, deliberately:
+ * The app's type: its one family in every language (Chi, 2026-11-30), Noto
+ * Sans for Latin and Noto Sans TC / JP / KR, plus the Pronunciation Lab's
+ * Zhuyin subset. Since 2026-12-04 the app's own copy (Chi: 字型改由 App 自
+ * 己提供): the files Google's CDN used to send, byte for byte, with the
+ * same @font-face rules in the same order, served from this site and kept
+ * by the service worker (lib/fonts/selfHostedFonts.ts says why). Not
+ * next/font: its family would be renamed, and the canvases
+ * (lib/share/hud.ts, lib/fonts/cjkFaces.ts) ask for "Noto Sans" by name;
+ * and the slices by unicode-range, which keep a page to the scripts it
+ * shows, are Google's.
  *
- *  - Noto Sans, and Noto Sans TC / JP / KR: the app's one family in
- *    every language (Chi, 2026-11-30). Google's CDN slices each per
- *    unicode-range; self-hosting a full CJK family would bundle several MB.
- *  - The last two are pinned to exact character lists with `text=`, which
- *    next/font cannot express: the Pronunciation Lab's Zhuyin symbols and
- *    tone marks, and its IPA symbols (lib/pronunciation/{zhuyinSounds,
- *    englishSounds}.ts). Pinning guarantees the glyphs are in the file, so
- *    they never fall back to a mismatched system font (the "亂碼/替代符號"
- *    bug).
+ * No IPA subset of Noto Sans: the full family has IPA (latin-ext) and θ
+ * (greek). A `text=` subset declared its own 400 and 700 faces, which the
+ * browser preferred to the 300–700 face for those weights, so every
+ * character outside the subset (capitals, digits, c q x y, ’ and —) fell
+ * through to Noto Sans TC: a full-width apostrophe in "I’m" (Chi,
+ * 2026-12-01). The Zhuyin subset names its characters in a unicode-range,
+ * so it is used for those alone.
  */
-const FONT_STYLESHEETS = [
-  /* The app's one family, in every language (Chi, 2026-11-30): Latin,
-     then Traditional Chinese, Japanese and Korean. Google slices each by
-     unicode-range, so a page fetches only the scripts it shows. Not
-     next/font for the Latin either: its family would be renamed, and the
-     canvases (lib/share/hud.ts, lib/fonts/cjkFaces.ts) ask for "Noto Sans"
-     by name. */
-  { href: "https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,300..700;1,400&display=swap" },
-  { href: "https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" },
-  { href: "https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" },
-  { href: "https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" },
-  {
-    href: "https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&text=%CB%87%CB%8A%CB%8B%CB%99%E3%84%85%E3%84%86%E3%84%87%E3%84%88%E3%84%89%E3%84%8A%E3%84%8B%E3%84%8C%E3%84%8D%E3%84%8E%E3%84%8F%E3%84%90%E3%84%91%E3%84%92%E3%84%93%E3%84%94%E3%84%95%E3%84%96%E3%84%97%E3%84%98%E3%84%99%E3%84%9A%E3%84%9B%E3%84%9C%E3%84%9D%E3%84%9E%E3%84%9F%E3%84%A0%E3%84%A1%E3%84%A2%E3%84%A3%E3%84%A4%E3%84%A5%E3%84%A6%E3%84%A7%E3%84%A8%E3%84%A9&display=swap",
-  },
-  /* No IPA subset of Noto Sans here any more: the full family above has
-     IPA (latin-ext) and θ (greek). A `text=` subset declared its own 400
-     and 700 faces, which the browser preferred to the 300–700 face for
-     those weights, so every character outside the subset (capitals,
-     digits, c q x y, ’ and —) fell through to Noto Sans TC: a full-width
-     apostrophe in "I’m" (Chi, 2026-12-01). */
-] as const;
+const FONT_STYLESHEETS = FONT_STYLESHEET_ORDER.map((href) => ({ href }));
 
 export async function generateMetadata(): Promise<Metadata> {
   const language = await getServerInterfaceLanguage();
@@ -152,8 +138,6 @@ export default async function RootLayout({
   const appFontSize = await getServerAppFontSize();
   const dailyGoalWords = await getServerDailyGoalWords();
 
-  // Fetched from the start, applied without blocking (see the <head>).
-  for (const { href } of FONT_STYLESHEETS) preload(href, { as: "style" });
 
   return (
     <html
@@ -200,9 +184,7 @@ export default async function RootLayout({
        * Inline, and on <html> rather than in a stylesheet, because the moment
        * this covers is the one before any stylesheet has applied. An attribute
        * on the element is in effect as the document is parsed; globals.css
-       * arrives later, and the three Google Fonts links in <head> below are
-       * render-blocking third-party requests that can push that later still on
-       * a cold start.
+       * arrives later.
        *
        * Pure white in both interface modes, which is not the same claim it
        * once was. The opening is no longer white throughout — in Cosmic Mode
@@ -231,34 +213,29 @@ export default async function RootLayout({
       }}
     >
       <head>
-        {/* Fonts from Google's CDN rather than next/font, which has no
-            `text` option (node_modules/next/dist/docs/01-app/03-api-reference/
-            02-components/font.md) for the character pinning two of them
-            depend on, and self-hosts, the opposite of what the CJK family
-            wants. FONT_STYLESHEETS says why each one exists. */}
+        {/* The five stylesheets of the app's type (FONT_STYLESHEETS),
+            applied by this script so they never block the first paint
+            (2026-10-24 audit); their faces are display=swap, drawn in the
+            fallback until they land. Without JavaScript they apply as
+            before (<noscript>).
 
-        {/* Google's two font hosts, connected before the stylesheets
-            below ask them for anything. */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        {/* The four stylesheets below, each kept for the reason given beside
-            it in FONT_STYLESHEETS. They are fetched now (preload) but
-            applied by the script after them, which makes them stop blocking
-            the first paint: every page waited on four cross-origin requests
-            before drawing anything (2026-10-24 audit), while the fonts they
-            describe were already display=swap, drawn in the fallback until
-            they land. So nothing about how text looks changes, only when the
-            page first appears. Without JavaScript they apply as before.
-            The preloads are asked for above with react-dom's preload(),
-            which writes each once; <link rel="preload"> written here as well
-            came out twice. */}
+            Since they come from this site (2026-12-04), when matters. On a
+            phone that has them (a page the service worker controls: it
+            keeps every font file it serves, and FontWarmup fetches the
+            reader's ahead), all five apply at once, so the first layout
+            finds every face on the phone. On a first visit, the large CJK
+            ones wait for the page's own scripts (`load`): their slices,
+            about a megabyte for a page of Chinese, would otherwise share
+            the one connection with those scripts, and on a slow network
+            the page came alive seconds later than with Google's (a 4G
+            phone at a quarter speed: the library's last script 7.5 s → 10.9 s).
+            The Latin family and the Zhuyin subset are a few kilobytes and
+            go at once either way. The CJK sheets go in before the Zhuyin
+            subset, so the order of the @font-face rules is the one Google's
+            always was. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `${JSON.stringify(FONT_STYLESHEETS.map(({ href }) => href))}.forEach(function(h){var l=document.createElement("link");l.rel="stylesheet";l.href=h;document.head.appendChild(l)})`,
+            __html: `(function(){var d=document,h=d.head;function a(u,b){var l=d.createElement("link");l.rel="stylesheet";l.href=u;h.insertBefore(l,b||null);return l}a(${JSON.stringify(SHEETS.latin)});var z=a(${JSON.stringify(SHEETS.zhuyin)});function r(){${JSON.stringify([SHEETS.zh, SHEETS.ja, SHEETS.ko])}.forEach(function(u){a(u,z)})}var w=navigator.serviceWorker;if((w&&w.controller)||d.readyState==="complete")r();else addEventListener("load",r,{once:true})})()`,
           }}
         />
         <noscript>

@@ -220,7 +220,14 @@ export default function ShopStage({
         if (cancelled) return;
         /* Full sharpness again (Chi, 2026-10-13): the half-rate idle frames
            are what keep the stand smooth, not a softer image. */
-        handle = createYumiScene(surface, { inspect: true, reducedMotion: reduced });
+        /* Embedded: the stand reports its own size changes (onResize below,
+           a ResizeObserver and the window's resize), so the scene reads its
+           bounds then and on input, never per frame. Read per frame, the
+           layout read landed after the entrance's and the page's own writes
+           and forced a style recalc of the whole catalogue each frame
+           (2026-12-04: 74 forced recalcs in the entrance's first six
+           seconds on a 4x-slowed phone). */
+        handle = createYumiScene(surface, { inspect: true, embedded: true, reducedMotion: reduced });
         if (!handle) {
           setFailed(true);
           return;

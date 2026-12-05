@@ -298,6 +298,45 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
     const wake = () => { activeAt = performance.now(); };
     window.addEventListener("pointerdown", wake, true);
     window.addEventListener("pointermove", wake, true);
+    /*
+     * What the capsules keep clear of, read a few times a second just
+     * after a frame is drawn (2026-12-04). Read inside the frame, after
+     * Yumi's loop had moved her ring and her place, every read was a style
+     * recalculation forced in the middle of a frame; once the frame is
+     * drawn the page is up to date and reading it costs nothing. A
+     * capsule drifting a few pixels a second keeps clear of where things
+     * were a frame ago just as well.
+     */
+    const afterFrame = new MessageChannel();
+    /* The window's size, from its resize events: read in the frame, it
+       was a style recalculation every frame (2026-12-04). */
+    let viewWidth = window.innerWidth, viewHeight = window.innerHeight;
+    const onViewResize = () => { viewWidth = window.innerWidth; viewHeight = window.innerHeight; };
+    window.addEventListener("resize", onViewResize);
+    afterFrame.port1.onmessage = () => {
+      if (latest.current.mode !== "rest") return;
+      obstacles = Array.from(document.querySelectorAll<HTMLElement>("[data-yumi-protected]"))
+        .filter(el => getComputedStyle(el).opacity !== "0")
+        .map(el => el.getBoundingClientRect());
+      const figure = stageRef.current?.querySelector("[data-yumi-figure]")?.getBoundingClientRect();
+      if (figure) obstacles.push(figure);
+      // The tour's demonstrating cookie leans toward her, wherever it is.
+      const hinted = field.current?.querySelector<HTMLElement>("[data-hint='feed']");
+      if (hinted && figure) {
+        const own = hinted.getBoundingClientRect();
+        const dx = figure.left + figure.width / 2 - (own.left + own.width / 2);
+        const dy = figure.top + figure.height / 2 - (own.top + own.height / 2);
+        const length = Math.hypot(dx, dy) || 1;
+        hinted.style.setProperty("--nudge-x", `${((dx / length) * NUDGE).toFixed(1)}px`);
+        hinted.style.setProperty("--nudge-y", `${((dy / length) * NUDGE).toFixed(1)}px`);
+        hint = { id: hinted.dataset.floatingCookie ?? "", x: (dx / length) * NUDGE, y: (dy / length) * NUDGE };
+      } else {
+        hint = null;
+      }
+      const floor = document.querySelector("[data-yumi-floor]")?.getBoundingClientRect();
+      floorY = floor && floor.height > 0 ? floor.top + floor.height / 2 : null;
+      floorBand = figure ? figure.width * 1.4 : 0;
+    };
     /* Her floor line, read with the obstacles, for the ripple a capsule
        makes crossing it (lib/home/floorRipple.ts). */
     let floorY: number | null = null;
@@ -327,7 +366,7 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
       const dt = Math.min(.05, (now - previous) / 1000);
       previous = now;
       const state = latest.current;
-      const width = window.innerWidth, height = window.innerHeight;
+      const width = viewWidth, height = viewHeight;
       const idle = state.mode === "rest";
       if (state.mode !== lastMode) {
         lastMode = state.mode;
@@ -344,28 +383,9 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
         }
         parked = idle ? null : { cookies: state.cookies, width, height };
         if (idle && now > measureAt) {
-          obstacles = Array.from(document.querySelectorAll<HTMLElement>("[data-yumi-protected]"))
-            .filter(el => getComputedStyle(el).opacity !== "0")
-            .map(el => el.getBoundingClientRect());
-          const figure = stageRef.current?.querySelector("[data-yumi-figure]")?.getBoundingClientRect();
-          if (figure && idle) obstacles.push(figure);
-          // The tour's demonstrating cookie leans toward her, wherever it is.
-          const hinted = field.current?.querySelector<HTMLElement>("[data-hint='feed']");
-          if (hinted && figure) {
-            const own = hinted.getBoundingClientRect();
-            const dx = figure.left + figure.width / 2 - (own.left + own.width / 2);
-            const dy = figure.top + figure.height / 2 - (own.top + own.height / 2);
-            const length = Math.hypot(dx, dy) || 1;
-            hinted.style.setProperty("--nudge-x", `${((dx / length) * NUDGE).toFixed(1)}px`);
-            hinted.style.setProperty("--nudge-y", `${((dy / length) * NUDGE).toFixed(1)}px`);
-            hint = { id: hinted.dataset.floatingCookie ?? "", x: (dx / length) * NUDGE, y: (dy / length) * NUDGE };
-          } else {
-            hint = null;
-          }
-          const floor = document.querySelector("[data-yumi-floor]")?.getBoundingClientRect();
-          floorY = floor && floor.height > 0 ? floor.top + floor.height / 2 : null;
-          floorBand = figure ? figure.width * 1.4 : 0;
+          // Measured once this frame is drawn: see `measure` below.
           measureAt = now + 160;
+          afterFrame.port2.postMessage(null);
         }
         const rows = state.cookies.slice(0, 12);
         const ids = new Set(rows.map(row => row.id));
@@ -502,6 +522,7 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
         }
         const next: CapsuleView[] = [];
         const cookieById = new Map(rows.map(row => [row.id, row]));
+        const drawnOnCanvas = field.current?.dataset.capsules === "live";
         for (const [id, body] of particles) {
           const button = buttons.current.get(id);
           if (!button) continue;
@@ -524,7 +545,14 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
             });
           }
           const tilt = reduced.matches || state.paused ? 0 : clamp(body.vx * .08, -12, 12);
-          const transform = `translate3d(${x - body.radius}px,${y - body.radius}px,0) rotate(${tilt}deg)`;
+          /* Once the capsules' canvas draws them, a button is only where a
+             finger takes one: nothing of it is painted. To the whole pixel
+             and degree then, so a capsule drifting a few pixels a second
+             restyles its button a few times a second, not on every frame
+             (2026-12-04). Drawn by the button itself, it moves smoothly. */
+          const transform = drawnOnCanvas
+            ? `translate3d(${Math.round(x - body.radius)}px,${Math.round(y - body.radius)}px,0) rotate(${Math.round(tilt)}deg)`
+            : `translate3d(${x - body.radius}px,${y - body.radius}px,0) rotate(${tilt}deg)`;
           if (painted.get(id) !== transform) {
             button.style.transform = transform;
             painted.set(id, transform);
@@ -579,6 +607,9 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
     raf = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(raf);
+      afterFrame.port1.onmessage = null;
+      afterFrame.port1.close();
+      window.removeEventListener("resize", onViewResize);
       jolts.dispose();
       window.removeEventListener("pointerdown", wake, true);
       window.removeEventListener("pointermove", wake, true);

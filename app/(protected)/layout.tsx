@@ -21,6 +21,7 @@ import SignInRelay from "@/components/home/SignInRelay";
 import EnergyRewardObserver from "@/components/shop/EnergyRewardObserver";
 import { AppTutorialCoach } from "@/components/tutorial/TutorialCoach";
 import OnDeviceVisionWarmup from "@/components/foundation/OnDeviceVisionWarmup";
+import FontWarmup from "@/components/foundation/FontWarmup";
 import OfflinePageKeeper from "@/components/foundation/OfflinePageKeeper";
 import MicGuideMount from "@/components/voice/MicGuideMount";
 import { InterfaceModeProvider } from "@/contexts/InterfaceModeContext";
@@ -232,6 +233,8 @@ export default async function ProtectedLayout({
             */}
             <AppTutorialCoach />
             <OnDeviceVisionWarmup />
+            {/* The app's type for the reader's languages, kept on the phone. */}
+            <FontWarmup />
             {/* Where to turn the microphone on, from a notice or from Yumi. */}
             <MicGuideMount />
           </LexiconSearchProvider>

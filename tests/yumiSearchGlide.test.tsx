@@ -262,11 +262,14 @@ describe("the glide", () => {
     for (let index = 0; index < 80; index += 1) frame();
     const placed = ringY(view);
 
-    // The keyboard rises over ~300ms, reporting a new height every frame.
-    const viewport = window.visualViewport as unknown as { height: number };
+    // The keyboard rises over ~300ms, reporting a new height every frame,
+    // each with the resize event a browser sends (the screen keeps the
+    // height from those, 2026-12-04).
+    const viewport = window.visualViewport as unknown as EventTarget & { height: number };
     const seen: number[] = [];
     for (let height = 844; height >= 470; height -= 20) {
       viewport.height = height;
+      act(() => { viewport.dispatchEvent(new Event("resize")); });
       frame();
       seen.push(ringY(view));
     }

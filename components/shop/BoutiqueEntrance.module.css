@@ -1,12 +1,6 @@
 /* The shop's boutique way in (BoutiqueEntrance.tsx). Over the page and its
    bar, under every sheet, as the scan before it was. */
 
-@property --lit {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: -140px;
-}
-
 .entrance {
   position: fixed;
   inset: 0;
@@ -24,17 +18,28 @@
 /* ------------------------------------------------------- the room, dim */
 
 /* Dark below the line of light, lit above it: the line runs down the
-   room as the lights come on (--lit, animated). */
+   room as the lights come on.
+
+   The shade is one gradient, clear at its top edge and full 140px down,
+   on a sheet a screen and 140px tall that the entrance slides down the
+   room by transform (BoutiqueEntrance.tsx). It draws exactly what a flat
+   shade under a moving mask drew, and the compositor moves it: the mask
+   was a registered custom property (--lit), which repainted the whole
+   screen on the main thread every frame of the 1.1 s while the catalogue
+   was still settling under it (2026-12-04). */
 .dim {
   position: absolute;
-  inset: 0;
-  background: rgb(26 18 10 / 0.5);
-  mask-image: linear-gradient(180deg, transparent var(--lit), #000 calc(var(--lit) + 140px));
-  -webkit-mask-image: linear-gradient(180deg, transparent var(--lit), #000 calc(var(--lit) + 140px));
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(100% + 140px);
+  background: linear-gradient(180deg, rgb(26 18 10 / 0) 0, rgb(26 18 10 / 0.5) 140px);
+  transform: translateY(-140px);
+  will-change: transform;
 }
 
 .entrance[data-look="cosmic"] .dim {
-  background: rgb(2 4 10 / 0.62);
+  background: linear-gradient(180deg, rgb(2 4 10 / 0) 0, rgb(2 4 10 / 0.62) 140px);
 }
 
 /* A ceiling spot over a piece, and the glint it makes across it. */

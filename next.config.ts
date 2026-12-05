@@ -36,6 +36,21 @@ const nextConfig: NextConfig = {
     },
   },
 
+  /*
+   * The app's own type (lib/fonts/selfHostedFonts.ts) sits in a folder
+   * named for its version, and a file there never changes: a new version is
+   * a new folder. So it is cached for good, as Google's CDN cached the same
+   * files, instead of being asked about again on every visit.
+   */
+  async headers() {
+    return [
+      {
+        source: "/fonts/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+    ];
+  },
+
   outputFileTracingIncludes: {
     "/api/classify-text": ["./data/cc-cedict-vocabulary-index.json.gz"],
   },
