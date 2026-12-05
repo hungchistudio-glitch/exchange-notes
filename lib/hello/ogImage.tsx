@@ -89,8 +89,8 @@ async function loadPoster(url: string | null): Promise<string | null> {
 }
 
 const LOOKS = {
-  standard: { page: "#efe8da", paper: "#fbf7ee", ink: "#1c1a16", soft: "rgba(28,26,22,0.62)", brass: "#a8843c" },
-  "yumi-cosmic": { page: "#0a0f1f", paper: "#121a33", ink: "#f2efe8", soft: "rgba(242,239,232,0.7)", brass: "#d6b26a" },
+  standard: { page: "#e3e9f2", paper: "#f3f8fe", ink: "#131b26", soft: "rgba(19,27,38,0.62)", brass: "#5290c3" },
+  "yumi-cosmic": { page: "#0a0f1f", paper: "#121a33", ink: "#eaf0f7", soft: "rgba(234,240,247,0.7)", brass: "#88c1db" },
 } as const;
 
 function fonts(medium: ArrayBuffer | null, bold: ArrayBuffer | null) {

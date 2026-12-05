@@ -18,40 +18,40 @@
    * touches, one close and soft, one wide and faint in the celadon ink.
    * Hovered it rises a little; pressed, the light goes inside it.
    */
-  --btn-ink-face: linear-gradient(180deg, #3a4742 0%, #232b28 46%, #171d1b 100%);
+  --btn-ink-face: linear-gradient(180deg, #384555 0%, #1d2a3b 46%, #121c2a 100%);
   --btn-ink-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.16),
     inset 0 -1px 0 rgb(0 0 0 / 0.28),
-    inset 0 0 0 1px rgb(154 195 180 / 0.1),
-    0 1px 1px rgb(28 52 46 / 0.3),
-    0 3px 6px -2px rgb(28 52 46 / 0.24),
-    0 12px 24px -12px rgb(28 52 46 / 0.42);
+    inset 0 0 0 1px rgb(144 192 218 / 0.1),
+    0 1px 1px rgb(32 47 69 / 0.3),
+    0 3px 6px -2px rgb(32 47 69 / 0.24),
+    0 12px 24px -12px rgb(32 47 69 / 0.42);
   --btn-ink-shadow-hover:
     inset 0 1px 0 rgb(255 255 255 / 0.2),
     inset 0 -1px 0 rgb(0 0 0 / 0.28),
-    inset 0 0 0 1px rgb(154 195 180 / 0.14),
-    0 1px 1px rgb(28 52 46 / 0.28),
-    0 6px 10px -4px rgb(28 52 46 / 0.26),
-    0 18px 32px -14px rgb(28 52 46 / 0.46);
+    inset 0 0 0 1px rgb(144 192 218 / 0.14),
+    0 1px 1px rgb(32 47 69 / 0.28),
+    0 6px 10px -4px rgb(32 47 69 / 0.26),
+    0 18px 32px -14px rgb(32 47 69 / 0.46);
   --btn-ink-shadow-pressed:
     inset 0 2px 5px rgb(0 0 0 / 0.42),
-    inset 0 0 0 1px rgb(154 195 180 / 0.08),
-    0 1px 1px rgb(28 52 46 / 0.22);
+    inset 0 0 0 1px rgb(144 192 218 / 0.08),
+    0 1px 1px rgb(32 47 69 / 0.22);
   --btn-paper-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.95),
-    inset 0 -1px 0 rgb(28 52 46 / 0.06),
-    0 0 0 1px rgb(28 52 46 / 0.07),
-    0 1px 2px rgb(28 52 46 / 0.08),
-    0 6px 14px -8px rgb(28 52 46 / 0.22);
+    inset 0 -1px 0 rgb(32 47 69 / 0.06),
+    0 0 0 1px rgb(32 47 69 / 0.07),
+    0 1px 2px rgb(32 47 69 / 0.08),
+    0 6px 14px -8px rgb(32 47 69 / 0.22);
   --btn-paper-shadow-hover:
     inset 0 1px 0 rgb(255 255 255 / 1),
-    inset 0 -1px 0 rgb(28 52 46 / 0.06),
-    0 0 0 1px rgb(28 52 46 / 0.09),
-    0 2px 4px rgb(28 52 46 / 0.08),
-    0 12px 22px -12px rgb(28 52 46 / 0.28);
+    inset 0 -1px 0 rgb(32 47 69 / 0.06),
+    0 0 0 1px rgb(32 47 69 / 0.09),
+    0 2px 4px rgb(32 47 69 / 0.08),
+    0 12px 22px -12px rgb(32 47 69 / 0.28);
   --btn-paper-shadow-pressed:
-    inset 0 1px 3px rgb(28 52 46 / 0.16),
-    0 0 0 1px rgb(28 52 46 / 0.08);
+    inset 0 1px 3px rgb(32 47 69 / 0.16),
+    0 0 0 1px rgb(32 47 69 / 0.08);
 
   /* The app's one Latin face (app/layout.tsx loads it). */
   --font-latin-face: "Noto Sans";
@@ -62,10 +62,10 @@
      identical hex codes (#f5f3ed, #f4f1ea, #f4f2ed, #f0efec, #f1eee7,
      #f6f4ef, #f7f4ed, #f5f2eb, #f7f4ee, #f7f6f3, #f8f8f6, #e9e8e4, #ebe7de)
      that had drifted apart across the app. */
-  --surface: #e8eeeb;
+  --surface: #e9eef4;
 
   /* Warm neutral border/divider, replacing #e3e3dc and #e8e8e2. */
-  --line: #d3ddd8;
+  --line: #d1dbe9;
 
   /* =========================================================
      The dock's geometry, declared once
@@ -148,7 +148,7 @@
    */
 
   /* The app's gold. Categories, highlights, selected chips, Yumi's warmth. */
-  --accent-amber: #c9962e;
+  --accent-amber: #51a7eb;
 
   /*
    * The Signal Radar's palette, Standard Mode.
@@ -161,16 +161,16 @@
    * app's own accent rather than a cyan that would have nothing else on the
    * page to belong to.
    */
-  --radar-core-bg: #26241f;
-  --radar-cyan-primary: #c9962e;
+  --radar-core-bg: #1c2530;
+  --radar-cyan-primary: #51a7eb;
   --radar-blue-secondary: #8aa6c4;
   --radar-violet-accent: #8b5cf6;
   --radar-success: #2f9e6b;
-  --radar-warning: #c9962e;
-  --accent-amber-ink: #2b2013;
-  --accent-amber-deep: #6b4e1f;
-  --accent-amber-soft: #f3d998;
-  --accent-amber-wash: #fdfaf3;
+  --radar-warning: #51a7eb;
+  --accent-amber-ink: #142338;
+  --accent-amber-deep: #3a557d;
+  --accent-amber-soft: #afe5fe;
+  --accent-amber-wash: #f8fafe;
 
   /* Confirmation green, used for delivered/known states. */
   --success: #236c32;
@@ -180,59 +180,59 @@
   --accent-cool: #2c4a63;
 
   /* The wash Yumi sits on at the top of the vocabulary screen. */
-  --yumi-wash-top: #fdfaf3;
-  --yumi-wash-bottom: #f6f1e5;
+  --yumi-wash-top: #f8fafe;
+  --yumi-wash-bottom: #ebf2fb;
 
   /* The modal family — a cooler, greener neutral than the page behind it. */
-  --modal-scrim: #252821;
-  --modal-surface: #fcfcf9;
-  --modal-ink: #2f312d;
-  --modal-accent: #394a35;
-  --modal-muted: #666a63;
-  --modal-line: #e7eee4;
+  --modal-scrim: #1e2734;
+  --modal-surface: #fafcff;
+  --modal-ink: #28313d;
+  --modal-accent: #22324a;
+  --modal-muted: #64696f;
+  --modal-line: #e6ecf5;
 
   /* Round controls that sit on top of content (back buttons, and friends). */
-  --control-surface: #f4f7f2;
-  --control-ink: #394a35;
+  --control-surface: #f2f6fc;
+  --control-ink: #22324a;
 
   /* The floating dock. Its glass, its line, and the circular energy base that
      slides behind whichever icon is active. */
   /* Opaque: the dock no longer blurs what is behind it, and a translucent
      bar with a sharp page showing through it is not the same effect. */
-  --dock-surface: #fdfbf6;
+  --dock-surface: #f9fbff;
   --dock-line: rgba(0, 0, 0, 0.07);
-  --dock-shadow: 0 1px 2px rgb(28 52 46 / 0.05), 0 12px 32px -16px rgb(28 52 46 / 0.18), 0 30px 64px -34px rgb(28 52 46 / 0.16);
-  --dock-indicator: #1c1a16;
+  --dock-shadow: 0 1px 2px rgb(32 47 69 / 0.05), 0 12px 32px -16px rgb(32 47 69 / 0.18), 0 30px 64px -34px rgb(32 47 69 / 0.16);
+  --dock-indicator: #131b26;
   --dock-indicator-border: transparent;
-  --dock-indicator-halo: rgba(28, 26, 22, 0.05);
+  --dock-indicator-halo: rgba(19, 27, 38, 0.05);
   /* The icon sitting on the energy base. A filled dark base needs white on
      it; a hollow ring needs the ring's own colour. */
   --dock-active-ink: #ffffff;
 
   /* Discover's editorial surface, applied through inline styles — see
      components/discover/types.ts. */
-  --discover-page: #f3f0e8;
-  --discover-card: #fbfaf6;
+  --discover-page: #ebf1f9;
+  --discover-card: #f8fafe;
   --discover-text: #151515;
   /* Was #77736c, which is 4.52:1 on --discover-card but only 4.14:1 on
      --discover-page behind it — Discover's bylines and kickers sit on both.
      #6f6b64 is the nearest value that clears 4.5:1 on the page too (4.65:1),
      and it keeps the warm grey the editorial surface was designed around.
      Cosmic's #8ba0c6 already clears it on all three (5.98:1 at worst). */
-  --discover-text-secondary: #6f6b64;
-  --discover-divider: #e7e2d9;
-  --discover-divider-soft: rgba(231, 226, 217, 0.28);
-  --discover-accent: #244b3a;
-  --discover-accent-soft: #e7eee9;
+  --discover-text-secondary: #676c73;
+  --discover-divider: #dde3ec;
+  --discover-divider-soft: rgba(221, 227, 236, 0.28);
+  --discover-accent: #1d3c85;
+  --discover-accent-soft: #e4edf8;
   --discover-selected: #ffffff;
   --discover-on-accent: #ffffff;
-  --discover-category-business: #7a3226;
+  --discover-category-business: #8c2a3c;
   --discover-category-technology: #2e4c7a;
   --discover-category-science: #5c4a7a;
-  --discover-category-culture: #7a5a35;
+  --discover-category-culture: #7d3570;
   --discover-category-health: #2e6b5e;
   --discover-category-environment: #5b6b35;
-  --discover-category-politics: #55524a;
+  --discover-category-politics: #4d535a;
 
   /*
    * The two muted ink tiers — secondary text and tertiary text.
@@ -310,7 +310,7 @@
    */
   --msg-page: var(--surface);
   --msg-surface: #ffffff;
-  --msg-surface-soft: #faf9f5;
+  --msg-surface-soft: #f6f9fe;
   --msg-line: rgba(0, 0, 0, 0.06);
   --msg-ink: #171717;
 
@@ -337,7 +337,7 @@
   --msg-bubble-in: linear-gradient(180deg, #ffffff, #ffffff);
   --msg-bubble-in-ink: #171717;
   --msg-bubble-in-line: rgba(0, 0, 0, 0.05);
-  --msg-bubble-out: linear-gradient(180deg, #23231f, #131311);
+  --msg-bubble-out: linear-gradient(180deg, #1b232f, #0c131e);
   --msg-bubble-out-ink: #ffffff;
   --msg-bubble-out-meta: rgba(255, 255, 255, 0.55);
 
@@ -345,7 +345,7 @@
   --msg-glow: none;
   /* Opaque, as --dock-surface is — and the same colour it already resolved
      to wherever the page behind it was the page's own background. */
-  --msg-header: #f5f3ed;
+  --msg-header: #eff4fa;
 
   /*
    * Yumi's own surfaces, kept apart from the page's.
@@ -356,7 +356,7 @@
    * every shell: pointing it at a page surface token meant Cosmic Mode
    * redefined it to deep navy and Yumi lost the whites of its eye.
    */
-  --msg-mark-surface: #f5f3ed;
+  --msg-mark-surface: #eff4fa;
   --msg-mark-highlight: #ffffff;
 }
 
@@ -389,15 +389,15 @@
      casts it, never squares off past its corners, and reaches little past
      its sides, where a scroller or a section would cut it. Tailwind's
      shadow-* utilities use them, so every card in the app takes them. */
-  --shadow-2xs: 0 1px 1px rgb(28 52 46 / 0.05);
-  --shadow-xs: 0 1px 2px rgb(28 52 46 / 0.06), 0 2px 6px -3px rgb(28 52 46 / 0.08);
-  --shadow-sm: 0 1px 2px rgb(28 52 46 / 0.05), 0 4px 12px -6px rgb(28 52 46 / 0.12);
-  --shadow-md: 0 1px 2px rgb(28 52 46 / 0.05), 0 8px 20px -10px rgb(28 52 46 / 0.14);
-  --shadow-lg: 0 1px 2px rgb(28 52 46 / 0.05), 0 12px 28px -14px rgb(28 52 46 / 0.16), 0 28px 56px -32px rgb(28 52 46 / 0.16);
-  --shadow-xl: 0 2px 4px rgb(28 52 46 / 0.05), 0 18px 40px -20px rgb(28 52 46 / 0.18), 0 44px 80px -44px rgb(28 52 46 / 0.2);
-  --shadow-2xl: 0 2px 4px rgb(28 52 46 / 0.05), 0 24px 52px -24px rgb(28 52 46 / 0.22), 0 60px 110px -56px rgb(28 52 46 / 0.24);
+  --shadow-2xs: 0 1px 1px rgb(32 47 69 / 0.05);
+  --shadow-xs: 0 1px 2px rgb(32 47 69 / 0.06), 0 2px 6px -3px rgb(32 47 69 / 0.08);
+  --shadow-sm: 0 1px 2px rgb(32 47 69 / 0.05), 0 4px 12px -6px rgb(32 47 69 / 0.12);
+  --shadow-md: 0 1px 2px rgb(32 47 69 / 0.05), 0 8px 20px -10px rgb(32 47 69 / 0.14);
+  --shadow-lg: 0 1px 2px rgb(32 47 69 / 0.05), 0 12px 28px -14px rgb(32 47 69 / 0.16), 0 28px 56px -32px rgb(32 47 69 / 0.16);
+  --shadow-xl: 0 2px 4px rgb(32 47 69 / 0.05), 0 18px 40px -20px rgb(32 47 69 / 0.18), 0 44px 80px -44px rgb(32 47 69 / 0.2);
+  --shadow-2xl: 0 2px 4px rgb(32 47 69 / 0.05), 0 24px 52px -24px rgb(32 47 69 / 0.22), 0 60px 110px -56px rgb(32 47 69 / 0.24);
   /* A sheet rising from the foot of the screen casts upward. */
-  --shadow-sheet: 0 -1px 0 rgb(28 52 46 / 0.04), 0 -10px 28px -14px rgb(28 52 46 / 0.18), 0 -40px 90px -44px rgb(28 52 46 / 0.26);
+  --shadow-sheet: 0 -1px 0 rgb(32 47 69 / 0.04), 0 -10px 28px -14px rgb(32 47 69 / 0.18), 0 -40px 90px -44px rgb(32 47 69 / 0.26);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
@@ -1022,7 +1022,7 @@ html[data-interface-mode="yumi-cosmic"] ruby.furigana > rt {
 /* A looked-up word's example, lit word by word as it arrives
    (lib/lexicon/lookupArrival.ts, sweepExample): the spoken marker's gold. */
 ::highlight(lookup-sweep) {
-  background-color: rgb(232 176 74 / 0.34);
+  background-color: rgb(139 196 223 / 0.34);
   color: inherit;
 }
 

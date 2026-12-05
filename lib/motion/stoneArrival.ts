@@ -181,7 +181,7 @@ export function createStoneDust(canvas: HTMLCanvasElement, options: { cosmic: bo
   const height = canvas.clientHeight || (typeof window === "undefined" ? 0 : window.innerHeight);
   canvas.width = Math.round(width * ratio);
   canvas.height = Math.round(height * ratio);
-  const tone = options.cosmic ? { dust: "150, 190, 200", grit: "#8ba3ad", halo: "126, 214, 255" } : { dust: "124, 108, 86", grit: "#5d544a", halo: "201, 150, 46" };
+  const tone = options.cosmic ? { dust: "150, 190, 200", grit: "#8ba3ad", halo: "126, 214, 255" } : { dust: "124, 108, 86", grit: "#4f5661", halo: "201, 150, 46" };
   const pending: Impact[] = [];
   const quakes: Array<{ at: number; x: number; y: number; width: number; halo: { x: number; y: number; r: number } }> = [];
   const puffs: Puff[] = [];

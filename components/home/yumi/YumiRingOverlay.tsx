@@ -133,8 +133,8 @@ const ICON = {
  * keys are out around her.
  */
 const REST_RADIUS = 72;
-/** The warm gold of the Standard paper's lacquer, in her reflection. */
-const STANDARD_LACQUER = 0xe8c890;
+/** The ice of the Standard paper's lacquer, in her reflection (warm gold until 2026-12-05). */
+const STANDARD_LACQUER = 0xbfd6ec;
 const OPEN_RADIUS = 86;
 
 /*

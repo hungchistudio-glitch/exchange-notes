@@ -63,7 +63,7 @@ export default function YumiInsight({
       className={`yumi-insight mt-4 rounded-[18px] p-4 ${
         cosmic
           ? "border border-[var(--cosmic-cyan-dim)]"
-          : "bg-[linear-gradient(135deg,#fff8e6,#f6f1ff)]"
+          : "bg-[linear-gradient(135deg,#f5f9fe,#f6f1ff)]"
       }`}
     >
       <header className="flex items-center gap-2">

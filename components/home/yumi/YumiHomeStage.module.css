@@ -33,9 +33,9 @@
   position: relative;
   background: radial-gradient(
     120% 160% at 50% 0%,
-    #f1f8f5 0%,
-    #e8eeeb 55%,
-    #e6efec 100%
+    #f1f7fe 0%,
+    #e9eef4 55%,
+    #e5edf9 100%
   );
 }
 
@@ -50,7 +50,7 @@
   border-radius: 9999px;
   filter: blur(14px);
   opacity: 0.5;
-  background: radial-gradient(circle, #f8fffc 0%, rgba(255, 253, 246, 0) 70%);
+  background: radial-gradient(circle, #fcfdfe 0%, rgba(252, 253, 254, 0) 70%);
   animation: homeAmbientDrift 9s ease-in-out infinite;
 }
 
@@ -226,15 +226,15 @@
   height: 1px;
   transform: translateY(-0.5px);
   /* A deeper gold than Cosmic's ice: a pale line vanishes into paper. */
-  background: linear-gradient(90deg, #b07f3300, #b07f3399 18%, #c9963fe6 50%, #b07f3399 82%, #b07f3300);
-  box-shadow: 0 0 8px 1px #d9a95040, 0 0 22px 3px #e8c47826;
+  background: linear-gradient(90deg, #4a90c700, #4a90c799 18%, #5aa7e6e6 50%, #4a90c799 82%, #4a90c700);
+  box-shadow: 0 0 8px 1px #6bb9f940, 0 0 22px 3px #99d2ee26;
 }
 
 .lacquer {
   height: clamp(110px, 16dvh, 150px);
   background:
-    radial-gradient(60% 70% at 50% 0%, #f4fdf9b3, #f4fdf900 72%),
-    linear-gradient(180deg, #8a6f4414, #8a6f4400 80%);
+    radial-gradient(60% 70% at 50% 0%, #f8fbfeb3, #f8fbfe00 72%),
+    linear-gradient(180deg, #51789a14, #51789a00 80%);
 }
 
 @media (prefers-contrast: more) {
@@ -249,7 +249,7 @@
   position: relative;
   width: min(26vw, 96px);
   height: min(26vw, 96px);
-  color: #1c1a16;
+  color: #131b26;
   transform-origin: 50% 85%;
   animation: homeIdleFloat 3.4s ease-in-out infinite;
 }
@@ -774,7 +774,7 @@
   font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: -0.01em;
-  color: #1c1a16;
+  color: #131b26;
 }
 
 .secondaryText {
@@ -784,7 +784,7 @@
   padding: 0;
   font-size: 0.75rem;
   /* 0.4 was 2.47:1 on --surface for a 12px control label; 0.62 is 4.69:1. */
-  color: rgba(28, 26, 22, 0.62);
+  color: rgba(19, 27, 38, 0.62);
   cursor: pointer;
 }
 

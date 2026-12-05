@@ -27,7 +27,7 @@ import { interfaceSounds } from "@/lib/sound/interfaceSounds";
    finished. Reduced motion: none of it (the caller checks).
    ========================================================= */
 
-const GOLD = "#e8b04a";
+const GOLD = "#8bc4df";
 const ICE = "#b8e8e5";
 const HIGHLIGHT = "lookup-sweep";
 
@@ -225,7 +225,7 @@ export function playLookupArrival(card: HTMLElement): () => void {
     borderRadius: "inherit",
     background: cosmic()
       ? "linear-gradient(180deg, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.55))"
-      : "linear-gradient(180deg, rgb(60 48 30 / 0.04), rgb(60 48 30 / 0.28))",
+      : "linear-gradient(180deg, rgb(35 51 73 / 0.04), rgb(35 51 73 / 0.28))",
   });
   card.appendChild(shade);
   restores.push(() => shade.remove());

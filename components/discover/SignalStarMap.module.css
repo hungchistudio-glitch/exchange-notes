@@ -19,7 +19,7 @@
   display: flex;
   gap: 14px;
   font-size: 0.75rem;
-  color: var(--color-ink-muted, #6b6457);
+  color: var(--color-ink-muted, #5e6671);
 }
 .legend > span {
   display: inline-flex;
@@ -34,7 +34,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(196, 128, 36, 0.9) 0 35%, rgba(60, 78, 84, 0.45) 40%);
+  background: radial-gradient(circle, rgba(65, 152, 219, 0.9) 0 35%, rgba(60, 78, 84, 0.45) 40%);
 }
 :global(html[data-interface-mode="yumi-cosmic"]) .legend {
   color: rgba(228, 236, 238, 0.7);
@@ -61,14 +61,14 @@
   gap: 8px;
   font-size: 0.9375rem;
   font-weight: 650;
-  color: var(--color-ink-strong, #1d1a15);
+  color: var(--color-ink-strong, #131b26);
 }
 .dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #2f8f7f;
-  box-shadow: 0 0 0 3px rgba(47, 143, 127, 0.18);
+  background: #3d73f2;
+  box-shadow: 0 0 0 3px rgba(61, 115, 242, 0.18);
 }
 :global(html[data-interface-mode="yumi-cosmic"]) .dot {
   background: #7ed6ff;
@@ -78,7 +78,7 @@
   margin-left: auto;
   font-size: 0.6875rem;
   font-weight: 500;
-  color: var(--color-ink-soft, #6f6a62);
+  color: var(--color-ink-soft, #666b73);
   text-align: right;
 }
 .story {

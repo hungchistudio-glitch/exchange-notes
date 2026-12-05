@@ -30,13 +30,13 @@ export default function MessagesArrivalReview({ cosmic, count }: { cosmic: boole
     };
   }, [cosmic]);
 
-  const ink = cosmic ? "#e4ecee" : "#1c2a26";
-  const surface = cosmic ? "#101820" : "#f7f9f8";
-  const line = cosmic ? "#34444e" : "#d3ddd8";
+  const ink = cosmic ? "#e4ecee" : "#0d1b2e";
+  const surface = cosmic ? "#101820" : "#f7f9fc";
+  const line = cosmic ? "#34444e" : "#d1dbe9";
   const rows = Array.from({ length: count }, (_, i) => PEOPLE[i % PEOPLE.length]);
 
   return (
-    <main ref={rootRef} style={{ height: "100dvh", overflowY: "auto", background: cosmic ? "#08090b" : "#e8eeeb", color: ink, padding: "24px 16px 120px" }}>
+    <main ref={rootRef} style={{ height: "100dvh", overflowY: "auto", background: cosmic ? "#08090b" : "#e9eef4", color: ink, padding: "24px 16px 120px" }}>
       <MessagesReceive rootRef={rootRef} />
       <div style={{ maxWidth: 720, margin: "0 auto" }}>
         <header style={{ position: "relative", height: 96, display: "flex", alignItems: "center" }}>
@@ -59,7 +59,7 @@ export default function MessagesArrivalReview({ cosmic, count }: { cosmic: boole
                   <strong data-receive-name="" style={{ display: "block" }}>{name}</strong>
                   <span data-receive-line="" style={{ display: "block", opacity: 0.7, fontSize: 14, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{last}</span>
                 </span>
-                {unread ? <span data-receive-dot="" style={{ minWidth: 20, height: 20, borderRadius: 10, background: cosmic ? "#7ed6ff" : "#2f7d6b", color: cosmic ? "#08090b" : "#fff", fontSize: 11, display: "grid", placeItems: "center" }}>{unread}</span> : null}
+                {unread ? <span data-receive-dot="" style={{ minWidth: 20, height: 20, borderRadius: 10, background: cosmic ? "#7ed6ff" : "#2a5bd7", color: cosmic ? "#08090b" : "#fff", fontSize: 11, display: "grid", placeItems: "center" }}>{unread}</span> : null}
               </div>
             </div>
           ))}

@@ -82,7 +82,7 @@ function Preview() {
       <div data-yumi-figure="" style={{ width: 120, height: 120, margin: "40px auto 12px" }}>
         <ExchangeNotesMark />
       </div>
-      <div style={{ height: 56, borderRadius: 28, border: "1px solid #dfe5d5", background: "white", padding: "0 22px", display: "flex", alignItems: "center", color: "#6b6b6b" }}>
+      <div style={{ height: 56, borderRadius: 28, border: "1px solid #dce3ec", background: "white", padding: "0 22px", display: "flex", alignItems: "center", color: "#6b6b6b" }}>
         mariposa
       </div>
       <div className="mt-4" key={round}>

@@ -9,8 +9,8 @@
 */
 
 .trace {
-  --ink: var(--color-black, #1c1a16);
-  --gold: #c9962e;
+  --ink: var(--color-black, #131b26);
+  --gold: #51a7eb;
   --faint: color-mix(in oklab, var(--ink) 28%, transparent);
 
   position: relative;
@@ -31,12 +31,12 @@
 }
 
 .focus {
-  fill: rgb(201 150 46 / 0.12);
+  fill: rgb(81 167 235 / 0.12);
 }
 
 .activeMoment {
-  fill: rgb(201 150 46 / 0.2);
-  stroke: rgb(201 150 46 / 0.75);
+  fill: rgb(81 167 235 / 0.2);
+  stroke: rgb(81 167 235 / 0.75);
   stroke-width: 0.8;
 }
 
@@ -164,7 +164,7 @@
 }
 
 .trace[data-instrument="nasal-resonance"] .nasal {
-  fill: rgb(201 150 46 / 0.55);
+  fill: rgb(81 167 235 / 0.55);
   stroke: var(--gold);
 }
 

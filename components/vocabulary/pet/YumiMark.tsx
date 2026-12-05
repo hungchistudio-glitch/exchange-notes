@@ -286,8 +286,8 @@ export default function YumiMark({
         >
           <path
             d="M6 30 L2 10 L18 22 L32 6 L46 22 L62 10 L58 30 Z"
-            fill="#E8B94D"
-            stroke="#C9962E"
+            fill="#91cae5"
+            stroke="#51a7eb"
             strokeWidth="2"
             strokeLinejoin="round"
           />
@@ -357,7 +357,7 @@ export default function YumiMark({
           /* Cooled to match the light it is standing in, on the same reading
              as the Messages mark — see --msg-mark-surface in app/cosmic.css.
              Warm cream on deep space reads as a lamp, not a lens. */
-          surfaceColor={cosmic ? "#e9f3ff" : "#faf7f0"}
+          surfaceColor={cosmic ? "#e9f3ff" : "#f3f8fe"}
           highlightColor="#ffffff"
         />
 

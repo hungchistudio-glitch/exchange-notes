@@ -35,7 +35,7 @@ function ReviewSearch({ onAnswerChange }: { onAnswerChange: (value: boolean) => 
     <form onSubmit={event => event.preventDefault()} data-coach-target="search-field">
     <input aria-label="Search preview" value={query} placeholder="Search or add a word"
       onChange={event => { setQuery(event.target.value); onAnswerChange(Boolean(event.target.value)); }}
-      style={{ width: "100%", height: 60, padding: "0 24px", border: "1px solid #dfe5d5", borderRadius: 35, background: "white", fontSize: 16 }} />
+      style={{ width: "100%", height: 60, padding: "0 24px", border: "1px solid #dce3ec", borderRadius: 35, background: "white", fontSize: 16 }} />
     </form>
     {query && <div data-home-search-results="" style={{ background: "white", borderRadius: 28, padding: 28, marginTop: 20, textAlign: "left" }}>
       <small>搜尋過場預覽</small><p style={{ fontSize: 28, marginTop: 12 }}>{query}</p>
@@ -71,12 +71,12 @@ function StandardPreview() {
             </div>
             {/* The floor under her, as the radar pad marks it on Home, with
                 Home's gold horizon on it (YumiHomeStage.module.css). */}
-            <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, height: 1, top: "calc(42svh + 75px)", pointerEvents: "none", visibility: "visible", background: "linear-gradient(90deg, #b07f3300, #b07f3399 18%, #c9963fe6 50%, #b07f3399 82%, #b07f3300)", boxShadow: "0 0 8px 1px #d9a95040" }} />
+            <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, height: 1, top: "calc(42svh + 75px)", pointerEvents: "none", visibility: "visible", background: "linear-gradient(90deg, #4a90c700, #4a90c799 18%, #5aa7e6e6 50%, #4a90c799 82%, #4a90c700)", boxShadow: "0 0 8px 1px #6bb9f940" }} />
             <HomeFloor style={{ top: "calc(42svh + 75px - 30px)" }} />
             <FloatingCookieField cookies={cookies} items={reviewWords} stageRef={stageRef} onFeed={cookie => setFed(previous => [...previous, cookie.id])} />
           </YumiRingOverlay>
           <HomeGatherStar />
-          {selected && <output aria-live="polite" style={{ position: "fixed", bottom: 20, left: "50%", transform: "translateX(-50%)", zIndex: 60, padding: "10px 18px", border: "1px solid #ffffffb8", borderRadius: 20, background: "#eef7f2eb", color: "#173e3b", whiteSpace: "nowrap", pointerEvents: "none" }}>
+          {selected && <output aria-live="polite" style={{ position: "fixed", bottom: 20, left: "50%", transform: "translateX(-50%)", zIndex: 60, padding: "10px 18px", border: "1px solid #ffffffb8", borderRadius: 20, background: "#eef5feeb", color: "#19326d", whiteSpace: "nowrap", pointerEvents: "none" }}>
             已選擇：{selected} · 手勢預覽
           </output>}
         </div>
@@ -109,15 +109,15 @@ function Frame({ opening, cosmic }: { opening: boolean; cosmic: boolean }) {
 export default function StandardHomeReview({ frame, opening = false, cosmic = false }: { frame: boolean; opening?: boolean; cosmic?: boolean }) {
   const [size, setSize] = useState([390, 844]);
   if (frame) return <Frame opening={opening} cosmic={cosmic} />;
-  return <main style={{ padding: 16, background: "#dededb", minHeight: "100vh" }}>
+  return <main style={{ padding: 16, background: "#dbdee2", minHeight: "100vh" }}>
     <h1>Precision dial · 刻度環選單預覽</h1>
     <p>拖曳功能旋轉刻度環，放手吸附，再點功能進入。點空白收起。此預覽會顯示選取結果，方便反覆試用。</p>
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBlock: 12 }}>
       {[[375, 667], [390, 844], [430, 932], [1280, 900]].map(([w, h]) =>
         <button type="button" key={w} onClick={() => setSize([w, h])} aria-pressed={size[0] === w}
-          style={{ padding: 10, background: size[0] === w ? "#b3ddcf" : "white" }}>{w} × {h}</button>)}
+          style={{ padding: 10, background: size[0] === w ? "#a9daf5" : "white" }}>{w} × {h}</button>)}
     </div>
     <iframe title="Precision dial preview" src="/standard-home-review?frame=1"
-      style={{ display: "block", border: "1px solid #aaa", width: size[0], height: size[1], background: "#f4f1ea" }} />
+      style={{ display: "block", border: "1px solid #aaa", width: size[0], height: size[1], background: "#ecf2f9" }} />
   </main>;
 }

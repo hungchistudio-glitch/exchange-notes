@@ -65,8 +65,8 @@
   height: 6px;
   margin-left: -3px;
   border-radius: 50%;
-  background: #e8b04a;
-  box-shadow: 0 0 8px #e8b04a99;
+  background: #8bc4df;
+  box-shadow: 0 0 8px #8bc4df99;
 }
 
 .satelliteFar {
@@ -144,8 +144,8 @@
   height: 8px;
   margin-left: -4px;
   border-radius: 50%;
-  background: #f3c766;
-  box-shadow: 0 0 10px 2px #e8b04acc, -10px 2px 14px #e8b04a66;
+  background: #9ed7f2;
+  box-shadow: 0 0 10px 2px #8bc4dfcc, -10px 2px 14px #8bc4df66;
 }
 
 :global([data-ignite="play"]) .comet {

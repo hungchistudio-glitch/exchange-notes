@@ -81,7 +81,7 @@ export default function VoiceTranslationReview({ cosmic }: { cosmic: boolean }) 
           <LexiconSearchProvider>
             <main
               className="min-h-dvh px-4 pb-16 pt-10"
-              style={cosmic ? undefined : { background: "#f3efe6" }}
+              style={cosmic ? undefined : { background: "#e9f0f9" }}
             >
               <div className="mx-auto w-full max-w-xl">
                 {cosmic ? <OmniLexiconConsole /> : <UniversalSearchField />}

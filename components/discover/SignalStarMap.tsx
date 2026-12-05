@@ -117,8 +117,8 @@ export default function SignalStarMap({
           land: "184,232,229", night: "110,140,152", town: "255,206,120", coast: "rgba(184,232,229,0.42)", plate: "rgba(255,138,101,0.62)", dusk: "rgba(126,214,255,0.32)", air: "126,214,255", scan: "126,214,255", shade: "rgba(0,4,8,0.38)",
         }
       : {
-          rim: "rgba(47,111,98,0.6)", grid: "rgba(47,111,98,0.08)", glow: "rgba(47,143,127,", body: ["#fbf8f1", "#e9e1d2"], label: "#1d1a15", home: "#b07826",
-          land: "47,111,98", night: "60,78,84", town: "196,128,36", coast: "rgba(47,111,98,0.45)", plate: "rgba(186,84,52,0.6)", dusk: "rgba(29,26,21,0.22)", air: "47,143,127", scan: "47,143,127", shade: "rgba(40,34,26,0.11)",
+          rim: "rgba(34,74,150,0.6)", grid: "rgba(34,74,150,0.08)", glow: "rgba(42,91,215,", body: ["#f5f9fe", "#dce3eb"], label: "#0d1b2e", home: "#2a5bd7",
+          land: "34,74,150", night: "56,70,96", town: "196,128,36", coast: "rgba(34,74,150,0.45)", plate: "rgba(186,84,52,0.6)", dusk: "rgba(13,27,46,0.22)", air: "42,91,215", scan: "42,91,215", shade: "rgba(13,27,46,0.11)",
         };
     const earth = worldOnce();
     // The sun moves a degree in four minutes: where it is when the map opens is enough.

@@ -4,11 +4,11 @@
   properties only: stroke-dashoffset, transform, opacity.
 */
 .layer {
-  --laser: #2f8f7f;
-  --laser-glow: rgba(47, 143, 127, 0.35);
-  --tag-bg: rgba(250, 248, 242, 0.9);
-  --tag-ink: #1d1a15;
-  --tag-soft: #6f6a62;
+  --laser: #3d73f2;
+  --laser-glow: rgba(61, 115, 242, 0.35);
+  --tag-bg: rgba(245, 248, 254, 0.9);
+  --tag-ink: #131b26;
+  --tag-soft: #666b73;
   position: fixed;
   inset: 0;
   z-index: 60;

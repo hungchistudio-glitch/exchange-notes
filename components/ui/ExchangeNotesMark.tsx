@@ -37,7 +37,7 @@ export function YumiBodyGloss() {
       />
       <path
         d={GLOSS_PATH}
-        stroke="#b8b2a6"
+        stroke="#abb3be"
         strokeOpacity="0.16"
         strokeWidth="4"
         transform="translate(12 19)"
@@ -97,7 +97,7 @@ export default function ExchangeNotesMark({
   pupilClassName,
   upperLidClassName,
   lowerLidClassName,
-  surfaceColor = "#f5f3ed",
+  surfaceColor = "#eff4fa",
   highlightColor = "#ffffff",
   withTile = false,
   cosmic = false,
@@ -307,7 +307,7 @@ export default function ExchangeNotesMark({
         {eye && !cosmic && (
           <radialGradient id={scleraGradientId} cx="0.42" cy="0.38" r="0.62">
             <stop offset="0.55" stopColor="#000000" stopOpacity="0" />
-            <stop offset="1" stopColor="#3a342b" stopOpacity="0.32" />
+            <stop offset="1" stopColor="#293647" stopOpacity="0.32" />
           </radialGradient>
         )}
 
@@ -741,7 +741,7 @@ export default function ExchangeNotesMark({
               <defs>
                 <radialGradient id={scleraGradientId} cx="0.42" cy="0.38" r="0.62">
                   <stop offset="0.55" stopColor="#000000" stopOpacity="0" />
-                  <stop offset="1" stopColor="#3a342b" stopOpacity="0.32" />
+                  <stop offset="1" stopColor="#293647" stopOpacity="0.32" />
                 </radialGradient>
               </defs>
               <circle

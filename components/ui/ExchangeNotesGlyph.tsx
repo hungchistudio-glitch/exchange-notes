@@ -26,7 +26,7 @@ const INK = "#09090b";
 const BAR = "#c2c4c8";
 
 /** Default eye. Light on every surface — a dark eye collapses the mark. */
-const EYE = "#f1f0eb";
+const EYE = "#ecf0f6";
 
 /**
  * The mark drawn for small renderings — roughly 20px to 48px.
@@ -46,7 +46,7 @@ const EYE = "#f1f0eb";
 export default function ExchangeNotesGlyph({
   className,
   withTile = false,
-  tileColor = "#f5f3ed",
+  tileColor = "#eff4fa",
   eyeColor = EYE,
 }: ExchangeNotesGlyphProps) {
   return (

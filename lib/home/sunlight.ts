@@ -4,9 +4,10 @@
 
    By day the sun crosses the paper: low on the left in the morning, so
    shadows run long to the right; high at noon, short and dark under each
-   thing; low on the right toward evening, long to the left and warm. By
-   night a warm lamp hangs overhead and shadows are short and soft. Dawn and
-   dusk ease between the two.
+   thing; low on the right toward evening, long to the left and dusk-lilac.
+   By night a lamp hangs overhead and shadows are short and soft. Dawn and
+   dusk ease between the two. The shadows are navy (warm browns until
+   2026-12-05, the navy-and-ice palette).
 
    It is the device's local time and nothing else: no location is asked
    for, so the day is a plain one, light from six to six. One reading a
@@ -64,13 +65,13 @@ export function sunlightAt(date: Date): Sunlight {
   const heading = mix(0.22, Math.PI - 0.22, arc);
   const sun = { x: length * Math.cos(heading), z: 0.12 + length * Math.sin(heading) * 0.9 };
 
-  /* Low sun is warm; the lamp at night is warm too, and gentler. */
+  /* Low sun tints the shadow lilac; the lamp at night is gentler. */
   const golden = day * (1 - smooth(0.12, 0.3, Math.sin(Math.PI * arc)));
-  const dayInk = mixInk(0x2e2418, 0x5a3414, golden * 0.8);
+  const dayInk = mixInk(0x1b2638, 0x2e3354, golden * 0.8);
   return {
     x: mix(NIGHT.x, sun.x, day),
     z: mix(NIGHT.z, sun.z, day),
-    ink: mixInk(0x2b2620, dayInk, day),
+    ink: mixInk(0x1a2233, dayInk, day),
     strength: mix(0.72, 1 - golden * 0.12, day),
     day,
   };

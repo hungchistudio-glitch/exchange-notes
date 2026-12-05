@@ -141,7 +141,7 @@ function MomentCaption({
           {moment.notes.map((note) => (
             <li
               key={note}
-              className="font-cjk rounded-full bg-[#c9962e]/[0.12] px-2.5 py-1 text-[0.75rem] leading-4 text-ink-strong"
+              className="font-cjk rounded-full bg-[#51a7eb]/[0.12] px-2.5 py-1 text-[0.75rem] leading-4 text-ink-strong"
             >
               {copy.notes[note]}
             </li>

@@ -39,8 +39,8 @@ export default function HelloEditorReview({
               margin: "0.75rem 1rem 0",
               padding: "0.625rem 0.875rem",
               borderRadius: "0.875rem",
-              background: "#fff4d6",
-              color: "#3d2f0e",
+              background: "#e9f7fe",
+              color: "#20324b",
               fontSize: "0.8125rem",
             }}
           >

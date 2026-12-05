@@ -450,7 +450,7 @@
 /* ---------- About, told (AboutLife.tsx; Chi, 2026-12-01) ---------- */
 
 .page {
-  --about-lit: #2f7d6b;
+  --about-lit: #2a5bd7;
   --about-glow: rgba(102, 204, 255, 0.85);
 }
 
@@ -657,7 +657,7 @@
 .wavy {
   text-decoration-line: underline;
   text-decoration-style: wavy;
-  text-decoration-color: color-mix(in oklab, #d9a441 85%, transparent);
+  text-decoration-color: color-mix(in oklab, #60b6fa 85%, transparent);
   text-decoration-thickness: 1.5px;
   text-underline-offset: 0.3em;
   transition: text-decoration-color 900ms ease;

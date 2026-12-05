@@ -10,8 +10,8 @@
 }
 
 .settings-screen {
-  --power: #4fc79f;
-  --power-hot: #d9fff1;
+  --power: #79b8d8;
+  --power-hot: #ebf7fe;
 }
 
 html[data-interface-mode="yumi-cosmic"] .settings-screen {

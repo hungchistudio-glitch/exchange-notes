@@ -597,7 +597,7 @@ export function getInterfaceMode(): InterfaceMode {
  * opened, the very thing generateViewport exists to prevent.
  */
 export const THEME_COLOR: Record<InterfaceMode, string> = {
-  standard: "#e8eeeb",
+  standard: "#e9eef4",
   "yumi-cosmic": "#08090b",
 };
 

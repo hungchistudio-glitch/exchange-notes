@@ -316,7 +316,7 @@
   line-height: 1.5;
   /* Readable over her reflection in the lacquer just under it (Chi,
      2026-11-22): a breath of the paper around each letter. */
-  text-shadow: 0 0 2px #e9f2ee, 0 0 6px #e9f2ee, 0 0 12px #e9f2eecc;
+  text-shadow: 0 0 2px #e7f0fd, 0 0 6px #e7f0fd, 0 0 12px #e7f0fdcc;
   color: #171717;
 }
 
@@ -508,7 +508,7 @@
   height: 190px;
   margin: -95px 0 0 -95px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgb(255 226 150 / 0.3) 0%, rgb(255 226 150 / 0.14) 45%, rgb(255 226 150 / 0) 70%);
+  background: radial-gradient(circle, rgb(197 236 255 / 0.3) 0%, rgb(197 236 255 / 0.14) 45%, rgb(197 236 255 / 0) 70%);
   mix-blend-mode: screen;
   transform: scale(0.92);
 }

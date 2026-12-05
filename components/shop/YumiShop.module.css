@@ -26,24 +26,24 @@
 .confirm,
 .supply,
 .tokens {
-  --shop-ground: var(--surface, #f3efe6);
-  --shop-card: var(--paper-face, #fdfaf3);
-  --shop-card-shadow: var(--paper-shadow, 0 10px 24px -18px #4a3f2a73);
-  --shop-line: var(--line, #e6dfcf);
-  --shop-ink: var(--color-black, #24211b);
-  --shop-muted: var(--ink-faint, #766e60);
-  --shop-accent: #4f6248;
-  --shop-on-accent: #fbf8f0;
-  --shop-key: var(--key-face, #fbf7ee);
+  --shop-ground: var(--surface, #e9f0f9);
+  --shop-card: var(--paper-face, #f8fafe);
+  --shop-card-shadow: var(--paper-shadow, 0 10px 24px -18px #3a414b73);
+  --shop-line: var(--line, #dae0e9);
+  --shop-ink: var(--color-black, #0d1b2e);
+  --shop-muted: var(--ink-faint, #68707b);
+  --shop-accent: #2a5bd7;
+  --shop-on-accent: #f7f9fc;
+  --shop-key: var(--key-face, #f3f8fe);
   --shop-key-shadow: var(--key-shadow, none);
-  --shop-tag: #ebe1c5;
-  --shop-tag-ink: #5c4a22;
-  --shop-bar: #fbf7eef2;
-  --shop-thumb: radial-gradient(70% 38% at 50% 84%, #4a3f2a24, #4a3f2a00 70%),
-    linear-gradient(180deg, #f7f2e8, #efe8da);
-  --shop-stage: radial-gradient(90% 70% at 50% 18%, #fffdf8, #fffdf800 70%),
-    radial-gradient(120% 90% at 15% 100%, #e9e1d0, #e9e1d000 60%),
-    linear-gradient(180deg, #f8f4ec, #efe8db);
+  --shop-tag: #c7e7f7;
+  --shop-tag-ink: #374d6e;
+  --shop-bar: #f3f8fef2;
+  --shop-thumb: radial-gradient(70% 38% at 50% 84%, #3a414b24, #3a414b00 70%),
+    linear-gradient(180deg, #edf3fc, #e3e9f2);
+  --shop-stage: radial-gradient(90% 70% at 50% 18%, #fdfdfe, #fdfdfe00 70%),
+    radial-gradient(120% 90% at 15% 100%, #dce2eb, #dce2eb00 60%),
+    linear-gradient(180deg, #eff5fe, #e3e9f2);
   /* The station's docking pad: warm brushed alloy, its rim lit for docking. */
   --shop-plinth-top:
     repeating-radial-gradient(ellipse 50% 50% at 50% 50%, #0000 0 3px, #8a7f6a0d 3px 4px),
@@ -54,8 +54,8 @@
   --shop-plinth-lights: #ffc96b;
   --shop-spot: #e6f6ff40;
   --shop-title-font: var(--font-display);
-  --shop-toast: #24211b;
-  --shop-on-toast: #fbf8f0;
+  --shop-toast: #0d1b2e;
+  --shop-on-toast: #f7f9fc;
   /* The three collections' colours (Chi, 2026-10-24): Earth Keepsakes'
      jade, Orbital Atelier's brass flame, Deep Space Treasures' violet. A
      piece's card, its collection's tile and its story all wear the same one,
@@ -83,14 +83,14 @@
   --shop-card: var(--cosmic-surface-card, #1c1a21);
   --shop-card-shadow: var(--cosmic-sheen, none), 0 18px 34px -24px #000;
   --shop-line: var(--cosmic-hairline, #38363e);
-  --shop-ink: var(--cosmic-ink, #f5f2f0);
+  --shop-ink: var(--cosmic-ink, #f0f3f7);
   --shop-muted: var(--cosmic-muted, #bdb9c1);
-  --shop-accent: var(--cosmic-amber, #e8ce8c);
-  --shop-on-accent: var(--accent-amber-ink, #242016);
+  --shop-accent: var(--cosmic-amber, #a3daf4);
+  --shop-on-accent: var(--accent-amber-ink, #142132);
   --shop-key: var(--cosmic-surface-control, #24282a);
   --shop-key-shadow: var(--cosmic-sheen, none);
-  --shop-tag: var(--accent-amber-soft, #4a3c25);
-  --shop-tag-ink: var(--accent-amber-deep, #f1deb4);
+  --shop-tag: var(--accent-amber-soft, #383f49);
+  --shop-tag-ink: var(--accent-amber-deep, #c3e6f8);
   --shop-bar: #111114f2;
   --shop-thumb: radial-gradient(70% 38% at 50% 84%, #00000080, #0000 70%),
     linear-gradient(180deg, #232129, #19181e);
@@ -107,7 +107,7 @@
   --shop-plinth-lights: #e8ce8c;
   --shop-spot: #e8ce8c2e;
   --shop-title-font: var(--font-sans, Arial, sans-serif);
-  --shop-toast: #f5f2f0;
+  --shop-toast: #f0f3f7;
   --shop-on-toast: #17171c;
   --c-original: #48d892;
   --c-station33: #ffad42;
@@ -720,7 +720,7 @@
   z-index: 3;
   display: flex;
   padding: 2px;
-  border: 1px solid #d4b67640;
+  border: 1px solid #8dc3dc40;
   border-radius: 12px;
   background: #131b27d9;
 }
@@ -732,14 +732,14 @@
   border: 0;
   border-radius: 9px;
   background: transparent;
-  color: #f3ead6;
+  color: #e5ebf4;
   font-size: 0.75rem;
   font-weight: 500;
 }
 
 .viewKey[aria-pressed="true"] {
-  background: #d6bd8240;
-  color: #fff4da;
+  background: #97c8e040;
+  color: #e9f7ff;
 }
 
 .corner {
@@ -831,7 +831,7 @@
   bottom: 10px;
   display: flex;
   flex-direction: column;
-  border: 1px solid #d4b67640;
+  border: 1px solid #8dc3dc40;
   border-radius: 13px;
   overflow: hidden;
   background: #131b27d9;
@@ -839,10 +839,10 @@
 
 .corner .roundKey,
 .resetKey.roundKey {
-  border-color: #d4b67640;
+  border-color: #8dc3dc40;
   background: #131b27d9;
   box-shadow: none;
-  color: #f3ead6;
+  color: #e5ebf4;
 }
 
 .zoomKeys .roundKey {
@@ -850,11 +850,11 @@
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  color: #f3ead6;
+  color: #e5ebf4;
 }
 
 .zoomKeys .roundKey + .roundKey {
-  border-top: 1px solid #d4b67630;
+  border-top: 1px solid #8dc3dc30;
 }
 
 .roundKey {
@@ -2283,7 +2283,7 @@
 
 .supplyStory {
   padding-left: 12px;
-  border-left: 2px solid #ffc96b;
+  border-left: 2px solid #a3dcf8;
 }
 
 /* The line that matters most: what bought cookies are not. */
@@ -2316,7 +2316,7 @@
 }
 
 .confirmArrow {
-  color: var(--ink-faint, #766e60);
+  color: var(--ink-faint, #68707b);
   font-weight: 400;
 }
 

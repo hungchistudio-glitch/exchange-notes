@@ -21,7 +21,7 @@ describe("the home's light by the clock", () => {
     expect(Math.hypot(noon.x, noon.z)).toBeLessThan(at(8).x);
   });
 
-  it("warms the low sun and hangs a gentle lamp at night", () => {
+  it("tints the low sun's shadow and hangs a gentle lamp at night", () => {
     const red = (ink: number) => (ink >> 16) & 255;
     expect(red(at(17, 30).ink)).toBeGreaterThan(red(at(12).ink));
     const night = at(23);

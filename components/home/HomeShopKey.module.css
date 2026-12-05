@@ -49,12 +49,12 @@
 .key[data-slot="word-yumi"]:active .wordYumi [data-part="O"] { transform: translateX(1.5px); }
 
 .key[data-cosmic="true"] {
-  color: rgb(245 242 240 / 0.78);
+  color: rgb(240 243 247 / 0.78);
 }
 
 .key:hover,
 .key:focus-visible {
-  background: #dce3d04d;
+  background: #dae0e94d;
 }
 
 .key[data-cosmic="true"]:hover,
@@ -88,12 +88,12 @@
 }
 
 .clasp {
-  stroke: #c79a45;
+  stroke: #5fa9e5;
   stroke-width: 1.8;
 }
 
 .key[data-cosmic="true"] .clasp {
-  stroke: var(--cosmic-amber, #e8ce8c);
+  stroke: var(--cosmic-amber, #a3daf4);
 }
 
 /* Hidden while something else has the screen. Not under the tour's card

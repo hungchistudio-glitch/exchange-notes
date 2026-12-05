@@ -1,5 +1,5 @@
 .field { position:fixed; inset:0; z-index:46; pointer-events:none; visibility:visible; overflow:hidden; transition:opacity 280ms ease; }
-.cookie { position:absolute; top:0; left:0; width:max(44px,var(--size)); height:max(44px,var(--size)); padding:0; border:0; border-radius:50%; background:transparent; color:#6e794e; cursor:grab; pointer-events:auto; touch-action:none; user-select:none; -webkit-user-select:none; opacity:0; will-change:transform; transition:opacity .45s; }
+.cookie { position:absolute; top:0; left:0; width:max(44px,var(--size)); height:max(44px,var(--size)); padding:0; border:0; border-radius:50%; background:transparent; color:#4d6a9e; cursor:grab; pointer-events:auto; touch-action:none; user-select:none; -webkit-user-select:none; opacity:0; will-change:transform; transition:opacity .45s; }
 /*
   Tactile beads (Chi, 2026-10-11, "Yumi — Tactile Worlds"). Four materials
   keyed off the same stable variant the size comes from, so feeding a word
@@ -14,13 +14,13 @@
   physics only ever moves that layer, so none of this is redrawn per frame.
 */
 .cookie {
-  --body: radial-gradient(circle at 36% 32%,#eef5e0 0%,#b5cd96 28%,#7b9d5f 64%,#4f6f3c 100%);
-  --glow: radial-gradient(55% 45% at 64% 70%,#eafbc98c 0,#eafbc900 100%);
-  --edge: #34492633;
-  --bounce: #f4ffdc80;
+  --body: radial-gradient(circle at 36% 32%,#eef3fd 0%,#a9c0ec 28%,#5a82cf 64%,#2f4f99 100%);
+  --glow: radial-gradient(55% 45% at 64% 70%,#d8e6ff8c 0,#d8e6ff00 100%);
+  --edge: #1f356633;
+  --bounce: #e6efff80;
   --rim: #ffffff8c;
-  --core: #3f552d59;
-  --ink: #3a4b2c;
+  --core: #22407a59;
+  --ink: #1b2f57;
 }
 .cookie::before { content:""; position:absolute; inset:max(0px,calc((44px - var(--size))/2)); border-radius:50%;
   background:
@@ -32,8 +32,8 @@
     inset 0 0 0 .75px var(--rim),
     inset -3px -5px 9px var(--core),
     inset 2px 3px 5px #ffffffa6,
-    0 12px 16px -9px #4a3f2a66,
-    0 2px 4px -1px #4a3f2a38; }
+    0 12px 16px -9px #3a414b66,
+    0 2px 4px -1px #3a414b38; }
 /* The hotspot: a sharp-edged highlight on the bead rather than on the
    button (a small bead sits inside a 44px hit area), with a pin of light
    inside it. Gradients, not a blur filter. */
@@ -43,7 +43,7 @@
     radial-gradient(closest-side,#fffffff0 0 38%,#ffffff00 100%);
   rotate:-26deg; }
 .cookie span { position:relative; display:grid; place-items:center; height:100%; font:500 1.3rem/1 var(--font-display); color:var(--ink);
-  text-shadow:0 1px 0 #ffffff8c,0 -1px 0 #1f281826; }
+  text-shadow:0 1px 0 #ffffff8c,0 -1px 0 #0d1b2e26; }
 /* clear glass: the ground shows through, light gathers at its foot */
 .cookie[data-tone="1"] {
   --body: radial-gradient(circle at 50% 44%,#f7fafc38 0 40%,#d3dee7b8 72%,#8fa4b5eb 100%);
@@ -58,25 +58,25 @@
 }
 /* pearl: warm, nearly opaque, with a faint play of colour across it */
 .cookie[data-tone="2"] {
-  --body: radial-gradient(circle at 38% 34%,#f9fffc 0%,#dfeee8 42%,#dfcba1 82%,#c9ae7c 100%);
-  --glow: conic-gradient(from 210deg at 50% 50%,#f6d3df4d,#d3e3f64d,#f2e5bd4d,#e0d3f64d,#f6d3df4d);
-  --edge: #8a6d3a3d;
-  --bounce: #edfcf599;
+  --body: radial-gradient(circle at 38% 34%,#fcfdff 0%,#ddebff 42%,#b0d4e5 82%,#8bb7de 100%);
+  --glow: conic-gradient(from 210deg at 50% 50%,#f6d3df4d,#d3e3f64d,#cbebfb4d,#e0d3f64d,#f6d3df4d);
+  --edge: #49779d3d;
+  --bounce: #f4f8fe99;
   --rim: #ffffffa6;
-  --core: #8a6d3a47;
-  --ink: #66502e;
+  --core: #49779d47;
+  --ink: #405574;
 }
 /* smoke glass */
 .cookie[data-tone="3"] {
-  --body: radial-gradient(circle at 50% 44%,#ebf3ef38 0 38%,#bac8c2b8 72%,#8c8070eb 100%);
+  --body: radial-gradient(circle at 50% 44%,#e9f2fd38 0 38%,#b8c5d8b8 72%,#7a838eeb 100%);
   --glow:
-    radial-gradient(58% 28% at 52% 84%,#f4fdf9d9 0,#f4fdf900 100%),
+    radial-gradient(58% 28% at 52% 84%,#f8fbfed9 0,#f8fbfe00 100%),
     radial-gradient(circle at 50% 50%,#fff0 0 74%,#ffffff73 80%,#fff0 86%);
   --edge: #4a404080;
   --bounce: #ffffff00;
   --rim: #ffffffd9;
-  --core: #5a4f4038;
-  --ink: #534e47;
+  --core: #4a525c38;
+  --ink: #4a4f56;
 }
 .cookie[data-ready="true"] { opacity:.95; }
 .cookie[data-depth="back"][data-ready="true"] { opacity:.9; }
@@ -89,28 +89,28 @@
 .field[data-mode="answering"] .cookie:nth-child(n+5),.field[data-mode="answering"] .controls { opacity:0; }
 .controls { position:absolute; bottom:calc(25px + env(safe-area-inset-bottom)); right:20px; display:flex; pointer-events:auto; gap:3px; color:#7e8972; }
 .icon { display:grid; place-items:center; width:44px; height:44px; border:0; border-radius:50%; color:inherit; background:transparent; cursor:pointer; }
-.icon:hover,.icon:focus-visible { background:#dce3d04d; }
+.icon:hover,.icon:focus-visible { background:#dae0e94d; }
 .modal { position:fixed; inset:0; z-index:90; pointer-events:none; }
 .backdrop { position:absolute; inset:0; background:#26302030; backdrop-filter:blur(5px); pointer-events:auto; }
-.card { outline:none; position:absolute; left:50%; translate:-50% 0; bottom:calc(24px + env(safe-area-inset-bottom)); width:min(390px,calc(100vw - 32px)); max-height:calc(100dvh - 64px - env(safe-area-inset-top)); display:flex; flex-direction:column; border:1px solid #fff; border-radius:28px; background:#f7fbf9; box-shadow:0 18px 70px -20px #3c432f66; color:#303b2c; overflow:hidden; pointer-events:auto; }
+.card { outline:none; position:absolute; left:50%; translate:-50% 0; bottom:calc(24px + env(safe-area-inset-bottom)); width:min(390px,calc(100vw - 32px)); max-height:calc(100dvh - 64px - env(safe-area-inset-top)); display:flex; flex-direction:column; border:1px solid #fff; border-radius:28px; background:#f7fafe; box-shadow:0 18px 70px -20px #3c432f66; color:#28384e; overflow:hidden; pointer-events:auto; }
 .cardHeader { display:flex; justify-content:space-between; align-items:center; padding:12px 16px 4px 25px; color:#7d886f; font-size:0.6875rem; letter-spacing:.06em; touch-action:none; }
 .cardBody { padding:0 25px; overflow-y:auto; overscroll-behavior:contain; }
 .side { margin-block:12px 20px; }
-.side + .side { border-top:1px solid #e6e9de; padding-top:18px; }
+.side + .side { border-top:1px solid #e1e8f1; padding-top:18px; }
 .wordRow { display:flex; align-items:center; justify-content:space-between; gap:15px; }
 .wordRow > div { min-width:0; }
 .language { font-size:0.6875rem; color:#77836a; }
 .wordRow h2 { font:2rem/1.2 var(--font-display); margin:7px 0; overflow-wrap:anywhere; }
 .translation { font-size:1.375rem; line-height:1.5; margin:5px 0; overflow-wrap:anywhere; }
-.speaker { flex:none; width:46px; height:46px; display:grid; place-items:center; border:1px solid #d9e1cf; border-radius:50%; background:#edf1e6; color:#526a43; cursor:pointer; }
+.speaker { flex:none; width:46px; height:46px; display:grid; place-items:center; border:1px solid #d8dee7; border-radius:50%; background:#e9f0f9; color:#526a43; cursor:pointer; }
 .speaker[aria-pressed="true"] { background:#647b54; color:white; }
 .readings { color:#7b876e; font-size:0.75rem; line-height:1.6; margin:5px 0 12px; }
 .example { border-left:1px solid #cfd8c2; padding-left:13px; margin:12px 0 0; font:italic .875rem/1.7 var(--font-display); color:#758168; overflow-wrap:anywhere; }
-.audioStatus { font-size:0.75rem; color:#956451; margin:0; }
+.audioStatus { font-size:0.75rem; color:#4e7698; margin:0; }
 .audioStatus:empty { display:none; }
-.cardFooter { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:18px 25px 22px; border-top:1px solid #e4e7dc; font-size:0.75rem; }
+.cardFooter { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:18px 25px 22px; border-top:1px solid #dfe6ef; font-size:0.75rem; }
 .cardFooter a { display:flex; align-items:center; gap:5px; min-height:44px; color:#6d7b5f; }
-.cardFooter button { min-height:44px; padding:10px 18px; border-radius:24px; background:#e8eedf; border:1px solid #d7dfcb; color:#536d40; cursor:pointer; }
+.cardFooter button { min-height:44px; padding:10px 18px; border-radius:24px; background:#e5ecf5; border:1px solid #d5dce5; color:#536d40; cursor:pointer; }
 .cardFooter button:disabled { opacity:.4; cursor:default; }
 .spinner { animation:spin 1s linear infinite; }
 @keyframes spin { to { rotate:360deg; } }
@@ -144,34 +144,34 @@
   its readings in the serif's italic, and the speakers are raised buttons
   you press into the card.
 */
-.card { border:1px solid #f9fffc; border-radius:26px;
+.card { border:1px solid #fcfdff; border-radius:26px;
   background:
-    radial-gradient(120% 80% at 20% 0%,#f9fffc 0%,#f9fffc00 60%),
-    linear-gradient(170deg,#f0f9f5,#e2efe9);
+    radial-gradient(120% 80% at 20% 0%,#fcfdff 0%,#fcfdff00 60%),
+    linear-gradient(170deg,#f2f7fe,#e0edfe);
   box-shadow:
     0 -10px 0 -6px #cdd6bb,
-    0 -20px 0 -12px #ccdbd5,
+    0 -20px 0 -12px #cad8ec,
     inset 0 1px 0 #ffffff,
-    0 26px 50px -22px #4a3f2a80,
-    0 6px 14px -6px #4a3f2a40;
-  color:#24211b; }
-.cardHeader { color:#8b8170; }
+    0 26px 50px -22px #3a414b80,
+    0 6px 14px -6px #3a414b40;
+  color:#1a222d; }
+.cardHeader { color:#7b838f; }
 .wordRow h2 { font:500 2.6rem/1.1 var(--font-display); letter-spacing:-.01em; margin:8px 0 6px; }
-.translation { font:1.5rem/1.45 var(--font-display); color:#2b2720; }
-.language { color:#8b8170; letter-spacing:.04em; }
-.readings { font:italic 1rem/1.5 var(--font-display); color:#6f6658; }
-.speaker { width:48px; height:48px; border:1px solid #ffffff; background:linear-gradient(160deg,#fafefc,#dbeae3); color:#3a352c;
-  box-shadow:0 6px 12px -6px #4a3f2a66,0 1px 2px #4a3f2a26,inset 0 1px 0 #fff; transition:box-shadow .15s,transform .15s; }
-.speaker:active { transform:translateY(1px); box-shadow:0 2px 4px -2px #4a3f2a55,inset 0 2px 4px #4a3f2a26; }
-.speaker[aria-pressed="true"] { background:#2b2720; color:#fafefc; border-color:#2b2720; }
-.example { border-left:0; padding-left:0; font:1.0625rem/1.65 var(--font-display); font-style:normal; color:#3d382f; }
-.side + .side { border-top:1px solid #d5e4dd; }
-.cardFooter { border-top:1px solid #d5e4dd; }
-.cardFooter a { color:#6f6658; }
-.cardFooter button { background:linear-gradient(160deg,#fafefc,#dbeae3); border:1px solid #fff; color:#2b2720;
-  box-shadow:0 6px 12px -6px #4a3f2a55,inset 0 1px 0 #fff; }
-.backdrop { background:#2a241a2e; }
-@media(prefers-contrast:more) { .card { box-shadow:0 0 0 1px #24211b; } .readings,.cardHeader,.language,.example { color:#24211b; } }
+.translation { font:1.5rem/1.45 var(--font-display); color:#1f2835; }
+.language { color:#7b838f; letter-spacing:.04em; }
+.readings { font:italic 1rem/1.5 var(--font-display); color:#606873; }
+.speaker { width:48px; height:48px; border:1px solid #ffffff; background:linear-gradient(160deg,#fcfdfe,#d9e7fb); color:#2b3647;
+  box-shadow:0 6px 12px -6px #3a414b66,0 1px 2px #3a414b26,inset 0 1px 0 #fff; transition:box-shadow .15s,transform .15s; }
+.speaker:active { transform:translateY(1px); box-shadow:0 2px 4px -2px #3a414b55,inset 0 2px 4px #3a414b26; }
+.speaker[aria-pressed="true"] { background:#1f2835; color:#fcfdfe; border-color:#1f2835; }
+.example { border-left:0; padding-left:0; font:1.0625rem/1.65 var(--font-display); font-style:normal; color:#2e394a; }
+.side + .side { border-top:1px solid #d3e1f5; }
+.cardFooter { border-top:1px solid #d3e1f5; }
+.cardFooter a { color:#606873; }
+.cardFooter button { background:linear-gradient(160deg,#fcfdfe,#d9e7fb); border:1px solid #fff; color:#1f2835;
+  box-shadow:0 6px 12px -6px #3a414b55,inset 0 1px 0 #fff; }
+.backdrop { background:#1825382e; }
+@media(prefers-contrast:more) { .card { box-shadow:0 0 0 1px #1a222d; } .readings,.cardHeader,.language,.example { color:#1a222d; } }
 
 /*
   Letter capsules (Chi, 2026-11-21: 能量字母膠囊). Once the capsules' canvas

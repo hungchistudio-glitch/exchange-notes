@@ -37,7 +37,7 @@ import { interfaceSounds } from "@/lib/sound/interfaceSounds";
    (app/globals.css, [data-review-grade]).
    ========================================================= */
 
-const GOLD = "#e8b04a";
+const GOLD = "#8bc4df";
 const ICE = "#b8e8e5";
 
 /** A spring with one soft overshoot, for things that land. */
@@ -111,7 +111,7 @@ export default function ReviewOpening({
       position: "absolute",
       inset: "0",
       background: `radial-gradient(ellipse ${box.width * 0.78}px ${box.height * 0.72}px at ${cx}px ${box.top + box.height / 2}px, transparent 0, transparent 62%, ${
-        cosmic ? "rgb(0 0 0 / 0.42)" : "rgb(52 40 20 / 0.16)"
+        cosmic ? "rgb(0 0 0 / 0.42)" : "rgb(27 43 64 / 0.16)"
       } 100%)`,
       opacity: "0",
     });
@@ -131,7 +131,7 @@ export default function ReviewOpening({
       clipPath: "polygon(42% 0, 58% 0, 100% 100%, 0 100%)",
       background: cosmic
         ? `linear-gradient(180deg, ${ICE}00, ${ICE}26 30%, ${ICE}14 100%)`
-        : "linear-gradient(180deg, #fff2d000, #ffe9b84a 30%, #ffe3a822 100%)",
+        : "linear-gradient(180deg, #e4f6ff00, #d4f0fe4a 30%, #c9edff22 100%)",
       maskImage: "linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent)",
       webkitMaskImage: "linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent)",
       filter: "blur(6px)",
@@ -154,7 +154,7 @@ export default function ReviewOpening({
       borderRadius: `${radius + 22}px`,
       background: cosmic
         ? `radial-gradient(ellipse at 50% 35%, ${ICE}1f, ${ICE}00 70%)`
-        : "radial-gradient(ellipse at 50% 35%, #fff1cc66, #fff1cc00 70%)",
+        : "radial-gradient(ellipse at 50% 35%, #e2f5ff66, #e2f5ff00 70%)",
       opacity: "0",
     });
     play(pool, [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], {
@@ -210,7 +210,7 @@ export default function ReviewOpening({
       width: `${box.width - 20}px`,
       height: `${box.height}px`,
       borderRadius: `${radius}px`,
-      background: cosmic ? "rgb(0 0 0 / 0.55)" : "rgb(40 32 18 / 0.28)",
+      background: cosmic ? "rgb(0 0 0 / 0.55)" : "rgb(19 34 55 / 0.28)",
       filter: "blur(16px)",
       opacity: "0",
     });
@@ -242,9 +242,9 @@ export default function ReviewOpening({
         transform: `translate(${tilt * 1.5}px, ${i * 2.6}px) rotate(${tilt}deg)`,
         background: cosmic
           ? "linear-gradient(180deg, rgb(26 36 44), rgb(14 20 26))"
-          : `linear-gradient(180deg, #ffffff, ${i ? "#f3efe6" : "#fbfaf6"})`,
+          : `linear-gradient(180deg, #ffffff, ${i ? "#e9f0f9" : "#f8fafe"})`,
         border: cosmic ? `1px solid ${ICE}${i ? "22" : "55"}` : `1px solid rgb(0 0 0 / ${i ? 0.09 : 0.07})`,
-        boxShadow: i === count - 1 ? (cosmic ? "0 2px 0 rgb(0 0 0 / 0.5)" : "0 2px 0 rgb(120 100 60 / 0.12)") : "none",
+        boxShadow: i === count - 1 ? (cosmic ? "0 2px 0 rgb(0 0 0 / 0.5)" : "0 2px 0 rgb(72 107 137 / 0.12)") : "none",
       });
       deck.appendChild(slab);
       slabs.push(slab);
@@ -260,8 +260,8 @@ export default function ReviewOpening({
         border: `1px solid ${ink}${cosmic ? "66" : "88"}`,
         background: cosmic
           ? `repeating-linear-gradient(45deg, ${ICE}0a 0 2px, transparent 2px 9px), radial-gradient(circle at 50% 42%, ${ICE}26, transparent 60%), rgb(12 18 24)`
-          : `repeating-linear-gradient(45deg, #ffffff0b 0 2px, transparent 2px 9px), radial-gradient(circle at 50% 42%, #2f7d6b66, transparent 62%), #17332c`,
-        boxShadow: `inset 0 0 0 4px ${cosmic ? "rgb(12 18 24)" : "#17332c"}, inset 0 0 0 5px ${ink}44`,
+          : `repeating-linear-gradient(45deg, #ffffff0b 0 2px, transparent 2px 9px), radial-gradient(circle at 50% 42%, #2a5bd766, transparent 62%), #1e2e43`,
+        boxShadow: `inset 0 0 0 4px ${cosmic ? "rgb(12 18 24)" : "#1e2e43"}, inset 0 0 0 5px ${ink}44`,
       });
       const seal = document.createElement("span");
       const sealSize = Math.min(86, box.height * 0.3);
@@ -366,7 +366,7 @@ export default function ReviewOpening({
       border: cosmic ? `1px solid ${ICE}55` : "1px solid rgb(0 0 0 / 0.07)",
       transformOrigin: "50% 50%",
       opacity: "0",
-      boxShadow: cosmic ? "0 18px 40px rgb(0 0 0 / 0.5)" : "0 18px 40px rgb(60 48 30 / 0.22)",
+      boxShadow: cosmic ? "0 18px 40px rgb(0 0 0 / 0.5)" : "0 18px 40px rgb(35 51 73 / 0.22)",
     });
     flier.appendChild(back());
     play(flier, path(0), { duration: FLIGHT, delay: DRAW, easing: EASE, fill: "both" });

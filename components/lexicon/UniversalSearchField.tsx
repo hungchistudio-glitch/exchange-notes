@@ -207,7 +207,7 @@ export default function UniversalSearchField({
         {/* data-coach-target: where the tour's arrow points (TutorialCoach). */}
         <div
           data-coach-target="search-field"
-          className="flex min-w-0 items-center gap-1.5 rounded-full border border-[#eadfc4] bg-white px-2 py-2 shadow-md"
+          className="flex min-w-0 items-center gap-1.5 rounded-full border border-[#c6e6f5] bg-white px-2 py-2 shadow-md"
         >
           <Search
             size={18}

@@ -20,8 +20,8 @@
   z-index: 70;
   border: 0;
   background:
-    radial-gradient(circle at 50% 24%, rgba(223, 203, 151, 0.12), transparent 40%),
-    rgba(247, 245, 239, 0.86);
+    radial-gradient(circle at 50% 24%, rgba(169, 212, 233, 0.12), transparent 40%),
+    rgba(241, 246, 252, 0.86);
   opacity: 0;
   animation: haloBackdropIn 220ms ease-out forwards;
   /*
@@ -374,7 +374,7 @@
   background: linear-gradient(
     145deg,
     color-mix(in oklab, var(--color-white) 88%, transparent),
-    rgba(229, 226, 218, 0.65)
+    rgba(221, 227, 235, 0.65)
   );
   box-shadow:
     0 16px 34px rgba(17, 17, 19, 0.14),

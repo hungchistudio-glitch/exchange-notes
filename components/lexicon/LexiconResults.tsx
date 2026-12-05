@@ -1026,7 +1026,7 @@ function SaveRow({
   useEffect(() => {
     if (was.current === "saving" && state === "saved" && keyRef.current) {
       const key = keyRef.current;
-      void import("@/lib/motion/burst").then(({ burstFrom }) => burstFrom(key, { color: tone === "cosmic" ? "#b8e8e5" : "#e2b65a" }));
+      void import("@/lib/motion/burst").then(({ burstFrom }) => burstFrom(key, { color: tone === "cosmic" ? "#b8e8e5" : "#8dc6e1" }));
       /* 收藏落袋: the word flies into Yumi (lib/lexicon/lookupArrival.ts). */
       const word = key.closest("article")?.querySelector("[data-holo-word]")?.textContent ?? "";
       if (word && canAnimate()) {

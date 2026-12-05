@@ -58,8 +58,8 @@ export default function HelloReview({
         marginBottom: "0.75rem",
         padding: "0.625rem 0.875rem",
         borderRadius: "0.875rem",
-        background: "#fff4d6",
-        color: "#3d2f0e",
+        background: "#e9f7fe",
+        color: "#20324b",
         fontSize: "0.8125rem",
         lineHeight: 1.5,
       }}

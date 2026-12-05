@@ -155,7 +155,7 @@ export default function OtherReadings({
         className={`inline-flex min-h-[36px] max-w-full items-center gap-1.5 rounded-full px-3 text-left text-[0.75rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
           cosmic
             ? "border border-[var(--cosmic-cyan-dim)] text-[var(--cosmic-cyan)] focus-visible:outline-[var(--cosmic-cyan)]"
-            : "bg-[#c9962e]/[0.12] text-ink-strong hover:bg-[#c9962e]/[0.18] focus-visible:outline-black"
+            : "bg-[#51a7eb]/[0.12] text-ink-strong hover:bg-[#51a7eb]/[0.18] focus-visible:outline-black"
         }`}
       >
         <span className="font-cjk min-w-0 truncate">{summary}</span>
@@ -187,7 +187,7 @@ export default function OtherReadings({
                         used
                           ? cosmic
                             ? "border border-[var(--cosmic-cyan-dim)]"
-                            : "bg-white ring-1 ring-[#c9962e]/50"
+                            : "bg-white ring-1 ring-[#51a7eb]/50"
                           : cosmic
                             ? "border border-[var(--cosmic-hairline)]"
                             : "bg-white/70 ring-1 ring-black/[0.05]"
@@ -212,7 +212,7 @@ export default function OtherReadings({
                             </span>
                           ) : null}
                           {used ? (
-                            <span className="font-cjk rounded-full bg-[#c9962e]/[0.18] px-2 py-0.5 text-[0.6875rem] font-semibold text-ink-strong">
+                            <span className="font-cjk rounded-full bg-[#51a7eb]/[0.18] px-2 py-0.5 text-[0.6875rem] font-semibold text-ink-strong">
                               {copy.usedHere}
                             </span>
                           ) : null}

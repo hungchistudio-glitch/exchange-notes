@@ -59,7 +59,7 @@ const FLIGHT_LIFETIME_MS = 5000;
 
 const FLIGHT_EASING = "cubic-bezier(0.55, 0, 0.2, 1)";
 const COSMIC_GROUND = "#08090b";
-const STANDARD_GROUND = "#e8eeeb";
+const STANDARD_GROUND = "#e9eef4";
 
 let flying = false;
 

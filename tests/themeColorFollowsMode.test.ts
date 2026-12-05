@@ -28,7 +28,7 @@ describe("switching the interface mode", () => {
     expect(document.head.querySelector<HTMLMetaElement>('meta[name="color-scheme"]')!.content).toBe("dark");
 
     applyInterfaceMode("standard");
-    expect(document.head.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content).toBe("#e8eeeb");
+    expect(document.head.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content).toBe("#e9eef4");
     expect(document.head.querySelector<HTMLMetaElement>('meta[name="color-scheme"]')!.content).toBe("light");
   });
 

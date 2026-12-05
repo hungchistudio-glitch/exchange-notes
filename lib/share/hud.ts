@@ -57,22 +57,22 @@ export function hudColors(cosmic: boolean): HudColors {
         accent: "#86d8d2",
         accentSoft: "rgba(134,216,210,0.16)",
         line: "#34444e",
-        alert: "#e9c57e",
+        alert: "#9ad4ef",
         eyebrow: "#b8e8e5",
       }
     : {
-        page: "#f4f0e7",
-        grid: "rgba(29,27,23,0.045)",
-        gridStrong: "rgba(29,27,23,0.085)",
-        panel: "rgba(255,253,248,0.95)",
-        ink: "#24211b",
-        soft: "rgba(36,33,27,0.62)",
-        faint: "rgba(36,33,27,0.42)",
-        accent: "#2f8a67",
-        accentSoft: "rgba(47,138,103,0.12)",
-        line: "rgba(29,27,23,0.14)",
-        alert: "#b5772a",
-        eyebrow: "#94733a",
+        page: "#eaf1fa",
+        grid: "rgba(20,28,39,0.045)",
+        gridStrong: "rgba(20,28,39,0.085)",
+        panel: "rgba(253,253,254,0.95)",
+        ink: "#1a222d",
+        soft: "rgba(26,34,45,0.62)",
+        faint: "rgba(26,34,45,0.42)",
+        accent: "#376ceb",
+        accentSoft: "rgba(55,108,235,0.12)",
+        line: "rgba(20,28,39,0.14)",
+        alert: "#408dc9",
+        eyebrow: "#4b7ea8",
       };
 }
 
@@ -257,8 +257,8 @@ export function hudBackdrop(ctx: CanvasRenderingContext2D, width: number, height
     ctx.fillRect(0, 0, width, height);
   } else {
     const glow = ctx.createRadialGradient(width / 2, height * 0.36, 20, width / 2, height * 0.36, width * 0.8);
-    glow.addColorStop(0, "rgba(255,246,222,0.75)");
-    glow.addColorStop(1, "rgba(244,240,231,0)");
+    glow.addColorStop(0, "rgba(237,248,254,0.75)");
+    glow.addColorStop(1, "rgba(234,241,250,0)");
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, width, height);
   }

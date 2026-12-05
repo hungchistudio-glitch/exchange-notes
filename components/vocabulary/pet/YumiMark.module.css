@@ -25,7 +25,7 @@
      edges. The fallback is Standard Mode's original value. */
   width: var(--yumi-size, min(56vw, 216px));
   height: var(--yumi-size, min(56vw, 216px));
-  color: #1c1a16;
+  color: #131b26;
   transform-origin: 48% 58%;
   animation: baseFloat 3.6s ease-in-out infinite;
 }
@@ -42,8 +42,8 @@
   background: radial-gradient(
     circle,
     rgba(255, 255, 255, 0.8) 0%,
-    rgba(224, 205, 155, 0.2) 40%,
-    rgba(201, 150, 46, 0) 72%
+    rgba(172, 214, 234, 0.2) 40%,
+    rgba(81, 167, 235, 0) 72%
   );
   opacity: 0;
   animation: menuAuraIn 620ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -56,7 +56,7 @@
 .menuAura span {
   position: absolute;
   inset: -8%;
-  border: 1px solid rgba(201, 150, 46, 0.22);
+  border: 1px solid rgba(81, 167, 235, 0.22);
   border-radius: 50%;
   opacity: 0;
   transform: scale(0);
@@ -664,8 +664,8 @@
   border-radius: 9999px;
   background: radial-gradient(
     circle,
-    rgba(232, 201, 120, 0.35) 0%,
-    rgba(232, 201, 120, 0) 70%
+    rgba(156, 214, 241, 0.35) 0%,
+    rgba(156, 214, 241, 0) 70%
   );
   animation: glowPulse 4.2s ease-in-out infinite;
 }
@@ -693,7 +693,7 @@
   width: 6px;
   height: 6px;
   border-radius: 9999px;
-  background: radial-gradient(circle, #fff 0%, #e8c978 70%, transparent 100%);
+  background: radial-gradient(circle, #fff 0%, #9cd6f1 70%, transparent 100%);
   opacity: 0;
   animation: twinkle 3.4s ease-in-out infinite;
 }
@@ -745,7 +745,7 @@
   top: 2%;
   width: 46px;
   height: auto;
-  filter: drop-shadow(0 4px 8px rgba(201, 150, 46, 0.35));
+  filter: drop-shadow(0 4px 8px rgba(81, 167, 235, 0.35));
   animation:
     crownIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both,
     crownBob 3s ease-in-out 0.6s infinite;
@@ -789,7 +789,7 @@
   margin: -4px 0 0 -4px;
   border-radius: 9999px;
   background: #fff;
-  box-shadow: 0 0 10px 2px rgba(232, 201, 120, 0.8);
+  box-shadow: 0 0 10px 2px rgba(156, 214, 241, 0.8);
   opacity: 0;
   animation: burst 0.8s ease-out forwards;
 }
@@ -854,10 +854,10 @@
   border-radius: 50%;
   background: radial-gradient(
     closest-side,
-    rgb(28 52 46 / 0.24) 0%,
-    rgb(28 52 46 / 0.13) 34%,
-    rgb(28 52 46 / 0.05) 64%,
-    rgb(28 52 46 / 0) 100%
+    rgb(32 47 69 / 0.24) 0%,
+    rgb(32 47 69 / 0.13) 34%,
+    rgb(32 47 69 / 0.05) 64%,
+    rgb(32 47 69 / 0) 100%
   );
   animation: markShadowBreath 3.6s ease-in-out infinite;
 }

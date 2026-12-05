@@ -42,7 +42,7 @@ function ground() {
     const colour = getComputedStyle(element).backgroundColor;
     if (colour && colour !== "transparent" && !/rgba\(\s*0,\s*0,\s*0,\s*0\s*\)/.test(colour)) return colour;
   }
-  return document.documentElement.dataset.interfaceMode === "yumi-cosmic" ? "#08090b" : "#f4f1ea";
+  return document.documentElement.dataset.interfaceMode === "yumi-cosmic" ? "#08090b" : "#ecf2f9";
 }
 
 function cover(z = "1500") {

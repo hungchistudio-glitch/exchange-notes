@@ -336,10 +336,11 @@ const FISH_FRAGMENT = /* glsl */ `
   void main() {
     float s = vLocal.x;            // px back from the head
     float across = vLocal.y;       // px to the side
-    vec3 deep = vec3(0.1, 0.27, 0.24);
+    vec3 deep = vec3(0.06, 0.14, 0.3);
     vec3 ice = vec3(0.42, 0.8, 0.98);
     vec3 silver = vec3(0.93, 0.98, 1.0);
-    vec3 gold = vec3(0.9, 0.7, 0.32);
+    // One fish in eight is cobalt (gold until 2026-12-05, navy and ice).
+    vec3 cobalt = vec3(0.24, 0.45, 0.92);
     // The far side all but gone, so the near side's oceans stay open and
     // its continents read; only a ghost of the far side shows through.
     float depthAlpha = mix(0.035, 1.0, smoothstep(0.4, 0.62, vNear));
@@ -376,12 +377,12 @@ const FISH_FRAGMENT = /* glsl */ `
 
     // Dark along the back, silver along the belly; silver all over in a flash.
     float belly = clamp(0.5 - y / max(w, 0.5) * 0.5 * vBack, 0.0, 1.0);
-    vec3 skin = mix(deep, vTone > 0.88 ? gold : ice, 0.35 + 0.65 * vNear);
+    vec3 skin = mix(deep, vTone > 0.88 ? cobalt : ice, 0.35 + 0.65 * vNear);
     vec3 c = mix(skin * 0.75, mix(skin, silver, 0.55), belly);
     c = mix(c, silver, vFlash * 0.9);
     // The eye, near the head, toward its back.
     float eye = smoothstep(0.75, 0.2, length(vec2(s - vBody * 0.13, across + vBack * maxW * 0.3)));
-    c = mix(c, vec3(0.08, 0.2, 0.22), eye * 0.6 * smoothstep(0.7, 0.9, vNear) * (1.0 - vFlash));
+    c = mix(c, vec3(0.05, 0.1, 0.2), eye * 0.6 * smoothstep(0.7, 0.9, vNear) * (1.0 - vFlash));
     // A rim of light, so the fish still reads as light.
     float rim = smoothstep(w - 1.2, w, abs(y)) * bodyIn;
     c = mix(c, ice, rim * 0.35);
