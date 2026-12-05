@@ -93,6 +93,21 @@ export function unlockInterfaceSounds() {
   }
 }
 
+/**
+ * Wakes the audio without a tap, but only where the browser says it may
+ * (navigator.getAutoplayPolicy, so far Firefox's). The opening plays before
+ * anyone has touched the page, and an iPhone allows no sound then: there it
+ * stays silent rather than asking and leaving a warning in the console.
+ */
+export function wakeInterfaceSoundsIfAllowed() {
+  const policy = (navigator as Navigator & { getAutoplayPolicy?: (type: string) => string }).getAutoplayPolicy;
+  try {
+    if (typeof policy === "function" && policy.call(navigator, "audiocontext") === "allowed") unlockInterfaceSounds();
+  } catch {
+    // An unknown policy is a no.
+  }
+}
+
 function tone(frequency: number, at: number, length: number, volume: number, type: OscillatorType = "sine", glideTo?: number) {
   if (!context) return;
   const start = context.currentTime + at;
@@ -552,6 +567,18 @@ export const interfaceSounds = {
     const pitch = 1 + Math.min(6, step) * 0.12;
     tone(2300 * pitch, 0, 0.014, 0.016, "square");
     tone(880 * pitch, 0.01, 0.09, 0.012, "sine", 1320 * pitch);
+  }),
+  /* The opening's cut to its next material, `step` from 0: a glassy tick,
+     each a little higher, short enough to sit on the cut (Yumi Material). */
+  cut: (step: number) => play(() => {
+    const pitch = 1 + Math.min(4, step) * 0.09;
+    tone(3200 * pitch, 0, 0.012, 0.02, "square");
+    tone(1500 * pitch, 0.004, 0.06, 0.014, "triangle", 980 * pitch);
+  }),
+  /* Yumi landing at the end of the opening: a low settle and a clear note. */
+  settle: (cosmic: boolean) => play(() => {
+    tone(150, 0, 0.2, 0.04, "sine", 72);
+    tone(cosmic ? 1568 : 988, 0.03, 0.42, 0.016, "sine");
   }),
   /* An energy capsule clicking open (EnergyReward): a tick and a small chime. */
   capsule: () => play(() => {

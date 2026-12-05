@@ -1,9 +1,9 @@
-import YumiPrismLaunch from "@/components/launch/YumiPrismLaunch";
-import { computeYumiPrismFrame } from "@/components/launch/yumiPrismTimeline";
+import YumiMaterialLaunch from "@/components/launch/YumiMaterialLaunch";
+import { computeYumiMaterialFrame } from "@/components/launch/yumiMaterialTimeline";
 import { reviewRouteOnly } from "@/lib/reviewRoutes";
 
 export const metadata = {
-  title: "Yumi Prism opening — one frame",
+  title: "Yumi Material opening — one frame",
   robots: { index: false, follow: false },
 };
 
@@ -51,12 +51,12 @@ export default async function OpeningFramePage({
 
   const { t = "0", mode } = await searchParams;
   const time = Number(t) || 0;
-  const frame = computeYumiPrismFrame(time);
+  const frame = computeYumiMaterialFrame(time);
 
   /*
-   * Four of the twenty-two variables, not all of them. These are the ones
+   * Four of the frame's variables, not all of them. These are the ones
    * that move on different curves and in different halves of the film — the
-   * ground, the curtain, the lens and the wordmark — so no single stale
+   * ground, the curtain, Yumi and the wordmark — so no single stale
    * paint can match all four by accident, and comparing four short strings
    * is cheap enough to run on every tick.
    */
@@ -78,7 +78,7 @@ export default async function OpeningFramePage({
         section[aria-label="開場動畫控制"] { opacity: 0 !important; pointer-events: none; }
       `}</style>
 
-      <YumiPrismLaunch launchId="yumi-prism-v1-frame" reviewMode />
+      <YumiMaterialLaunch launchId="yumi-material-v1-frame" reviewMode />
 
       <script
         dangerouslySetInnerHTML={{

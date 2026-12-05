@@ -1,8 +1,8 @@
-import YumiPrismLaunch from "@/components/launch/YumiPrismLaunch";
+import YumiMaterialLaunch from "@/components/launch/YumiMaterialLaunch";
 import { reviewRouteOnly } from "@/lib/reviewRoutes";
 
 export const metadata = {
-  title: "Yumi Prism opening — clean review",
+  title: "Yumi Material opening — clean review",
   robots: { index: false, follow: false },
 };
 
@@ -12,8 +12,8 @@ export default function CleanYumiOpeningReviewPage() {
 
   return (
     <main>
-      <YumiPrismLaunch
-        launchId="yumi-prism-v1-clean"
+      <YumiMaterialLaunch
+        launchId="yumi-material-v1-clean"
         showHandoffPreview
         showReviewControls={false}
       />

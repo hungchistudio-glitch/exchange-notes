@@ -1,0 +1,282 @@
+/* =========================================================
+   Yumi Material — the opening, in two grounds
+
+   One film, two palettes, as Prism was: everything below is drawn from the
+   token block, and Cosmic Mode redefines the tokens rather than drawing
+   anything again. That includes the shader. materialMark.ts reads its
+   colours from the --mark-* tokens here (hex only, #rgb or #rrggbb), so the three
+   materials change with the mode the way the type does.
+
+   The ground follows the mode (Chi, 2026-12-05): the app's own ground in
+   Standard, navy-black in Cosmic. The reference this film comes from is on
+   black, and was not copied there.
+
+   Font sizes are rem or clamp() of rem, never pixels: the reader's size
+   setting is the root every rem is measured against (tests/appFontSize).
+   ========================================================= */
+
+.launch {
+  /* Standard: the navy-and-ice palette (2026-12-05). */
+  --ground: #e9eef4;
+  --ground-lift: #f4f7fb;
+  --ink: #0d1b2e;
+  --ink-soft: #4a5d75;
+  --ink-faint: #6b7d93;
+  --hairline: #9fb2c8;
+  --brand-dot: #2a5bd7;
+  --handoff-ground: #e9eef4;
+  --focus: #2a5bd7;
+
+  /* Halftone: navy ink, cobalt across it, and a few dots of sky. */
+  --mark-dot-a: #0d1b2e;
+  --mark-dot-b: #2a5bd7;
+  --mark-dot-c: #6fb3e6;
+  /* Contour layers: a paper face over a stack that falls into navy. */
+  --mark-face: #f7f9fc;
+  --mark-layer-hi: #c7d5e6;
+  --mark-layer-lo: #1d3150;
+  --mark-line: #0d1b2e;
+  /* Liquid glass: cobalt and ice bent through it, navy underneath. */
+  --mark-glass-a: #2a5bd7;
+  --mark-glass-b: #a8dcf5;
+  --mark-glass-c: #f7f9fc;
+  --mark-glass-d: #0d1b2e;
+  --mark-rim: #ffffff;
+  /* The stand-in while the 3D Yumi is late: her black lacquer. */
+  --mark-solid: #0b0e14;
+
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+  contain: layout paint style;
+  color: var(--ink);
+  font-family: var(--font-latin-face), "Helvetica Neue", Arial, sans-serif;
+  overscroll-behavior: none;
+}
+
+/* Cosmic: navy-black, and the mark lit from within instead of printed. */
+:global(html[data-interface-mode="yumi-cosmic"]) .launch {
+  --ground: #070b12;
+  --ground-lift: #0d1728;
+  --ink: #dbe8f4;
+  --ink-soft: #7e96aa;
+  --ink-faint: #5d7185;
+  --hairline: #3d5568;
+  --brand-dot: #a8dcf5;
+  --handoff-ground: #08090b;
+  --focus: #6fb6e4;
+
+  --mark-dot-a: #a8dcf5;
+  --mark-dot-b: #e9f3fb;
+  --mark-dot-c: #4f86d9;
+  --mark-face: #0e1a2b;
+  --mark-layer-hi: #2a4670;
+  --mark-layer-lo: #0a1322;
+  --mark-line: #a8dcf5;
+  --mark-glass-a: #2a5bd7;
+  --mark-glass-b: #a8dcf5;
+  --mark-glass-c: #12233d;
+  --mark-glass-d: #03060b;
+  --mark-rim: #d8f0ff;
+  --mark-solid: #1b2a31;
+}
+
+.canvas { position: absolute; inset: 0; overflow: hidden; }
+.sceneWash { position: absolute; inset: 0; background: var(--ground); opacity: var(--scene-opacity); }
+/* The white the OS and <html> have already painted, lifting off. It sits in
+   .brandScene above .ambient, which is opaque: anywhere lower it is hidden. */
+.dawn { position: absolute; inset: 0; background: #ffffff; opacity: var(--dawn-opacity); }
+.brandScene {
+  position: absolute;
+  inset: 0;
+  opacity: var(--scene-opacity);
+  transform: translate3d(0, var(--scene-y), 0);
+  pointer-events: none;
+}
+/* An empty ground, as the reference's is, with only a little light behind
+   the mark so it does not sit on a flat card. */
+.ambient {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 52% at 50% 42%, var(--ground-lift) 0%, var(--ground) 72%);
+}
+
+.composition {
+  --symbol-size: clamp(11rem, 52vw, 17rem);
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(92%, 540px);
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.symbol { position: relative; width: var(--symbol-size); height: var(--symbol-size); flex-shrink: 0; }
+
+/* A canvas is a replaced element: it needs a width and a height, not only
+   insets, or it keeps its own 300 × 150. */
+.mark {
+  position: absolute;
+  left: -35%;
+  top: -35%;
+  width: 170%;
+  height: 170%;
+  display: block;
+  pointer-events: none;
+}
+/* Opacity from the film loop (the cut), scale from the compositor (the settle). */
+.actor { position: absolute; inset: 0; opacity: var(--actor-opacity); transform: scale(var(--actor-scale)); }
+
+.lockup { position: relative; width: 100%; margin-top: clamp(2rem, 6vw, 3rem); text-align: center; }
+.wordmark {
+  opacity: var(--wordmark-opacity);
+  transform: translate3d(0, var(--wordmark-y), 0);
+  color: var(--ink);
+  font-size: clamp(1.62rem, 4.6vw, 2.3rem);
+  font-weight: 500;
+  letter-spacing: -0.055em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.brandDot { color: var(--brand-dot); }
+.caption {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(0.5rem, 2vw, 0.7rem);
+  margin-top: clamp(0.75rem, 2.4vw, 1.1rem);
+  max-width: 100%;
+}
+.captionRule {
+  flex: 0 1 clamp(0.75rem, 3vw, 1.1rem);
+  height: 1px;
+  background: var(--hairline);
+  transform: scaleX(var(--rule-scale));
+}
+.captionRule:first-child { transform-origin: right center; }
+.captionRule:last-child { transform-origin: left center; }
+.captionText {
+  flex: 0 1 auto;
+  opacity: var(--caption-opacity);
+  transform: translate3d(0, var(--caption-y), 0);
+  color: var(--ink-soft);
+  font-size: clamp(0.44rem, 1.9vw, 0.55rem);
+  line-height: 1.5;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  white-space: nowrap;
+}
+.signature {
+  position: absolute;
+  bottom: max(36px, env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: var(--ink-faint);
+  font-size: clamp(0.44rem, 1.8vw, 0.52rem);
+  letter-spacing: 0.32em;
+}
+
+.reviewControls button:focus-visible, .reviewControls input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.handoffPreview {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 30px;
+  text-align: center;
+  background: var(--handoff-ground);
+  opacity: var(--handoff-opacity);
+  pointer-events: none;
+}
+.previewKicker { color: var(--ink-soft); font-size: 0.625rem; letter-spacing: 0.25em; }
+.handoffPreview h2 {
+  margin: 24px 0 16px;
+  max-width: 370px;
+  color: var(--ink);
+  font-size: clamp(1.7rem, 5vw, 2.7rem);
+  font-weight: 450;
+  letter-spacing: -0.055em;
+  line-height: 1.12;
+}
+.handoffPreview p { max-width: 280px; color: var(--ink-soft); font-size: 0.8125rem; line-height: 1.7; }
+.previewLine { width: 32px; height: 1px; background: var(--hairline); margin: 26px 0; }
+.handoffPreview small { color: var(--ink-soft); font-size: 0.625rem; letter-spacing: 0.08em; }
+
+/* =========================================================
+   Review furniture. Development-only routes, never production.
+   ========================================================= */
+
+.reviewControls {
+  position: absolute;
+  z-index: 10;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  width: min(calc(100% - 28px), 540px);
+  transform: translateX(-50%);
+  padding: 16px;
+  border: 1px solid #d3dce7;
+  border-radius: 20px;
+  background: #f7f9fcf5;
+  box-shadow: 0 10px 40px #0d1b2e14;
+}
+.controlHeading { display: flex; align-items: center; justify-content: space-between; color: #4a5d75; font-size: 0.5625rem; letter-spacing: 0.12em; }
+.controlHeading output { font-family: var(--font-geist-mono), monospace; letter-spacing: 0; }
+.reviewControls input { display: block; width: 100%; margin: 12px 0; height: 14px; accent-color: #2a5bd7; }
+.controlButtons { display: grid; grid-template-columns: 0.7fr 1.3fr 1fr 1fr; gap: 6px; }
+.reviewControls button {
+  cursor: pointer;
+  min-height: 38px;
+  border: 1px solid #d3dce7;
+  border-radius: 10px;
+  background: #f7f9fc;
+  color: #3b4f68;
+  font: 500 0.6875rem/1.4 var(--font-latin-face), sans-serif;
+}
+.reviewControls button:hover { background: #e9eef4; }
+.controlButtons .primaryControl { background: #0d1b2e; color: white; border-color: #0d1b2e; }
+.checkpoints { display: flex; gap: 5px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
+.checkpoints button { flex: 1 0 auto; border: 0; padding: 0 8px; min-height: 28px; font-size: 0.5625rem; background: transparent; }
+
+.launch[data-review] .signature { display: none; }
+/* The control panel owns the bottom of the review route. */
+.launch[data-review] .composition { top: 40%; }
+.launch[data-phone] { background: #dfe6ee; }
+.launch[data-phone] .canvas {
+  inset: 14px auto auto 50%;
+  width: min(390px, calc(100% - 24px));
+  height: min(844px, calc(100% - 190px));
+  transform: translateX(-50%);
+  border: 1px solid #c3cfdc;
+  border-radius: 32px;
+  box-shadow: 0 10px 28px #0d1b2e0f;
+}
+.launch[data-phone] .composition { --symbol-size: 12.6rem; top: 46%; }
+.launch[data-phone] .wordmark { font-size: 1.74rem; }
+
+/*
+ * A height query, and deliberately still in pixels: it asks whether the
+ * mark and the lockup can stand above each other in a landscape phone's
+ * height, which is about the viewport, not the type.
+ */
+@media (max-height: 650px) {
+  .composition, .launch[data-review] .composition { --symbol-size: clamp(6.5rem, 18vw, 9rem); top: 40%; }
+  .lockup { margin-top: clamp(1.2rem, 3vw, 2rem); }
+  .wordmark { font-size: clamp(1.4rem, 3.6vw, 1.8rem); }
+  .signature { bottom: 20px; }
+  .launch[data-review] .composition { top: 34%; }
+  .checkpoints { display: none; }
+  .launch[data-phone] .canvas { height: calc(100% - 165px); }
+  .launch[data-phone] .composition { --symbol-size: 7.4rem; top: 49%; }
+}
