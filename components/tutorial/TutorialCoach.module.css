@@ -208,8 +208,8 @@
 }
 
 .tasks li[data-state="done"] .tick {
-  border-color: #2f7d4f;
-  background: #2f7d4f;
+  border-color: #2c5fdd;
+  background: #2c5fdd;
   color: #ffffff;
 }
 
@@ -410,7 +410,7 @@
 
 .bookmark span {
   font-size: 0.5rem;
-  color: #c08a2b;
+  color: #4a9cdd;
 }
 
 :global(body:has([data-yumi-mode="open"])) .bookmarkDock {

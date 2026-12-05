@@ -14,7 +14,7 @@
   cutting from one palette to the other.
 */
 .portal {
-  --slot: #e2e8e5;
+  --slot: #e0e7f0;
   --slot-edge: rgb(0 0 0 / 0.16);
   --slot-edge-hover: rgb(0 0 0 / 0.3);
   --slot-depth: inset 0 1px 2px rgb(0 0 0 / 0.16), inset 0 -1px 0 rgb(255 255 255 / 0.55);

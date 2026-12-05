@@ -40,9 +40,9 @@
 }
 
 .biteEnergy {
-  fill: #d3ae61;
+  fill: #78bbf2;
   opacity: 0;
-  filter: drop-shadow(0 0 5px rgba(211, 174, 97, 0.55));
+  filter: drop-shadow(0 0 5px rgba(120, 187, 242, 0.55));
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -382,11 +382,11 @@
  */
 @keyframes swallowTint {
   0% {
-    fill: #e8c37a;
+    fill: #99d2ed;
   }
 
   30% {
-    fill: #c7d5cf;
+    fill: #c5d2e5;
   }
 
   65% {

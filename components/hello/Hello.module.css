@@ -18,21 +18,21 @@
 */
 
 .look {
-  --page: #f4f0e7;
-  --paper: rgb(255 253 248 / 0.94);
-  --surface: #fffdf8;
-  --ink: #1d1b17;
-  --soft: rgb(29 27 23 / 0.62);
-  --faint: rgb(29 27 23 / 0.44);
-  --line: rgb(29 27 23 / 0.14);
-  --brass: #2f8a67;
-  --brass-soft: rgb(47 138 103 / 0.12);
-  --accent: #1d1b17;
-  --on-accent: #fbf8f1;
-  --grid: rgb(29 27 23 / 0.045);
-  --grid-strong: rgb(29 27 23 / 0.085);
+  --page: #eaf1fa;
+  --paper: rgb(253 253 254 / 0.94);
+  --surface: #fdfdfe;
+  --ink: #141c27;
+  --soft: rgb(20 28 39 / 0.62);
+  --faint: rgb(20 28 39 / 0.44);
+  --line: rgb(20 28 39 / 0.14);
+  --brass: #376ceb;
+  --brass-soft: rgb(55 108 235 / 0.12);
+  --accent: #141c27;
+  --on-accent: #f5f9fe;
+  --grid: rgb(20 28 39 / 0.045);
+  --grid-strong: rgb(20 28 39 / 0.085);
   /* A page's eyebrow and title, as the app sets them (app/tactile.css). */
-  --eyebrow: #94733a;
+  --eyebrow: #4b7ea8;
   --serif: var(--font-display);
   --cut: 1.25rem;
   --cut-small: 0.75rem;

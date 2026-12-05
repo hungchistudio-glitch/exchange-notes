@@ -58,10 +58,10 @@ describe("the voice, as the sea hears it", () => {
     expect(voiceSignal).toEqual({ level: 0, low: 0, high: 0 });
   });
 
-  it("is pearl and honey by day and aurora in Cosmic", () => {
+  it("is pearl and cobalt by day and aurora in Cosmic", () => {
     const [r, g, b] = SEA_PALETTES.day.deep;
-    expect(r).toBeGreaterThan(g);
-    expect(g).toBeGreaterThan(b);
+    expect(b).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(r);
     const [cr, cg, cb] = SEA_PALETTES.cosmic.body;
     expect(cg).toBeGreaterThan(cr);
     expect(cb).toBeGreaterThan(cr);

@@ -11,7 +11,7 @@
 const SPECKS = 12;
 const BURST_MS = 620;
 
-export function burstFrom(element: Element, { color = "#e2b65a" }: { color?: string } = {}) {
+export function burstFrom(element: Element, { color = "#8dc6e1" }: { color?: string } = {}) {
   if (typeof window === "undefined" || typeof document.body.animate !== "function") return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const icon = element.querySelector("svg") ?? element;

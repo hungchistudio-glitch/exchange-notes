@@ -5,7 +5,7 @@
   and stroke-dashoffset only.
 */
 .gauge {
-  --gauge-ink: #2f6f62;
+  --gauge-ink: #2f5abf;
   --gauge-track: color-mix(in oklab, var(--gauge-ink) 16%, transparent);
   display: inline-flex;
   align-items: center;
@@ -68,7 +68,7 @@
 
 .caption {
   font-size: 0.6875rem;
-  color: var(--discover-text-secondary, #6f6a62);
+  color: var(--discover-text-secondary, #666b73);
   white-space: nowrap;
 }
 :global(html[data-interface-mode="yumi-cosmic"]) .caption {

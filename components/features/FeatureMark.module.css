@@ -17,7 +17,7 @@
   background: linear-gradient(
     145deg,
     color-mix(in oklab, var(--color-white) 92%, transparent),
-    rgba(229, 226, 218, 0.7)
+    rgba(221, 227, 235, 0.7)
   );
   box-shadow:
     0 6px 14px rgba(17, 17, 19, 0.1),

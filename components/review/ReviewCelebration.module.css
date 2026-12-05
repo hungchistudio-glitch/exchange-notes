@@ -62,8 +62,8 @@
   height: 6px;
   margin: -3px;
   border-radius: 50%;
-  background: #e8b04a;
-  box-shadow: 0 0 6px #e8b04acc;
+  background: #8bc4df;
+  box-shadow: 0 0 6px #8bc4dfcc;
   opacity: 0;
   animation: spark 820ms var(--delay) cubic-bezier(.15, .8, .3, 1) both;
 }

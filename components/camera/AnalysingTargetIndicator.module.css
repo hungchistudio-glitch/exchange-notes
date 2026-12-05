@@ -36,7 +36,7 @@
    * a photograph of a room, and a cold grey pill reads as a system dialog
    * dropped on top of it.
    */
-  background: rgba(25, 22, 18, 0.72);
+  background: rgba(15, 23, 34, 0.72);
   backdrop-filter: blur(10px);
 
   color: rgba(255, 255, 255, 0.95);

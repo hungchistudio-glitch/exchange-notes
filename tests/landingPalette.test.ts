@@ -35,15 +35,15 @@ function contrast(foreground: string, background: string) {
 }
 
 function landingPalette() {
-  /* The celadon block is the last `.page` rule that sets the paper: it
-     overrides the base for everyone (Chi, 2026-11-30). */
+  /* The navy-and-ice block is the last `.page` rule that sets the paper:
+     it overrides the base for everyone (Chi, 2026-12-05; celadon before). */
   const block = [...landingCss.matchAll(/^\.page \{([\s\S]*?)\n\}/gm)]
     .map((match) => match[1])
     .filter((body) => body.includes("--landing-paper"))
     .at(-1);
 
-  if (!block || !block.includes("--landing-paper: #e8eeeb")) {
-    throw new Error("The landing page has no celadon palette");
+  if (!block || !block.includes("--landing-paper: #e9eef4")) {
+    throw new Error("The landing page has no navy-and-ice palette");
   }
 
   return Object.fromEntries(
@@ -53,8 +53,8 @@ function landingPalette() {
   );
 }
 
-describe("the public landing page's celadon palette", () => {
-  it("is celadon mist whatever the device appearance, without changing the signed-in mode", () => {
+describe("the public landing page's navy-and-ice palette", () => {
+  it("is navy and ice whatever the device appearance, without changing the signed-in mode", () => {
     expect(landingCss).toContain("color-scheme: light;");
     expect(landingCss).not.toContain("prefers-color-scheme");
   });

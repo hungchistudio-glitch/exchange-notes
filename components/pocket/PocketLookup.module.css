@@ -6,13 +6,13 @@
  */
 
 .page {
-  --p-bg: #ebf4f0;
-  --p-surface: #f8fefb;
-  --p-ink: #272c26;
-  --p-muted: #64695e;
-  --p-accent: #4d604a;
-  --p-line: #cbdad3;
-  --p-on: #f9fffc;
+  --p-bg: #e9f2ff;
+  --p-surface: #fbfcff;
+  --p-ink: #1e2b3d;
+  --p-muted: #606871;
+  --p-accent: #3c5892;
+  --p-line: #c9d7eb;
+  --p-on: #fcfdff;
   min-height: 100dvh;
   padding: max(env(safe-area-inset-top), 1rem) 1.25rem max(env(safe-area-inset-bottom), 2rem);
   background: var(--p-bg);

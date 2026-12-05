@@ -200,7 +200,7 @@
   align-items: center;
   gap: 12px;
   padding: 0 clamp(20px, 6vw, 40px);
-  border-bottom: 1px solid #ecebe7;
+  border-bottom: 1px solid #e8ebf0;
 
   font-size: 1.125rem;
 }
@@ -219,7 +219,7 @@
   place-items: center;
 
   border-radius: 50%;
-  background: #f0eee7;
+  background: #e9eff6;
   font-size: 0.8125rem;
   font-weight: 700;
 }
@@ -234,7 +234,7 @@
 }
 
 .previewEyebrow {
-  color: #8a887f;
+  color: #838890;
   font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.22em;
@@ -257,9 +257,9 @@
 
 .previewCaptureRow span {
   padding: 15px 8px;
-  border: 1px solid #dedcd5;
+  border: 1px solid #d7dde4;
   border-radius: 999px;
-  color: #595750;
+  color: #53575d;
   font-size: 0.8125rem;
   font-weight: 600;
 }
@@ -275,7 +275,7 @@
   height: 64px;
   transform: translateX(-50%);
 
-  border: 1px solid #e5e2da;
+  border: 1px solid #dde3eb;
   border-radius: 999px;
   background: rgb(255 255 255 / 0.92);
 }
@@ -283,7 +283,7 @@
 .previewDock i {
   width: 8px;
   height: 8px;
-  border: 1.5px solid #706e67;
+  border: 1.5px solid #6a6e75;
   border-radius: 50%;
 }
 
@@ -316,7 +316,7 @@
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 7px;
-  color: #6d6a62;
+  color: #656b72;
   font-size: 0.625rem;
   font-weight: 650;
   letter-spacing: 0.04em;
@@ -359,7 +359,7 @@
  */
 .controlButtons button,
 .checkpoints button {
-  border: 1px solid #dedcd5;
+  border: 1px solid #d7dde4;
   border-radius: 999px;
   background: #ffffff;
   font-weight: 650;
@@ -369,7 +369,7 @@
 
 .controlButtons button {
   min-height: 36px;
-  color: #34332f;
+  color: #2b3440;
   /* 11px at the default root, and 11px is what it was — but as a length that
      follows the reader's text size, which it could not do from inside the
      shorthand. The checkpoints beside it were already in rem. */
@@ -398,7 +398,7 @@
   flex: 0 0 auto;
   min-height: 28px;
   padding: 0 10px;
-  color: #77746c;
+  color: #6f757c;
   font-size: 0.5625rem;
 }
 

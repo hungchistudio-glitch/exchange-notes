@@ -76,10 +76,10 @@ const FLOAT_HEIGHT = 0.34;
 const OPEN_MS = 560;
 
 const TONES = [
-  { tint: 0x7a9f5c, ink: "#2c3d22", opacity: 0.74, sheen: 0xeafbc9 },
+  { tint: 0x5a82cf, ink: "#1b2f57", opacity: 0.74, sheen: 0xd8e6ff },
   { tint: 0x9cb9cc, ink: "#36424e", opacity: 0.5, sheen: 0xffffff },
-  { tint: 0xe6cfa0, ink: "#54401f", opacity: 0.86, sheen: 0xfff7e3 },
-  { tint: 0x988a7c, ink: "#403b35", opacity: 0.6, sheen: 0xfffaf0 },
+  { tint: 0xb6d8ee, ink: "#314461", opacity: 0.86, sheen: 0xf3f9ff },
+  { tint: 0x8a94a2, ink: "#383c42", opacity: 0.6, sheen: 0xf7fafe },
 ] as const;
 
 /** A half capsule along +y, from a little past the seam to its tip. */
@@ -107,7 +107,7 @@ function halfShell(radius: number, from: number) {
    every shadow, every glow, the far glass, the near glass, the lips, the
    letters. What differs between capsules rides on each instance: its
    matrix, its tint (instanceColor), and `instanceLook` (the part's own
-   opacity, the capsule's fade, its warm glow). The letters share one
+   opacity, the capsule's fade, its ice glow). The letters share one
    texture, an atlas of 128 px cells.
 
    The capsule a finger holds, and the tour's, is drawn in a second set on
@@ -124,7 +124,7 @@ const CAPACITY = 48;
 type LookOptions = {
   /** Thicker toward the silhouette: what makes thin glass read as glass. */
   rim?: number;
-  /** Takes the capsule's warm glow (the due words, the tour's capsule). */
+  /** Takes the capsule's ice glow (the due words, the tour's capsule). */
   glow?: boolean;
   /** Reads its map from one cell of the letter atlas, this wide in uv. */
   cell?: number;
@@ -162,7 +162,7 @@ function perInstance<T extends THREE.Material>(material: T, { rim, glow = false,
     if (glow) {
       fragment = fragment.replace(
         "#include <emissivemap_fragment>",
-        "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.34, 0.28, 0.08) * vLook.z;",
+        "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.12, 0.26, 0.38) * vLook.z;",
       );
     }
     fragment = fragment.replace(
@@ -327,10 +327,10 @@ function haloTexture() {
   const glow = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
   /* Amber, and laid on rather than added: added light vanishes on the
      Standard paper, which is nearly white already. */
-  glow.addColorStop(0, "rgba(246,190,84,0.85)");
-  glow.addColorStop(0.35, "rgba(240,176,70,0.5)");
-  glow.addColorStop(0.7, "rgba(236,168,64,0.16)");
-  glow.addColorStop(1, "rgba(236,168,64,0)");
+  glow.addColorStop(0, "rgba(152,210,237,0.85)");
+  glow.addColorStop(0.35, "rgba(142,199,226,0.5)");
+  glow.addColorStop(0.7, "rgba(113,191,255,0.16)");
+  glow.addColorStop(1, "rgba(113,191,255,0)");
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, 64, 64);
   const texture = new THREE.CanvasTexture(paper);
@@ -384,9 +384,9 @@ export function createCapsuleField(
   const camera = new THREE.OrthographicCamera(0, 1, 0, -1, -2000, 2000);
   camera.position.z = 1000;
   /* The field's lamp: up and to the left, as Yumi's shadow has it. */
-  const lamp = new THREE.DirectionalLight(0xfff6e8, 2.1);
+  const lamp = new THREE.DirectionalLight(0xf7faff, 2.1);
   lamp.position.set(-0.55, 0.75, 0.9);
-  const fill = new THREE.HemisphereLight(0xffffff, 0x8a7f6a, 0.65);
+  const fill = new THREE.HemisphereLight(0xffffff, 0x6f7d90, 0.65);
   scene.add(lamp, fill);
 
   const tinted = halfShell(RADIUS * 1.035, -0.05);
@@ -421,7 +421,7 @@ export function createCapsuleField(
       map: haloMap, transparent: true, depthTest: false, depthWrite: false,
     }), {}),
     shadow: perInstance(new THREE.MeshBasicMaterial({
-      map: blob, color: 0x2e2418, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+      map: blob, color: 0x1b2638, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
     }), {}),
   };
   const toneColors = TONES.map(tone => ({ tint: new THREE.Color(tone.tint), sheen: new THREE.Color(tone.sheen) }));

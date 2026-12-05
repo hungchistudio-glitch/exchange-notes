@@ -5,7 +5,7 @@
   the paper world's ink, or the starlight Cosmic Mode paints with.
 */
 .loader {
-  --loader-ink: var(--yumi-loading-ink, #1c1a16);
+  --loader-ink: var(--yumi-loading-ink, #131b26);
   --loader-ring: color-mix(in oklab, var(--loader-ink) 13%, transparent);
   position: absolute;
   inset: 0;

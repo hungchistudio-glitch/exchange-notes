@@ -32,8 +32,8 @@
   opacity: 0;
   visibility: hidden;
   background:
-    radial-gradient(120% 70% at 50% 100%, #e2a94a4d, transparent 70%),
-    linear-gradient(to top, #f4ddae66, #f4fdf900 85%);
+    radial-gradient(120% 70% at 50% 100%, #6abcff4d, transparent 70%),
+    linear-gradient(to top, #bfe7fa66, #f8fbfe00 85%);
   transition: opacity 420ms ease, visibility 0s linear 420ms;
 }
 

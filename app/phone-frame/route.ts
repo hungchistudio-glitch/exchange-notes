@@ -32,7 +32,7 @@ export function GET(request: Request) {
     display: flex;
     justify-content: center;
     overflow: hidden;
-    background: #f4f1ea;
+    background: #ecf2f9;
     transition: background-color 400ms ease;
   }
   body[data-look="cosmic"] { background: #08090b; }

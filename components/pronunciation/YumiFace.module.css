@@ -1,7 +1,7 @@
 .stage {
   position: relative;
   display: block;
-  color: #1c1a16;
+  color: #131b26;
   transform-origin: 48% 55%;
 }
 
@@ -13,7 +13,7 @@
  * and pupil, which is what draws it on a pale body.
  */
 .stage {
-  --yumi-face-ink: #1c1a16;
+  --yumi-face-ink: #131b26;
 }
 
 :global(html[data-interface-mode="yumi-cosmic"]) .stage {
@@ -224,7 +224,7 @@
    don't move in perfect lockstep (reads as air, not a single rigid bar). */
 .airflowLine {
   fill: none;
-  stroke: #c9962e;
+  stroke: #51a7eb;
   stroke-width: 5;
   stroke-linecap: round;
   opacity: 0;

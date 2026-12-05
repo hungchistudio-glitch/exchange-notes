@@ -1,6 +1,7 @@
 /*
   The three statuses' colours (MasteryRing.tsx): new is sky, learning is
-  amber, mastered is jade. --status is set per status and read by the ring
+  violet (amber until 2026-12-05, when Chi took every Claude-like gold out
+  of the app), mastered is jade. --status is set per status and read by the ring
   and by the label beside it (statusClassName, with data-status).
 */
 
@@ -11,7 +12,7 @@
 
 .ring[data-status="learning"],
 .status[data-status="learning"] {
-  --status: #c9861c;
+  --status: #6a4bd6;
 }
 
 .ring[data-status="mastered"],
@@ -26,7 +27,7 @@
 
 :global(html[data-interface-mode="yumi-cosmic"]) .ring[data-status="learning"],
 :global(html[data-interface-mode="yumi-cosmic"]) .status[data-status="learning"] {
-  --status: #f2bb5c;
+  --status: #b9a5ff;
 }
 
 :global(html[data-interface-mode="yumi-cosmic"]) .ring[data-status="mastered"],

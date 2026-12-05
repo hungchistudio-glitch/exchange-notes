@@ -289,7 +289,7 @@ export function MiniGlobe({ size = 18 }: { size?: number }) {
     canvas.width = size * ratio;
     canvas.height = size * ratio;
     ink.setTransform(ratio, 0, 0, ratio, 0, 0);
-    const colour = getComputedStyle(canvas).color || "#2f7d6b";
+    const colour = getComputedStyle(canvas).color || "#2a5bd7";
     const r = size / 2 - 1;
     const draw = (turn: number) => {
       ink.clearRect(0, 0, size, size);

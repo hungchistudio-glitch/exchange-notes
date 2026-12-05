@@ -15,7 +15,7 @@
 }
 
 .stage[data-target="standard"] {
-  background-color: #f4f1ea;
+  background-color: #ecf2f9;
   background-image: radial-gradient(120% 70% at 12% -8%, rgb(255 255 255 / 0.75) 0%, rgb(255 255 255 / 0) 62%);
 }
 
@@ -46,7 +46,7 @@
 /* Before the scene has loaded (a first press with nothing fetched yet) the
    old flood still covers, so a crossing never shows a bare swap. */
 .stage[data-home-mode-transition="covering"]:not(:has(> i)) {
-  background-color: #f4f1ea;
+  background-color: #ecf2f9;
   animation: cover var(--cover-ms) cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
@@ -85,7 +85,7 @@
 /* Back to Standard: a warm light blooms out of the switch, and the paper
    fills behind it. */
 .stage[data-home-mode-transition="covering"][data-target="standard"] .wave {
-  background: radial-gradient(circle, rgb(255 255 255 / 1) 0%, rgb(255 246 226 / 0.9) 22%, rgb(244 241 234 / 0) 62%);
+  background: radial-gradient(circle, rgb(255 255 255 / 1) 0%, rgb(242 247 255 / 0.9) 22%, rgb(236 242 249 / 0) 62%);
   animation: bloom var(--cover-ms) cubic-bezier(0.23, 1, 0.32, 1) both;
 }
 

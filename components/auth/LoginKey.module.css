@@ -88,7 +88,7 @@
 
 /* Left alone: a halo breathes round it once. */
 .halo {
-  box-shadow: 0 0 0 0 rgb(47 125 107 / 0);
+  box-shadow: 0 0 0 0 rgb(48 98 221 / 0);
 }
 
 .key[data-hint] .halo {
@@ -97,13 +97,13 @@
 
 @keyframes key-breathe {
   0% {
-    box-shadow: 0 0 0 0 rgb(47 125 107 / 0);
+    box-shadow: 0 0 0 0 rgb(48 98 221 / 0);
   }
   40% {
-    box-shadow: 0 0 0 7px rgb(47 125 107 / 0.18), 0 0 24px 4px rgb(47 125 107 / 0.16);
+    box-shadow: 0 0 0 7px rgb(48 98 221 / 0.18), 0 0 24px 4px rgb(48 98 221 / 0.16);
   }
   100% {
-    box-shadow: 0 0 0 12px rgb(47 125 107 / 0);
+    box-shadow: 0 0 0 12px rgb(48 98 221 / 0);
   }
 }
 
@@ -135,7 +135,7 @@
 }
 
 .star {
-  stroke: #e8b04a;
+  stroke: #8bc4df;
   stroke-width: 3;
   stroke-dasharray: 7 93;
   animation: key-orbit 1.4s linear infinite;

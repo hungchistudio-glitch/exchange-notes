@@ -70,7 +70,7 @@
   width: 78%;
   height: 16%;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(28 52 46 / 0.2), rgb(28 52 46 / 0.08) 45%, rgb(28 52 46 / 0) 100%);
+  background: radial-gradient(closest-side, rgb(32 47 69 / 0.2), rgb(32 47 69 / 0.08) 45%, rgb(32 47 69 / 0) 100%);
   content: "";
   pointer-events: none;
   transform: translateX(-50%);

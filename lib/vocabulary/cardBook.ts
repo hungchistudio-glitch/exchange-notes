@@ -234,14 +234,14 @@ export type CardColour = { paper: string; ink: string; accent: string };
  * Each kind has a family of two or three bright papers, so cards side by
  * side differ while a kind still reads as one: people warm pinks and
  * violets, objects limes and yellows, actions reds and oranges, everything
- * else blues, mints and cream. The ink is near-black on all of them
- * (4.5:1 or better), as on the reference's posters.
+ * else blues, mints and ice (cream until 2026-12-05). The ink is
+ * near-black on all of them (4.5:1 or better), as on the reference's posters.
  */
 const FAMILIES: Record<string, readonly string[]> = {
   people: ["#f08ad6", "#b597f5", "#f6a3c0"],
   objects: ["#b4e04a", "#f2e33a", "#d6ec7a"],
   actions: ["#f5634a", "#ff9e4a", "#f7b733"],
-  other: ["#8fb5f5", "#79e3aa", "#ece5cc"],
+  other: ["#8fb5f5", "#79e3aa", "#cfe3f7"],
 };
 
 /** A small stable hash of a word's id, so its paper never changes between visits. */

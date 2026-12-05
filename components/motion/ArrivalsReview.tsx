@@ -19,14 +19,14 @@ export default function ArrivalsReview({ page, cosmic }: { page: "review" | "spe
     };
   }, [cosmic]);
 
-  const ink = cosmic ? "#e4ecee" : "#1c2a26";
-  const surface = cosmic ? "#101820" : "#f7f9f8";
-  const line = cosmic ? "#34444e" : "#d3ddd8";
-  const slab = cosmic ? "#0b1117" : "#1c2a26";
+  const ink = cosmic ? "#e4ecee" : "#0d1b2e";
+  const surface = cosmic ? "#101820" : "#f7f9fc";
+  const line = cosmic ? "#34444e" : "#d1dbe9";
+  const slab = cosmic ? "#0b1117" : "#0d1b2e";
   const card = { background: surface, border: `1px solid ${line}`, borderRadius: 26, padding: 20 } as const;
 
   return (
-    <main style={{ minHeight: "100dvh", background: cosmic ? "#08090b" : "#e8eeeb", color: ink, padding: "24px 16px 120px" }}>
+    <main style={{ minHeight: "100dvh", background: cosmic ? "#08090b" : "#e9eef4", color: ink, padding: "24px 16px 120px" }}>
       <h1 style={{ fontSize: 30, fontWeight: 700, margin: "24px 0 20px" }}>{page === "review" ? "Review" : "Pronunciation Lab"}</h1>
       {page === "review" ? (
         <FlipArrival ready={ready}>
@@ -47,7 +47,7 @@ export default function ArrivalsReview({ page, cosmic }: { page: "review" | "spe
           <div data-wave="" data-wave-lit="" style={{ ...card, marginTop: 16 }}><small style={{ opacity: 0.6 }}>TODAY&apos;S TRAINING</small><p style={{ fontSize: 22, fontWeight: 700, marginTop: 6 }}>dead · line</p></div>
           <section data-wave="" style={{ ...card, marginTop: 16, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             {["Sounds 64%", "Listening 7", "Speaking 5", "Rhythm 80%"].map((label) => (
-              <div key={label} data-wave-bar="" style={{ background: cosmic ? "#0b1117" : "#e8eeeb", borderRadius: 16, padding: 12 }}>{label}</div>
+              <div key={label} data-wave-bar="" style={{ background: cosmic ? "#0b1117" : "#e9eef4", borderRadius: 16, padding: 12 }}>{label}</div>
             ))}
           </section>
           <nav style={{ marginTop: 16, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>

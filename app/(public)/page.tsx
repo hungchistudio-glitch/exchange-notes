@@ -14,7 +14,7 @@ import { createClient } from "@/lib/supabase/server";
  * visitor does not have yet.
  */
 export const viewport: Viewport = {
-  themeColor: "#e8eeeb",
+  themeColor: "#e9eef4",
   colorScheme: "light",
 };
 

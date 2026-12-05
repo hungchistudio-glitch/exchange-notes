@@ -1,8 +1,8 @@
 /* Messages arriving as transmissions (MessagesReceive.tsx). */
 
 :root {
-  --receive: #4fc79f;
-  --receive-hot: #e3fff4;
+  --receive: #79b8d8;
+  --receive-hot: #f3f8fe;
 }
 
 html[data-interface-mode="yumi-cosmic"] {

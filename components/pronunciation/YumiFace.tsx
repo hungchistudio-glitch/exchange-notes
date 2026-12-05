@@ -293,7 +293,7 @@ export default function YumiFace({
           </mask>
           <radialGradient id={scleraId} cx="0.42" cy="0.38" r="0.62">
             <stop offset="0.55" stopColor="#000000" stopOpacity="0" />
-            <stop offset="1" stopColor="#3a342b" stopOpacity="0.32" />
+            <stop offset="1" stopColor="#293647" stopOpacity="0.32" />
           </radialGradient>
         </defs>
 
@@ -347,7 +347,7 @@ export default function YumiFace({
             cx={contactPoint.x}
             cy={contactPoint.y}
             r="11"
-            fill="#c9962e"
+            fill="#51a7eb"
             data-stage-contact={stage ?? ""}
             className={
               reducedMotion
@@ -363,8 +363,8 @@ export default function YumiFace({
             shuts, two bars closing on it, and nothing sounds. */}
         {glottal ? (
           <g key={`glottal-${stageKey ?? ""}`} className={reducedMotion ? undefined : styles.glottalGate} data-stage-glottal="">
-            <rect className={styles.gateTop} x="80" y="166" width="40" height="9" rx="4.5" fill="#c9962e" />
-            <rect className={styles.gateBottom} x="80" y="185" width="40" height="9" rx="4.5" fill="#c9962e" />
+            <rect className={styles.gateTop} x="80" y="166" width="40" height="9" rx="4.5" fill="#51a7eb" />
+            <rect className={styles.gateBottom} x="80" y="185" width="40" height="9" rx="4.5" fill="#51a7eb" />
           </g>
         ) : null}
 
@@ -379,24 +379,24 @@ export default function YumiFace({
             cx="285"
             cy="180"
             r="52"
-            fill="#c9962e"
+            fill="#51a7eb"
             className={reducedMotion ? styles.voicingGlowStatic : styles.voicingGlow}
             aria-hidden="true"
           />
         ) : null}
 
         {/* Eye — same shape/colors as ExchangeNotesMark */}
-        <circle cx="285" cy="180" r="40" fill="#faf7f0" />
+        <circle cx="285" cy="180" r="40" fill="#f3f8fe" />
         <g clipPath={`url(#${eyeClipId})`}>
           <circle data-mark-part="gloss" display="none" cx="285" cy="180" r="40" fill={`url(#${scleraId})`} />
           <g className={styles.pupil}>
-            <circle cx="294" cy="172" r="14" fill="#1c1a16" />
+            <circle cx="294" cy="172" r="14" fill="#131b26" />
             <circle cx="300" cy="166" r="5" fill="#ffffff" />
           </g>
-          <rect className={`yumi-blink-upper ${styles.upperLid}`} x="245" y="100" width="80" height="120" fill="#faf7f0" />
-          <rect className={`yumi-blink-lower ${styles.lowerLid}`} x="245" y="215" width="80" height="25" fill="#faf7f0" />
+          <rect className={`yumi-blink-upper ${styles.upperLid}`} x="245" y="100" width="80" height="120" fill="#f3f8fe" />
+          <rect className={`yumi-blink-lower ${styles.lowerLid}`} x="245" y="215" width="80" height="25" fill="#f3f8fe" />
         </g>
-        <circle cx="285" cy="180" r="40" fill="none" stroke="#1c1a16" strokeWidth="12" />
+        <circle cx="285" cy="180" r="40" fill="none" stroke="#131b26" strokeWidth="12" />
 
         {/* Mouth */}
         <ellipse

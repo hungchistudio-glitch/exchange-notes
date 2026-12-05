@@ -168,7 +168,7 @@ function passLight(viewportHeight: number) {
     zIndex: "45",
     pointerEvents: "none",
     background:
-      "linear-gradient(180deg, rgba(255, 236, 196, 0) 0%, rgba(255, 228, 170, 0.22) 70%, rgba(255, 244, 214, 0.5) 94%, rgba(255, 244, 214, 0) 100%)",
+      "linear-gradient(180deg, rgba(218, 242, 254, 0) 0%, rgba(202, 237, 255, 0.22) 70%, rgba(233, 247, 254, 0.5) 94%, rgba(233, 247, 254, 0) 100%)",
   });
   document.body.appendChild(light);
   // Linear all the way, so the leading edge is where lampDelay says.

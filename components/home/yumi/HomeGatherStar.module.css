@@ -31,7 +31,7 @@
 .button:hover,
 .button:focus-visible,
 :global(body:has([data-floating-field][data-gathering])) .button {
-  background: #dce3d04d;
+  background: #dae0e94d;
 }
 
 .button:focus-visible {

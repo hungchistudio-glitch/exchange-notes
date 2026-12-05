@@ -124,7 +124,7 @@ export default function SpeakPageClient({
             new language brings its own rather than needing a case here.
           */}
           <div
-            className="mx-auto flex h-20 w-20 items-center justify-center rounded-[24px] bg-gradient-to-br from-[#ffd147] to-[#ff730a] text-3xl font-black text-[#221508] shadow-lg shadow-orange-950/30"
+            className="mx-auto flex h-20 w-20 items-center justify-center rounded-[24px] bg-gradient-to-br from-[#a7e0fc] to-[#54aaee] text-3xl font-black text-[#0a182c] shadow-lg shadow-orange-950/30"
             style={{ fontFamily: `var(${meta.fontVariable})` }}
           >
             {meta.badge}

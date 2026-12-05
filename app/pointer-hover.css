@@ -96,9 +96,9 @@ html[data-interface-mode="yumi-cosmic"] {
 
 .spoken-now {
   border-radius: 0.3em;
-  background: rgb(245 205 96 / 0.55);
+  background: rgb(162 219 247 / 0.55);
   color: inherit;
-  box-shadow: 0 0 0 0.12em rgb(245 205 96 / 0.55);
+  box-shadow: 0 0 0 0.12em rgb(162 219 247 / 0.55);
 }
 
 html[data-interface-mode="yumi-cosmic"] .spoken-now {
@@ -154,8 +154,8 @@ html[data-interface-mode="yumi-cosmic"] .known-word {
   width: 0.75rem;
   height: 0.75rem;
   border-radius: 999px;
-  background: radial-gradient(circle at 35% 35%, #fff4c9, #e4a93a 70%);
-  box-shadow: 0 0 0 0.25rem rgb(228 169 58 / 0.18);
+  background: radial-gradient(circle at 35% 35%, #e6f7ff, #6cbcfe 70%);
+  box-shadow: 0 0 0 0.25rem rgb(108 188 254 / 0.18);
   animation: lookupBreath 1.4s ease-in-out infinite;
 }
 
@@ -183,7 +183,7 @@ html[data-interface-mode="yumi-cosmic"] .lookup-bar {
   left: 0;
   width: 40%;
   border-radius: inherit;
-  background: linear-gradient(90deg, transparent, #e4a93a, transparent);
+  background: linear-gradient(90deg, transparent, #6cbcfe, transparent);
   animation: lookupTravel 1.3s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 

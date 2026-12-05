@@ -31,7 +31,7 @@ import { interfaceSounds } from "@/lib/sound/interfaceSounds";
    tap or a key press anywhere ends it all at once, finished. About 2.6 s.
    ========================================================= */
 
-const GOLD = "#e8b04a";
+const GOLD = "#8bc4df";
 
 const KEYS = [
   "[data-home-word-yumi-key]",

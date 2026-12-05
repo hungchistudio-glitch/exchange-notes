@@ -6,9 +6,9 @@
    --------------------------------------------------------------- */
 
 :root {
-  --arrive: #4fc79f;
-  --arrive-deep: #2f7d6b;
-  --arrive-hot: #e3fff4;
+  --arrive: #79b8d8;
+  --arrive-deep: #2a5bd7;
+  --arrive-hot: #f3f8fe;
 }
 
 html[data-interface-mode="yumi-cosmic"] {
@@ -187,7 +187,7 @@ html:not([data-interface-mode="yumi-cosmic"]) [data-flip-count][data-deal-shown]
   border-radius: 50%;
   background: radial-gradient(circle at 40% 35%, rgba(255, 255, 255, 0.75), rgba(102, 204, 255, 0.35) 70%);
   box-shadow:
-    0 6px 18px rgba(28, 42, 38, 0.25),
+    0 6px 18px rgba(24, 39, 60, 0.25),
     0 0 18px rgba(102, 204, 255, 0.45);
   backdrop-filter: blur(2px);
 }

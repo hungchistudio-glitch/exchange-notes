@@ -38,7 +38,7 @@ html[data-interface-mode="yumi-cosmic"] {
   --cosmic-violet: #e5add2;
   --cosmic-violet-dim: rgba(229, 173, 210, 0.3);
   --cosmic-blue: #809cf4;
-  --cosmic-amber: #e8ce8c;
+  --cosmic-amber: #a8dcf5;
 
   /*
    * The same four hues, at the strength a dark instrument face needs.
@@ -51,7 +51,7 @@ html[data-interface-mode="yumi-cosmic"] {
   --cosmic-cyan-lit: #86d8d2;
   --cosmic-violet-lit: #e79ac9;
   --cosmic-blue-lit: #8aa6ff;
-  --cosmic-amber-lit: #e9c57e;
+  --cosmic-amber-lit: #8ccdf0;
   --cosmic-teal: #9bd5ba;
   --cosmic-card-radius: 1.875rem;
   --cosmic-ink: #e4ecee;
@@ -82,10 +82,10 @@ html[data-interface-mode="yumi-cosmic"] {
   --cosmic-hairline-cool: rgba(184, 232, 229, 0.16);
   --cosmic-sheen: inset 0 1px 0 rgba(228, 236, 238, 0.05);
 
-  --accent-amber: #e8ce8c;
-  --accent-amber-ink: #242016;
-  --accent-amber-deep: #f1deb4;
-  --accent-amber-soft: #4a3c25;
+  --accent-amber: #a8dcf5;
+  --accent-amber-ink: #0b1a26;
+  --accent-amber-deep: #d3eefb;
+  --accent-amber-soft: #1d3a4c;
   --accent-amber-wash: #14202a;
   --accent-cool: #b9cafa;
   --success: #9bd5ba;
@@ -123,13 +123,13 @@ html[data-interface-mode="yumi-cosmic"] {
   --discover-accent-soft: #15292b;
   --discover-selected: #18262f;
   --discover-on-accent: #0b1a1c;
-  --discover-category-business: #ecb79f;
+  --discover-category-business: #f2a6b3;
   --discover-category-technology: #aabcf6;
   --discover-category-science: #d0b9eb;
-  --discover-category-culture: #e7cc9b;
+  --discover-category-culture: #e9a8de;
   --discover-category-health: #a6d8c8;
   --discover-category-environment: #c3d59f;
-  --discover-category-politics: #cac3bd;
+  --discover-category-politics: #c4ccd6;
 
   --msg-page: #080b10;
   --msg-surface: #101820;
@@ -150,7 +150,7 @@ html[data-interface-mode="yumi-cosmic"] {
   --msg-presence: #9bd5ba;
   --msg-glow: 0 0 24px rgba(184, 232, 229, 0.08);
   --msg-header: #080b10;
-  --msg-mark-surface: #efeeea;
+  --msg-mark-surface: #ebeef3;
   --msg-mark-highlight: #ffffff;
 
   --radar-core-bg: #0a1016;
@@ -167,7 +167,7 @@ html[data-interface-mode="yumi-cosmic"] {
   --core-tone-due: var(--cosmic-violet);
   --core-tone-due-lift: #f0d4e5;
   --core-tone-mastered: var(--cosmic-amber);
-  --core-tone-mastered-lift: #f6e8bf;
+  --core-tone-mastered-lift: #d3eefb;
   --core-chassis-lit: #4a5c66;
   --core-chassis-seam: #24313a;
   --core-chamber: #0a1016;

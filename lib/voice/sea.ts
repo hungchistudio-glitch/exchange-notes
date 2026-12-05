@@ -11,8 +11,8 @@
    When the speaking ends the waves settle and a light runs along the
    surface while the words are understood; then the sea drains away.
 
-   By day it is pearl turning to honey in its depth, with a pearly sheen on
-   the crests; in Yumi Cosmic, aurora light in the dark, cyan at the
+   By day it is pearl turning to ice and cobalt in its depth, with a pearly
+   sheen on the crests (honey until 2026-12-05, the navy-and-ice palette); in Yumi Cosmic, aurora light in the dark, cyan at the
    surface deepening to violet, added to what is under it (Chi:
    "珍珠蜂蜜／極光青紫").
 
@@ -142,11 +142,11 @@ const hex = (value: number): Rgb => [((value >> 16) & 255) / 255, ((value >> 8) 
 export type SeaPalette = { surface: Rgb; body: Rgb; deep: Rgb; crest: Rgb; sheenA: Rgb; sheenB: Rgb };
 
 export const SEA_PALETTES: Record<"day" | "cosmic", SeaPalette> = {
-  /* Pearl at the surface, cream, honey in the depth; the sheen a faint rose
-     and a faint sky, as a pearl's is. */
+  /* Pearl at the surface, ice, cobalt in the depth; the sheen a faint
+     lilac and a faint sky, as a pearl's is. */
   day: {
-    surface: hex(0xfdf1d6), body: hex(0xf0cd8e), deep: hex(0xdc9d3f),
-    crest: hex(0xfffdf7), sheenA: hex(0xf7d9dc), sheenB: hex(0xd9e8f2),
+    surface: hex(0xeef6fd), body: hex(0xa8d4f2), deep: hex(0x4f86d9),
+    crest: hex(0xfbfdff), sheenA: hex(0xe2e2fb), sheenB: hex(0xd4ecfa),
   },
   /* Aurora: cyan light at the surface deepening to violet, a fine ice-cyan crest. */
   cosmic: {

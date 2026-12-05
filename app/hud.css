@@ -26,14 +26,14 @@
   --hud-bracket: 10px;
   --hud-bracket-inset: 4px;
   --hud-ok: #4f8a6b;
-  --hud-alert: #b5772a;
+  --hud-alert: #c2335a;
 }
 
 html[data-interface-mode="yumi-cosmic"] {
   --hud-line: #34444e;
   --hud-tick: #86d8d2;
   --hud-ok: #86d8d2;
-  --hud-alert: #e9c57e;
+  --hud-alert: #f29bb0;
 }
 
 /* ---------------------------------------------------------- the panels */
@@ -496,8 +496,8 @@ html[data-interface-mode="yumi-cosmic"] .weak-radar-dot-weakest {
    ========================================================= */
 
 .word-yumi-room {
-  background: #f6f1e7;
-  color: #1d1b17;
+  background: #ecf2fb;
+  color: #141c27;
 }
 
 .word-yumi-key,
@@ -529,7 +529,7 @@ html[data-interface-mode="yumi-cosmic"] .word-yumi-entry {
 }
 
 .recap-days > span {
-  background: var(--hud-line, rgb(29 27 23 / 0.12));
+  background: var(--hud-line, rgb(20 28 39 / 0.12));
 }
 
 .recap-days > span[data-on] {

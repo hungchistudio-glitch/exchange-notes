@@ -343,7 +343,7 @@ export function playRowAct(row: HTMLElement, act: RowAct, point?: { x: number; y
     borderRadius: "50%",
     background: cosmic
       ? "radial-gradient(circle, #7ed6ff40 0%, #b8e8e526 55%, #b8e8e50f 100%)"
-      : "radial-gradient(circle, #2f7d6b2e 0%, #2f7d6b1f 60%, #2f7d6b14 100%)",
+      : "radial-gradient(circle, #2a5bd72e 0%, #2a5bd71f 60%, #2a5bd714 100%)",
     boxShadow: cosmic ? "inset 0 0 24px #7ed6ff33" : "none",
     pointerEvents: "none",
     zIndex: "0",

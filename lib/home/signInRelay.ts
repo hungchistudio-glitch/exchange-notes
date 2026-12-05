@@ -23,7 +23,7 @@ import { scramble } from "@/lib/motion/scramble";
 
 type Relay = { greeting: string };
 
-const GOLD = "#e8b04a";
+const GOLD = "#8bc4df";
 
 const TARGETS = [
   '[data-coach-target="search-field"]',
@@ -46,7 +46,7 @@ function visible(el: Element | null): DOMRect | null {
 
 export function playSignInRelay({ greeting }: Relay): () => void {
   const cosmic = document.documentElement.dataset.interfaceMode === "yumi-cosmic";
-  const ink = cosmic ? "#b8e8e5" : "#2f7d6b";
+  const ink = cosmic ? "#b8e8e5" : "#2a5bd7";
   const yumi =
     document.querySelector<HTMLElement>("[data-yumi-figure]") ??
     document.querySelector<HTMLElement>("[data-cosmic-yumi-live]");
@@ -200,8 +200,8 @@ export function playSignInRelay({ greeting }: Relay): () => void {
     fontSize: "0.9375rem",
     fontWeight: "600",
     letterSpacing: "0.01em",
-    color: cosmic ? "#e4ecee" : "#1c2a26",
-    background: cosmic ? "rgb(16 24 32 / 0.72)" : "rgb(247 249 248 / 0.82)",
+    color: cosmic ? "#e4ecee" : "#0d1b2e",
+    background: cosmic ? "rgb(16 24 32 / 0.72)" : "rgb(247 249 252 / 0.82)",
     border: `1px solid ${cosmic ? "rgb(184 232 229 / 0.3)" : "rgb(47 125 107 / 0.18)"}`,
     backdropFilter: "blur(8px)",
     opacity: "0",
