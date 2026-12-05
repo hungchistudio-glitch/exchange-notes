@@ -233,7 +233,7 @@ export default function useTranslatedTexts(
   const translations = useSyncExternalStore(
     subscribe,
     getSnapshot,
-    getSnapshot,
+    getServerSnapshot,
   );
 
   const wanted = useMemo(
@@ -267,4 +267,13 @@ function subscribe(listener: () => void) {
 
 function getSnapshot(): ReadonlyMap<string, string> {
   return snapshot;
+}
+
+/* What the server rendered with: no translations. Hydration starts from it,
+   never from the client's store, which a card hydrated earlier may already
+   have filled (the same mismatch as usePhonetics' getServerSnapshot). */
+const SERVER_SNAPSHOT: ReadonlyMap<string, string> = new Map();
+
+function getServerSnapshot(): ReadonlyMap<string, string> {
+  return SERVER_SNAPSHOT;
 }

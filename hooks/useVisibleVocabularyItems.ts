@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 
-import type { SortMode } from "@/components/vocabulary/SortBottomSheet";
+import type { SortMode } from "@/components/vocabulary/LibraryTidySheet";
 import type { LanguageCode } from "@/lib/languages";
 import type {
   VocabularyItem,

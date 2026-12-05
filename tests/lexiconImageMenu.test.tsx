@@ -141,10 +141,36 @@ describe("the search camera key", () => {
 
     await screen.findByRole("button", { name: "Try again" });
 
-    // Two of them now: the corner key, and the one inside the notice.
+    // The notice's own key, and the corner key beside the shutter, which
+    // since 2026-12-05 opens a Photos / Files menu (Chi: 上傳圖片或 file
+    // 由左下角的上傳 icon 去做).
     expect(
-      screen.getAllByRole("button", { name: "Photo library" }).length,
-    ).toBeGreaterThan(1);
+      screen.getByRole("button", { name: "Photo library" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Upload" })).toBeInTheDocument();
+  });
+
+  it("uploads a photo or a file from the corner key's menu", async () => {
+    const onFile = vi.fn();
+    render(<LexiconImageMenu onFile={onFile} onCapture={vi.fn()} />);
+
+    await open();
+
+    const key = screen.getByRole("button", { name: "Upload" });
+    expect(key).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(key);
+
+    expect(key).toHaveAttribute("aria-expanded", "true");
+    const menu = screen.getByRole("menu");
+    expect(
+      Array.from(menu.querySelectorAll('[role="menuitem"]'), (item) => item.textContent),
+    ).toEqual(["Photos", "Files"]);
+
+    // Escape folds the menu, not the camera.
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.getByRole("button", { name: "Capture photo" })).toBeInTheDocument();
   });
 
   it("says the camera is unavailable rather than failing silently", async () => {
@@ -165,5 +191,46 @@ describe("the search camera key", () => {
     expect(
       await screen.findByRole("button", { name: "Try again" }),
     ).toBeInTheDocument();
+  });
+
+  it("comes up on its own when the search opens onto it, and a cancel closes the search too", async () => {
+    // The library's Capture keys (Chi, 2026-12-05: 按下拍照直接打開鏡頭).
+    const onCancel = vi.fn();
+    render(
+      <LexiconImageMenu onFile={vi.fn()} onCapture={vi.fn()} startOpen onCancel={onCancel} />,
+    );
+
+    await screen.findByRole("button", { name: "Capture photo" }, { timeout: 5000 });
+    fireEvent.click(screen.getByRole("button", { name: "Close camera" }));
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the search open when its own key raised the camera", async () => {
+    const onCancel = vi.fn();
+    render(<LexiconImageMenu onFile={vi.fn()} onCapture={vi.fn()} onCancel={onCancel} />);
+
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Close camera" }));
+
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it("keeps the search once a photo has been handed over", async () => {
+    const onCancel = vi.fn();
+    render(
+      <LexiconImageMenu onFile={vi.fn()} onCapture={vi.fn()} startOpen onCancel={onCancel} />,
+    );
+
+    await screen.findByRole("button", { name: "Capture photo" }, { timeout: 5000 });
+    const picker = document.querySelector<HTMLInputElement>('input[type="file"][accept="image/*"]');
+    fireEvent.change(picker!, {
+      target: { files: [new File(["image"], "lamp.jpg", { type: "image/jpeg" })] },
+    });
+
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Capture photo" })).not.toBeInTheDocument(),
+    );
+    expect(onCancel).not.toHaveBeenCalled();
   });
 });

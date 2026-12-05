@@ -52,6 +52,11 @@ type CookieTrayProps = {
    * opts out; the vocabulary page's full tray is where the inventory lives.
    */
   expandable?: boolean;
+  /**
+   * Draws nothing when the tray is empty, for a screen that says so itself
+   * (the library's line under Yumi).
+   */
+  hideEmpty?: boolean;
   /*
    * Float the cookies around the 3D Yumi instead of stacking them in a row.
    *
@@ -182,6 +187,7 @@ export default function CookieTray({
   cosmic = false,
   onAttractChange,
   expandable = true,
+  hideEmpty = false,
 }: CookieTrayProps) {
   const [ghosts, setGhosts] = useState<Ghost[]>([]);
   const [expanded, setExpanded] = useState(false);
@@ -751,7 +757,7 @@ export default function CookieTray({
       data-cosmic={cosmic ? "true" : "false"}
     >
       {visible.length === 0 ? (
-        <p className={styles.empty}>{empty}</p>
+        hideEmpty ? null : <p className={styles.empty}>{empty}</p>
       ) : (
         <>
           <div className={styles.tray}>

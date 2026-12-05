@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { Search } from "lucide-react";
+
 import { useInterfaceMode } from "@/contexts/InterfaceModeContext";
 import useInView from "@/hooks/useInView";
 import useTranslation from "@/hooks/i18n/useTranslation";
@@ -60,7 +62,15 @@ type YumiCompanionProps = {
   onOpenCollections: () => void;
   /** Called as the halo opens, so its pages can be fetched ahead. */
   onPrefetchFeatures?: () => void;
+  /**
+   * The library has no words yet (and has finished loading): Review is
+   * answered by Yumi herself, with a key to look a word up.
+   */
+  needsFirstWord?: boolean;
 };
+
+/* How long Yumi's "feed me a word first" stays up. */
+const NUDGE_MS = 5200;
 
 const REACTION_DURATION_MS = 3900;
 // Fallback duration, slightly longer than the CSS animation it backs up:
@@ -116,10 +126,24 @@ export default function YumiCompanion({
   onOpenPronunciation,
   onOpenCollections,
   onPrefetchFeatures,
+  needsFirstWord = false,
 }: YumiCompanionProps) {
   const { t, locale } = useTranslation();
   const { isCosmic } = useInterfaceMode();
   const copy = t.vocabulary.mascot;
+
+  /*
+   * Review with no words (Chi, 2026-12-05: Yumi 原地說話). Bumped per press,
+   * so pressing again restarts the bubble rather than leaving it to expire
+   * on the first press's clock.
+   */
+  const [nudge, setNudge] = useState(0);
+  useEffect(() => {
+    if (nudge === 0) return;
+    const timer = window.setTimeout(() => setNudge(0), NUDGE_MS);
+    return () => window.clearTimeout(timer);
+  }, [nudge]);
+  const nudgeShown = nudge > 0 && needsFirstWord;
 
   const [petState, setPetState] = useState<PetState | null>(null);
   /* Which words she has already eaten is only known once her row is read.
@@ -414,21 +438,36 @@ export default function YumiCompanion({
     copy.summaryStreak,
   );
   /*
-   * The daily line, as parts rather than one string.
+   * The tray is empty once there is nothing left to feed and the last
+   * mouthful has finished — not while a capsule is still in the air, or the
+   * band would fold away under it.
+   */
+  const trayEmpty = cookies.length === 0 && feeding.phase === "idle";
+
+  /*
+   * One line under Yumi, where there were two (Chi, 2026-12-05: 兩行狀態合成
+   * 一行，只留有意義的數字).
    *
-   * Same four facts, same order, same separators as before — but each one is
-   * paired with the number inside it so Cosmic Mode can light the figures and
-   * leave the labels quiet, which is the brief's rule for this line: cyan is
-   * for high-value numbers, not for the words around them. Standard Mode
-   * passes no class and the parts render as the plain sentence they always
-   * were.
+   * It used to say "0 words today · 0 letter capsules · 0 day streak ·
+   * Hungry", and under it, on its own band, "Add a word to earn Yumi a
+   * letter capsule." Now a fact is on it only when its number is not zero;
+   * the mood is already the sentence above it; and the empty tray's sentence
+   * takes the line when there are no facts to show, so a new reader still
+   * learns what a word earns.
+   *
+   * Parts rather than one string, each paired with the number inside it, so
+   * Cosmic Mode can light the figures and leave the labels quiet.
    */
   const summaryParts: Array<{ text: string; value?: string }> = [
-    { text: wordsText, value: String(dailyProgress) },
-    { text: cookiesText, value: String(totalCookiesFed) },
-    { text: streakText, value: String(streak.currentStreak) },
-    { text: copy.moodShort[mood] },
+    ...(dailyProgress > 0 ? [{ text: wordsText, value: String(dailyProgress) }] : []),
+    ...(totalCookiesFed > 0 ? [{ text: cookiesText, value: String(totalCookiesFed) }] : []),
+    ...(streak.currentStreak > 0
+      ? [{ text: streakText, value: String(streak.currentStreak) }]
+      : []),
   ];
+  if (summaryParts.length === 0 && trayEmpty) {
+    summaryParts.push({ text: isCosmic ? copy.coreTrayEmpty : copy.cookieTrayEmpty });
+  }
   const moodStatus = (() => {
     if (orbit.isOpen && feeding.phase === "idle") return copy.menuPrompt;
 
@@ -457,6 +496,7 @@ export default function YumiCompanion({
       data-in-view={inView ? "true" : "false"}
       className={styles.section}
       data-menu-open={orbit.isVisible}
+      data-speaking={nudgeShown || undefined}
       data-cosmic={isCosmic ? "true" : "false"}
     >
       <p className={styles.greeting} data-stone="light">
@@ -510,29 +550,51 @@ export default function YumiCompanion({
           onCamera={onOpenCamera}
           onSpeak={onOpenPronunciation}
           onCollect={onOpenCollections}
+          onReviewEmpty={needsFirstWord ? () => setNudge((value) => value + 1) : undefined}
         />
+
+        {nudgeShown ? (
+          <div key={nudge} className={styles.nudge} role="status">
+            <p className={styles.nudgeText}>{copy.reviewNeedsWord}</p>
+            <button
+              type="button"
+              className={styles.nudgeKey}
+              onClick={() => {
+                setNudge(0);
+                onAddWord();
+              }}
+            >
+              <Search size={13} strokeWidth={2.2} aria-hidden="true" />
+              {t.vocabulary.search.firstWordSearch}
+            </button>
+          </div>
+        ) : null}
       </div>
 
       <p className={styles.moodStatus} data-stone="light">
         {highlight(moodStatus, "Yumi", isCosmic ? styles.nameLit : undefined)}
       </p>
 
-      <p className={styles.summaryLine} data-stone="light">
-        {summaryParts.map((part, index) => (
-          <span key={part.text}>
-            {index > 0 ? <span aria-hidden="true"> · </span> : null}
-            {part.value
-              ? highlight(
-                  part.text,
-                  part.value,
-                  isCosmic ? styles.metric : undefined,
-                )
-              : part.text}
-          </span>
-        ))}
-      </p>
+      {summaryParts.length > 0 ? (
+        <p className={styles.summaryLine} data-stone="light">
+          {summaryParts.map((part, index) => (
+            <span key={part.text}>
+              {index > 0 ? <span aria-hidden="true"> · </span> : null}
+              {part.value
+                ? highlight(
+                    part.text,
+                    part.value,
+                    isCosmic ? styles.metric : undefined,
+                  )
+                : part.text}
+            </span>
+          ))}
+        </p>
+      ) : null}
 
-      <div className={styles.foodZone} data-stone="medium">
+      {/* The band folds away when there is nothing on it; its sentence is
+          the line above now. Kept mounted, so capsules can land in it. */}
+      <div className={styles.foodZone} data-stone="medium" data-empty={trayEmpty ? "true" : undefined}>
         <CookieTray
           cookies={cookies}
           yumiZoneRef={yumiZoneRef}
@@ -551,6 +613,7 @@ export default function YumiCompanion({
           onDragPoint={handleCookieDragPoint}
           cosmic={isCosmic}
           onAttractChange={handleCoreAttractChange}
+          hideEmpty
         />
       </div>
 

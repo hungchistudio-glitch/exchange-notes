@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,8 +14,13 @@ import type { LanguageCode } from "@/lib/languages";
    to the thing that decides whether to load any overlay at all.
 
    The gate now sits beside the props in useVocabularyPage. These cover the
-   two halves either side of it: the pill reports the press, and the sheet
+   two halves either side of it: the control reports the press, and the sheet
    does something with it.
+
+   Since 2026-12-05 (Chi: 篩選、排序、收藏、檢視收成一顆鍵) the control is a row
+   in the Organize sheet rather than a pill under the search field, and it
+   reports the press once that sheet has closed, so two sheets never stand
+   on top of each other.
    ========================================================= */
 
 const preferences = vi.hoisted(() => ({ interfaceLanguage: "english" }));
@@ -59,11 +64,14 @@ const { default: VocabularySearch } = await import(
 const { default: LanguageFilterSheet } = await import(
   "@/components/vocabulary/LanguageFilterSheet"
 );
+const { default: LibraryTidySheet } = await import(
+  "@/components/vocabulary/LibraryTidySheet"
+);
 
 function renderSearch(
   overrides: Partial<React.ComponentProps<typeof VocabularySearch>> = {},
 ) {
-  const onOpenLanguageFilter = vi.fn();
+  const onOpenTidy = vi.fn();
 
   const rendered = render(
     <VocabularySearch
@@ -72,21 +80,42 @@ function renderSearch(
       quickFilters={[]}
       visibleCount={5}
       sortMode="new"
-      viewMode="cards"
       onQueryChange={() => {}}
       onClear={() => {}}
-      onQuickFilterChange={() => {}}
-      onOpenSort={() => {}}
-      onOpenCollections={() => {}}
-      onOpenLanguageFilter={onOpenLanguageFilter}
-      onToggleView={() => {}}
+      onOpenTidy={onOpenTidy}
       languageFilter={[]}
-      languageCount={3}
       {...overrides}
     />,
   );
 
-  return { onOpenLanguageFilter, ...rendered };
+  return { onOpenTidy, ...rendered };
+}
+
+function renderTidy(
+  overrides: Partial<React.ComponentProps<typeof LibraryTidySheet>> = {},
+) {
+  const onOpenLanguageFilter = vi.fn();
+  const onClose = vi.fn();
+
+  const rendered = render(
+    <LibraryTidySheet
+      sortMode="new"
+      onSortChange={() => {}}
+      quickFilter="all"
+      quickFilters={[]}
+      onQuickFilterChange={() => {}}
+      viewMode="cards"
+      onToggleView={() => {}}
+      languageCount={3}
+      languageFilter={[]}
+      onOpenLanguageFilter={onOpenLanguageFilter}
+      onOpenCollections={() => {}}
+      onClose={onClose}
+      {...overrides}
+    />,
+  );
+
+  return { onOpenLanguageFilter, onClose, ...rendered };
 }
 
 beforeEach(() => {
@@ -156,32 +185,43 @@ describe("the vocabulary camera key", () => {
   });
 });
 
-describe("the language filter pill", () => {
+describe("the Organize key", () => {
   it("reports the press", async () => {
-    const { onOpenLanguageFilter } = renderSearch();
+    const { onOpenTidy } = renderSearch();
 
-    await userEvent.click(screen.getByLabelText("Filter by language"));
+    await userEvent.click(screen.getByRole("button", { name: "Organize" }));
 
-    expect(onOpenLanguageFilter).toHaveBeenCalledTimes(1);
+    expect(onOpenTidy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the language row in Organize", () => {
+  it("reports the press once the sheet has closed", async () => {
+    const { onOpenLanguageFilter, onClose } = renderTidy();
+
+    await userEvent.click(screen.getByRole("button", { name: /^Language/ }));
+
+    await waitFor(() => expect(onOpenLanguageFilter).toHaveBeenCalledTimes(1));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("says which language is showing", () => {
-    renderSearch({ languageFilter: ["fr"] });
+    renderTidy({ languageFilter: ["fr"] });
 
     expect(screen.getByText("Français")).toBeInTheDocument();
   });
 
   it("says so when nothing is filtered", () => {
-    renderSearch();
+    renderTidy();
 
     expect(screen.getByText("All languages")).toBeInTheDocument();
   });
 
   it("is not there at all when the library speaks one language", () => {
     // A control that can only be set to the value it already has is furniture.
-    renderSearch({ languageCount: 1 });
+    renderTidy({ languageCount: 1 });
 
-    expect(screen.queryByLabelText("Filter by language")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Language/ })).toBeNull();
   });
 });
 

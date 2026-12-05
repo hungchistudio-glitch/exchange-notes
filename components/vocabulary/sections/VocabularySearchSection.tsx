@@ -1,9 +1,8 @@
 import useTranslation from "@/hooks/i18n/useTranslation";
 import type { LanguageCode } from "@/lib/languages";
 import type { VocabularyStatus } from "@/lib/types/app";
-import type { VocabularyViewMode } from "@/lib/vocabulary/viewMode";
 
-import type { SortMode } from "../SortBottomSheet";
+import type { SortMode } from "../LibraryTidySheet";
 import VocabularySearch from "../VocabularySearch";
 
 type QuickFilter = {
@@ -22,22 +21,14 @@ type Props = {
   quickFilters: QuickFilter[];
   visibleCount: number;
   sortMode: SortMode;
-  viewMode: VocabularyViewMode;
 
   /** Empty means every language. */
   languageFilter: readonly LanguageCode[];
-  /** How many languages the library holds; under two, the control is hidden. */
-  languageCount: number;
 
   onQueryChange: (value: string) => void;
   onClear: () => void;
-  onQuickFilterChange: (
-    value: "all" | VocabularyStatus,
-  ) => void;
-  onOpenSort: () => void;
-  onOpenCollections: () => void;
-  onOpenLanguageFilter: () => void;
-  onToggleView: () => void;
+  /** Opens Organize (LibraryTidySheet). */
+  onOpenTidy: () => void;
 };
 
 export default function VocabularySearchSection({
@@ -49,16 +40,10 @@ export default function VocabularySearchSection({
   quickFilters,
   visibleCount,
   sortMode,
-  viewMode,
   languageFilter,
-  languageCount,
   onQueryChange,
   onClear,
-  onQuickFilterChange,
-  onOpenSort,
-  onOpenCollections,
-  onOpenLanguageFilter,
-  onToggleView,
+  onOpenTidy,
 }: Props) {
   const { t } = useTranslation();
   const search = t.vocabulary.search;
@@ -109,16 +94,10 @@ export default function VocabularySearchSection({
           quickFilters={quickFilters}
           visibleCount={visibleCount}
           sortMode={sortMode}
-          viewMode={viewMode}
           onQueryChange={onQueryChange}
           onClear={onClear}
-          onQuickFilterChange={onQuickFilterChange}
-          onOpenSort={onOpenSort}
-          onOpenCollections={onOpenCollections}
-          onOpenLanguageFilter={onOpenLanguageFilter}
-          onToggleView={onToggleView}
+          onOpenTidy={onOpenTidy}
           languageFilter={languageFilter}
-          languageCount={languageCount}
         />
       </div>
 

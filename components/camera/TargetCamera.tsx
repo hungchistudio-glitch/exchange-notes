@@ -38,7 +38,7 @@
    ========================================================= */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FileText, Images, RotateCcw, X, Zap, ZapOff } from "lucide-react";
+import { FileText, Images, RotateCcw, Upload, X, Zap, ZapOff } from "lucide-react";
 
 import AnalysingTargetIndicator from "@/components/camera/AnalysingTargetIndicator";
 import styles from "@/components/camera/TargetCamera.module.css";
@@ -106,6 +106,11 @@ export type TargetCameraCopy = {
   torchOff: string;
   photoLibrary: string;
   importFile: string;
+  /** The corner key that brings in a photo or a file. */
+  upload: string;
+  /** Its two choices, where the screen takes files as well as photos. */
+  uploadPhotos: string;
+  uploadFiles: string;
   zoom: string;
   zoomLevel: string;
   hint: string;
@@ -211,6 +216,8 @@ export default function TargetCamera({
   const [candidates, setCandidates] = useState<NormalizedRect[]>([]);
   const [target, setTarget] = useState<NormalizedRect | null>(null);
   const [torchOn, setTorchOn] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const uploadKeyRef = useRef<HTMLButtonElement | null>(null);
   const [readoutVisible, setReadoutVisible] = useState(false);
   const [focusPoint, setFocusPoint] = useState<{
     x: number;
@@ -554,6 +561,33 @@ export default function TargetCamera({
     [suspend],
   );
 
+  /*
+   * The upload menu closes on Escape, and only it: listening in the capture
+   * phase and stopping there keeps the search sheet underneath, which closes
+   * on Escape too, from going with it.
+   */
+  useEffect(() => {
+    if (!uploadOpen) return;
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      setUploadOpen(false);
+      uploadKeyRef.current?.focus();
+    }
+
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [uploadOpen]);
+
+  const chooseUpload = useCallback(
+    (input: HTMLInputElement | null) => {
+      setUploadOpen(false);
+      openPicker(input);
+    },
+    [openPicker],
+  );
+
   useEffect(() => {
     const inputs = [photoInputRef.current, fileInputRef.current];
 
@@ -599,8 +633,11 @@ export default function TargetCamera({
        * 150 clears the sheet (130) and the tutorial (120), and stays under
        * the service-worker notice (200) and the top modal layer (300),
        * which the camera never shares a moment with.
+       *
+       * Being over the lookup sheet that may own it, it is marked so that
+       * sheet never makes it inert (useSheetMotion, applyInertness).
        */
-    <section className="fixed inset-0 z-[150] overflow-hidden overscroll-none bg-black">
+    <section data-over-sheets="" className="fixed inset-0 z-[150] overflow-hidden overscroll-none bg-black">
       <div
         ref={frameRef}
         className="absolute inset-0 touch-none"
@@ -770,7 +807,7 @@ export default function TargetCamera({
         </div>
       )}
 
-      {/* Thumb zone: hint, zoom, then the three controls. */}
+      {/* Thumb zone: hint, zoom, then the upload key and the shutter. */}
       <div
         className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-4 bg-gradient-to-t from-black/55 to-transparent pt-16"
         style={{ paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}
@@ -805,15 +842,66 @@ export default function TargetCamera({
           formatLevel={(level) => copy.zoomLevel.replace("{level}", level)}
         />
 
+        {/*
+          One key in the corner for whatever is already on the phone (Chi,
+          2026-12-05: 上傳圖片或 file 由左下角的上傳 icon). Where the screen
+          also reads files it asks which, in a menu of its own — the system
+          sheet would offer "Take Photo" too, which opens Apple's camera
+          instead of this one. The shutter stays in the middle.
+        */}
         <div className="pointer-events-auto flex w-full items-center justify-center gap-10 px-8">
-          <button
-            type="button"
-            onClick={() => openPicker(photoInputRef.current)}
-            aria-label={copy.photoLibrary}
-            className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition-transform active:scale-90"
-          >
-            <Images size={20} strokeWidth={1.7} aria-hidden="true" />
-          </button>
+          <span className="relative">
+            <button
+              ref={uploadKeyRef}
+              type="button"
+              onClick={() => {
+                if (onPickFile) setUploadOpen((value) => !value);
+                else openPicker(photoInputRef.current);
+              }}
+              aria-label={copy.upload}
+              aria-haspopup={onPickFile ? "menu" : undefined}
+              aria-expanded={onPickFile ? uploadOpen : undefined}
+              className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition-transform active:scale-90"
+            >
+              <Upload size={20} strokeWidth={1.7} aria-hidden="true" />
+            </button>
+
+            {uploadOpen && onPickFile ? (
+              <>
+                {/* Any tap outside the menu only closes it. */}
+                <span
+                  aria-hidden="true"
+                  className="fixed inset-0"
+                  onClick={() => setUploadOpen(false)}
+                />
+                <span
+                  role="menu"
+                  aria-label={copy.upload}
+                  className={`absolute bottom-full left-0 mb-3 flex min-w-[10.5rem] flex-col overflow-hidden rounded-2xl bg-black/65 py-1.5 text-white shadow-[0_12px_32px_rgba(0,0,0,0.35)] backdrop-blur-xl ${styles.uploadMenu}`}
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => chooseUpload(photoInputRef.current)}
+                    className="flex h-12 items-center gap-3 px-4 text-left text-[0.9375rem] font-medium transition-colors active:bg-white/10"
+                  >
+                    <Images size={19} strokeWidth={1.7} aria-hidden="true" />
+                    {copy.uploadPhotos}
+                  </button>
+                  <span aria-hidden="true" className="mx-4 h-px bg-white/12" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => chooseUpload(fileInputRef.current)}
+                    className="flex h-12 items-center gap-3 px-4 text-left text-[0.9375rem] font-medium transition-colors active:bg-white/10"
+                  >
+                    <FileText size={19} strokeWidth={1.7} aria-hidden="true" />
+                    {copy.uploadFiles}
+                  </button>
+                </span>
+              </>
+            ) : null}
+          </span>
 
           <button
             type="button"
@@ -825,19 +913,8 @@ export default function TargetCamera({
             <span className="h-[58px] w-[58px] rounded-full bg-white shadow-[0_2px_12px_rgba(0,0,0,0.3)]" />
           </button>
 
-          {onPickFile ? (
-            <button
-              type="button"
-              onClick={() => openPicker(fileInputRef.current)}
-              aria-label={copy.importFile}
-              className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition-transform active:scale-90"
-            >
-              <FileText size={20} strokeWidth={1.7} aria-hidden="true" />
-            </button>
-          ) : (
-            // Keeps the shutter centred without a second layout branch.
-            <span className="h-12 w-12" aria-hidden="true" />
-          )}
+          {/* Keeps the shutter centred. */}
+          <span className="h-12 w-12" aria-hidden="true" />
         </div>
       </div>
 

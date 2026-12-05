@@ -64,6 +64,12 @@ type OpenOptions = {
   query?: string;
   /** Looks it up immediately rather than waiting for a submit. */
   autoSubmit?: boolean;
+  /**
+   * Opens straight onto the camera, with the sheet underneath to show what
+   * it reads (the library's Capture key). Closing the camera without reading
+   * anything closes the sheet too.
+   */
+  camera?: boolean;
 };
 
 type LexiconSearchContextType = {
@@ -157,9 +163,10 @@ export function LexiconSearchProvider({ children }: { children: ReactNode }) {
     open: boolean;
     query: string;
     autoSubmit: boolean;
+    camera: boolean;
     /** Changes on every open, so the sheet re-primes for a new query. */
     token: number;
-  }>({ open: false, query: "", autoSubmit: false, token: 0 });
+  }>({ open: false, query: "", autoSubmit: false, camera: false, token: 0 });
 
   /*
    * Download the search chunk once the screen is actually quiet.
@@ -199,6 +206,7 @@ export function LexiconSearchProvider({ children }: { children: ReactNode }) {
     setState((current) => {
       const query = options?.query ?? "";
       const autoSubmit = options?.autoSubmit ?? false;
+      const camera = options?.camera ?? false;
 
       /*
        * Idempotent, because the hand-off effect above may ask more than once
@@ -209,7 +217,8 @@ export function LexiconSearchProvider({ children }: { children: ReactNode }) {
       if (
         current.open &&
         current.query === query &&
-        current.autoSubmit === autoSubmit
+        current.autoSubmit === autoSubmit &&
+        current.camera === camera
       ) {
         return current;
       }
@@ -218,6 +227,7 @@ export function LexiconSearchProvider({ children }: { children: ReactNode }) {
         open: true,
         query,
         autoSubmit,
+        camera,
         token: current.token + 1,
       };
     });
@@ -253,6 +263,7 @@ export function LexiconSearchProvider({ children }: { children: ReactNode }) {
           onClose={closeSearch}
           initialQuery={state.query}
           autoSubmit={state.autoSubmit}
+          startWithCamera={state.camera}
           tone={isCosmic ? "cosmic" : "warm"}
         />
       ) : null}

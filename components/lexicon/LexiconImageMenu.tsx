@@ -44,6 +44,17 @@ import useTranslation from "@/hooks/i18n/useTranslation";
    ========================================================= */
 const loadCamera = () => import("@/components/camera/TargetCamera");
 
+/**
+ * Starts the camera's download and forgets it (`import()` caches the
+ * module). For the other keys that open this camera — the library's
+ * first-word card and Yumi's halo — on `pointerdown`, as this one does.
+ * Exported from here rather than from a file of its own because this file
+ * is on every tab's graph already (tests/routeImportWeight.test.ts).
+ */
+export function warmTargetCamera() {
+  void loadCamera();
+}
+
 const TargetCamera = dynamic(loadCamera, { loading: () => null });
 
 /**
@@ -70,6 +81,17 @@ type LexiconImageMenuProps = {
   buttonClassName?: string;
   /** True while a photo is being read, so the camera can say so. */
   busy?: boolean;
+  /**
+   * Mounts with the camera already up — the library's Capture key opens the
+   * search straight onto it (Chi, 2026-12-05: 按下拍照直接打開鏡頭).
+   */
+  startOpen?: boolean;
+  /**
+   * Called when a camera that `startOpen` raised is closed without reading
+   * anything: the reader came for the camera, so the search it sits on goes
+   * too and they are back where they tapped.
+   */
+  onCancel?: () => void;
 };
 
 export default function LexiconImageMenu({
@@ -77,11 +99,22 @@ export default function LexiconImageMenu({
   onCapture,
   disabled = false,
   busy = false,
+  startOpen = false,
+  onCancel,
   buttonClassName = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface text-ink-soft transition-transform active:scale-[0.97]",
 }: LexiconImageMenuProps) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
+  /* Who raised the camera: the key, or the screen that opened the search. */
+  const [open, setOpen] = useState<false | "start" | "key">(startOpen ? "start" : false);
+  /* Whether anything was handed to the lookup while it was up. */
+  const readRef = useRef(false);
   const warmed = useRef(false);
+
+  const close = useCallback(() => {
+    const raisedBy = open;
+    setOpen(false);
+    if (raisedBy === "start" && !readRef.current) onCancel?.();
+  }, [onCancel, open]);
 
   /*
    * Once per mount. `dynamic` caches the module itself, but a pointer that
@@ -100,7 +133,10 @@ export default function LexiconImageMenu({
     <span className="shrink-0">
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          readRef.current = false;
+          setOpen("key");
+        }}
         onPointerDown={warm}
         onFocus={warm}
         disabled={disabled}
@@ -129,6 +165,9 @@ export default function LexiconImageMenu({
               torchOff: camera.torchOff,
               photoLibrary: t.capture.source.photoLibrary,
               importFile: camera.importFile,
+              upload: camera.upload,
+              uploadPhotos: camera.uploadPhotos,
+              uploadFiles: camera.uploadFiles,
               zoom: camera.zoom,
               zoomLevel: camera.zoomLevel,
               hint: camera.targetHint,
@@ -141,7 +180,7 @@ export default function LexiconImageMenu({
               retry: camera.retry,
               retake: camera.retake,
             }}
-            onClose={() => setOpen(false)}
+            onClose={close}
             /*
              * The camera stays up while the photograph is read, on the frame
              * that was taken, and closes itself once it has shown the word
@@ -153,8 +192,13 @@ export default function LexiconImageMenu({
              * preview went live again, and the camera then sat open for up
              * to twenty seconds with nothing on it (Chi, 2026-09-28).
              */
-            onCapture={onCapture}
+            onCapture={async (capture) => {
+              const outcome = await onCapture(capture);
+              if (outcome && outcome.kind === "answer") readRef.current = true;
+              return outcome;
+            }}
             onPickPhoto={async (file) => {
+              readRef.current = true;
               await onFile(file);
               setOpen(false);
             }}
@@ -168,6 +212,7 @@ export default function LexiconImageMenu({
              * else. The lookup takes both now, so it is the same handler.
              */
             onPickFile={async (file) => {
+              readRef.current = true;
               await onFile(file);
               setOpen(false);
             }}

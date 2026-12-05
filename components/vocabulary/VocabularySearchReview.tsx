@@ -7,7 +7,7 @@ import { LexiconSearchProvider } from "@/contexts/LexiconSearchContext";
 import { InterfaceModeProvider } from "@/contexts/InterfaceModeContext";
 import { LearningLanguageProvider } from "@/contexts/LearningLanguageContext";
 import { VocabularyProvider } from "@/contexts/VocabularyContext";
-import { DEFAULT_SORT_MODE } from "@/components/vocabulary/SortBottomSheet";
+import { DEFAULT_SORT_MODE } from "@/components/vocabulary/LibraryTidySheet";
 import type { InterfaceMode } from "@/lib/appPreferences";
 
 /**
@@ -46,16 +46,10 @@ export default function VocabularySearchReview({
                   ]}
                   visibleCount={0}
                   sortMode={DEFAULT_SORT_MODE}
-                  viewMode="cards"
                   onQueryChange={setQuery}
                   onClear={() => setQuery("")}
-                  onQuickFilterChange={() => {}}
-                  onOpenSort={() => {}}
-                  onOpenCollections={() => {}}
-                  onOpenLanguageFilter={() => {}}
-                  onToggleView={() => {}}
+                  onOpenTidy={() => {}}
                   languageFilter={[]}
-                  languageCount={2}
                 />
               </div>
             </main>

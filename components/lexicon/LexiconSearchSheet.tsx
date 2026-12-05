@@ -65,6 +65,8 @@ export type LexiconSearchSheetProps = {
   initialQuery?: string;
   /** Looks the initial query up immediately, without waiting for a submit. */
   autoSubmit?: boolean;
+  /** Opens with the camera already up over the sheet. */
+  startWithCamera?: boolean;
   tone?: "warm" | "cosmic";
 };
 
@@ -73,6 +75,7 @@ export default function LexiconSearchSheet({
   onClose,
   initialQuery = "",
   autoSubmit = false,
+  startWithCamera = false,
   tone = "warm",
 }: LexiconSearchSheetProps) {
   const router = useRouter();
@@ -149,14 +152,14 @@ export default function LexiconSearchSheet({
    * keyboard activation.
    */
   useEffect(() => {
-    if (!open || !motion.settled || autoSubmit) return;
+    if (!open || !motion.settled || autoSubmit || startWithCamera) return;
     if (window.matchMedia("(pointer: coarse)").matches) return;
 
     const frame = requestAnimationFrame(() => {
       inputRef.current?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [autoSubmit, motion.settled, open]);
+  }, [autoSubmit, motion.settled, open, startWithCamera]);
 
   /*
    * The whole recording goes to the model, which was told nothing about the
@@ -403,6 +406,8 @@ export default function LexiconSearchSheet({
               }
               busy={imageLookup.reading}
               disabled={imageLookup.reading}
+              startOpen={startWithCamera}
+              onCancel={motion.requestClose}
               buttonClassName={`${modeButtonClass} bg-surface text-ink-soft disabled:opacity-50`}
             />
           </div>

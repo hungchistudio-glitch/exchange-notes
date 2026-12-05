@@ -1082,12 +1082,8 @@ export type TranslationDictionary = {
     };
 
     source: {
-      title: string;
-      description: string;
-      useCamera: string;
       photoLibrary: string;
       cameraStarting: string;
-      unsupported: string;
     };
 
     camera: {
@@ -1106,6 +1102,9 @@ export type TranslationDictionary = {
       torchOn: string;
       torchOff: string;
       importFile: string;
+      upload: string;
+      uploadPhotos: string;
+      uploadFiles: string;
       zoom: string;
       /** Carries {level}, already formatted — "0.5", "1", "2.4". */
       zoomLevel: string;
@@ -2228,6 +2227,7 @@ export type TranslationDictionary = {
       summaryStreak: string;
       summaryStreakOne: string;
       cookieTrayEmpty: string;
+      reviewNeedsWord: string;
       cookieTrayHint: string;
       cookieTrayMore: string;
       feedAriaLabel: string;
@@ -2441,7 +2441,6 @@ export type TranslationDictionary = {
       title: string;
       allLanguages: string;
       /** The same, short enough for the search row at a large text size. */
-      allLanguagesShort: string;
       filterAriaLabel: string;
       badgeAriaLabel: string;
       emptyTitle: string;
@@ -2473,6 +2472,18 @@ export type TranslationDictionary = {
       loadingVocabulary: string;
       firstWordTitle: string;
       firstWordDescription: string;
+      firstWordEyebrow: string;
+      firstWordHeading: string;
+      firstWordBody: string;
+      firstWordSearch: string;
+      firstWordCamera: string;
+      firstWordTry: string;
+      firstWordTryAriaLabel: string;
+      tidy: string;
+      show: string;
+      view: string;
+      viewList: string;
+      viewCards: string;
       statuses: {
         all: string;
         new: string;
@@ -2484,13 +2495,9 @@ export type TranslationDictionary = {
       words: string;
 
       sort: string;
-      openCollections: string;
-      toolbarAriaLabel: string;
       lookupToolbarAriaLabel: string;
       voiceSearch: string;
       voiceListening: string;
-      cardsView: string;
-      compactView: string;
       closeSortMenu: string;
 
       sortOptions: {
@@ -2519,6 +2526,8 @@ export type TranslationDictionary = {
     moreWords: string;
     introLineOne: string;
     startReview: string;
+    emptyTitle: string;
+    emptyDescription: string;
     freePractice: string;
     freePracticeDescription: string;
     practiceAllWords: string;

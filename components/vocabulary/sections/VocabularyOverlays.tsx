@@ -8,7 +8,7 @@ import LanguageFilterSheet from "@/components/vocabulary/LanguageFilterSheet";
 import VocabularyLanguageSheet from "@/components/vocabulary/detail/VocabularyLanguageSheet";
 import VocabularyDetailSheet from "@/components/vocabulary/VocabularyDetailSheet";
 import VocabularyEditModal from "@/components/vocabulary/detail/VocabularyEditModal";
-import SortBottomSheet from "@/components/vocabulary/SortBottomSheet";
+import LibraryTidySheet from "@/components/vocabulary/LibraryTidySheet";
 import VocabularyFilterPanel from "@/components/vocabulary/VocabularyFilterPanel";
 import type { VocabularyItem } from "@/lib/types/app";
 
@@ -20,7 +20,7 @@ import type { VocabularyItem } from "@/lib/types/app";
  */
 type VocabularyOverlaysProps = {
   sortOpen: boolean;
-  sortProps: ComponentProps<typeof SortBottomSheet>;
+  sortProps: ComponentProps<typeof LibraryTidySheet>;
 
   filtersOpen: boolean;
   filterProps: ComponentProps<typeof VocabularyFilterPanel>;
@@ -65,7 +65,7 @@ export default function VocabularyOverlays({
 }: VocabularyOverlaysProps) {
   return (
     <>
-      {sortOpen && <SortBottomSheet {...sortProps} />}
+      {sortOpen && <LibraryTidySheet {...sortProps} />}
 
       {filtersOpen && <VocabularyFilterPanel {...filterProps} />}
 

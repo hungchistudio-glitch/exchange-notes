@@ -33,6 +33,11 @@ type YumiOrbitMenuProps = {
   onCamera: () => void;
   onSpeak: () => void;
   onCollect: () => void;
+  /**
+   * Given when there is nothing to review yet: the Review key then calls
+   * this in place — no flight, no page — and the halo folds away.
+   */
+  onReviewEmpty?: () => void;
 };
 
 /* Every feature leaves for a page of its own except Create, which opens
@@ -41,7 +46,9 @@ type YumiOrbitMenuProps = {
 const OPENS_A_PAGE: Record<HaloCapabilityKey, boolean> = {
   review: true,
   add: false,
-  camera: true,
+  /* The library's camera is the search sheet's own (Chi, 2026-12-05): what
+     it reads is looked up right there, over the library. */
+  camera: false,
   speak: true,
   collect: true,
 };
@@ -81,6 +88,7 @@ export default function YumiOrbitMenu({
   onCamera,
   onSpeak,
   onCollect,
+  onReviewEmpty,
 }: YumiOrbitMenuProps) {
   /*
    * Which node the finger or the focus ring is currently on. Held here rather
@@ -230,6 +238,14 @@ export default function YumiOrbitMenu({
                 onFocus={() => focus(capability.key, capability.look)}
                 onBlur={blur}
                 onClick={(event) => {
+                  /* Nothing to review: Yumi says so where she is (Chi,
+                     2026-12-05), rather than the key flying to a page of
+                     zeros. */
+                  if (capability.key === "review" && onReviewEmpty) {
+                    onReviewEmpty();
+                    onClose();
+                    return;
+                  }
                   /* This key leads the way: it flies to the feature's page
                      and lands on its title (lib/motion/featureFlight.ts),
                      while the halo folds away beneath it. */

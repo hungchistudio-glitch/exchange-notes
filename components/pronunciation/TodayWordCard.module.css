@@ -1,26 +1,19 @@
-/* The library's word cards while they load, and before there are any
-   (TodayWordCard.tsx). The cards themselves are a book now:
-   components/vocabulary/WordCardBook.module.css (Chi, 2026-11-29). */
+/* The library's word cards while they load (TodayWordCard.tsx). The cards
+   themselves are a book now: components/vocabulary/WordCardBook.module.css
+   (Chi, 2026-11-29). Before there are any, the library shows
+   components/vocabulary/FirstWordCard instead. */
 
-.loading,
-.empty {
+.loading {
   position: relative;
   overflow: hidden;
+  height: 360px;
+  padding: 24px;
   border: 1px solid rgba(13, 14, 17, 0.07);
   border-radius: 34px;
   background:
     radial-gradient(circle at 78% 18%, rgba(174, 186, 201, 0.24), transparent 30%),
     #e8eeeb;
   box-shadow: 0 20px 48px rgba(12, 13, 16, 0.08);
-}
-
-.loading {
-  height: 360px;
-  padding: 24px;
-}
-
-.empty {
-  padding: 26px;
 }
 
 .skeletonLine,
@@ -55,62 +48,6 @@
   }
 }
 
-.emptyEyebrow {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  /* Was 0.4 — 2.62:1 at 10px. 0.60 is 4.90:1, and stays a step lighter than
-     the description below it, which is the hierarchy this pair was for. */
-  color: rgba(12, 13, 16, 0.6);
-}
-
-.emptyTitle {
-  margin-top: 12px;
-  font-size: 1.75rem;
-  font-weight: 760;
-  letter-spacing: -0.035em;
-}
-
-.emptyDescription {
-  max-width: 290px;
-  margin-top: 8px;
-  font-size: 0.875rem;
-  line-height: 1.6;
-  /* Was 0.54 — 4.02:1. 0.70 is 6.95:1. */
-  color: rgba(12, 13, 16, 0.7);
-}
-
-.emptyActions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 9px;
-  margin-top: 24px;
-}
-
-.emptyPrimary,
-.emptySecondary {
-  display: flex;
-  height: 48px;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  border-radius: 16px;
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.emptyPrimary {
-  color: white;
-  background: #111216;
-}
-
-.emptySecondary {
-  border: 1px solid rgba(12, 13, 16, 0.1);
-  color: #111216;
-  background: rgba(255, 255, 255, 0.54);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .skeletonLine,
   .skeletonTitle,
@@ -122,8 +59,7 @@
 /* Yumi Cosmic: obsidian (Chi, 2026-11-12): panel #101820, hairline
    #34444e, ink #e4ecee, ice #b8e8e5. */
 
-:global(html[data-interface-mode="yumi-cosmic"]) .loading,
-:global(html[data-interface-mode="yumi-cosmic"]) .empty {
+:global(html[data-interface-mode="yumi-cosmic"]) .loading {
   border-color: #34444e;
   background:
     radial-gradient(circle at 78% 18%, rgba(184, 232, 229, 0.08), transparent 30%),
@@ -135,27 +71,4 @@
 :global(html[data-interface-mode="yumi-cosmic"]) .skeletonTitle,
 :global(html[data-interface-mode="yumi-cosmic"]) .skeletonPanel {
   background: linear-gradient(90deg, rgba(228, 236, 238, 0.05), rgba(184, 232, 229, 0.12), rgba(228, 236, 238, 0.05));
-}
-
-:global(html[data-interface-mode="yumi-cosmic"]) .emptyEyebrow {
-  color: #a9bac2;
-}
-
-:global(html[data-interface-mode="yumi-cosmic"]) .emptyTitle {
-  color: #e4ecee;
-}
-
-:global(html[data-interface-mode="yumi-cosmic"]) .emptyDescription {
-  color: rgba(228, 236, 238, 0.7);
-}
-
-:global(html[data-interface-mode="yumi-cosmic"]) .emptyPrimary {
-  color: #0b1116;
-  background: #b8e8e5;
-}
-
-:global(html[data-interface-mode="yumi-cosmic"]) .emptySecondary {
-  border-color: #34444e;
-  color: #e4ecee;
-  background: rgba(228, 236, 238, 0.05);
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import type { CSSProperties, MouseEvent } from "react";
 
 import useTranslation from "@/hooks/i18n/useTranslation";
@@ -23,6 +23,11 @@ type DailyFocusCardProps = {
   loading?: boolean;
   /** Where "Continue review" goes. */
   reviewHref?: string;
+  /**
+   * With nothing due, one slim line instead of the card (the library; Chi,
+   * 2026-12-05: 沒有要複習時，每日重點縮成一行).
+   */
+  slimWhenClear?: boolean;
 };
 
 /** More words than this share their cells, so the track keeps one row. */
@@ -80,6 +85,7 @@ export default function DailyFocusCard({
   reviewed,
   loading = false,
   reviewHref = "/review",
+  slimWhenClear = false,
 }: DailyFocusCardProps) {
   // The same rule as Settings' Learning overview (LearningProgressPanel).
   const noRates = loading || reviewed === 0;
@@ -102,6 +108,37 @@ export default function DailyFocusCard({
     ? Array.from({ length: CLEAR_CELLS }, () => false)
     : focusCells(due, clearedToday);
   const next = hasReviews ? cells.indexOf(false) : -1;
+
+  /*
+   * Nothing due: the whole card was a track of lit cells, a title and two
+   * rates, to say there is nothing to do. On the library it says that in
+   * one line and gives the room to the words — the tally stays when today
+   * cleared any.
+   */
+  if (slimWhenClear && !loading && !hasReviews) {
+    return (
+      <article
+        ref={ref}
+        className={`${styles.hud} ${styles.slim} ob-edge`}
+        aria-label={copy.cardEyebrow}
+        data-coach-target="daily-focus"
+        data-state="clear"
+        data-slim="true"
+      >
+        <span className={styles.slimMark} aria-hidden="true">
+          <Check size={13} strokeWidth={2.4} />
+        </span>
+        <p className={styles.slimTitle}>{copy.caughtUp}</p>
+        {clearedToday > 0 ? (
+          <p className={styles.tally}>
+            <span className={styles.done}>{pad(clearedToday)}</span>
+            <span className={styles.slash}>/</span>
+            <span>{pad(total)}</span>
+          </p>
+        ) : null}
+      </article>
+    );
+  }
 
   function openReview(event: MouseEvent<HTMLAnchorElement>) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

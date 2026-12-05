@@ -338,6 +338,28 @@ function getSnapshot(): ReadonlyMap<string, WordPhonetics> {
   return snapshot;
 }
 
+/*
+ * What the server rendered with: nothing, always. The server has no device
+ * copy and asks no one, so every card left it without readings.
+ *
+ * Hydration has to start from that, not from the client's store. The two
+ * used to be the same function, on the reasoning that the store starts
+ * empty in both places, and on the first card it does. But hydration is not
+ * one moment: a part of the page behind a lazy chunk or a Suspense boundary
+ * hydrates later, after the cards above it have already asked and the
+ * device's copy has come back. Those later cards then drew their readings
+ * where the server's HTML had none, React threw the mismatch away and built
+ * the whole page again on the client (the library review screen, 2026-12-05,
+ * which also re-created the root layout's <script> and warned about it).
+ * React reads this while hydrating and renders again with the live store
+ * straight after, so the readings still arrive in the same moment.
+ */
+const SERVER_SNAPSHOT: ReadonlyMap<string, WordPhonetics> = new Map();
+
+function getServerSnapshot(): ReadonlyMap<string, WordPhonetics> {
+  return SERVER_SNAPSHOT;
+}
+
 export type PhoneticRequest = {
   text: string | null | undefined;
   language: LanguageCode;
@@ -368,10 +390,9 @@ export default function usePhonetics(
    * existed. The annotation only ever appeared if something unrelated
    * happened to change a prop.
    *
-   * Same value on the server and the first client render: the store starts
-   * empty either way, so there is nothing to mismatch.
+   * While hydrating it is the server's empty snapshot (getServerSnapshot).
    */
-  const phonetics = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  const phonetics = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   const wanted = useMemo(
     () =>

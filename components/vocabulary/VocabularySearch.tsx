@@ -3,24 +3,17 @@
 import dynamic from "next/dynamic";
 import {
   ArrowRight,
-  ChevronDown,
-  FolderHeart,
-  Languages,
-  LayoutGrid,
-  List,
   LoaderCircle,
   Search,
   SlidersHorizontal,
   X,
 } from "lucide-react";
 
-import { Pill } from "@/components/foundation-legacy";
-import LanguageOriginBadge from "@/components/language/LanguageOriginBadge";
 import LexiconImageMenu from "@/components/lexicon/LexiconImageMenu";
 import { VoiceMicButton } from "@/components/lexicon/VoiceCapture";
 
-import type { SortMode } from "@/components/vocabulary/SortBottomSheet";
-import { DEFAULT_SORT_MODE } from "@/components/vocabulary/SortBottomSheet";
+import type { SortMode } from "@/components/vocabulary/LibraryTidySheet";
+import { DEFAULT_SORT_MODE } from "@/components/vocabulary/LibraryTidySheet";
 import { useLexiconSearchSheet } from "@/contexts/LexiconSearchContext";
 import type { VocabularyStatus } from "@/lib/types/app";
 import useTranslation from "@/hooks/i18n/useTranslation";
@@ -29,7 +22,6 @@ import useLexiconImageLookup from "@/hooks/lexicon/useLexiconImageLookup";
 import { useLearningLanguageContext } from "@/contexts/LearningLanguageContext";
 import { getLanguage, type LanguageCode } from "@/lib/languages";
 import useVoiceInput from "@/hooks/useVoiceInput";
-import type { VocabularyViewMode } from "@/lib/vocabulary/viewMode";
 
 /* The listening sea is its own chunk: none of it is needed until a
    microphone opens (tests/routeImportWeight.test.ts). */
@@ -44,21 +36,16 @@ type QuickFilter = {
 type VocabularySearchProps = {
   query: string;
   quickFilter: "all" | VocabularyStatus;
+  /** For the name of the status being shown. */
   quickFilters: QuickFilter[];
   visibleCount: number;
   sortMode: SortMode;
-  viewMode: VocabularyViewMode;
   onQueryChange: (value: string) => void;
   onClear: () => void;
-  onQuickFilterChange: (value: "all" | VocabularyStatus) => void;
-  onOpenSort: () => void;
-  onOpenCollections: () => void;
-  onOpenLanguageFilter: () => void;
-  onToggleView: () => void;
+  /** Opens Organize: status, sort, view, language and collections. */
+  onOpenTidy: () => void;
   /** Empty means every language. */
   languageFilter: readonly LanguageCode[];
-  /** How many languages the library actually holds, for hiding the control. */
-  languageCount: number;
 };
 
 export default function VocabularySearch({
@@ -67,22 +54,15 @@ export default function VocabularySearch({
   quickFilters,
   visibleCount,
   sortMode,
-  viewMode,
   onQueryChange,
   onClear,
-  onQuickFilterChange,
-  onOpenSort,
-  onOpenCollections,
-  onOpenLanguageFilter,
-  onToggleView,
+  onOpenTidy,
   languageFilter,
-  languageCount,
 }: VocabularySearchProps) {
   const { t, locale } = useTranslation();
   const { learningLanguage } = useLearningLanguageContext();
   const { openSearch } = useLexiconSearchSheet();
   const search = t.vocabulary.search;
-  const language = t.vocabulary.language;
 
   const imageLookup = useLexiconImageLookup({
     onTerm: (term) => openSearch({ query: term, autoSubmit: true }),
@@ -147,6 +127,13 @@ export default function VocabularySearch({
     "recently-reviewed": search.sortOptions.recentlyReviewed,
     "least-reviewed": search.sortOptions.leastReviewed,
   };
+
+  const statusLabel =
+    quickFilter === "all"
+      ? null
+      : (quickFilters.find((filter) => filter.value === quickFilter)?.label ?? null);
+  const arranged =
+    quickFilter !== "all" || sortMode !== DEFAULT_SORT_MODE || languageFilter.length > 0;
 
   return (
     <section className="mt-4">
@@ -274,162 +261,48 @@ export default function VocabularySearch({
         </p>
       ) : null}
 
-      {/* Room above and below inside the scroller, which clips at its own
-          edge: the chips' shadows are not cut flat. */}
-      <div className="-mx-1 mt-1 -mb-0.5 flex gap-2 overflow-x-auto px-1 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {quickFilters.map((filter) => {
-          const selected = quickFilter === filter.value;
-
-          return (
-            <Pill
-              key={filter.value}
-              selected={selected}
-              className="cosmic-chip"
-              onClick={() => onQuickFilterChange(filter.value)}
-            >
-              <span>{filter.label}</span>
-              {/* The selected count keeps the full --accent-amber-ink: at /50
-                  it composited to 2.36:1 on the gold fill. Undimmed it is
-                  5.98:1, and the fill alone already separates it from the
-                  unselected pills. Cosmic Mode has no gold fill to sit on, so
-                  it takes the chip's own cyan instead — see .cosmic-chip. */}
-              <span
-                className={`cosmic-chip-count ${
-                  selected ? "text-[var(--accent-amber-ink)]" : "text-ink-faint"
-                }`}
-              >
-                {filter.count}
-              </span>
-            </Pill>
-          );
-        })}
-      </div>
-
       {/*
-        A query container, so the language filter can see how much room the
-        row has left it: at the large text size (19px root) the three icon
-        keys take most of a phone's width, and "Toutes les langues" was cut
-        to "Toutes les la…" (break-ui, 2026-11-21). Under 20rem of row (rem
-        follows the reader's text size here, unlike in a media query) the
-        unfiltered label becomes the short "Toutes", beside its icon.
+        One key where there were eight (Chi, 2026-12-05: 篩選、排序、收藏、
+        檢視收成一顆鍵): four status chips, a language pill and three icon
+        keys used to fill two rows under the field. They are in Organize now
+        (LibraryTidySheet), and this line says what the list is showing — how
+        many words, which status and languages if they are narrowed, and in
+        what order — so nothing chosen there is out of sight here. The dot on
+        the key says something is narrowed or reordered.
       */}
-      <div className="@container mt-2.5 flex items-center justify-between gap-3">
-        {/*
-          The language filter, and only when there is a choice to make.
-
-          A library in one language has nothing to filter, and a control that
-          can only be set to the value it already has is furniture. It
-          appears the first time a second language is saved.
-
-          It leads the row rather than joining the icon cluster on the right
-          because it is the only one of these controls whose current value is
-          worth reading at a glance — the others say what they do, this one
-          says what you are looking at.
-        */}
-        {languageCount > 1 ? (
-          <button
-            type="button"
-            onClick={onOpenLanguageFilter}
-            aria-label={language.filterAriaLabel}
-            className="cosmic-instrument flex h-11 min-w-0 shrink items-center gap-2 rounded-full border border-black/[0.07] bg-white px-3 text-ink-soft transition duration-200 hover:border-[var(--accent-amber)]/30 hover:text-black active:scale-95"
-          >
-            {languageFilter.length === 1 ? (
-              <>
-                <LanguageOriginBadge
-                  language={languageFilter[0]}
-                  size="sm"
-                  className="!border-0 !bg-transparent !px-0 !py-0"
-                />
-                <span className="min-w-0 truncate text-[0.75rem] font-semibold tracking-[-0.01em] text-black">
-                  {getLanguage(languageFilter[0]).endonym}
-                </span>
-              </>
-            ) : (
-              <>
-                <Languages size={16} strokeWidth={1.8} />
-                <span className="min-w-0 truncate text-[0.75rem] font-medium tracking-[-0.01em]">
-                  {languageFilter.length > 1 ? (
-                    languageFilter
-                      .map((code) => getLanguage(code).badge)
-                      .join(" · ")
-                  ) : (
-                    <>
-                      <span className="@max-[20rem]:hidden">{language.allLanguages}</span>
-                      <span className="hidden @max-[20rem]:inline">{language.allLanguagesShort}</span>
-                    </>
-                  )}
-                </span>
-              </>
-            )}
-
-            <ChevronDown size={14} strokeWidth={2} className="shrink-0" />
-          </button>
-        ) : (
-          <span aria-hidden="true" />
-        )}
-
-        <div
-          className="flex shrink-0 items-center gap-2"
-          role="toolbar"
-          aria-label={search.toolbarAriaLabel}
+      <div className="mt-2.5 flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onOpenTidy}
+          aria-haspopup="dialog"
+          className="cosmic-instrument relative flex h-11 shrink-0 items-center gap-2 rounded-full border border-black/[0.07] bg-white pl-3.5 pr-4 text-[0.8125rem] font-semibold text-black transition duration-200 hover:border-[var(--accent-amber)]/30 active:scale-95"
         >
-          <button
-            type="button"
-            onClick={onOpenSort}
-            aria-label={`${search.sort}: ${sortLabels[sortMode]}`}
-            title={sortLabels[sortMode]}
-            className="cosmic-instrument relative flex h-11 w-11 items-center justify-center rounded-full border border-black/[0.07] bg-white text-ink-soft transition duration-200 hover:border-[var(--accent-amber)]/30 hover:text-black active:scale-95"
-          >
-            <SlidersHorizontal size={16} strokeWidth={1.8} />
-            {sortMode !== DEFAULT_SORT_MODE && (
-              <span
-                className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[var(--accent-amber)]"
-                aria-hidden="true"
-              />
-            )}
-          </button>
+          <SlidersHorizontal size={16} strokeWidth={1.8} aria-hidden="true" />
+          {search.tidy}
+          {arranged ? (
+            <span
+              className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[var(--accent-amber)]"
+              aria-hidden="true"
+            />
+          ) : null}
+        </button>
 
-          <button
-            type="button"
-            onClick={onOpenCollections}
-            aria-label={search.openCollections}
-            title={search.openCollections}
-            className="cosmic-instrument flex h-11 w-11 items-center justify-center rounded-full border border-black/[0.07] bg-white text-ink-soft transition duration-200 hover:border-[var(--accent-amber)]/30 hover:text-black active:scale-95"
-          >
-            <FolderHeart size={16} strokeWidth={1.8} />
-          </button>
-
-          <button
-            type="button"
-            onClick={onToggleView}
-            aria-label={
-              viewMode === "cards" ? search.compactView : search.cardsView
-            }
-            title={
-              viewMode === "cards" ? search.compactView : search.cardsView
-            }
-            aria-pressed={viewMode === "compact"}
-            className="cosmic-instrument flex h-11 w-11 items-center justify-center rounded-full border border-black/[0.07] bg-white text-ink-soft transition duration-200 hover:border-[var(--accent-amber)]/30 hover:text-black active:scale-95"
-          >
-            {viewMode === "cards" ? (
-              <List size={16} strokeWidth={1.8} />
-            ) : (
-              <LayoutGrid size={16} strokeWidth={1.8} />
-            )}
-          </button>
-        </div>
-      </div>
-
-      {/* The sort mode belongs on screen rather than only on the button, whose
-          icon-only form left `title` as the sole indication — and a title
-          tooltip never fires on touch, so on a phone there was no way to see
-          which sort was active without opening the sheet. It sits on its own
-          line now that the language control shares the row above: three
-          44pt controls and a language pill leave no room to read a sentence
-          beside them on a narrow phone. */}
-      <div className="mt-2 flex items-center justify-between gap-3">
-        <p className="min-w-0 truncate font-sans text-[0.6875rem] font-medium tracking-[-0.01em] text-ink-faint">
+        <p className="min-w-0 flex-1 truncate text-right font-sans text-[0.6875rem] font-medium tracking-[-0.01em] text-ink-faint">
           {visibleCount} {plural(visibleCount, locale, search.word, search.words)}
+          {statusLabel ? (
+            <>
+              <span aria-hidden="true"> · </span>
+              <span className="text-ink-soft">{statusLabel}</span>
+            </>
+          ) : null}
+          {languageFilter.length > 0 ? (
+            <>
+              <span aria-hidden="true"> · </span>
+              <span className="text-ink-soft">
+                {languageFilter.map((code) => getLanguage(code).badge).join(" · ")}
+              </span>
+            </>
+          ) : null}
           <span aria-hidden="true"> · </span>
           <span className="text-ink-soft">{sortLabels[sortMode]}</span>
         </p>
