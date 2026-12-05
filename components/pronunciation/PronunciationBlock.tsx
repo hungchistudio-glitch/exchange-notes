@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useSyncExternalStore } from "react";
 import { koreanPronounced } from "@/lib/korean/romanize";
 import { getLanguage, type LanguageCode } from "@/lib/languages";
 import { setReadingDisplay, useReadingDisplay } from "@/components/speech/Furigana";
@@ -188,11 +188,29 @@ type BridgeModule = typeof import("@/lib/kanjiBridge");
 
 let loaded: BridgeModule | null = null;
 let loading: Promise<BridgeModule> | null = null;
+const bridgeListeners = new Set<() => void>();
 
 function load(): Promise<BridgeModule> {
-  loading ??= import("@/lib/kanjiBridge").then((module) => (loaded = module));
+  loading ??= import("@/lib/kanjiBridge").then((module) => {
+    loaded = module;
+    for (const listener of bridgeListeners) listener();
+    return module;
+  });
   return loading;
 }
+
+function subscribeToBridge(listener: () => void) {
+  bridgeListeners.add(listener);
+  return () => {
+    bridgeListeners.delete(listener);
+  };
+}
+
+/* Read through an external store, not useState(loaded): a card hydrating
+   after another card loaded the tables would start from them, where the
+   server drew no bridge (see usePhonetics' getServerSnapshot). */
+const loadedBridge = () => loaded;
+const noBridgeOnServer = () => null;
 
 /** Whether a word could have a bridge at all, before the tables load. */
 function mayHaveBridge(entry: BridgeEntry): boolean {
@@ -204,26 +222,21 @@ function mayHaveBridge(entry: BridgeEntry): boolean {
 /** Each entry's bridge, by position; null where there is none (yet). */
 function useKanjiBridge(entries: readonly BridgeEntry[]): (Bridge | null)[] {
   const wanted = entries.some(mayHaveBridge);
-  const [module, setModule] = useState<BridgeModule | null>(loaded);
+  const tables = useSyncExternalStore(subscribeToBridge, loadedBridge, noBridgeOnServer);
 
   useEffect(() => {
-    if (!wanted || module) return;
-    let live = true;
-    load().then(
-      (found) => { if (live) setModule(found); },
-      () => { /* No bridge is fine; the card is whole without it. */ },
-    );
-    return () => { live = false; };
-  }, [wanted, module]);
+    if (!wanted || tables) return;
+    load().catch(() => { /* No bridge is fine; the card is whole without it. */ });
+  }, [wanted, tables]);
 
   return useMemo(
     () =>
       entries.map((entry, index) =>
-        module && mayHaveBridge(entry)
-          ? module.bridgeFor(entry, entries.filter((_, other) => other !== index))
+        tables && mayHaveBridge(entry)
+          ? tables.bridgeFor(entry, entries.filter((_, other) => other !== index))
           : null,
       ),
-    [entries, module],
+    [entries, tables],
   );
 }
 
