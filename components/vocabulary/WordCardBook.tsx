@@ -22,7 +22,7 @@ import { SpokenReading, SpokenText, useSpokenRun, useSpokenSegment } from "@/com
 import { useReadingDisplay } from "@/components/speech/Furigana";
 import { useOptionalVocabulary } from "@/contexts/VocabularyContext";
 import usePhonetics from "@/hooks/usePhonetics";
-import { deviceTilt, watchDeviceMotion } from "@/lib/home/deviceMotion";
+import { deviceTilt, onDeviceTilt, watchDeviceMotion } from "@/lib/home/deviceMotion";
 import type { TranslationDictionary } from "@/lib/i18n/types";
 import { getLanguage, type LanguageCode, type SpeechTag } from "@/lib/languages";
 import { saveReviewResult } from "@/lib/review/saveReviewResult";
@@ -938,7 +938,11 @@ export default function WordCardBook({
   }, []);
 
   /* The phone's tilt turns the whole book a little (Chi: 手機傾斜微轉), where
-     the reader has let the app feel it (Settings; never asked from here). */
+     the reader has let the app feel it (Settings; never asked from here).
+     It runs only while there is somewhere to go: a reading that has moved
+     away from where the book leans, or a new page under the light. Settled,
+     it asks for no frames until the next reading (2026-12-04: it used to
+     ask every frame, motion on or off, and the library never rested). */
   useEffect(() => {
     const tilt = tiltRef.current;
     if (!tilt || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
@@ -947,15 +951,16 @@ export default function WordCardBook({
     let x = 0;
     let y = 0;
     let visible = true;
-    const observer = typeof IntersectionObserver === "undefined"
-      ? null
-      : new IntersectionObserver((entries) => { visible = entries.some((entry) => entry.isIntersecting); });
-    observer?.observe(tilt);
     /* The light stays where it is, so as the book tilts its glint slides
        the other way across the page in the light (Chi: 傾斜時反光移動). */
     let glintPage: HTMLDivElement | null = null;
+    /** Below this the lean has arrived: a frame's step would be under 0.0015. */
+    const ARRIVED = 0.0015 / 0.12;
+    const restless = () =>
+      Math.abs(deviceTilt.x - x) + Math.abs(deviceTilt.y - y) >= ARRIVED ||
+      (pagesRef.current[BOOK_RADIUS] ?? null) !== glintPage;
     const loop = () => {
-      frame = requestAnimationFrame(loop);
+      frame = 0;
       if (!visible || !deviceTilt.live) return;
       const nx = x + (deviceTilt.x - x) * 0.12;
       const ny = y + (deviceTilt.y - y) * 0.12;
@@ -971,11 +976,24 @@ export default function WordCardBook({
       glintPage = page;
       const glint = `translate3d(${(-x * 42).toFixed(1)}px, ${(-y * 30).toFixed(1)}px, 0)`;
       page?.querySelectorAll<HTMLElement>(`.${styles.glint}`).forEach((element) => { element.style.transform = glint; });
+      frame = requestAnimationFrame(loop);
     };
-    frame = requestAnimationFrame(loop);
+    const wake = () => {
+      if (!frame && visible && deviceTilt.live && restless()) frame = requestAnimationFrame(loop);
+    };
+    const observer = typeof IntersectionObserver === "undefined"
+      ? null
+      : new IntersectionObserver((entries) => {
+          visible = entries.some((entry) => entry.isIntersecting);
+          wake();
+        });
+    observer?.observe(tilt);
+    const stopListening = onDeviceTilt(wake);
+    wake();
     return () => {
       cancelAnimationFrame(frame);
       observer?.disconnect();
+      stopListening();
       stopWatching();
     };
   }, [wheel]);

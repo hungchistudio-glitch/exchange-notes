@@ -1076,3 +1076,16 @@ html[data-interface-mode="yumi-cosmic"] ::highlight(lookup-sweep) {
     transition: none;
   }
 }
+
+/* Yumi's mark with a moving eye is a <span> holding its SVG, since
+   2026-12-04 (components/ui/MarkEyeLayers.tsx). It lays out as the bare SVG
+   did under Tailwind's preflight, a block on the middle, so nothing around
+   it moves; in the base layer, so any class a screen gives the mark (a size,
+   `hidden`, `inline-flex`) still wins. Left inline, it sat on a text
+   baseline and the mission screen grew 6px taller, its rings off-centre. */
+@layer base {
+  [data-yumi-mark] {
+    display: block;
+    vertical-align: middle;
+  }
+}

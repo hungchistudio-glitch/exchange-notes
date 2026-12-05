@@ -187,20 +187,26 @@ function scan(viewportHeight: number) {
  */
 export function playWarpArrival(layers: HTMLElement[], holdsFixed: (layer: Element) => boolean) {
   const viewportHeight = window.innerHeight;
+  /* Every place is read before the starlight goes in or anything starts,
+     so the new page is laid out once (as playLampArrival, 2026-12-04). */
+  const plan = layers.map((layer) => ({
+    layer,
+    fixed: holdsFixed(layer),
+    delay: scanDelay(layer.getBoundingClientRect().top, viewportHeight),
+    rows: Array.from(layer.querySelectorAll<HTMLElement>(ARRIVAL_ROWS))
+      .filter((row) => row.getBoundingClientRect().top < viewportHeight)
+      .slice(0, MAX_ROWS),
+  }));
   clearArrivalOverlays();
   warp(window.innerWidth, viewportHeight);
   scan(viewportHeight);
-  layers.forEach((layer) => {
-    const delay = scanDelay(layer.getBoundingClientRect().top, viewportHeight);
-    layer.animate(holdsFixed(layer) ? FLICKER : SWITCH_ON, {
+  plan.forEach(({ layer, fixed, delay, rows }) => {
+    layer.animate(fixed ? FLICKER : SWITCH_ON, {
       duration: ASSEMBLE_MS,
       delay,
       easing: "linear",
       fill: "backwards",
     });
-    const rows = Array.from(layer.querySelectorAll<HTMLElement>(ARRIVAL_ROWS))
-      .filter((row) => row.getBoundingClientRect().top < viewportHeight)
-      .slice(0, MAX_ROWS);
     rows.forEach((row, index) => {
       /* Each row settles into its place on a spring (lib/motion/spring.ts),
          a touch past it and back, as a HUD list snaps in. */

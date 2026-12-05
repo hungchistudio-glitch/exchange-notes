@@ -90,15 +90,27 @@
   background: var(--focus-lit);
 }
 
-/* The next word to clear: half lit, breathing. */
+/* The next word to clear: half lit, breathing. The breath is a layer of
+   its own (::before), so the compositor runs it. On the cell, beside the
+   boot and both on opacity, Chrome could not hand it over: it ran on the
+   main thread, and every idle frame of the library with it, Yumi and her
+   orbits restyled each time (2026-12-04). */
 .cell[data-next="true"] {
-  background: color-mix(in oklab, var(--focus-lit) 55%, transparent);
-  animation:
-    focusCellBoot 260ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * 14ms) backwards,
-    focusCellNext 2.4s ease-in-out 700ms infinite;
+  position: relative;
+  background: transparent;
 }
 
-.hud[data-in-view="false"] .cell {
+.cell[data-next="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in oklab, var(--focus-lit) 55%, transparent);
+  animation: focusCellNext 2.4s ease-in-out 700ms infinite;
+}
+
+.hud[data-in-view="false"] .cell,
+.hud[data-in-view="false"] .cell::before {
   animation-play-state: paused;
 }
 
@@ -215,7 +227,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cell,
-  .cell[data-next="true"],
+  .cell[data-next="true"]::before,
   .track::after {
     animation: none;
   }

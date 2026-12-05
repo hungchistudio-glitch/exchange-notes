@@ -135,8 +135,20 @@ export type YumiParts = { yu: YumiPartPose; mi: YumiPartPose };
 export type { YumiGround } from "./ground";
 
 export type YumiSceneHandle = {
-  /** Advance the simulation and draw. Call from one rAF loop. */
-  frame(nowMs: number): void;
+  /**
+   * Advance the simulation and draw. Call from one rAF loop. `draw: false`
+   * advances her exactly as a drawn frame would (blinks, turns, a reach,
+   * her place easing) and leaves the canvas as it is: for a frame in which
+   * nothing of her can be seen (scrolled away, under an opaque sheet), so
+   * that when she is seen again she is where she would have been.
+   */
+  frame(nowMs: number, draw?: boolean): void;
+  /**
+   * Whether the canvas is measured on resize() and on input only (as the
+   * `embedded` option), or on every frame. For a caller that takes a parked
+   * scene and knows its canvas only changes size with the window.
+   */
+  setEmbedded?(embedded: boolean): void;
   /**
    * Resolves once her shaders are compiled. Without it the first frame
    * compiles them all on the main thread, which on the landing page was a
@@ -569,6 +581,7 @@ export function createYumiScene(
   const LUNGE_OUT_STIFFNESS = 520;
   const LUNGE_BACK_STIFFNESS = 300;
 
+  let embedded = Boolean(options.embedded);
   // One layout read per rendered frame, shared by projection and pose math.
   // Reading again after renderer/style writes forces layout on iOS.
   let measuredRect = canvas.getBoundingClientRect();
@@ -814,8 +827,8 @@ export function createYumiScene(
   let readyPromise: Promise<void> | null = null;
 
   return {
-    frame(nowMs: number) {
-      if (!options.embedded) measureCanvas();
+    frame(nowMs: number, draw = true) {
+      if (!embedded) measureCanvas();
       const dt = Math.min((nowMs - previous) / 1000, 1 / 30);
       previous = nowMs;
 
@@ -932,6 +945,12 @@ export function createYumiScene(
          a blink from every angle rather than only from the front. */
       blinkPivot.scale.set(1, Math.max(0.02, blink), 1);
 
+      if (!draw) {
+        // Kept, so the next drawn frame's spin is measured from this pose.
+        lastTurn.copy(model.quaternion);
+        return;
+      }
+
       /* Her shadow or her reflection, from the pose just set. */
       if (film || parts) ground.skip();
       else {
@@ -942,6 +961,11 @@ export function createYumiScene(
       const blurred = !options.reducedMotion && !film && spinBlur.render(scene, camera, model, lastTurn);
       lastTurn.copy(model.quaternion);
       if (!blurred) renderer.render(scene, camera);
+    },
+
+    setEmbedded(next) {
+      embedded = next;
+      if (!next) measureCanvas();
     },
 
     ready() {
@@ -1187,7 +1211,7 @@ export function createYumiScene(
     lungeAt(clientX, clientY) {
       if (film || parts || dragging || orbiting || lungePhase) return false;
       // An embedded canvas is not measured per frame; this is input, so now.
-      if (options.embedded) measureCanvas();
+      if (embedded) measureCanvas();
 
       /* The cookie is a DOM element on the page, so its point is unprojected
          onto the same camera-facing plane through the eye that a finger drags

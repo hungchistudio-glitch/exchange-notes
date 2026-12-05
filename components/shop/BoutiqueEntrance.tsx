@@ -27,8 +27,8 @@ import styles from "./BoutiqueEntrance.module.css";
 
    Drawn with the page (the server's too), so the doors are there from the
    first paint; it begins once the page is alive. A tap, a scroll or a key
-   ends it at once. Transforms, opacity and one registered length for the
-   lights, so the compositor carries it. Under reduced motion it is never
+   ends it at once. Transforms and opacity only, the lights included, so
+   the compositor carries it. Under reduced motion it is never
    rendered (YumiShop).
    ========================================================= */
 
@@ -107,11 +107,38 @@ export default function BoutiqueEntrance({ title, cosmic, onDoorsOpen, onDone }:
     const gap = root.querySelector<HTMLElement>("[data-gap]")!;
     const dim = root.querySelector<HTMLElement>("[data-dim]")!;
 
-    /* ── the bag, from Home's key, becomes the emblem on the doors ── */
+    /* ── everything measured, before anything is written ──────────
+       Every box and corner the entrance needs is read here in one pass.
+       A read after a write makes the browser restyle and lay out the page
+       on the spot, and the shop is a catalogue of seventy-odd cards: the
+       lights used to read each row's corner just after adding the row
+       before it its cone and glint, which laid the whole page out again
+       once a row, in the same task as the doors starting to open
+       (2026-12-04: 0.3 s of a 4x-slowed phone). */
     const from = takeFromKey();
+    const emblemBox = from ? emblem.getBoundingClientRect() : null;
+    const pieces = Array.from(page.querySelectorAll<HTMLElement>("[data-shop-catalog] li"))
+      .map((el) => ({ el, box: el.getBoundingClientRect() }))
+      .filter(({ box }) => box.width > 20 && box.height > 20 && box.top < H && box.bottom > 0)
+      .slice(0, 24);
+    const rowsByTop = new Map<number, { el: HTMLElement; box: DOMRect }[]>();
+    for (const piece of pieces) {
+      const key = Math.round(piece.box.top / 24);
+      rowsByTop.set(key, [...(rowsByTop.get(key) ?? []), piece]);
+    }
+    const rows = [...rowsByTop.entries()]
+      .sort(([a], [b]) => a - b)
+      .map(([, row]) => ({
+        row,
+        radius: getComputedStyle(row[0].el.firstElementChild ?? row[0].el).borderRadius || "18px",
+      }));
+    const stage = page.querySelector<HTMLElement>("[data-shop-stage]");
+    const stageBox = stage?.getBoundingClientRect();
+
+    /* ── the bag, from Home's key, becomes the emblem on the doors ── */
     const BAG = from ? 420 : 0;
-    if (from) {
-      const box = emblem.getBoundingClientRect();
+    if (from && emblemBox) {
+      const box = emblemBox;
       const dx = from.x + from.w / 2 - (box.left + box.width / 2);
       const dy = from.y + from.h / 2 - (box.top + box.height / 2);
       const s = Math.max(0.3, from.w / Math.max(1, box.width));
@@ -173,63 +200,52 @@ export default function BoutiqueEntrance({ title, cosmic, onDoorsOpen, onDone }:
     /* ── the lights come on, from the top, row by row ────────── */
     const LIGHTS = OPEN + 420;
     const LIGHTS_MS = 1100;
-    dim.style.setProperty("--lit", "-140px");
-    play(dim, [{ "--lit": "-140px" } as Keyframe, { "--lit": `${H + 140}px` } as Keyframe], {
+    /* The shade's clear top edge runs from just above the room to just
+       below it (BoutiqueEntrance.module.css, .dim): by transform, so the
+       compositor moves it. */
+    play(dim, [{ transform: "translateY(-140px)" }, { transform: `translateY(${H + 140}px)` }], {
       duration: LIGHTS_MS,
       delay: LIGHTS,
       easing: "cubic-bezier(0.45, 0, 0.35, 1)",
       fill: "both",
     });
-    const pieces = Array.from(page.querySelectorAll<HTMLElement>("[data-shop-catalog] li"))
-      .map((el) => ({ el, box: el.getBoundingClientRect() }))
-      .filter(({ box }) => box.width > 20 && box.height > 20 && box.top < H && box.bottom > 0)
-      .slice(0, 24);
-    const rows = new Map<number, { el: HTMLElement; box: DOMRect }[]>();
-    for (const piece of pieces) {
-      const key = Math.round(piece.box.top / 24);
-      rows.set(key, [...(rows.get(key) ?? []), piece]);
-    }
-    [...rows.entries()]
-      .sort(([a], [b]) => a - b)
-      .forEach(([, row], r) => {
-        const rowTop = Math.min(...row.map(({ box }) => box.top));
-        const when = LIGHTS + Math.max(0, (rowTop / H) * LIGHTS_MS * 0.85);
-        later(when, () => interfaceSounds.tap());
-        row.forEach(({ box }, i) => {
-          // A spot from the ceiling, a soft cone down onto the piece.
-          const cone = add(root, styles.cone, {
-            left: `${box.left + box.width / 2 - box.width * 0.5}px`,
-            top: `${box.top - 18}px`,
-            width: `${box.width}px`,
-            height: `${box.height * 0.62 + 18}px`,
-          });
-          play(cone, [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 0.7, offset: 0.6 }, { opacity: 0 }], {
-            duration: 1400,
-            delay: when + i * 40,
-            easing: "ease-out",
-            fill: "both",
-          });
-          // And the glint it makes crossing the piece.
-          const glint = add(root, styles.glint, {
-            left: `${box.left}px`,
-            top: `${box.top}px`,
-            width: `${box.width}px`,
-            height: `${box.height}px`,
-            borderRadius: getComputedStyle(row[0].el.firstElementChild ?? row[0].el).borderRadius || "18px",
-          });
-          play(glint.appendChild(document.createElement("b")), [{ transform: "translateX(-130%) skewX(-18deg)" }, { transform: "translateX(230%) skewX(-18deg)" }], {
-            duration: 700,
-            delay: when + 80 + i * 60 + r * 10,
-            easing: "cubic-bezier(0.4, 0, 0.2, 1)",
-            fill: "both",
-          });
+    rows.forEach(({ row, radius }, r) => {
+      const rowTop = Math.min(...row.map(({ box }) => box.top));
+      const when = LIGHTS + Math.max(0, (rowTop / H) * LIGHTS_MS * 0.85);
+      later(when, () => interfaceSounds.tap());
+      row.forEach(({ box }, i) => {
+        // A spot from the ceiling, a soft cone down onto the piece.
+        const cone = add(root, styles.cone, {
+          left: `${box.left + box.width / 2 - box.width * 0.5}px`,
+          top: `${box.top - 18}px`,
+          width: `${box.width}px`,
+          height: `${box.height * 0.62 + 18}px`,
+        });
+        play(cone, [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 0.7, offset: 0.6 }, { opacity: 0 }], {
+          duration: 1400,
+          delay: when + i * 40,
+          easing: "ease-out",
+          fill: "both",
+        });
+        // And the glint it makes crossing the piece.
+        const glint = add(root, styles.glint, {
+          left: `${box.left}px`,
+          top: `${box.top}px`,
+          width: `${box.width}px`,
+          height: `${box.height}px`,
+          borderRadius: radius,
+        });
+        play(glint.appendChild(document.createElement("b")), [{ transform: "translateX(-130%) skewX(-18deg)" }, { transform: "translateX(230%) skewX(-18deg)" }], {
+          duration: 700,
+          delay: when + 80 + i * 60 + r * 10,
+          easing: "cubic-bezier(0.4, 0, 0.2, 1)",
+          fill: "both",
         });
       });
+    });
 
     /* ── the velvet, lifted off Yumi once she is drawn ───────── */
-    const stage = page.querySelector<HTMLElement>("[data-shop-stage]");
     const velvet = root.querySelector<HTMLElement>("[data-velvet]")!;
-    const stageBox = stage?.getBoundingClientRect();
     let lifted = false;
     let watch: MutationObserver | null = null;
     if (stageBox && stageBox.width > 0) {

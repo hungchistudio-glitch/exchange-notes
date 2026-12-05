@@ -26,6 +26,19 @@ type PermissionAsker = { requestPermission?: () => Promise<"granted" | "denied">
 
 export const deviceTilt = { x: 0, y: 0, live: false };
 
+/* Told of each new reading, so a reader can sleep between them rather than
+   ask for a frame every frame (2026-12-04: the word book's tilt loop kept
+   an idle library drawing sixty main-thread frames a second, motion off). */
+const tiltListeners = new Set<() => void>();
+
+/** Calls `listener` after each tilt reading; returns the unsubscribe. */
+export function onDeviceTilt(listener: () => void): () => void {
+  tiltListeners.add(listener);
+  return () => {
+    tiltListeners.delete(listener);
+  };
+}
+
 /* Each reader of the jolt keeps its own, so the capsules and Yumi both
    feel the same shake. */
 const shakeReaders = new Set<{ x: number; y: number }>();
@@ -65,6 +78,7 @@ function onOrientation(event: DeviceOrientationEvent) {
   deviceTilt.x = Math.max(-1, Math.min(1, raw.x - neutral.x));
   deviceTilt.y = Math.max(-1, Math.min(1, raw.y - neutral.y));
   deviceTilt.live = true;
+  for (const listener of tiltListeners) listener();
 }
 
 function onMotion(event: DeviceMotionEvent) {

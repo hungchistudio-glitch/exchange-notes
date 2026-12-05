@@ -16,6 +16,18 @@ const SAFE_ASSET_PREFIXES = ["/_next/static/", "/brand/", "/audio/", "/shop-thum
 const VISION_RUNTIME_CACHE = "exchange-notes-vision-runtime-1.0.1";
 const VISION_RUNTIME_PREFIX = "/mediapipe/";
 
+/*
+ * The app's own type (lib/fonts/selfHostedFonts.ts; Chi, 2026-12-04: 字型改由
+ * App 自己提供), answered from the device first: Noto Sans and Noto Sans
+ * TC / JP / KR in the slices Google cut them into, which FontWarmup fetches
+ * ahead for the reader's languages on a good signal. Named for the folder
+ * the files sit in, whose names never change: a new version is a new
+ * folder and a new cache, and the old one is dropped on activate.
+ * tests/selfHostedFonts.test.ts keeps the name in step.
+ */
+const FONT_CACHE = "exchange-notes-fonts-v1";
+const FONT_PREFIX = "/fonts/v1/";
+
 /* =========================================================
    Opening without a network (Chi, 2026-11-10: "直接進 App")
 
@@ -520,6 +532,7 @@ self.addEventListener("activate", (event) => {
             (key) =>
               key !== CACHE_NAME &&
               key !== PAGE_CACHE &&
+              key !== FONT_CACHE &&
               !(key.startsWith("exchange-notes-vision") &&
                 (!key.startsWith("exchange-notes-vision-runtime-") || key === VISION_RUNTIME_CACHE)) &&
               !key.startsWith("exchange-notes-shop")
@@ -589,6 +602,21 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       caches.open(VISION_RUNTIME_CACHE).then(async (cache) => {
         const kept = await cache.match(request);
+        if (kept) return kept;
+        const response = await fetch(request);
+        if (response.status === 200) {
+          cache.put(request, response.clone()).catch(() => {});
+        }
+        return response;
+      })
+    );
+    return;
+  }
+
+  if (url.pathname.startsWith(FONT_PREFIX)) {
+    event.respondWith(
+      caches.open(FONT_CACHE).then(async (cache) => {
+        const kept = await cache.match(request, { ignoreVary: true });
         if (kept) return kept;
         const response = await fetch(request);
         if (response.status === 200) {

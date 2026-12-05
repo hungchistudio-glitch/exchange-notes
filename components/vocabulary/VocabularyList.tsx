@@ -321,8 +321,32 @@ const ROW_ESTIMATE: Record<VocabularyViewMode, number> = {
  */
 const FIRST_PAINT_VIEWPORT = 1000;
 
+/** Rows built either side of the screen once the page has arrived. */
+const WARM_OVERSCAN = 8;
+/** The library's arrival, from its stage letting go to its last card. */
+const ARRIVAL_MS = 1_600;
+
+/** How far down its scroller an element starts, scrolled or not. */
+function offsetIn(element: Element, scroller: HTMLElement) {
+  return (
+    element.getBoundingClientRect().top -
+    scroller.getBoundingClientRect().top +
+    scroller.scrollTop
+  );
+}
+
 function firstPaintRows(estimatedRowHeight: number) {
   return Math.max(6, Math.ceil((FIRST_PAINT_VIEWPORT * 1.5) / estimatedRowHeight));
+}
+
+/*
+ * The first pass's rows: none inside the app's scroller, where the next
+ * pass (before any paint) builds exactly the rows on the screen; a screenful
+ * elsewhere, as before. On the server there is no document, and no words.
+ */
+function firstRows(estimatedRowHeight: number) {
+  if (typeof document !== "undefined" && document.querySelector("[data-app-scroll-viewport]")) return 0;
+  return firstPaintRows(estimatedRowHeight);
 }
 
 const useIsomorphicLayoutEffect =
@@ -357,36 +381,101 @@ function VirtualWordList({
   >(undefined);
 
   /*
+   * Where the list starts in the scroller, for the virtualiser (2026-12-04).
+   *
+   * It was never told, so it took the list to start at the top of the
+   * scroller: in the library, under Yumi, today's focus, the word book and
+   * the search, about a thousand pixels down, it counted the first seven
+   * rows as on the screen and built them with eight more, fifteen rows
+   * nobody could see, in the middle of the page's arrival (Chi, 2026-12-04:
+   * the library 卡卡的 on the iPhone).
+   */
+  const [margin, setMargin] = useState(0);
+
+  /*
    * The app's one scroller, found by walking up rather than threaded down.
    * AppViewport marks it deliberately — see data-app-scroll-viewport there.
    * Layout effect so it is known before the first paint and the reader never
    * sees the placeholder below.
    */
   useIsomorphicLayoutEffect(() => {
-    setScrollElement(
-      sectionRef.current?.closest<HTMLElement>("[data-app-scroll-viewport]")
-        ?? null,
-    );
+    const section = sectionRef.current;
+    const scroller = section?.closest<HTMLElement>("[data-app-scroll-viewport]") ?? null;
+    // Where the list starts, known with the scroller (below), so the first
+    // rows built are the right ones.
+    if (section && scroller) setMargin(offsetIn(section, scroller));
+    setScrollElement(scroller);
   }, []);
 
   const gap = ROW_GAP[viewMode];
   const estimatedRowHeight = ROW_ESTIMATE[viewMode] + gap;
 
   /*
-   * The React Compiler's lint rule warns that it would skip memoising this
-   * component because of this hook. It is not enabled on this project — only
-   * its rules ship with eslint-plugin-react-hooks — so there is nothing being
-   * skipped, and the memoisation that matters here is done by hand upstream
-   * in useVocabularyPage.
+   * Rows off the screen are built once the page has arrived, not while it
+   * arrives: until then only what is on the screen (and a row either side),
+   * then enough either side that a fast flick does not outrun the render.
+   * The library's arrival holds its page under `data-stones` and plays for
+   * about a second and a half once it lets go; the reader sees no
+   * difference, and by the time they scroll the rows are there.
    */
-  // eslint-disable-next-line react-hooks/incompatible-library
+  const [ahead, setAhead] = useState(1);
+  useEffect(() => {
+    if (!scrollElement) return;
+    const run = window as Window & {
+      requestIdleCallback?: (run: () => void, options?: { timeout: number }) => number;
+      cancelIdleCallback?: (handle: number) => void;
+    };
+    let timer = 0;
+    let idle = 0;
+    const warm = () => setAhead(WARM_OVERSCAN);
+    const later = () => {
+      timer = window.setTimeout(() => {
+        if (run.requestIdleCallback) idle = run.requestIdleCallback(warm, { timeout: 1_000 });
+        else warm();
+      }, ARRIVAL_MS);
+    };
+    const stage = sectionRef.current?.closest("[data-stones]");
+    let watch: MutationObserver | null = null;
+    if (stage && typeof MutationObserver === "function") {
+      watch = new MutationObserver(() => {
+        if (stage.hasAttribute("data-stones")) return;
+        watch?.disconnect();
+        later();
+      });
+      watch.observe(stage, { attributes: true, attributeFilter: ["data-stones"] });
+    } else {
+      later();
+    }
+    return () => {
+      watch?.disconnect();
+      window.clearTimeout(timer);
+      if (idle) run.cancelIdleCallback?.(idle);
+    };
+  }, [scrollElement]);
+
+  /*
+   * Kept current as what is above the list grows or shrinks. A resize
+   * observer's callback comes after layout, so the reads cost none.
+   */
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!scrollElement || !section || typeof ResizeObserver !== "function") return;
+    const observer = new ResizeObserver(() => {
+      const top = offsetIn(section, scrollElement);
+      setMargin((last) => (Math.abs(last - top) < 1 ? last : top));
+    });
+    if (section.parentElement) observer.observe(section.parentElement);
+    if (scrollElement.firstElementChild) observer.observe(scrollElement.firstElementChild);
+    return () => observer.disconnect();
+  }, [scrollElement]);
+
   const virtualizer = useVirtualizer({
     count: items.length,
     getScrollElement: () => scrollElement ?? null,
     estimateSize: () => estimatedRowHeight,
     getItemKey: (index) => items[index].id,
-    // Enough rows either side that a fast flick does not outrun the render.
-    overscan: 8,
+    overscan: ahead,
+    scrollMargin: margin,
   });
 
   /*
@@ -422,6 +511,12 @@ function VirtualWordList({
    * library took seconds: virtualisation only ever applied from the second
    * render onwards, so every visit paid for the whole list and then threw it
    * away. 2,000 words built 188,003 DOM nodes to show twelve.
+   *
+   * Not where it is a page's own list in the app's scroller, which is known
+   * before this pass is painted (2026-12-04): the words come from the device,
+   * never the server, and the virtualiser below builds only the rows on the
+   * screen, so a dozen built here were a dozen thrown away as the library
+   * arrived. `firstRows` says how many.
    */
   if (scrollElement === undefined) {
     return (
@@ -432,7 +527,7 @@ function VirtualWordList({
             position: "relative",
           }}
         >
-          {items.slice(0, firstPaintRows(estimatedRowHeight)).map((item, index) => (
+          {items.slice(0, firstRows(estimatedRowHeight)).map((item, index) => (
             <div
               key={item.id}
               style={{
@@ -489,7 +584,7 @@ function VirtualWordList({
                 top: 0,
                 left: 0,
                 width: "100%",
-                transform: `translateY(${row.start}px)`,
+                transform: `translateY(${row.start - margin}px)`,
                 paddingBottom: gap,
               }}
             >

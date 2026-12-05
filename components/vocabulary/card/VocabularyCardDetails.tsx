@@ -18,16 +18,34 @@ type Props = {
 const subscribeNever = () => () => {};
 const onServer = () => "";
 
-function formatDate(value: string | null | undefined, locale: string) {
+/* One formatter per locale, made once. Making one is slow, and every card
+   in the list asked for four to eight on each render (getSnapshot runs more
+   than once a render): 113 ms of a 4x-slowed phone's library arrival went
+   to building formatters (2026-12-04). */
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+function formatterFor(locale: string) {
+  let formatter = formatters.get(locale);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+    formatters.set(locale, formatter);
+  }
+  return formatter;
+}
+
+function dateOf(value: string | null | undefined) {
   if (!value) return null;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
+  return Number.isNaN(date.getTime()) ? null : date;
+}
 
-  return new Intl.DateTimeFormat(locale, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  }).format(date);
+function formatDate(value: string | null | undefined, locale: string) {
+  const date = dateOf(value);
+  return date ? formatterFor(locale).format(date) : null;
 }
 
 export default function VocabularyCardDetails({ item }: Props) {
@@ -41,8 +59,8 @@ export default function VocabularyCardDetails({ item }: Props) {
      row shows is decided by the data, never by that empty text. */
   const added = useSyncExternalStore(subscribeNever, () => formatDate(item.created_at, locale) ?? "", onServer);
   const reviewed = useSyncExternalStore(subscribeNever, () => formatDate(item.last_reviewed_at, locale) ?? "", onServer);
-  const hasAdded = formatDate(item.created_at, "en") !== null;
-  const hasReviewed = formatDate(item.last_reviewed_at, "en") !== null;
+  const hasAdded = dateOf(item.created_at) !== null;
+  const hasReviewed = dateOf(item.last_reviewed_at) !== null;
 
   return (
     <div className="border-t border-black/[0.055] px-5 pb-5 pt-1">

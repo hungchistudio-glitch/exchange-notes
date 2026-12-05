@@ -290,10 +290,15 @@ describe("what the heaviest tabs drag in with them", () => {
    * Raised home 204 → 205 (2026-11-30): keys that act out their word
    * (lib/motion/keyActs.ts). Home's save key spells its label with
    * components/motion/ActText, which imports nothing.
+   *
+   * Raised home 205 → 206 (2026-12-04): Yumi's mark draws its moving eye
+   * as layers the compositor moves (components/ui/MarkEyeLayers.tsx, which
+   * imports only React), so an idle page no longer repaints the mark every
+   * frame.
    */
   it.each([
     ["vocabulary", TABS.vocabulary, 194],
-    ["home", TABS.home, 205],
+    ["home", TABS.home, 206],
   ] as const)(
     "keeps %s's static graph inside its ceiling",
     (_tab, entry, ceiling) => {
