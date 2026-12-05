@@ -1,20 +1,22 @@
 "use client";
 
-import YumiPrismLaunch from "./YumiPrismLaunch";
+import YumiMaterialLaunch from "./YumiMaterialLaunch";
 import type {
   LaunchExperienceDefinition,
   LaunchExperienceProps,
 } from "./types";
-import { YUMI_PRISM_DURATION_MS } from "./yumiPrismTimeline";
+import { YUMI_MATERIAL_DURATION_MS } from "./yumiMaterialTimeline";
 
 /**
  * The one switch point for the production opening and its review route.
  * Replace this definition when the new animation is ready.
  */
 export const ACTIVE_LAUNCH = {
-  id: "yumi-prism-v1",
-  durationMs: YUMI_PRISM_DURATION_MS,
-  Component: YumiPrismLaunch,
+  /* Yumi Material (2026-12-05): a new id plays once for everyone, since
+     SplashGate keeps "seen" per id. Prism stays in the tree, unused. */
+  id: "yumi-material-v1",
+  durationMs: YUMI_MATERIAL_DURATION_MS,
+  Component: YumiMaterialLaunch,
 } satisfies LaunchExperienceDefinition;
 
 export default function ActiveLaunch(props: LaunchExperienceProps) {

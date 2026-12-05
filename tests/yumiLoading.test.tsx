@@ -98,6 +98,7 @@ const THREE_D_ONLY = [
   "components/landing/LandingPage.tsx",
   "components/info/InfoPage.tsx",
   "components/launch/YumiPrismLaunch.tsx",
+  "components/launch/YumiMaterialLaunch.tsx",
   "components/home/yumi/YumiHomeStage.tsx",
   "components/cosmic/CommandDeck.tsx",
   "components/cosmic/CosmicHomeYumi.tsx",

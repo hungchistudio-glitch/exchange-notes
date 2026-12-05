@@ -2,7 +2,7 @@ import ActiveLaunch from "@/components/launch/activeLaunch";
 import { reviewRouteOnly } from "@/lib/reviewRoutes";
 
 export const metadata = {
-  title: "Yumi Prism opening review — Exchange Notes",
+  title: "Yumi opening review — Exchange Notes",
   robots: { index: false, follow: false },
 };
 

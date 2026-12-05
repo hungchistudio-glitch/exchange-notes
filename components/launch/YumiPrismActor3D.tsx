@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
+import type { YumiFilmFrame, YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { yumiPrism3dFrame } from "./yumiPrism3dFrame";
 
 import styles from "./YumiPrismActor3D.module.css";
@@ -41,12 +41,18 @@ export type YumiPrismActor3DProps = {
   reduced?: boolean;
   /** Told once, when her first frame is drawn. */
   onLive?: () => void;
+  /**
+   * The film she plays in: its clock read as what the scene can be. Prism's
+   * own by default; Yumi Material (2026-12-05) hands her its own.
+   */
+  frame?: (time: number, reduced: boolean) => YumiFilmFrame;
 };
 
 export default function YumiPrismActor3D({
   timeRef,
   reduced = false,
   onLive,
+  frame = yumiPrism3dFrame,
 }: YumiPrismActor3DProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [live, setLive] = useState(false);
@@ -60,12 +66,14 @@ export default function YumiPrismActor3D({
   const clockRef = useRef(timeRef);
   const reducedRef = useRef(reduced);
   const onLiveRef = useRef(onLive);
+  const frameRef = useRef(frame);
 
   useEffect(() => {
     clockRef.current = timeRef;
     reducedRef.current = reduced;
     onLiveRef.current = onLive;
-  }, [onLive, reduced, timeRef]);
+    frameRef.current = frame;
+  }, [frame, onLive, reduced, timeRef]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -91,7 +99,7 @@ export default function YumiPrismActor3D({
 
           const clock = clockRef.current;
           const t = clock ? clock.current : now - started;
-          handle.setFilm(yumiPrism3dFrame(t, reducedRef.current));
+          handle.setFilm(frameRef.current(t, reducedRef.current));
 
           /* Centred and filling its box. The box is the actor element, which
              the film is already moving and scaling, so she inherits the
