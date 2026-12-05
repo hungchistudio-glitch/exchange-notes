@@ -50,7 +50,6 @@ import type { ObjectIdentificationResult } from "@/lib/ai/identifyObject";
 import { useLexiconSearchSheet } from "@/contexts/LexiconSearchContext";
 import {
   getLanguage,
-  getLanguageName,
   type LanguageCode,
 } from "@/lib/languages";
 import { SpeakKey, SpokenText } from "@/components/speech/Spoken";
@@ -60,8 +59,6 @@ import { normalizePartOfSpeech } from "@/lib/vocabulary/partOfSpeech";
 import FeatureMark from "@/components/features/FeatureMark";
 
 type IdentificationResult = ObjectIdentificationResult;
-
-type CaptureSource = "camera" | "library" | null;
 
 function safeReturnHref(value: string | null, fallback: string) {
   return value?.startsWith("/") && !value.startsWith("//") ? value : fallback;
@@ -77,8 +74,6 @@ function safeReturnHref(value: string | null, fallback: string) {
  * later, which looks like a fault rather than a capability check.
  */
 const subscribeNever = () => () => undefined;
-const readCameraSupport = () =>
-  Boolean(navigator.mediaDevices?.getUserMedia);
 const readSpeechSupport = () => "speechSynthesis" in window;
 const assumeSupported = () => true;
 
@@ -89,47 +84,6 @@ const assumeSupported = () => true;
  * camera to 1800, and all three were answering the same question.
  */
 const MAX_FILE_SIZE = MAX_IMAGE_FILE_SIZE;
-
-function CameraIcon() {
-  return (
-    <svg
-      className="h-5 w-5"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      aria-hidden="true"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M4 8.5A1.5 1.5 0 015.5 7h2l1-1.5h7L16.5 7h2A1.5 1.5 0 0120 8.5V17a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 17V8.5z"
-      />
-      <circle cx="12" cy="12.5" r="3.2" />
-    </svg>
-  );
-}
-
-function LibraryIcon() {
-  return (
-    <svg
-      className="h-5 w-5"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      aria-hidden="true"
-    >
-      <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
-      <circle cx="8.5" cy="9.5" r="1.5" />
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M4 16l4.5-4.5a2 2 0 012.8 0L15 15l1-1a2 2 0 012.8 0L20 15.5"
-      />
-    </svg>
-  );
-}
 
 function SpinnerIcon() {
   return (
@@ -211,7 +165,7 @@ function CaptureContent() {
   // build while this screen is open.
   useReloadHold();
   const searchParams = useSearchParams();
-  const { t, language: interfaceLanguage } = useTranslation();
+  const { t } = useTranslation();
   const { pair: languagePair } = useDisplayLanguages();
 
   /*
@@ -289,11 +243,6 @@ function CaptureContent() {
   }, []);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const cameraSupported = useSyncExternalStore(
-    subscribeNever,
-    readCameraSupport,
-    assumeSupported,
-  );
   const speechSupported = useSyncExternalStore(
     subscribeNever,
     readSpeechSupport,
@@ -311,31 +260,22 @@ function CaptureContent() {
   const [sendingFriendId, setSendingFriendId] = useState<string | null>(null);
   const friendsRequestedRef = useRef(false);
 
-  const sourceParam = searchParams.get("source");
-  const widgetAction = searchParams.get("widgetAction");
   const withParam = searchParams.get("with");
   const fromParam = searchParams.get("from");
 
-  const source: CaptureSource =
-    sourceParam === "camera" || sourceParam === "library"
-      ? sourceParam
-      : widgetAction === "camera"
-        ? "camera"
-        : null;
-
   /*
-   * Opened straight away when the link asked for it.
+   * The camera is the screen (Chi, 2026-12-05: 按下拍照應該直接打開鏡頭).
+   * There used to be a page in front of it — "Turn life into words", with
+   * Use camera and Photo library keys — shown unless the link said
+   * `source=camera` or `source=library`; both of those already opened the
+   * camera, whose corner key brings in a photo or a file, so the page only
+   * ever stood between a reader and the lens.
    *
-   * `source` is known from the URL on the first render, so this is initial
-   * state rather than something an effect synchronises afterwards — which
-   * would paint the landing screen for one frame before replacing it, and
-   * trip this project's cascading-render rule on the way.
-   *
-   * Declared here rather than up with the other state because it reads
-   * `source`, and a lazy initialiser that closes over a `const` declared
-   * below it throws on the first render.
+   * Initial state rather than an effect, so no frame of anything else is
+   * painted first. It closes for the photo viewer and the result, and
+   * leaving the camera without a result leaves the screen.
    */
-  const [cameraOpen, setCameraOpen] = useState(() => source !== null);
+  const [cameraOpen, setCameraOpen] = useState(true);
 
   const messagesHref = withParam
     ? `/messages/new?friend=${encodeURIComponent(withParam)}`
@@ -953,6 +893,9 @@ function CaptureContent() {
     torchOff: capture.camera.torchOff,
     photoLibrary: capture.source.photoLibrary,
     importFile: capture.camera.importFile,
+    upload: capture.camera.upload,
+    uploadPhotos: capture.camera.uploadPhotos,
+    uploadFiles: capture.camera.uploadFiles,
     zoom: capture.camera.zoom,
     zoomLevel: capture.camera.zoomLevel,
     hint: capture.camera.targetHint,
@@ -991,7 +934,8 @@ function CaptureContent() {
     previewRef.current = null;
 
     setBuilt(null);
-    setCameraOpen(false);
+    // Back to the lens, which is where this screen starts.
+    setCameraOpen(true);
 
     setImageData(null);
     setFileName("");
@@ -1048,62 +992,6 @@ function CaptureContent() {
               {capture.reset}
             </button>
           </header>
-        )}
-
-        {!fullScreen && !imageData && (
-          <section className="flex flex-1 flex-col items-center justify-center pb-28 text-center">
-            <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.22em] text-ink-faint">
-              {getLanguageName(languagePair[0], interfaceLanguage)} ×{" "}
-              {getLanguageName(languagePair[1], interfaceLanguage)}
-            </p>
-
-            <h2 className="mt-3 text-[1.75rem] font-semibold tracking-[-0.03em]">
-              {capture.source.title}
-            </h2>
-
-            <p className="mt-2 max-w-[260px] text-sm leading-6 text-ink-soft">
-              {capture.source.description}
-            </p>
-
-            <div className="mt-10 flex items-start justify-center gap-12">
-              <button
-                type="button"
-                onClick={() => setCameraOpen(true)}
-                disabled={false}
-                className="group flex w-20 flex-col items-center gap-2.5 disabled:opacity-40"
-              >
-                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-neutral-950 text-white transition-transform duration-150 group-active:scale-95">
-                  <CameraIcon />
-                </span>
-
-                <span className="text-center text-xs font-medium leading-4 text-neutral-600">
-                  {capture.source.useCamera}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setCameraOpen(true)
-                }
-                className="group flex w-20 flex-col items-center gap-2.5"
-              >
-                <span className="flex h-14 w-14 items-center justify-center rounded-full border border-black/5 bg-white text-neutral-900 transition-transform duration-150 group-active:scale-95">
-                  <LibraryIcon />
-                </span>
-
-                <span className="text-center text-xs font-medium leading-4 text-neutral-600">
-                  {capture.source.photoLibrary}
-                </span>
-              </button>
-            </div>
-
-            {!cameraSupported && (
-              <p className="mt-8 max-w-xs text-xs leading-5 text-ink-faint">
-                {capture.source.unsupported}
-              </p>
-            )}
-          </section>
         )}
 
         {/*

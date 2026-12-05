@@ -43,6 +43,35 @@
 }
 
 /*
+ * The upload menu grows out of its key, the corner it sits above, on the
+ * pop spring; opacity arrives sooner than the scale settles.
+ */
+.uploadMenu {
+  transform-origin: 1.5rem calc(100% + 1.5rem);
+  animation:
+    uploadMenuScale var(--spring-pop-duration) var(--spring-pop) both,
+    uploadMenuFade 160ms var(--ease-out) both;
+}
+
+@keyframes uploadMenuScale {
+  from {
+    transform: translateY(6px) scale(0.9);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes uploadMenuFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/*
  * No sudden brightness and nothing travelling for a reader who asked for
  * less motion: the frame simply holds, and the word simply appears.
  */
@@ -51,7 +80,8 @@
     display: none;
   }
 
-  .answer {
+  .answer,
+  .uploadMenu {
     animation: none;
   }
 }

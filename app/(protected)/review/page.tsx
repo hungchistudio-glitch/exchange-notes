@@ -12,6 +12,8 @@ import Screen from "@/components/foundation/layout/Screen";
 import ReviewCelebration, { riseClassName } from "@/components/review/ReviewCelebration";
 import useCardMotion, { NEXT_CARD, TURN_OVER } from "@/components/review/useCardMotion";
 import { useInterfaceMode } from "@/contexts/InterfaceModeContext";
+import { useOptionalVocabulary } from "@/contexts/VocabularyContext";
+import FirstWordCard from "@/components/vocabulary/FirstWordCard";
 import {
   getReviewWords,
   type ReviewWord,
@@ -200,6 +202,8 @@ export default function ReviewPage() {
   );
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
+  /* Bumped to read the queue again; see `noWords` below. */
+  const [loadRound, setLoadRound] = useState(0);
 
   const [queue, setQueue] = useState<ReviewWord[]>([]);
   const [index, setIndex] = useState(0);
@@ -243,11 +247,30 @@ export default function ReviewPage() {
     return () => {
       active = false;
     };
-    // Loaded once on mount. Only the copy for the failure message is missing,
+    // Loaded on mount, and again when a first word is saved from the empty
+    // page (loadRound). Only the copy for the failure message is missing,
     // and depending on it would re-fetch the whole review set every time the
     // language changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [loadRound]);
+
+  /*
+   * Nothing saved yet (Chi, 2026-12-05). The page used to open on a slab
+   * reading "0 cards ready" with its key greyed out, a free-practice key
+   * counting 0, a radar with nothing on it and a table of zeros. Now it says
+   * there is nothing to review yet and offers the way to the first word —
+   * the library's own first-word card, the lookup opening over this page.
+   *
+   * A word saved there shows up in the app-wide library; the queue is read
+   * again then, so the page fills in under the closing sheet.
+   */
+  const noWords = !loading && !errorMessage && allWords.length === 0;
+  const savedCount = useOptionalVocabulary()?.items.length ?? 0;
+  const [seenSaved, setSeenSaved] = useState(savedCount);
+  if (savedCount !== seenSaved) {
+    setSeenSaved(savedCount);
+    if (noWords && savedCount > seenSaved) setLoadRound((round) => round + 1);
+  }
 
   /*
    * Which languages the queue actually holds, and how many of each. Taken
@@ -797,8 +820,9 @@ export default function ReviewPage() {
         subtitle={copy.subtitle}
         /* Practice's key lands here from Yumi's halo (Chi, 2026-11-12). */
         mark={<FeatureMark feature="review" />}
-        /* Today's words read aloud, for a walk or a ride (Chi, 2026-11-15). */
-        action={
+        /* Today's words read aloud, for a walk or a ride (Chi, 2026-11-15).
+           Nothing to read aloud before the first word. */
+        action={noWords ? undefined : (
           <Link
             href="/listen"
             className="listen-entry flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-[0.75rem] font-semibold"
@@ -806,7 +830,7 @@ export default function ReviewPage() {
             <Headphones size={14} strokeWidth={1.9} aria-hidden="true" />
             {t.listen.open}
           </Link>
-        }
+        )}
       />
       {/* Its cards turn over as the page opens (FlipArrival; Chi, 2026-11-30). */}
       <FlipArrival ready={!loading} className="px-4 sm:px-6">
@@ -817,208 +841,220 @@ export default function ReviewPage() {
           </p>
         )}
 
-        {/* A milestone worth sharing, offered once (Chi, 2026-11-15). */}
-        <MilestoneBanner from={recapFromReview(door)} />
-
-        {/* On Sundays and Mondays, the week's card is ready (Chi, 2026-11-15:
-            每週回顧卡). Read from the reader's own clock, after hydration. */}
-        {recapDay ? (
-          <Link
-            href={recapHref}
-            data-flip=""
-            className="hud-panel recap-banner mt-4 flex items-center justify-between gap-3 rounded-[22px] border border-line bg-white px-5 py-4"
-          >
-            <span className="flex items-center gap-2 text-sm font-semibold">
-              <span className="hud-led" data-state="alert" aria-hidden="true" />
-              {t.recap.banner}
-            </span>
-            <span className="text-[0.8125rem] font-semibold text-ink-soft">{t.recap.open} →</span>
-          </Link>
-        ) : null}
-
-        {/*
-          Which language this session is in — shown only once there is more
-          than one to choose between, because a control with a single option
-          is a statement, not a choice.
-
-          Chips rather than a sheet: there are at most five, the row is the
-          first thing above the queue it governs, and seeing the counts side
-          by side is the point.
-        */}
-        {languageCounts.size > 1 ? (
-          <div
-            className="-mx-1 mt-5 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            role="group"
-            aria-label={t.vocabulary.language.filterAriaLabel}
-          >
-            {[null, ...languageCounts.keys()].map((code) => {
-              const selected = reviewLanguage === code;
-              const count = code
-                ? (languageCounts.get(code) ?? 0)
-                : allWords.length;
-
-              return (
-                <button
-                  key={code ?? "all"}
-                  type="button"
-                  onClick={() => setReviewLanguage(code)}
-                  aria-pressed={selected}
-                  className={`flex h-11 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[0.8125rem] font-semibold transition ${
-                    selected
-                      ? "border-black bg-black text-white"
-                      : "border-line bg-white text-ink-soft"
-                  }`}
-                >
-                  {code ? (
-                    <LanguageOriginBadge
-                      language={code}
-                      size="sm"
-                      className={
-                        selected ? "!border-white/25 !bg-white/15" : ""
-                      }
-                    />
-                  ) : null}
-
-                  <span>
-                    {code
-                      ? getLanguage(code).endonym
-                      : t.vocabulary.language.allLanguages}
-                  </span>
-
-                  <span
-                    className={
-                      selected ? "text-white/70" : "text-ink-faint"
-                    }
-                  >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
+        {noWords ? (
+          <div className="mt-5" data-flip="lead">
+            <FirstWordCard
+              eyebrow={copy.eyebrow}
+              title={copy.emptyTitle}
+              description={copy.emptyDescription}
+            />
           </div>
-        ) : null}
+        ) : (
+          <>
+            {/* A milestone worth sharing, offered once (Chi, 2026-11-15). */}
+            <MilestoneBanner from={recapFromReview(door)} />
 
-        <button
-          type="button"
-          aria-busy={starting}
-          onClick={() => void startSession("due")}
-          disabled={loading || starting || dueInLanguage.length === 0}
-          data-flip="lead"
-          className="ob-slab ob-edge mt-6 block w-full rounded-[28px] bg-black p-6 text-left text-white transition active:scale-[0.99] disabled:opacity-50"
-        >
-          <div className="flex items-start justify-between gap-3">
-            <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink-invert-faint">
-              {copy.today}
-            </p>
-            <p className="text-xs text-ink-invert-faint">{copy.introLineOne}</p>
-          </div>
-
-          <p className="hud-figure mt-3 text-[2.5rem] font-bold leading-none" data-flip-count="">
-            {loading ? "…" : dueInLanguage.length}
-          </p>
-          <p className="mt-2 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink-invert-faint">
-            {!loading && dueInLanguage.length === 1 ? copy.cardReady : copy.cardsReady}
-          </p>
-
-          {/*
-            Which words they are (Chi, 2026-11-13). A first reader was told
-            one card was ready and could not tell which: a number alone asks
-            to be trusted, and a reader deciding whether to start wants to
-            know what they are starting on. The first few, in the order the
-            round will ask them, and how many more. Spans with list roles,
-            since this is all inside the slab's one button.
-          */}
-          {!loading && dueInLanguage.length > 0 ? (
-            <span
-              role="list"
-              aria-label={copy.dueWordsLabel}
-              data-review-due-words=""
-              className="mt-4 flex flex-wrap gap-1.5"
-            >
-              {dueInLanguage.slice(0, DUE_WORDS_SHOWN).map((word) => (
-                <span
-                  key={word.id}
-                  role="listitem"
-                  className="max-w-full truncate rounded-full bg-[color-mix(in_oklab,currentColor_14%,transparent)] px-3 py-1 text-[0.8125rem] font-semibold"
-                >
-                  {word.term}
+            {/* On Sundays and Mondays, the week's card is ready (Chi, 2026-11-15:
+                每週回顧卡). Read from the reader's own clock, after hydration. */}
+            {recapDay ? (
+              <Link
+                href={recapHref}
+                data-flip=""
+                className="hud-panel recap-banner mt-4 flex items-center justify-between gap-3 rounded-[22px] border border-line bg-white px-5 py-4"
+              >
+                <span className="flex items-center gap-2 text-sm font-semibold">
+                  <span className="hud-led" data-state="alert" aria-hidden="true" />
+                  {t.recap.banner}
                 </span>
-              ))}
-              {dueInLanguage.length > DUE_WORDS_SHOWN ? (
+                <span className="text-[0.8125rem] font-semibold text-ink-soft">{t.recap.open} →</span>
+              </Link>
+            ) : null}
+
+            {/*
+              Which language this session is in — shown only once there is more
+              than one to choose between, because a control with a single option
+              is a statement, not a choice.
+
+              Chips rather than a sheet: there are at most five, the row is the
+              first thing above the queue it governs, and seeing the counts side
+              by side is the point.
+            */}
+            {languageCounts.size > 1 ? (
+              <div
+                className="-mx-1 mt-5 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                role="group"
+                aria-label={t.vocabulary.language.filterAriaLabel}
+              >
+                {[null, ...languageCounts.keys()].map((code) => {
+                  const selected = reviewLanguage === code;
+                  const count = code
+                    ? (languageCounts.get(code) ?? 0)
+                    : allWords.length;
+
+                  return (
+                    <button
+                      key={code ?? "all"}
+                      type="button"
+                      onClick={() => setReviewLanguage(code)}
+                      aria-pressed={selected}
+                      className={`flex h-11 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[0.8125rem] font-semibold transition ${
+                        selected
+                          ? "border-black bg-black text-white"
+                          : "border-line bg-white text-ink-soft"
+                      }`}
+                    >
+                      {code ? (
+                        <LanguageOriginBadge
+                          language={code}
+                          size="sm"
+                          className={
+                            selected ? "!border-white/25 !bg-white/15" : ""
+                          }
+                        />
+                      ) : null}
+
+                      <span>
+                        {code
+                          ? getLanguage(code).endonym
+                          : t.vocabulary.language.allLanguages}
+                      </span>
+
+                      <span
+                        className={
+                          selected ? "text-white/70" : "text-ink-faint"
+                        }
+                      >
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+
+            <button
+              type="button"
+              aria-busy={starting}
+              onClick={() => void startSession("due")}
+              disabled={loading || starting || dueInLanguage.length === 0}
+              data-flip="lead"
+              className="ob-slab ob-edge mt-6 block w-full rounded-[28px] bg-black p-6 text-left text-white transition active:scale-[0.99] disabled:opacity-50"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink-invert-faint">
+                  {copy.today}
+                </p>
+                <p className="text-xs text-ink-invert-faint">{copy.introLineOne}</p>
+              </div>
+
+              <p className="hud-figure mt-3 text-[2.5rem] font-bold leading-none" data-flip-count="">
+                {loading ? "…" : dueInLanguage.length}
+              </p>
+              <p className="mt-2 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink-invert-faint">
+                {!loading && dueInLanguage.length === 1 ? copy.cardReady : copy.cardsReady}
+              </p>
+
+              {/*
+                Which words they are (Chi, 2026-11-13). A first reader was told
+                one card was ready and could not tell which: a number alone asks
+                to be trusted, and a reader deciding whether to start wants to
+                know what they are starting on. The first few, in the order the
+                round will ask them, and how many more. Spans with list roles,
+                since this is all inside the slab's one button.
+              */}
+              {!loading && dueInLanguage.length > 0 ? (
                 <span
-                  role="listitem"
-                  className="rounded-full px-2 py-1 text-[0.8125rem] font-semibold text-ink-invert-faint"
+                  role="list"
+                  aria-label={copy.dueWordsLabel}
+                  data-review-due-words=""
+                  className="mt-4 flex flex-wrap gap-1.5"
                 >
-                  {insertValues(copy.moreWords, {
-                    count: dueInLanguage.length - DUE_WORDS_SHOWN,
-                  })}
+                  {dueInLanguage.slice(0, DUE_WORDS_SHOWN).map((word) => (
+                    <span
+                      key={word.id}
+                      role="listitem"
+                      className="max-w-full truncate rounded-full bg-[color-mix(in_oklab,currentColor_14%,transparent)] px-3 py-1 text-[0.8125rem] font-semibold"
+                    >
+                      {word.term}
+                    </span>
+                  ))}
+                  {dueInLanguage.length > DUE_WORDS_SHOWN ? (
+                    <span
+                      role="listitem"
+                      className="rounded-full px-2 py-1 text-[0.8125rem] font-semibold text-ink-invert-faint"
+                    >
+                      {insertValues(copy.moreWords, {
+                        count: dueInLanguage.length - DUE_WORDS_SHOWN,
+                      })}
+                    </span>
+                  ) : null}
                 </span>
               ) : null}
-            </span>
-          ) : null}
 
-          <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4 text-sm font-semibold">
-            {copy.startReview}
-            <ArrowRightIcon />
-          </div>
-        </button>
+              <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4 text-sm font-semibold">
+                {copy.startReview}
+                <ArrowRightIcon />
+              </div>
+            </button>
 
-        <div className="hud-panel mt-4 rounded-[28px] border border-line bg-white p-6" data-flip="">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-black text-white">
-              <InfinityIcon />
+            <div className="hud-panel mt-4 rounded-[28px] border border-line bg-white p-6" data-flip="">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-black text-white">
+                  <InfinityIcon />
+                </div>
+                <p className="text-lg font-bold">{copy.freePractice}</p>
+              </div>
+
+              <p className="mt-2 text-sm text-ink-soft">
+                {copy.freePracticeDescription}
+              </p>
+
+              <button
+                type="button"
+                aria-busy={starting}
+                onClick={() => void startSession("all")}
+                disabled={loading || starting || allInLanguage.length === 0}
+                className="ob-key mt-4 flex h-14 w-full items-center justify-between rounded-2xl bg-black px-5 text-sm font-semibold text-white transition active:scale-[0.99] disabled:opacity-50"
+              >
+                {copy.practiceAllWords}
+                <span>{loading ? "…" : allInLanguage.length}</span>
+              </button>
             </div>
-            <p className="text-lg font-bold">{copy.freePractice}</p>
-          </div>
 
-          <p className="mt-2 text-sm text-ink-soft">
-            {copy.freePracticeDescription}
-          </p>
-
-          <button
-            type="button"
-            aria-busy={starting}
-            onClick={() => void startSession("all")}
-            disabled={loading || starting || allInLanguage.length === 0}
-            className="ob-key mt-4 flex h-14 w-full items-center justify-between rounded-2xl bg-black px-5 text-sm font-semibold text-white transition active:scale-[0.99] disabled:opacity-50"
-          >
-            {copy.practiceAllWords}
-            <span>{loading ? "…" : allInLanguage.length}</span>
-          </button>
-        </div>
-
-        {/* Where the reader is weakest, and a key for just those words. */}
-        <div data-flip="" data-flip-radar="">
-          <WeakSpotRadar
-            onPractice={(ids) => void startSession("weak", ids)}
-            disabled={loading || starting}
-          />
-        </div>
-
-        <div className="mt-7" data-flip="">
-          <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink-faint">
-            {copy.queueData}
-          </p>
-
-          <div className="mt-2 divide-y divide-line border-y border-line">
-            <div className="flex items-center justify-between py-3 text-sm">
-              <span className="text-ink-soft">{copy.ready}</span>
-              <span className="font-bold">
-                {loading ? "…" : dueInLanguage.length}
-              </span>
+            {/* Where the reader is weakest, and a key for just those words. */}
+            <div data-flip="" data-flip-radar="">
+              <WeakSpotRadar
+                onPractice={(ids) => void startSession("weak", ids)}
+                disabled={loading || starting}
+              />
             </div>
-            <div className="flex items-center justify-between py-3 text-sm">
-              <span className="text-ink-soft">{copy.freePractice}</span>
-              <span className="font-bold">
-                {loading ? "…" : allInLanguage.length}
-              </span>
+
+            <div className="mt-7" data-flip="">
+              <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink-faint">
+                {copy.queueData}
+              </p>
+
+              <div className="mt-2 divide-y divide-line border-y border-line">
+                <div className="flex items-center justify-between py-3 text-sm">
+                  <span className="text-ink-soft">{copy.ready}</span>
+                  <span className="font-bold">
+                    {loading ? "…" : dueInLanguage.length}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-3 text-sm">
+                  <span className="text-ink-soft">{copy.freePractice}</span>
+                  <span className="font-bold">
+                    {loading ? "…" : allInLanguage.length}
+                  </span>
+                </div>
+                <Link href={recapHref} className="flex items-center justify-between py-3 text-sm">
+                  <span className="text-ink-soft">{t.recap.open}</span>
+                  <span className="font-bold">→</span>
+                </Link>
+              </div>
             </div>
-            <Link href={recapHref} className="flex items-center justify-between py-3 text-sm">
-              <span className="text-ink-soft">{t.recap.open}</span>
-              <span className="font-bold">→</span>
-            </Link>
-          </div>
-        </div>
+          </>
+        )}
       </FlipArrival>
     </Screen>
   );

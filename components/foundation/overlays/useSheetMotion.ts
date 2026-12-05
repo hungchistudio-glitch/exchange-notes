@@ -225,6 +225,19 @@ function lowerLayer(panel: HTMLElement) {
   liftedLayers.delete(panel);
 }
 
+/*
+ * A layer a sheet opens over itself is not behind it (2026-12-05).
+ *
+ * The lookup's camera is portalled to <body> beside the sheet that owns it
+ * and drawn above it (z-[150] over z-[130]). Raised by its key, it mounted
+ * after this had run and stayed live. Raised with the sheet in one commit —
+ * the library's Capture keys open the lookup straight onto it — it mounted
+ * first, since a child's effects run before its parent's, and was made
+ * inert with the page: on screen, and every tap fell through it to the
+ * hidden sheet. Such a layer says so with `data-over-sheets`.
+ */
+const OVER_SHEETS = "data-over-sheets";
+
 function applyInertness() {
   for (const element of inertedElements) element.removeAttribute("inert");
   inertedElements.clear();
@@ -233,7 +246,7 @@ function applyInertness() {
   if (!top) return;
 
   for (const child of Array.from(document.body.children)) {
-    if (child.contains(top)) continue;
+    if (child.contains(top) || child.hasAttribute(OVER_SHEETS)) continue;
     child.setAttribute("inert", "");
     inertedElements.add(child);
   }

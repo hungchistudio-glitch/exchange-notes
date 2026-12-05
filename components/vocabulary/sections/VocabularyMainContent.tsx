@@ -4,6 +4,7 @@ import type { ComponentProps } from "react";
 
 import DailyFocusCard from "@/components/dashboard/DailyFocusCard";
 import TodayWordCard from "@/components/pronunciation/TodayWordCard";
+import FirstWordCard from "@/components/vocabulary/FirstWordCard";
 import VocabularyList from "@/components/vocabulary/VocabularyList";
 import VocabularySearchSection from "@/components/vocabulary/sections/VocabularySearchSection";
 import {
@@ -38,6 +39,35 @@ export default function VocabularyMainContent({
     "delete-failed": detail.deleteError,
   }[error];
 
+  /*
+   * Before the first word, Yumi and one card (Chi, 2026-12-05: 只留 Yumi 和
+   * 一張起步卡): Daily Focus, the word cards, the search bar and its filters
+   * and the empty list all wait for a word to be about. Not while the words
+   * are loading, and not when they failed to load — that is not a new
+   * reader, and the list below says what went wrong.
+   */
+  const firstWord = !itemsLoading && items.length === 0 && error !== "load-failed";
+
+  if (firstWord) {
+    return (
+      <div className="px-[21px]">
+        <div className="mt-1" data-stone="heavy">
+          <FirstWordCard />
+        </div>
+
+        {errorMessage && (
+          <p
+            role="alert"
+            data-stone="light"
+            className="mt-5 rounded-[20px] bg-red-50 p-4 text-sm font-bold text-red-700"
+          >
+            {errorMessage}
+          </p>
+        )}
+      </div>
+    );
+  }
+
   return (
     // AppPage itself has no horizontal padding by design (each page manages
     // its own insets), and neither VocabularySearchSection nor
@@ -69,6 +99,7 @@ export default function VocabularyMainContent({
         accuracy={reviewStats.accuracy}
         reviewed={reviewStats.reviewed}
         loading={itemsLoading}
+        slimWhenClear
       />
       </div>
 

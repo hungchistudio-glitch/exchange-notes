@@ -1109,14 +1109,8 @@ const english: TranslationDictionary = {
     },
 
     source: {
-      title: "Turn life into words",
-      description:
-        "Photograph an object or choose an image. AI will create a bilingual vocabulary card that you can review before saving.",
-      useCamera: "Use camera",
       photoLibrary: "Photo library",
       cameraStarting: "Opening camera…",
-      unsupported:
-        "Live preview is unavailable in this browser. Your device camera can still open through the photo picker.",
     },
 
     camera: {
@@ -1128,6 +1122,9 @@ const english: TranslationDictionary = {
       torchOn: "Turn the light on",
       torchOff: "Turn the light off",
       importFile: "Import a document",
+      upload: "Upload",
+      uploadPhotos: "Photos",
+      uploadFiles: "Files",
       zoom: "Zoom",
       zoomLevel: "{level}×",
       targetHint: "Tap what you want to read",
@@ -2368,11 +2365,12 @@ const english: TranslationDictionary = {
       },
       summaryWordSingular: "{count} word today",
       summaryWordPlural: "{count} words today",
-      summaryCookieSingular: "{count} letter capsule",
-      summaryCookiePlural: "{count} letter capsules",
+      summaryCookieSingular: "{count} letter capsule eaten",
+      summaryCookiePlural: "{count} letter capsules eaten",
       summaryStreak: "{count} day streak",
       summaryStreakOne: "{count} day streak",
       cookieTrayEmpty: "Add a word to earn Yumi a letter capsule.",
+      reviewNeedsWord: "Feed me a word first, then we can review!",
       cookieTrayHint: "Drag a letter capsule onto Yumi",
       cookieTrayMore: "+{count} more",
       feedAriaLabel: "Feed {word} to Yumi",
@@ -2573,7 +2571,6 @@ const english: TranslationDictionary = {
     language: {
       title: "Language",
       allLanguages: "All languages",
-      allLanguagesShort: "All",
       filterAriaLabel: "Filter by language",
       badgeAriaLabel: "Vocabulary language: {language}",
       emptyTitle: "No {language} words yet",
@@ -2611,6 +2608,18 @@ const english: TranslationDictionary = {
       firstWordTitle: "Your first word begins outside",
       firstWordDescription:
         "Search a word you have just met, or photograph something in front of you.",
+      firstWordEyebrow: "First word",
+      firstWordHeading: "Feed Yumi her first word",
+      firstWordBody: "Type it, say it or photograph it. Every word you save waits here, ready to review.",
+      firstWordSearch: "Look up a word",
+      firstWordCamera: "Photograph",
+      firstWordTry: "Try one",
+      firstWordTryAriaLabel: "Look up {word}",
+      tidy: "Organize",
+      show: "Show",
+      view: "View",
+      viewList: "List",
+      viewCards: "Cards",
       statuses: {
         all: "All",
         new: "New",
@@ -2622,13 +2631,9 @@ const english: TranslationDictionary = {
       words: "words",
 
       sort: "Sort",
-      openCollections: "Open collections",
-      toolbarAriaLabel: "Vocabulary tools",
       lookupToolbarAriaLabel: "Look up a word",
       voiceSearch: "Search by voice",
       voiceListening: "Listening — tap to stop",
-      cardsView: "Use classic card view",
-      compactView: "Use compact list view",
       closeSortMenu: "Close sort menu",
 
       sortOptions: {
@@ -2655,6 +2660,8 @@ const english: TranslationDictionary = {
     moreWords: "+{count} more",
     introLineOne: "Review due cards first.",
     startReview: "Start review",
+    emptyTitle: "Nothing to review yet",
+    emptyDescription: "Words you save line up here for review. Start with one.",
     freePractice: "Free practice",
     freePracticeDescription:
       "Practice every saved word anytime, with no daily limit.",

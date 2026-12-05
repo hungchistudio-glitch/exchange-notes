@@ -14,16 +14,11 @@ type BuildVocabularySearchPropsParams = Pick<
   | "quickFilters"
   | "visibleCount"
   | "sortMode"
-  | "viewMode"
   | "languageFilter"
-  | "languageCount"
 > & {
   setQuery: (value: string) => void;
-  setQuickFilter: SearchProps["onQuickFilterChange"];
+  /** Opens Organize, the sheet the sort used to have to itself. */
   setSortOpen: (open: boolean) => void;
-  openCollections: () => void;
-  openLanguageFilter: () => void;
-  toggleViewMode: () => void;
 };
 
 export default function buildVocabularySearchProps({
@@ -35,15 +30,9 @@ export default function buildVocabularySearchProps({
   quickFilters,
   visibleCount,
   sortMode,
-  viewMode,
   languageFilter,
-  languageCount,
   setQuery,
-  setQuickFilter,
   setSortOpen,
-  openCollections,
-  openLanguageFilter,
-  toggleViewMode,
 }: BuildVocabularySearchPropsParams): SearchProps {
   return {
     totalWords,
@@ -54,18 +43,12 @@ export default function buildVocabularySearchProps({
     quickFilters,
     visibleCount,
     sortMode,
-    viewMode,
     languageFilter,
-    languageCount,
 
     onQueryChange: setQuery,
 
     onClear: () => setQuery(""),
 
-    onQuickFilterChange: setQuickFilter,
-    onOpenSort: () => setSortOpen(true),
-    onOpenCollections: openCollections,
-    onOpenLanguageFilter: openLanguageFilter,
-    onToggleView: toggleViewMode,
+    onOpenTidy: () => setSortOpen(true),
   };
 }

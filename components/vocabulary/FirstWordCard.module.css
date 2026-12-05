@@ -1,0 +1,173 @@
+/* The library before its first word (FirstWordCard.tsx; Chi, 2026-12-05:
+   只留 Yumi 和一張起步卡). The look is the empty card that stood in the
+   word-card slot before; it carries the starter words now as well. */
+
+.card {
+  position: relative;
+  overflow: hidden;
+  padding: 26px;
+  border: 1px solid rgba(13, 14, 17, 0.07);
+  border-radius: 34px;
+  background:
+    radial-gradient(circle at 78% 18%, rgba(174, 186, 201, 0.24), transparent 30%),
+    #e8eeeb;
+  box-shadow: 0 20px 48px rgba(12, 13, 16, 0.08);
+}
+
+.eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(12, 13, 16, 0.6);
+}
+
+.title {
+  margin-top: 12px;
+  font-size: 1.75rem;
+  font-weight: 760;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.description {
+  max-width: 300px;
+  margin-top: 10px;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: rgba(12, 13, 16, 0.7);
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin-top: 24px;
+}
+
+.primary,
+.secondary {
+  display: flex;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 16px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  transition: transform 160ms var(--ease-out);
+}
+
+.primary:active,
+.secondary:active {
+  transform: scale(0.97);
+}
+
+.primary {
+  color: white;
+  background: #111216;
+}
+
+.secondary {
+  border: 1px solid rgba(12, 13, 16, 0.1);
+  color: #111216;
+  background: rgba(255, 255, 255, 0.54);
+}
+
+/* Six words to try: a hairline above, a quiet label, chips that wrap. */
+.try {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(12, 13, 16, 0.08);
+}
+
+.tryLabel {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(12, 13, 16, 0.55);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.chip {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  padding: 0 15px;
+  border: 1px solid rgba(12, 13, 16, 0.09);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #111216;
+  background: rgba(255, 255, 255, 0.62);
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms var(--ease-out);
+}
+
+.chip:active {
+  transform: scale(0.96);
+  background: rgba(255, 255, 255, 0.9);
+}
+
+@media (hover: hover) {
+  .chip:hover {
+    background: rgba(255, 255, 255, 0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary,
+  .secondary,
+  .chip {
+    transition: none;
+  }
+}
+
+/* Yumi Cosmic: obsidian (Chi, 2026-11-12): panel #101820, hairline
+   #34444e, ink #e4ecee, ice #b8e8e5. */
+
+:global(html[data-interface-mode="yumi-cosmic"]) .card {
+  border-color: #34444e;
+  background:
+    radial-gradient(circle at 78% 18%, rgba(184, 232, 229, 0.08), transparent 30%),
+    #101820;
+  box-shadow: none;
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .eyebrow,
+:global(html[data-interface-mode="yumi-cosmic"]) .tryLabel {
+  color: #a9bac2;
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .title {
+  color: #e4ecee;
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .description {
+  color: rgba(228, 236, 238, 0.7);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .primary {
+  color: #0b1116;
+  background: #b8e8e5;
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .secondary,
+:global(html[data-interface-mode="yumi-cosmic"]) .chip {
+  border-color: #34444e;
+  color: #e4ecee;
+  background: rgba(228, 236, 238, 0.05);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .try {
+  border-top-color: #34444e;
+}

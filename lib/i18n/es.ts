@@ -1108,14 +1108,8 @@ const spanish: TranslationDictionary = {
     },
 
     source: {
-      title: "Convierte la vida en palabras",
-      description:
-        "Fotografía un objeto o elige una imagen. La IA creará una tarjeta de vocabulario bilingüe que podrás revisar antes de guardarla.",
-      useCamera: "Usar la cámara",
       photoLibrary: "Fototeca",
       cameraStarting: "Abriendo la cámara…",
-      unsupported:
-        "La vista previa en directo no está disponible en este navegador. La cámara del dispositivo todavía puede abrirse desde el selector de fotos.",
     },
 
     camera: {
@@ -1127,6 +1121,9 @@ const spanish: TranslationDictionary = {
       torchOn: "Encender la luz",
       torchOff: "Apagar la luz",
       importFile: "Importar un documento",
+      upload: "Subir",
+      uploadPhotos: "Fotos",
+      uploadFiles: "Archivos",
       zoom: "Zoom",
       zoomLevel: "{level}×",
       targetHint: "Toca lo que quieras leer",
@@ -2367,11 +2364,12 @@ const spanish: TranslationDictionary = {
       },
       summaryWordSingular: "{count} palabra hoy",
       summaryWordPlural: "{count} palabras hoy",
-      summaryCookieSingular: "{count} cápsula de letra",
-      summaryCookiePlural: "{count} cápsulas de letra",
+      summaryCookieSingular: "{count} cápsula de letra comida",
+      summaryCookiePlural: "{count} cápsulas de letra comidas",
       summaryStreak: "racha de {count} días",
       summaryStreakOne: "racha de {count} día",
       cookieTrayEmpty: "Añade una palabra para ganarle una cápsula de letra a Yumi.",
+      reviewNeedsWord: "¡Dame una palabra primero y luego repasamos!",
       cookieTrayHint: "Arrastra una cápsula de letra hasta Yumi",
       cookieTrayMore: "+{count} más",
       feedAriaLabel: "Darle {word} a Yumi",
@@ -2572,7 +2570,6 @@ const spanish: TranslationDictionary = {
     language: {
       title: "Idioma",
       allLanguages: "Todos los idiomas",
-      allLanguagesShort: "Todos",
       filterAriaLabel: "Filtrar por idioma",
       badgeAriaLabel: "Idioma del vocabulario: {language}",
       emptyTitle: "Aún no hay palabras en {language}",
@@ -2607,6 +2604,18 @@ const spanish: TranslationDictionary = {
       firstWordTitle: "Tu primera palabra empieza ahí fuera",
       firstWordDescription:
         "Busca una palabra que acabas de encontrar, o fotografía algo que tengas delante.",
+      firstWordEyebrow: "Primera palabra",
+      firstWordHeading: "Dale a Yumi su primera palabra",
+      firstWordBody: "Escríbela, dila o fotografíala. Cada palabra que guardes te espera aquí, lista para repasar.",
+      firstWordSearch: "Buscar una palabra",
+      firstWordCamera: "Fotografiar",
+      firstWordTry: "Prueba una",
+      firstWordTryAriaLabel: "Buscar «{word}»",
+      tidy: "Organizar",
+      show: "Mostrar",
+      view: "Vista",
+      viewList: "Lista",
+      viewCards: "Tarjetas",
       statuses: {
         all: "Todas",
         new: "Nuevas",
@@ -2618,13 +2627,9 @@ const spanish: TranslationDictionary = {
       words: "palabras",
 
       sort: "Ordenar",
-      openCollections: "Abrir las colecciones",
-      toolbarAriaLabel: "Herramientas de vocabulario",
       lookupToolbarAriaLabel: "Buscar una palabra",
       voiceSearch: "Buscar por voz",
       voiceListening: "Escuchando: toca para parar",
-      cardsView: "Usar la vista de tarjetas clásica",
-      compactView: "Usar la vista de lista compacta",
       closeSortMenu: "Cerrar el menú de orden",
 
       sortOptions: {
@@ -2651,6 +2656,8 @@ const spanish: TranslationDictionary = {
     moreWords: "+{count} más",
     introLineOne: "Repasa primero las tarjetas pendientes.",
     startReview: "Empezar el repaso",
+    emptyTitle: "Aún no hay nada que repasar",
+    emptyDescription: "Las palabras que guardes se ponen en fila aquí para repasarlas. Empieza con una.",
     freePractice: "Práctica libre",
     freePracticeDescription:
       "Practica todas las palabras guardadas cuando quieras, sin límite diario.",

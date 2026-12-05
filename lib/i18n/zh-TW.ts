@@ -1100,14 +1100,8 @@ const traditionalChinese: TranslationDictionary = {
     },
 
     source: {
-      title: "把生活變成單字",
-      description:
-        "拍攝物品或選擇照片，AI 會建立一張雙語單字卡，讓你確認後再儲存。",
-      useCamera: "開啟相機",
       photoLibrary: "照片圖庫",
       cameraStarting: "正在開啟相機…",
-      unsupported:
-        "此瀏覽器無法顯示即時預覽，但仍可透過照片選擇器開啟裝置相機。",
     },
 
     camera: {
@@ -1119,6 +1113,9 @@ const traditionalChinese: TranslationDictionary = {
       torchOn: "開啟補光燈",
       torchOff: "關閉補光燈",
       importFile: "匯入檔案",
+      upload: "上傳",
+      uploadPhotos: "照片",
+      uploadFiles: "檔案",
       zoom: "縮放",
       zoomLevel: "{level}×",
       targetHint: "點一下你想辨識的地方",
@@ -2345,11 +2342,12 @@ const traditionalChinese: TranslationDictionary = {
       },
       summaryWordSingular: "今天新增 {count} 個單字",
       summaryWordPlural: "今天新增 {count} 個單字",
-      summaryCookieSingular: "{count} 顆字母膠囊",
-      summaryCookiePlural: "{count} 顆字母膠囊",
+      summaryCookieSingular: "吃過 {count} 顆字母膠囊",
+      summaryCookiePlural: "吃過 {count} 顆字母膠囊",
       summaryStreak: "連續 {count} 天",
       summaryStreakOne: "連續 {count} 天",
       cookieTrayEmpty: "新增一個單字，讓 Yumi 得到一顆字母膠囊。",
+      reviewNeedsWord: "先餵我一個單字，我們再來複習！",
       cookieTrayHint: "把字母膠囊拖到 Yumi 身上",
       cookieTrayMore: "還有 {count} 個",
       feedAriaLabel: "餵 Yumi 吃 {word}",
@@ -2547,7 +2545,6 @@ const traditionalChinese: TranslationDictionary = {
     language: {
       title: "語言",
       allLanguages: "所有語言",
-      allLanguagesShort: "全部",
       filterAriaLabel: "依語言篩選",
       badgeAriaLabel: "單字語言：{language}",
       emptyTitle: "目前還沒有{language}單字",
@@ -2582,6 +2579,18 @@ const traditionalChinese: TranslationDictionary = {
       firstWordTitle: "第一個單字，從生活開始",
       firstWordDescription:
         "查一個你剛遇到的字，或拍下眼前的東西。",
+      firstWordEyebrow: "第一個單字",
+      firstWordHeading: "餵 Yumi 第一個單字",
+      firstWordBody: "打字、說出來，或拍下來。存下的每個字都會放在這裡，隨時可以複習。",
+      firstWordSearch: "查詢單字",
+      firstWordCamera: "拍照",
+      firstWordTry: "試試看",
+      firstWordTryAriaLabel: "查詢「{word}」",
+      tidy: "整理",
+      show: "顯示",
+      view: "檢視",
+      viewList: "清單",
+      viewCards: "卡片",
       statuses: {
         all: "全部",
         new: "新單字",
@@ -2593,13 +2602,9 @@ const traditionalChinese: TranslationDictionary = {
       words: "個單字",
 
       sort: "排序",
-      openCollections: "開啟收藏分類",
-      toolbarAriaLabel: "單字工具",
       lookupToolbarAriaLabel: "查詢單字",
       voiceSearch: "語音搜尋",
       voiceListening: "聆聽中,點一下停止",
-      cardsView: "切換為經典卡片",
-      compactView: "切換為精簡列表",
       closeSortMenu: "關閉排序選單",
 
       sortOptions: {
@@ -2626,6 +2631,8 @@ const traditionalChinese: TranslationDictionary = {
     moreWords: "還有 {count} 個",
     introLineOne: "先複習今天到期的單字。",
     startReview: "開始複習",
+    emptyTitle: "還沒有單字可以複習",
+    emptyDescription: "存下的單字會在這裡排隊等你複習。先存一個吧。",
     freePractice: "自由練習",
     freePracticeDescription: "隨時練習所有已儲存的單字，不限制每日次數。",
     practiceAllWords: "練習所有單字",

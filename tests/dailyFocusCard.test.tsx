@@ -46,6 +46,26 @@ describe("the daily focus card", () => {
     expect(container.querySelectorAll('[data-next="true"]')).toHaveLength(1);
   });
 
+  it("folds to one line on the library when nothing is due (Chi, 2026-12-05)", () => {
+    const { container } = render(
+      <DailyFocusCard due={0} clearedToday={3} retention={82} accuracy={75} reviewed={12} slimWhenClear />,
+    );
+
+    expect(container.querySelector("[data-slim]")).not.toBeNull();
+    expect(screen.getByText("You’re all caught up")).toBeInTheDocument();
+    expect(container.textContent).toContain("03/03");
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("stays whole while words are due, even where it may fold", () => {
+    const { container } = render(
+      <DailyFocusCard due={4} clearedToday={1} retention={82} accuracy={75} reviewed={12} slimWhenClear />,
+    );
+
+    expect(container.querySelector("[data-slim]")).toBeNull();
+    expect(screen.getByRole("heading")).toHaveTextContent("4 words are ready");
+  });
+
   it("offers nothing to do once today's queue is clear", () => {
     render(<DailyFocusCard due={0} clearedToday={8} retention={82} accuracy={75} reviewed={12} />);
     expect(screen.getByRole("heading")).toHaveTextContent("You’re all caught up");

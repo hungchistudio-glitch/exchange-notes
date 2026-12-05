@@ -1,8 +1,8 @@
 import type { Dispatch, SetStateAction } from "react";
 import { useCallback, useMemo, useState } from "react";
 
-import type { SortMode } from "@/components/vocabulary/SortBottomSheet";
-import { DEFAULT_SORT_MODE } from "@/components/vocabulary/SortBottomSheet";
+import type { SortMode } from "@/components/vocabulary/LibraryTidySheet";
+import { DEFAULT_SORT_MODE } from "@/components/vocabulary/LibraryTidySheet";
 import type { LanguageCode } from "@/lib/languages";
 import type { VocabularyStatus } from "@/lib/types/app";
 import { toTraditional } from "@/lib/chinese/toTraditional";

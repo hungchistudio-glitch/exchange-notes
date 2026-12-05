@@ -181,14 +181,8 @@ function Field({ initial }: { initial: string }) {
       quickFilters={[]}
       visibleCount={0}
       sortMode="new"
-      viewMode="cards"
-      onQuickFilterChange={() => {}}
-      onOpenSort={() => {}}
-      onOpenCollections={() => {}}
-      onOpenLanguageFilter={() => {}}
-      onToggleView={() => {}}
+      onOpenTidy={() => {}}
       languageFilter={[]}
-      languageCount={1}
     />
   );
 }

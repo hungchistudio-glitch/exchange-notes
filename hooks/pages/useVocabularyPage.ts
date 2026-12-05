@@ -15,6 +15,7 @@ import VocabularyOverlays from "@/components/vocabulary/sections/VocabularyOverl
 import VocabularyList from "@/components/vocabulary/VocabularyList";
 
 import { useLexiconSearchSheet } from "@/contexts/LexiconSearchContext";
+import { warmTargetCamera } from "@/components/lexicon/LexiconImageMenu";
 import useVocabularyController from "@/hooks/controllers/useVocabularyController";
 import buildVocabularyHeroProps from "@/hooks/pages/builders/buildVocabularyHeroProps";
 import buildVocabularySearchProps from "@/hooks/pages/builders/buildVocabularySearchProps";
@@ -39,7 +40,6 @@ import type { VocabularyEditValues } from "@/components/vocabulary/detail/Vocabu
 /** Where Yumi's features lead from this page, and Daily Focus's review. */
 export const FEATURE_PAGES = {
   review: "/review?from=vocabulary",
-  camera: "/capture?source=camera&from=vocabulary",
   pronunciation: "/pronunciation?from=vocabulary",
   collections: "/vocabulary/collections",
 } as const;
@@ -358,7 +358,11 @@ export default function useVocabularyPage({
     cardGlancePulse,
     onStartReview: () => router.push(FEATURE_PAGES.review),
     onAddWord: () => openLexiconSearch(""),
-    onOpenCamera: () => router.push(FEATURE_PAGES.camera),
+    /* The search sheet opens straight onto its camera (Chi, 2026-12-05): a
+       read is looked up over the library, a cancel closes both. */
+    onOpenCamera: () => openSearch({ camera: true }),
+    /* Nothing saved yet: Review is answered by Yumi in place. */
+    needsFirstWord: !loading && items.length === 0,
     /*
      * The Pronunciation Lab's only other entry point is on the standard home
      * screen (see PronunciationHub), so before the Command Halo carried it,
@@ -371,6 +375,7 @@ export default function useVocabularyPage({
        its key is in the air (lib/motion/featureFlight.ts). */
     onPrefetchFeatures: () => {
       for (const href of Object.values(FEATURE_PAGES)) router.prefetch(href);
+      warmTargetCamera();
     },
   };
 
@@ -383,21 +388,12 @@ export default function useVocabularyPage({
     quickFilters,
     visibleCount: visibleItems.length,
     sortMode,
-    viewMode,
     setQuery: (value: string) => {
       setExpandedItemId(null);
       setQuery(value);
     },
-    setQuickFilter: (value) => {
-      setExpandedItemId(null);
-      setQuickFilter(value);
-    },
     setSortOpen,
-    openCollections,
-    openLanguageFilter: () => setLanguageFilterOpen(true),
-    toggleViewMode,
     languageFilter,
-    languageCount: languageCounts.size,
   });
 
   /*
@@ -471,14 +467,25 @@ export default function useVocabularyPage({
   } satisfies ComponentProps<typeof VocabularyMainContent>;
 
   const overlaysProps = {
+    /* Organize: status, sort, view, language and collections, behind the
+       one key under the search field (Chi, 2026-12-05). */
     sortOpen,
     sortProps: {
-      value: sortMode,
-      onClose: () => setSortOpen(false),
-      onChange: (mode) => {
-        setSortMode(mode);
-        setSortOpen(false);
+      sortMode,
+      onSortChange: setSortMode,
+      quickFilter,
+      quickFilters,
+      onQuickFilterChange: (value) => {
+        setExpandedItemId(null);
+        setQuickFilter(value);
       },
+      viewMode,
+      onToggleView: toggleViewMode,
+      languageCount: languageCounts.size,
+      languageFilter,
+      onOpenLanguageFilter: () => setLanguageFilterOpen(true),
+      onOpenCollections: openCollections,
+      onClose: () => setSortOpen(false),
     },
 
     filtersOpen,
