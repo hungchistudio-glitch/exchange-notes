@@ -97,16 +97,18 @@ describe("the way into sign-in", () => {
     vi.advanceTimersByTime(600);
 
     const card = document.body.appendChild(document.createElement("section"));
-    playLoginArrival(card);
+    const print = vi.fn();
+    expect(playLoginArrival(card, print)).toBe(true);
     // Kept out of sight until the scan line reaches it.
     expect(card.style.opacity).toBe("0");
 
     const before = animate.mock.calls.length;
     vi.advanceTimersByTime(1000);
     expect(animate.mock.calls.length).toBeGreaterThan(before);
-    // The card switched on, from the top, as the line passed.
+    // The wipe is the card's print head: the print is handed the moment it reaches the card.
     expect(card.style.opacity).toBe("");
-    expect(animate.mock.contexts).toContain(card);
+    expect(print).toHaveBeenCalledTimes(1);
+    expect(print.mock.calls[0][0]).toBeGreaterThan(0);
     // The frame's four brackets came out to it.
     expect(document.querySelectorAll("[data-login-cover] > div").length).toBeGreaterThanOrEqual(5);
 
@@ -118,7 +120,7 @@ describe("the way into sign-in", () => {
     const animate = fakeAnimate();
     setReducedMotion(false);
     const card = document.body.appendChild(document.createElement("section"));
-    playLoginArrival(card);
+    expect(playLoginArrival(card, () => undefined)).toBe(false);
     expect(animate).not.toHaveBeenCalled();
     expect(card.style.opacity).toBe("");
   });

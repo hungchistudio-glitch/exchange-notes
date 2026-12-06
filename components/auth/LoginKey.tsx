@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { blinkYumi } from "./loginIgnition";
+import { blinkYumi } from "./loginPrint";
 import styles from "./LoginKey.module.css";
 
 /* =========================================================
@@ -88,7 +88,7 @@ export default function LoginKey({ children }: { children: ReactNode }) {
       if (reduced) return;
       idleTimer = window.setTimeout(() => {
         // Only once the card has lit and while nothing is loading.
-        if (key.closest('[data-ignite="wait"], [data-ignite="play"]') || key.hasAttribute("data-loading")) {
+        if (key.closest('[data-print="wait"], [data-print="play"]') || key.hasAttribute("data-loading")) {
           armIdle();
           return;
         }

@@ -35,6 +35,13 @@ import type { MarkState } from "./yumiMaterialTimeline";
      construction), so its last material cuts to the SVG with no step;
    - a field: a signed-distance texture of anything drawn in a page,
      here the title's word in its own font (markField.ts makes it).
+
+   The sign-in card is printed (Chi, 2026-12-05: 掃描列印): a head runs
+   down the card and the three materials follow it as bands, so the
+   material is chosen per row, by how far behind the head the row is,
+   rather than per frame (`print` below). Inside its band each material
+   moves on its own: the dots swell, the layers fan out, the glass settles
+   while a light crosses it.
    ========================================================= */
 
 export type Rgb = [number, number, number];
@@ -140,6 +147,17 @@ uniform vec3 uDotA, uDotB, uDotC;
 uniform vec3 uFace, uLayerHi, uLayerLo, uLine;
 uniform vec3 uGlassA, uGlassB, uGlassC, uGlassD, uRim;
 uniform vec3 uSolid;
+uniform float uPrint;
+uniform float uHead;
+uniform float uBand;
+uniform float uViewH;
+
+/* The material and its motion where this fragment is: the frame's beat,
+   or under the print, the band the fragment's row is in. */
+float gBeat;
+float gSweep;
+float gWobble;
+float gGrow;
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -278,9 +296,14 @@ uniform vec2 uFieldCentre;
 uniform float uFieldScale;
 uniform float uFieldSpread;
 uniform float uFieldStroke;
+uniform float uFieldStrokes;
+
+vec2 fieldTexel(vec2 p) {
+  return uFieldCentre + vec2(p.x, -p.y) * uFieldScale;
+}
 
 float sdMark(vec2 p) {
-  vec2 t = uFieldCentre + vec2(p.x, -p.y) * uFieldScale;
+  vec2 t = fieldTexel(p);
   float far = length(max(max(-t, t - uFieldSize), 0.0));
   float v = texture2D(uField, clamp(t, vec2(0.5), uFieldSize - 0.5) / uFieldSize).r;
   return ((v - 0.5) * 2.0 * uFieldSpread + far) / uFieldScale;
@@ -288,7 +311,14 @@ float sdMark(vec2 p) {
 
 float sdInk(vec2 p) { return 1e5; }
 float sdEye(vec2 p) { return 1e5; }
-float partRadius(vec2 p) { return uFieldStroke; }
+/* One stroke for the whole field, or each part's own, in texels, in the
+   texture's second channel: the printed card's title, Yumi and key. */
+float partRadius(vec2 p) {
+  if (uFieldStrokes < 0.5) return uFieldStroke;
+  vec2 t = fieldTexel(p);
+  float s = texture2D(uField, clamp(t, vec2(0.5), uFieldSize - 0.5) / uFieldSize).a * 255.0;
+  return max(0.5, s) / uFieldScale;
+}
 vec3 solidBase(vec2 pu, float px) { return uSolid; }
 `;
 
@@ -328,7 +358,7 @@ vec4 halftone(vec2 fc, vec4 x) {
   bool inEye = sdEye(pu) < 0.0;
   bool ink = sdInk(pu) < 0.0;
   if (inEye && !ink) cover *= 0.42;
-  float r = uDot * 0.5 * sqrt(cover) * 0.94;
+  float r = uDot * 0.5 * sqrt(cover) * 0.94 * gGrow;
   float a = clamp(r - length(fc - centre) + 0.5, 0.0, 1.0) * step(0.03, cover);
   float across = clamp(dot(pu, vec2(0.62, -0.78)) / 420.0 + 0.5, 0.0, 1.0);
   vec3 col = hash(cell) < across ? uDotB : uDotA;
@@ -351,7 +381,7 @@ vec4 layers(vec2 fc, vec4 x) {
     if (a > 0.0) {
       vec3 col;
       if (i == 0) {
-        float lightBand = exp(-pow((dot(pu, vec2(0.7, 0.7)) / 245.0) - mix(-1.6, 1.6, uSweep), 2.0) * 6.0);
+        float lightBand = exp(-pow((dot(pu, vec2(0.7, 0.7)) / 245.0) - mix(-1.6, 1.6, gSweep), 2.0) * 6.0);
         col = mix(uFace, uLayerHi, clamp(-pu.y / 570.0 + 0.25, 0.0, 1.0)) + vec3(0.22) * lightBand;
         col = mix(col, uLine, inkCover(pu, px));
       } else {
@@ -368,7 +398,7 @@ vec4 layers(vec2 fc, vec4 x) {
 
 vec4 glass(vec2 fc, vec4 x) {
   vec2 pu = toUnits(fc, x);
-  pu += uWobble * vec2(sin(pu.y * 0.026 + uTime * 11.0), cos(pu.x * 0.023 + uTime * 9.0)) * uWobbleAmp;
+  pu += gWobble * vec2(sin(pu.y * 0.026 + uTime * 11.0), cos(pu.x * 0.023 + uTime * 9.0)) * uWobbleAmp;
   float px = uUnit * x.x;
   float d = sdMark(pu);
   float a = clamp(0.5 - d * px, 0.0, 1.0);
@@ -382,7 +412,7 @@ vec4 glass(vec2 fc, vec4 x) {
   /* The pupil and bezel as dark glass, under the same light. */
   back = mix(back, uGlassD, inkCover(pu, px) * 0.86);
   float fres = pow(1.0 - n.z, 2.2);
-  vec3 light = normalize(vec3(mix(-1.3, 1.3, uSweep), 0.8, 0.9));
+  vec3 light = normalize(vec3(mix(-1.3, 1.3, gSweep), 0.8, 0.9));
   float spec = pow(max(dot(n, normalize(light + vec3(0.0, 0.0, 1.0))), 0.0), 70.0);
   vec3 col = back * (0.78 + 0.22 * n.z) + uRim * fres * 0.9 + vec3(spec * 1.1);
   return vec4(col * a, a);
@@ -404,14 +434,41 @@ vec4 solid(vec2 fc, vec4 x) {
 }
 
 vec4 material(vec2 fc, vec4 x) {
-  if (uBeat < 0.5) return halftone(fc, x);
-  if (uBeat < 1.5) return layers(fc, x);
-  if (uBeat < 2.5) return glass(fc, x);
+  if (gBeat < 0.5) return halftone(fc, x);
+  if (gBeat < 1.5) return layers(fc, x);
+  if (gBeat < 2.5) return glass(fc, x);
   return solid(fc, x);
+}
+
+/* The print: rows uHead pixels down the canvas have just been reached by
+   the head; each material is uBand deep behind it, then the ink's turn,
+   which is the page's own drawing, so nothing here. k runs 0 to 1 through
+   a band, from where the material begins to where it hands on. */
+vec4 printed(vec2 fc) {
+  float depth = uHead - (uViewH - fc.y);
+  float m = floor(depth / uBand);
+  if (m < 0.0 || m > 2.0) return vec4(0.0);
+  float k = depth / uBand - m;
+  gBeat = m;
+  gSweep = k;
+  gWobble = (1.0 - k) * (1.0 - k);
+  gGrow = 0.3 + 0.7 * smoothstep(0.0, 0.55, k);
+  float lift = m > 0.5 && m < 1.5 ? smoothstep(0.0, 0.7, k) : 0.0;
+  return material(fc, vec4(1.0, 0.0, lift, uNow.w));
 }
 
 void main() {
   vec2 fc = gl_FragCoord.xy;
+  if (uPrint > 0.5) {
+    vec4 ink = printed(fc);
+    ink.rgb += (hash(fc + uSeed) - 0.5) * 0.07 * ink.a;
+    gl_FragColor = vec4(clamp(ink.rgb, 0.0, 1.0), ink.a);
+    return;
+  }
+  gBeat = uBeat;
+  gSweep = uSweep;
+  gWobble = uWobble;
+  gGrow = 1.0;
   vec4 acc = vec4(0.0);
   for (int i = 0; i < 6; i++) {
     if (i >= uSamples) break;
@@ -449,6 +506,11 @@ export type MarkField = {
   stroke: number;
   /** The size the materials are scaled to, in CSS pixels: half the shape's width. */
   radiusCss: number;
+  /**
+   * Each texel's own stroke half-width, in texels (to 255), for a field of
+   * parts of different weights; without it every part has `stroke`.
+   */
+  strokes?: Uint8Array;
 };
 
 export type MarkShape = "yumi" | "brand" | "field";
@@ -476,6 +538,12 @@ export type MaterialMark = {
    * on her size; for the logo its C's; for a field its own `radiusCss`.
    */
   draw(now: MarkState, prev: MarkState, timeMs: number, radiusCss: number): void;
+  /**
+   * Draws one frame of the print: the head `headCss` CSS pixels down from
+   * the canvas's top, each material `bandCss` deep behind it, the layers
+   * falling along `swing` (radians).
+   */
+  print(headCss: number, bandCss: number, timeMs: number, radiusCss: number, swing?: number): void;
   /** The shape a field draws. Ignored by the other shapes. */
   setField(field: MarkField): void;
   /** Clears the canvas. */
@@ -535,6 +603,8 @@ export function createMaterialMark(
     dot: at("uDot"), step: at("uStep"), wobbleAmp: at("uWobbleAmp"),
     field: at("uField"), fieldSize: at("uFieldSize"), fieldCentre: at("uFieldCentre"),
     fieldScale: at("uFieldScale"), fieldSpread: at("uFieldSpread"), fieldStroke: at("uFieldStroke"),
+    fieldStrokes: at("uFieldStrokes"),
+    print: at("uPrint"), head: at("uHead"), band: at("uBand"), viewH: at("uViewH"),
   };
   const colourUniforms: [WebGLUniformLocation | null, Rgb][] = [
     [at("uDotA"), colours.dotA], [at("uDotB"), colours.dotB], [at("uDotC"), colours.dotC],
@@ -570,40 +640,71 @@ export function createMaterialMark(
     gl.clear(gl.COLOR_BUFFER_BIT);
     blank = true;
   };
+  /** What every frame sets, whichever way it is drawn. False: nothing to draw. */
+  const frame = (radiusCss: number, timeMs: number) => {
+    if (!gl || (shape === "field" && !field)) return null;
+    blank = false;
+    const radius = radiusCss * ratio;
+    const unit = radius / RADIUS_UNITS[shape];
+    const step = options.layerCss !== undefined ? options.layerCss * ratio : radius * 0.042;
+    gl.uniform2f(u.centre, canvas.width / 2, canvas.height / 2);
+    gl.uniform1f(u.unit, unit);
+    gl.uniform1f(u.time, timeMs / 1000);
+    gl.uniform1f(u.seed, (Math.floor(timeMs / 41) % 97) * 1.37);
+    gl.uniform1f(u.dot, options.dotCss !== undefined ? options.dotCss * ratio : (radius * 2) / 30);
+    gl.uniform1f(u.step, step);
+    if (field) {
+      /* Shape units to texels: the field's texels per CSS pixel, over
+         the CSS pixels a unit is at this radius. */
+      const scale = field.density * (radiusCss / FIELD_RADIUS_UNITS);
+      gl.uniform1f(u.fieldScale, scale);
+      gl.uniform1f(u.fieldStroke, field.stroke / scale);
+    }
+    return { gl, radius, step };
+  };
+  const paint = (context: WebGLRenderingContext) => {
+    context.clearColor(0, 0, 0, 0);
+    context.clear(context.COLOR_BUFFER_BIT);
+    context.drawArrays(context.TRIANGLES, 0, 3);
+  };
+
   return {
     draw(now, prev, timeMs, radiusCss) {
       if (!gl) return;
-      if (now.beat < 0 || (shape === "field" && !field)) {
+      if (now.beat < 0) {
         clear();
         return;
       }
-      blank = false;
-      const radius = radiusCss * ratio;
-      const unit = radius / RADIUS_UNITS[shape];
-      const step = options.layerCss !== undefined ? options.layerCss * ratio : radius * 0.042;
+      const set = frame(radiusCss, timeMs);
+      if (!set) {
+        clear();
+        return;
+      }
       const sample = prev.beat === now.beat ? prev : now;
-      gl.uniform2f(u.centre, canvas.width / 2, canvas.height / 2);
-      gl.uniform1f(u.unit, unit);
+      gl.uniform1f(u.print, 0);
       gl.uniform4f(u.now, now.scale, now.rotation, now.lift, now.swing);
       gl.uniform4f(u.prev, sample.scale, sample.rotation, sample.lift, sample.swing);
       gl.uniform1f(u.beat, now.beat);
-      gl.uniform1i(u.samples, blurSamples(sample, now, radius, step));
+      gl.uniform1i(u.samples, blurSamples(sample, now, set.radius, set.step));
       gl.uniform1f(u.wobble, now.wobble);
       gl.uniform1f(u.sweep, now.sweep);
-      gl.uniform1f(u.time, timeMs / 1000);
-      gl.uniform1f(u.seed, (Math.floor(timeMs / 41) % 97) * 1.37);
-      gl.uniform1f(u.dot, options.dotCss !== undefined ? options.dotCss * ratio : (radius * 2) / 30);
-      gl.uniform1f(u.step, step);
-      if (field) {
-        /* Shape units to texels: the field's texels per CSS pixel, over
-           the CSS pixels a unit is at this radius. */
-        const scale = field.density * (radiusCss / FIELD_RADIUS_UNITS);
-        gl.uniform1f(u.fieldScale, scale);
-        gl.uniform1f(u.fieldStroke, field.stroke / scale);
+      paint(gl);
+    },
+    print(headCss, bandCss, timeMs, radiusCss, swing = -0.8) {
+      if (!gl) return;
+      const set = frame(radiusCss, timeMs);
+      if (!set) {
+        clear();
+        return;
       }
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.uniform1f(u.print, 1);
+      gl.uniform1f(u.head, headCss * ratio);
+      gl.uniform1f(u.band, Math.max(1, bandCss * ratio));
+      gl.uniform1f(u.viewH, canvas.height);
+      gl.uniform4f(u.now, 1, 0, 1, swing);
+      gl.uniform4f(u.prev, 1, 0, 1, swing);
+      gl.uniform1i(u.samples, 1);
+      paint(gl);
     },
     setField(next) {
       if (!gl || shape !== "field") return;
@@ -612,7 +713,19 @@ export function createMaterialMark(
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, next.width, next.height, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, next.data);
+      if (next.strokes && next.strokes.length === next.data.length) {
+        /* Distance and stroke side by side, one texel's two bytes. */
+        const pairs = new Uint8Array(next.data.length * 2);
+        for (let i = 0; i < next.data.length; i += 1) {
+          pairs[i * 2] = next.data[i];
+          pairs[i * 2 + 1] = next.strokes[i];
+        }
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE_ALPHA, next.width, next.height, 0, gl.LUMINANCE_ALPHA, gl.UNSIGNED_BYTE, pairs);
+        gl.uniform1f(u.fieldStrokes, 1);
+      } else {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, next.width, next.height, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, next.data);
+        gl.uniform1f(u.fieldStrokes, 0);
+      }
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
