@@ -657,6 +657,15 @@ html {
   scroll-behavior: smooth;
 }
 
+/* The landing on a computer: the sea is drawn by the shell behind the
+   page's column, so the page's ground is clear (school/FishSchool.tsx).
+   Important: the root layout paints <html> white inline, against a flash
+   before the stylesheets arrive. */
+html[data-frame-sea],
+html[data-frame-sea] body {
+  background: transparent !important;
+}
+
 /* Keep every in-app scroll surface inertial on iOS and prevent a nested
    sheet from handing its overscroll back to the page underneath. */
 .overflow-y-auto,

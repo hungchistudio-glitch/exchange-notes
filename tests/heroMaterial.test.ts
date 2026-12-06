@@ -1,54 +1,37 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { heroJourneyScript } from "@/components/landing/HeroJourney";
-import {
-  HERO_BEATS_FROM_MS,
-  HERO_BEAT_MS,
-  HERO_INK_MS,
-  SWAP_MATERIAL_MS,
-  facesFor,
-  heroMarkAt,
-  rangeCovers,
-  swapMarkAt,
-} from "@/components/landing/heroMaterial";
+import { SWAP_MATERIAL_MS, facesFor, rangeCovers, swapMarkAt } from "@/components/landing/heroMaterial";
+import { wordMarkAt } from "@/components/landing/heroPrint";
+import { WORD_BEAT_MS, WORD_INK_MS } from "@/components/landing/heroPrintClock";
 import { encodeDistances, signedDistances, strokeHalfWidth } from "@/components/launch/markField";
 import { BRAND_RADIUS_UNITS } from "@/components/launch/materialMark";
 import { CONSTRUCTION } from "@/lib/brand/exchangeNotesLogo";
 
 /*
- * The landing's title word and header logo arrive in the app opening's
- * three materials (Chi, 2026-12-05: A 標題關鍵字三拍, the logo too, and the
- * whole journey on every visit).
+ * The landing's first screen is printed through the app opening's three
+ * materials (Chi, 2026-12-05: 整個首屏掃描列印, on every visit), and the
+ * card's word is cut through them once the dolphin dives into it.
  */
-describe("the landing's three beats", () => {
-  it("cuts halftone, layers and glass in order, then nothing: the ink's turn", () => {
+describe("the landing's three materials", () => {
+  it("cuts the card's word halftone, layers and glass in order, then nothing: the ink's turn", () => {
     const seen: number[] = [];
-    for (let t = 0; t <= HERO_INK_MS + 200; t += 5) {
-      const beat = heroMarkAt(t).beat;
+    for (let t = -50; t <= WORD_INK_MS + 200; t += 5) {
+      const beat = wordMarkAt(t).beat;
       if (seen.at(-1) !== beat) seen.push(beat);
     }
     expect(seen).toEqual([-1, 0, 1, 2, -1]);
-    expect(HERO_INK_MS).toBe(HERO_BEATS_FROM_MS + 3 * HERO_BEAT_MS);
-    expect(heroMarkAt(HERO_INK_MS - 1).beat).toBe(2);
-    expect(heroMarkAt(HERO_INK_MS).beat).toBe(-1);
+    expect(WORD_INK_MS).toBe(3 * WORD_BEAT_MS);
+    expect(wordMarkAt(WORD_INK_MS - 1).beat).toBe(2);
+    expect(wordMarkAt(WORD_INK_MS).beat).toBe(-1);
   });
 
-  it("lands each material square and at full size before the next cut, ready for the ink", () => {
+  it("lands each of the word's materials square before the next cut", () => {
     for (const beat of [0, 1, 2] as const) {
-      const end = HERO_BEATS_FROM_MS + (beat + 1) * HERO_BEAT_MS - 1;
-      const last = heroMarkAt(end);
+      const last = wordMarkAt((beat + 1) * WORD_BEAT_MS - 1);
       expect(last.beat).toBe(beat);
-      expect(Math.abs(last.scale - 1), `beat ${beat}`).toBeLessThan(0.012);
-      expect(Math.abs(last.rotation), `beat ${beat}`).toBeLessThan(0.01);
+      expect(Math.abs(last.rotation), `beat ${beat}`).toBeLessThan(0.02);
     }
-    // The glass the ink cuts from has stopped moving.
-    expect(heroMarkAt(HERO_INK_MS - 1).wobble).toBeLessThan(0.01);
-  });
-
-  it("asks for a beat's first frame a moment before it, for motion blur", () => {
-    const before = heroMarkAt(HERO_BEATS_FROM_MS + HERO_BEAT_MS - 16, 1);
-    expect(before.beat).toBe(1);
-    expect(before.lift).toBe(0);
   });
 
   it("gives a language turn one material, then the ink", () => {
@@ -57,9 +40,11 @@ describe("the landing's three beats", () => {
     expect(swapMarkAt(SWAP_MATERIAL_MS, 0).beat).toBe(-1);
   });
 
-  it("plays the whole journey on every visit", () => {
+  it("prints the whole journey on every visit, from the first paint", () => {
     expect(heroJourneyScript).not.toMatch(/localStorage|data-hero-full/);
-    expect(heroJourneyScript).toContain('"data-hero-journey","waiting"');
+    expect(heroJourneyScript).toContain('"data-hero-journey","print"');
+    // Reduced motion: no print at all.
+    expect(heroJourneyScript).toContain("prefers-reduced-motion: reduce");
   });
 
   it("measures the logo by its own construction", () => {

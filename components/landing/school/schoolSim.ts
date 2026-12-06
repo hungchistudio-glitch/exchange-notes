@@ -3,6 +3,8 @@ import { GPUComputationRenderer, type Variable } from "three/examples/jsm/misc/G
 
 import { isLand } from "@/components/landing/globe/landMask";
 
+import { CAUSTIC_GLSL } from "./causticLight";
+
 /* =========================================================
    A school of fish of light (Chi, 2026-12-01: 魚群 — after a sardine run
    in Magdalena Bay: the school that is one creature, parting round a sea
@@ -36,7 +38,7 @@ import { isLand } from "@/components/landing/globe/landMask";
    ========================================================= */
 
 export type Formation = {
-  /** 0 Earth, 1 ring round a card, 2 a stream across a card, 3 a mill round a point, 4 a sweep across, 5 a ball. */
+  /** 0 Earth, 1 ring round a card, 2 a stream across a card, 3 a mill round a point, 4 a sweep across, 5 a ball, 6 the dolphin (`SchoolFrame.dolphin`). */
   type: number;
   /** In CSS px of the viewport: x, y, width, height. */
   rect: [number, number, number, number];
@@ -59,6 +61,19 @@ export type SchoolFrame = {
   scroll: number;
   /** 0..1: how much of the school is drawn (the opening's swim in fades from nothing). */
   alpha: number;
+  /** The dolphin's pose (dolphin.ts), for formation 6: centre, length and heading in px and radians, and whether it faces left. */
+  dolphin?: { x: number; y: number; length: number; heading: number; flip: boolean };
+  /** Boxes the fish swim round while crossing the screen (the first screen's words), px of the view; six at most. */
+  keepOut?: Array<[number, number, number, number]>;
+};
+
+export type SchoolOptions = {
+  /** Where the fish set out from: a cloud round a point, already swimming at a velocity. Seven directions round the screen by default. */
+  enter?: { x: number; y: number; spreadX: number; spreadY: number; vx: number; vy: number };
+  /** The dolphin's places, two numbers a fish (dolphin.ts), for formation 6. */
+  shape?: Float32Array;
+  /** Whether the light from above lies under the fish (causticLight.ts): fish crossing its lines catch it. */
+  caustics?: boolean;
 };
 
 export type FishSchool = {
@@ -68,6 +83,7 @@ export type FishSchool = {
 };
 
 const WAVES = 4;
+const KEEP = 6;
 
 const TARGETS = /* glsl */ `
   uniform float uTime;
@@ -78,6 +94,8 @@ const TARGETS = /* glsl */ `
   uniform float uYaw;
   uniform float uPitch;
   uniform vec2 uView;
+  uniform vec4 uDolphin;
+  uniform float uDolphinFlip;
   const float TAU = 6.2831853;
 
   // The Earth: each fish keeps to a place on it, over land mostly; land
@@ -144,13 +162,28 @@ const TARGETS = /* glsl */ `
     return vec3(c.x + v.x * r, c.y - v.y * r * 0.8, v.z * r);
   }
 
-  vec3 targetOf(float type, vec4 rect, vec4 home, float seed, float band) {
+  // The dolphin (dolphin.ts placeInPose): the fish's own place in the
+  // shape, the body's wave swimming down it, turned to the pose.
+  vec3 dolphin(vec2 point, float seed) {
+    float tail = clamp((0.2 - point.x) / 0.7, 0.0, 1.0);
+    float wave = sin(point.x * 9.0 - uTime * 7.0) * 0.03 * tail * tail;
+    bool left = uDolphinFlip > 0.5;
+    float lx = left ? -point.x : point.x;
+    float ly = point.y + wave;
+    float h = left ? uDolphin.w - 3.14159265 : uDolphin.w;
+    float c = cos(h), s = sin(h);
+    vec2 p = vec2(lx, -ly) * uDolphin.z;
+    return vec3(uDolphin.x + p.x * c - p.y * s, uDolphin.y + p.x * s + p.y * c, (fract(seed * 3.3) - 0.5) * 40.0);
+  }
+
+  vec3 targetOf(float type, vec4 rect, vec4 home, vec2 shape, float seed, float band) {
     if (type < 0.5) return earth(rect, home, seed);
     if (type < 1.5) return ring(rect, seed, band);
     if (type < 2.5) return mill(rect, seed, band, 1.0);
     if (type < 3.5) return mill(rect, seed, band, 0.0);
     if (type < 4.5) return sweep(rect, seed, band);
-    return ball(rect, seed, band);
+    if (type < 5.5) return ball(rect, seed, band);
+    return dolphin(shape, seed);
   }
 `;
 
@@ -159,6 +192,9 @@ const VELOCITY = /* glsl */ `
   uniform float uDt;
   uniform float uMix;
   uniform sampler2D tHome;
+  uniform sampler2D tShape;
+  uniform vec4 uKeep[${KEEP}];
+  uniform float uKeepCount;
   uniform vec2 uPointer;
   uniform vec2 uPointerVel;
   uniform float uPointerOn;
@@ -171,28 +207,55 @@ const VELOCITY = /* glsl */ `
     vec4 P = texture2D(tPos, uv);
     vec4 V = texture2D(tVel, uv);
     vec4 H = texture2D(tHome, uv);
+    vec2 S = texture2D(tShape, uv).xy;
     float seed = H.z;
     float band = fract(seed * 5.3);
     // Each fish leaves for the next formation at its own moment, so the
     // school moves between them in streams, not all at once.
     float leave = fract(seed * 13.7);
     float type = uMix > leave ? uTypeB : uTypeA;
-    vec3 target = uMix > leave ? targetOf(uTypeB, uRectB, H, seed, band) : targetOf(uTypeA, uRectA, H, seed, band);
+    vec3 target = uMix > leave ? targetOf(uTypeB, uRectB, H, S, seed, band) : targetOf(uTypeA, uRectA, H, S, seed, band);
     // On the Earth the fish keep close to their places and so swim the way
-    // it turns, together: a school milling round the world.
+    // it turns, together: a school milling round the world. In the dolphin
+    // closer still, so its outline reads.
     bool onEarth = type < 0.5;
+    bool inDolphin = type > 5.5;
+    bool held = onEarth || inDolphin;
 
     vec3 pos = P.xyz;
     vec3 vel = V.xyz;
     vec3 to = target - pos;
     float dist = length(to);
     float top = 360.0 + 240.0 * fract(seed * 2.9);
-    vec3 desired = to / max(dist, 1e-3) * min(top, dist * (onEarth ? 4.0 : 2.4));
-    vec3 acc = (desired - vel) * (onEarth ? 4.5 : 2.6);
+    float reach = inDolphin ? top * 2.2 : top;
+    vec3 desired = to / max(dist, 1e-3) * min(reach, dist * (inDolphin ? 6.0 : onEarth ? 4.0 : 2.4));
+    vec3 acc = (desired - vel) * (inDolphin ? 7.0 : onEarth ? 4.5 : 2.6);
 
     // The current: slow, and the same for neighbours, so they turn together.
     vec2 q = pos.xy * 0.0035 + uTime * 0.06;
-    acc.xy += vec2(sin(q.y * 3.1 + q.x * 0.7), cos(q.x * 2.7 - q.y * 0.9)) * (onEarth ? 6.0 : 70.0);
+    acc.xy += vec2(sin(q.y * 3.1 + q.x * 0.7), cos(q.x * 2.7 - q.y * 0.9)) * (inDolphin ? 3.0 : onEarth ? 6.0 : 70.0);
+
+    // Crossing the screen, the fish go round the first screen's words
+    // rather than through them (Chi, 2026-12-05); near their places they
+    // may lie behind them. Not the dolphin, whose leap is over the title.
+    if (!inDolphin && uKeepCount > 0.5) {
+      float transit = smoothstep(90.0, 220.0, dist);
+      for (int k = 0; k < ${KEEP}; k++) {
+        if (float(k) >= uKeepCount || transit <= 0.0) break;
+        vec4 r = uKeep[k];
+        vec2 d = pos.xy - (r.xy + r.zw * 0.5);
+        vec2 qd = abs(d) - (r.zw * 0.5 + 16.0);
+        float outside = max(qd.x, qd.y);
+        if (outside < 36.0) {
+          vec2 n = qd.x > qd.y ? vec2(sign(d.x), 0.0) : vec2(0.0, sign(d.y));
+          // Out, and along the box toward where it is going.
+          vec2 along = vec2(-n.y, n.x) * sign(dot(vec2(-n.y, n.x), to.xy) + 1e-4);
+          float f = smoothstep(36.0, -24.0, outside) * transit;
+          acc.xy += (n * 1500.0 + along * 700.0) * f;
+          acc.xy -= n * min(0.0, dot(vel.xy, n)) * 6.0 * f;
+        }
+      }
+    }
 
     float flash = V.w * pow(0.02, uDt);
 
@@ -243,7 +306,7 @@ const VELOCITY = /* glsl */ `
     vec3 next = vel + acc * uDt;
     float speed = length(next);
     // Never still: a schooling fish swims on and circles back.
-    float least = onEarth ? 10.0 : 46.0 + 40.0 * band;
+    float least = held ? 10.0 : 46.0 + 40.0 * band;
     if (speed < least) next = (speed > 1e-3 ? next / speed : vec3(cos(seed * 40.0), sin(seed * 40.0), 0.0)) * least;
     if (speed > 1400.0) next = next / speed * 1400.0;
     // A sharp turn catches the light too.
@@ -272,10 +335,12 @@ const POSITION = /* glsl */ `
    belly, all silver when it turns to the light. Behind it, a thin trail of
    light, longer the faster it swims: a fish that is also a fibre. */
 const FISH_VERTEX = /* glsl */ `
+  ${CAUSTIC_GLSL}
   uniform sampler2D tPos;
   uniform sampler2D tVel;
   uniform vec2 uView;
   uniform float uTime;
+  uniform float uLight;
   attribute vec2 aCorner;
   attribute vec2 aRef;
   attribute float aTone;
@@ -288,9 +353,12 @@ const FISH_VERTEX = /* glsl */ `
   varying float vTone;
   varying float vWag;
   varying float vBack;     // which side of the fish is its back, -1 or 1
+  varying float vLit;      // the light from above where it swims
 
   void main() {
     vec4 P = texture2D(tPos, aRef);
+    // A fish swimming through a line of light catches it.
+    vLit = uLight > 0.0 ? causticWeb(P.xy, uTime) * uLight * (1.0 - 0.6 * clamp(P.y / uView.y, 0.0, 1.0)) : 0.0;
     vec4 V = texture2D(tVel, aRef);
     float speed = length(V.xy);
     vec2 dir = speed > 1e-3 ? V.xy / speed : vec2(1.0, 0.0);
@@ -332,6 +400,7 @@ const FISH_FRAGMENT = /* glsl */ `
   varying float vTone;
   varying float vWag;
   varying float vBack;
+  varying float vLit;
 
   void main() {
     float s = vLocal.x;            // px back from the head
@@ -380,6 +449,7 @@ const FISH_FRAGMENT = /* glsl */ `
     vec3 skin = mix(deep, vTone > 0.88 ? cobalt : ice, 0.35 + 0.65 * vNear);
     vec3 c = mix(skin * 0.75, mix(skin, silver, 0.55), belly);
     c = mix(c, silver, vFlash * 0.9);
+    c = mix(c, silver, vLit * 0.55);
     // The eye, near the head, toward its back.
     float eye = smoothstep(0.75, 0.2, length(vec2(s - vBody * 0.13, across + vBack * maxW * 0.3)));
     c = mix(c, vec3(0.05, 0.1, 0.2), eye * 0.6 * smoothstep(0.7, 0.9, vNear) * (1.0 - vFlash));
@@ -398,7 +468,12 @@ function rand(seed: number) {
   };
 }
 
-export function createFishSchool(canvas: HTMLCanvasElement, side: number, view: { width: number; height: number }): FishSchool | null {
+export function createFishSchool(
+  canvas: HTMLCanvasElement,
+  side: number,
+  view: { width: number; height: number },
+  options: SchoolOptions = {},
+): FishSchool | null {
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, premultipliedAlpha: false, powerPreference: "high-performance" });
@@ -449,13 +524,35 @@ export function createFishSchool(canvas: HTMLCanvasElement, side: number, view: 
   const cx = view.width / 2;
   const cy = view.height * 0.4;
   const far = Math.max(view.width, view.height) * 0.75;
+  const enter = options.enter;
   for (let i = 0; i < count; i += 1) {
+    if (enter) {
+      // A cloud off the screen's edge, all swimming one way, each a little its own.
+      const r = Math.sqrt(random());
+      const a = random() * Math.PI * 2;
+      p.set([enter.x + Math.cos(a) * r * enter.spreadX, enter.y + Math.sin(a) * r * enter.spreadY, (random() - 0.5) * 200, 1], i * 4);
+      v.set([enter.vx * (0.7 + random() * 0.6), enter.vy * (0.7 + random() * 0.6) + (random() - 0.5) * 80, 0, 0], i * 4);
+      continue;
+    }
     const group = Math.floor(home[i * 4 + 2] * 7);
     const a = (group / 7) * Math.PI * 2 + (random() - 0.5) * 0.35;
     const out = far + random() * 260;
     p.set([cx + Math.cos(a) * out, cy + Math.sin(a) * out, (random() - 0.5) * 200, 1], i * 4);
     v.set([-Math.cos(a + 0.6) * 300, -Math.sin(a + 0.6) * 300, 0, 0], i * 4);
   }
+
+  // Each fish's place in the dolphin (formation 6), if there is one.
+  const shapeData = new Float32Array(count * 4);
+  if (options.shape) {
+    const points = options.shape.length / 2;
+    for (let i = 0; i < count && points; i += 1) {
+      const k = i % points;
+      shapeData[i * 4] = options.shape[k * 2];
+      shapeData[i * 4 + 1] = options.shape[k * 2 + 1];
+    }
+  }
+  const shapeTexture = new THREE.DataTexture(shapeData, side, side, THREE.RGBAFormat, THREE.FloatType);
+  shapeTexture.needsUpdate = true;
 
   const velocity: Variable = gpu.addVariable("tVel", VELOCITY, vel0);
   const position: Variable = gpu.addVariable("tPos", POSITION, pos0);
@@ -473,6 +570,11 @@ export function createFishSchool(canvas: HTMLCanvasElement, side: number, view: 
     uYaw: { value: 0 },
     uPitch: { value: 0.42 },
     tHome: { value: homeTexture },
+    tShape: { value: shapeTexture },
+    uDolphin: { value: new THREE.Vector4() },
+    uDolphinFlip: { value: 0 },
+    uKeep: { value: Array.from({ length: KEEP }, () => new THREE.Vector4()) },
+    uKeepCount: { value: 0 },
     uPointer: { value: new THREE.Vector2() },
     uPointerVel: { value: new THREE.Vector2() },
     uPointerOn: { value: 0 },
@@ -486,6 +588,7 @@ export function createFishSchool(canvas: HTMLCanvasElement, side: number, view: 
   if (failed) {
     gpu.dispose();
     homeTexture.dispose();
+    shapeTexture.dispose();
     renderer.dispose();
     return null;
   }
@@ -511,6 +614,7 @@ export function createFishSchool(canvas: HTMLCanvasElement, side: number, view: 
       uView: { value: new THREE.Vector2(view.width, view.height) },
       uAlpha: { value: 1 },
       uTime: { value: 0 },
+      uLight: { value: options.caustics ? 1 : 0 },
     },
     vertexShader: FISH_VERTEX,
     fragmentShader: FISH_FRAGMENT,
@@ -525,6 +629,7 @@ export function createFishSchool(canvas: HTMLCanvasElement, side: number, view: 
   const scene = new THREE.Scene();
   scene.add(mesh);
   const camera = new THREE.Camera();
+
 
   return {
     resize(width, height, pixelRatio) {
@@ -555,16 +660,30 @@ export function createFishSchool(canvas: HTMLCanvasElement, side: number, view: 
         else wave.set(0, 0, 0, 0);
       });
       vu.uScroll.value = frame.scroll;
+      const pose = frame.dolphin;
+      if (pose) {
+        vu.uDolphin.value.set(pose.x, pose.y, pose.length, pose.heading);
+        vu.uDolphinFlip.value = pose.flip ? 1 : 0;
+      }
+      const keep = frame.keepOut ?? [];
+      (vu.uKeep.value as THREE.Vector4[]).forEach((box, i) => {
+        const k = keep[i];
+        if (k) box.set(k[0], k[1], k[2], k[3]);
+        else box.set(0, 0, 0, 0);
+      });
+      vu.uKeepCount.value = Math.min(KEEP, keep.length);
       gpu.compute();
       material.uniforms.tPos.value = gpu.getCurrentRenderTarget(position).texture;
       material.uniforms.tVel.value = gpu.getCurrentRenderTarget(velocity).texture;
       material.uniforms.uAlpha.value = frame.alpha;
       material.uniforms.uTime.value = frame.time;
+      renderer.setRenderTarget(null);
       renderer.render(scene, camera);
     },
     dispose() {
       gpu.dispose();
       homeTexture.dispose();
+      shapeTexture.dispose();
       geometry.dispose();
       material.dispose();
       renderer.dispose();

@@ -154,7 +154,7 @@ export default function HeroQuickCard({
           aria-controls={readingId}
           onClick={() => setOpen(value => !value)}
         >
-          <span ref={phraseRef} className={styles.phraseText} lang={journey.phraseLang}>
+          <span ref={phraseRef} className={styles.phraseText} lang={journey.phraseLang} data-journey-word="">
             <Said text={journey.phrase} speech={phrase.speech} />
           </span>
           <span className={styles.reading} lang={journey.phraseLang} data-journey-reading="">

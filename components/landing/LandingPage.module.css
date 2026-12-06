@@ -691,19 +691,122 @@
 
 /*
   The first screen acting out 看到 → 留下 → 讀懂 → 分享 (HeroJourney.tsx;
-  Chi, 2026-12-01). Hidden before the first paint while <main> says
-  "waiting"; shown by the stylesheet itself after a moment if no script runs.
+  Chi, 2026-12-01), printed (Chi, 2026-12-05: 整個首屏掃描列印). While <main>
+  says "print" (set by its inline script before the first paint), a head
+  runs down the screen and a cover of the page's own ground lies over
+  every row it has not yet inked, BANDS behind it (heroPrintClock.ts: the
+  same two straight lines the script reads). Both are transforms, so they
+  run on the compositor from the first frame, through the page's loading
+  and hydrating. The script draws the three materials between them.
 */
+.printCover,
+.printHead {
+  display: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  :global([data-hero-journey="waiting"]) :is([data-journey], [data-journey-unit], [data-journey-logo] > svg) {
+  :global([data-hero-journey="print"]) .printCover {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 60;
+    display: block;
+    height: calc(100lvh + 330px);
+    background: var(--landing-paper);
+    pointer-events: none;
+    transform: translateY(-330px);
+    animation: hero-print-cover 1500ms linear forwards;
+  }
+
+  :global([data-hero-journey="print"]) .printHead {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 62;
+    display: block;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--landing-amber) 14%, #a8dcf5 50%, var(--landing-amber) 86%, transparent);
+    box-shadow:
+      0 0 10px 1px rgb(168 220 245 / 0.85),
+      0 0 2px rgb(42 91 215 / 0.9);
+    pointer-events: none;
+    animation: hero-print-head 1500ms linear forwards;
+  }
+
+  /* Until the script draws the three materials (heroPrint.ts), the bands
+     are the stylesheet's own halftone: the cover is pierced by a screen of
+     dots there, the page showing through them, the holes opening from the
+     head to the ink. Masks add: below the bands the cover is whole. */
+  :global([data-hero-journey="print"]:not([data-print-drawn])) .printCover {
+    -webkit-mask:
+      linear-gradient(to bottom, transparent 0 96px, rgb(0 0 0 / 0.72) 330px, #000 330px) 0 0 / 100% 100% no-repeat,
+      radial-gradient(circle, transparent 0 1.3px, #000 1.9px) 0 0 / 5px 5px repeat;
+    mask:
+      linear-gradient(to bottom, transparent 0 96px, rgb(0 0 0 / 0.72) 330px, #000 330px) 0 0 / 100% 100% no-repeat,
+      radial-gradient(circle, transparent 0 1.3px, #000 1.9px) 0 0 / 5px 5px repeat;
+  }
+
+  /* The light the head leaves on what it has just passed. */
+  :global([data-hero-journey="print"]) .printHead::before {
+    position: absolute;
+    right: 0;
+    bottom: 2px;
+    left: 0;
+    height: 46px;
+    background: linear-gradient(to top, rgb(168 220 245 / 0.32), transparent);
+    content: "";
+  }
+
+  /* The card's word waits for the dolphin, and its reading for 讀懂. The
+     stylesheet lets them go by itself if no script ever comes. */
+  :global([data-hero-journey="print"]) :is([data-journey-word], [data-journey-reading]) {
     opacity: 0;
-    animation: journey-failsafe 0s linear 2.5s forwards;
+    animation: journey-failsafe 0s linear 4.5s forwards;
   }
 
   /* The plain line waits dim, and lights word by word as each is done. */
   :global([data-hero-journey]) :is([data-journey-step], [data-journey-arrow]):not([data-lit]) {
     opacity: 0.32;
   }
+}
+
+@keyframes hero-print-cover {
+  to {
+    transform: translateY(100lvh);
+  }
+}
+
+@keyframes hero-print-head {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(calc(100lvh + 330px));
+  }
+}
+
+/* A sonar ping from a step of the plain line as it lights (HeroJourney.tsx). */
+.sonar {
+  position: fixed;
+  z-index: 0;
+  width: 360px;
+  height: 360px;
+  margin: -180px 0 0 -180px;
+  border: 1.5px solid rgb(42 91 215 / 0.55);
+  border-radius: 50%;
+  box-shadow:
+    0 0 18px rgb(168 220 245 / 0.55),
+    inset 0 0 18px rgb(168 220 245 / 0.45);
+  pointer-events: none;
+}
+
+/* On a computer the sea is drawn behind the page's column, in the shell
+   (school/FishSchool.tsx); the page's own ground goes clear for it. */
+:global(html[data-frame-sea]) .page {
+  background: transparent;
 }
 
 @keyframes journey-failsafe {
