@@ -264,6 +264,9 @@ export default function LandingPage() {
        before the first paint, so the server's HTML cannot match them. */
     <main id="top" ref={pageRef} className={styles.page} data-landing-page="" suppressHydrationWarning>
       <script dangerouslySetInnerHTML={{ __html: heroJourneyScript }} />
+      {/* The first screen's print: the ground over what is not yet inked, and the head (heroPrintClock.ts). */}
+      <div className={styles.printCover} data-hero-cover="" aria-hidden="true" />
+      <i className={styles.printHead} data-hero-head="" aria-hidden="true" />
       <FishSchool />
       <nav className={styles.nav} aria-label={copy.navigation.ariaLabel}>
         <a

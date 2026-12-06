@@ -546,6 +546,14 @@ export type MaterialMark = {
   print(headCss: number, bandCss: number, timeMs: number, radiusCss: number, swing?: number): void;
   /** The shape a field draws. Ignored by the other shapes. */
   setField(field: MarkField): void;
+  /**
+   * Replaces `rows` rows of the field from row `y`, distances and (for a
+   * field set with strokes) strokes, without sending the rest again: a
+   * field worked out a strip at a time (the landing's print).
+   */
+  setFieldRows(y: number, rows: number, data: Uint8Array, strokes?: Uint8Array): void;
+  /** New sizes for the dots, the layers and the glass's liquid, for the next frames. */
+  setScale(options: MarkOptions): void;
   /** Clears the canvas. */
   clear(): void;
   resize(): void;
@@ -557,8 +565,9 @@ export function createMaterialMark(
   canvas: HTMLCanvasElement,
   colours: MarkColours,
   shape: MarkShape = "yumi",
-  options: MarkOptions = {},
+  initial: MarkOptions = {},
 ): MaterialMark | null {
+  let options: MarkOptions = { ...initial };
   let gl: WebGLRenderingContext | null = null;
   try {
     gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "high-performance" });
@@ -734,6 +743,26 @@ export function createMaterialMark(
       gl.uniform2f(u.fieldSize, next.width, next.height);
       gl.uniform2f(u.fieldCentre, next.centreX, next.centreY);
       gl.uniform1f(u.fieldSpread, next.spread);
+    },
+    setFieldRows(y, rows, data, strokes) {
+      if (!gl || !field || !texture || rows <= 0) return;
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      if (field.strokes && strokes) {
+        const pairs = new Uint8Array(data.length * 2);
+        for (let i = 0; i < data.length; i += 1) {
+          pairs[i * 2] = data[i];
+          pairs[i * 2 + 1] = strokes[i];
+        }
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, field.width, rows, gl.LUMINANCE_ALPHA, gl.UNSIGNED_BYTE, pairs);
+      } else {
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, field.width, rows, gl.LUMINANCE, gl.UNSIGNED_BYTE, data);
+      }
+    },
+    setScale(next) {
+      options = { ...next };
+      if (gl) gl.uniform1f(u.wobbleAmp, options.wobbleUnits ?? 9);
     },
     clear,
     resize,

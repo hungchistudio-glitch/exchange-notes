@@ -28,6 +28,10 @@ export default function FrameBridge() {
     /* The page's ground at its left edge, halfway down: the first colour
        painted under that point, walking out from what is there. */
     const ground = () => {
+      // A page whose ground has gone clear for something the shell draws
+      // behind it (the landing's sea, FishSchool.tsx) says what it was.
+      const stated = document.documentElement.getAttribute("data-frame-ground");
+      if (stated) return stated;
       let el = document.elementFromPoint(1, Math.round(window.innerHeight / 2)) as HTMLElement | null;
       while (el) {
         const colour = getComputedStyle(el).backgroundColor;

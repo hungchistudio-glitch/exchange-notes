@@ -1,57 +1,39 @@
 import { fieldFromDrawing } from "@/components/launch/markField";
 import {
-  BRAND_RADIUS_UNITS,
   createMaterialMark,
   readMarkColours,
   type MarkColours,
   type MaterialMark,
 } from "@/components/launch/materialMark";
 import { NO_MARK, beatMotion, type MarkState } from "@/components/launch/yumiMaterialTimeline";
-import { CONSTRUCTION, LOGO_TIERS, exchangeNotesLogoGeometry } from "@/lib/brand/exchangeNotesLogo";
 
 /* =========================================================
-   The landing's title word and logo in three materials (Chi, 2026-12-05:
-   A 標題關鍵字三拍, and 要 for the header logo)
+   The landing's word in three materials (Chi, 2026-12-05)
 
    The app's opening cuts Yumi through dot halftone, contour layers and
    liquid glass (components/launch/yumiMaterialTimeline.ts). The landing
-   opens with the same signature, on its own two shapes:
+   wears the same signature. Its arrival is the whole first screen printed
+   through them (heroPrint.ts, Chi's 整個首屏掃描列印, which replaced the
+   title word's and the header logo's three beats); this file keeps what
+   that and the screen's later life share:
 
-   - the title's word for "phrase" (`[data-title-word]`), drawn in its own
-     font into a distance field and cut through the three materials, then
-     to the real text in ink: the word is hidden while a canvas over it
-     plays, and shown again in the frame the canvas is cleared;
-   - the header's logo, the flat mark, the same three beats on the same
-     clock, so the two cut together, then to the SVG.
-
-        0 –  240   the title begins to grow and turn into place
-      240 –  540   halftone
-      540 –  840   contour layers
-      840 – 1140   liquid glass
-     1140          cut to ink: the word and the logo as they always are
-
-   Each later turn of the word into another language (heroLife.ts) is one
-   cut of its own: the next of the three materials for 340 ms, then ink.
+   - the title's word for "phrase" turning into another language
+     (heroLife.ts), each turn one cut of its own: the next of the three
+     materials for 340 ms, then ink. The word is drawn in its own font into
+     a distance field (`createWordOverlay`); it is hidden while a canvas
+     over it plays, and shown again in the frame the canvas is cleared;
+   - a word's text drawn as the page sets it: its graphemes, its font, the
+     faces it needs loaded first (`facesFor`, `probe`), also used by the
+     sign-in card's print (components/auth/loginPrint.ts);
+   - `playMaterialFilm`, the three beats and the cut to ink on one canvas,
+     for the card's word once the dolphin has dived into it.
 
    Where there is no WebGL, or the word's font is not loaded yet, the word
-   grows and turns into place like the rest of the title, and the logo
-   with it: nothing waits on the beats. Reduced motion: none of it.
+   simply turns. Reduced motion: none of it.
    ========================================================= */
 
-export const HERO_BEATS_FROM_MS = 240;
-export const HERO_BEAT_MS = 300;
-/** The cut from the last material to the word and the logo in ink. */
-export const HERO_INK_MS = HERO_BEATS_FROM_MS + 3 * HERO_BEAT_MS;
 /** One material, for a turn into another language. */
 export const SWAP_MATERIAL_MS = 340;
-
-/** The beats on the landing's clock, for the word and the logo alike. */
-export function heroMarkAt(time: number, beat?: 0 | 1 | 2): MarkState {
-  const t = Number.isFinite(time) ? time : 0;
-  if (beat === undefined && (t < HERO_BEATS_FROM_MS || t >= HERO_INK_MS)) return NO_MARK;
-  const which = beat ?? (Math.min(2, Math.floor((t - HERO_BEATS_FROM_MS) / HERO_BEAT_MS)) as 0 | 1 | 2);
-  return beatMotion(which, (t - HERO_BEATS_FROM_MS - which * HERO_BEAT_MS) / HERO_BEAT_MS);
-}
 
 /** One material for a language turn, then nothing: the ink's turn. */
 export function swapMarkAt(time: number, beat: 0 | 1 | 2): MarkState {
@@ -79,35 +61,6 @@ function overlayCanvas(host: HTMLElement) {
 /** The colours, from the --mark-* tokens the landing's page defines. */
 export function heroMarkColours(element: Element): MarkColours | null {
   return readMarkColours(element);
-}
-
-/**
- * The header logo's overlay: a canvas over its SVG inside `box` (which is
- * positioned), the brand shape at the SVG's own size. Null without WebGL.
- */
-export function createLogoOverlay(box: HTMLElement, colours: MarkColours): MaterialOverlay | null {
-  const svg = box.querySelector("svg");
-  const size = svg?.getBoundingClientRect().width ?? 0;
-  if (!svg || !size) return null;
-  /* Room for the turn, the grow and the layers' fall. */
-  const pad = Math.round(size * 0.45);
-  const canvas = overlayCanvas(box);
-  const left = svg.getBoundingClientRect().left - box.getBoundingClientRect().left;
-  const top = svg.getBoundingClientRect().top - box.getBoundingClientRect().top;
-  canvas.style.left = `${left - pad}px`;
-  canvas.style.top = `${top - pad}px`;
-  canvas.style.width = `${size + pad * 2}px`;
-  canvas.style.height = `${size + pad * 2}px`;
-  const geometry = exchangeNotesLogoGeometry(LOGO_TIERS.inApp);
-  const cssPerUnit = (size / geometry.canvas) * (geometry.logo.height / (2 * CONSTRUCTION.arcRadius + CONSTRUCTION.mainStroke));
-  const radiusCss = BRAND_RADIUS_UNITS * cssPerUnit;
-  /* A dot of print and a layer's step a phone can still see at this size. */
-  const mark = createMaterialMark(canvas, colours, "brand", { dotCss: Math.max(2, size * 0.065), layerCss: Math.max(0.6, size * 0.022) });
-  if (!mark) {
-    canvas.remove();
-    return null;
-  }
-  return withCanvas(mark, canvas, () => radiusCss);
 }
 
 function withCanvas(mark: MaterialMark, canvas: HTMLCanvasElement, radius: () => number): MaterialOverlay {
@@ -147,16 +100,48 @@ export const fontOf = (style: CSSStyleDeclaration) => `${style.fontStyle} ${styl
 
 /** Whether a @font-face's unicode-range takes in `code`. */
 export function rangeCovers(range: string, code: number): boolean {
-  return range.split(",").some((part) => {
-    const match = part.trim().match(/^U\+([0-9a-f?]+)(?:-([0-9a-f]+))?$/i);
-    if (!match) return false;
-    const low = parseInt(match[1].replace(/\?/g, "0"), 16);
-    const high = match[2] ? parseInt(match[2], 16) : parseInt(match[1].replace(/\?/g, "f"), 16);
-    return code >= low && code <= high;
-  });
+  return parseRanges(range).some(([low, high]) => code >= low && code <= high);
 }
 
 const unquote = (family: string) => family.trim().replace(/^["']|["']$/g, "");
+
+type IndexedFace = { face: FontFace; italic: boolean; low: number; high: number; ranges: Array<[number, number]> };
+
+function parseRanges(range: string): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  for (const part of range.split(",")) {
+    const match = part.trim().match(/^U\+([0-9a-f?]+)(?:-([0-9a-f]+))?$/i);
+    if (!match) continue;
+    const low = parseInt(match[1].replace(/\?/g, "0"), 16);
+    const high = match[2] ? parseInt(match[2], 16) : parseInt(match[1].replace(/\?/g, "f"), 16);
+    out.push([low, high]);
+  }
+  return out;
+}
+
+/*
+ * The page's faces by family, their ranges and weights read once: the
+ * self-hosted Noto subsets are some hundreds of faces, and the first
+ * screen's print asks about every line of it (2026-12-05: 131 ms of a
+ * phone's opening, re-reading them all for each line). Read again when
+ * the set changes.
+ */
+let index: { set: FontFaceSet; size: number | undefined; byFamily: Map<string, IndexedFace[]>; answers: Map<string, FontFace[]> } | null = null;
+
+function faceIndex(set: FontFaceSet) {
+  const size = (set as { size?: number }).size;
+  if (index && index.set === set && index.size === size) return index;
+  const byFamily = new Map<string, IndexedFace[]>();
+  set.forEach((face) => {
+    const family = unquote(face.family);
+    const [low, high = low] = face.weight.split(/\s+/).map((n) => parseFloat(n) || 400);
+    const list = byFamily.get(family) ?? [];
+    list.push({ face, italic: face.style !== "normal", low, high, ranges: parseRanges(face.unicodeRange) });
+    byFamily.set(family, list);
+  });
+  index = { set, size, byFamily, answers: new Map() };
+  return index;
+}
 
 /**
  * The page's own font faces that will draw `text` in `style`: for each
@@ -169,27 +154,28 @@ const unquote = (family: string) => family.trim().replace(/^["']|["']$/g, "");
  */
 export function facesFor(style: CSSStyleDeclaration, text: string): FontFace[] {
   if (typeof document === "undefined" || !document.fonts) return [];
-  const all: FontFace[] = [];
-  document.fonts.forEach((face) => all.push(face));
+  const { byFamily, answers } = faceIndex(document.fonts);
   const families = style.fontFamily.split(",").map(unquote);
   const weight = parseFloat(style.fontWeight) || 400;
   const italic = style.fontStyle !== "normal";
-  const weighs = (face: FontFace) => {
-    const [low, high = low] = face.weight.split(/\s+/).map((n) => parseFloat(n) || 400);
-    return weight >= low && weight <= high;
-  };
   const needed = new Set<FontFace>();
   for (const character of new Set(Array.from(text.replace(/\s/g, "")))) {
     const code = character.codePointAt(0) ?? 0;
-    for (const family of families) {
-      const faces = all.filter((face) => unquote(face.family) === family
-        && (face.style !== "normal") === italic
-        && rangeCovers(face.unicodeRange, code));
-      if (!faces.length) continue;
-      const exact = faces.filter(weighs);
-      (exact.length ? exact : faces).forEach((face) => needed.add(face));
-      break;
+    const key = `${style.fontFamily}|${weight}|${italic}|${code}`;
+    let found = answers.get(key);
+    if (!found) {
+      found = [];
+      for (const family of families) {
+        const faces = (byFamily.get(family) ?? []).filter((entry) => entry.italic === italic
+          && entry.ranges.some(([low, high]) => code >= low && code <= high));
+        if (!faces.length) continue;
+        const exact = faces.filter((entry) => weight >= entry.low && weight <= entry.high);
+        found = (exact.length ? exact : faces).map((entry) => entry.face);
+        break;
+      }
+      answers.set(key, found);
     }
+    found.forEach((face) => needed.add(face));
   }
   return Array.from(needed);
 }
