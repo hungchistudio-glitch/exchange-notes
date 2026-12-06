@@ -238,4 +238,22 @@ describe("the pre-login product tour", () => {
     const trial = screen.getByRole("region", { name: "Try it with one word" });
     expect(within(trial).getByRole("button", { name: /Kept — it’s in your notebook/ })).toBeDisabled();
   });
+
+  /* Chi, 2026-12-06: 點「海豚」就躍出. */
+  it("calls the school's dolphin when the word is opened, not when it is closed", () => {
+    const called = vi.fn();
+    window.addEventListener("landing-word-tap", called);
+    try {
+      render(<LandingPage />);
+      const card = screen.getByRole("region", { name: "Try it in three taps" });
+      const phrase = within(card).getByRole("button", { expanded: false });
+      fireEvent.click(phrase);
+      expect(called).toHaveBeenCalledTimes(1);
+      fireEvent.click(phrase);
+      expect(phrase).toHaveAttribute("aria-expanded", "false");
+      expect(called).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener("landing-word-tap", called);
+    }
+  });
 });

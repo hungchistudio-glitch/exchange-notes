@@ -1015,6 +1015,17 @@
   pointer-events: none;
 }
 
+/* The water the dolphins throw (school/splash.ts), over the page: the
+   card's top edge is the sea's surface (2026-12-06). */
+.page > :global(.fish-water) {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}
+
 /* Words over the fibres keep a halo of the page's own paper. */
 :global([data-hero-globe]) :is(h1, .plainLine, .eyebrow, .heroIntro, .heroPromise) {
   text-shadow:

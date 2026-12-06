@@ -4,8 +4,10 @@ import { useEffect, useRef } from "react";
 
 import { HERO_PRINT_MS } from "../heroPrintClock";
 import { createCausticLight } from "./causticLight";
-import { dolphinAt, dolphinPoints, leapEnds, type Leap } from "./dolphin";
+import { calfOf, dolphinBodyPoints, dolphinJoin, dolphinMoving, leapEnds, leapMoments, type Leap } from "./dolphin";
 import { createFishSchool, type Formation, type SchoolFrame } from "./schoolSim";
+import { createSplash } from "./splash";
+import { textLines, type Box } from "./textLines";
 
 /* =========================================================
    The landing's school of fish of light, from the first screen to the
@@ -52,6 +54,27 @@ import { createFishSchool, type Formation, type SchoolFrame } from "./schoolSim"
      through it (html[data-frame-sea]); the shell's ground is the page's
      paper (data-frame-ground, FrameBridge).
 
+   Since 2026-12-06 (Chi's recording: 手機版目前看不到海豚, and a line of
+   fish held beside the language pill), she chose all four:
+   - On a phone the dolphins swim in and form on the screen, beside the
+     title, before they leap, about 1.4 times the size.
+   - A tap on the card's word (its step 2) calls them: part of the school
+     leaves the Earth, swims under the card and leaps out of its top edge,
+     over the title, and back in (`landing-word-tap`, HeroQuickCard).
+   - Reached from inside the app (Back to home, the logo), the page has
+     no print, and the dolphin used to stay away; a short one comes now.
+   - On the first screen, every 20 s or so, dolphins leap out of the Earth
+     over the title and into the card.
+   - The fish go round the words' own lines, not their elements' boxes
+     (textLines.ts), and a fish whose place is behind a line may go in.
+   And, after a film of spinner dolphins (去研究真實海豚動作), they move as
+   real ones (dolphin.ts): a mother and her calf; the opening a spinner's
+   leap, the others arcs; strokes, countershading and gravity as theirs.
+   The card's top edge is the sea's surface, seen edge on: under the card
+   is under water. Leaving through it they throw a spray, going back in a
+   crown or (on their side) a sheet, with rings, and bubbles rise from the
+   word (splash.ts, on its own canvas over the page).
+
    Still while the tab is hidden. Reduced motion: the school swims to the
    Earth out of sight, and that one picture is drawn, once. No WebGL 2: the
    page as it was, and the word inks without the dolphin.
@@ -63,6 +86,38 @@ const DEG = Math.PI / 180;
 const WAVE_LIMIT = 4;
 /** How long the school takes to stream out of the word into the Earth. */
 const BURST_MS = 1100;
+/** How often, on the first screen, a dolphin leaps out of the Earth. */
+const EARTH_DOLPHIN_EVERY_MS = 20000;
+
+/** How much of a mother-and-calf dolphin's share of the school is the calf. */
+const CALF_SHARE = 0.33;
+
+/**
+ * Dolphins in flight: a mother's leap and her calf's, when they set out,
+ * the share of the school they are made of, how its fish join them,
+ * whether it is the page's opening (whose dive the journey waits for),
+ * whether they leave the sea through the card's top edge, and the water
+ * they have thrown so far.
+ */
+type Flight = {
+  leaps: Leap[];
+  start: number;
+  share: number;
+  joinMs: number;
+  opening: boolean;
+  outOfSea: boolean;
+  dived: number;
+  moments: ReturnType<typeof leapMoments>[];
+  thrown: Set<string>;
+};
+
+/** A mother's leap and her calf's beside it, and when each leaves the water and goes in. */
+function flightOf(mother: Leap, start: number, rest: Pick<Flight, "share" | "joinMs" | "opening" | "outOfSea">): Flight {
+  const calf = calfOf(mother);
+  // Leaving through the surface, both leave from it.
+  const leaps = [mother, rest.outOfSea ? { ...calf, from: { x: calf.from.x, y: mother.from.y } } : calf];
+  return { leaps, start, dived: 0, moments: leaps.map(leapMoments), thrown: new Set(), ...rest };
+}
 
 /** The shell's iframe this page is shown in on a computer, if it is (app/phone-frame). */
 function shellFrame(): HTMLIFrameElement | null {
@@ -89,12 +144,15 @@ export default function FishSchool() {
 
   const lightRef = useRef<HTMLCanvasElement>(null);
 
+  const waterRef = useRef<HTMLCanvasElement>(null);
+
   useEffect(() => {
     const own = canvasRef.current;
     const ownLight = lightRef.current;
+    const waterCanvas = waterRef.current;
     const page = own?.closest<HTMLElement>("[data-landing-page]");
     const hero = page?.querySelector<HTMLElement>("[data-hero]");
-    if (!own || !ownLight || !page || !hero || typeof ResizeObserver !== "function") return;
+    if (!own || !ownLight || !waterCanvas || !page || !hero || typeof ResizeObserver !== "function") return;
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
     // Where the sea is drawn: the page's own canvas, or, in the shell, one
@@ -131,50 +189,70 @@ export default function FishSchool() {
     const view = { width: host.innerWidth, height: host.innerHeight };
     const wide = view.width >= 700;
 
-    // A first visit at the top of the page brings the school in as a dolphin.
+    // At the top of the page the school comes in as a dolphin: with the
+    // print, the page's opening, whose dive the journey waits for; without
+    // it (reached from inside the app), a short one.
     const word = hero.querySelector<HTMLElement>("[data-journey-word]");
     const printing = page.getAttribute("data-hero-journey") === "print";
-    const show = !reduced && printing && !!word && window.scrollY < 40;
+    const show = !reduced && !!word && window.scrollY < 40;
 
     const title = hero.querySelector("h1");
+    // The sea's surface: the card's top edge, seen edge on (view px).
+    const card = word?.closest("section") ?? word;
+    const surface = () => (card ? card.getBoundingClientRect().top + offset.y : undefined);
     const side = frameEl ? (view.width - offset.width) / 2 : 0;
     const beside = !!frameEl && side >= 240;
-    let leap: Leap | null = null;
+    let arrival: Leap | null = null;
     if (show && word && title) {
       const t = title.getBoundingClientRect();
       const w = word.getBoundingClientRect();
       const to = { x: w.left + w.width / 2 + offset.x, y: w.top + w.height / 2 + offset.y };
-      const from = beside
-        ? { x: offset.x + offset.width + side * 0.42, y: t.top + t.height * 0.5 + offset.y }
-        : { x: view.width + 24, y: t.top + t.height * 0.55 };
-      leap = {
-        from,
-        to,
-        rise: beside ? 170 : 150,
-        length: beside ? Math.min(360, side * 0.95) : view.width * 0.62,
-        // The leap waits for the print to have passed the title.
-        gather: Math.max(1000, (() => {
-          const elapsed = printElapsed(page);
-          return elapsed === null ? 0 : HERO_PRINT_MS - elapsed - 250;
-        })()),
-        leap: beside ? 1300 : 1100,
-      };
+      // A spinner's leap, two turns and a quarter; one, the short one.
+      const spins = printing ? 2 : 1;
+      // The leap waits for the print to have passed the title.
+      const printLeft = (() => {
+        const elapsed = printing ? printElapsed(page) : null;
+        return elapsed === null ? 0 : HERO_PRINT_MS - elapsed - 250;
+      })();
+      if (beside) {
+        arrival = {
+          from: { x: offset.x + offset.width + side * 0.42, y: t.top + t.height * 0.5 + offset.y },
+          to,
+          rise: 170,
+          length: Math.min(360, side * 0.95),
+          gather: printing ? Math.max(1000, printLeft) : 700,
+          leap: printing ? 1300 : 1200,
+          spins,
+          surface: surface(),
+        };
+      } else {
+        // On a phone they form on the screen, beside the title, big
+        // enough to be seen (Chi, 2026-12-06).
+        const width = frameEl ? offset.width : view.width;
+        const length = Math.min(width * 0.85, 340);
+        arrival = {
+          from: { x: offset.x + width - length * 0.3, y: t.top + t.height * 0.55 + offset.y },
+          to,
+          rise: 130,
+          length,
+          gather: printing ? Math.max(1600, printLeft) : 800,
+          leap: printing ? 1800 : 1300,
+          approach: printing ? 150 : 110,
+          spins,
+          surface: surface(),
+        };
+      }
     }
 
     let school;
     try {
       school = createFishSchool(canvas, wide ? 80 : 56, view, {
         caustics: !!light,
-        shape: leap ? dolphinPoints((wide ? 80 : 56) ** 2) : undefined,
-        enter: leap
-          ? {
-              x: leap.from.x + (beside ? 260 : 300),
-              y: leap.from.y + 40,
-              spreadX: beside ? 280 : 260,
-              spreadY: beside ? 260 : 220,
-              vx: beside ? -520 : -440,
-              vy: -30,
-            }
+        shape: dolphinBodyPoints((wide ? 80 : 56) ** 2),
+        enter: arrival
+          ? beside
+            ? { x: arrival.from.x + 260, y: arrival.from.y + 40, spreadX: 280, spreadY: 260, vx: -520, vy: -30 }
+            : { x: arrival.from.x + arrival.length * 0.3 + 170, y: arrival.from.y + 120, spreadX: 200, spreadY: 220, vx: -460, vy: -160 }
           : undefined,
       });
     } catch {
@@ -200,9 +278,12 @@ export default function FishSchool() {
     // starts first: whether a dolphin is coming and when (this page's
     // performance.now()) it is due in the word.
     // The dolphin's own clock starts now.
-    const showFrom = performance.now();
-    if (leap) {
-      page.setAttribute("data-dolphin-due", String(Math.round(performance.now() + leapEnds(leap))));
+    const setOut = performance.now();
+    let flight: Flight | null = arrival ? flightOf(arrival, setOut, { share: 1, joinMs: 0, opening: printing, outOfSea: false }) : null;
+    // When the last dolphin was done, for the Earth's own.
+    let lastFlight = setOut;
+    if (flight?.opening) {
+      page.setAttribute("data-dolphin-due", String(Math.round(setOut + leapEnds(flight.leaps[0]))));
       page.setAttribute("data-dolphin", "swim");
     } else {
       page.setAttribute("data-dolphin", "none");
@@ -210,6 +291,11 @@ export default function FishSchool() {
     const ratio = () => Math.min(host.devicePixelRatio || 1, 1.5);
     fish.resize(view.width, view.height, ratio());
     light?.resize(view.width, view.height);
+    // The water they throw, over the page (its own px, not the sea's).
+    const water = createSplash(waterCanvas);
+    const sizeWater = () => water?.resize(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 2));
+    sizeWater();
+    let wet = false;
 
     // In the shell: the page's ground goes clear for the sea, once the sea is drawn.
     const html = document.documentElement;
@@ -237,14 +323,24 @@ export default function FishSchool() {
       { type: 5, el: page.querySelector<HTMLElement>("[data-closing-mark]"), top: 0, left: 0, width: 0, height: 0 },
     ].filter((anchor) => anchor.el);
 
-    // The first screen's words, which the fish swim round (page coordinates).
-    const keepEls = [
-      hero.querySelector<HTMLElement>("[data-journey='lead-chip']"),
-      hero.querySelector<HTMLElement>("[data-journey='lead-eyebrow']"),
-      title,
-      hero.querySelector<HTMLElement>("[data-journey-step]")?.parentElement ?? null,
-    ].filter((el): el is HTMLElement => !!el);
-    let keepBoxes: Array<[number, number, number, number]> = [];
+    // The first screen's words, which the fish swim round, line by line
+    // (page coordinates): the language chip, the eyebrow, the title and
+    // the plain line's steps.
+    const keepGroups = [
+      [hero.querySelector<HTMLElement>("[data-journey='lead-chip']")],
+      [hero.querySelector<HTMLElement>("[data-journey='lead-eyebrow']")],
+      [title],
+      Array.from(hero.querySelectorAll<HTMLElement>("[data-journey-step]")),
+    ]
+      .map((group) => group.filter((el): el is HTMLElement => !!el))
+      .filter((group) => group.length > 0);
+    let keepBoxes: Box[] = [];
+    let keptAt = 0;
+    const measureKeep = () => {
+      const scrollY = window.scrollY;
+      keptAt = performance.now();
+      keepBoxes = keepGroups.flatMap((group) => textLines(group)).map(([x, y, w, h]): Box => [x, y + scrollY, w, h]);
+    };
 
     const measure = () => {
       const scrollY = window.scrollY;
@@ -253,6 +349,7 @@ export default function FishSchool() {
       view.height = host.innerHeight;
       fish.resize(view.width, view.height, ratio());
       light?.resize(view.width, view.height);
+      sizeWater();
       const sideNow = frameEl ? (view.width - offset.width) / 2 : 0;
       for (const anchor of anchors) {
         if (!anchor.el) continue;
@@ -280,10 +377,7 @@ export default function FishSchool() {
           Object.assign(anchor, { left: box.left, top: box.top + scrollY, width: box.width, height: box.height });
         }
       }
-      keepBoxes = keepEls.map((el) => {
-        const box = el.getBoundingClientRect();
-        return [box.left, box.top + scrollY, box.width, box.height];
-      });
+      measureKeep();
     };
     measure();
     const resize = new ResizeObserver(measure);
@@ -358,14 +452,79 @@ export default function FishSchool() {
     let scrollSpeed = 0;
     const look = { x: 0, y: 0 };
 
-    let dived = 0;
-    const dive = () => {
-      if (!leap || dived) return;
-      dived = performance.now();
+    const dive = (going: Flight, now: number) => {
+      if (going.dived) return;
+      going.dived = now;
+      const mother = going.leaps[0];
+      wave(mother.to.x, mother.to.y, 1.5);
+      if (!going.opening) return;
       page.setAttribute("data-dolphin", "in");
-      wave(leap.to.x, leap.to.y, 1.5);
       window.dispatchEvent(new CustomEvent("landing-dolphin", { detail: { phase: "dive" } }));
     };
+    const land = (going: Flight, now: number) => {
+      flight = null;
+      lastFlight = now;
+      if (going.opening) page.setAttribute("data-dolphin", "done");
+    };
+
+    // Dolphins out of part of the school, a mother and her calf, leaping
+    // arcs: called by a tap on the card's word, or out of the Earth now and
+    // then. Not while others are out.
+    const call = (kind: "word" | "earth") => {
+      if (flight || reduced || !word || !title || !card) return;
+      const now = performance.now();
+      const w = word.getBoundingClientRect();
+      const to = { x: w.left + w.width / 2 + offset.x, y: w.top + w.height / 2 + offset.y };
+      const width = frameEl ? offset.width : view.width;
+      const edge = card.getBoundingClientRect();
+      const sea = edge.top + offset.y;
+      if (kind === "word") {
+        // The card is opaque and the school is behind the page: under the
+        // card is under water. They swim in under it, leave the water
+        // through its top edge by its corner, leap over the title's last
+        // lines and go back in, into the word.
+        const length = Math.min(width * 0.6, 260);
+        const from = { x: edge.right - length * 0.3 + offset.x, y: sea };
+        const leap: Leap = { from, to, rise: 170, length, gather: 1300, leap: 1500, approach: 110, surface: sea };
+        flight = flightOf(leap, now, { share: 0.45, joinMs: 400, opening: false, outOfSea: true });
+        return;
+      }
+      // Out of the Earth, over the title, into the sea by the card's near corner.
+      const earth = formationAt(anchors[0], window.scrollY).rect;
+      const radius = Math.min(earth[2], earth[3]) / 2;
+      const from = { x: earth[0] + radius - radius * 0.2, y: earth[1] + radius + radius * 0.1 };
+      const into = { x: edge.left + 78 + offset.x, y: sea + 44 };
+      const leap: Leap = { from, to: into, rise: 150, length: Math.min(width * 0.5, 230), gather: 1100, leap: 1700, surface: sea };
+      flight = flightOf(leap, now, { share: 0.45, joinMs: 700, opening: false, outOfSea: false });
+    };
+    // The water each dolphin throws, once each, as its moment comes.
+    const throwWater = (going: Flight, elapsed: number, now: number) => {
+      const once = (key: string, when: number, act: () => void) => {
+        if (elapsed < when || going.thrown.has(key)) return;
+        going.thrown.add(key);
+        wet = true;
+        act();
+      };
+      // The water is drawn in the page's own px.
+      const local = (p: { x: number; y: number }) => ({ x: p.x - offset.x, y: p.y - offset.y });
+      going.leaps.forEach((leap, i) => {
+        const m = going.moments[i];
+        if (going.outOfSea) once(`out${i}`, m.out, () => water?.leave(now, local(leap.from), m.leaving, leap.length, m.gravity));
+        else if (i === 0 && !going.opening) once("flash", m.out, () => wave(leap.from.x, leap.from.y, 1.2));
+        const through = m.through;
+        if (through && leap.surface !== undefined) {
+          const at = local({ x: through.x, y: leap.surface });
+          once(`in${i}`, through.at, () => water?.enter(now, at, through.velocity, leap.length, m.gravity, (leap.spins ?? 0) > 0));
+        }
+      });
+      const mother = going.leaps[0];
+      if (mother.surface !== undefined) {
+        const sea = mother.surface - offset.y;
+        once("sink", going.moments[0].in, () => water?.sink(now, local(mother.to), sea, mother.length));
+      }
+    };
+    const onWordTap = () => call("word");
+    window.addEventListener("landing-word-tap", onWordTap);
 
     const draw = (time: number, dt: number, alpha: number) => {
       const scrollY = window.scrollY;
@@ -375,12 +534,12 @@ export default function FishSchool() {
       const middle = scrollY + window.innerHeight * 0.45;
       let i = 0;
       while (i < anchors.length - 1 && anchors[i + 1].top + anchors[i + 1].height / 2 < middle) i += 1;
-      let a = formationAt(anchors[i], scrollY);
-      let b = formationAt(anchors[Math.min(i + 1, anchors.length - 1)], scrollY);
+      const a = formationAt(anchors[i], scrollY);
+      const b = formationAt(anchors[Math.min(i + 1, anchors.length - 1)], scrollY);
       const from = anchors[i].top + anchors[i].height / 2;
       const to = anchors[Math.min(i + 1, anchors.length - 1)].top + anchors[Math.min(i + 1, anchors.length - 1)].height / 2;
       const raw = i === Math.min(i + 1, anchors.length - 1) ? 0 : Math.max(0, Math.min(1, (middle - from) / Math.max(1, to - from)));
-      let mix = raw * raw * (3 - 2 * raw);
+      const mix = raw * raw * (3 - 2 * raw);
       // The finger at rest for a moment: curiosity.
       const now = performance.now();
       pointer.idle = pointer.on && now - pointer.last > 900;
@@ -393,29 +552,25 @@ export default function FishSchool() {
       look.x += (aimX - look.x) * 0.04;
       look.y += (aimY - look.y) * 0.04;
 
-      // The dolphin, then the burst out of the word into the Earth.
+      // On the first screen, now and then, a dolphin out of the Earth.
+      if (!flight && i === 0 && mix < 0.05 && now - lastFlight > EARTH_DOLPHIN_EVERY_MS) call("earth");
+      // The words' lines move as the title's word changes language.
+      if (scrollY < view.height && now - keptAt > 1000) measureKeep();
+
+      // The dolphins, then the burst out of the word back to their places.
       let pose: SchoolFrame["dolphin"];
-      if (leap) {
-        const at = dolphinAt(leap, now - showFrom);
-        pose = at.pose;
-        const dolphinFormation: Formation = { type: 6, rect: [0, 0, 0, 0] };
-        if (at.phase !== "in") {
-          a = dolphinFormation;
-          b = dolphinFormation;
-          mix = 0;
-        } else {
-          dive();
-          const u = Math.min(1, (now - dived) / BURST_MS);
-          if (u < 1) {
-            a = dolphinFormation;
-            b = formationAt(anchors[0], scrollY);
-            mix = u * u * (3 - 2 * u);
-          } else {
-            leap = null;
-            page.setAttribute("data-dolphin", "done");
-          }
-        }
+      const going = flight;
+      if (going) {
+        const elapsed = now - going.start;
+        const moving = going.leaps.map((leap) => dolphinMoving(leap, elapsed));
+        const phase = moving[0].phase;
+        if (phase === "in") dive(going, now);
+        throwWater(going, elapsed, now);
+        const join = dolphinJoin(going.leaps[0], elapsed, going.joinMs, BURST_MS);
+        if (phase === "in" && join <= 0) land(going, now);
+        else pose = { share: going.share, join, calf: CALF_SHARE, bodies: moving.map((m) => ({ ...m.pose, ...m.motion })) };
       }
+      if (wet) wet = water?.frame(now) ?? false;
       const scrollable = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       fish.frame({
         time,
@@ -430,7 +585,7 @@ export default function FishSchool() {
         scroll: scrollSpeed,
         alpha,
         dolphin: pose,
-        keepOut: keepBoxes.map(([x, y, w, h]) => [x + offset.x, y - scrollY + offset.y, w, h]),
+        keepOut: keepBoxes.slice(0, 12).map(([x, y, w, h]): Box => [x + offset.x, y - scrollY + offset.y, w, h]),
       });
       light?.frame(time, Math.min(1, scrollY / scrollable), Math.min(1, alpha * 1.2));
     };
@@ -445,6 +600,8 @@ export default function FishSchool() {
       document.documentElement.removeEventListener("pointerleave", onLeave);
       window.removeEventListener("landing-start", onStart);
       window.removeEventListener("landing-sonar", onSonar);
+      window.removeEventListener("landing-word-tap", onWordTap);
+      water?.clear();
       hero.removeAttribute("data-hero-globe");
       page.removeAttribute("data-dolphin");
       page.removeAttribute("data-dolphin-due");
@@ -501,6 +658,8 @@ export default function FishSchool() {
       visible = document.visibilityState !== "hidden";
       if (visible && !frame) {
         last = performance.now();
+        // Back to the tab: not a dolphin at once.
+        lastFlight = Math.max(lastFlight, last - EARTH_DOLPHIN_EVERY_MS + 4000);
         frame = requestAnimationFrame(tick);
       }
     };
@@ -516,6 +675,7 @@ export default function FishSchool() {
     <>
       <canvas ref={lightRef} className="fish-school" data-caustic-light="" aria-hidden="true" />
       <canvas ref={canvasRef} className="fish-school" aria-hidden="true" />
+      <canvas ref={waterRef} className="fish-water" aria-hidden="true" />
     </>
   );
 }

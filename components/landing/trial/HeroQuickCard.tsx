@@ -6,6 +6,7 @@ import { useId, useRef, useState } from "react";
 import { ListenButton, Said, useSpeaker } from "@/components/landing/listen";
 import type { TranslationDictionary } from "@/lib/i18n/types";
 import { keepPhrase, useNotebook } from "@/lib/landing/trialNotebook";
+import { speechSupported } from "@/lib/speech";
 import { trialPhraseFor } from "@/lib/landing/trialPhrases";
 
 import styles from "./HeroQuickCard.module.css";
@@ -23,7 +24,10 @@ type HeroCopy = TranslationDictionary["landing"]["hero"];
    1. Listen: it is read aloud and lit as it is said, as everywhere in the
       app (the landing's Said and ListenButton, over SpokenText).
    2. Tap it: Yumi's reading opens under it, the meaning and the closest
-      thing to it in the reader's own language.
+      thing to it in the reader's own language. Since 2026-12-06 (Chi:
+      點「海豚」就躍出) the tap also says it, and calls a dolphin out of the
+      school behind the page, which leaps over the card and dives into the
+      word (`landing-word-tap`, school/FishSchool.tsx).
    3. Keep it: it flies into the notebook, the same notebook the trial
       under the hero keeps into and reviews from (lib/landing/
       trialNotebook.ts), so the deeper try starts where this one ended.
@@ -123,6 +127,18 @@ export default function HeroQuickCard({
     });
   }
 
+  /* Opening the reading: the word is said, and a dolphin is called. */
+  function tapWord() {
+    if (!open) {
+      if (speechSupported()) {
+        speaker.say("quick-phrase", journey.phrase, phrase.speech);
+        setHeard(true);
+      }
+      window.dispatchEvent(new CustomEvent("landing-word-tap"));
+    }
+    setOpen(value => !value);
+  }
+
   function goFurther() {
     const target = document.getElementById(trialId);
     if (!target) return;
@@ -152,7 +168,7 @@ export default function HeroQuickCard({
           data-journey-phrase=""
           aria-expanded={open}
           aria-controls={readingId}
-          onClick={() => setOpen(value => !value)}
+          onClick={tapWord}
         >
           <span ref={phraseRef} className={styles.phraseText} lang={journey.phraseLang} data-journey-word="">
             <Said text={journey.phrase} speech={phrase.speech} />
