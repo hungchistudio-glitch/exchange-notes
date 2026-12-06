@@ -1,3 +1,4 @@
+import { wipeStops } from "@/components/auth/loginPrintTimeline";
 import { springTiming } from "@/lib/motion/spring";
 import { interfaceSounds, unlockInterfaceSounds } from "@/lib/sound/interfaceSounds";
 
@@ -21,8 +22,10 @@ import { interfaceSounds, unlockInterfaceSounds } from "@/lib/sound/interfaceSou
    |   starlight streaks out                                 |             |
    | the brackets fly out to the sign-in card's corners, her | +240ms      |
    |   eye goes home into the card's Yumi                    |             |
-   | a scan line wipes the night away top to foot, the card  | +340ms      |
-   |   switching on as it passes                             |             |
+   | a scan line wipes the night away top to foot: fast down | +340ms      |
+   |   to the card, at a printer's pace across it, printing  | (+ the card |
+   |   it as it goes (Chi, 2026-12-05: 掃描列印, 接成一段;    |  at 0.62    |
+   |   components/auth/loginPrint.ts), fast below it         |  px/ms)     |
 
    Her eye keeps Yumi's own face, a white eye, a black ring, a white ring
    and a black pupil with a glint (ExchangeNotesMark), drawn as glass: a
@@ -57,8 +60,8 @@ const LOCK_MS = 80;
 const THROUGH_MS = 200;
 const FRAME_MS = 240;
 const WIPE_DELAY_MS = 40;
+/** The wipe's pace off the card: the screen's height in this long. */
 const WIPE_MS = 340;
-const SWITCH_ON_MS = 380;
 const GIVE_UP_MS = 5000;
 const STREAKS = 26;
 
@@ -67,13 +70,6 @@ const ICE = "rgba(184, 232, 229, 0.95)";
 const FRAME_INK = "#3fb7b2";
 const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";
 const EASE_IN_OUT = "cubic-bezier(0.65, 0, 0.35, 1)";
-const SWITCH_ON: Keyframe[] = [
-  { opacity: 0, transform: "scale(0.985)", transformOrigin: "50% 0%" },
-  { opacity: 0.85, offset: 0.22 },
-  { opacity: 0.3, offset: 0.36 },
-  { opacity: 1, transform: "scale(1)", transformOrigin: "50% 0%", offset: 0.62 },
-  { opacity: 1, transform: "scale(1)", transformOrigin: "50% 0%" },
-];
 
 function reducedMotion() {
   return typeof window.matchMedia === "function"
@@ -279,6 +275,8 @@ type Exit = {
   ready: boolean;
   /** Its card, when it gave one. */
   card: HTMLElement | null;
+  /** Starts the card's print, its head at the card's top at that performance.now() time. */
+  print: ((at: number) => void) | null;
   locked: boolean;
 };
 
@@ -561,11 +559,14 @@ export function playLoginExit(from: HTMLElement, navigate: () => void, storyEye?
       ], { duration: THROUGH_MS + 120, delay: Math.random() * 50, easing: "cubic-bezier(0.55, 0, 0.9, 0.4)", fill: "both" });
     }
     interfaceSounds.warp();
-    later(THROUGH_MS, () => arrive(active?.cover === cover ? active.card : null));
+    later(THROUGH_MS, () => {
+      const mine = active?.cover === cover ? active : null;
+      arrive(mine?.card ?? null, mine?.print ?? null);
+    });
   };
 
   // Out on the other side: the frame finds the card, the night is wiped away.
-  const arrive = (card: HTMLElement | null) => {
+  const arrive = (card: HTMLElement | null, print: ((at: number) => void) | null) => {
     const target = card?.getBoundingClientRect();
     const margin = 8;
     const corners: Record<Corner, [number, number]> = target && target.width
@@ -576,16 +577,20 @@ export function playLoginExit(from: HTMLElement, navigate: () => void, storyEye?
           br: [target.right + margin, target.bottom + margin],
         }
       : { tl: [cx - 150, cy - 180], tr: [cx + 150, cy - 180], bl: [cx - 150, cy + 180], br: [cx + 150, cy + 180] };
+    /* The wipe is the card's print head: its pace across the card is the
+       print's (loginPrintTimeline.ts). */
+    const stops = target && target.width
+      ? wipeStops(target.top, target.bottom, vh, WIPE_MS)
+      : wipeStops(cy, cy, vh, WIPE_MS);
     frame.forEach(({ element, corner, sx, sy }) => {
       const [ex, ey] = corners[corner];
       run(element, [
         { transform: `translate(0px, 0px) scale(${startScale})`, opacity: 1 },
         { transform: `translate(${ex - sx}px, ${ey - sy}px) scale(1)`, opacity: 1 },
       ], { duration: FRAME_MS, easing: EASE_OUT, fill: "forwards" });
-      const bottom = target && target.width ? target.bottom : cy + 180;
       run(element, [{ opacity: 1 }, { opacity: 0 }], {
         duration: 220,
-        delay: WIPE_DELAY_MS + Math.min(1, Math.max(0, bottom / vh)) * WIPE_MS + 160,
+        delay: WIPE_DELAY_MS + stops.leaveCard + 160,
         easing: EASE_OUT,
         fill: "forwards",
       });
@@ -605,7 +610,7 @@ export function playLoginExit(from: HTMLElement, navigate: () => void, storyEye?
       { opacity: 0, transform: `translate(${tx}px, ${ty}px) scale(${ts.toFixed(3)})` },
     ], { duration: FRAME_MS + WIPE_MS, easing: EASE_IN_OUT, fill: "forwards" });
 
-    /* The scan line wipes the night away, and the card switches on as it passes. */
+    /* The scan line wipes the night away, printing the card as it crosses it. */
     const wipe = layer({
       left: "0",
       right: "0",
@@ -615,31 +620,38 @@ export function playLoginExit(from: HTMLElement, navigate: () => void, storyEye?
       boxShadow: "0 0 16px rgba(184, 232, 229, 0.85), 0 0 2px rgba(7, 11, 18, 0.5)",
     });
     cover.appendChild(wipe);
-    const wipeTiming: KeyframeAnimationOptions = { duration: WIPE_MS, delay: WIPE_DELAY_MS, easing: "linear", fill: "both" };
-    run(curtain, [{ transform: "translateY(0px)" }, { transform: `translateY(${vh}px)` }], wipeTiming);
-    run(night, [{ transform: "translateY(0px)" }, { transform: `translateY(${-vh}px)` }], wipeTiming);
-    run(wipe, [
-      { transform: "translateY(0px)", opacity: 1 },
-      { transform: `translateY(${vh}px)`, opacity: 0.7 },
-    ], { duration: WIPE_MS, delay: WIPE_DELAY_MS, easing: "linear", fill: "both" });
+    const wipeTiming: KeyframeAnimationOptions = { duration: stops.duration, delay: WIPE_DELAY_MS, easing: "linear", fill: "both" };
+    const reach = stops.reachCard / stops.duration;
+    const leave = stops.leaveCard / stops.duration;
+    const down = (sign: number) => [
+      { transform: "translateY(0px)" },
+      { transform: `translateY(${sign * stops.top}px)`, offset: reach },
+      { transform: `translateY(${sign * stops.bottom}px)`, offset: leave },
+      { transform: `translateY(${sign * vh}px)` },
+    ];
+    const wiping = [
+      run(curtain, down(1), wipeTiming),
+      run(night, down(-1), wipeTiming),
+      run(wipe, down(1), wipeTiming),
+      run(wipe, [{ opacity: 1 }, { opacity: 1, offset: leave }, { opacity: 0.7 }], wipeTiming),
+    ];
+    /* One clock for the wipe and the print: the wipe's start is set, not
+       left to the next frame, so the print knows where the head is. */
+    const now = performance.now();
+    for (const animation of wiping) if (animation) animation.startTime = now;
     if (card) {
-      const top = target && target.width ? target.top : 0;
       card.style.opacity = "";
-      run(card, SWITCH_ON, {
-        duration: SWITCH_ON_MS,
-        delay: WIPE_DELAY_MS + Math.min(1, Math.max(0, top / vh)) * WIPE_MS,
-        easing: "linear",
-        fill: "backwards",
-      });
+      print?.(now + WIPE_DELAY_MS + stops.printFrom);
     }
     interfaceSounds.page();
-    later(WIPE_DELAY_MS + WIPE_MS + SWITCH_ON_MS, () => {
+    /* Gone once the wipe has passed and the frame has faded off the card. */
+    later(WIPE_DELAY_MS + Math.max(stops.duration + 120, stops.leaveCard + 160 + 220, FRAME_MS + WIPE_MS) + 40, () => {
       from.style.visibility = visibility;
       cleanUp();
     });
   };
 
-  active = { cover, ready: false, card: null, locked: false };
+  active = { cover, ready: false, card: null, print: null, locked: false };
   /* Sign-in never came: let go, and give the key back. */
   later(COVERED_AT + GIVE_UP_MS, () => {
     if (active?.cover === cover && active.ready) return;
@@ -650,17 +662,21 @@ export function playLoginExit(from: HTMLElement, navigate: () => void, storyEye?
 
 /**
  * Sign-in's half: tells the transition under way that the page is here, so
- * the scan locks and the card is assembled out of the frame. Hidden until
- * then. Does nothing on a sign-in page reached any other way.
+ * the scan locks and the card comes out of the frame, `print` called with
+ * the moment the wipe reaches its top. Hidden until then. True if there is
+ * a transition to hand the print over; on a sign-in page reached any other
+ * way it does nothing and says false.
  */
-export function playLoginArrival(card?: HTMLElement | null) {
+export function playLoginArrival(card?: HTMLElement | null, print?: (at: number) => void): boolean {
   if (!active || !active.cover.isConnected) {
     document.querySelectorAll(`[${COVER}]`).forEach(node => node.remove());
     active = null;
-    return;
+    return false;
   }
   /* Kept out of sight until the scan line reaches it. */
   if (card) card.style.opacity = "0";
   active.ready = true;
   active.card = card ?? null;
+  active.print = print ?? null;
+  return true;
 }

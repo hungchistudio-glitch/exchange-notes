@@ -8,7 +8,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-import { playLoginIgnition } from "@/components/auth/loginIgnition";
+import { playLoginPrint } from "@/components/auth/loginPrint";
 import { GREETING_TITLES, greetingOrder, playGreeting } from "@/components/onboarding/steps/languagesGreeting";
 import { scramble } from "@/lib/motion/scramble";
 
@@ -32,15 +32,20 @@ describe("the languages page's seven-language hello (Chi, 2026-12-01)", () => {
   });
 });
 
-describe("the sign-in card's orbit ignition (Chi, 2026-12-02)", () => {
+describe("the sign-in card's print (Chi, 2026-12-05)", () => {
   it("lets go of the card at once under reduced motion", () => {
     reduceMotion();
     const card = document.createElement("section");
-    card.setAttribute("data-ignite", "wait");
-    playLoginIgnition(card);
-    expect(card.getAttribute("data-ignite")).toBe("done");
+    card.setAttribute("data-print", "wait");
+    card.appendChild(document.createElement("div")).setAttribute("data-print-content", "");
+    const print = playLoginPrint(card);
+    expect(card.getAttribute("data-print")).toBe("done");
+    print.start();
+    expect(card.style.clipPath).toBe("");
   });
+});
 
+describe("the text decode the openings share", () => {
   it("decodes in the text's own script and keeps its spaces and marks", () => {
     const noisy = scramble("日本語 · 한국어", 0);
     expect(noisy).toMatch(/^[^\s·]{3} · [^\s·]{3}$/);

@@ -135,7 +135,7 @@ export type WordOverlay = MaterialOverlay & {
   capture(): boolean;
 };
 
-function graphemes(text: string): string[] {
+export function graphemes(text: string): string[] {
   if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
     const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
     return Array.from(segmenter.segment(text), (part) => part.segment);
@@ -143,7 +143,7 @@ function graphemes(text: string): string[] {
   return Array.from(text);
 }
 
-const fontOf = (style: CSSStyleDeclaration) => `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+export const fontOf = (style: CSSStyleDeclaration) => `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
 
 /** Whether a @font-face's unicode-range takes in `code`. */
 export function rangeCovers(range: string, code: number): boolean {
@@ -199,7 +199,7 @@ export function facesFor(style: CSSStyleDeclaration, text: string): FontFace[] {
  * language, never seen: it gives the font the word will be set in, and
  * where that font's baseline sits under the top of its text.
  */
-function probe(host: HTMLElement, text: string, lang: string) {
+export function probe(host: HTMLElement, text: string, lang: string) {
   const span = document.createElement("span");
   span.setAttribute("aria-hidden", "true");
   span.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;pointer-events:none;";

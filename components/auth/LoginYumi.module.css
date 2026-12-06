@@ -103,29 +103,39 @@
 }
 
 /*
- * The ignition (LoginScreen's 軌道點火): the orbit is drawn in one stroke
- * round her, and a comet of the gold star runs one fast lap before the two
- * satellites settle into their slow turn.
+ * The print (LoginScreen's 掃描列印, loginPrint.ts): she is printed in the
+ * three materials and cut to her drawing, so while the print runs nothing
+ * of hers moves: not her arrival, her float, her breath, her glance or her
+ * blink, or the ink would land on her somewhere else. Once the ink has
+ * passed her ([data-print-yumi]) the orbit is drawn in one stroke round
+ * her, a comet of the gold star runs one fast lap before the two
+ * satellites settle into their slow turn, and her idle life begins, each
+ * part from its first frame, which is her at rest.
  */
+:global([data-print]) .float {
+  animation: yumi-float 6s 800ms ease-in-out infinite;
+}
+
+:global([data-print="wait"]) .stage :global(:is(.yumi-breath, .yumi-glance, .yumi-blink-upper, .yumi-blink-lower)),
+:global([data-print="play"]:not([data-print-yumi])) .stage :global(:is(.yumi-breath, .yumi-glance, .yumi-blink-upper, .yumi-blink-lower)),
+:global([data-print="wait"]) .float,
+:global([data-print="play"]:not([data-print-yumi])) .float {
+  animation: none;
+}
 @property --orbit-drawn {
   syntax: "<angle>";
   inherits: false;
   initial-value: 360deg;
 }
 
-:global([data-ignite="wait"]) .orbit,
-:global([data-ignite="play"]) .orbit {
-  animation: orbit-draw 720ms cubic-bezier(0.45, 0, 0.2, 1) both;
+:global([data-print]) .orbit {
   mask: conic-gradient(from 0deg, #000 var(--orbit-drawn), transparent 0);
+  --orbit-drawn: 0deg;
+  animation: none;
 }
 
-:global([data-ignite="wait"]) .orbit {
-  animation-play-state: paused;
-}
-
-:global([data-ignite="wait"]) .float {
-  opacity: 0;
-  animation-play-state: paused;
+:global([data-print-yumi]) .orbit {
+  animation: orbit-draw 720ms cubic-bezier(0.45, 0, 0.2, 1) both;
 }
 
 .comet {
@@ -148,7 +158,7 @@
   box-shadow: 0 0 10px 2px #8bc4dfcc, -10px 2px 14px #8bc4df66;
 }
 
-:global([data-ignite="play"]) .comet {
+:global([data-print-yumi]) .comet {
   animation: comet-lap 900ms cubic-bezier(0.3, 0, 0.25, 1) 180ms both;
 }
 

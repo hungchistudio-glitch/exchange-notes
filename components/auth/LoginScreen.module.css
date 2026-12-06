@@ -1,17 +1,59 @@
-/*
- * The card settles into place as the page arrives: a short rise and fade
- * rather than appearing all at once, which on a slow first paint read as the
- * page snapping in. Small numbers on purpose; this is the first thing a new
- * reader sees and the screen they come back to after signing out, and it
- * should feel settled, not performed.
- *
- * No white veil over the page ground, though one was tried (2026-10-18): the
- * document streams, the ground can paint before the veil exists, and the
- * result was cream, then white, then cream again — a flash where there had
- * only been a cut.
- */
+/* =========================================================
+   The print (Chi, 2026-12-05: 掃描列印; loginPrint.ts)
+
+   The paper settles into place as the page arrives, a short rise and
+   fade (2026-10-18), so a slow first paint shows the card rather than
+   an empty page; what is printed on it is held back until the script
+   prints it, and shown by a fail-safe after 2.8 s whatever happens.
+   While it plays the script clips the content to the ink.
+
+   No white veil over the page ground, though one was tried (2026-10-18):
+   the document streams, the ground can paint before the veil exists, and
+   the result was cream, then white, then cream again.
+   ========================================================= */
+
 .card {
+  position: relative;
   animation: arrive 480ms cubic-bezier(0.2, 0, 0, 1) both;
+
+  /* The three materials (the app opening's Standard set, hex only), with
+     the landing's cobalt glass edge: a letter's stroke is mostly edge,
+     and a white one vanishes into the white card. */
+  --mark-dot-a: #0d1b2e;
+  --mark-dot-b: #2a5bd7;
+  --mark-dot-c: #6fb3e6;
+  --mark-face: #f7f9fc;
+  --mark-layer-hi: #c7d5e6;
+  --mark-layer-lo: #1d3150;
+  --mark-line: #0d1b2e;
+  --mark-glass-a: #2a5bd7;
+  --mark-glass-b: #a8dcf5;
+  --mark-glass-c: #f7f9fc;
+  --mark-glass-d: #0d1b2e;
+  --mark-rim: #1f46a3;
+  --mark-solid: #0d1b2e;
+  /* The head: cobalt on the light page. */
+  --print-head: #2a5bd7;
+  --print-glow: rgb(42 91 215 / 0.32);
+}
+
+/* Cosmic's card is navy-black: the mark lit from within, as the opening's. */
+:global(html[data-interface-mode="yumi-cosmic"]) .card {
+  --mark-dot-a: #a8dcf5;
+  --mark-dot-b: #e9f3fb;
+  --mark-dot-c: #4f86d9;
+  --mark-face: #0e1a2b;
+  --mark-layer-hi: #2a4670;
+  --mark-layer-lo: #0a1322;
+  --mark-line: #a8dcf5;
+  --mark-glass-a: #2a5bd7;
+  --mark-glass-b: #a8dcf5;
+  --mark-glass-c: #12233d;
+  --mark-glass-d: #03060b;
+  --mark-rim: #d8f0ff;
+  --mark-solid: #1b2a31;
+  --print-head: #b8e8e5;
+  --print-glow: rgb(184 232 229 / 0.45);
 }
 
 @keyframes arrive {
@@ -21,87 +63,53 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .card {
-    animation: none;
+.card[data-print="wait"] [data-print-content] {
+  clip-path: inset(0 0 100% 0);
+  animation: print-failsafe 0.01s linear 2.8s forwards;
+}
+
+@keyframes print-failsafe {
+  to {
+    clip-path: none;
   }
 }
 
-/* =========================================================
-   The ignition (Chi, 2026-12-02: 軌道點火; loginIgnition.ts)
-
-   Before the script: everything after Yumi is held back, and shown by a
-   fail-safe after 2.8 s whatever happens. While it plays, each part comes
-   in on its own delay; the text decodes in place.
-   ========================================================= */
-
-.card[data-ignite="wait"] :is([data-ignite-langs], [data-ignite-title], [data-ignite-sub], [data-ignite-key], [data-ignite-legal]) {
+/* The head: a line of light a little wider than the card, the light it
+   has just passed over still on the paper above it. */
+.card [data-print-head] {
+  position: absolute;
+  z-index: 3;
+  top: -1px;
+  left: -10px;
+  right: -10px;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--print-head) 14%, #ffffff 50%, var(--print-head) 86%, transparent);
+  box-shadow: 0 0 14px var(--print-glow), 0 0 3px var(--print-glow);
   opacity: 0;
-  animation: ignite-failsafe 0.01s linear 2.8s forwards;
+  will-change: transform;
 }
 
-.card[data-ignite="play"] [data-ignite-langs] {
-  animation: ignite-rise 360ms cubic-bezier(0.22, 1, 0.36, 1) 620ms both;
+.card [data-print-head]::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 2px;
+  height: 36px;
+  background: linear-gradient(to bottom, transparent, var(--print-glow));
+  opacity: 0.4;
 }
 
-.card[data-ignite="play"] [data-ignite-title] {
-  animation: ignite-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) 960ms both;
-}
-
-.card[data-ignite="play"] [data-ignite-sub] {
-  animation: ignite-focus 520ms cubic-bezier(0.22, 1, 0.36, 1) 1300ms both;
-}
-
-.card[data-ignite="play"] [data-ignite-key] {
-  animation: ignite-float 640ms cubic-bezier(0.22, 1, 0.36, 1) 1550ms both;
-}
-
-.card[data-ignite="play"] [data-ignite-legal] {
-  animation: ignite-focus 420ms ease-out 1850ms both;
-}
-
-@keyframes ignite-rise {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes ignite-focus {
-  from {
-    opacity: 0;
-    filter: blur(4px);
-  }
-  to {
-    opacity: 1;
-    filter: none;
-  }
-}
-
-@keyframes ignite-float {
-  from {
-    opacity: 0;
-    transform: translateY(20px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes ignite-failsafe {
-  to {
-    opacity: 1;
-  }
+/* From the landing page, its wipe's line is the head. */
+.card[data-print-from="eye"] [data-print-head] {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card[data-ignite] :is([data-ignite-langs], [data-ignite-title], [data-ignite-sub], [data-ignite-key], [data-ignite-legal]) {
-    opacity: 1;
+  .card,
+  .card[data-print] [data-print-content] {
+    clip-path: none;
     animation: none;
   }
 }
