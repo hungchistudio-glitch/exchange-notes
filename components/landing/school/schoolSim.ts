@@ -39,7 +39,16 @@ import type { DolphinMotion, DolphinPose } from "./dolphin";
    each fish a point of their bodies in three dimensions, which turn round
    their long axes, arch and stroke, and whose fish are dark along the
    backs and silver along the bellies (2026-12-06).
+   The fish of a dolphin that dived go home by a lane: under the card to
+   the screen's right edge, up it, and only then to their places (Chi,
+   2026-12-06: 沿右邊緣浮上去; went straight, they piled up at the end of
+   the plain line, on "share").
    Drawn as one streak each, longer the faster it swims, in a single draw.
+   Behind the first screen's words a fish is faint and soft, as though it
+   had gone deeper (the text mask, textMask.ts); under the sea's surface
+   (the card's top edge) it is darker and wavers; and the phone's tilt
+   moves the near fish with it and the far against it (Chi, 2026-12-06:
+   魚在字後變淡, 活的海面, 傾斜手機有景深).
    ========================================================= */
 
 export type Formation = {
@@ -76,6 +85,30 @@ export type SchoolFrame = {
   dolphin?: { share: number; join: number; calf: number; bodies: DolphinBody[] };
   /** Boxes the fish swim round while crossing the screen (the first screen's lines of words), px of the view; twelve at most. */
   keepOut?: Array<[number, number, number, number]>;
+  /**
+   * The first screen's words as a soft picture (textMask.ts) and where it
+   * lies, px of the view: a fish behind a letter looks deeper, faint and
+   * soft, so the words always read. Uploaded again when `version` changes.
+   */
+  words?: { canvas: HTMLCanvasElement; rect: [number, number, number, number]; version: number };
+  /**
+   * The sea's surface, seen edge on (the card's top edge), px of the view,
+   * and how much of it there is (0..1, gone as it leaves the screen): a
+   * fish under it is darker, and wavers as the water bends the light.
+   */
+  surface?: { y: number; on: number };
+  /** The phone's tilt (tilt.ts), -1..1 each way: the near fish move with it, the far against it. */
+  tilt?: { x: number; y: number };
+  /**
+   * The way home for the fish of a dolphin that dived (Chi, 2026-12-06:
+   * 沿右邊緣浮上去): under the card to the lane at `x`, then up it to
+   * `top`, and only then to their places. Went straight, they were held
+   * against the words over the card, piled at the plain line's end.
+   * `floor`: the top of the words over the card; a fish below it goes
+   * under first. `share`: which of the school were the dolphin (0: none
+   * going home).
+   */
+  lane?: { x: number; surface: number; top: number; floor: number; share: number };
 };
 
 /** One dolphin of the school: where it is (dolphin.ts DolphinPose) and how its body moves (DolphinMotion). */
@@ -224,6 +257,8 @@ const VELOCITY = /* glsl */ `
   uniform float uIdle;
   uniform vec4 uWaves[${WAVES}];
   uniform float uScroll;
+  uniform vec4 uLane;
+  uniform float uReturnShare;
 
   void main() {
     vec2 uv = gl_FragCoord.xy / resolution.xy;
@@ -246,6 +281,24 @@ const VELOCITY = /* glsl */ `
     vec3 target = inDolphin
       ? calf ? dolphin(S, uBody[1], uMotion[1], uFlip.y) : dolphin(S, uBody[0], uMotion[0], uFlip.x)
       : uMix > leave ? targetOf(uTypeB, uRectB, H, seed, band) : targetOf(uTypeA, uRectA, H, seed, band);
+    // Home from a dive: under the card (under water) to the lane by its
+    // right edge, up the lane, and only then to its place. Which stage a
+    // fish is at is where it is, so it holds at any frame rate. A fish let
+    // go of the dolphin above the water but below the words over the card
+    // (uLane.w) goes down under first: let go straight home there, it was
+    // caught in the corner of the plain line and the title (2026-12-06).
+    // On the lane the words do not push it: it passes behind them.
+    bool onLane = false;
+    if (!inDolphin && uReturnShare > 0.0 && pick < uReturnShare) {
+      vec3 pos0 = P.xyz;
+      if (pos0.y > uLane.w && pos0.x < uLane.x - 30.0) {
+        target = vec3(uLane.x + 10.0, max(pos0.y, uLane.y + 40.0), 0.0);
+        onLane = true;
+      } else if (pos0.y > uLane.z && pos0.x > uLane.x - 40.0) {
+        target = vec3(uLane.x, uLane.z - 50.0, 0.0);
+        onLane = true;
+      }
+    }
     // On the Earth the fish keep close to their places and so swim the way
     // it turns, together: a school milling round the world. In the dolphin
     // closer still, so its outline reads.
@@ -281,7 +334,7 @@ const VELOCITY = /* glsl */ `
     // and never off a fish's own place: a line its place is behind lets it
     // through (2026-12-06: fish bound for the Earth behind the title were
     // held above it, and slid to and fro in a line by the language pill).
-    if (!inDolphin && uKeepCount > 0.5) {
+    if (!inDolphin && !onLane && uKeepCount > 0.5) {
       float transit = smoothstep(90.0, 220.0, dist);
       for (int k = 0; k < ${KEEP}; k++) {
         if (float(k) >= uKeepCount || transit <= 0.0) break;
@@ -389,9 +442,16 @@ const FISH_VERTEX = /* glsl */ `
   uniform float uDolphinShare;
   uniform float uDolphinJoin;
   uniform sampler2D tShape;
+  uniform sampler2D tMask;
+  uniform vec4 uMaskRect;
+  uniform float uMaskOn;
+  uniform vec2 uSurface;
+  uniform vec2 uTilt;
   attribute vec2 aCorner;
   attribute vec2 aRef;
   attribute float aTone;
+  varying float vWords;    // behind the first screen's words (0..1)
+  varying float vUnder;    // under the sea's surface (0..1)
   varying vec2 vLocal;     // px from the head, along and across
   varying float vBody;     // the body's length, px
   varying float vTrail;    // the trail's length, px
@@ -425,7 +485,13 @@ const FISH_VERTEX = /* glsl */ `
     vec2 dir = speed > 1e-3 ? V.xy / speed : vec2(1.0, 0.0);
     vec2 side = vec2(-dir.y, dir.x);
     float near = clamp(P.z / 240.0 * 0.5 + 0.5, 0.0, 1.0);
-    float size = mix(0.62, 1.15, near) * (0.85 + 0.3 * aTone) * (mine ? 1.0 + 0.14 * partial : 1.0);
+    // Behind a letter of the first screen, as though deeper: smaller,
+    // fainter and softer (the fragment), so the words read (2026-12-06).
+    vec2 m = (P.xy - uMaskRect.xy) / uMaskRect.zw;
+    vWords = uMaskOn > 0.5 && m.x > 0.0 && m.y > 0.0 && m.x < 1.0 && m.y < 1.0 ? texture2D(tMask, m).r : 0.0;
+    // Under the sea's surface (the card's top edge), and how far.
+    vUnder = uSurface.y * smoothstep(-2.0, 30.0, P.y - uSurface.x);
+    float size = mix(0.62, 1.15, near) * (0.85 + 0.3 * aTone) * (mine ? 1.0 + 0.14 * partial : 1.0) * (1.0 - 0.18 * vWords);
     float body = 12.0 * size;
     // A dolphin's fish swim with it, still against its body: no streak
     // behind them, or the whole dolphin smears along its leap.
@@ -436,6 +502,11 @@ const FISH_VERTEX = /* glsl */ `
     vec2 head = P.xy + dir * body * 0.45;
     vec2 centre = head - dir * total * 0.5;
     vec2 p = centre + dir * aCorner.x * total * 0.5 + side * aCorner.y * halfW;
+    // The phone tipped: the near fish move with it, the far against it,
+    // so the school has depth (Chi, 2026-12-06: 傾斜手機有景深).
+    p += uTilt * (near - 0.45) * 26.0;
+    // Under water the light is bent: the fish waver a little.
+    p.x += sin(P.y * 0.045 + uTime * 2.4 + aTone * 6.0) * 2.4 * vUnder;
     vLocal = vec2((1.0 - aCorner.x) * 0.5 * total, aCorner.y * halfW);
     vBody = body;
     vTrail = trail;
@@ -466,6 +537,8 @@ const FISH_FRAGMENT = /* glsl */ `
   varying float vWag;
   varying float vBack;
   varying float vLit;
+  varying float vWords;
+  varying float vUnder;
 
   void main() {
     float s = vLocal.x;            // px back from the head
@@ -477,12 +550,16 @@ const FISH_FRAGMENT = /* glsl */ `
     vec3 cobalt = vec3(0.24, 0.45, 0.92);
     // The far side all but gone, so the near side's oceans stay open and
     // its continents read; only a ghost of the far side shows through.
-    float depthAlpha = mix(0.035, 1.0, smoothstep(0.4, 0.62, vNear));
+    // Behind a letter, a fish is a quarter of itself; under the surface, a
+    // little less than itself.
+    float depthAlpha = mix(0.035, 1.0, smoothstep(0.4, 0.62, vNear)) * (1.0 - 0.76 * vWords) * (1.0 - 0.22 * vUnder);
+    // Softer behind the words, as though seen through more water.
+    float soft = 1.0 + 2.6 * vWords;
 
     if (s > vBody) {
       // The trail of light behind it.
       float t = (s - vBody) / max(vTrail, 1e-3);
-      float line = exp(-across * across * 1.6) * (1.0 - t) * (1.0 - t);
+      float line = exp(-across * across * 1.6 / soft) * (1.0 - t) * (1.0 - t);
       vec3 c = mix(ice, silver, vFlash);
       gl_FragColor = vec4(c, line * 0.55 * depthAlpha * uAlpha * vDim);
       return;
@@ -497,7 +574,7 @@ const FISH_FRAGMENT = /* glsl */ `
     // A sardine's: a pointed snout, deepest a third of the way back, then a
     // long taper to a slim root for the tail.
     float w = t < 0.34 ? maxW * pow(sin(t / 0.34 * 1.5707963), 0.85) : mix(maxW, maxW * 0.18, smoothstep(0.34, 0.78, t));
-    float bodyIn = smoothstep(w + 0.7, w - 0.3, abs(y)) * step(t, 0.8);
+    float bodyIn = smoothstep(w + 0.7 * soft, w - 0.3 * soft, abs(y)) * step(t, 0.8);
     // The tail: a fork, wide at the tip, notched in the middle.
     float fin = 0.0;
     if (t > 0.7) {
@@ -520,6 +597,8 @@ const FISH_FRAGMENT = /* glsl */ `
     c = mix(c, silver, max(-vCounter, 0.0) * 0.7);
     c = mix(c, silver, vFlash * 0.9);
     c = mix(c, silver, vLit * 0.55);
+    // Under the surface, the water's own blue over it.
+    c = mix(c, vec3(0.16, 0.3, 0.55), 0.38 * vUnder);
     // The eye, near the head, toward its back.
     float eye = smoothstep(0.75, 0.2, length(vec2(s - vBody * 0.13, across + vBack * maxW * 0.3)));
     c = mix(c, vec3(0.05, 0.1, 0.2), eye * 0.6 * smoothstep(0.7, 0.9, vNear) * (1.0 - vFlash));
@@ -657,6 +736,8 @@ export function createFishSchool(
     uWaves: { value: Array.from({ length: WAVES }, () => new THREE.Vector4()) },
     uScroll: { value: 0 },
     uView: { value: new THREE.Vector2(view.width, view.height) },
+    uLane: { value: new THREE.Vector4() },
+    uReturnShare: { value: 0 },
   });
   position.material.uniforms.uDt = { value: 0.016 };
   const failed = gpu.init();
@@ -693,6 +774,11 @@ export function createFishSchool(
       uDolphinJoin: { value: 0 },
       tShape: { value: shapeTexture },
       uLight: { value: options.caustics ? 1 : 0 },
+      tMask: { value: null },
+      uMaskRect: { value: new THREE.Vector4(0, 0, 1, 1) },
+      uMaskOn: { value: 0 },
+      uSurface: { value: new THREE.Vector2() },
+      uTilt: { value: new THREE.Vector2() },
     },
     vertexShader: FISH_VERTEX,
     fragmentShader: FISH_FRAGMENT,
@@ -710,6 +796,9 @@ export function createFishSchool(
 
 
   let hadDolphin = false;
+  // The words' picture, made when it is first given.
+  let maskTexture: THREE.CanvasTexture | null = null;
+  let maskVersion = -1;
   return {
     resize(width, height, pixelRatio) {
       renderer.setPixelRatio(pixelRatio);
@@ -764,7 +853,37 @@ export function createFishSchool(
         else box.set(0, 0, 0, 0);
       });
       vu.uKeepCount.value = Math.min(KEEP, keep.length);
+      const lane = frame.lane;
+      (vu.uLane.value as THREE.Vector4).set(lane?.x ?? 0, lane?.surface ?? 0, lane?.top ?? 0, lane?.floor ?? 0);
+      vu.uReturnShare.value = lane?.share ?? 0;
       gpu.compute();
+      const mu = material.uniforms;
+      const words = frame.words;
+      if (words && words.canvas.width > 1) {
+        // A texture keeps the size it was made at: a picture of another size is a new one.
+        const size = `${words.canvas.width}x${words.canvas.height}`;
+        if (!maskTexture || maskTexture.image !== words.canvas || maskTexture.name !== size) {
+          maskTexture?.dispose();
+          maskTexture = new THREE.CanvasTexture(words.canvas);
+          maskTexture.name = size;
+          maskTexture.flipY = false;
+          maskTexture.generateMipmaps = false;
+          maskTexture.minFilter = THREE.LinearFilter;
+          maskTexture.magFilter = THREE.LinearFilter;
+          maskVersion = -1;
+        }
+        if (words.version !== maskVersion) {
+          maskVersion = words.version;
+          maskTexture.needsUpdate = true;
+        }
+        mu.tMask.value = maskTexture;
+        (mu.uMaskRect.value as THREE.Vector4).set(words.rect[0], words.rect[1], Math.max(1, words.rect[2]), Math.max(1, words.rect[3]));
+        mu.uMaskOn.value = 1;
+      } else {
+        mu.uMaskOn.value = 0;
+      }
+      (mu.uSurface.value as THREE.Vector2).set(frame.surface?.y ?? 0, frame.surface?.on ?? 0);
+      (mu.uTilt.value as THREE.Vector2).set(frame.tilt?.x ?? 0, frame.tilt?.y ?? 0);
       material.uniforms.tPos.value = gpu.getCurrentRenderTarget(position).texture;
       material.uniforms.tVel.value = gpu.getCurrentRenderTarget(velocity).texture;
       material.uniforms.uAlpha.value = frame.alpha;
@@ -776,6 +895,7 @@ export function createFishSchool(
     },
     dispose() {
       gpu.dispose();
+      maskTexture?.dispose();
       homeTexture.dispose();
       shapeTexture.dispose();
       geometry.dispose();
