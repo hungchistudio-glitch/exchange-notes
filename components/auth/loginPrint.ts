@@ -457,7 +457,10 @@ export function playLoginPrint(card: HTMLElement): LoginPrint {
       return;
     }
     content.style.clipPath = `inset(${-BLEED}px ${-BLEED}px ${Math.max(0, contentHeight - (ink - contentTop))}px ${-BLEED}px)`;
-    headLine.style.transform = `translateY(${Math.max(0, head)}px)`;
+    /* Held at the card's foot once past it: it is hidden there, and a line
+       still moving below the card made the page taller while the last
+       bands printed, a scrollbar and a page that could scroll. */
+    headLine.style.transform = `translateY(${Math.min(height, Math.max(0, head))}px)`;
     headLine.style.opacity = head >= 0 && head <= height ? "1" : "0";
     if (head >= 0) mark?.print(head - box.top, band, Math.max(0, t), RADIUS_CSS);
     else mark?.clear();
