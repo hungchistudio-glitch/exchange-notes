@@ -6,6 +6,7 @@ import {
   swapMarkAt,
   type WordOverlay,
 } from "./heroMaterial";
+import { startTitleRipple } from "./heroRipple";
 import { TITLE_WORDS } from "./heroWords";
 
 /* =========================================================
@@ -21,11 +22,19 @@ import { TITLE_WORDS } from "./heroWords";
      in another of the app's languages, and back to the reader's: a hard
      cut to the new word in one of the three materials, the next each
      time, and then to ink (heroMaterial.ts; Chi, 2026-12-05). Where the
-     materials cannot be drawn it turns over as a card does;
+     materials cannot be drawn it turns over as a card does. The word is
+     drawn at its own width and what follows it on its line slides along
+     to meet it (Chi, 2026-12-06: 換字不留空; it used to be centred in the
+     reader's word's width, leaving "a  frase  ."), as far as the line
+     has room. The title is never laid out again: it is balanced, and
+     would set all its lines afresh;
    - a point of light walks the plain line, 看到 → 留下 → 讀懂 → 分享,
      each word brightening as it passes (CSS; this sets where they are);
    - the three-tap card, left untouched, shows what can be touched: a ring
-     from the phrase and a pulse from its listen key, a few times at most.
+     from the phrase and a pulse from its listen key, a few times at most;
+   - a finger (or the pointer) drawn across the title stirs it like water:
+     its letters ride a ripple out from under it (heroRipple.ts; Chi,
+     2026-12-06: 摸標題起水波).
 
    The breathing mist and the scroll's parallax are the stylesheet's own
    (LandingPage.module.css), under [data-hero-life].
@@ -66,6 +75,7 @@ export function startHeroLife(stage: HTMLElement): () => void {
   cleanups.push(titleLife(stage, awake));
   cleanups.push(lineLife(stage));
   cleanups.push(cardLife(stage, awake));
+  cleanups.push(startTitleRipple(stage));
 
   return () => cleanups.splice(0).forEach((cleanup) => cleanup());
 }
@@ -154,42 +164,69 @@ function titleLife(stage: HTMLElement, awake: () => boolean) {
   let cuts = 0;
   // A turn still waiting for its font is not overtaken by the next.
   let busy = false;
-  // The word's own width, held while another stands in its place: a longer
-  // word is narrowed to fit rather than moving the title, because a title
-  // that rewraps moves the whole first screen, and the globe behind it.
+  // The reader's word's own width, held while another stands in its
+  // place, so the title is never laid out again: it is balanced, so any
+  // change of the word's width would set all its lines afresh, and move
+  // the whole first screen and the globe behind it (2026-12-06: 한마디
+  // took the title from five lines to four). The new word is drawn from
+  // the box's start edge at its own width, and what follows it on its
+  // line is drawn along to meet it (Chi, 2026-12-06: 換字不留空; it used
+  // to be centred, leaving "a  frase  ."), moved, never laid out. A word
+  // longer than its line has room for is narrowed to fit.
   let held = 0;
+  let room = 0;
+  let shifted: HTMLElement[] = [];
 
-  const fit = () => {
-    if (!held) return;
-    word.style.scale = "";
+  const naturalWidth = () => {
     // The text's own width, read from the text itself.
     const range = document.createRange();
     range.selectNodeContents(word);
-    const natural = range.getBoundingClientRect().width || word.scrollWidth;
-    word.style.scale = natural > held ? `${(held / natural).toFixed(3)} 1` : "";
+    return range.getBoundingClientRect().width || word.scrollWidth;
+  };
+
+  // What follows the word on its line, which slides as the word's width changes.
+  const followers = () => {
+    const title = word.closest("h1");
+    if (!title) return [];
+    const top = word.getBoundingClientRect().top;
+    const units = Array.from(title.querySelectorAll<HTMLElement>("[data-journey-unit]"));
+    const after = units.slice(units.indexOf(word) + 1);
+    return after.filter((unit) => Math.abs(unit.getBoundingClientRect().top - top) < 4);
   };
 
   const setWord = (text: string, lang: string) => {
     if (text !== own && !held) {
       held = word.getBoundingClientRect().width;
+      room = lineRoom(word);
       word.style.width = `${held}px`;
-      word.style.textAlign = "center";
-      // A word too long for the box is set from its start edge, whatever the
-      // alignment (CSS Text), so it is squeezed toward that edge: from the
-      // centre, it was pushed right by half of what it lost.
+      word.style.textAlign = "start";
+      // A word too long is squeezed toward its start edge.
       word.style.transformOrigin = "0 50%";
     }
     word.textContent = text;
     if (lang) word.lang = lang;
     else word.removeAttribute("lang");
+    word.style.scale = "";
+    let shift = 0;
     if (text === own) {
       // Home again: let go of the width, so a resize is measured afresh.
       held = 0;
       word.style.width = "";
-      word.style.scale = "";
+      word.style.textAlign = "";
     } else {
-      fit();
+      const natural = naturalWidth();
+      const most = held + room;
+      if (natural > most) word.style.scale = `${(most / natural).toFixed(3)} 1`;
+      shift = Math.min(natural, most) - held;
     }
+    // What follows on the line slides along, on a spring, and back home.
+    const moving = Math.abs(shift) >= 0.5 ? followers() : [];
+    for (const unit of shifted) if (!moving.includes(unit)) unit.style.transform = "";
+    for (const unit of moving) {
+      unit.style.transition = "transform 460ms cubic-bezier(0.34, 1.56, 0.64, 1)";
+      unit.style.transform = `translateX(${shift.toFixed(1)}px)`;
+    }
+    shifted = moving.length ? moving : shifted;
   };
 
   /* Where the materials cannot be drawn: over like a card, and back. */
@@ -267,6 +304,10 @@ function titleLife(stage: HTMLElement, awake: () => boolean) {
     word.style.scale = "";
     word.style.textAlign = "";
     word.style.transformOrigin = "";
+    for (const unit of shifted) {
+      unit.style.transform = "";
+      unit.style.transition = "";
+    }
   };
 }
 
@@ -340,4 +381,18 @@ function cardLife(stage: HTMLElement, awake: () => boolean) {
     card.removeEventListener("keydown", stop);
     rings.forEach((node) => node.remove());
   };
+}
+
+/** How many px are free at the end of the title's line that `word` is on. */
+export function lineRoom(word: HTMLElement): number {
+  const title = word.closest("h1");
+  if (!title) return 0;
+  const box = title.getBoundingClientRect();
+  const right = box.right - (parseFloat(getComputedStyle(title).paddingRight) || 0);
+  const top = word.getBoundingClientRect().top;
+  const line = Array.from(title.querySelectorAll<HTMLElement>("[data-journey-unit]")).filter(
+    (unit) => Math.abs(unit.getBoundingClientRect().top - top) < 4,
+  );
+  const lineRight = Math.max(...line.map((unit) => unit.getBoundingClientRect().right));
+  return Math.max(0, right - lineRight - 1);
 }

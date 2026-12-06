@@ -7,7 +7,9 @@ import { createCausticLight } from "./causticLight";
 import { calfOf, dolphinBodyPoints, dolphinJoin, dolphinMoving, leapEnds, leapMoments, type Leap } from "./dolphin";
 import { createFishSchool, type Formation, type SchoolFrame } from "./schoolSim";
 import { createSplash } from "./splash";
+import { createTextMask } from "./textMask";
 import { textLines, type Box } from "./textLines";
+import { createTilt } from "./tilt";
 
 /* =========================================================
    The landing's school of fish of light, from the first screen to the
@@ -74,6 +76,23 @@ import { textLines, type Box } from "./textLines";
    is under water. Leaving through it they throw a spray, going back in a
    crown or (on their side) a sheet, with rings, and bubbles rise from the
    word (splash.ts, on its own canvas over the page).
+
+   Since 2026-12-06 (Chi's recording: 魚會卡在 share 那個字, and 要怎麼把
+   hero 動畫做的更好), she chose all of these:
+   - A dolphin's fish going home after a dive swim under the card to its
+     right edge and up the screen's edge to the Earth (`lane`, schoolSim.ts).
+     Went straight, they were held against the words above the card and
+     piled up for seconds at the plain line's end, "share".
+   - Behind a letter of the first screen a fish looks deeper, faint and
+     soft, and the light from above fades round the words (textMask.ts);
+     on a phone the Earth is smaller and whole, inside the screen.
+   - The card's top edge is a living waterline (splash.ts surface): a
+     swell, glints, a ripple wherever it is struck; under it the fish are
+     darker and waver.
+   - The light from above is worked out from the waves (causticLight.ts).
+   - Tipping the phone parts the layers (tilt.ts): the near fish with it,
+     the far against it, the Earth turning, the light the other way, the
+     words floating over it.
 
    Still while the tab is hidden. Reduced motion: the school swims to the
    Earth out of sight, and that one picture is drawn, once. No WebGL 2: the
@@ -177,6 +196,10 @@ export default function FishSchool() {
       ownLight.style.display = "none";
     }
     const light = createCausticLight(lightCanvas);
+    // The first screen's words as a soft picture, for the fish behind them
+    // and the light round them.
+    const words = createTextMask(document);
+    const tilt = reduced ? null : createTilt(window);
     const offset = { x: 0, y: 0, width: window.innerWidth };
     const readOffset = () => {
       if (!frameEl) return;
@@ -334,12 +357,19 @@ export default function FishSchool() {
     ]
       .map((group) => group.filter((el): el is HTMLElement => !!el))
       .filter((group) => group.length > 0);
+    // The words the fish fade behind: the eyebrow, the title and the plain line.
+    const lettered = [
+      hero.querySelector<HTMLElement>("[data-journey='lead-eyebrow']"),
+      title,
+      hero.querySelector<HTMLElement>("[data-journey-line]"),
+    ].filter((el): el is HTMLElement => !!el);
     let keepBoxes: Box[] = [];
     let keptAt = 0;
     const measureKeep = () => {
       const scrollY = window.scrollY;
       keptAt = performance.now();
       keepBoxes = keepGroups.flatMap((group) => textLines(group)).map(([x, y, w, h]): Box => [x, y + scrollY, w, h]);
+      words.update(lettered);
     };
 
     const measure = () => {
@@ -364,10 +394,12 @@ export default function FishSchool() {
             const cy = titleBox.top + titleBox.height * 0.45 + scrollY;
             Object.assign(anchor, { left: cx - radius, top: cy - radius, width: radius * 2, height: radius * 2 });
           } else {
-            // At the screen's right edge, its top clear of the eyebrow.
+            // At the screen's right edge, whole (Chi, 2026-12-06: 地球整顆),
+            // its top clear of the eyebrow; the title's letters over it
+            // are kept clear by the fish behind them fading.
             const width = frameEl ? offset.width : view.width;
-            const radius = Math.min(150, width * 0.34);
-            const cx = width - radius * 0.38;
+            const radius = Math.min(120, width * 0.29);
+            const cx = width - radius - 10;
             const clear = (eyebrow ? eyebrow.bottom : titleBox.top) + 8;
             const cy = Math.max(titleBox.top + radius * 0.2, clear + radius) + scrollY;
             Object.assign(anchor, { left: cx - radius, top: cy - radius, width: radius * 2, height: radius * 2 });
@@ -452,9 +484,29 @@ export default function FishSchool() {
     let scrollSpeed = 0;
     const look = { x: 0, y: 0 };
 
+    // The fish of the last dolphin that dived, going home by the lane, and
+    // until when (none of it while a dolphin is out of the water).
+    let homeward: { share: number; until: number } | null = null;
+    const HOMEWARD_MS = 4500;
+    const laneNow = (scrollY: number) => {
+      if (!card || !homeward) return undefined;
+      const edge = card.getBoundingClientRect();
+      const columnRight = frameEl ? offset.width : view.width;
+      const sideNow = frameEl ? (view.width - offset.width) / 2 : 0;
+      const earth = formationAt(anchors[0], scrollY).rect;
+      // Beside the column on a computer, the Earth is out in the sea: up beside the column.
+      const besideNow = !!frameEl && sideNow >= 240;
+      const x = besideNow ? offset.x + offset.width + 36 : offset.x + edge.right + Math.max(5, (columnRight - edge.right) / 2);
+      // The words over the card: below their top, a fish goes under first.
+      const line = hero.querySelector<HTMLElement>("[data-journey-line]")?.getBoundingClientRect();
+      const floor = (line && line.height > 0 ? Math.min(line.top, edge.top) : edge.top) + offset.y - 12;
+      return { x, surface: edge.top + offset.y, top: earth[1] + earth[3] * (besideNow ? 0.5 : 0.62), floor, share: homeward.share };
+    };
+
     const dive = (going: Flight, now: number) => {
       if (going.dived) return;
       going.dived = now;
+      homeward = { share: going.share, until: Infinity };
       const mother = going.leaps[0];
       wave(mother.to.x, mother.to.y, 1.5);
       if (!going.opening) return;
@@ -464,6 +516,7 @@ export default function FishSchool() {
     const land = (going: Flight, now: number) => {
       flight = null;
       lastFlight = now;
+      if (homeward) homeward.until = now + HOMEWARD_MS;
       if (going.opening) page.setAttribute("data-dolphin", "done");
     };
 
@@ -473,6 +526,8 @@ export default function FishSchool() {
     const call = (kind: "word" | "earth") => {
       if (flight || reduced || !word || !title || !card) return;
       const now = performance.now();
+      // A new dolphin takes its fish from wherever they are.
+      homeward = null;
       const w = word.getBoundingClientRect();
       const to = { x: w.left + w.width / 2 + offset.x, y: w.top + w.height / 2 + offset.y };
       const width = frameEl ? offset.width : view.width;
@@ -526,6 +581,27 @@ export default function FishSchool() {
     const onWordTap = () => call("word");
     window.addEventListener("landing-word-tap", onWordTap);
 
+    // The layers over and under the school, parted by the tilt: the light
+    // underneath the other way, the words a little over it all, the card
+    // (the surface, nearest) most. The words only once the first screen
+    // has arrived: the print draws them where they lie.
+    const near = [
+      { el: hero.querySelector<HTMLElement>("[data-journey='lead-eyebrow']"), depth: 2 },
+      { el: title as HTMLElement | null, depth: 2.5 },
+      { el: hero.querySelector<HTMLElement>("[data-journey-line]"), depth: 2.5 },
+      { el: hero.querySelector<HTMLElement>("[data-journey='keep']"), depth: 4 },
+    ].filter((layer): layer is { el: HTMLElement; depth: number } => !!layer.el);
+    let leaned = { x: 0, y: 0 };
+    const lean3d = (lean: { x: number; y: number }) => {
+      if (Math.abs(lean.x - leaned.x) < 0.004 && Math.abs(lean.y - leaned.y) < 0.004) return;
+      leaned = { x: lean.x, y: lean.y };
+      lightCanvas.style.transform = `translate3d(${(-lean.x * 7).toFixed(2)}px, ${(-lean.y * 7).toFixed(2)}px, 0) scale(1.03)`;
+      const arrived = page.querySelector("[data-hero-life]") !== null || page.hasAttribute("data-hero-life");
+      for (const layer of near) {
+        layer.el.style.transform = arrived && window.scrollY < view.height ? `translate3d(${(lean.x * layer.depth).toFixed(2)}px, ${(lean.y * layer.depth).toFixed(2)}px, 0)` : "";
+      }
+    };
+
     const draw = (time: number, dt: number, alpha: number) => {
       const scrollY = window.scrollY;
       scrollSpeed = scrollSpeed * 0.8 + ((scrollY - lastScrollY) / Math.max(dt, 1e-3)) * 0.2;
@@ -570,7 +646,17 @@ export default function FishSchool() {
         if (phase === "in" && join <= 0) land(going, now);
         else pose = { share: going.share, join, calf: CALF_SHARE, bodies: moving.map((m) => ({ ...m.pose, ...m.motion })) };
       }
-      if (wet) wet = water?.frame(now) ?? false;
+      if (homeward && now > homeward.until) homeward = null;
+      // The sea's surface: the card's top edge, while it is on the screen.
+      const edgeNow = card && scrollY < view.height * 1.5 ? card.getBoundingClientRect() : null;
+      const seaY = edgeNow ? edgeNow.top + offset.y : null;
+      const seaOn = seaY === null ? 0 : Math.max(0, Math.min(1, (seaY + 60) / 120)) * Math.max(0, Math.min(1, (view.height - seaY) / 60));
+      water?.surface(seaY === null ? null : seaY - offset.y, seaOn);
+      if (wet || seaOn > 0) wet = (water?.frame(now) ?? false) || seaOn > 0;
+      // How far the phone is tipped, and the layers parting with it.
+      const lean = tilt?.read(now) ?? { x: 0, y: 0 };
+      lean3d(lean);
+      const wordsRect: [number, number, number, number] = [words.rect[0] + offset.x, words.rect[1] - scrollY + offset.y, words.rect[2], words.rect[3]];
       const scrollable = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       fish.frame({
         time,
@@ -578,15 +664,20 @@ export default function FishSchool() {
         a,
         b,
         mix,
-        yaw: 112 * DEG - time * 0.1 + look.x * 0.5,
-        pitch: 0.42 + look.y * 0.25,
+        yaw: 112 * DEG - time * 0.1 + look.x * 0.5 + lean.x * 0.32,
+        pitch: 0.42 + look.y * 0.25 + lean.y * 0.18,
         pointer: { x: pointer.x, y: pointer.y, vx: pointer.vx, vy: pointer.vy, on: pointer.on, idle: pointer.idle },
         waves,
         scroll: scrollSpeed,
         alpha,
         dolphin: pose,
         keepOut: keepBoxes.slice(0, 12).map(([x, y, w, h]): Box => [x + offset.x, y - scrollY + offset.y, w, h]),
+        words: { canvas: words.canvas, rect: wordsRect, version: words.version },
+        surface: seaY === null ? undefined : { y: seaY, on: seaOn },
+        tilt: lean,
+        lane: homeward ? laneNow(scrollY) : undefined,
       });
+      light?.mask(words.canvas, wordsRect, words.version);
       light?.frame(time, Math.min(1, scrollY / scrollable), Math.min(1, alpha * 1.2));
     };
 
@@ -602,6 +693,9 @@ export default function FishSchool() {
       window.removeEventListener("landing-sonar", onSonar);
       window.removeEventListener("landing-word-tap", onWordTap);
       water?.clear();
+      tilt?.dispose();
+      lightCanvas.style.transform = "";
+      for (const layer of near) layer.el.style.transform = "";
       hero.removeAttribute("data-hero-globe");
       page.removeAttribute("data-dolphin");
       page.removeAttribute("data-dolphin-due");
