@@ -29,8 +29,7 @@ export type TextMask = {
   update(elements: Element[]): boolean;
 };
 
-/** A glyph where it is drawn, and the element whose text it is (the one a ripple moves). */
-export type Glyph = { text: string; left: number; top: number; width: number; height: number; font: string; size: number; el: Element };
+type Glyph = { text: string; left: number; top: number; width: number; height: number; font: string; size: number };
 
 function graphemes(text: string): string[] {
   if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
@@ -62,7 +61,7 @@ export function glyphsOf(elements: Element[], scrollY: number): Glyph[] {
           range.setStart(node, offset);
           range.setEnd(node, end);
           const box = range.getBoundingClientRect();
-          if (box.width > 0 && box.height > 0) glyphs.push({ text: glyph, left: box.left, top: box.top + scrollY, width: box.width, height: box.height, font, size, el: parent });
+          if (box.width > 0 && box.height > 0) glyphs.push({ text: glyph, left: box.left, top: box.top + scrollY, width: box.width, height: box.height, font, size });
         }
         offset = end;
       }
