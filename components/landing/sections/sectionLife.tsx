@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { titleUnits } from "@/components/landing/HeroJourney";
+import { startWatermarks } from "@/components/landing/sections/watermark";
 
 /* =========================================================
    The landing's sections, alive (Chi, 2026-12-01: 這幾頁應該也要充滿互動
@@ -17,7 +18,8 @@ import { titleUnits } from "@/components/landing/HeroJourney";
        · the first time it comes onto the screen, its heading's words come
          into focus one after another, its eyebrow's rule draws, and its
          demonstration card ([data-life-card]) rises, tilted back, and
-         settles;
+         settles (a heading, eyebrow or paragraph marked data-watermark
+         comes as a watermark instead, watermark.ts, and is left out);
        · the card leans toward the pointer with a sheen across it (a
          computer's pointer only);
        · left untouched once it is in full view, a ghost finger comes in,
@@ -86,9 +88,14 @@ const OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
 export function SectionsLife() {
   useEffect(() => {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const sections = Array.from(document.querySelectorAll<HTMLElement>("[data-life-section]"));
-    if (!sections.length || typeof document.body.animate !== "function" || typeof IntersectionObserver !== "function") return;
     const cleanups: Array<() => void> = [];
+    // The words shown like a watermark as they are scrolled to (Chi, 2026-12-07).
+    if (!window.matchMedia?.("(forced-colors: active)").matches) cleanups.push(startWatermarks(document));
+    const marked = (el: Element) => Boolean(el.closest("[data-watermark]"));
+    const sections = Array.from(document.querySelectorAll<HTMLElement>("[data-life-section]"));
+    if (!sections.length || typeof document.body.animate !== "function" || typeof IntersectionObserver !== "function") {
+      return () => cleanups.splice(0).forEach((cleanup) => cleanup());
+    }
     const viewport = window.innerHeight;
 
     // Sections not yet reached wait, hidden, for their entrance.
@@ -99,7 +106,7 @@ export function SectionsLife() {
     const enter = (section: HTMLElement) => {
       if (section.getAttribute("data-life") !== "waiting") return;
       section.setAttribute("data-life", "on");
-      const units = Array.from(section.querySelectorAll<HTMLElement>("[data-focus-unit]"));
+      const units = Array.from(section.querySelectorAll<HTMLElement>("[data-focus-unit]")).filter((unit) => !marked(unit));
       const gap = Math.min(55, 700 / Math.max(1, units.length));
       units.forEach((unit, i) => {
         unit.animate(
@@ -110,10 +117,10 @@ export function SectionsLife() {
           { duration: 620, delay: 80 + i * gap, easing: OUT, fill: "backwards" },
         );
       });
-      section.querySelectorAll<HTMLElement>("[data-life-rule]").forEach((rule) =>
+      section.querySelectorAll<HTMLElement>("[data-life-rule]:not([data-watermark])").forEach((rule) =>
         rule.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 520, easing: OUT, fill: "backwards" }),
       );
-      section.querySelectorAll<HTMLElement>("[data-life-fade]").forEach((part, i) =>
+      section.querySelectorAll<HTMLElement>("[data-life-fade]:not([data-watermark])").forEach((part, i) =>
         part.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 560, delay: 260 + i * 90, easing: OUT, fill: "backwards" }),
       );
       section.querySelectorAll<HTMLElement>("[data-life-card]").forEach((card) =>

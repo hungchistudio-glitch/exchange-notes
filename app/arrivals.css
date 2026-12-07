@@ -138,7 +138,8 @@ html:not([data-interface-mode="yumi-cosmic"]) [data-flip-count][data-deal-shown]
 /* ---------- the landing's sections, alive (components/landing/sections/sectionLife.tsx) ---------- */
 
 @media (prefers-reduced-motion: no-preference) {
-  [data-life="waiting"] :is([data-focus-unit], [data-life-card], [data-life-fade], [data-life-pop], [data-life-rule]) {
+  /* A watermarked word is never hidden: the watermark is how it comes. */
+  [data-life="waiting"] :is([data-focus-unit], [data-life-card], [data-life-fade], [data-life-pop], [data-life-rule]):not([data-watermark], [data-watermark] *) {
     opacity: 0;
   }
 
@@ -149,6 +150,88 @@ html:not([data-interface-mode="yumi-cosmic"]) [data-flip-count][data-deal-shown]
 
   [data-life-section] [data-life-card][data-tilting] {
     transition-duration: 140ms;
+  }
+}
+
+/* ---------- the landing's words, shown like a watermark as they are scrolled to (components/landing/sections/watermark.ts) ----------
+   One number per piece, --wm: 0 a watermark, 1 ink. Its ink, --wm-ink, is its own colour, read once. Whole, a piece is
+   marked data-wm-done and none of this applies. */
+
+@property --wm-sway {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@keyframes wm-sway {
+  from {
+    --wm-sway: -1;
+  }
+  to {
+    --wm-sway: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  [data-wm-piece]:not([data-wm-done]) {
+    --wm-a: clamp(0, calc(var(--wm, 1) * 2), 1);
+    --wm-b: clamp(0, calc((var(--wm, 1) - 0.45) / 0.55), 1);
+    /* The paper's own colour with a breath of the ink: the watermark itself. */
+    --wm-faint: color-mix(in srgb, var(--wm-ink) 9%, transparent);
+  }
+
+  /* a 對光浮水印: emboss, then the light through it (ice blue), then the ink. */
+  [data-wm-piece][data-wm-style="a"]:not([data-wm-done]) {
+    color: color-mix(in srgb, var(--wm-ink) calc(var(--wm-b) * 100%), color-mix(in srgb, #fff calc(var(--wm-a) * 100%), var(--wm-faint)));
+    text-shadow:
+      0 1px 0 rgb(255 255 255 / calc((1 - var(--wm-a)) * 0.85)),
+      0 -1px 0 rgb(13 27 46 / calc((1 - var(--wm-a)) * 0.14)),
+      0 0 calc(var(--wm-a) * (1 - var(--wm-b)) * 14px) rgb(168 220 245 / calc(var(--wm-a) * (1 - var(--wm-b))));
+  }
+
+  [data-wm-piece][data-wm-style="a"][data-wm-ground="dark"]:not([data-wm-done]) {
+    text-shadow:
+      0 -1px 0 rgb(255 255 255 / calc((1 - var(--wm-a)) * 0.14)),
+      0 1px 0 rgb(0 0 0 / calc((1 - var(--wm-a)) * 0.5)),
+      0 0 calc(var(--wm-a) * (1 - var(--wm-b)) * 14px) rgb(168 220 245 / calc(var(--wm-a) * (1 - var(--wm-b))));
+  }
+
+  /* b 字從水下浮出: sea blue under the water, dry at the surface, a sea-glass line glinting under it as it comes up. */
+  [data-wm-piece][data-wm-style="b"]:not([data-wm-done]) {
+    --wm-glint: clamp(0, min(calc((var(--wm, 1) - 0.55) * 5), calc((1 - var(--wm, 1)) * 9)), 1);
+    color: color-mix(in srgb, var(--wm-ink) calc(var(--wm, 1) * 100%), rgb(98 158 190 / 0.42));
+    /* Under the words only (a background would cross the whole block). */
+    text-decoration: underline rgb(95 212 184 / var(--wm-glint));
+    text-decoration-thickness: max(1px, 0.035em);
+    text-underline-offset: 0.18em;
+    text-decoration-skip-ink: none;
+  }
+
+  [data-wm-piece][data-wm-style="b"][data-wm-under] {
+    translate: 0 calc((1 - var(--wm, 1)) * 0.14em);
+    transform: skewX(calc(var(--wm-sway) * (1 - var(--wm, 1)) * 6deg));
+    animation: wm-sway 2.6s ease-in-out infinite alternate;
+  }
+
+  /* c 宣紙水痕暈墨: the stain with its cobalt rim, then the ink soaking in, bled and tightening. */
+  [data-wm-piece][data-wm-style="c"]:not([data-wm-done]) {
+    --wm-fill: clamp(0, calc((var(--wm, 1) - 0.3) / 0.7), 1);
+    --wm-rim: clamp(0, min(calc(var(--wm, 1) / 0.35), calc((1 - var(--wm, 1)) / 0.4)), 1);
+    color: color-mix(in srgb, var(--wm-ink) calc(var(--wm-fill) * 100%), var(--wm-faint));
+    -webkit-text-stroke: calc(var(--wm-rim) * 0.6px) rgb(42 91 215 / calc(0.12 + var(--wm-rim) * 0.6));
+    text-shadow: 0 0 calc((1 - var(--wm, 1)) * 3px) rgb(42 91 215 / calc((1 - var(--wm, 1)) * 0.3));
+  }
+
+  /* d 鈔票細線浮水印: fine cobalt lines, thickening until they meet into the letter in its ink. */
+  [data-wm-piece][data-wm-style="d"]:not([data-wm-done]) {
+    /* The lines' pitch follows the type: 3px in a heading, 2px at the least in a paragraph. */
+    --wm-pitch: max(2px, 0.075em);
+    --wm-line: calc(var(--wm-pitch) * (0.12 + 0.88 * clamp(0, calc((var(--wm, 1) - 0.12) / 0.88), 1)));
+    --wm-line-ink: color-mix(in srgb, var(--wm-ink) calc(clamp(0, calc((var(--wm, 1) - 0.4) / 0.6), 1) * 100%), #2a5bd7);
+    color: transparent;
+    background-image: repeating-linear-gradient(0deg, var(--wm-line-ink) 0 var(--wm-line), transparent var(--wm-line) var(--wm-pitch));
+    -webkit-background-clip: text;
+    background-clip: text;
   }
 }
 
