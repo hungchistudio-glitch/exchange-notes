@@ -849,9 +849,10 @@ export default function YumiOriginStory({
       aria-labelledby="yumi-story-title"
     >
       <header className={styles.heading}>
-        <p className={styles.eyebrow}>{copy.eyebrow}</p>
-        <h2 id="yumi-story-title">{copy.title}</h2>
-        <p>{copy.intro}</p>
+        {/* Held to the light as it is scrolled to (landing/sections/watermark.ts, Chi 2026-12-07). */}
+        <p className={styles.eyebrow} data-watermark="a">{copy.eyebrow}</p>
+        <h2 id="yumi-story-title" data-watermark="a">{copy.title}</h2>
+        <p data-watermark="a">{copy.intro}</p>
       </header>
 
       <div

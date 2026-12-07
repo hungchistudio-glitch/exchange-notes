@@ -14,6 +14,7 @@ import dynamic from "next/dynamic";
 import HeroJourney, { HeroPlainLine, HeroTitle, heroJourneyScript } from "@/components/landing/HeroJourney";
 import ExchangeShowcase from "@/components/landing/sections/ExchangeShowcase";
 import { FocusWords, SectionsLife } from "@/components/landing/sections/sectionLife";
+import type { WatermarkStyle } from "@/components/landing/sections/watermark";
 import LensShowcase from "@/components/landing/sections/LensShowcase";
 import NotesShowcase from "@/components/landing/sections/NotesShowcase";
 import YumiShowcase from "@/components/landing/sections/YumiShowcase";
@@ -229,19 +230,22 @@ function SectionHeading({
   title,
   description,
   id,
+  watermark,
 }: {
   eyebrow: string;
   title: string;
   description: string;
   id: string;
+  /** How its words come as they are scrolled to (sections/watermark.ts). */
+  watermark: WatermarkStyle;
 }) {
   return (
     <div className={styles.sectionCopy}>
-      <p className={styles.eyebrow} data-life-rule="">{eyebrow}</p>
-      <h2 id={id} className={styles.sectionTitle}>
+      <p className={styles.eyebrow} data-life-rule="" data-watermark={watermark}>{eyebrow}</p>
+      <h2 id={id} className={styles.sectionTitle} data-watermark={watermark}>
         <FocusWords text={title} />
       </h2>
-      <p className={styles.sectionDescription} data-life-fade="">{description}</p>
+      <p className={styles.sectionDescription} data-life-fade="" data-watermark={watermark}>{description}</p>
     </div>
   );
 }
@@ -357,6 +361,7 @@ export default function LandingPage() {
           id="landing-notes-title"
           title={copy.notes.title}
           description={copy.notes.description}
+          watermark="c"
         />
         <NotesShowcase copy={copy.notes} />
       </section>
@@ -371,6 +376,7 @@ export default function LandingPage() {
           id="landing-exchange-title"
           title={copy.exchange.title}
           description={copy.exchange.description}
+          watermark="d"
         />
         <ExchangeShowcase copy={copy.exchange} />
       </section>
@@ -385,6 +391,7 @@ export default function LandingPage() {
           id="landing-yumi-title"
           title={copy.yumi.title}
           description={copy.yumi.description}
+          watermark="a"
         />
         <YumiShowcase copy={copy.yumi} interfaceLang={interfaceLang} />
       </section>
@@ -395,9 +402,9 @@ export default function LandingPage() {
         data-life-section=""
       >
         <div className={styles.moodHeading}>
-          <p className={styles.eyebrow} data-life-rule="">{copy.lens.eyebrow}</p>
-          <h2 id="landing-lens-title"><FocusWords text={copy.lens.title} /></h2>
-          <p data-life-fade="">{copy.lens.subtitle}</p>
+          <p className={styles.eyebrow} data-life-rule="" data-watermark="b">{copy.lens.eyebrow}</p>
+          <h2 id="landing-lens-title" data-watermark="b"><FocusWords text={copy.lens.title} /></h2>
+          <p data-life-fade="" data-watermark="b">{copy.lens.subtitle}</p>
         </div>
         <LensShowcase copy={copy.lens} />
       </section>
@@ -410,10 +417,10 @@ export default function LandingPage() {
         <div className={styles.closingMark} data-closing-mark="">
           <ExchangeNotesLogo className={styles.closingLogo} decorative />
         </div>
-        <h2 id="landing-closing-title">
+        <h2 id="landing-closing-title" data-watermark="c">
           <FocusWords text={copy.closing.title} second={copy.closing.titleSecond} secondClassName={styles.closingSecond} />
         </h2>
-        <p data-life-fade="">{copy.closing.description}</p>
+        <p data-life-fade="" data-watermark="c">{copy.closing.description}</p>
         <div className={styles.finalCta} data-life-fade="">
           <LandingLoginLink
             label={copy.closing.cta}

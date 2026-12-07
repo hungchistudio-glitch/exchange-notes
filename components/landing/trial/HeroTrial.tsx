@@ -401,8 +401,9 @@ export default function HeroTrial({
   return (
     <section id={id} className={styles.trial} aria-labelledby={`${baseId}-title`}>
       <header className={styles.top}>
-        <h2 id={`${baseId}-title`}>{trial.title}</h2>
-        <p>{trial.hint}</p>
+        {/* Under water until it surfaces as it is scrolled to (sections/watermark.ts, Chi 2026-12-07). */}
+        <h2 id={`${baseId}-title`} data-watermark="b">{trial.title}</h2>
+        <p data-watermark="b">{trial.hint}</p>
       </header>
 
       <div className={styles.tabs} role="tablist" aria-label={trial.stepsLabel}>
