@@ -126,8 +126,18 @@ export type SchoolOptions = {
 export type FishSchool = {
   resize(width: number, height: number, pixelRatio: number): void;
   frame(frame: SchoolFrame): void;
+  /**
+   * Reads a strip of the school back now and then, without waiting for
+   * it (sightings.ts): `seen` is given its fish (x, y, vx, vy each, the
+   * sea's px and px/s) when they come.
+   */
+  sample(seen: (raw: Float32Array, fish: number) => void): void;
   dispose(): void;
 };
+
+/** About how many fish a sample reads, and every how many frames one is begun. */
+const SAMPLE_FISH = 320;
+const SAMPLE_EVERY = 5;
 
 const WAVES = 4;
 const KEEP = 12;
@@ -796,6 +806,14 @@ export function createFishSchool(
 
 
   let hadDolphin = false;
+  // The school read back: a few rows of the position texture at a time,
+  // a different few each time (the fish are in no order).
+  const sampleRows = Math.max(1, Math.min(side, Math.round(SAMPLE_FISH / side)));
+  let sampling = false;
+  let sampleBroken = false;
+  let samples = 0;
+  let strip = 0;
+  let disposed = false;
   // The words' picture, made when it is first given.
   let maskTexture: THREE.CanvasTexture | null = null;
   let maskVersion = -1;
@@ -893,7 +911,43 @@ export function createFishSchool(
       renderer.setRenderTarget(null);
       renderer.render(scene, camera);
     },
+    sample(seen) {
+      samples += 1;
+      if (sampling || sampleBroken || disposed || samples % SAMPLE_EVERY !== 0) return;
+      const where = gpu.getCurrentRenderTarget(position) as THREE.WebGLRenderTarget;
+      const going = gpu.getCurrentRenderTarget(velocity) as THREE.WebGLRenderTarget;
+      const half = where.texture.type === THREE.HalfFloatType;
+      const y = (strip * sampleRows) % (side - sampleRows + 1);
+      strip += 1;
+      const size = side * sampleRows * 4;
+      const read = (target: THREE.WebGLRenderTarget) =>
+        renderer
+          .readRenderTargetPixelsAsync(target, 0, y, side, sampleRows, half ? new Uint16Array(size) : new Float32Array(size))
+          .then((data) => (half ? Float32Array.from(data as Uint16Array, (v) => THREE.DataUtils.fromHalfFloat(v)) : (data as Float32Array)));
+      sampling = true;
+      // Where they are and how they are going, read in the same frame.
+      Promise.all([read(where), read(going)])
+        .then(([at, way]) => {
+          sampling = false;
+          if (disposed) return;
+          const fish = side * sampleRows;
+          const raw = new Float32Array(fish * 4);
+          for (let i = 0; i < fish; i += 1) {
+            raw[i * 4] = at[i * 4];
+            raw[i * 4 + 1] = at[i * 4 + 1];
+            raw[i * 4 + 2] = way[i * 4];
+            raw[i * 4 + 3] = way[i * 4 + 1];
+          }
+          seen(raw, fish);
+        })
+        .catch(() => {
+          // A device that cannot read its school back: the letters light without it.
+          sampling = false;
+          sampleBroken = true;
+        });
+    },
     dispose() {
+      disposed = true;
       gpu.dispose();
       maskTexture?.dispose();
       homeTexture.dispose();

@@ -8,6 +8,8 @@ import {
 } from "./heroMaterial";
 import { startTitleRipple } from "./heroRipple";
 import { TITLE_WORDS } from "./heroWords";
+import { startTitleLight } from "./school/titleLight";
+import type { WordFlightRequest } from "./school/wordFlight";
 
 /* =========================================================
    The first screen, alive after it arrives (Chi, 2026-12-01: 更有生命感)
@@ -34,7 +36,16 @@ import { TITLE_WORDS } from "./heroWords";
      from the phrase and a pulse from its listen key, a few times at most;
    - a finger (or the pointer) drawn across the title stirs it like water:
      its letters ride a ripple out from under it (heroRipple.ts; Chi,
-     2026-12-06: 摸標題起水波).
+     2026-12-06: 摸標題起水波);
+   - the title's own light (school/titleLight.ts; Chi, 2026-12-06): blue
+     tears in its ink where the sea is stirred, the moon's tide standing
+     in each line, the real sun's edge on its strokes and city lights in
+     them at night;
+   - before the word turns into another language, the school flies it in
+     from where that language is spoken (`landing-word-flight`,
+     school/wordFlight.ts; 一句話從世界那端飛來), and it is cut into its
+     materials as the fish arrive; when the reader's word comes back, the
+     visitor swims home. Where no school flies, the word turns at once.
 
    The breathing mist and the scroll's parallax are the stylesheet's own
    (LandingPage.module.css), under [data-hero-life].
@@ -76,6 +87,9 @@ export function startHeroLife(stage: HTMLElement): () => void {
   cleanups.push(lineLife(stage));
   cleanups.push(cardLife(stage, awake));
   cleanups.push(startTitleRipple(stage));
+  const title = stage.querySelector<HTMLElement>("[data-journey-title]");
+  const titleLight = title ? startTitleLight(title, awake) : null;
+  if (titleLight) cleanups.push(() => titleLight.dispose());
 
   return () => cleanups.splice(0).forEach((cleanup) => cleanup());
 }
@@ -276,24 +290,53 @@ function titleLife(stage: HTMLElement, awake: () => boolean) {
     });
   };
 
+  // The languages a word is spoken in: "frase" is Spanish and Italian.
+  const langsOf = (text: string) => Object.values(TITLE_WORDS).filter((entry) => entry.word === text).map((entry) => entry.lang);
+
+  // Asks the school to fly the word in from where it is spoken
+  // (FishSchool.tsx); `then` as it lands, or at once if none will.
+  let waiting = 0;
+  const fly = (langs: string[], home: boolean, then: () => void) => {
+    let done = false;
+    const once = () => {
+      if (done || stopped) return;
+      done = true;
+      window.clearTimeout(waiting);
+      then();
+    };
+    const ask: WordFlightRequest = { langs, home, onLand: once };
+    window.dispatchEvent(new CustomEvent("landing-word-flight", { detail: ask }));
+    if (!ask.claimed) once();
+    else if (!done) waiting = window.setTimeout(once, 3_200);
+  };
+
   const tick = () => {
-    if (awake() && !busy) {
-      if (showingOwn) {
-        const other = others[next % others.length];
-        next += 1;
-        void turnTo(other.word, other.lang);
-      } else {
-        void turnTo(own, ownLang);
-      }
-      showingOwn = !showingOwn;
+    if (!awake() || busy) {
+      timer = window.setTimeout(tick, showingOwn ? OWN_WORD_MS : OTHER_WORD_MS);
+      return;
     }
-    timer = window.setTimeout(tick, showingOwn ? OWN_WORD_MS : OTHER_WORD_MS);
+    if (showingOwn) {
+      const other = others[next % others.length];
+      next += 1;
+      fly(langsOf(other.word), false, () => {
+        showingOwn = false;
+        void turnTo(other.word, other.lang);
+        timer = window.setTimeout(tick, OTHER_WORD_MS);
+      });
+    } else {
+      fly([ownLang], true, () => {
+        showingOwn = true;
+        void turnTo(own, ownLang);
+        timer = window.setTimeout(tick, OWN_WORD_MS);
+      });
+    }
   };
   timer = window.setTimeout(tick, OWN_WORD_MS);
 
   return () => {
     stopped = true;
     window.clearTimeout(timer);
+    window.clearTimeout(waiting);
     turning?.cancel();
     stopFilm?.();
     material?.dispose();
