@@ -30,7 +30,23 @@
    words (the text mask, textMask.ts), so the light never runs through a
    letter. On the landing's pale ground the lines are white with an ice
    halo, and the water between them the faintest cobalt.
+
+   Since 2026-12-06 (Chi: 字是島，潮水是真的, 此刻的太陽), on the floor
+   under the first screen's words:
+   - each word is an island, and the floor round it is drawn as a chart
+     draws the sea: contour lines (`earth`'s contour), one every 7 px out
+     to about 46 px, every fourth a little stronger, drifting slowly out
+     from the coast. They are worked out from the words' picture, as the
+     distance from it (`distanceField`), again only when it changes;
+   - the letters throw their shadow on the floor, away from the sun (or a
+     moon that is up at night), long when it is low, and the light under
+     the shadow is less;
+   - the screen is the strip of the Earth through the reader's place
+     (heroEarth.ts): where the sun is down the light is dimmer and the
+     water indigo, and where the dawn or the dusk is, faintly rose.
    ========================================================= */
+
+import { MASK_SCALE } from "./textMask";
 
 /** Screen px a unit of the surface's waves is. */
 export const CAUSTIC_SCALE = 72;
@@ -87,17 +103,41 @@ const FRAGMENT = /* glsl */ `
   uniform float uDepth;
   uniform float uAlpha;
   uniform sampler2D tMask;
+  uniform sampler2D tDist;
   uniform vec4 uMaskRect;
   uniform float uMaskOn;
+  uniform vec4 uSun;
+  uniform vec2 uStrip;
+  uniform float uSunOn;
+  uniform vec3 uShadow;
+  uniform float uContour;
   varying vec2 vUv;
+  bool inside(vec2 m) {
+    return m.x > 0.0 && m.y > 0.0 && m.x < 1.0 && m.y < 1.0;
+  }
   void main() {
     vec2 p = vec2(vUv.x, 1.0 - vUv.y) * uView;
     float down = clamp(p.y / uView.y, 0.0, 1.0);
     float near = mix(1.0, 0.3, smoothstep(0.0, 1.0, down)) * (1.0 - 0.55 * uDepth);
     // Round the first screen's words, the light all but goes.
     vec2 m = (p - uMaskRect.xy) / uMaskRect.zw;
-    float words = uMaskOn > 0.5 && m.x > 0.0 && m.y > 0.0 && m.x < 1.0 && m.y < 1.0 ? texture2D(tMask, m).r : 0.0;
+    bool onMask = uMaskOn > 0.5 && inside(m);
+    float words = onMask ? texture2D(tMask, m).r : 0.0;
     near *= 1.0 - 0.85 * words;
+    // The letters' shadow on the floor, away from the sun.
+    vec2 ms = (p - uShadow.xy - uMaskRect.xy) / uMaskRect.zw;
+    float shade = uShadow.z > 0.0 && uMaskOn > 0.5 && inside(ms) ? texture2D(tMask, ms).a * uShadow.z : 0.0;
+    near *= 1.0 - 0.55 * shade;
+    // Day and night on the strip of the Earth the screen stands for.
+    float day = 1.0;
+    float dusk = 0.0;
+    if (uSunOn > 0.5) {
+      float x01 = (p.x - uStrip.x) / uStrip.y;
+      float cz = uSun.x + uSun.y * cos(uSun.z + (x01 - 0.5) * uSun.w);
+      day = smoothstep(-0.10, 0.06, cz);
+      dusk = 1.0 - smoothstep(0.0, 0.16, abs(cz + 0.02));
+    }
+    near *= mix(0.5, 1.0, day);
     // Each colour bent a little differently: the lines' edges split faintly.
     vec3 crowd = vec3(causticLight(p, uTime, 0.96), causticLight(p, uTime, 1.0), causticLight(p, uTime, 1.05));
     vec3 line = pow(clamp((crowd - 1.4) / 9.0, 0.0, 1.0), vec3(0.8));
@@ -105,7 +145,7 @@ const FRAGMENT = /* glsl */ `
     float shaft = 0.5 + 0.5 * sin((p.x + p.y * 0.38) * 0.011 + uTime * 0.16);
     shaft *= 0.5 + 0.5 * sin((p.x - p.y * 0.21) * 0.0063 - uTime * 0.11);
     shaft = shaft * shaft * (1.0 - down) * (1.0 - 0.6 * uDepth) * (1.0 - words);
-    vec3 cobalt = vec3(0.165, 0.357, 0.843);
+    vec3 cobalt = mix(vec3(0.18, 0.2, 0.55), vec3(0.165, 0.357, 0.843), day);
     vec3 ice = vec3(0.659, 0.863, 0.961);
     float halo = clamp(line.g * 1.4 * near + shaft * 0.12, 0.0, 1.0) * 0.75;
     float core = smoothstep(0.35, 1.0, line.g) * near * 0.85;
@@ -117,6 +157,23 @@ const FRAGMENT = /* glsl */ `
     vec4 c = vec4(cobalt * water, water);
     c = vec4(tint * halo, halo) + c * (1.0 - halo);
     c = vec4(vec3(core), core) + c * (1.0 - core);
+    // Rose where the dawn or the dusk is.
+    float rose = 0.05 * dusk;
+    c = vec4(vec3(1.0, 0.62, 0.5) * rose, rose) + c * (1.0 - rose);
+    // The shadow, the floor's own colour darkened.
+    float sa = 0.16 * shade * (1.0 - words);
+    c = vec4(vec3(0.04, 0.09, 0.2) * sa, sa) + c * (1.0 - sa);
+    // The islands' contour lines, drifting out from the coast.
+    if (uContour > 0.0 && onMask) {
+      float dist = texture2D(tDist, m).r * 63.75;
+      float q = dist - uTime * 0.9;
+      float k = mod(q, 7.0);
+      float edge = min(k, 7.0 - k);
+      float major = mod(floor(q / 7.0), 4.0) < 0.5 ? 1.6 : 1.0;
+      float line = (1.0 - smoothstep(0.2, 1.25, edge)) * smoothstep(0.5, 2.5, dist) * (1.0 - smoothstep(20.0, 46.0, dist));
+      float ca = line * 0.15 * major * uContour;
+      c = vec4(vec3(0.09, 0.22, 0.45) * ca, ca) + c * (1.0 - ca);
+    }
     gl_FragColor = c * uAlpha;
   }
 `;
@@ -129,9 +186,81 @@ export type CausticLight = {
    * Uploaded again only when `version` changes.
    */
   mask(canvas: HTMLCanvasElement | null, rect: [number, number, number, number], version: number): void;
+  /**
+   * The real sky over the floor (heroEarth.ts): the sun on the strip the
+   * screen stands for (x0, width: where the strip lies, px of the view),
+   * the letters' shadow (px it is moved, and how dark, 0..1), and how much
+   * of the islands' contour lines is drawn (0..1).
+   */
+  earth(state: EarthState): void;
   frame(time: number, depth: number, alpha: number): void;
   dispose(): void;
 };
+
+export type EarthState = {
+  strip: { a: number; b: number; h0: number; span: number } | null;
+  x0: number;
+  width: number;
+  shadow: { x: number; y: number; strength: number } | null;
+  contour: number;
+};
+
+/** How far the contour lines reach, px: the field is stored to here, a quarter px a step. */
+const FIELD_REACH = 63.75;
+/** How many times the words' picture's size the field is worked out at. */
+const FIELD_UP = 3;
+
+/** The squared distance to the nearest zero along one row (Felzenszwalb and Huttenlocher's lower envelope of parabolas). */
+function edt1d(f: Float64Array, n: number, d: Float64Array, v: Int32Array, z: Float64Array) {
+  let k = 0;
+  v[0] = 0;
+  z[0] = -Infinity;
+  z[1] = Infinity;
+  for (let q = 1; q < n; q += 1) {
+    let s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+    while (s <= z[k]) {
+      k -= 1;
+      s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+    }
+    k += 1;
+    v[k] = q;
+    z[k] = s;
+    z[k + 1] = Infinity;
+  }
+  k = 0;
+  for (let q = 0; q < n; q += 1) {
+    while (z[k + 1] < q) k += 1;
+    d[q] = (q - v[k]) * (q - v[k]) + f[v[k]];
+  }
+}
+
+/**
+ * How far each pixel of a picture of `width` × `height` (alpha, row by
+ * row) is from its nearest pixel over half alpha, in pixels: the exact
+ * Euclidean distance, so the contour lines drawn from it are smooth.
+ */
+export function distanceField(alpha: ArrayLike<number>, width: number, height: number): Float32Array {
+  const big = 1e12;
+  const n = Math.max(width, height);
+  const f = new Float64Array(n);
+  const d = new Float64Array(n);
+  const v = new Int32Array(n);
+  const z = new Float64Array(n + 1);
+  const grid = new Float64Array(width * height);
+  for (let i = 0; i < grid.length; i += 1) grid[i] = alpha[i] > 127 ? 0 : big;
+  for (let x = 0; x < width; x += 1) {
+    for (let y = 0; y < height; y += 1) f[y] = grid[y * width + x];
+    edt1d(f, height, d, v, z);
+    for (let y = 0; y < height; y += 1) grid[y * width + x] = d[y];
+  }
+  const out = new Float32Array(width * height);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) f[x] = grid[y * width + x];
+    edt1d(f, width, d, v, z);
+    for (let x = 0; x < width; x += 1) out[y * width + x] = Math.sqrt(d[x]);
+  }
+  return out;
+}
 
 /** Of the screen's CSS px, how many the light is drawn at in each direction. */
 const SCALE = 0.7;
@@ -171,7 +300,16 @@ export function createCausticLight(canvas: HTMLCanvasElement): CausticLight | nu
   const uAlpha = gl.getUniformLocation(program, "uAlpha");
   const uMaskRect = gl.getUniformLocation(program, "uMaskRect");
   const uMaskOn = gl.getUniformLocation(program, "uMaskOn");
+  const uSun = gl.getUniformLocation(program, "uSun");
+  const uStrip = gl.getUniformLocation(program, "uStrip");
+  const uSunOn = gl.getUniformLocation(program, "uSunOn");
+  const uShadow = gl.getUniformLocation(program, "uShadow");
+  const uContour = gl.getUniformLocation(program, "uContour");
+  gl.uniform1f(uSunOn, 0);
+  gl.uniform3f(uShadow, 0, 0, 0);
+  gl.uniform1f(uContour, 0);
   gl.uniform1i(gl.getUniformLocation(program, "tMask"), 0);
+  gl.uniform1i(gl.getUniformLocation(program, "tDist"), 1);
   gl.uniform1f(uMaskOn, 0);
   gl.uniform4f(uMaskRect, 0, 0, 1, 1);
   const maskTexture = gl.createTexture();
@@ -181,6 +319,43 @@ export function createCausticLight(canvas: HTMLCanvasElement): CausticLight | nu
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  // The distance from the words, for the contour lines: at three times
+  // the picture's size, so the lines are smooth.
+  const distTexture = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, distTexture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 1, 1, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, new Uint8Array([255]));
+  gl.activeTexture(gl.TEXTURE0);
+  const upsized = typeof document !== "undefined" ? document.createElement("canvas") : null;
+  const fieldOf = (source: HTMLCanvasElement) => {
+    const context = upsized?.getContext("2d", { willReadFrequently: true });
+    if (!upsized || !context) return;
+    const w = source.width * FIELD_UP;
+    const h = source.height * FIELD_UP;
+    upsized.width = w;
+    upsized.height = h;
+    context.imageSmoothingEnabled = true;
+    context.clearRect(0, 0, w, h);
+    context.drawImage(source, 0, 0, w, h);
+    const rgba = context.getImageData(0, 0, w, h).data;
+    const alpha = new Uint8Array(w * h);
+    for (let i = 0; i < alpha.length; i += 1) alpha[i] = rgba[i * 4 + 3];
+    const field = distanceField(alpha, w, h);
+    // A pixel of the field is a third of one of the picture's.
+    const px = 1 / (MASK_SCALE * FIELD_UP);
+    const bytes = new Uint8Array(w * h);
+    for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.min(255, Math.round((field[i] * px * 255) / FIELD_REACH));
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, distTexture);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, w, h, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, bytes);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.activeTexture(gl.TEXTURE0);
+  };
   gl.disable(gl.BLEND);
   gl.clearColor(0, 0, 0, 0);
 
@@ -206,7 +381,21 @@ export function createCausticLight(canvas: HTMLCanvasElement): CausticLight | nu
       maskVersion = version;
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, maskTexture);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+      fieldOf(source);
+    },
+    earth(state) {
+      if (state.strip) {
+        gl.uniform4f(uSun, state.strip.a, state.strip.b, state.strip.h0, state.strip.span);
+        gl.uniform2f(uStrip, state.x0, Math.max(1, state.width));
+        gl.uniform1f(uSunOn, 1);
+      } else {
+        gl.uniform1f(uSunOn, 0);
+      }
+      gl.uniform3f(uShadow, state.shadow?.x ?? 0, state.shadow?.y ?? 0, state.shadow?.strength ?? 0);
+      gl.uniform1f(uContour, state.contour);
     },
     frame(time, depth, alpha) {
       // The light changes slowly: every other frame is enough, unless it is still fading in.
@@ -221,6 +410,7 @@ export function createCausticLight(canvas: HTMLCanvasElement): CausticLight | nu
     },
     dispose() {
       gl.deleteTexture(maskTexture);
+      gl.deleteTexture(distTexture);
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
       gl.deleteShader(vertex);
