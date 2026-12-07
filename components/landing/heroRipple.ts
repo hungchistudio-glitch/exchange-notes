@@ -24,21 +24,6 @@ const LIFE_MS = 1600;
 const SPACING = 38;
 const MOST = 5;
 
-/** What the title light (school/titleLight.ts) needs of a title's ripples. */
-export type TitleRipples = {
-  /** The ripples running now. */
-  ripples: ReadonlyArray<Ripple>;
-  /** Where each moved letter (or the phrase word) is pushed now: px, and degrees round its middle. */
-  offsets: ReadonlyMap<Element, { dx: number; dy: number; turn: number }>;
-};
-
-const running = new WeakMap<HTMLElement, { ripples: Ripple[]; offsets: Map<Element, { dx: number; dy: number; turn: number }> }>();
-
-/** The ripples on `title` now, and how far each letter is pushed; none while it is still. */
-export function titleRipples(title: HTMLElement): TitleRipples | undefined {
-  return running.get(title);
-}
-
 /**
  * Where a letter at (x, y) is pushed by the ripples at `now` (ms):
  * dx, dy (px) and a rocking angle (degrees).
@@ -108,7 +93,6 @@ export function startTitleRipple(stage: HTMLElement): () => void {
   let ripples: Ripple[] = [];
   let frame = 0;
   let last: { x: number; y: number } | null = null;
-  const offsets = new Map<Element, { dx: number; dy: number; turn: number }>();
 
   // Where each letter rests, from the title's corner (read while all are still).
   const measure = () => {
@@ -124,8 +108,6 @@ export function startTitleRipple(stage: HTMLElement): () => void {
       item.el.style.translate = "";
       item.el.style.rotate = "";
     }
-    offsets.clear();
-    running.delete(title);
   };
 
   const tick = () => {
@@ -142,9 +124,7 @@ export function startTitleRipple(stage: HTMLElement): () => void {
       const { dx, dy, turn } = rippleAt(item.x, item.y, now, ripples);
       item.el.style.translate = `${dx.toFixed(2)}px ${dy.toFixed(2)}px`;
       item.el.style.rotate = `${turn.toFixed(2)}deg`;
-      offsets.set(item.el, { dx, dy, turn });
     }
-    running.set(title, { ripples, offsets });
     frame = requestAnimationFrame(tick);
   };
 

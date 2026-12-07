@@ -2,17 +2,14 @@
 
 import { useEffect, useRef } from "react";
 
-import { LANGUAGE_PLACES, moonAt, readerPlaceNow, stripLight, sunAt, type Place } from "../heroEarth";
 import { HERO_PRINT_MS } from "../heroPrintClock";
-import { createCausticLight, type EarthState } from "./causticLight";
+import { createCausticLight } from "./causticLight";
 import { calfOf, dolphinBodyPoints, dolphinJoin, dolphinMoving, leapEnds, leapMoments, type Leap } from "./dolphin";
 import { createFishSchool, type Formation, type SchoolFrame } from "./schoolSim";
-import { forgetSightings, sight } from "./sightings";
 import { createSplash } from "./splash";
 import { createTextMask } from "./textMask";
 import { textLines, type Box } from "./textLines";
 import { createTilt } from "./tilt";
-import { FLIGHT_MS, createWordFlight, type Arc, type WordFlightRequest } from "./wordFlight";
 
 /* =========================================================
    The landing's school of fish of light, from the first screen to the
@@ -97,51 +94,12 @@ import { FLIGHT_MS, createWordFlight, type Arc, type WordFlightRequest } from ".
      the far against it, the Earth turning, the light the other way, the
      words floating over it.
 
-   Since 2026-12-06 (Chi chose all four ways to show the title, each with
-   a new turn and a colour of its own):
-   - Now and then a strip of the school is read back (sightings.ts), so
-     the title's ink lights where a fish swims behind it (titleLight.ts,
-     藍眼淚的字).
-   - The light under the sea (causticLight.ts) has the islands' contour
-     lines round the words, the letters' shadow away from the real sun,
-     and the night side of the strip of the Earth the screen stands for
-     dimmer (字是島, 此刻的太陽; heroEarth.ts).
-   - When the title's word turns into another language (heroLife.ts asks,
-     `landing-word-flight`), the Earth turns to where it is spoken, a light
-     shows there, and a little school of fish of light swims from it into
-     the word, which is cut into its materials as they arrive
-     (wordFlight.ts, 一句話從世界那端飛來). When the reader's word comes
-     back, the visitor swims home and the Earth lets go.
-
    Still while the tab is hidden. Reduced motion: the school swims to the
    Earth out of sight, and that one picture is drawn, once. No WebGL 2: the
    page as it was, and the word inks without the dolphin.
    ========================================================= */
 
 type Anchor = { type: number; el: HTMLElement | null; earth?: boolean; top: number; left: number; width: number; height: number };
-
-/** How long the Earth takes to turn to a word's place, ms, and to let go after. */
-const TURN_MS = 1100;
-const LET_GO_MS = 1600;
-
-/** Where `place` is on the Earth of `rect` turned by `yaw` and tipped by `pitch` (schoolSim.ts earth()). */
-export function placeOnEarth(place: Place, yaw: number, pitch: number, rect: [number, number, number, number]) {
-  const lat = place.lat * DEG;
-  const lon = place.lon * DEG;
-  const vx = Math.cos(lat) * Math.sin(lon - yaw);
-  const vy = Math.sin(lat);
-  const vz = Math.cos(lat) * Math.cos(lon - yaw);
-  const y2 = vy * Math.cos(pitch) - vz * Math.sin(pitch);
-  const z2 = vy * Math.sin(pitch) + vz * Math.cos(pitch);
-  const r = Math.min(rect[2], rect[3]) / 2;
-  return { x: rect[0] + rect[2] / 2 + vx * r, y: rect[1] + rect[3] / 2 - y2 * r, front: z2 > 0 };
-}
-
-/** The turn from `from` to `to`, radians, the short way round. */
-export function shortTurn(from: number, to: number): number {
-  const d = (to - from) % (Math.PI * 2);
-  return d > Math.PI ? d - Math.PI * 2 : d < -Math.PI ? d + Math.PI * 2 : d;
-}
 
 const DEG = Math.PI / 180;
 const WAVE_LIMIT = 4;
@@ -207,16 +165,13 @@ export default function FishSchool() {
 
   const waterRef = useRef<HTMLCanvasElement>(null);
 
-  const flightRef = useRef<HTMLCanvasElement>(null);
-
   useEffect(() => {
     const own = canvasRef.current;
     const ownLight = lightRef.current;
     const waterCanvas = waterRef.current;
-    const ownFlight = flightRef.current;
     const page = own?.closest<HTMLElement>("[data-landing-page]");
     const hero = page?.querySelector<HTMLElement>("[data-hero]");
-    if (!own || !ownLight || !waterCanvas || !ownFlight || !page || !hero || typeof ResizeObserver !== "function") return;
+    if (!own || !ownLight || !waterCanvas || !page || !hero || typeof ResizeObserver !== "function") return;
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
     // Where the sea is drawn: the page's own canvas, or, in the shell, one
@@ -225,7 +180,6 @@ export default function FishSchool() {
     const host = frameEl ? window.parent : window;
     let canvas = own;
     let lightCanvas = ownLight;
-    let flightCanvas = ownFlight;
     if (frameEl) {
       const make = () => {
         const made = frameEl.ownerDocument.createElement("canvas");
@@ -240,13 +194,6 @@ export default function FishSchool() {
       frameEl.ownerDocument.body.prepend(lightCanvas, canvas);
       own.style.display = "none";
       ownLight.style.display = "none";
-      // The word's flight from the Earth beside the column into it: over the whole window.
-      flightCanvas = frameEl.ownerDocument.createElement("canvas");
-      flightCanvas.setAttribute("aria-hidden", "true");
-      flightCanvas.setAttribute("data-word-flight", "");
-      flightCanvas.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;z-index:10;pointer-events:none;";
-      frameEl.ownerDocument.body.append(flightCanvas);
-      ownFlight.style.display = "none";
     }
     const light = createCausticLight(lightCanvas);
     // The first screen's words as a soft picture, for the fish behind them
@@ -339,10 +286,8 @@ export default function FishSchool() {
       if (frameEl) {
         canvas.remove();
         lightCanvas.remove();
-        flightCanvas.remove();
         own.style.display = "";
         ownLight.style.display = "";
-        ownFlight.style.display = "";
       }
       // No dolphin will come: the journey inks the word without waiting.
       page.setAttribute("data-dolphin", "none");
@@ -371,11 +316,7 @@ export default function FishSchool() {
     light?.resize(view.width, view.height);
     // The water they throw, over the page (its own px, not the sea's).
     const water = createSplash(waterCanvas);
-    const carrier = createWordFlight(flightCanvas);
-    const sizeWater = () => {
-      water?.resize(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 2));
-      carrier?.resize(view.width, view.height, Math.min(host.devicePixelRatio || 1, 2));
-    };
+    const sizeWater = () => water?.resize(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 2));
     sizeWater();
     let wet = false;
 
@@ -640,61 +581,6 @@ export default function FishSchool() {
     const onWordTap = () => call("word");
     window.addEventListener("landing-word-tap", onWordTap);
 
-    // The title's word, flown in from where it is spoken (wordFlight.ts):
-    // the Earth turns to the place, then the fish set out.
-    const place = readerPlaceNow();
-    let yawNow = 0;
-    let pitchNow = 0.42;
-    let turn: { start: number; target: number; letGo: number | null } | null = null;
-    let setting: { spots: Array<(typeof LANGUAGE_PLACES)[string]>; at: number; onLand?: () => void } | null = null;
-    let visitors: Array<(typeof LANGUAGE_PLACES)[string]> = [];
-    const turnWeight = (now: number) => {
-      if (!turn) return 0;
-      const ease = (u: number) => u * u * (3 - 2 * u);
-      const into = ease(Math.min(1, (now - turn.start) / TURN_MS));
-      if (turn.letGo === null || now < turn.letGo) return into;
-      const out = Math.min(1, (now - turn.letGo) / LET_GO_MS);
-      if (out >= 1) turn = null;
-      return into * (1 - ease(out));
-    };
-    const wordAt = () => {
-      if (!word) return null;
-      const w = word.getBoundingClientRect();
-      return { x: w.left + w.width / 2 + offset.x, y: w.top + w.height / 2 + offset.y };
-    };
-    const spotOf = (spot: (typeof LANGUAGE_PLACES)[string]) => placeOnEarth(spot.place, yawNow, pitchNow, formationAt(anchors[0], window.scrollY).rect);
-    const onWordFlight = (event: Event) => {
-      const ask = (event as CustomEvent<WordFlightRequest>).detail;
-      if (!ask || reduced || !carrier || !word || window.scrollY > view.height * 0.6) return;
-      const spots = ask.langs.map((lang) => LANGUAGE_PLACES[lang]).filter(Boolean);
-      if (!spots.length) return;
-      ask.claimed = true;
-      const now = performance.now();
-      if (ask.home) {
-        // The visitor swims home, and the Earth lets go after.
-        const from = wordAt();
-        const going = visitors.length ? visitors : spots;
-        if (from) {
-          const arcs: Arc[] = going.map((spot) => {
-            const to = spotOf(spot);
-            return { from, to: to.front ? to : { x: to.x, y: to.y }, lift: 40 };
-          });
-          carrier.launch(now, arcs, going[0].colour, undefined, true);
-        }
-        visitors = [];
-        if (turn) turn.letGo = now + FLIGHT_MS;
-        ask.onLand?.();
-        return;
-      }
-      // Facing the places (two, for a word two languages share: between them).
-      const x = spots.reduce((sum, spot) => sum + Math.cos(spot.place.lon * DEG), 0);
-      const y = spots.reduce((sum, spot) => sum + Math.sin(spot.place.lon * DEG), 0);
-      turn = { start: now, target: Math.atan2(y, x), letGo: null };
-      setting = { spots, at: now + TURN_MS, onLand: ask.onLand };
-      visitors = spots;
-    };
-    window.addEventListener("landing-word-flight", onWordFlight);
-
     // The layers over and under the school, parted by the tilt: the light
     // underneath the other way, the words a little over it all, the card
     // (the surface, nearest) most. The words only once the first screen
@@ -715,26 +601,6 @@ export default function FishSchool() {
         layer.el.style.transform = arrived && window.scrollY < view.height ? `translate3d(${(lean.x * layer.depth).toFixed(2)}px, ${(lean.y * layer.depth).toFixed(2)}px, 0)` : "";
       }
     };
-
-    // The real sky over the floor (heroEarth.ts), read every two seconds.
-    const skyNow = (): EarthState => {
-      const date = new Date();
-      const sun = sunAt(date, place);
-      const moon = moonAt(date, place);
-      const smooth = (a: number, b: number, x: number) => Math.max(0, Math.min(1, (x - a) / (b - a)));
-      // The shadow away from the sun, or a moon that is up at night, longer the lower it is.
-      const body = sun.altitude > 0 ? { sky: sun, strength: smooth(0, 10, sun.altitude) } : moon.altitude > 3 ? { sky: moon, strength: 0.45 * smooth(3, 12, moon.altitude) } : null;
-      let shadow: EarthState["shadow"] = null;
-      if (body) {
-        const length = Math.max(6, Math.min(24, 10 / Math.tan(body.sky.altitude * DEG)));
-        const a = body.sky.azimuth * DEG;
-        shadow = { x: -Math.sin(a) * length, y: Math.cos(a) * length, strength: body.strength };
-      }
-      return { strip: stripLight(date, place), x0: offset.x, width: view.width, shadow, contour: 0 };
-    };
-    let sky = skyNow();
-    let skyAt = performance.now();
-    let lifeAt = 0;
 
     const draw = (time: number, dt: number, alpha: number) => {
       const scrollY = window.scrollY;
@@ -792,43 +658,14 @@ export default function FishSchool() {
       lean3d(lean);
       const wordsRect: [number, number, number, number] = [words.rect[0] + offset.x, words.rect[1] - scrollY + offset.y, words.rect[2], words.rect[3]];
       const scrollable = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      // The Earth turned to a word's place, while one is flying.
-      const own = 112 * DEG - time * 0.1 + look.x * 0.5 + lean.x * 0.32;
-      // Its weight first: letting go ends the turn.
-      const weight = turnWeight(now);
-      yawNow = turn ? own + weight * shortTurn(own, turn.target) : own;
-      pitchNow = 0.42 + look.y * 0.25 + lean.y * 0.18;
-      if (setting && carrier) {
-        const until = setting.at + FLIGHT_MS * 0.4;
-        for (const spot of setting.spots) {
-          const at = spotOf(spot);
-          if (at.front) carrier.pin(now, spot.city, at, spot.colour, until);
-        }
-        if (now >= setting.at) {
-          const to = wordAt();
-          const going = setting;
-          setting = null;
-          if (to) {
-            const arcs: Arc[] = going.spots.map((spot) => ({ from: spotOf(spot), to, lift: 60 }));
-            carrier.launch(now, arcs, going.spots[0].colour, () => {
-              wave(to.x, to.y, 0.8);
-              window.dispatchEvent(new CustomEvent("landing-word-landed", { detail: { x: to.x - offset.x, y: to.y - offset.y } }));
-              going.onLand?.();
-            });
-          } else {
-            going.onLand?.();
-          }
-        }
-      }
-      carrier?.frame(now);
       fish.frame({
         time,
         dt,
         a,
         b,
         mix,
-        yaw: yawNow,
-        pitch: pitchNow,
+        yaw: 112 * DEG - time * 0.1 + look.x * 0.5 + lean.x * 0.32,
+        pitch: 0.42 + look.y * 0.25 + lean.y * 0.18,
         pointer: { x: pointer.x, y: pointer.y, vx: pointer.vx, vy: pointer.vy, on: pointer.on, idle: pointer.idle },
         waves,
         scroll: scrollSpeed,
@@ -840,20 +677,6 @@ export default function FishSchool() {
         tilt: lean,
         lane: homeward ? laneNow(scrollY) : undefined,
       });
-      // Some of the school, for the title's ink, while the first screen shows.
-      if (scrollY < view.height) fish.sample((raw, n) => sight(raw, n, performance.now(), offset));
-      if (light) {
-        if (now - skyAt > 2000) {
-          skyAt = now;
-          sky = skyNow();
-        }
-        const life = page.hasAttribute("data-hero-life") || page.querySelector("[data-hero-life]") !== null;
-        if (life && !lifeAt) lifeAt = now;
-        sky.contour = lifeAt ? Math.min(1, (now - lifeAt) / 1500) : 0;
-        sky.x0 = offset.x;
-        sky.width = frameEl ? offset.width : view.width;
-        light.earth(sky);
-      }
       light?.mask(words.canvas, wordsRect, words.version);
       light?.frame(time, Math.min(1, scrollY / scrollable), Math.min(1, alpha * 1.2));
     };
@@ -869,10 +692,7 @@ export default function FishSchool() {
       window.removeEventListener("landing-start", onStart);
       window.removeEventListener("landing-sonar", onSonar);
       window.removeEventListener("landing-word-tap", onWordTap);
-      window.removeEventListener("landing-word-flight", onWordFlight);
       water?.clear();
-      carrier?.clear();
-      forgetSightings();
       tilt?.dispose();
       lightCanvas.style.transform = "";
       for (const layer of near) layer.el.style.transform = "";
@@ -887,8 +707,6 @@ export default function FishSchool() {
         html.removeAttribute("data-frame-ground");
         own.style.display = "";
         ownLight.style.display = "";
-        ownFlight.style.display = "";
-        flightCanvas.remove();
         // The sea fades as the page that brought it goes.
         const sea = canvas;
         const seaLight = lightCanvas;
@@ -952,7 +770,6 @@ export default function FishSchool() {
       <canvas ref={lightRef} className="fish-school" data-caustic-light="" aria-hidden="true" />
       <canvas ref={canvasRef} className="fish-school" aria-hidden="true" />
       <canvas ref={waterRef} className="fish-water" aria-hidden="true" />
-      <canvas ref={flightRef} className="fish-water" data-word-flight="" aria-hidden="true" />
     </>
   );
 }
