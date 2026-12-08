@@ -3467,7 +3467,8 @@ const english: TranslationDictionary = {
       "stories": {
             "original": "The colours, flavours and everyday wonders I found on Earth, collected into little keepsakes.",
             "station33": "Between journeys, the station’s workshop turns brass, glass and a little curiosity into things to wear.",
-            "collection03": "Beyond the familiar orbits: dark technology, unexpected textures and treasures for a different kind of traveller."
+            "collection03": "Beyond the familiar orbits: dark technology, unexpected textures and treasures for a different kind of traveller.",
+            "specimen": "Specimens under a scientist’s eye: glass with a garden inside, a body drawn in points, iris fibres, fur under the microscope. Each one moves as if alive."
       }
 },
     browse: {
@@ -3483,7 +3484,14 @@ const english: TranslationDictionary = {
       "saving": "Saving outfit…",
       "autoSave": "Owned pieces save automatically. Unbought trials stay here.",
       "newArrivals": "New arrivals",
-      "newArrivalsNote": "Station 33 · Collection 04",
+      "newArrivalsNote": "Living Specimens · 16 skins that move",
+      "search": "Search by name",
+      "searchHint": "Any of seven languages",
+      "clearSearch": "Clear search",
+      "searchResult": "“{query}”",
+      "quick": "Quick filters",
+      "remembered": "Back where you left off",
+      "preview": "Live preview",
       "seeAll": "See all {count}",
       "clearNew": "Close",
       "refine": {
@@ -3494,6 +3502,12 @@ const english: TranslationDictionary = {
         "ownerships": { "unowned": "Not owned yet", "owned": "Owned", "affordable": "Affordable now" },
         "colour": "Colour",
         "colourNote": "By each piece’s main colour.",
+        "texture": "Texture",
+        "textureNote": "Only the Living Specimens have a texture.",
+        "finish": "Finish",
+        "finishNote": "By what most of each piece’s surface is made of.",
+        "finishes": { "metal": "Metal", "glass": "Glass & clear", "gloss": "Glossy", "matte": "Matte" },
+        "priceNote": "Bands follow the prices in view.",
         "colours": { "gold": "Gold & amber", "red": "Red & pink", "violet": "Violet", "green": "Green", "blue": "Blue & teal", "neutral": "Black, white & grey" },
         "origin": "Origin",
         "showOne": "Show {count} piece",
@@ -3516,6 +3530,15 @@ const english: TranslationDictionary = {
             "material": "Body finishes"
       }
 },
+    specimen: {
+      "live": "Live",
+      "compare": "Compare",
+      "compareHint": "Tap another piece to set it beside this one",
+      "now": "Now",
+      "choose": "Keep this one",
+      "endCompare": "End comparison",
+      "comparing": "Side by side: {a} and {b}",
+    },
     categories: {
       jewelry: "Jewelry",
       featured: "Featured",

@@ -3255,7 +3255,8 @@ const italian: TranslationDictionary = {
       "stories": {
             "original": "I colori, i sapori e le meraviglie quotidiane scoperti sulla Terra, raccolti in piccoli ricordi da portare con sé.",
             "station33": "Tra un viaggio e l’altro, l’officina della stazione trasforma ottone, vetro e un po’ di curiosità in accessori.",
-            "collection03": "Oltre le orbite familiari: tecnologia oscura, texture inaspettate e tesori per viaggiatori fuori dal comune."
+            "collection03": "Oltre le orbite familiari: tecnologia oscura, texture inaspettate e tesori per viaggiatori fuori dal comune.",
+            "specimen": "Esemplari sotto lo sguardo della scienza: vetro con un giardino dentro, un corpo fatto di punti, fibre d’iride, pelliccia al microscopio. Ognuno si muove come se fosse vivo."
       }
 },
     browse: {
@@ -3271,7 +3272,14 @@ const italian: TranslationDictionary = {
       "saving": "Salvataggio del look…",
       "autoSave": "Gli articoli posseduti si salvano automaticamente. Le prove non acquistate restano qui.",
       "newArrivals": "Novità",
-      "newArrivalsNote": "Stazione 33 · Collezione 04",
+      "newArrivalsNote": "Esemplari viventi · 16 pelli che si muovono",
+      "search": "Cerca per nome",
+      "searchHint": "In una delle sette lingue",
+      "clearSearch": "Cancella la ricerca",
+      "searchResult": "«{query}»",
+      "quick": "Filtri rapidi",
+      "remembered": "Riprendi da dove eri rimasto",
+      "preview": "Anteprima dal vivo",
       "seeAll": "Vedi tutti i {count}",
       "clearNew": "Chiudi",
       "refine": {
@@ -3282,6 +3290,12 @@ const italian: TranslationDictionary = {
         "ownerships": { "unowned": "Non ancora tuoi", "owned": "Tuoi", "affordable": "Acquistabili ora" },
         "colour": "Colore",
         "colourNote": "In base al colore principale di ogni pezzo.",
+        "texture": "Texture",
+        "textureNote": "Solo gli esemplari viventi hanno una texture.",
+        "finish": "Finitura",
+        "finishNote": "In base al materiale della maggior parte di ogni pezzo.",
+        "finishes": { "metal": "Metallo", "glass": "Vetro e trasparente", "gloss": "Lucido", "matte": "Opaco" },
+        "priceNote": "Le fasce seguono i prezzi in vista.",
         "colours": { "gold": "Oro e ambra", "red": "Rosso e rosa", "violet": "Viola", "green": "Verde", "blue": "Blu e turchese", "neutral": "Nero, bianco e grigio" },
         "origin": "Origine",
         "showOne": "Mostra {count} pezzo",
@@ -3304,6 +3318,15 @@ const italian: TranslationDictionary = {
             "material": "Materiali del corpo"
       }
 },
+    specimen: {
+      "live": "Vivo",
+      "compare": "Confronta",
+      "compareHint": "Tocca un altro pezzo per metterlo accanto",
+      "now": "Ora",
+      "choose": "Tieni questo",
+      "endCompare": "Chiudi il confronto",
+      "comparing": "Fianco a fianco: {a} e {b}",
+    },
     categories: {
       jewelry: "Gioielli",
       featured: "In vetrina",

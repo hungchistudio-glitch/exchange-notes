@@ -5,27 +5,32 @@ import { useId, useMemo, useState, type ReactNode } from "react";
 
 import BottomSheet from "@/components/foundation/overlays/BottomSheet";
 import { plural } from "@/lib/i18n/format";
+import type { InterfaceLanguage } from "@/lib/appPreferences";
 import type { TranslationDictionary } from "@/lib/i18n/types";
 import type { ShopCountry, ShopItem } from "@/lib/shop/catalog";
 import {
   COLOUR_FAMILIES,
   COLOUR_SWATCHES,
+  FINISHES_IN_ORDER,
   NO_FILTERS,
   ORIGINS,
   OWNERSHIP,
-  PRICE_BANDS,
   SORTS,
+  TEXTURES,
   activeCount,
   applyFilters,
   choose,
   facetCounts,
   priceBandLabel,
+  priceBandsFor,
   type FilterGroup,
   type ShopFilters,
   type Wallet,
 } from "@/lib/shop/filters";
+import { LIVING_FAMILY_NAMES } from "@/lib/shop/livingSkinCollection";
 
 import EnergyCookie from "./EnergyCookie";
+import ShopThumb from "./ShopThumb";
 import shop from "./YumiShop.module.css";
 import styles from "./ShopFilterSheet.module.css";
 
@@ -34,17 +39,23 @@ const ORIGIN_EMBLEMS: Record<ShopCountry, string> = { basic: "✦", tw: "🇹�
 
 type Section = "sort" | FilterGroup;
 
+/** How many matching pieces the sheet's preview shows. */
+const PREVIEW = 8;
+
 /**
- * The filter sheet (Chi, 2026-10-24: "更有質感更多不同篩選定義"): five
- * groups that fold open one by one, chips that say how many pieces each
- * would show, and a key at the foot that says how many the whole choice
- * shows. Nothing reaches the catalogue until that key is pressed; closing
- * the sheet any other way leaves it as it was.
+ * The filter sheet (Chi, 2026-10-24: "更有質感更多不同篩選定義"): groups
+ * that fold open one by one, chips that say how many pieces each would
+ * show, and a key at the foot that says how many the whole choice shows.
+ * Since 2026-12-07 (Chi: 依質感和光澤篩, 記住篩選＋即時預覽) also a skin's
+ * texture and every piece's finish, price bands cut from the prices in view,
+ * and a live preview of the first pieces the choice shows. Nothing reaches
+ * the catalogue until that key is pressed; closing the sheet any other way
+ * leaves it as it was.
  *
  * Mount it afresh for each opening (a new `key`), so it starts from the
  * filters in force.
  */
-export default function ShopFilterSheet({ open, onClose, filters, onApply, items, wallet, showOwnership, copy, locale }: {
+export default function ShopFilterSheet({ open, onClose, filters, onApply, items, wallet, showOwnership, copy, locale, language }: {
   open: boolean;
   onClose: () => void;
   filters: ShopFilters;
@@ -55,22 +66,33 @@ export default function ShopFilterSheet({ open, onClose, filters, onApply, items
   showOwnership: boolean;
   copy: TranslationDictionary["shop"];
   locale: string;
+  language: InterfaceLanguage;
 }) {
   const words = copy.browse.refine;
   const [draft, setDraft] = useState(filters);
-  const sections: Section[] = ["sort", "price", ...(showOwnership ? ["ownership" as const] : []), "colour", "origin"];
+  /* Bands from the prices where the reader is, and any chosen elsewhere, so it can be taken off. */
+  const bands = useMemo(() => {
+    const here = priceBandsFor(items);
+    return [...here, ...filters.price.filter(band => !here.includes(band))];
+  }, [items, filters.price]);
+  /* Texture only where there are skins to tell apart. */
+  const hasSkins = useMemo(() => items.some(item => item.slot === "material" && item.id.startsWith("lv-")), [items]);
+  const sections: Section[] = ["sort", "price", ...(showOwnership ? ["ownership" as const] : []), ...(hasSkins ? ["texture" as const] : []), "finish", "colour", "origin"];
   // Open where something is chosen; otherwise price, the question most asked.
   const [expanded, setExpanded] = useState<ReadonlySet<Section>>(() => {
     const chosen = sections.filter(section => section !== "sort" && hasChoice(filters, section));
     return new Set(chosen.length ? chosen : ["price"]);
   });
-  const shown = useMemo(() => applyFilters(items, draft, wallet).length, [items, draft, wallet]);
+  const matching = useMemo(() => applyFilters(items, draft, wallet), [items, draft, wallet]);
+  const shown = matching.length;
   const counts = useMemo(() => ({
-    price: facetCounts(items, draft, wallet, "price", PRICE_BANDS),
+    price: facetCounts(items, draft, wallet, "price", bands),
     ownership: facetCounts(items, draft, wallet, "ownership", OWNERSHIP),
+    texture: facetCounts(items, draft, wallet, "texture", TEXTURES),
+    finish: facetCounts(items, draft, wallet, "finish", FINISHES_IN_ORDER),
     colour: facetCounts(items, draft, wallet, "colour", COLOUR_FAMILIES),
     origin: facetCounts(items, draft, wallet, "origin", ORIGINS),
-  }), [items, draft, wallet]);
+  }), [items, draft, wallet, bands]);
 
   const toggle = (section: Section) => setExpanded(current => {
     const next = new Set(current);
@@ -115,6 +137,19 @@ export default function ShopFilterSheet({ open, onClose, filters, onApply, items
       footer={footer}
     >
       <div className={`${shop.tokens} ${styles.sheet}`}>
+        {/* What the choice shows, as it is being made. */}
+        <section className={styles.preview} aria-label={copy.browse.preview}>
+          <h3 className={styles.previewTitle}>{copy.browse.preview}</h3>
+          <ul className={styles.previewRow}>
+            {matching.slice(0, PREVIEW).map(item => (
+              <li key={item.id} title={item.names[language]}>
+                <ShopThumb item={item} className={styles.previewThumb} />
+              </li>
+            ))}
+            {shown > PREVIEW && <li className={styles.previewMore}>+{number(shown - PREVIEW)}</li>}
+          </ul>
+        </section>
+
         <Group
           title={words.sort}
           summary={words.sorts[draft.sort]}
@@ -137,12 +172,13 @@ export default function ShopFilterSheet({ open, onClose, filters, onApply, items
           onToggle={() => toggle("price")}
         >
           <div className={styles.chips} role="group" aria-label={words.price}>
-            {PRICE_BANDS.map(band => (
+            {bands.map(band => (
               <Chip key={band} on={draft.price.includes(band)} count={counts.price[band]} locale={locale} onClick={() => pick("price", band)}>
                 <EnergyCookie className={styles.cookie} />{priceBandLabel(band)}
               </Chip>
             ))}
           </div>
+          <p className={styles.note}>{words.priceNote}</p>
         </Group>
 
         {showOwnership && (
@@ -161,6 +197,40 @@ export default function ShopFilterSheet({ open, onClose, filters, onApply, items
             </div>
           </Group>
         )}
+
+        {hasSkins && (
+          <Group
+            title={words.texture}
+            summary={draft.texture.map(family => LIVING_FAMILY_NAMES[family][language]).join(" · ")}
+            open={expanded.has("texture")}
+            onToggle={() => toggle("texture")}
+          >
+            <div className={styles.chips} role="group" aria-label={words.texture}>
+              {TEXTURES.map(family => (
+                <Chip key={family} on={draft.texture.includes(family)} count={counts.texture[family]} locale={locale} onClick={() => pick("texture", family)}>
+                  <span className={styles.texture} data-texture={family} aria-hidden="true" />{LIVING_FAMILY_NAMES[family][language]}
+                </Chip>
+              ))}
+            </div>
+            <p className={styles.note}>{words.textureNote}</p>
+          </Group>
+        )}
+
+        <Group
+          title={words.finish}
+          summary={draft.finish.map(finish => words.finishes[finish]).join(" · ")}
+          open={expanded.has("finish")}
+          onToggle={() => toggle("finish")}
+        >
+          <div className={styles.chips} role="group" aria-label={words.finish}>
+            {FINISHES_IN_ORDER.map(finish => (
+              <Chip key={finish} on={draft.finish.includes(finish)} count={counts.finish[finish]} locale={locale} onClick={() => pick("finish", finish)}>
+                <span className={styles.finish} data-finish={finish} aria-hidden="true" />{words.finishes[finish]}
+              </Chip>
+            ))}
+          </div>
+          <p className={styles.note}>{words.finishNote}</p>
+        </Group>
 
         <Group
           title={words.colour}
@@ -232,7 +302,9 @@ function Chip({ on, count, locale, role, onClick, children }: {
     >
       <span className={styles.check} aria-hidden="true"><Check size={14} strokeWidth={2.6} /></span>
       <span className={styles.chipLabel}>{children}</span>
-      {count !== undefined && <span className={styles.count}>{count.toLocaleString(locale)}</span>}
+      {/* A space, so the count is its own word to a screen reader ("36 30",
+          not "3630"); in the chip's flex row it takes no room. */}
+      {count !== undefined && <>{" "}<span className={styles.count}>{count.toLocaleString(locale)}</span></>}
     </button>
   );
 }

@@ -100,6 +100,26 @@
   animation: dock-lights 900ms ease 1000ms both;
 }
 
+/* The rim firing the try-on scan's ring up at her, or taking it back
+   (Chi, 2026-12-07: 台座發射掃描光): a quick flare round the top face. */
+.scanPulse {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 69%;
+  border-radius: 50%;
+  border: 1.5px solid #d4f6ff;
+  box-shadow: 0 0 12px #8fe6ff, 0 0 3px #ffffff, inset 0 0 12px #8fe6ff99;
+  opacity: 0;
+  pointer-events: none;
+  animation: dock-scan 460ms cubic-bezier(.2, .7, .3, 1) both;
+}
+
+@keyframes dock-scan {
+  0% { opacity: 0; transform: scale(0.94); }
+  22% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.04); }
+}
+
 @keyframes dock-land {
   0% { opacity: 0; transform: scale(0.62); }
   25% { opacity: 1; }
@@ -117,7 +137,8 @@
    and off: a change in light, not movement. The one stylesheet with
    keyframes that had no such block (2026-11-21). */
 @media (prefers-reduced-motion: reduce) {
-  .landRing {
+  .landRing,
+  .scanPulse {
     animation: none;
   }
 }

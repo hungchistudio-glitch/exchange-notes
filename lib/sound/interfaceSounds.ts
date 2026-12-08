@@ -580,6 +580,18 @@ export const interfaceSounds = {
     tone(150, 0, 0.2, 0.04, "sine", 72);
     tone(cosmic ? 1568 : 988, 0.03, 0.42, 0.016, "sine");
   }),
+  /* The shop's scan ring passing over a piece for `seconds` (dressScan.ts):
+     a hum rising with it and a fine shimmer over it. */
+  dress: (seconds: number) => play(() => {
+    const length = Math.max(0.3, Math.min(1.4, seconds));
+    tone(170, 0, length, 0.012, "sine", 250);
+    sweep(1100, 3000, length, 0.01);
+  }),
+  /* The piece is on: a soft latch and a clear note (Cosmic's glassier). */
+  dressed: (cosmic: boolean) => play(() => {
+    tone(cosmic ? 2400 : 1500, 0, 0.018, 0.022, cosmic ? "square" : "triangle");
+    tone(cosmic ? 1568 : 1046, 0.05, 0.34, 0.016, "sine");
+  }),
   /* An energy capsule clicking open (EnergyReward): a tick and a small chime. */
   capsule: () => play(() => {
     tone(3400, 0, 0.018, 0.026, "square");

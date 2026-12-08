@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { SHOP_ITEMS, type ShopSlot, type YumiOutfit } from "@/lib/shop/catalog";
+import { RELEASED_ITEMS, type ShopSlot, type YumiOutfit } from "@/lib/shop/catalog";
 import { buildThumbnailObject, createOutfitRig, disposeObject } from "@/lib/yumi3d/outfit";
 import { STATION33_CHARM, STATION33_EARRINGS, STATION33_MOUTH } from "@/lib/yumi3d/station33Outfit";
 
@@ -30,7 +30,8 @@ function canvas() {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as unknown as CanvasRenderingContext2D);
 }
 
-const STATION = SHOP_ITEMS.filter(item => item.id.startsWith("s33-"));
+// Station 33 as released: its skins are retired but still worn.
+const STATION = RELEASED_ITEMS.filter(item => item.id.startsWith("s33-"));
 
 function rigParts() {
   return {

@@ -1,9 +1,10 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { toTraditional } from "@/lib/chinese/toTraditional";
 import type { TranslationLanguage } from "@/lib/i18n/types";
 import type { YumiOutfit } from "@/lib/shop/catalog";
+import { forgetShopView } from "@/lib/shop/rememberedView";
 import { createPreviewWallet, type ShopWallet, type WardrobeState } from "@/lib/shop/wallet";
 
 
@@ -13,9 +14,10 @@ import { createPreviewWallet, type ShopWallet, type WardrobeState } from "@/lib/
  * shop. Alone they take 0.4 to 2.8 s. When the whole suite runs, three
  * hundred files share the machine and they crossed the default 5 s and
  * failed though nothing was wrong (2026-11-16). They get the time a busy
- * machine needs.
+ * machine needs, and so does every wait in them.
  */
 vi.setConfig({ testTimeout: 20_000 });
+configure({ asyncUtilTimeout: 5000 });
 
 /* =========================================================
    Trying on is free; buying asks first, charges once and dresses her
@@ -61,9 +63,30 @@ function stand(): YumiOutfit {
   return JSON.parse(screen.getByTestId("stand").getAttribute("data-outfit")!);
 }
 
+// Each test opens the shop as a first visit would: no view kept from the last.
+beforeEach(() => forgetShopView());
+
+/*
+ * Found by selector, not by label or role. Those queries walk every element
+ * and work out its name; over the shop's ~1,900 elements one takes more than
+ * half a second in jsdom, and a waitFor that asks every 50 ms leaves the
+ * transition the wallet lands in no time to render: it committed only when
+ * React expired it at 5 s, after the wait had failed (2026-12-07).
+ */
+const capsules = (count: number) => document.querySelector(`[aria-label^="${count} energy capsules"]`);
+const openSheet = () => document.querySelector('[role="dialog"]');
+const wardrobeKey = (count: number) => [...document.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")]
+  .find(button => new RegExp(`^My wardrobe\\s*${count}$`).test(button.textContent ?? ""));
+
+/** A department's key in the bar: its name, then how many pieces it holds. */
+function tab(name: string) {
+  const exactly = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} [\\d,.]+$`);
+  return within(screen.getByRole("navigation")).getByRole("button", { name: exactly });
+}
+
 /** Opens a department's full grid; the shop window shows only a shelf of each. */
 function department(name: string) {
-  fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name }));
+  fireEvent.click(tab(name));
 }
 
 function card(name: string) {
@@ -76,31 +99,31 @@ describe("the Yumi shop", () => {
   it("tries on for free, buys after confirming, and puts the piece on", async () => {
     render(<YumiShop wallet={createPreviewWallet(50)} isCosmic={false} onToggleMode={() => {}} preview />);
     // The preview wallet answers after a short pause; a busy machine stretches it.
-    await waitFor(() => expect(screen.getByLabelText(/50 energy capsules/)).toBeInTheDocument(), { timeout: 5000 });
+    await waitFor(() => expect(capsules(50)).not.toBeNull(), { timeout: 5000 });
 
     // Too dear: on the stand at once, and the bar says how far short.
     department("Body finishes");
-    fireEvent.click(card("Jade"));
-    expect(stand()).toEqual({ material: "jade" });
-    expect(screen.getByText("10 capsules short")).toBeInTheDocument();
+    fireEvent.click(card("Ember point scan"));
+    expect(stand()).toEqual({ material: "lv-scan-ember" });
+    expect(screen.getByText("100 capsules short")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Buy" })).toBeDisabled();
 
     // Affordable: nothing is charged until the sheet is confirmed.
     department("Eyewear");
     fireEvent.click(card("Brass monocle"));
-    expect(stand()).toEqual({ material: "jade", eyewear: "monocle" });
+    expect(stand()).toEqual({ material: "lv-scan-ember", eyewear: "monocle" });
     fireEvent.click(screen.getByRole("button", { name: "Buy" }));
     const sheet = await screen.findByRole("dialog", {}, { timeout: 5000 });
     expect(within(sheet).getByText("Buy Brass monocle?")).toBeInTheDocument();
-    expect(screen.getByLabelText(/50 energy capsules/)).toBeInTheDocument();
+    expect(capsules(50)).not.toBeNull();
 
     fireEvent.click(within(sheet).getByRole("button", { name: "Buy" }));
     await waitFor(() => expect(screen.getByText("Yumi is wearing Brass monocle")).toBeInTheDocument(), { timeout: 5000 });
-    expect(screen.getByLabelText(/20 energy capsules/)).toBeInTheDocument();
+    expect(capsules(20)).not.toBeNull();
     expect(card("Brass monocle")).toHaveTextContent("Owned");
 
-    // The jade she never bought stays on the stand only; reset takes it off.
-    expect(stand()).toEqual({ material: "jade", eyewear: "monocle" });
+    // The skin she never bought stays on the stand only; reset takes it off.
+    expect(stand()).toEqual({ material: "lv-scan-ember", eyewear: "monocle" });
     fireEvent.click(screen.getByRole("button", { name: "Reset outfit" }));
     expect(stand()).toEqual({ eyewear: "monocle" });
   }, 15_000);
@@ -109,10 +132,10 @@ describe("the Yumi shop", () => {
     reader.language = "traditional-chinese";
     const { container } = render(<YumiShop wallet={createPreviewWallet(10)} isCosmic={false} onToggleMode={() => {}} preview />);
     await waitFor(() => expect(screen.getByRole("heading", { name: "Yumi 商店" })).toBeInTheDocument(), { timeout: 5000 });
-    expect(screen.getByRole("button", { name: "全部商品" })).toBeInTheDocument();
+    expect(tab("全部商品")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "已穿上" })).not.toBeInTheDocument();
     department("身體材質");
-    expect(card("玉石綠")).toBeDefined();
+    expect(card("珊瑚虹膜纖維")).toBeDefined();
     const text = container.textContent ?? "";
     expect(toTraditional(text)).toBe(text);
     reader.language = "english";
@@ -146,9 +169,9 @@ describe("keeping purchased outfits", () => {
   it("preserves saved clothing under an unbought trial when buying a different slot", async () => {
     const wallet = wardrobeWallet({ material: "jade" }, ["jade"]);
     render(<YumiShop wallet={wallet} isCosmic={false} onToggleMode={() => {}} preview />);
-    await waitFor(() => expect(stand()).toEqual({ material: "jade" }));
+    await waitFor(() => expect(stand()).toEqual({ material: "jade" }), { timeout: 5000 });
     department("Body finishes");
-    fireEvent.click(card("Porcelain"));
+    fireEvent.click(card("Coral iris fibre"));
     department("Eyewear");
     fireEvent.click(card("Brass monocle"));
     fireEvent.click(screen.getByRole("button", { name: "Buy" }));
@@ -160,9 +183,9 @@ describe("keeping purchased outfits", () => {
     const wallet = wardrobeWallet({}, []);
     render(<YumiShop wallet={wallet} isCosmic={false} onToggleMode={() => {}} preview />);
     department("Body finishes");
-    await waitFor(() => expect(card("Jade")).not.toBeDisabled());
-    fireEvent.click(card("Jade"));
-    fireEvent.click(card("Jade"));
+    await waitFor(() => expect(card("Ember point scan")).not.toBeDisabled());
+    fireEvent.click(card("Ember point scan"));
+    fireEvent.click(card("Ember point scan"));
     expect(stand()).toEqual({});
     expect(wallet.wear).not.toHaveBeenCalled();
   }, 15_000);
@@ -214,11 +237,11 @@ it("keeps the shop open when an in-flight save fails during exit", async () => {
   expect(screen.getByRole("button", { name: "Put on" })).not.toBeDisabled();
 }, 15_000);
 
-it("filters by collection from tiles always in view, without losing the department", () => {
+it("filters by collection from chips always in view, without losing the department", () => {
   reader.language = "english";
   render(<YumiShop wallet={createPreviewWallet(50)} isCosmic={false} onToggleMode={() => {}} preview />);
-  const tiles = screen.getByRole("group", { name: "Explore the collections" });
-  fireEvent.click(within(tiles).getByRole("button", { name: /Deep Space Treasures/ }));
+  const chips = screen.getByRole("group", { name: "Explore the collections" });
+  fireEvent.click(within(chips).getByRole("button", { name: /Deep Space Treasures/ }));
   expect(document.getElementById("shop-collection-story")).toHaveTextContent("dark technology");
   const shown = () => [...document.querySelectorAll<HTMLElement>('[data-coach-target="shop-item"]')];
   expect(shown().every(card => card.dataset.collection === "collection03")).toBe(true);
@@ -229,7 +252,7 @@ it("filters by collection from tiles always in view, without losing the departme
   expect(filtered).toBeGreaterThan(12);
   expect(filtered).toBeLessThan(37);
   fireEvent.click(screen.getByRole("button", { name: /Explore all collections/ }));
-  expect(within(screen.getByRole("navigation")).getByRole("button", { name: "Earrings" })).toHaveAttribute("aria-pressed", "true");
+  expect(tab("Earrings")).toHaveAttribute("aria-pressed", "true");
   expect(shown()).toHaveLength(37);
 }, 15_000);
 
@@ -239,32 +262,37 @@ it("opens on the shop window: the new arrivals, then a shelf of each department"
   const windowShelf = screen.getByRole("region", { name: /New arrivals/ });
   const newCards = within(windowShelf).getAllByRole("button", { pressed: false }).filter(button => button.hasAttribute("data-coach-target"));
   expect(newCards).toHaveLength(16);
-  // Dealt across departments, not sixteen earrings.
+  // The Living Specimens, each on its plate; a shelf of each department follows.
+  expect(newCards.every(card => card.hasAttribute("data-specimen"))).toBe(true);
   expect(screen.getByRole("region", { name: /^Earrings/ })).toBeInTheDocument();
 
-  fireEvent.click(within(windowShelf).getByRole("button", { name: "See all 113" }));
-  expect(document.querySelectorAll('[data-coach-target="shop-item"]')).toHaveLength(113);
+  fireEvent.click(within(windowShelf).getByRole("button", { name: "See all 16" }));
+  expect(document.querySelectorAll('[data-coach-target="shop-item"]')).toHaveLength(16);
   fireEvent.click(screen.getByRole("button", { name: /Close/ }));
   expect(screen.getByRole("region", { name: /New arrivals/ })).toBeInTheDocument();
 
   // "See all" on a shelf opens that department.
   fireEvent.click(within(screen.getByRole("region", { name: /^Eyes/ })).getByRole("button", { name: /See all/ }));
-  expect(within(screen.getByRole("navigation")).getByRole("button", { name: "Eyes" })).toHaveAttribute("aria-pressed", "true");
+  expect(tab("Eyes")).toHaveAttribute("aria-pressed", "true");
   expect(document.querySelectorAll('[data-coach-target="shop-item"]')).toHaveLength(28);
 }, 15_000);
 
-it("opens the personal wardrobe with all owned items and saves dressing from it", async () => {
-  const wallet = wardrobeWallet({}, ["monocle"]);
+it("opens the personal wardrobe with all owned items, retired skins too, and saves dressing from it", async () => {
+  const wallet = wardrobeWallet({}, ["monocle", "jade"]);
   render(<YumiShop wallet={wallet} isCosmic={false} onToggleMode={() => {}} preview startCollection="collection03" />);
-  const wardrobe = await screen.findByRole("button", { name: /My wardrobe\s*1/ }, { timeout: 5000 });
+  await waitFor(() => expect(wardrobeKey(2)).toBeDefined(), { timeout: 5000 });
+  const wardrobe = wardrobeKey(2)!;
   fireEvent.click(wardrobe);
-  expect(document.querySelectorAll('[data-coach-target="shop-item"]')).toHaveLength(1);
+  expect(document.querySelectorAll('[data-coach-target="shop-item"]')).toHaveLength(2);
   expect(card("Brass monocle")).toBeDefined();
-  expect(card("Jade")).toBeUndefined();
+  // No longer sold, but hers: Jade is in her wardrobe and nowhere in the shop.
+  expect(card("Jade")).toBeDefined();
+  expect(card("Ember point scan")).toBeUndefined();
   fireEvent.click(card("Brass monocle"));
   await waitFor(() => expect(wallet.wear).toHaveBeenCalledWith({ eyewear: "monocle" }));
   fireEvent.click(screen.getByRole("button", { name: "Shop" }));
   expect(screen.getByRole("region", { name: /New arrivals/ })).toBeInTheDocument();
+  expect(card("Jade")).toBeUndefined();
   expect(stand()).toEqual({ eyewear: "monocle" });
 });
 
@@ -272,26 +300,28 @@ it("filters from the sheet: nothing changes until its key is pressed, and each c
   reader.language = "english";
   render(<YumiShop wallet={createPreviewWallet(50)} isCosmic={false} onToggleMode={() => {}} preview />);
   department("Earrings");
-  // No earring costs 24 or less, so that choice cannot be made here.
+  // The bands are cut from the earrings' own prices: the specimens' is not among them.
   fireEvent.click(screen.getByRole("button", { name: "Filters" }));
-  expect(within(await screen.findByRole("dialog", {}, { timeout: 5000 })).getByRole("button", { name: /≤ 24/ })).toBeDisabled();
+  const bands = within(await screen.findByRole("dialog", {}, { timeout: 5000 }));
+  expect(bands.getByRole("button", { name: /^≤ 30/ })).toBeEnabled();
+  expect(bands.queryByRole("button", { name: /^150\+/ })).toBeNull();
   fireEvent.click(within(screen.getByRole("dialog")).getAllByRole("button", { name: "Close" })[0]);
-  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  await waitFor(() => expect(openSheet()).toBeNull());
   const prices = () => [...document.querySelectorAll('[data-coach-target="shop-item"]')].map(card => card.textContent ?? "");
   const before = prices().length;
 
   // Chosen but not applied: closing the sheet leaves the catalogue alone.
   fireEvent.click(screen.getByRole("button", { name: "Filters" }));
   let sheet = await screen.findByRole("dialog", {}, { timeout: 5000 });
-  fireEvent.click(within(sheet).getByRole("button", { name: /27–39/ }));
+  fireEvent.click(within(sheet).getByRole("button", { name: /^36 \d/ }));
   fireEvent.click(within(sheet).getAllByRole("button", { name: "Close" })[0]);
-  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  await waitFor(() => expect(openSheet()).toBeNull());
   expect(prices()).toHaveLength(before);
 
   // Applied: the key says how many, and the catalogue shows exactly those.
   fireEvent.click(screen.getByRole("button", { name: "Filters" }));
   sheet = await screen.findByRole("dialog", {}, { timeout: 5000 });
-  const middle = within(sheet).getByRole("button", { name: /27–39/ });
+  const middle = within(sheet).getByRole("button", { name: /^36 \d/ });
   expect(middle).toHaveAttribute("aria-pressed", "false");
   fireEvent.click(middle);
   // Colour is folded until opened.
@@ -303,7 +333,7 @@ it("filters from the sheet: nothing changes until its key is pressed, and each c
   const apply = within(sheet.parentElement!).getByRole("button", { name: /^Show \d+ piece/ });
   const promised = Number(apply.textContent!.match(/\d+/)![0]);
   fireEvent.click(apply);
-  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  await waitFor(() => expect(openSheet()).toBeNull());
   expect(prices()).toHaveLength(promised);
   expect(promised).toBeLessThan(before);
   expect(screen.getByRole("button", { name: "Filters" })).toHaveTextContent("2");
@@ -311,7 +341,7 @@ it("filters from the sheet: nothing changes until its key is pressed, and each c
   // Each applied choice is a chip that takes itself off.
   fireEvent.click(screen.getByRole("button", { name: "Remove Gold & amber" }));
   expect(prices().length).toBeGreaterThanOrEqual(promised);
-  fireEvent.click(screen.getByRole("button", { name: "Remove 27–39" }));
+  fireEvent.click(screen.getByRole("button", { name: "Remove 36" }));
   expect(prices()).toHaveLength(before);
 }, 20_000);
 
@@ -319,7 +349,8 @@ it("says no piece matches only when a choice was made", async () => {
   reader.language = "english";
   const wallet = wardrobeWallet({}, []);
   render(<YumiShop wallet={wallet} isCosmic={false} onToggleMode={() => {}} preview />);
-  fireEvent.click(await screen.findByRole("button", { name: /My wardrobe\s*0/ }, { timeout: 5000 }));
+  await waitFor(() => expect(wardrobeKey(0)).toBeDefined(), { timeout: 5000 });
+  fireEvent.click(wardrobeKey(0)!);
   fireEvent.click(screen.getByRole("button", { name: "Filters" }));
   const sheet = await screen.findByRole("dialog", {}, { timeout: 5000 });
   // In the wardrobe, ownership is not a question.

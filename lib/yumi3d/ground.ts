@@ -56,13 +56,27 @@ export type YumiGround = {
   shade?: number;
   /** How far below the floor the reflection reaches, in her radii (1.55). */
   reach?: number;
+  /**
+   * The water on a plinth's face (needs `clip`): its crests' light and its
+   * troughs' shade, 0xRRGGBB, and how strongly each shows. Without it, the
+   * rings are only the old glint in the reflection.
+   */
+  water?: { crest: number; trough: number; light: number; shade: number } | null;
+  /** A faint ring from under her every few seconds as she floats (not under reduced motion). */
+  breathing?: boolean;
 };
 
 /** The most ripples on the floor at once. */
-const RIPPLES = 4;
+const RIPPLES = 6;
 /** A ripple's life, seconds, and how fast its ring runs out, px/s. */
 const RIPPLE_LIFE = 1.6;
 const RIPPLE_SPEED = 150;
+/* On a plinth's water a ring lives long enough to reach the rim, come back
+   off it and cross the face again. */
+const WATER_LIFE = 2.6;
+/* Her breath on the water while she floats: a faint ring every few seconds. */
+const BREATH_STRENGTH = 0.2;
+const BREATH_EVERY = [2.6, 4.4] as const;
 
 /** How the floor is pressed on screen: the radar pad's scaleY(0.26). */
 const TILT = 0.27;
@@ -86,6 +100,57 @@ const vertexShader = /* glsl */ `
   }
 `;
 
+/*
+ * The water on a plinth's face (Chi, 2026-12-07: 完整水環＋邊緣反彈). The
+ * rings used to be drawn only inside her reflection, in front of the line
+ * she stands on and within a box her width, so their back halves and their
+ * sides were never there. Now each is a whole ring across the face, front,
+ * back and sides, with its echo off the rim. It is worked in the floor's own
+ * plane: the face is a circle pressed into the ellipse uClip, so a pixel is
+ * first taken back onto that circle. Each ring is a short train of waves
+ * (two crests and the trough between), a little longer and slower to curl
+ * the further it has run, and weaker as it spreads and ages. The echo takes
+ * the rim, where it is nearest the pixel, as a straight wall and mirrors the
+ * ring's source in it: from the middle of the face that is exactly a ring
+ * coming back in, and near enough elsewhere.
+ */
+const waterChunk = /* glsl */ `
+  vec2 packet(float d, float f) {
+    float w = 8.0 + f * 0.035;
+    float k = 0.46 - min(f, 300.0) * 0.0005;
+    float x = d - f;
+    float g = exp(-x * x / (w * w));
+    return vec2(g * cos(x * k), g * (-2.0 * x / (w * w) * cos(x * k) - k * sin(x * k)));
+  }
+
+  /* Height and slope (along the screen's x and y) at px, CSS px. */
+  vec3 water(vec2 px) {
+    float radius = max(uClip.z, 1.0);
+    vec2 squash = vec2(1.0, uClip.z / max(uClip.w, 1.0));
+    vec2 q = (px - uClip.xy) * squash;
+    float qLength = length(q);
+    vec2 n = qLength > 0.001 ? q / qLength : vec2(0.0, 1.0);
+    vec3 sum = vec3(0.0);
+    for (int i = 0; i < ${RIPPLES}; i++) {
+      vec3 ripple = uRipples[i];
+      if (ripple.z <= 0.0) continue;
+      float f = ripple.y * ${RIPPLE_SPEED.toFixed(1)};
+      float weight = ripple.z * pow(max(0.0, 1.0 - ripple.y / uLife), 1.5) * inversesqrt(1.0 + f / 70.0);
+      vec2 s = (vec2(ripple.x, uFloorY) - uClip.xy) * squash;
+      vec2 away = q - s;
+      float d = length(away);
+      vec2 wave = packet(d, f) * weight;
+      sum += vec3(wave.x, (d > 0.001 ? away / d : vec2(0.0)) * wave.y);
+      vec2 image = s + 2.0 * (radius - dot(s, n)) * n;
+      vec2 back = q - image;
+      float e = length(back);
+      vec2 echo = packet(e, f) * weight * 0.55;
+      sum += vec3(echo.x, (e > 0.001 ? back / e : vec2(0.0)) * echo.y);
+    }
+    return vec3(sum.x, sum.y, sum.z * squash.y);
+  }
+`;
+
 const fragmentShader = /* glsl */ `
   uniform sampler2D uMap;
   uniform vec2 uTexel;
@@ -105,8 +170,9 @@ const fragmentShader = /* glsl */ `
   uniform float uShade;
   uniform float uReach;
   uniform vec3 uRipples[${RIPPLES}]; // x (CSS px), age (s), strength
+  uniform float uLife;
   varying vec2 vUv;
-
+${waterChunk}
   vec4 tap(vec2 uv) { return texture2D(uMap, clamp(uv, uTexel * 0.5, 1.0 - uTexel * 0.5)); }
 
   /* A soft 3x3 Gaussian whose reach grows with distance from her. */
@@ -167,7 +233,11 @@ const fragmentShader = /* glsl */ `
          the reflection and catching a little light as they pass. */
       vec2 bend = vec2(0.0);
       float shine = 0.0;
-      for (int i = 0; i < ${RIPPLES}; i++) {
+      if (uClip.z > 0.0) {
+        /* On a plinth the water draws its own light (waterShader); here it
+           only bends what the floor mirrors. */
+        bend = water(px).yz * 6.0;
+      } else for (int i = 0; i < ${RIPPLES}; i++) {
         vec3 ripple = uRipples[i];
         if (ripple.z <= 0.0) continue;
         vec2 off = (px - vec2(ripple.x, uFloorY)) / vec2(1.0, ${TILT.toFixed(2)});
@@ -198,6 +268,37 @@ const fragmentShader = /* glsl */ `
     }
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
+  }
+`;
+
+/* The water's own light, over the whole face, drawn after her reflection and
+   before her, so she stands in front of the rings behind her. */
+const waterShader = /* glsl */ `
+  uniform vec2 uCanvasPx;
+  uniform float uPixelRatio;
+  uniform float uFloorY;
+  uniform vec4 uClip;
+  uniform vec3 uRipples[${RIPPLES}];
+  uniform float uLife;
+  uniform float uStrength;
+  uniform vec3 uCrest;
+  uniform vec3 uTrough;
+  uniform float uLight;
+  uniform float uShadeOf;
+${waterChunk}
+  void main() {
+    vec2 px = vec2(gl_FragCoord.x, uCanvasPx.y - gl_FragCoord.y) / uPixelRatio;
+    vec2 e = (px - uClip.xy) / uClip.zw;
+    float face = 1.0 - smoothstep(0.84, 1.0, dot(e, e));
+    if (face <= 0.0) discard;
+    vec3 w = water(px);
+    /* A crest catches the stand's light; the slope on its near side, which
+       faces the reader, glints; the trough behind it is a soft shade. */
+    float crest = max(w.x, 0.0);
+    float glint = pow(clamp(w.z * 2.2, 0.0, 1.0), 2.0);
+    float light = clamp((crest * 0.75 + glint * 0.6) * uLight * uStrength * face, 0.0, 1.0);
+    float shade = clamp(max(-w.x, 0.0) * uShadeOf * uStrength * face, 0.0, 0.6);
+    gl_FragColor = vec4(uCrest * light + uTrough * shade, shade);
   }
 `;
 
@@ -250,6 +351,7 @@ export function createYumiGround(
     uShade: { value: 0.82 },
     uReach: { value: REFLECTION_REACH },
     uRipples: { value: Array.from({ length: RIPPLES }, () => new THREE.Vector3()) },
+    uLife: { value: RIPPLE_LIFE },
     uTint: { value: new THREE.Color(0xb8e8e5) },
   };
   /* Drawn first of everything (in the opaque list, so before her), with
@@ -273,6 +375,45 @@ export function createYumiGround(
   quad.renderOrder = -100;
   quad.visible = false;
   scene.add(quad);
+
+  /* The water's light over the plinth's whole face. It shares the ripples,
+     the floor and the face with the reflection; only its region is its own.
+     It is in the scene from the start, so the scene's first compile
+     (ready) builds its program and the first touch never waits on one. */
+  const waterUniforms = {
+    uRectNdc: { value: new THREE.Vector4() },
+    uCanvasPx: uniforms.uCanvasPx,
+    uPixelRatio: uniforms.uPixelRatio,
+    uFloorY: uniforms.uFloorY,
+    uClip: uniforms.uClip,
+    uRipples: uniforms.uRipples,
+    uLife: uniforms.uLife,
+    uStrength: uniforms.uStrength,
+    uCrest: { value: new THREE.Color(0xd8fbff) },
+    uTrough: { value: new THREE.Color(0x02060a) },
+    uLight: { value: 0.5 },
+    uShadeOf: { value: 0.3 },
+  };
+  const waterMaterial = new THREE.ShaderMaterial({
+    uniforms: waterUniforms,
+    vertexShader,
+    fragmentShader: waterShader,
+    transparent: false,
+    toneMapped: false,
+    depthTest: false,
+    depthWrite: false,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendSrcAlpha: THREE.OneFactor,
+    blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+  });
+  const waterQuad = new THREE.Mesh(quad.geometry, waterMaterial);
+  waterQuad.frustumCulled = false;
+  waterQuad.renderOrder = -99;
+  waterQuad.visible = false;
+  scene.add(waterQuad);
+  let breathAt = 0;
 
   const projection = new THREE.Matrix4();
   /* Ripples on the floor: where (CSS px), when (s), how hard. */
@@ -346,12 +487,31 @@ export function createYumiGround(
   return {
     set(next: YumiGround | null) {
       ground = next ? { ...next } : null;
-      if (!ground) quad.visible = false;
+      if (!ground) { quad.visible = false; waterQuad.visible = false; }
+    },
+
+    /** Builds the programs the pass draws \`object\` with into its target,
+        where three.js draws without tone mapping and in linear colour: other
+        programs than on screen, which compileAsync on screen never builds,
+        so a piece's first reflected frame linked each of them on the spot
+        (2026-12-07). Null while there is no ground. Call it after the
+        on-screen compile has settled: compileAsync watches each material's
+        latest program, and this one replaces it. */
+    compile(object: THREE.Object3D): Promise<unknown> | null {
+      if (!ground) return null;
+      const previous = renderer.getRenderTarget();
+      renderer.setRenderTarget(target);
+      try {
+        return renderer.compileAsync(object, passCamera, scene).catch(() => {});
+      } finally {
+        renderer.setRenderTarget(previous);
+      }
     },
 
     /** Not this frame (the film, or YU and MI apart); kept for the next. */
     skip() {
       quad.visible = false;
+      waterQuad.visible = false;
     },
 
     /** A ripple across the floor from this point (CSS px along it). */
@@ -363,6 +523,7 @@ export function createYumiGround(
     /** Call after she is posed for the frame and before the main render. */
     render(frame: GroundFrame) {
       quad.visible = false;
+      waterQuad.visible = false;
       const g = ground;
       if (!g || !frame.width || !frame.height) return;
       const strength = g.strength ?? 1;
@@ -426,7 +587,18 @@ export function createYumiGround(
         uniforms.uReach.value = reach;
         uniforms.uKind.value = 1;
         const now = performance.now() / 1000;
-        for (let i = ripples.length - 1; i >= 0; i -= 1) if (now - ripples[i].at > RIPPLE_LIFE) ripples.splice(i, 1);
+        const onWater = !!g.clip && !!g.water;
+        const life = onWater ? WATER_LIFE : RIPPLE_LIFE;
+        uniforms.uLife.value = life;
+        if (onWater && g.breathing) {
+          /* Only while nothing else is running across the water. */
+          if (!breathAt || ripples.length) breathAt = now + BREATH_EVERY[0] + Math.random() * (BREATH_EVERY[1] - BREATH_EVERY[0]);
+          else if (now >= breathAt) {
+            ripples.push({ x, at: now, strength: BREATH_STRENGTH });
+            breathAt = 0;
+          }
+        }
+        for (let i = ripples.length - 1; i >= 0; i -= 1) if (now - ripples[i].at > life) ripples.splice(i, 1);
         uniforms.uRipples.value.forEach((slot, i) => {
           const ripple = ripples[i];
           if (ripple) slot.set(ripple.x, now - ripple.at, ripple.strength);
@@ -473,12 +645,32 @@ export function createYumiGround(
       if (clip) uniforms.uClip.value.set(clip.x, clip.y, clip.rx, clip.ry);
       else uniforms.uClip.value.set(0, 0, 0, 0);
       quad.visible = true;
+
+      /* The water's light, while a ring is running across it. */
+      const face = clip && g.water && g.kind === "reflection" && ripples.length
+        ? clampRegion(frame, clip.x - clip.rx - 2, clip.y - clip.ry - 2, clip.x + clip.rx + 2, clip.y + clip.ry + 2)
+        : null;
+      if (face && g.water) {
+        waterUniforms.uRectNdc.value.set(
+          (face.x / frame.width) * 2 - 1,
+          1 - ((face.y + face.h) / frame.height) * 2,
+          ((face.x + face.w) / frame.width) * 2 - 1,
+          1 - (face.y / frame.height) * 2,
+        );
+        waterUniforms.uCrest.value.setHex(g.water.crest);
+        waterUniforms.uTrough.value.setHex(g.water.trough);
+        waterUniforms.uLight.value = g.water.light;
+        waterUniforms.uShadeOf.value = g.water.shade;
+        waterQuad.visible = true;
+      }
     },
 
     dispose() {
       scene.remove(quad);
+      scene.remove(waterQuad);
       quad.geometry.dispose();
       material.dispose();
+      waterMaterial.dispose();
       target.dispose();
     },
   };

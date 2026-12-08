@@ -1,11 +1,14 @@
 "use client";
 
 import { TitleText } from "@/components/foundation/layout/PageTitle";
-import { ArrowLeft, BookmarkPlus, Check, ChevronRight, Globe, Layers, Lock, Moon, SlidersHorizontal, Sun, X } from "lucide-react";
+import {
+  ArrowLeft, Badge, BookmarkPlus, Check, ChevronRight, Columns2, Crown, Diamond, Eye, Gem, Glasses, Globe, KeyRound, Layers,
+  LayoutGrid, Lock, Microscope, Moon, Ribbon, Search, SlidersHorizontal, Smile, Sparkle, Sun, X, type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import RollingNumber from "@/components/foundation/motion/RollingNumber";
 import { useRouter } from "next/navigation";
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
 
 import useReducedMotion from "@/hooks/useReducedMotion";
 import BottomSheet from "@/components/foundation/overlays/BottomSheet";
@@ -47,6 +50,7 @@ import {
   useShopWeather,
 } from "@/lib/shop/useShopWeather";
 import {
+  COLOUR_FAMILIES,
   COLOUR_SWATCHES,
   NO_FILTERS,
   activeCount,
@@ -56,6 +60,14 @@ import {
   type FilterGroup,
   type ShopFilters,
 } from "@/lib/shop/filters";
+import {
+  LIVING_FAMILY_MARKS,
+  LIVING_FAMILY_NAMES,
+  isLivingSkinItem,
+  livingSkinCode,
+  livingSkinFamily,
+} from "@/lib/shop/livingSkinCollection";
+import { keepShopView, readShopView } from "@/lib/shop/rememberedView";
 import {
   ENERGY_LANDED_EVENT,
   ENERGY_PER_REVIEW_ROUND,
@@ -74,7 +86,7 @@ import EnergyCookie from "./EnergyCookie";
 import EnergyReward from "./EnergyReward";
 import BoutiqueEntrance from "./BoutiqueEntrance";
 import ShopStage from "./ShopStage";
-import ShopCollectionSwitch, { SHOP_COLLECTION_TILES } from "./ShopCollectionSwitch";
+import { CollectionStory, ShopCollectionChips, SHOP_COLLECTION_TILES } from "./ShopCollectionSwitch";
 import ShopFilterSheet from "./ShopFilterSheet";
 import ShopIntroduction from "./ShopIntroduction";
 import ShopThumb from "./ShopThumb";
@@ -114,6 +126,15 @@ const EMPTY_STATE: WardrobeState = { earned: 0, paid: 0, game: 0, spent: 0, bala
 /** Takes one choice back out of the filters in force. */
 const without = (group: FilterGroup, option: string) => (current: ShopFilters) => choose(current, group, option);
 
+/** Each department's mark on its tab (Chi, 2026-12-07: 一條導航). */
+const DEPARTMENT_ICONS: Record<ShopDepartment | "all", LucideIcon> = {
+  all: LayoutGrid, material: Microscope, eyes: Eye, eyewear: Glasses, earrings: Gem, brow: Sparkle,
+  necklace: Diamond, head: Crown, neck: Ribbon, pin: Badge, mouth: Smile, charm: KeyRound,
+};
+
+/** How long a press must be held to set a piece beside the look (左右對照試穿). */
+const LONG_PRESS_MS = 460;
+
 
 type Availability = "loading" | "open" | "closed" | "failed";
 
@@ -152,6 +173,12 @@ export default function YumiShop({
   const leaving = useRef(false);
   const [onlyOwned, setOnlyOwned] = useState(false);
   const [newOnly, setNewOnly] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  /* Side by side: the piece set beside the look, and the one it is set
+     against (none: the look as it stands without it). */
+  const [comparePick, setComparePick] = useState<{ left: ShopItem | null; right: ShopItem } | null>(null);
+  const press = useRef<{ id: string; timer: number; x: number; y: number; fired: boolean } | null>(null);
   const navRef = useRef<HTMLElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
   const pendingWrite = useRef<Promise<boolean> | null>(null);
@@ -210,6 +237,29 @@ export default function YumiShop({
     );
     return () => animation.cancel();
   }, [collection]);
+
+  /* Where the reader left the shop, found again (Chi, 2026-12-07: 記住篩選),
+     unless a link asked for a collection; kept from then on. */
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    const view = readShopView();
+    startTransition(() => {
+      if (view) {
+        setCategory(view.department);
+        if (startCollection === "all") setCollection(view.collection);
+        setOnlyOwned(view.wardrobe);
+        setFilters(view.filters);
+        const changed = view.department !== "all" || view.wardrobe || activeCount(view.filters) > 0 || (startCollection === "all" && view.collection !== "all");
+        if (changed) setNotice(copy.browse.remembered);
+      }
+      setRestored(true);
+    });
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (restored) keepShopView({ department: category, collection, wardrobe: onlyOwned, filters });
+  }, [restored, category, collection, onlyOwned, filters]);
 
   // ----------------------------------------------------------- loading
   useEffect(() => {
@@ -300,18 +350,26 @@ export default function YumiShop({
     ...(filters.ownership ? [{ key: filters.ownership, label: refine.ownerships[filters.ownership], remove: without("ownership", filters.ownership) }] : []),
     ...filters.colour.map(family => ({ key: family, label: refine.colours[family], swatch: COLOUR_SWATCHES[family], remove: without("colour", family) })),
     ...filters.origin.map(country => ({ key: country, label: copy.countries[country], remove: without("origin", country) })),
+    ...filters.texture.map(family => ({ key: family, label: LIVING_FAMILY_NAMES[family][language], remove: without("texture", family) })),
+    ...filters.finish.map(finish => ({ key: finish, label: refine.finishes[finish], remove: without("finish", finish) })),
   ];
   /* The shop window (Chi, 2026-10-24: "先看櫥窗，再看全部"): with no
      department chosen, each department shows a shelf of its range, the new
      arrivals first, and "See all" opens the department's full grid. A
      filter turns it into that grid: the sheet promised a number of pieces,
      and the grid is where all of them are. */
-  const showcase = !onlyOwned && !newOnly && category === "all" && filterCount === 0;
+  const showcase = !onlyOwned && !newOnly && category === "all" && filterCount === 0 && !filters.query.trim();
   const newShelf = useMemo(
     () => showcase ? shelfPicks(groups.flatMap(group => group.items).filter(isNewArrival), NEW_SHELF_SIZE, item => departmentFor(item.slot)) : [],
     [showcase, groups],
   );
   const newCount = useMemo(() => groups.reduce((count, group) => count + group.items.filter(isNewArrival).length, 0), [groups]);
+  /* Each tab's count: what it would show under everything else chosen. */
+  const tabCounts = useMemo(() => {
+    const everywhere = browseShop({ department: "all", collection, newOnly, ownedOnly: onlyOwned, owned });
+    const counts = Object.fromEntries(everywhere.map(group => [group.key, applyFilters(group.items, filters, holdings).length])) as Partial<Record<ShopDepartment, number>>;
+    return { ...counts, all: Object.values(counts).reduce((sum, count) => sum + (count ?? 0), 0) } as Partial<Record<ShopDepartment | "all", number>>;
+  }, [collection, newOnly, onlyOwned, owned, filters, holdings]);
 
   /* A choice made from the stuck navigation, far down the page, brings its
      results up to meet it rather than leaving the reader in the middle of
@@ -342,6 +400,14 @@ export default function YumiShop({
   function chooseView(owned: boolean) {
     browse(() => { setOnlyOwned(owned); setCategory("all"); setFilters(NO_FILTERS); setCollection("all"); setNewOnly(false); });
   }
+  function search(query: string) {
+    setFilters(current => ({ ...current, query }));
+  }
+  function closeSearch() {
+    setSearching(false);
+    search("");
+  }
+  useEffect(() => { if (searching) searchRef.current?.focus(); }, [searching]);
 
   // ------------------------------------------------- the stand shrinking
   /* The stand shrinks as one picture (Chi, 2026-10-13: "原比例縮放"): a
@@ -394,6 +460,71 @@ export default function YumiShop({
   const canTrade = availability === "open" && online && !busy;
   const name = (item: ShopItem) => item.names[language];
   const cookies = (count: number) => plural(count, locale, copy.cookiesOne, copy.cookiesOther, { count });
+
+  /* Side by side (Chi, 2026-12-07: 左右對照試穿): the look as it stands
+     without the pieces compared (what she wears under their slots), with
+     each of them on. */
+  const comparison = useMemo(() => {
+    if (!comparePick) return null;
+    const base: YumiOutfit = { ...draft };
+    for (const piece of [comparePick.right, comparePick.left]) {
+      if (!piece) continue;
+      if (worn[piece.slot]) base[piece.slot] = worn[piece.slot];
+      else delete base[piece.slot];
+    }
+    const on = (piece: ShopItem | null) => (piece ? { ...base, [piece.slot]: piece.id } : base);
+    return { left: on(comparePick.left), right: on(comparePick.right) };
+  }, [comparePick, draft, worn]);
+  const stageLight = livingSkinFamily((comparison ? comparison.right.material ?? comparison.left.material : draft.material) ?? "") ?? null;
+
+  function startCompare(item: ShopItem) {
+    if (availability !== "open") return;
+    setComparePick(current => {
+      if (!current) { setNotice(copy.specimen.compareHint); return { left: null, right: item }; }
+      if (current.right.id === item.id) return current;
+      return { left: current.right, right: item };
+    });
+  }
+  function chooseSide(side: "left" | "right") {
+    if (!comparison || !comparePick) return;
+    const piece = side === "left" ? comparePick.left : comparePick.right;
+    setDraft(comparison[side]);
+    if (piece) setSelectedId(piece.id);
+    setComparePick(null);
+  }
+
+  /* A long press on a card sets it beside the look, and so does a tap once
+     two stand side by side; the click a long press ends in is not a try-on. */
+  function pressDown(item: ShopItem, event: ReactPointerEvent<HTMLButtonElement>) {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (press.current) window.clearTimeout(press.current.timer);
+    const held = { id: item.id, x: event.clientX, y: event.clientY, fired: false, timer: 0 };
+    held.timer = window.setTimeout(() => {
+      held.fired = true;
+      navigator.vibrate?.(8);
+      startCompare(item);
+    }, LONG_PRESS_MS);
+    press.current = held;
+  }
+  function pressMove(event: ReactPointerEvent<HTMLButtonElement>) {
+    const held = press.current;
+    if (held && !held.fired && Math.hypot(event.clientX - held.x, event.clientY - held.y) > 10) {
+      window.clearTimeout(held.timer);
+      press.current = null;
+    }
+  }
+  function pressEnd() {
+    const held = press.current;
+    if (held && !held.fired) { window.clearTimeout(held.timer); press.current = null; }
+  }
+  function cardClick(item: ShopItem) {
+    const held = press.current;
+    press.current = null;
+    if (held?.fired && held.id === item.id) return;
+    // While two stand side by side, a tap sets the piece beside the last one.
+    if (comparePick) startCompare(item);
+    else tryOn(item);
+  }
 
   // ------------------------------------------------------------ actions
   function runWrite(work: () => Promise<void>) {
@@ -519,6 +650,7 @@ export default function YumiShop({
   function card(item: ShopItem) {
     const trying = draft[item.slot] === item.id;
     const wearing = worn[item.slot] === item.id;
+    const family = livingSkinFamily(item.id);
     return (
       <button
         type="button"
@@ -528,12 +660,28 @@ export default function YumiShop({
         data-mythic={isMythic(item.id) ? "owned" : undefined}
         data-relic={isStarweaver(item.id) ? "owned" : undefined}
         data-nightscale={isNightscale(item.id) ? "owned" : undefined}
+        data-specimen={family}
+        data-compared={comparePick?.right.id === item.id || comparePick?.left?.id === item.id ? "true" : undefined}
         data-coach-target="shop-item"
         aria-pressed={trying}
         disabled={busy || availability !== "open"}
-        onClick={() => tryOn(item)}
+        onClick={() => cardClick(item)}
+        onPointerDown={event => pressDown(item, event)}
+        onPointerMove={pressMove}
+        onPointerUp={pressEnd}
+        onPointerCancel={pressEnd}
+        onPointerLeave={pressEnd}
+        onContextMenu={event => { if (press.current?.fired) event.preventDefault(); }}
       >
-        <ShopThumb item={item} className={styles.thumb} />
+        {family ? (
+          /* A specimen's plate (Chi, 2026-12-07: 標本卡片): the skin under a
+             lens with a reticle, its catalogue number, and a live light. */
+          <span className={styles.specimenPlate} aria-hidden="true">
+            <ShopThumb item={item} className={`${styles.thumb} ${styles.specimenLens}`} />
+            <span className={styles.specimenCode}>{livingSkinCode(item.id)}</span>
+            <span className={styles.specimenLive}><i />{copy.specimen.live}</span>
+          </span>
+        ) : <ShopThumb item={item} className={styles.thumb} />}
         {isNewArrival(item) && !trying && !wearing && <span className={styles.newBadge}>{collectionCopy.newItem}</span>}
         {isMythic(item.id) && !trying && !wearing && <span className={styles.limitedBadge}>{copy.vault.limited}</span>}
         {isStarweaver(item.id) && !trying && !wearing && <span className={styles.limitedBadge} data-relic="true">{copy.relics.limited}</span>}
@@ -544,6 +692,12 @@ export default function YumiShop({
           </span>
         )}
         <span className={styles.cardName}>{name(item)}</span>
+        {/* The instrument it was seen by; its texture is already in its name. */}
+        {family && (
+          <span className={styles.specimenData} aria-hidden="true">
+            <span className={styles.specimenMarks}>{LIVING_FAMILY_MARKS[family].instrument} · {LIVING_FAMILY_MARKS[family].reading}</span>
+          </span>
+        )}
         <span className={styles.price}>
           {owned.has(item.id)
             ? <><Check size={13} strokeWidth={2.2} aria-hidden="true" />{copy.ownedBadge}</>
@@ -743,6 +897,20 @@ export default function YumiShop({
           celebrateKey={celebrateKey}
           holdScene={scanning && !doorsOpen}
           arrival={entrance ? "velvet" : "beam"}
+          light={stageLight}
+          compare={comparison && comparePick ? {
+            left: comparison.left,
+            right: comparison.right,
+            leftLabel: comparePick.left ? name(comparePick.left) : copy.specimen.now,
+            rightLabel: name(comparePick.right),
+            onChoose: chooseSide,
+            onEnd: () => setComparePick(null),
+            labels: {
+              choose: copy.specimen.choose,
+              end: copy.specimen.endCompare,
+              comparing: fill(copy.specimen.comparing, { a: comparePick.left ? name(comparePick.left) : copy.specimen.now, b: name(comparePick.right) }),
+            },
+          } : null}
           corner={
             <>
               <button
@@ -792,52 +960,115 @@ export default function YumiShop({
           </div>
         </ShopIntroduction>
 
-        <div className={styles.catalogToolbar}>
-          <div className={styles.wardrobeSwitch} role="group" aria-label={copy.title}>
-            <button type="button" aria-pressed={!onlyOwned} onClick={() => chooseView(false)}>{copy.browse.shopView}</button>
-            <button type="button" aria-pressed={onlyOwned} onClick={() => chooseView(true)}>{copy.browse.wardrobe}<span>{state.owned.length}</span></button>
-          </div>
-          <button
-            type="button"
-            className={styles.filterKey}
-            aria-label={copy.browse.filters}
-            title={copy.browse.filters}
-            aria-haspopup="dialog"
-            onClick={() => { setFilterSheetKey(key => key + 1); setFiltersOpen(true); }}
-          >
-            <SlidersHorizontal size={18} strokeWidth={1.7} aria-hidden="true" />
-            {filterCount > 0 && <span className={styles.filterCount}>{filterCount}</span>}
-          </button>
-        </div>
-
-        {!onlyOwned && (
-          <ShopCollectionSwitch
-            collection={collection}
-            onChoose={next => browse(() => setCollection(next))}
-            copy={copy.boutique}
-            labels={collectionCopy.labels}
-            locale={locale}
-          />
-        )}
-
-        {/* Stuck under the shrunk stand, so a department is one tap away
-            from anywhere in the catalogue. */}
+        {/* One bar (Chi, 2026-12-07: 一條導航), stuck under the shrunk stand:
+            every department with its mark and how many it holds, the name
+            search and the filter sheet; under it, the quick filters, always
+            in view (常駐快篩列): shop or wardrobe, what can be bought now,
+            the new, the collections and the colours. */}
         <nav ref={navRef} className={styles.nav} aria-label={copy.browse.all}>
-          <div className={styles.tabs} role="group" aria-label={copy.browse.all} data-holo-frame="">
-            {(["all", ...SHOP_DEPARTMENTS] as const).map(key => (
-              <button key={key} type="button" className={styles.tab} aria-pressed={!newOnly && category === key} onClick={() => chooseDepartment(key)}>
-                {key === "all" ? copy.browse.all : copy.browse.departments[key]}
+          <div className={styles.navBar}>
+            {searching ? (
+              <label className={styles.searchField}>
+                <Search size={16} strokeWidth={1.9} aria-hidden="true" />
+                <input
+                  ref={searchRef}
+                  type="search"
+                  enterKeyHint="search"
+                  value={filters.query}
+                  placeholder={copy.browse.searchHint}
+                  aria-label={copy.browse.search}
+                  onChange={event => search(event.target.value)}
+                  onKeyDown={event => { if (event.key === "Escape") closeSearch(); }}
+                />
+                <button type="button" className={styles.searchClose} aria-label={copy.browse.clearSearch} onClick={closeSearch}>
+                  <X size={16} strokeWidth={2.2} aria-hidden="true" />
+                </button>
+              </label>
+            ) : (
+              <div className={styles.tabs} role="group" aria-label={copy.browse.all} data-holo-frame="">
+                {(["all", ...SHOP_DEPARTMENTS] as const).map(key => {
+                  const Icon = DEPARTMENT_ICONS[key];
+                  const count = tabCounts[key] ?? 0;
+                  return (
+                    <button key={key} type="button" className={styles.tab} aria-pressed={!newOnly && category === key} data-empty={count === 0 ? "true" : undefined} onClick={() => chooseDepartment(key)}>
+                      <Icon className={styles.tabIcon} size={15} strokeWidth={1.8} aria-hidden="true" />
+                      {key === "all" ? copy.browse.all : copy.browse.departments[key]}
+                      {" "}<span className={styles.tabCount}>{count.toLocaleString(locale)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {!searching && (
+              <button type="button" className={styles.navKey} aria-label={copy.browse.search} title={copy.browse.search} onClick={() => setSearching(true)}>
+                <Search size={18} strokeWidth={1.8} aria-hidden="true" />
               </button>
-            ))}
+            )}
+            <button
+              type="button"
+              className={styles.navKey}
+              aria-label={copy.browse.filters}
+              title={copy.browse.filters}
+              aria-haspopup="dialog"
+              onClick={() => { setFilterSheetKey(key => key + 1); setFiltersOpen(true); }}
+            >
+              <SlidersHorizontal size={18} strokeWidth={1.7} aria-hidden="true" />
+              {filterCount > 0 && <span className={styles.filterCount}>{filterCount}</span>}
+            </button>
+          </div>
+
+          <div className={styles.quick} role="group" aria-label={copy.browse.quick}>
+            <div className={styles.wardrobeSwitch} role="group" aria-label={copy.title}>
+              <button type="button" aria-pressed={!onlyOwned} onClick={() => chooseView(false)}>{copy.browse.shopView}</button>
+              <button type="button" aria-pressed={onlyOwned} onClick={() => chooseView(true)}>{copy.browse.wardrobe}<span>{state.owned.length}</span></button>
+            </div>
+            {!onlyOwned && (
+              <>
+                <button type="button" className={styles.quickChip} aria-pressed={filters.ownership === "affordable"} onClick={() => browse(() => setFilters(current => choose(current, "ownership", "affordable")))}>
+                  <EnergyCookie className={styles.priceCookie} />{refine.ownerships.affordable}
+                </button>
+                <button type="button" className={styles.quickChip} aria-pressed={filters.ownership === "unowned"} onClick={() => browse(() => setFilters(current => choose(current, "ownership", "unowned")))}>
+                  {refine.ownerships.unowned}
+                </button>
+                <button type="button" className={styles.quickChip} aria-pressed={newOnly} onClick={() => browse(() => setNewOnly(value => !value))}>
+                  {copy.browse.newArrivals}
+                </button>
+                <ShopCollectionChips
+                  collection={collection}
+                  onChoose={next => browse(() => setCollection(next))}
+                  copy={copy.boutique}
+                  labels={collectionCopy.labels}
+                />
+              </>
+            )}
+            <span className={styles.quickDots} role="group" aria-label={refine.colour}>
+              {COLOUR_FAMILIES.map(family => (
+                <button
+                  key={family}
+                  type="button"
+                  className={styles.quickDot}
+                  aria-pressed={filters.colour.includes(family)}
+                  aria-label={refine.colours[family]}
+                  title={refine.colours[family]}
+                  style={{ background: COLOUR_SWATCHES[family] }}
+                  onClick={() => browse(() => setFilters(current => choose(current, "colour", family)))}
+                />
+              ))}
+            </span>
           </div>
         </nav>
+
+        {!onlyOwned && (
+          <CollectionStory collection={collection} onClear={() => browse(() => setCollection("all"))} copy={copy.boutique} />
+        )}
 
         <div ref={resultsRef} className={styles.results} data-new-only={newOnly}>
           <div className={styles.summary}>
             <h2 className={styles.catalogSummary}>
-              {newOnly ? copy.browse.newArrivals
-                : category === "all" ? (onlyOwned ? copy.browse.wardrobe : copy.browse.all)
-                  : copy.browse.departments[category]}
+              {filters.query.trim() ? fill(copy.browse.searchResult, { query: filters.query.trim() })
+                : newOnly ? copy.browse.newArrivals
+                  : category === "all" ? (onlyOwned ? copy.browse.wardrobe : copy.browse.all)
+                    : copy.browse.departments[category]}
               {" "}<span>{shownCount}</span>
             </h2>
             {newOnly && (
@@ -895,14 +1126,24 @@ export default function YumiShop({
           )}
 
           {shownCount === 0 && !(onlyOwned && (vaultOwned.length || relicsOwned.length)) ? (
-            <p className={styles.empty}>{onlyOwned ? copy.emptyOwned : copy.empty}</p>
+            filters.query || filterCount > 0 ? (
+              /* Nothing left under a search or the filters: say so, and the
+                 one key that takes them off. */
+              <div className={styles.empty}>
+                <p>{refine.none}</p>
+                <button
+                  type="button"
+                  className={styles.secondary}
+                  onClick={() => browse(() => { setFilters(NO_FILTERS); setSearching(false); })}
+                >
+                  {filterCount > 0 ? copy.browse.clear : copy.browse.clearSearch}
+                </button>
+              </div>
+            ) : <p className={styles.empty}>{onlyOwned ? copy.emptyOwned : copy.empty}</p>
           ) : showcase ? (
             <>
-              {vaultShelf(false)}
-              {relicsShelf(false)}
-              {nightscaleShelf(false)}
               {newShelf.length > 0 && (
-                <section aria-labelledby="shop-shelf-new" className={styles.shelf} data-new="true">
+                <section aria-labelledby="shop-shelf-new" className={styles.shelf} data-new="true" data-specimens={newShelf.every(item => isLivingSkinItem(item.id)) ? "true" : undefined}>
                   <header className={styles.shelfHeading}>
                     <h3 id="shop-shelf-new">
                       {copy.browse.newArrivals} <span>{newCount}</span>
@@ -916,7 +1157,11 @@ export default function YumiShop({
                   <ul className={styles.shelfRow}>{newShelf.map(item => <li key={item.id}>{card(item)}</li>)}</ul>
                 </section>
               )}
-              {groups.map(group => (
+              {vaultShelf(false)}
+              {relicsShelf(false)}
+              {nightscaleShelf(false)}
+              {/* A department that is only the new arrivals (the skins) is the shelf above already. */}
+              {groups.filter(group => !(newShelf.length > 0 && group.items.every(isNewArrival))).map(group => (
                 <section key={group.key} aria-labelledby={`shop-department-${group.key}`} className={styles.shelf}>
                   <header className={styles.shelfHeading}>
                     <h3 id={`shop-department-${group.key}`}>{copy.browse.departments[group.key]} <span>{group.items.length}</span></h3>
@@ -974,6 +1219,11 @@ export default function YumiShop({
           )}
         </div>
         {(selected || draftChanged) && <div className={styles.barActions}>
+          {selected && !comparePick && (
+            <button type="button" className={`${styles.secondary} ${styles.compareKey}`} aria-label={copy.specimen.compare} title={copy.specimen.compare} onClick={() => startCompare(selected)}>
+              <Columns2 size={17} strokeWidth={1.8} aria-hidden="true" />
+            </button>
+          )}
           <button type="button" className={styles.secondary} disabled={!draftChanged || busy} onClick={resetOutfit}>
             {copy.resetOutfit}
           </button>
@@ -1092,6 +1342,7 @@ export default function YumiShop({
         showOwnership={!onlyOwned}
         copy={copy}
         locale={locale}
+        language={language}
       />
 
       <AppLanguageSheet open={languageOpen} onClose={() => setLanguageOpen(false)} />
