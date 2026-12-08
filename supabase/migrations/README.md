@@ -242,11 +242,18 @@ with the same arguments and the same answer, its medium chest no longer
 drawing an `lv-` skin. Production's function matched the Nightscale file
 before (md5 `21f6a913dd908668165b9eb7ece1a5c3`), and afterwards matched
 this file's body (`28cf88adcd7a4ea5a5c4639719779d30`). The restrictive half
-(the 72 old skins off sale) waits for the deploy.
+(the 72 old skins off sale) waited for the deploy.
 
 | was committed as | the database recorded |
 | --- | --- |
 | `20261207000000_yumi_shop_living_skins` | `20261208001524` |
+
+Its restrictive half, `20261208002603_yumi_shop_retire_old_skins`, was
+applied once the deploy of PR #347 was READY, and the file was named from
+the version read back. It takes the 72 old skins off sale; afterwards 16
+skins were on sale, all living, and 277 pieces in all, as the client's
+catalogue holds. Owners still wear theirs: `private.wear_yumi_outfit` never
+reads `available`.
 
 **Twenty-five renames across eighteen occasions now. `apply_migration` always stamps its
 own version; the filename it was given is never what lands.** Read the
