@@ -295,10 +295,15 @@ describe("what the heaviest tabs drag in with them", () => {
    * as layers the compositor moves (components/ui/MarkEyeLayers.tsx, which
    * imports only React), so an idle page no longer repaints the mark every
    * frame.
+   *
+   * Raised home 206 → 207 (2026-12-07): the homes' floor is endless water
+   * (Chi: 透視無邊地面). A key tapped starts a ring and the keys float on the
+   * rings, so the Cosmic deck and its Yumi import lib/home/floorRipple.ts,
+   * which imports nothing; the water itself is in the scene, behind import().
    */
   it.each([
     ["vocabulary", TABS.vocabulary, 194],
-    ["home", TABS.home, 206],
+    ["home", TABS.home, 207],
   ] as const)(
     "keeps %s's static graph inside its ceiling",
     (_tab, entry, ceiling) => {

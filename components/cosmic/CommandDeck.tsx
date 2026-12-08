@@ -39,6 +39,7 @@ import {
   spendFirstArrival,
   type HomeArrival,
 } from "@/lib/cosmic/homeArrival";
+import { rippleFloorUnder } from "@/lib/home/floorRipple";
 import { isLaunching, subscribeToLaunching } from "@/lib/launchState";
 
 import styles from "./CommandDeck.module.css";
@@ -421,18 +422,22 @@ export default function CommandDeck() {
                 const label = room.key === "scanner" ? roomCopy.name : roomCopy.familiar;
                 const unread = room.key === "comms" && unreadCount > 0 ? unreadCount : 0;
                 return (
-                  <li key={room.key} className={styles.room} data-room={room.key}>
+                  <li key={room.key} className={styles.room} data-room={room.key} data-floor-float="">
                     <Link
                       href={room.href}
                       className={styles.roomLink}
-                      onClick={() => setOpen(false)}
+                      onClick={(event) => {
+                        /* A ring on her floor from under the key (Chi, 2026-12-07: 點功能按鍵時). */
+                        rippleFloorUnder(event.currentTarget);
+                        setOpen(false);
+                      }}
                       aria-label={
                         unread
                           ? `${label} — ${copy.status.unreadMessages.replace("{count}", String(unread))}`
                           : label
                       }
                     >
-                      <span className={styles.roomDisc} aria-hidden="true">
+                      <span className={styles.roomDisc} aria-hidden="true" data-floor-tip="">
                         <room.Icon className={styles.roomIcon} />
                         {unread ? <span className={styles.roomBadge}>{unread > 99 ? "99+" : unread}</span> : null}
                       </span>
