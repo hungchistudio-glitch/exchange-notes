@@ -241,6 +241,9 @@ export type YumiSceneHandle = {
   /** A ripple across her floor from this point (canvas CSS px); a touch on
       her makes one of its own. */
   rippleAt?(xPx: number, strength?: number): void;
+  /** The endless floor's height and slope under a point of her floor line
+      (canvas CSS px), for a key that floats on it; null while it is still. */
+  floorWaveAt?(xPx: number): { height: number; slope: number } | null;
   /**
    * A still stand that comes back to a view (the Cosmic home, Chi,
    * 2026-11-12: "停止操作後緩慢歸正"). No cruise between drags; once a
@@ -590,6 +593,8 @@ export function createYumiScene(
   const BLINK_TIME = 0.22;
   let idleSince = performance.now();
   let previous = performance.now();
+  /* A flight away from where she rests, until she is back (她回到地板時). */
+  let flying = false;
 
   const OPEN_THRESHOLD = 0.5;
   const worldScratch = new THREE.Vector3();
@@ -637,6 +642,23 @@ export function createYumiScene(
   /** In layout: for sizes, anchors and the renderer. */
   const canvasSize = () => layoutSize;
   const measureCanvas = () => { measuredRect = canvas.getBoundingClientRect(); settleLayout(); };
+  /* What of the canvas is on screen, in its own CSS px, and which of its
+     sides are the screen's edges: where the endless floor's rings leave
+     their light, rather than the canvas ending first. */
+  const onScreen = (size: { width: number; height: number }) => {
+    const rect = measuredRect;
+    const sx = rect.width > 0 ? size.width / rect.width : 1;
+    const sy = rect.height > 0 ? size.height / rect.height : 1;
+    const viewW = window.innerWidth;
+    const viewH = window.innerHeight;
+    return {
+      x0: Math.max(0, -rect.left * sx),
+      y0: Math.max(0, -rect.top * sy),
+      x1: Math.min(size.width, (viewW - rect.left) * sx),
+      y1: Math.min(size.height, (viewH - rect.top) * sy),
+      screen: [rect.left <= 0.5, rect.top <= 0.5, rect.right >= viewW - 0.5, rect.bottom >= viewH - 0.5] as [boolean, boolean, boolean, boolean],
+    };
+  };
 
   function toNdc(clientX: number, clientY: number) {
     const rect = canvasRect();
@@ -879,6 +901,13 @@ export function createYumiScene(
         anchorNow.x += (anchorWanted.x - anchorNow.x) * k;
         anchorNow.y += (anchorWanted.y - anchorNow.y) * k;
         anchorNow.r += (anchorWanted.r - anchorNow.r) * k;
+        /* Back down from a flight: a ring on the floor where she lands. */
+        const gap = Math.hypot(anchorWanted.x - anchorNow.x, anchorWanted.y - anchorNow.y);
+        if (gap > anchorNow.r * 0.6) flying = true;
+        else if (flying && gap < 1.5) {
+          flying = false;
+          if (!film && !parts) ground.landed(anchorNow);
+        }
       }
       const anchorScale = applyAnchor();
 
@@ -991,7 +1020,7 @@ export function createYumiScene(
       if (film || parts) ground.skip();
       else {
         const size = canvasSize();
-        ground.render({ width: size.width, height: size.height, anchor: anchorNow, unitsPerPixel: unitsPerPixel() });
+        ground.render({ width: size.width, height: size.height, anchor: anchorNow, unitsPerPixel: unitsPerPixel(), view: onScreen(size) });
       }
 
       const blurred = !options.reducedMotion && !film && spinBlur.render(scene, camera, model, lastTurn);
@@ -1064,6 +1093,10 @@ export function createYumiScene(
 
     rippleAt(xPx, strength) {
       ground.ripple(xPx, strength);
+    },
+
+    floorWaveAt(xPx) {
+      return ground.floorLine(xPx);
     },
 
     setRotationPaused(paused) {

@@ -42,10 +42,21 @@ Every piece Yumi can wear is built in code. There are no model files.
   `ground.ts` draws each ripple as a whole ring across the plinth's face
   (`water`), with its echo off the rim, behind her as well as in front.
   It is drawn after her reflection and before her, so she hides the rings
-  behind her. It needs the ground's `clip` and `water`; without them (the
-  homes) the rings are the old glint inside the reflection. Rings start
+  behind her. It needs the ground's `clip` and `water`. Rings start
   from a touch, her landing from the beam, a piece going on, and every few
   seconds her breath while she floats (`breathing`).
+- **The homes' endless floor** (Chi, 2026-12-07: 透視無邊地面). A ground
+  with `endless` (and no `clip`) is a floor seen in perspective, back to a
+  horizon at her eye and off the screen; `floorWater.ts` holds its
+  arithmetic twice, for the CPU and as GLSL (`floorWaterChunk`): keep them
+  alike. Only the box the living rings reach is drawn (`ringBounds`). Crests
+  light, troughs shade, her reflection bends, and a ring leaves a fading
+  line of light where it meets the screen's own edge (`GroundFrame.view`
+  says which canvas sides are the screen's). Rings start from a touch, a
+  capsule landing, a key tapped (`rippleFloorUnder`), her landing from a
+  flight (`landed`) and her breath. Keys marked `data-floor-float` ride the
+  rings (`createFloorFloat` in `lib/home/floorRipple.ts`, reading
+  `floorWaveAt`): the dial on the Standard home, the six rooms on Cosmic.
 - **Disposal while compiling.** `setOutfit` compiles with `compileAsync`. A
   piece removed before its compile settles must not be disposed yet: its
   disposal waits on `settling` (see `remove()` in `outfit.ts`). Disposing

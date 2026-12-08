@@ -7,6 +7,7 @@ import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { parkYumiScene, relayedOptions, takeParkedYumiScene, type YumiSceneRelay } from "@/lib/yumi3d/sceneCache";
 import { openMicGuide, voiceSignal, voiceStage } from "@/lib/voice/signal";
 import type { YumiFeeling } from "@/lib/home/yumiFeel";
+import { createFloorFloat, YUMI_FLOOR_RIPPLE, type FloorRippleDetail } from "@/lib/home/floorRipple";
 
 const CALM: YumiFeeling = { gaze: null, lean: 0, dizzy: false };
 import YumiLoading from "@/components/yumi3d/YumiLoading";
@@ -195,7 +196,15 @@ export default function CosmicHomeYumi({
         stateRef.current.glowRef?.current?.style.setProperty("--yumi-floor", `${floor}px`);
         if (floor !== floorTold) {
           floorTold = floor;
-          handle.setGround?.({ kind: "reflection", floorY: floor });
+          /* Its rings run on across the whole obsidian, back to a horizon at
+             her eye and off the screen, ice on their crests (Chi,
+             2026-12-07: 透視無邊地面; lib/yumi3d/floorWater.ts). */
+          handle.setGround?.({
+            kind: "reflection",
+            floorY: floor,
+            endless: { horizon: anchor.y, crest: 0xd8fbff, trough: 0x010407, light: 0.75, shade: 0.4 },
+            breathing: !reduced,
+          });
         }
       }
       handle.resize();
@@ -224,6 +233,17 @@ export default function CosmicHomeYumi({
       feel = module.createYumiFeel(reduced);
     }).catch(() => {});
     const running = () => visible && document.visibilityState === "visible" && !cancelled;
+    /* A ring on her floor from a point of the window (a room's key tapped:
+       Chi, 2026-12-07, 點功能按鍵時), and the six rooms riding on the rings
+       while the orbit is open (周圍按鍵跟著浮起), as on the Standard home. */
+    const floorFloat = createFloorFloat();
+    const onFloorRipple = (event: Event) => {
+      const detail = (event as CustomEvent<FloorRippleDetail>).detail;
+      if (!handle || !detail) return;
+      handle.rippleAt?.(detail.x - canvas.getBoundingClientRect().left, detail.strength);
+      wake();
+    };
+    window.addEventListener(YUMI_FLOOR_RIPPLE, onFloorRipple);
     const frame = (now: number) => {
       frameId = 0;
       if (!handle || !running()) return;
@@ -286,6 +306,9 @@ export default function CosmicHomeYumi({
       }
 
       handle.frame(now);
+      if (state.shrink && !reduced) {
+        floorFloat.step(state.glowRef?.current ?? null, handle.floorWaveAt, canvas.getBoundingClientRect().left);
+      } else floorFloat.settle();
       frameId = requestAnimationFrame(frame);
     };
     const wake = () => {
@@ -344,6 +367,8 @@ export default function CosmicHomeYumi({
       modalWatch.disconnect();
       window.removeEventListener("blur", cancel);
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener(YUMI_FLOOR_RIPPLE, onFloorRipple);
+      floorFloat.settle();
       cancel();
       feel?.dispose();
       surface.removeEventListener("pointerdown", down);

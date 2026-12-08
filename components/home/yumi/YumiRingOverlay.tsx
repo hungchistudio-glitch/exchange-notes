@@ -30,7 +30,7 @@ import { getCoachStep } from "@/lib/home/tutorialCoach";
 import { setYumiRingState } from "@/lib/home/yumiRing";
 import { openMicGuide, voiceSignal, voiceStage } from "@/lib/voice/signal";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
-import type { FloorRippleDetail } from "@/lib/home/floorRipple";
+import { createFloorFloat, rippleFloorUnder, type FloorRippleDetail } from "@/lib/home/floorRipple";
 import type { YumiFeeling } from "@/lib/home/yumiFeel";
 
 type FeelModule = typeof import("@/lib/home/yumiFeel");
@@ -1143,6 +1143,8 @@ export default function YumiRingOverlay({
         const viewportWatch = { value: Number.NaN, since: 0, settled: Number.NaN };
         /* The floor last told to the scene, in canvas px (null: none). */
         let groundFloor: number | null | undefined;
+        let groundHorizon: number | null = null;
+        const floorFloat = createFloorFloat();
         /*
          * Where things are on the page, read just after a frame is drawn
          * (Chi, 2026-12-04: 首頁 卡卡的, every look kept).
@@ -1361,12 +1363,22 @@ export default function YumiRingOverlay({
              told to the scene only when it moves. */
           const pad = places.pad;
           const floorY = pad && pad.height > 0 ? Math.round((pad.top + pad.height / 2 - rect.top) * 2) / 2 : null;
-          if (floorY !== groundFloor) {
+          /* The floor runs back to a horizon at her eye where she rests (the
+             camera looks at her straight on): lib/yumi3d/floorWater.ts. */
+          const figure = places.figure;
+          const horizon = figure && figure.height > 0 ? Math.round((figure.top + figure.height / 2 - rect.top) * 2) / 2 : null;
+          if (floorY !== groundFloor || horizon !== groundHorizon) {
             groundFloor = floorY;
+            groundHorizon = horizon;
             /* Shorter than on obsidian: her own line sits just under the
-               floor, and stays readable over it (Chi, 2026-11-22). */
+               floor, and stays readable over it (Chi, 2026-11-22). Its
+               rings run on across the whole floor, back to the horizon and
+               off the screen (Chi, 2026-12-07: 透視無邊地面): a navy trough
+               is what reads on the pale lacquer, with an ice crest. */
             handle.setGround?.(floorY === null ? null : {
               kind: "reflection", floorY, tint: STANDARD_LACQUER, strength: 0.95, shade: 0.42, reach: 1.05,
+              endless: { horizon: horizon ?? floorY - 120, crest: 0xe4f4ff, trough: 0x0d1b2e, light: 0.6, shade: 0.42 },
+              breathing: !reduced,
             });
           }
           handle.setRotationPaused?.(
@@ -1390,6 +1402,10 @@ export default function YumiRingOverlay({
             restPosition !== null &&
             Math.max(restPosition.y, eyeNow.y, floorY ?? Number.NEGATIVE_INFINITY) + AWAY_MARGIN < 0;
           handle.frame(now, !(away || (covered && !reaching)));
+          /* The dial's keys float on her floor's rings (Chi, 2026-12-07:
+             周圍按鍵跟著浮起), only while the dial is out. */
+          if (openRef.current && !reduced) floorFloat.step(ringRef.current, handle.floorWaveAt, rect.left);
+          else floorFloat.settle();
 
           // --- the ring rides on the eye
           if (ringRef.current) {
@@ -2043,7 +2059,11 @@ export default function YumiRingOverlay({
             enabled={open}
             radius={ringRadius}
             items={spokes}
-            onChoose={index => choose(spokes[index])}
+            onChoose={index => {
+              /* A ring on her floor from under the key (Chi, 2026-12-07: 點功能按鍵時). */
+              rippleFloorUnder(ringRef.current?.querySelector(`[data-dial-item="${index}"]`) ?? null);
+              choose(spokes[index]);
+            }}
             onAim={(x, y) => { dialAim.current = { x, y }; }}
             /* The tour's dial step waits for this (components/tutorial). */
             onTurn={() => announceHomeMoment("dial-turned")}
