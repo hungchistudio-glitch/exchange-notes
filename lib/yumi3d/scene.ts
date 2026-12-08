@@ -4,6 +4,7 @@ import type { YumiOutfit } from "@/lib/shop/catalog";
 
 import { EYE_RADIUS, SHELL_RADIUS, TUBE_RADIUS } from "./anatomy";
 import { ARM_ROOT, EYE_REST, buildYumiActor } from "./actor";
+import { createDressScan, type DressScanPhase } from "./dressScan";
 import { createYumiGround, type YumiGround } from "./ground";
 import { buildEarmuffsPiece, createOutfitRig } from "./outfit";
 import { ROTATION_CRUISE_SPEED, createYumiRotation } from "./rotation";
@@ -99,6 +100,15 @@ export type YumiSceneOptions = {
    * her trailing the scenery she is meant to be part of.
    */
   exactAnchor?: boolean;
+  /**
+   * The shop's stand: a piece put on comes on under a ring of light that
+   * passes over it, the old one cut away where the ring is (dressScan.ts;
+   * Chi, 2026-12-07). Not under reduced motion. `onDressScan` hears each
+   * phase: the ring fired from the pad, its sweep (and for how long), the
+   * piece on, the ring home in the pad.
+   */
+  dressScan?: boolean;
+  onDressScan?: (phase: DressScanPhase, seconds: number) => void;
 };
 
 /** The stand's set views. */
@@ -459,9 +469,30 @@ export function createYumiScene(
 
   /* Each piece's shader compile, while it runs (setOutfit below). */
   const compiles = new Map<THREE.Object3D, Promise<unknown>>();
+  /* Only once she has been drawn: the outfit she arrives in is simply on. */
+  let drawnOnce = false;
+  const scan = options.dressScan && !options.reducedMotion
+    ? createDressScan({
+      model, camera, shellMaterial,
+      cosmic: () => cosmicNow,
+      onPhase: (phase, seconds) => {
+        /* The piece is on: a ring across the water under her. */
+        if (phase === "done" && seconds > 0) ground.ripple(anchorNow.x, 0.6);
+        options.onDressScan?.(phase, seconds);
+      },
+    })
+    : null;
+  if (scan) {
+    /* Every material the scan may cut carries one plane from the start, so
+       a scan never changes a program (dressScan.ts). */
+    renderer.localClippingEnabled = true;
+    shellMaterial.clippingPlanes = scan.parkedPlanes;
+  }
   const outfit = createOutfitRig({
     model, eyeGroup, lookGroup, pupil, shellMaterial,
     settling: piece => compiles.get(piece),
+    leaving: scan ? object => scan.leave(object) : undefined,
+    shellChanging: scan ? (shell, before) => scan.shellChanging(shell, before) : undefined,
   });
   /* Pieces just put on, hidden until their shaders are compiled, so trying
      one on never stalls a frame compiling it (where the browser can compile
@@ -774,6 +805,7 @@ export function createYumiScene(
   /* The shell's own radius in world units, including the tube, so a caller
      asking for a 48px Yumi gets a 96px-wide Yumi. */
   const SHELL_OUTER = SHELL_RADIUS + TUBE_RADIUS;
+  const shellScale = new THREE.Vector3();
 
   function applyAnchor() {
     const rect = canvasSize();
@@ -933,7 +965,11 @@ export function createYumiScene(
       integrateSpring(dt);
       poseRig();
       poseIris();
-      outfit.sync(dt, options.reducedMotion);
+      /* Her C's outer radius in device pixels: a living skin draws only the
+         detail that will show at her size (livingSkins.ts, livingDetail). */
+      const shellPx = (SHELL_OUTER * model.getWorldScale(shellScale).x / unitsPerPixel()) * renderer.getPixelRatio();
+      outfit.sync(dt, options.reducedMotion, shellPx);
+      scan?.step(dt, shellPx);
 
       navigationLean += (navigationLeanTarget - navigationLean) * Math.min(1, dt * 10);
       yuGroup.position.set(parts?.yu.x ?? 0, parts?.yu.y ?? 0, 0);
@@ -961,6 +997,7 @@ export function createYumiScene(
       const blurred = !options.reducedMotion && !film && spinBlur.render(scene, camera, model, lastTurn);
       lastTurn.copy(model.quaternion);
       if (!blurred) renderer.render(scene, camera);
+      drawnOnce = true;
     },
 
     setEmbedded(next) {
@@ -977,6 +1014,8 @@ export function createYumiScene(
       readyPromise ??= renderer
         .compileAsync(scene, camera)
         .catch(() => undefined)
+        // And what her reflection draws, where the ground is already set.
+        .then(() => ground.compile(scene))
         .then(() => {
           // Every part, wherever she happens to be: one culled now would
           // pay all of this on its first real frame instead.
@@ -997,6 +1036,7 @@ export function createYumiScene(
     dispose() {
       ground.dispose();
       spinBlur.dispose();
+      scan?.dispose();
       outfit.dispose();
       earmuffs?.traverse(object => {
         const material = (object as THREE.Mesh).material;
@@ -1038,18 +1078,30 @@ export function createYumiScene(
       }
     },
     setOutfit(next) {
+      scan?.begin(drawnOnce);
       const added = outfit.apply(next);
-      if (!added.length) return;
+      scan?.adopt(added);
+      const waits: Promise<unknown>[] = [];
       for (const piece of added) {
         piece.visible = true;
         compiling.add(piece);
         // compileAsync gathers what it needs now, while the piece is visible.
-        const compile = renderer.compileAsync(piece, camera, scene)
-          .catch(() => {})
+        // A piece still painting a texture elsewhere (an X-ray skin's veins,
+        // livingSkins.ts) says so in userData.ready, and is waited for too.
+        // Then the programs her reflection draws it with (ground.compile).
+        const compile = Promise.all([
+          renderer.compileAsync(piece, camera, scene).catch(() => {}).then(() => ground.compile(piece)),
+          (piece.userData.ready as Promise<unknown> | undefined)?.catch(() => {}),
+        ])
           .finally(() => { compiling.delete(piece); compiles.delete(piece); });
         compiles.set(piece, compile);
+        waits.push(compile);
         piece.visible = false;
       }
+      /* The shell's new look, compiled before the ring shows it. */
+      const shell = scan?.shellToCompile();
+      if (shell) waits.push(renderer.compileAsync(shell, camera, scene).catch(() => {}).then(() => ground.compile(shell)));
+      scan?.arm(Promise.all(waits));
     },
     outfitReady() {
       return Promise.all([...compiles.values()]).then(() => undefined);

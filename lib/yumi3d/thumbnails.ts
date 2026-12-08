@@ -145,9 +145,12 @@ function closeStudio(studio: Studio) {
   studio.renderer.forceContextLoss();
 }
 
-function drawThumbnail(studio: Studio, id: string): THREE.Group | null {
+async function drawThumbnail(studio: Studio, id: string): Promise<THREE.Group | null> {
   const object = buildThumbnailObject(id);
   if (!object) return null;
+  /* A piece still painting a texture elsewhere (an X-ray skin's veins,
+     livingSkins.ts) is drawn once it has. */
+  await (object.userData.ready as Promise<unknown> | undefined)?.catch(() => {});
   const { renderer, scene, camera } = studio;
 
   const pivot = new THREE.Group();
@@ -155,7 +158,10 @@ function drawThumbnail(studio: Studio, id: string): THREE.Group | null {
   pose(id, pivot);
   scene.add(pivot);
   pivot.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(pivot);
+  /* A piece that knows its own frame says so (a living skin: the bare C,
+     so it is framed as the old skins were). */
+  const frame = object.userData.frame;
+  const box = frame instanceof THREE.Box3 ? frame.clone().applyMatrix4(object.matrixWorld) : new THREE.Box3().setFromObject(pivot);
   const centre = box.getCenter(new THREE.Vector3());
   const size = box.getSize(new THREE.Vector3());
   pivot.position.sub(centre);
@@ -174,7 +180,7 @@ function drawThumbnail(studio: Studio, id: string): THREE.Group | null {
 }
 
 async function render(studio: Studio, id: string, type = "image/png", quality?: number): Promise<Blob | null> {
-  const pivot = drawThumbnail(studio, id);
+  const pivot = await drawThumbnail(studio, id);
   if (!pivot) return null;
   try {
     return await new Promise<Blob | null>(resolve => studio.canvas.toBlob(resolve, type, quality));
@@ -250,7 +256,7 @@ export async function renderThumbnailSet(
   try {
     for (const id of ids) {
       if (cancelled()) break;
-      const pivot = drawThumbnail(studio, id);
+      const pivot = await drawThumbnail(studio, id);
       if (!pivot) continue;
       try {
         // Offline export only. Avoid background-tab Blob/FileReader throttling;

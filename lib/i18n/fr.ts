@@ -3255,7 +3255,8 @@ const french: TranslationDictionary = {
       "stories": {
             "original": "Les couleurs, les saveurs et les merveilles du quotidien découvertes sur Terre, devenues de petits souvenirs à emporter.",
             "station33": "Entre deux voyages, l’atelier de la station transforme le laiton, le verre et un peu de curiosité en accessoires.",
-            "collection03": "Au-delà des orbites familières : technologies sombres, textures inattendues et trésors pour les voyageurs singuliers."
+            "collection03": "Au-delà des orbites familières : technologies sombres, textures inattendues et trésors pour les voyageurs singuliers.",
+            "specimen": "Des spécimens sous l’œil de la science : un verre qui abrite un jardin, un corps tracé en points, des fibres d’iris, une fourrure au microscope. Chacun bouge comme s’il vivait."
       }
 },
     browse: {
@@ -3271,7 +3272,14 @@ const french: TranslationDictionary = {
       "saving": "Enregistrement de la tenue…",
       "autoSave": "Les articles possédés sont enregistrés automatiquement. Les essais non achetés restent ici.",
       "newArrivals": "Nouveautés",
-      "newArrivalsNote": "Station 33 · Collection 04",
+      "newArrivalsNote": "Spécimens vivants · 16 peaux qui bougent",
+      "search": "Rechercher un nom",
+      "searchHint": "Dans l’une des sept langues",
+      "clearSearch": "Effacer la recherche",
+      "searchResult": "« {query} »",
+      "quick": "Filtres rapides",
+      "remembered": "Vous reprenez où vous en étiez",
+      "preview": "Aperçu en direct",
       "seeAll": "Voir les {count}",
       "clearNew": "Fermer",
       "refine": {
@@ -3282,6 +3290,12 @@ const french: TranslationDictionary = {
         "ownerships": { "unowned": "Pas encore à vous", "owned": "À vous", "affordable": "Abordable maintenant" },
         "colour": "Couleur",
         "colourNote": "Selon la couleur principale de chaque pièce.",
+        "texture": "Texture",
+        "textureNote": "Seuls les spécimens vivants ont une texture.",
+        "finish": "Fini",
+        "finishNote": "Selon la matière de la plus grande partie de chaque pièce.",
+        "finishes": { "metal": "Métal", "glass": "Verre et transparent", "gloss": "Brillant", "matte": "Mat" },
+        "priceNote": "Les tranches suivent les prix affichés.",
         "colours": { "gold": "Or et ambre", "red": "Rouge et rose", "violet": "Violet", "green": "Vert", "blue": "Bleu et turquoise", "neutral": "Noir, blanc et gris" },
         "origin": "Origine",
         "showOne": "Voir {count} pièce",
@@ -3304,6 +3318,15 @@ const french: TranslationDictionary = {
             "material": "Matières du corps"
       }
 },
+    specimen: {
+      "live": "Vivant",
+      "compare": "Comparer",
+      "compareHint": "Touchez une autre pièce pour la placer à côté",
+      "now": "Actuel",
+      "choose": "Garder celle-ci",
+      "endCompare": "Fin de la comparaison",
+      "comparing": "Côte à côte : {a} et {b}",
+    },
     categories: {
       jewelry: "Bijoux",
       featured: "Sélection",

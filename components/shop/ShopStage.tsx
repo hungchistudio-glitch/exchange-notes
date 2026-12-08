@@ -1,14 +1,17 @@
 "use client";
 
-import { Minus, Plus, RotateCcw } from "lucide-react";
+import { Check, Minus, Plus, RotateCcw, X } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type WheelEvent } from "react";
 
 import YumiLoading from "@/components/yumi3d/YumiLoading";
 import type { Scene } from "@/lib/shop/atmosphere";
 import type { YumiOutfit } from "@/lib/shop/catalog";
+import { LIVING_FAMILY_MARKS, type LivingFamilyKey } from "@/lib/shop/livingSkinCollection";
 import type { YumiSceneHandle, YumiView } from "@/lib/yumi3d/scene";
 import { isScrolling } from "@/lib/shop/scrollQuiet";
 import { pauseThumbnails } from "@/lib/yumi3d/thumbnails";
+import type { DressScanPhase } from "@/lib/yumi3d/dressScan";
+import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 
 import OrbitalBackdrop from "./OrbitalBackdrop";
 import StationDock from "./StationDock";
@@ -26,7 +29,29 @@ import styles from "./YumiShop.module.css";
    One canvas, drawn only while it is on screen and the page is visible.
    Gestures are taken only on the stand itself (touch-action: none there),
    so the catalogue under it scrolls normally.
+
+   Side by side (Chi, 2026-12-07: 左右對照試穿): a second Yumi on a second
+   canvas over the first, for as long as two looks are compared. Both stand
+   on the one pad, drawn in the same frame from the same clock, and every
+   drag, pinch and view goes to both, so they turn as one. The second scene
+   exists only while comparing; each Yumi is drawn smaller, so the two cost
+   about what one did, and neither draws a reflection.
+
+   Under a Living Specimen the stand changes its light to the texture's
+   (Chi, 2026-12-07: 舞台跟著質感換光): a light box for the X-ray glass, a
+   scanner's grid for the point scan, a black macro field for the iris, a
+   grey microscope studio for the fur. CSS only, one layer, under her.
    ========================================================= */
+
+export type StageComparison = {
+  left: YumiOutfit;
+  right: YumiOutfit;
+  leftLabel: string;
+  rightLabel: string;
+  onChoose: (side: "left" | "right") => void;
+  onEnd: () => void;
+  labels: { choose: string; end: string; comparing: string };
+};
 
 export type ShopStageLabels = {
   stage: string;
@@ -57,6 +82,12 @@ const ZOOM_MAX = 1.8;
    on the stand ends it. Not under reduced motion. */
 const BEAM_AFTER_MS = 240;
 const BEAM_MS = 1600;
+/* Where in the beam she sets down: yumi-beam-in's 78%, after its delay. */
+const BEAM_LANDS_MS = 990;
+
+function reducedMotion() {
+  return typeof window !== "undefined" && (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
+}
 const MOTES = Array.from({ length: 16 }, (_, i) => ({
   x: `${Math.round(((i * 37) % 17 - 8) * 5.5)}px`,
   delay: `${80 + ((i * 53) % 11) * 55}ms`,
@@ -71,6 +102,8 @@ export default function ShopStage({
   celebrateKey,
   holdScene = false,
   arrival = "beam",
+  light = null,
+  compare = null,
 }: {
   outfit: YumiOutfit;
   isCosmic: boolean;
@@ -87,6 +120,10 @@ export default function ShopStage({
   arrival?: "beam" | "velvet";
   /** A control for the stand's top right: the mode switch, which is its lighting. */
   corner?: ReactNode;
+  /** The texture of the Living Specimen she wears, for the stand's light. */
+  light?: LivingFamilyKey | null;
+  /** Two looks side by side, or none. */
+  compare?: StageComparison | null;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -104,19 +141,53 @@ export default function ShopStage({
   const [turned, setTurned] = useState(false);
   const [view, setView] = useState<YumiView | null>("three-quarter");
   const [beam, setBeam] = useState<"off" | "wait" | "in">("off");
+  /* The try-on scan (lib/yumi3d/dressScan.ts; Chi, 2026-12-07: 掃描環切換,
+     台座發射掃描光, 掃描音效): the pad's rim flares as it fires the ring and
+     as the ring comes home, the stand runs at full rate while it passes, and
+     the sound is the interface's own (on where Settings allow). */
+  const [padPulse, setPadPulse] = useState(0);
+  const onDressScan = (phase: DressScanPhase, seconds: number) => {
+    if (phase === "launch") {
+      setPadPulse(n => n + 1);
+      wake(activeUntil, 2600);
+    } else if (phase === "sweep") {
+      interfaceSounds.dress(seconds);
+    } else if (phase === "done" && seconds > 0) {
+      interfaceSounds.dressed(isCosmic);
+    } else if (phase === "home") {
+      setPadPulse(n => n + 1);
+    }
+  };
+  const onDressScanRef = useRef(onDressScan);
+  useEffect(() => { onDressScanRef.current = onDressScan; });
   const mountedAt = useRef(0);
   /* Her scene's construction, waiting while the way in plays. */
   const holdRef = useRef(holdScene);
   const startRef = useRef<(() => void) | null>(null);
 
-  const outfitRef = useRef(outfit);
+  /* The look on the main Yumi: the left of a comparison, else the one in hand. */
+  const shown = compare ? compare.left : outfit;
+  const outfitRef = useRef(shown);
   const cosmicRef = useRef(isCosmic);
 
   useEffect(() => {
-    outfitRef.current = outfit;
-    handleRef.current?.setOutfit?.(outfit);
+    outfitRef.current = shown;
+    handleRef.current?.setOutfit?.(shown);
     wake(activeUntil);
-  }, [outfit]);
+  }, [shown]);
+
+  /* The second Yumi, while comparing. */
+  const twinCanvasRef = useRef<HTMLCanvasElement>(null);
+  const twinRef = useRef<YumiSceneHandle | null>(null);
+  const [twinLive, setTwinLive] = useState(false);
+  const comparing = compare !== null;
+  const right = compare?.right;
+  const rightRef = useRef(right);
+  useEffect(() => {
+    rightRef.current = right;
+    if (right) twinRef.current?.setOutfit?.(right);
+    wake(activeUntil);
+  }, [right]);
 
   /*
    * Her reflection in the plinth's polished top, in both modes (Chi,
@@ -136,7 +207,7 @@ export default function ShopStage({
     const handle = handleRef.current;
     const plinth = plinthRef.current;
     if (!handle) return;
-    handle.setGround?.(plinth
+    handle.setGround?.(plinth && !twinRef.current
       ? {
           kind: "reflection",
           floorY: Math.min(plinth.floorY, feetRef.current ?? plinth.floorY),
@@ -144,6 +215,14 @@ export default function ShopStage({
           strength: cosmicRef.current ? 1.1 : 1,
           shade: cosmicRef.current ? 0.82 : 0.45,
           tint: cosmicRef.current ? 0xb8e8e5 : 0xe8c890,
+          /* Water rings over the whole face, back and sides too (Chi,
+             2026-12-07: 完整水環＋邊緣反彈): ice light on the obsidian; on
+             the pale stone the trough's warm shade is what reads, with a
+             white crest. */
+          water: cosmicRef.current
+            ? { crest: 0xd8fbff, trough: 0x010407, light: 0.85, shade: 0.4 }
+            : { crest: 0xfffdf6, trough: 0x6a5238, light: 0.85, shade: 0.34 },
+          breathing: !reducedMotion(),
         }
       : null);
   };
@@ -153,6 +232,7 @@ export default function ShopStage({
   useEffect(() => {
     cosmicRef.current = isCosmic;
     handleRef.current?.setCosmicLevel?.(isCosmic ? 1 : 0);
+    twinRef.current?.setCosmicLevel?.(isCosmic ? 1 : 0);
     applyGroundRef.current();
     wake(activeUntil);
   }, [isCosmic]);
@@ -182,6 +262,17 @@ export default function ShopStage({
       const rect = size;
       /* Sized by the shorter side, a little high of centre: a hat adds
          more above her than a charm hangs below. */
+      const twin = twinRef.current;
+      if (twin) {
+        // Two on the pad: each a little smaller, either side of its middle,
+        // and higher, clear of the bar with their names along the foot.
+        const radius = Math.min(rect.width * 0.17, rect.height * 0.21) * zoomRef.current;
+        handle.setScreenAnchor(rect.width * 0.29, rect.height * 0.41, radius);
+        twin.setScreenAnchor(rect.width * 0.71, rect.height * 0.41, radius);
+        handle.frame(now);
+        twin.frame(now);
+        return;
+      }
       const radius = Math.min(rect.width * 0.27, rect.height * 0.25) * zoomRef.current;
       handle.setScreenAnchor(rect.width * 0.5, rect.height * 0.47, radius);
       const feet = Math.round(rect.height * 0.47 + radius + 3);
@@ -227,7 +318,10 @@ export default function ShopStage({
            and forced a style recalc of the whole catalogue each frame
            (2026-12-04: 74 forced recalcs in the entrance's first six
            seconds on a 4x-slowed phone). */
-        handle = createYumiScene(surface, { inspect: true, embedded: true, reducedMotion: reduced });
+        handle = createYumiScene(surface, {
+          inspect: true, embedded: true, reducedMotion: reduced,
+          dressScan: true, onDressScan: (phase, seconds) => onDressScanRef.current(phase, seconds),
+        });
         if (!handle) {
           setFailed(true);
           return;
@@ -286,6 +380,7 @@ export default function ShopStage({
     const onResize = () => {
       size = { width: canvas.clientWidth, height: canvas.clientHeight };
       handle?.resize();
+      twinRef.current?.resize();
       measurePlinth();
       applyGroundRef.current();
     };
@@ -311,6 +406,48 @@ export default function ShopStage({
     if (!holdScene) startRef.current?.();
   }, [holdScene]);
 
+  /* The second Yumi: built when a comparison opens (once the first is
+     drawn), compiled before she is shown, gone with the comparison. Both
+     start facing the same way, so the same drags keep them together. */
+  useEffect(() => {
+    const canvas = twinCanvasRef.current;
+    if (!comparing || !live || !canvas) return;
+    let cancelled = false;
+    let made: YumiSceneHandle | null = null;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    void import("@/lib/yumi3d/scene").then(({ createYumiScene }) => {
+      if (cancelled) return;
+      made = createYumiScene(canvas, {
+        inspect: true, embedded: true, reducedMotion: reduced,
+        dressScan: true, onDressScan: (phase, seconds) => onDressScanRef.current(phase, seconds),
+      });
+      if (!made) return;
+      made.setCosmicLevel?.(cosmicRef.current ? 1 : 0, true);
+      if (rightRef.current) made.setOutfit?.(rightRef.current);
+      made.setView?.("three-quarter", true);
+      const show = () => {
+        if (cancelled || !made) return;
+        handleRef.current?.setView?.("three-quarter", true);
+        setView("three-quarter");
+        twinRef.current = made;
+        applyGroundRef.current();
+        setTwinLive(true);
+        wake(activeUntil);
+      };
+      const compiled = made.ready?.();
+      if (compiled) void compiled.then(show);
+      else show();
+    }).catch(() => {});
+    return () => {
+      cancelled = true;
+      twinRef.current = null;
+      made?.dispose();
+      setTwinLive(false);
+      applyGroundRef.current();
+      wake(activeUntil);
+    };
+  }, [comparing, live]);
+
   /* The beam comes once she is drawn, a beat after the page opened. */
   useEffect(() => {
     if (beam === "wait") {
@@ -319,7 +456,12 @@ export default function ShopStage({
     }
     if (beam === "in") {
       const timer = window.setTimeout(() => setBeam("off"), BEAM_MS);
-      return () => window.clearTimeout(timer);
+      /* Her touchdown, as the pad's rim pulses (dock-land): a ring across the water. */
+      const touchdown = window.setTimeout(() => {
+        const canvas = canvasRef.current;
+        if (canvas) handleRef.current?.rippleAt?.(canvas.clientWidth / 2, 1);
+      }, BEAM_LANDS_MS);
+      return () => { window.clearTimeout(timer); window.clearTimeout(touchdown); };
     }
   }, [beam]);
 
@@ -332,6 +474,7 @@ export default function ShopStage({
     wake(activeUntil);
     setView(next);
     handleRef.current?.setView?.(next);
+    twinRef.current?.setView?.(next);
   }
 
   function resetView() {
@@ -354,9 +497,11 @@ export default function ShopStage({
     pauseThumbnails(true);
     if (pointers.current.size === 1) {
       handleRef.current?.pointerDown(event.clientX, event.clientY);
+      twinRef.current?.pointerDown(event.clientX, event.clientY);
     } else {
       // A second finger turns a turn into a pinch.
       handleRef.current?.pointerCancel?.();
+      twinRef.current?.pointerCancel?.();
       pinch.current = spread();
     }
   }
@@ -372,6 +517,7 @@ export default function ShopStage({
       return;
     }
     handleRef.current?.pointerMove(event.clientX, event.clientY);
+    twinRef.current?.pointerMove(event.clientX, event.clientY);
     if (!turned) setTurned(true);
     if (view) setView(null);
   }
@@ -379,7 +525,10 @@ export default function ShopStage({
   function onPointerEnd(event: PointerEvent<HTMLCanvasElement>) {
     const wasSingle = pointers.current.size === 1;
     pointers.current.delete(event.pointerId);
-    if (wasSingle) handleRef.current?.pointerUp();
+    if (wasSingle) {
+      handleRef.current?.pointerUp();
+      twinRef.current?.pointerUp();
+    }
     if (pointers.current.size === 0) {
       wake(activeUntil, 1800); // the flick's inertia
       pauseThumbnails(false);
@@ -402,6 +551,7 @@ export default function ShopStage({
       event.preventDefault();
       wake(activeUntil);
       handleRef.current?.rotateBy?.(...turns[event.key]);
+      twinRef.current?.rotateBy?.(...turns[event.key]);
       setView(null);
     } else if (event.key === "+" || event.key === "=") {
       event.preventDefault();
@@ -413,13 +563,22 @@ export default function ShopStage({
   }
 
   return (
-    <div ref={boxRef} className={styles.stage} data-holo-frame="" data-shop-stage="">
+    <div ref={boxRef} className={styles.stage} data-holo-frame="" data-shop-stage="" data-comparing={twinLive ? "true" : comparing ? "opening" : "false"}>
       <OrbitalBackdrop scene={scene} celebrateKey={celebrateKey} />
+      <div className={styles.specimenLight} data-light={light ?? "off"} aria-hidden="true">
+        {light && (
+          <span className={styles.specimenReadout}>
+            <b>{LIVING_FAMILY_MARKS[light].instrument}</b>
+            {LIVING_FAMILY_MARKS[light].reading}
+            {LIVING_FAMILY_MARKS[light].scale && <span className={styles.scaleBar}><i />{LIVING_FAMILY_MARKS[light].scale}</span>}
+          </span>
+        )}
+      </div>
       {/* A boutique plinth: a spotlight from above, polished stone and a
           contact shadow under her (Chi, 2026-10-13). Her live reflection
           was dropped: copying each 3D frame back for it was the costliest
           thing an iPhone did here. */}
-      <StationDock landing={beam === "in"} />
+      <StationDock landing={beam === "in"} pulse={padPulse} />
       <div className={styles.astrolabe} aria-hidden="true">
         <svg viewBox="0 0 400 400" fill="none">
           <circle cx="200" cy="200" r="174" />
@@ -465,6 +624,21 @@ export default function ShopStage({
         onWheel={onWheel}
         onKeyDown={onKeyDown}
       />
+      {comparing && <canvas ref={twinCanvasRef} className={styles.stageCanvas} data-twin="" data-live={twinLive ? "true" : "false"} aria-hidden="true" />}
+
+      {compare && (
+        <div className={styles.compareBar} role="group" aria-label={compare.labels.comparing}>
+          {(["left", "right"] as const).map(side => (
+            <button key={side} type="button" className={styles.compareSide} data-side={side} onClick={() => compare.onChoose(side)}>
+              <span className={styles.compareName}>{side === "left" ? compare.leftLabel : compare.rightLabel}</span>
+              <span className={styles.compareChoose}><Check size={13} strokeWidth={2.4} aria-hidden="true" />{compare.labels.choose}</span>
+            </button>
+          ))}
+          <button type="button" className={`${styles.roundKey} ${styles.compareEnd}`} aria-label={compare.labels.end} onClick={compare.onEnd}>
+            <X size={17} strokeWidth={2} aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       {corner && <div className={styles.corner}>{corner}</div>}
 

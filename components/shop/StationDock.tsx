@@ -14,10 +14,12 @@ import styles from "./StationDock.module.css";
    Standard pad.
    ========================================================= */
 
-export default function StationDock({ className, landing = false }: {
+export default function StationDock({ className, landing = false, pulse = 0 }: {
   className?: string;
   /** Yumi is beaming down (the shop's way in): the rim and lights pulse as she lands. */
   landing?: boolean;
+  /** Counts up each time the rim fires the try-on scan's ring, or takes it back (ShopStage). */
+  pulse?: number;
 }) {
   return (
     <div className={`${styles.dock} ${className ?? ""}`} aria-hidden="true">
@@ -30,6 +32,7 @@ export default function StationDock({ className, landing = false }: {
         <span className={styles.contactShadow} data-dock-floor="" />
         {landing && <span className={styles.landLights} />}
         {landing && <span className={styles.landRing} />}
+        {pulse > 0 && <span key={pulse} className={styles.scanPulse} />}
       </div>
     </div>
   );

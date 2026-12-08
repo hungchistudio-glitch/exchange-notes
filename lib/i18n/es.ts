@@ -3463,7 +3463,8 @@ const spanish: TranslationDictionary = {
       "stories": {
             "original": "Los colores, sabores y pequeñas maravillas que encontré en la Tierra, convertidos en recuerdos para llevar.",
             "station33": "Entre viajes, el taller de la estación transforma latón, vidrio y un poco de curiosidad en accesorios.",
-            "collection03": "Más allá de las órbitas conocidas: tecnología oscura, texturas inesperadas y tesoros para viajeros diferentes."
+            "collection03": "Más allá de las órbitas conocidas: tecnología oscura, texturas inesperadas y tesoros para viajeros diferentes.",
+            "specimen": "Especímenes bajo la mirada de la ciencia: vidrio con un jardín dentro, un cuerpo hecho de puntos, fibras de iris, pelaje al microscopio. Cada uno se mueve como si estuviera vivo."
       }
 },
     browse: {
@@ -3479,7 +3480,14 @@ const spanish: TranslationDictionary = {
       "saving": "Guardando el conjunto…",
       "autoSave": "Los artículos adquiridos se guardan automáticamente. Las pruebas sin comprar se quedan aquí.",
       "newArrivals": "Novedades",
-      "newArrivalsNote": "Estación 33 · Colección 04",
+      "newArrivalsNote": "Especímenes vivos · 16 pieles que se mueven",
+      "search": "Buscar por nombre",
+      "searchHint": "En cualquiera de los siete idiomas",
+      "clearSearch": "Borrar búsqueda",
+      "searchResult": "«{query}»",
+      "quick": "Filtros rápidos",
+      "remembered": "Vuelves a donde lo dejaste",
+      "preview": "Vista previa en vivo",
       "seeAll": "Ver las {count}",
       "clearNew": "Cerrar",
       "refine": {
@@ -3490,6 +3498,12 @@ const spanish: TranslationDictionary = {
         "ownerships": { "unowned": "Aún no es tuyo", "owned": "Tuyo", "affordable": "Al alcance ahora" },
         "colour": "Color",
         "colourNote": "Según el color principal de cada pieza.",
+        "texture": "Textura",
+        "textureNote": "Solo los especímenes vivos tienen textura.",
+        "finish": "Acabado",
+        "finishNote": "Según el material de la mayor parte de cada pieza.",
+        "finishes": { "metal": "Metal", "glass": "Vidrio y transparente", "gloss": "Brillante", "matte": "Mate" },
+        "priceNote": "Los tramos siguen los precios a la vista.",
         "colours": { "gold": "Dorado y ámbar", "red": "Rojo y rosa", "violet": "Violeta", "green": "Verde", "blue": "Azul y turquesa", "neutral": "Negro, blanco y gris" },
         "origin": "Origen",
         "showOne": "Ver {count} pieza",
@@ -3512,6 +3526,15 @@ const spanish: TranslationDictionary = {
             "material": "Materiales del cuerpo"
       }
 },
+    specimen: {
+      "live": "Vivo",
+      "compare": "Comparar",
+      "compareHint": "Toca otra pieza para ponerla al lado",
+      "now": "Ahora",
+      "choose": "Quedarme con esta",
+      "endCompare": "Terminar la comparación",
+      "comparing": "Lado a lado: {a} y {b}",
+    },
     categories: {
       jewelry: "Joyería",
       featured: "Destacados",

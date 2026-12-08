@@ -1,7 +1,15 @@
 # lib/shop: Yumi's shop
 
 - **The catalogue** is `catalog.ts`; the cultural pieces are in
-  `culturalCollection.ts`. `SHOP_ITEMS` is the 333 on the shelves; the 33
+  `culturalCollection.ts`. `RELEASED_ITEMS` is the 333 released before
+  2026-12-07. Since then (Chi: 下架，買過的照常能穿) its 72 skins are
+  `RETIRED_ITEMS`: no longer sold, still known by id, worn and shown in the
+  wardrobe (`browseShop` with `ownedOnly`). The sixteen Living Specimens
+  (`livingSkinCollection.ts`, ids `lv-*`) are the only skins on sale, so
+  `SHOP_ITEMS` is 277 on the shelves: the 261 released pieces that are not
+  skins, and the sixteen. The database half that takes the old skins off
+  sale is applied only after the deploy (see the migration's header). The
+  medium chest never draws a Living Specimen. The 33
   Mythic Vault pieces (`mythicCollection.ts`), Starweaver's 17 relics
   (`starweaverCollection.ts`) and Hangyumi's 24 Nightscale pieces
   (`nightscaleCollection.ts`) are not in it. They are won in the games
@@ -38,3 +46,25 @@
   - A tap, a scroll or a key ends the scan. It never shows under reduced motion; `?entrance=0` on the review screen leaves it out.
   - Keep it to transforms and opacity on a few layers, with no filter, backdrop-filter or blur.
   - Don't bring back the old rise: when it came back on at the scan's end, it played a second time (the flash).
+- **Browsing** (Chi, 2026-12-07: 一條導航, 常駐快篩列, 依質感和光澤篩, 名稱搜
+  尋, 記住篩選＋即時預覽):
+  - One bar: departments with their counts, search, filters. Under it, a
+    quick row: shop or wardrobe, affordable, not owned, new, the four
+    collections, the six colours.
+  - `filters.ts`: price bands are cut from the prices in view
+    (`priceBandsFor`: quartiles, plus a band above a jump in price, so the
+    Living Specimens have their own). Texture is the living family; finish
+    is `finishes.ts` (generated, see `lib/yumi3d/AGENTS.md`). The search
+    (`matchesQuery`) reads all seven names and a skin's texture, ignoring
+    case, accents and simplified characters.
+  - `rememberedView.ts` keeps the department, collection, wardrobe and
+    filters on the device (never the search). A test that renders the shop
+    calls `forgetShopView()` first.
+  - A piece tried on comes on under a scan ring, exactly where the ring
+    passes (`lib/yumi3d/dressScan.ts`; Chi, 2026-12-07), and the plinth's
+    water rings run over its whole face (`ground.ts`). See
+    `lib/yumi3d/AGENTS.md`.
+  - A long press on a card, or the compare key, stands two of her side by
+    side (`ShopStage`'s `compare`). The stand takes the light of the skin she
+    wears (`light`), in CSS only, with the scan line the one thing that
+    moves.

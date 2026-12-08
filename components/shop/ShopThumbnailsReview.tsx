@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 
 import { CULTURAL_ITEMS } from "@/lib/shop/culturalCollection";
-import { SHOP_ITEMS } from "@/lib/shop/catalog";
+import { RELEASED_ITEMS, RETIRED_ITEMS, SHOP_ITEMS } from "@/lib/shop/catalog";
+import { isLivingSkinItem, LIVING_SKIN_ITEMS } from "@/lib/shop/livingSkinCollection";
 import { MYTHIC_ITEMS } from "@/lib/shop/mythicCollection";
 import { NIGHTSCALE_ITEMS } from "@/lib/shop/nightscaleCollection";
 import { STARWEAVER_ITEMS } from "@/lib/shop/starweaverCollection";
@@ -26,14 +27,21 @@ export default function ShopThumbnailsReview() {
         const collection = new URLSearchParams(window.location.search).get("collection");
         const items = collection === "earrings" ? CULTURAL_ITEMS.filter(item => item.slot === "earrings")
           : collection === "cultural" ? CULTURAL_ITEMS
-            : collection === "station33" ? SHOP_ITEMS.filter(item => item.id.startsWith("s33-"))
-              : collection === "collection03" ? SHOP_ITEMS.filter(item => item.id.startsWith("s33v3-"))
-                : collection === "collection04" ? SHOP_ITEMS.filter(item => item.id.startsWith("s33v4-"))
-                  : collection === "mythic" ? MYTHIC_ITEMS
-                    : collection === "starweaver" ? STARWEAVER_ITEMS
-                      : collection === "nightscale" ? NIGHTSCALE_ITEMS
-                        : [...SHOP_ITEMS, ...MYTHIC_ITEMS, ...STARWEAVER_ITEMS, ...NIGHTSCALE_ITEMS];
-        return renderThumbnailSet(items.map(item => item.id), 256, "image/webp", .9, () => cancelled, (done, total) => { if (!cancelled) setProgress(`${done} / ${total}`); });
+            : collection === "station33" ? RELEASED_ITEMS.filter(item => item.id.startsWith("s33-"))
+              : collection === "collection03" ? RELEASED_ITEMS.filter(item => item.id.startsWith("s33v3-"))
+                : collection === "collection04" ? RELEASED_ITEMS.filter(item => item.id.startsWith("s33v4-"))
+                  : collection === "living" ? LIVING_SKIN_ITEMS
+                    : collection === "mythic" ? MYTHIC_ITEMS
+                      : collection === "starweaver" ? STARWEAVER_ITEMS
+                        : collection === "nightscale" ? NIGHTSCALE_ITEMS
+                          : [...SHOP_ITEMS, ...RETIRED_ITEMS, ...MYTHIC_ITEMS, ...STARWEAVER_ITEMS, ...NIGHTSCALE_ITEMS];
+        /* The Living Specimens at 384: their detail is what they are sold for,
+           and a phone shows a card at three device pixels a point. */
+        const living = items.filter(item => isLivingSkinItem(item.id)).map(item => item.id);
+        const rest = items.filter(item => !isLivingSkinItem(item.id)).map(item => item.id);
+        const progress = (offset: number) => (done: number) => { if (!cancelled) setProgress(`${offset + done} / ${items.length}`); };
+        return renderThumbnailSet(rest, 256, "image/webp", .9, () => cancelled, progress(0))
+          .then(async pictures => ({ ...pictures, ...await renderThumbnailSet(living, 384, "image/webp", .9, () => cancelled, progress(rest.length)) }));
       })
       .then(rendered => {
         if (cancelled) return;

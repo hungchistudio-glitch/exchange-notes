@@ -2,6 +2,7 @@ import { COLLECTION03_ITEMS } from "./collection03";
 import { sevenNames } from "./jaKoNames";
 import { COLLECTION04_ITEMS } from "./collection04";
 import { CULTURAL_ITEMS } from "./culturalCollection";
+import { LIVING_SKIN_ITEMS } from "./livingSkinCollection";
 import { MYTHIC_ITEMS } from "./mythicCollection";
 import { NIGHTSCALE_ITEMS } from "./nightscaleCollection";
 import { STARWEAVER_ITEMS } from "./starweaverCollection";
@@ -225,19 +226,37 @@ const ROWS: Record<ShopCountry, Row[]> = {
   ],
 };
 
-export const SHOP_ITEMS: readonly ShopItem[] = [...SHOP_COUNTRIES.flatMap(country =>
+/** Everything the shelves have ever held, before the Living Specimens: the 333. */
+export const RELEASED_ITEMS: readonly ShopItem[] = [...SHOP_COUNTRIES.flatMap(country =>
   ROWS[country].map(([id, slot, price, tone, zh, en, fr, it, es]) => ({
     id, country, slot, price, tone,
     names: sevenNames(id, { "traditional-chinese": zh, english: en, french: fr, italian: it, spanish: es }),
   })),
 ), ...CULTURAL_ITEMS, ...COLLECTION03_ITEMS, ...COLLECTION04_ITEMS];
 
-/* The limited pieces are not on the shelves (they are not in SHOP_ITEMS,
-   which is the 333): the Mythic Vault's 33, Starweaver's 17 relics and
+/* Since 2026-12-07 the shop's only skins are the sixteen Living Specimens
+   (livingSkinCollection.ts): Chi replaced the 72 before them. Those are
+   retired, not withdrawn: no longer on the shelves or for sale, but whoever
+   owns one keeps it in the wardrobe and wears it. */
+export const RETIRED_ITEMS: readonly ShopItem[] = RELEASED_ITEMS.filter(item => item.slot === "material");
+
+/** What is on the shelves and for sale: the 333 less the 72 retired skins, and the 16 Living Specimens (277). */
+export const SHOP_ITEMS: readonly ShopItem[] = [
+  ...RELEASED_ITEMS.filter(item => item.slot !== "material"),
+  ...LIVING_SKIN_ITEMS,
+];
+
+/* The limited pieces are not on the shelves (they are not in SHOP_ITEMS): the Mythic Vault's 33, Starweaver's 17 relics and
    Hangyumi's 24 Nightscale pieces. Once
    owned they are worn like any other: every lookup by id knows them. */
 const LIMITED_ITEMS: readonly ShopItem[] = [...MYTHIC_ITEMS, ...STARWEAVER_ITEMS, ...NIGHTSCALE_ITEMS];
-const BY_ID = new Map([...SHOP_ITEMS, ...LIMITED_ITEMS].map(item => [item.id, item]));
+const BY_ID = new Map([...SHOP_ITEMS, ...RETIRED_ITEMS, ...LIMITED_ITEMS].map(item => [item.id, item]));
+const ON_SALE = new Set(SHOP_ITEMS.map(item => item.id));
+
+/** Is it still sold? A retired or limited piece can be worn but not bought. */
+export function onSale(id: string): boolean {
+  return ON_SALE.has(id);
+}
 
 export function shopItem(id: string | null | undefined): ShopItem | undefined {
   return id ? BY_ID.get(id) : undefined;
@@ -246,12 +265,12 @@ export function shopItem(id: string | null | undefined): ShopItem | undefined {
 /** The concept board's front window, in the order it was drawn. */
 export const FEATURED_IDS: readonly string[] = [
   // Station 33 (2026-10-17): one from each corner of the new collection.
-  "s33-tea-cone", "s33-glass-drop", "s33-opal-pearl", "s33-compass-arrow", "s33-fan-pendant", "s33-shuttle-pod",
+  "s33-tea-cone", "s33-glass-drop", "lv-xray-mint", "s33-compass-arrow", "s33-fan-pendant", "s33-shuttle-pod",
   "tea-pearl-earrings", "silver-star-earrings", "macaron-drop-earrings", "millefiori-earrings", "solar-fan-earrings",
   "tw-orbit-stamp", "orbital-beanie", "fr-signal-module", "lagoon-glass", "es-signal-brow",
-  "jade", "monocle", "heart-pupil", "bubble-tea", "beret", "croissant",
-  "headphones", "star-pupil", "espresso", "flamenco-fan", "amber-glass", "sky-lantern",
-  "lake-iris", "round-glasses", "cat-pupil", "heart-shades",
+  "lv-iris-coral", "monocle", "heart-pupil", "bubble-tea", "beret", "croissant",
+  "headphones", "star-pupil", "espresso", "flamenco-fan", "lv-sem-bone", "sky-lantern",
+  "lv-scan-abyss", "lake-iris", "round-glasses", "cat-pupil", "heart-shades",
 ];
 
 export function itemsFor(
@@ -265,7 +284,8 @@ export function itemsFor(
     return FEATURED_IDS.map(id => BY_ID.get(id)!).filter(inCountry);
   }
   if (category === "owned") {
-    return [...SHOP_ITEMS, ...LIMITED_ITEMS].filter(item => owned.has(item.id) && inCountry(item));
+    // In the order they were released, the retired skins where they always stood.
+    return [...RELEASED_ITEMS, ...LIVING_SKIN_ITEMS, ...LIMITED_ITEMS].filter(item => owned.has(item.id) && inCountry(item));
   }
   const slots = CATEGORY_SLOTS[category];
   return SHOP_ITEMS.filter(item => slots.includes(item.slot) && inCountry(item));

@@ -56,10 +56,12 @@
   --shop-title-font: var(--font-display);
   --shop-toast: #0d1b2e;
   --shop-on-toast: #f7f9fc;
-  /* The three collections' colours (Chi, 2026-10-24): Earth Keepsakes'
-     jade, Orbital Atelier's brass flame, Deep Space Treasures' violet. A
-     piece's card, its collection's tile and its story all wear the same one,
-     through --c (see [data-collection] below). */
+  /* The collections' colours (Chi, 2026-10-24): Earth Keepsakes' jade,
+     Orbital Atelier's brass flame, Deep Space Treasures' violet, and since
+     2026-12-07 the Living Specimens' specimen-glass teal. A piece's card,
+     its collection's tile and its story all wear the same one, through --c
+     (see [data-collection] below). */
+  --c-specimen: #0b7f86;
   --c-original: #13945b;
   --c-station33: #dd7410;
   --c-collection03: #7048ec;
@@ -109,6 +111,7 @@
   --shop-title-font: var(--font-sans, Arial, sans-serif);
   --shop-toast: #f0f3f7;
   --shop-on-toast: #17171c;
+  --c-specimen: #7fe3d6;
   --c-original: #48d892;
   --c-station33: #ffad42;
   --c-collection03: #a98dff;
@@ -480,7 +483,8 @@
 .corner,
 .zoomKeys,
 .views,
-.resetKey {
+.resetKey,
+.specimenReadout {
   opacity: calc(1 - 2 * var(--shrink));
 }
 
@@ -505,7 +509,8 @@
   .corner,
   .zoomKeys,
   .views,
-  .resetKey {
+  .resetKey,
+  .specimenReadout {
     animation: stand-keys-fade linear both;
     animation-timeline: scroll(nearest block);
     animation-range: 0 calc(var(--stage-height) * 0.2);
@@ -909,6 +914,274 @@
   opacity: 0;
 }
 
+/* ------------------------------------------------ the specimen's light */
+
+/* The stand takes the light of the skin she wears (Chi, 2026-12-07: 舞台跟著
+   質感換光): an X-ray's light box, a scanner's grid and its one passing
+   line, a macro lens's dark and its ring light, an electron microscope's
+   grey chamber. CSS over the window and under the pad: nothing is drawn per
+   frame but the scan line, which moves by transform. */
+.specimenLight {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 420ms ease;
+}
+
+.specimenLight:not([data-light="off"]) {
+  opacity: 1;
+}
+
+.specimenLight::before,
+.specimenLight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* X-ray: a light box behind her and the film clipped to it. */
+.specimenLight[data-light="xray"] {
+  background:
+    radial-gradient(44% 62% at 50% 42%, #e6f4ff4a, #9fd0ff1c 58%, #0000 82%),
+    linear-gradient(180deg, #0a1a2cd9, #050d18e6);
+}
+
+.specimenLight[data-light="xray"]::before {
+  inset: 8% 21% 24%;
+  border: 1px solid #cfe9ff2e;
+  border-radius: 5px;
+  background:
+    linear-gradient(180deg, #d8eeff12, #d8eeff04),
+    repeating-linear-gradient(90deg, #cfe9ff0a 0 1px, #0000 1px 22px);
+  box-shadow: inset 0 0 40px #bfe3ff1a, 0 0 46px #8fc8ff14;
+}
+
+.specimenLight[data-light="xray"]::after {
+  inset: calc(8% - 4px) auto auto 50%;
+  width: 30%;
+  height: 8px;
+  translate: -50% 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #cfe9ff59 0 16px, #0000 16px calc(100% - 16px), #cfe9ff59 calc(100% - 16px));
+}
+
+/* Point scan: the scanner's grid, its frame's corners, one line passing. */
+.specimenLight[data-light="scan"] {
+  background:
+    radial-gradient(62% 72% at 50% 46%, #0000 42%, #020a0cd9 100%),
+    repeating-linear-gradient(0deg, #7fe3d612 0 1px, #0000 1px 18px),
+    repeating-linear-gradient(90deg, #7fe3d612 0 1px, #0000 1px 18px),
+    #041216e0;
+}
+
+.specimenLight[data-light="scan"]::before {
+  --b: #7fe3d6a6;
+  inset: 10% 17% 20%;
+  background:
+    linear-gradient(var(--b), var(--b)) 0 0 / 14px 1px no-repeat,
+    linear-gradient(var(--b), var(--b)) 0 0 / 1px 14px no-repeat,
+    linear-gradient(var(--b), var(--b)) 100% 0 / 14px 1px no-repeat,
+    linear-gradient(var(--b), var(--b)) 100% 0 / 1px 14px no-repeat,
+    linear-gradient(var(--b), var(--b)) 0 100% / 14px 1px no-repeat,
+    linear-gradient(var(--b), var(--b)) 0 100% / 1px 14px no-repeat,
+    linear-gradient(var(--b), var(--b)) 100% 100% / 14px 1px no-repeat,
+    linear-gradient(var(--b), var(--b)) 100% 100% / 1px 14px no-repeat;
+}
+
+.specimenLight[data-light="scan"]::after {
+  inset: 0 0 auto;
+  height: 38%;
+  background: linear-gradient(180deg, #0000, #7fe3d60d 70%, #9ff5e85c 98%, #d2fff8 100%);
+  transform: translateY(-100%);
+}
+
+/* Iris: a macro lens's dark round the eye and the ring light it is lit
+   by, twenty-four lamps on a ring. */
+.specimenLight[data-light="iris"] {
+  background:
+    radial-gradient(closest-side at 50% 46%, #0000 60%, #000000e0 100%),
+    radial-gradient(40% 52% at 50% 44%, #ff9b7a1f, #0000 70%),
+    #050304a6;
+}
+
+.specimenLight[data-light="iris"]::before,
+.specimenLight[data-light="iris"]::after {
+  inset: auto;
+  top: 46%;
+  left: 50%;
+  height: 80%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+}
+
+.specimenLight[data-light="iris"]::before {
+  background: repeating-conic-gradient(#ffe9df99 0 3deg, #0000 3deg 15deg);
+  -webkit-mask: radial-gradient(closest-side, #0000 calc(100% - 4px), #000 calc(100% - 3px) calc(100% - 1px), #0000 100%);
+  mask: radial-gradient(closest-side, #0000 calc(100% - 4px), #000 calc(100% - 3px) calc(100% - 1px), #0000 100%);
+}
+
+.specimenLight[data-light="iris"]::after {
+  border: 1px solid #ffc9b31f;
+  box-shadow: 0 0 30px #ff9b7a1f, inset 0 0 30px #ff9b7a14;
+}
+
+/* SEM: the chamber's grey, lit from above, and its fine scan lines. */
+.specimenLight[data-light="sem"] {
+  background:
+    radial-gradient(70% 80% at 50% 38%, #c3c6cc3d, #0000 70%),
+    repeating-linear-gradient(0deg, #ffffff07 0 1px, #0000 1px 3px),
+    linear-gradient(180deg, #3b3e43f2, #16171af5);
+}
+
+.specimenLight[data-light="sem"]::before {
+  background: radial-gradient(closest-side at 50% 46%, #0000 72%, #00000080 100%);
+}
+
+/* What the instrument reads, as on a plate: its name, its setting, and
+   for the microscope a scale bar. Under the view keys, clear of her and
+   of the pad. */
+.specimenReadout {
+  position: absolute;
+  top: 62px;
+  left: 14px;
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  color: #e6f3fbb8;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.625rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+}
+
+.specimenReadout b {
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: #f2f9ff;
+}
+
+.scaleBar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+}
+
+.scaleBar i {
+  width: 44px;
+  height: 5px;
+  border: 1px solid currentColor;
+  border-top: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .specimenLight[data-light="scan"]::after {
+    animation: specimen-scan 3.6s cubic-bezier(.45, 0, .55, 1) infinite;
+  }
+}
+
+@keyframes specimen-scan {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(265%); }
+}
+
+/* ------------------------------------------------------ side by side */
+
+/* Two of her, side by side (Chi, 2026-12-07: 左右對照試穿): the second
+   canvas lies over the first and takes no touches; the first hears them for
+   both. Each side's name stands under her, with the key that keeps it. */
+.stageCanvas[data-twin] {
+  pointer-events: none;
+}
+
+.compareBar {
+  position: absolute;
+  z-index: 3;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: "left end right";
+  align-items: center;
+  gap: 8px;
+  animation: compare-in 320ms cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.compareSide[data-side="left"] { grid-area: left; }
+.compareSide[data-side="right"] { grid-area: right; }
+.compareEnd { grid-area: end; }
+
+.compareSide {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 5px 8px;
+  border: 1px solid #8dc3dc40;
+  border-radius: 14px;
+  background: #131b27d9;
+  color: #e5ebf4;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 120ms ease, border-color 160ms ease;
+}
+
+.compareSide:active {
+  transform: scale(0.97);
+}
+
+.compareName {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compareChoose {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #a8dcf5;
+  color: #0d1b2e;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+/* While she stands twice the bar is the foot of the stand, and the
+   instrument's readout, which would stand behind the left one, steps out. */
+.stage[data-comparing="true"] .zoomKeys,
+.stage[data-comparing="true"] .resetKey,
+.stage[data-comparing="true"] .hint,
+.stage[data-comparing="true"] .specimenReadout {
+  visibility: hidden;
+}
+
+@keyframes compare-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compareBar,
+  .searchField {
+    animation: none;
+  }
+}
+
 /* --------------------------------------------------------- the catalogue */
 
 .catalog {
@@ -916,6 +1189,7 @@
 }
 
 /* Each collection's colour, wherever a piece or its collection appears. */
+.page [data-collection="specimen"] { --c: var(--c-specimen); }
 .page [data-collection="original"] { --c: var(--c-original); }
 .page [data-collection="station33"] { --c: var(--c-station33); }
 .page [data-collection="collection03"] { --c: var(--c-collection03); }
@@ -989,45 +1263,55 @@
   color: var(--shop-muted);
 }
 
-/* Shop or wardrobe, and the filter key beside them. */
-.catalogToolbar {
+/* --------------------------------------------------------- the quick row */
+
+/* Always under the departments (Chi, 2026-12-07: 常駐快篩列): shop or
+   wardrobe, the filters reached for most, the collections and the six
+   colours, in one row that scrolls sideways. Each group after the first is
+   set off by a hairline. Its chips are the filter sheet's, smaller: a chosen
+   one fills with ink, a collection with its own colour. */
+.quick {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 4px 0;
+  gap: 6px;
+  margin: 0 -12px;
+  padding: 8px 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.quick::-webkit-scrollbar {
+  display: none;
 }
 
 .wardrobeSwitch {
   display: flex;
-  flex: 1;
-  max-width: 18rem;
-  min-width: 0;
+  flex: none;
   gap: 2px;
-  padding: 0 3px;
+  padding: 2px;
   border: 1px solid var(--shop-line);
-  border-radius: 12px;
+  border-radius: 999px;
   background: var(--shop-ground);
 }
 
 .wardrobeSwitch button {
   position: relative;
   isolation: isolate;
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0.25rem 0.4rem;
+  min-height: 32px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 999px;
   background: transparent;
   color: inherit;
   font: inherit;
   font-size: 0.8125rem;
-  font-weight: 500;
-  line-height: 1.25;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-/* The chosen half: a pill inset from the track, so the track stays one line. */
 .wardrobeSwitch button[aria-pressed="true"] {
   color: var(--shop-on-accent);
 }
@@ -1036,8 +1320,8 @@
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 5px 0;
-  border-radius: 8px;
+  inset: 0;
+  border-radius: inherit;
   background: var(--shop-accent);
   pointer-events: none;
 }
@@ -1049,18 +1333,110 @@
   opacity: 0.75;
 }
 
-.filterKey {
+.quickChip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--shop-line);
+  border-radius: 999px;
+  background: var(--shop-card);
+  color: var(--shop-ink);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 120ms ease;
+}
+
+.quickChip:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .quickChip:hover:not([aria-pressed="true"]) {
+    border-color: color-mix(in srgb, var(--shop-ink) 28%, var(--shop-line));
+  }
+}
+
+.quickChip[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--shop-ink);
+  color: var(--shop-ground);
+}
+
+.quickChipMark {
+  flex: none;
+  color: var(--c);
+}
+
+.quickChip[data-collection][aria-pressed="true"] {
+  background: var(--c);
+  color: var(--c-ink);
+}
+
+.quickChip[data-collection][aria-pressed="true"] .quickChipMark {
+  color: inherit;
+}
+
+.collectionChips,
+.quickDots {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.collectionChips::before,
+.quickDots::before {
+  content: "";
+  flex: none;
+  align-self: stretch;
+  width: 1px;
+  margin: 6px 2px;
+  background: var(--shop-line);
+}
+
+.quickDots {
+  gap: 4px;
+}
+
+/* The colour is the key's own background (set inline); a ring of the
+   page's ground parts it from the hairline round it. */
+.quickDot {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid var(--shop-ground);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--shop-line);
+  cursor: pointer;
+  transition: box-shadow 160ms ease, transform 200ms cubic-bezier(.2, .8, .2, 1);
+}
+
+.quickDot[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--shop-ink);
+  transform: scale(1.08);
+}
+
+/* Search and filters, at the end of the departments' bar. */
+.navKey {
   position: relative;
   display: inline-grid;
   place-items: center;
-  flex-shrink: 0;
+  flex: none;
   width: 44px;
   height: 44px;
-  margin-inline-start: auto;
   border: 0;
   border-radius: 12px;
   background: transparent;
   color: var(--shop-ink);
+  cursor: pointer;
 }
 
 .filterCount {
@@ -1080,86 +1456,14 @@
   line-height: 1;
 }
 
-/* ------------------------------------------------- the three collections */
-
-.collections {
-  margin: 8px 0 2px;
-}
-
-.collectionTiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.collectionTile {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
-  align-items: center;
-  gap: 6px 8px;
-  min-width: 0;
-  min-height: 84px;
-  padding: 10px;
-  border: 1px solid color-mix(in srgb, var(--c) 34%, var(--shop-line));
-  border-radius: 16px;
-  background:
-    radial-gradient(90% 80% at 100% 0%, color-mix(in srgb, var(--c) 22%, transparent), transparent 70%),
-    var(--shop-card);
-  box-shadow: var(--shop-card-shadow);
-  color: var(--shop-ink);
-  text-align: start;
-  cursor: pointer;
-  transition: background-color 180ms ease, color 180ms ease, transform 120ms ease;
-}
-
-.collectionTile:active {
-  transform: translateY(1px);
-}
-
-.collectionTile[aria-pressed="true"] {
-  border-color: transparent;
-  background: radial-gradient(90% 80% at 100% 0%, #ffffff38, transparent 70%), var(--c);
-  color: var(--c-ink);
-}
-
-.collectionMark {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--c);
-  color: var(--c-ink);
-}
-
-.collectionTile[aria-pressed="true"] .collectionMark {
-  background: var(--c-ink);
-  color: var(--c);
-}
-
-.collectionCount {
-  justify-self: end;
-  font-size: 0.75rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.8;
-}
-
-.collectionName {
-  grid-column: 1 / -1;
-  align-self: end;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-
-.collectionTile:focus-visible,
+.quickChip:focus-visible,
+.quickDot:focus-visible,
+.navKey:focus-visible,
+.searchClose:focus-visible,
+.compareSide:focus-visible,
 .collectionStory button:focus-visible,
 .seeAll:focus-visible,
 .clearNew:focus-visible,
-.filterKey:focus-visible,
 .wardrobeSwitch button:focus-visible {
   outline: 3px solid var(--shop-accent);
   outline-offset: 2px;
@@ -1174,7 +1478,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 12px;
-  margin-top: 10px;
+  margin-top: 8px;
   padding-inline-start: 12px;
   border-inline-start: 3px solid var(--c);
 }
@@ -1188,6 +1492,9 @@
 }
 
 .collectionStory button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   min-height: 44px;
   padding: 0;
   border: 0;
@@ -1219,8 +1526,19 @@
   border-bottom: 1px solid var(--shop-line);
 }
 
+/* The departments, then search and filters (Chi, 2026-12-07: 一條導航). */
+.navBar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--shop-line);
+}
+
 .tabs {
   display: flex;
+  flex: 1;
+  min-width: 0;
   gap: 2px;
   overflow-x: auto;
   scrollbar-width: none;
@@ -1232,8 +1550,11 @@
 }
 
 .tab {
+  display: inline-flex;
   flex-shrink: 0;
-  min-height: 44px;
+  align-items: center;
+  gap: 5px;
+  min-height: 47px;
   padding: 0 10px;
   border: 0;
   border-radius: 0;
@@ -1242,6 +1563,7 @@
   font-size: 0.8125rem;
   font-weight: 500;
   white-space: nowrap;
+  transition: color 160ms ease, opacity 160ms ease;
 }
 
 .tab[aria-pressed="true"] {
@@ -1250,8 +1572,94 @@
   box-shadow: inset 0 -2px var(--shop-accent);
 }
 
+.tabIcon {
+  flex: none;
+  opacity: 0.7;
+}
+
+.tab[aria-pressed="true"] .tabIcon {
+  color: var(--shop-accent);
+  opacity: 1;
+}
+
+/* How many pieces each department holds under the filters chosen: a
+   department with none left steps back, still there to choose. */
+.tabCount {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--shop-muted);
+}
+
+.tab[data-empty="true"] {
+  opacity: 0.45;
+}
+
+/* Search by name in any of the seven languages, over the departments. */
+.searchField {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  margin: 4px 0;
+  padding: 0 2px 0 12px;
+  border: 1px solid var(--shop-line);
+  border-radius: 12px;
+  background: var(--shop-card);
+  color: var(--shop-muted);
+  transition: border-color 160ms ease;
+  animation: search-open 220ms cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.searchField:focus-within {
+  border-color: var(--shop-accent);
+}
+
+.searchField input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--shop-ink);
+  font: inherit;
+  /* 16px at least, or Safari on an iPhone zooms the page to type. */
+  font-size: max(16px, 1rem);
+  outline: none;
+}
+
+.searchField input::placeholder {
+  color: var(--shop-muted);
+}
+
+.searchField input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.searchClose {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--shop-muted);
+  cursor: pointer;
+}
+
+@keyframes search-open {
+  from { opacity: 0; transform: translateX(10px); }
+  to { opacity: 1; transform: none; }
+}
+
 .results {
-  scroll-margin-top: calc(env(safe-area-inset-top) + 64px + var(--stage-height) * 0.6 + 52px);
+  scroll-margin-top: calc(env(safe-area-inset-top) + 64px + var(--stage-height) * 0.6 + 104px);
 }
 
 .summary {
@@ -1756,6 +2164,10 @@
   box-shadow: var(--shop-card-shadow);
   color: inherit;
   text-align: start;
+  /* A long press puts a piece beside the one tried on: no callout, no
+     selection under the finger. */
+  -webkit-touch-callout: none;
+  user-select: none;
   transition: transform 120ms ease;
 }
 
@@ -1887,11 +2299,185 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A Living Specimen's card (Chi, 2026-12-07: 標本卡片): a dark plate in both
+   modes, the skin under a lens with its reticle, its catalogue number and a
+   live light, and under its name the instrument it was seen by. Each
+   texture lights its plate its own way (--sp). */
+.card[data-specimen] {
+  --sp: #a8dcf5;
+  border-color: #23344a;
+  background:
+    radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--sp) 12%, transparent), transparent 70%),
+    linear-gradient(180deg, #0f1a2a, #09111c);
+  box-shadow: inset 0 1px #ffffff0f, 0 12px 26px -20px #000000b3;
+  color: #e6edf5;
+}
+
+.card[data-specimen="xray"] { --sp: #a8dcf5; }
+.card[data-specimen="scan"] { --sp: #7fe3d6; }
+.card[data-specimen="iris"] { --sp: #ffab8a; }
+.card[data-specimen="sem"] { --sp: #d9dde3; }
+
+.card[data-specimen]::before {
+  box-shadow: 0 0 0 2px #09111ccc;
+}
+
+.specimenPlate {
+  position: relative;
+  display: block;
+}
+
+.specimenLens {
+  background:
+    radial-gradient(52% 52% at 50% 48%, color-mix(in srgb, var(--sp) 24%, transparent), transparent 72%),
+    radial-gradient(70% 38% at 50% 86%, #00000080, #0000 70%),
+    #050a11;
+  box-shadow: inset 0 0 0 1px #ffffff12, inset 0 10px 24px -12px #000;
+}
+
+/* The reticle: a ring and its four ticks, over the skin. */
+.specimenLens::after {
+  --tick: color-mix(in srgb, var(--sp) 60%, transparent);
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 7%;
+  border: 1px solid color-mix(in srgb, var(--sp) 30%, transparent);
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--tick), var(--tick)) 50% 0 / 1px 7px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) 50% 100% / 1px 7px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) 0 50% / 7px 1px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) 100% 50% / 7px 1px no-repeat;
+  pointer-events: none;
+}
+
+.specimenCode,
+.specimenLive {
+  position: absolute;
+  z-index: 2;
+  bottom: 13px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  color: color-mix(in srgb, var(--sp) 78%, #fff);
+}
+
+.specimenCode {
+  left: 8px;
+}
+
+.specimenLive {
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.specimenLive i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--sp);
+  box-shadow: 0 0 6px var(--sp);
+}
+
+.specimenData {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  margin-top: 2px;
+  padding: 0 3px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: color-mix(in srgb, var(--sp) 85%, #fff);
+}
+
+.specimenData > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.specimenMarks {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: #9fb0c3;
+}
+
+.card[data-specimen] .price {
+  margin-top: auto;
+  padding-top: 4px;
+  color: #c5d2e0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .specimenLive i {
+    animation: specimen-led 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes specimen-led {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* One side of a comparison, held while the other is chosen. */
+.card[data-compared="true"] {
+  outline: 2px dashed var(--shop-accent);
+  outline-offset: 2px;
+}
+
+.compareKey {
+  min-width: 46px;
+  padding: 0;
+}
+
+/* The Living Specimens' shelf: a cabinet in the dark in both modes, two
+   and a bit plates in view. */
+.shelf[data-specimens="true"] {
+  border-block-color: #1c2b3e;
+  background:
+    radial-gradient(60% 90% at 0% 0%, #0b7f8638, transparent 70%),
+    radial-gradient(60% 90% at 100% 100%, #2a5bd72e, transparent 70%),
+    repeating-linear-gradient(90deg, #ffffff05 0 1px, #0000 1px 24px),
+    linear-gradient(180deg, #0b1422, #070d17);
+  color: #e6edf5;
+}
+
+.shelf[data-specimens="true"] .shelfHeading h3 span,
+.shelf[data-specimens="true"] .shelfHeading small {
+  color: #9fb0c3;
+}
+
+.shelf[data-specimens="true"] .seeAll {
+  color: #e6edf5;
+}
+
+.shelf[data-specimens="true"] .shelfRow {
+  grid-auto-columns: calc((100% - 8px) / 2.3);
+}
+
+@media (min-width: 560px) {
+  .shelf[data-specimens="true"] .shelfRow {
+    grid-auto-columns: calc((100% - 24px) / 3.4);
+  }
+}
+
 .empty {
   margin: 0;
   padding: 36px 12px;
   text-align: center;
   color: var(--shop-muted);
+}
+
+.empty p {
+  margin: 0 0 10px;
 }
 
 .footnote {
@@ -2477,7 +3063,10 @@
   .hint,
   .toast,
   .card,
-  .collectionTile {
+  .quickChip,
+  .quickDot,
+  .tab,
+  .specimenLight {
     transition: none;
   }
 

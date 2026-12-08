@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { SHOP_ITEMS } from "@/lib/shop/catalog";
+import { RELEASED_ITEMS } from "@/lib/shop/catalog";
 import { COLLECTION04_ITEMS } from "@/lib/shop/collection04";
 import { inShopCollection } from "@/lib/shop/collection03Presentation";
 import { COLLECTION04_FINISHES } from "@/lib/yumi3d/collection04Finishes";
@@ -59,17 +59,18 @@ const SLOT_COUNTS = {
 describe("the catalogue", () => {
   it("adds 113 pieces to the 220, 58 Orbital Atelier and 55 Deep Space Treasures", () => {
     expect(COLLECTION04_ITEMS).toHaveLength(113);
-    expect(SHOP_ITEMS).toHaveLength(333);
-    expect(new Set(SHOP_ITEMS.map((item) => item.id)).size).toBe(333);
+    // RELEASED_ITEMS: the 333 as they stood before the Living Specimens.
+    expect(RELEASED_ITEMS).toHaveLength(333);
+    expect(new Set(RELEASED_ITEMS.map((item) => item.id)).size).toBe(333);
     expect(COLLECTION04_ITEMS.filter((item) => inShopCollection(item, "station33"))).toHaveLength(58);
     expect(COLLECTION04_ITEMS.filter((item) => inShopCollection(item, "collection03"))).toHaveLength(55);
     expect(COLLECTION04_ITEMS.filter((item) => inShopCollection(item, "original"))).toHaveLength(0);
   });
 
   it("brings the three collections to 127, 94 and 112", () => {
-    expect(SHOP_ITEMS.filter((item) => inShopCollection(item, "original"))).toHaveLength(127);
-    expect(SHOP_ITEMS.filter((item) => inShopCollection(item, "station33"))).toHaveLength(94);
-    expect(SHOP_ITEMS.filter((item) => inShopCollection(item, "collection03"))).toHaveLength(112);
+    expect(RELEASED_ITEMS.filter((item) => inShopCollection(item, "original"))).toHaveLength(127);
+    expect(RELEASED_ITEMS.filter((item) => inShopCollection(item, "station33"))).toHaveLength(94);
+    expect(RELEASED_ITEMS.filter((item) => inShopCollection(item, "collection03"))).toHaveLength(112);
   });
 
   it("covers every slot as planned, belongs to no country, and names each piece in seven languages", () => {

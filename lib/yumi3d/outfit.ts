@@ -9,6 +9,7 @@ import { COLLECTION03_FINISHES } from "./collection03Finishes";
 import { COLLECTION04_BROW, COLLECTION04_CHARM, COLLECTION04_EARRINGS, COLLECTION04_EYEWEAR, COLLECTION04_HEAD, COLLECTION04_IRISES, COLLECTION04_MOUTH, COLLECTION04_NECK, COLLECTION04_NECKLACE, COLLECTION04_PIN, COLLECTION04_PUPILS } from "./collection04Outfit";
 import { COLLECTION04_FINISHES } from "./collection04Finishes";
 import { collectCollection03Motion, updateCollection03Motion } from "./collection03Motion";
+import { buildLivingSkin, isLivingSkin, LIVING_SKIN_IDS, type LivingSkin } from "./livingSkins";
 import {
   MYTHIC_BROW, MYTHIC_BUILDABLE, MYTHIC_CHARM, MYTHIC_EARRINGS, MYTHIC_EYEWEAR, MYTHIC_FINISHES, MYTHIC_HEAD, MYTHIC_IRISES,
   MYTHIC_MOUTH, MYTHIC_NECK, MYTHIC_NECKLACE, MYTHIC_PIN, MYTHIC_PUPILS,
@@ -365,7 +366,7 @@ const SHELL_FINISHES: Record<string, ShellFinish> = {
 };
 
 export function isShellMaterial(id: string | undefined): boolean {
-  return !!id && id in SHELL_FINISHES;
+  return !!id && (id in SHELL_FINISHES || isLivingSkin(id));
 }
 
 /** The shell as it ships: obsidian black, a little metal, a little gloss,
@@ -376,12 +377,13 @@ export const SHELL_DEFAULT = {
   clearcoat: 0.42, clearcoatRoughness: 0.2,
 };
 
-export function applyShellFinish(material: THREE.MeshPhysicalMaterial, id: string | undefined) {
+export function applyShellFinish(material: THREE.MeshPhysicalMaterial, id: string | undefined, keepTextures = false) {
   const finish = id ? SHELL_FINISHES[id] : undefined;
-  material.map?.dispose();
+  /* Kept when a copy of the old look still wears them (the shop's scan). */
+  if (!keepTextures) material.map?.dispose();
   material.map = finish?.map ? finish.map() : null;
   // One texture serves both channels, so it is disposed once.
-  material.roughnessMap?.dispose();
+  if (!keepTextures) material.roughnessMap?.dispose();
   const surface = finish?.surface ? finish.surface() : null;
   material.roughnessMap = surface;
   material.metalnessMap = surface;
@@ -1924,7 +1926,7 @@ export function buildableIds(): string[] {
     ...NIGHTSCALE_BUILDABLE,
     ...[ COLLECTION03_BROW, COLLECTION03_CHARM, COLLECTION03_EARRINGS, COLLECTION03_EYEWEAR, COLLECTION03_HEAD, COLLECTION03_IRISES, COLLECTION03_MOUTH, COLLECTION03_NECK, COLLECTION03_NECKLACE, COLLECTION03_PIN, COLLECTION03_PUPILS].flatMap(record => Object.keys(record)),
     ...[ COLLECTION04_BROW, COLLECTION04_CHARM, COLLECTION04_EARRINGS, COLLECTION04_EYEWEAR, COLLECTION04_HEAD, COLLECTION04_IRISES, COLLECTION04_MOUTH, COLLECTION04_NECK, COLLECTION04_NECKLACE, COLLECTION04_PIN, COLLECTION04_PUPILS].flatMap(record => Object.keys(record)),
-    ...Object.keys(SHELL_FINISHES), ...PUPILS, ...Object.keys(IRISES), ...Object.keys(EYEWEAR), ...Object.keys(HEAD),
+    ...Object.keys(SHELL_FINISHES), ...LIVING_SKIN_IDS, ...PUPILS, ...Object.keys(IRISES), ...Object.keys(EYEWEAR), ...Object.keys(HEAD),
     ...Object.keys(NECK), ...Object.keys(PIN), ...Object.keys(MOUTH), ...Object.keys(CHARM),
   ];
 }
@@ -1992,6 +1994,17 @@ export type OutfitRigParts = {
    * once its compile has settled.
    */
   settling?: (object: THREE.Object3D) => Promise<unknown> | undefined;
+  /**
+   * The shop's scan (dressScan.ts): a piece taken off stays where it is
+   * until this settles (the ring has passed it), then goes.
+   */
+  leaving?: (object: THREE.Object3D) => Promise<unknown> | undefined;
+  /**
+   * The shell's look is about to change. `before`, given when the shell is
+   * showing, makes a copy of the look it has now; the copy keeps the old
+   * textures and is the caller's to dispose.
+   */
+  shellChanging?: (shell: THREE.Mesh | null, before: (() => THREE.MeshPhysicalMaterial) | null) => void;
 };
 
 export type OutfitRig = {
@@ -1999,8 +2012,8 @@ export type OutfitRig = {
   apply(outfit: YumiOutfit): THREE.Object3D[];
   /** True while a shop material is on the shell. */
   hasShellFinish(): boolean;
-  /** Per frame: keep eyewear in front of the eye, minus the blink. */
-  sync(dt?: number, reducedMotion?: boolean): void;
+  /** Per frame: keep eyewear in front of the eye, minus the blink; `shellPx` is her C's outer radius in device pixels. */
+  sync(dt?: number, reducedMotion?: boolean, shellPx?: number): void;
   setVisible(visible: boolean): void;
   /** Hide what she wears on her head (the earmuffs go on over it). */
   setHeadHidden(hidden: boolean): void;
@@ -2216,6 +2229,40 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
 
   const worn = new Map<ShopSlot, { id: string; objects: THREE.Object3D[]; motion: ReturnType<typeof collectCollection03Motion> }>();
   let motionTime = 0;
+  /* A living skin (livingSkins.ts) brings its own body: it stands beside the
+     shell, in the shell's own group (YU, which moves on its own in the
+     opening film), and the shell's material is hidden while it shows. While
+     its shaders compile the scene keeps it hidden, and the shell shows. */
+  let living: { skin: LivingSkin; since: number } | null = null;
+  const shellMesh = (() => {
+    let found: THREE.Mesh | null = null;
+    model.traverse(child => {
+      if (!found && child instanceof THREE.Mesh && child.material === shellMaterial && child.geometry instanceof THREE.TorusGeometry) found = child;
+    });
+    return found as THREE.Mesh | null;
+  })();
+  /* Skins on their way off under the shop's scan, still moving until they go. */
+  const going = new Set<{ skin: LivingSkin; since: number }>();
+  const takeOffLiving = () => {
+    if (!living) return;
+    const leavingSkin = living;
+    const object = leavingSkin.skin.object;
+    const go = () => {
+      going.delete(leavingSkin);
+      object.parent?.remove(object);
+      const skin = leavingSkin.skin;
+      const pending = parts.settling?.(object);
+      if (pending) void pending.then(() => skin.dispose(), () => skin.dispose());
+      else skin.dispose();
+    };
+    const leave = parts.leaving?.(object);
+    if (leave) {
+      going.add(leavingSkin);
+      void leave.then(go, go);
+    } else go();
+    living = null;
+    shellMaterial.visible = true;
+  };
   let finish: string | undefined;
   let headHidden = false;
   let dilation = 1;
@@ -2234,10 +2281,15 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
     const current = worn.get(slot);
     if (!current) return;
     for (const object of current.objects) {
-      object.parent?.remove(object);
-      const pending = parts.settling?.(object);
-      if (pending) void pending.then(() => disposeObject(object), () => disposeObject(object));
-      else disposeObject(object);
+      const go = () => {
+        object.parent?.remove(object);
+        const pending = parts.settling?.(object);
+        if (pending) void pending.then(() => disposeObject(object), () => disposeObject(object));
+        else disposeObject(object);
+      };
+      const leave = parts.leaving?.(object);
+      if (leave) void leave.then(go, go);
+      else go();
     }
     worn.delete(slot);
     if (slot === "pupil") pupil.visible = true;
@@ -2250,7 +2302,20 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
 
       if (outfit.material !== finish) {
         finish = outfit.material && isShellMaterial(outfit.material) ? outfit.material : undefined;
-        applyShellFinish(shellMaterial, finish);
+        let handedOver = false;
+        parts.shellChanging?.(shellMesh, living ? null : () => {
+          handedOver = true;
+          return shellMaterial.clone();
+        });
+        applyShellFinish(shellMaterial, finish, handedOver);
+        takeOffLiving();
+        const skin = finish && isLivingSkin(finish) ? buildLivingSkin(finish) : null;
+        if (skin) {
+          skin.object.userData.shopSlot = "material";
+          (shellMesh?.parent ?? model).add(skin.object);
+          living = { skin, since: motionTime };
+          added.push(skin.object);
+        }
       }
 
       for (const slot of ["pupil", "iris", "eyewear", "head", "neck", "pin", "mouth", "charm", "earrings", "brow", "necklace"] as const) {
@@ -2265,6 +2330,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
         if (built.eye) { eyewear.add(built.eye); objects.push(built.eye); }
         if (built.look) { lookGroup.add(built.look); objects.push(built.look); }
         if (slot === "pupil") pupil.visible = false;
+        for (const object of objects) object.userData.shopSlot = slot;
         worn.set(slot, { id, objects, motion: collectCollection03Motion(objects) });
         added.push(...objects);
       }
@@ -2280,14 +2346,22 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       return finish !== undefined;
     },
 
-    sync(dt = 0, reducedMotion = false) {
+    sync(dt = 0, reducedMotion = false, shellPx?: number) {
       motionTime += Math.max(0, Math.min(dt, 1 / 30));
       for (const piece of worn.values()) updateCollection03Motion(piece.motion, motionTime, reducedMotion);
+      for (const leaving of going) leaving.skin.update(2.4 + motionTime - leaving.since, 1, shellPx);
+      if (living) {
+        /* Still under reduced motion, at a moment where every part shows. */
+        living.skin.update(reducedMotion ? 2.4 : 2.4 + motionTime - living.since, shellMaterial.opacity, shellPx);
+        shellMaterial.visible = !living.skin.object.visible;
+      }
       eyewear.quaternion.copy(lookGroup.quaternion);
       eyewear.scale.copy(lookGroup.scale);
     },
 
     setVisible(visible) {
+      /* The skin is her body, not something she wears: it shows whenever she does. */
+      if (living) living.skin.object.visible = true;
       eyewear.visible = visible;
       for (const [slot, { objects }] of worn) {
         const shown = visible && !(slot === "head" && headHidden);
@@ -2307,6 +2381,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
 
     dispose() {
       for (const slot of [...worn.keys()]) remove(slot);
+      takeOffLiving();
       eyeGroup.remove(eyewear);
       shellMaterial.map?.dispose();
       shellMaterial.roughnessMap?.dispose();
@@ -2325,6 +2400,7 @@ export function buildThumbnailObject(id: string): THREE.Object3D | null {
   const item = shopItem(id);
   if (!item) return null;
 
+  if (item.slot === "material" && isLivingSkin(id)) return buildLivingSkin(id)!.object;
   if (item.slot === "material") {
     const material = new THREE.MeshPhysicalMaterial();
     applyShellFinish(material, id);

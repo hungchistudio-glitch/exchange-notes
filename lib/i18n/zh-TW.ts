@@ -3423,7 +3423,8 @@ const traditionalChinese: TranslationDictionary = {
       "stories": {
             "original": "把地球上的色彩、滋味與日常驚喜，收進一件件能隨身帶走的小紀念。",
             "station33": "旅程之間，太空站的工坊把黃銅、琉璃與一點好奇心，做成陪你出發的裝備。",
-            "collection03": "越過熟悉的軌道，發現暗黑科技、意想不到的質感，以及屬於異想旅人的珍藏。"
+            "collection03": "越過熟悉的軌道，發現暗黑科技、意想不到的質感，以及屬於異想旅人的珍藏。",
+            "specimen": "科學之眼下的活體標本：藏著花園的透視玻璃、由點描出的身體、虹膜纖維、顯微鏡下的絨毛。每一款都會動，像活著一樣。"
       }
 },
     browse: {
@@ -3439,7 +3440,14 @@ const traditionalChinese: TranslationDictionary = {
       "saving": "正在儲存造型…",
       "autoSave": "已購商品自動儲存穿戴；未購商品僅在此試穿。",
       "newArrivals": "新到貨",
-      "newArrivalsNote": "33 號站 · 第 04 系列",
+      "newArrivalsNote": "活體標本 · 16 款會動的皮膚",
+      "search": "搜尋名稱",
+      "searchHint": "七種語言的名稱都找得到",
+      "clearSearch": "清除搜尋",
+      "searchResult": "「{query}」",
+      "quick": "快速篩選",
+      "remembered": "已回到上次離開時的分類與篩選",
+      "preview": "即時預覽",
       "seeAll": "看全部 {count} 件",
       "clearNew": "關閉",
       "refine": {
@@ -3450,6 +3458,12 @@ const traditionalChinese: TranslationDictionary = {
         "ownerships": { "unowned": "還沒擁有", "owned": "已擁有", "affordable": "現在買得起" },
         "colour": "色系",
         "colourNote": "依每件作品的主色分類。",
+        "texture": "質感",
+        "textureNote": "只有活體標本有質感之分。",
+        "finish": "光澤",
+        "finishNote": "依每件作品表面最多的材質。",
+        "finishes": { "metal": "金屬", "glass": "玻璃／透明", "gloss": "亮面", "matte": "霧面" },
+        "priceNote": "依目前商品的實際價格分段。",
         "colours": { "gold": "金橙", "red": "紅粉", "violet": "紫", "green": "綠", "blue": "藍青", "neutral": "黑白灰" },
         "origin": "產地",
         "showOne": "顯示 {count} 件",
@@ -3472,6 +3486,15 @@ const traditionalChinese: TranslationDictionary = {
             "material": "身體材質"
       }
 },
+    specimen: {
+      "live": "活體",
+      "compare": "對照",
+      "compareHint": "再點一件，和它並排對照",
+      "now": "現在",
+      "choose": "選這邊",
+      "endCompare": "結束對照",
+      "comparing": "並排對照：{a} 與 {b}",
+    },
     categories: {
       jewelry: "珠寶",
       featured: "精選",

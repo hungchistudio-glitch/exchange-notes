@@ -382,3 +382,120 @@
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------ preview */
+
+/* What the choice shows while it is made (Chi, 2026-12-07: 即時預覽): the
+   first eight pieces it leaves, and how many more. The row keeps its
+   height when nothing is left, so the sheet does not jump. */
+.preview {
+  container-type: inline-size;
+  padding: 4px 0 14px;
+  border-bottom: 1px solid var(--shop-line);
+}
+
+.previewTitle {
+  margin: 0 0 8px;
+  color: var(--shop-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.previewRow {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 5px;
+  min-height: calc((100cqi - 40px) / 9);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.previewThumb {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 9px;
+  background: var(--shop-thumb);
+  overflow: hidden;
+}
+
+.previewThumb img {
+  width: 92%;
+  height: 92%;
+  object-fit: contain;
+  transition: opacity 240ms ease;
+}
+
+.previewThumb img[data-loaded="false"] {
+  opacity: 0;
+}
+
+.previewMore {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 1px dashed var(--shop-line);
+  border-radius: 9px;
+  color: var(--shop-muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------- texture and finish marks */
+
+/* Each texture drawn small, as its skin looks: the X-ray's lit film, the
+   scan's points, the iris's fibres round a pupil, the microscope's white
+   fur. Each finish as light falls on it. */
+.texture,
+.finish {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}
+
+.texture[data-texture="xray"] {
+  background: radial-gradient(circle at 50% 45%, #e6f4ff 0 16%, #7fb8e6 42%, #0b1a2c 78%);
+  box-shadow: inset 0 0 0 1px #cfe9ff66;
+}
+
+.texture[data-texture="scan"] {
+  background: radial-gradient(#7fe3d6 0.9px, #0000 1.3px) 0 0 / 4px 4px, #062026;
+}
+
+.texture[data-texture="iris"] {
+  background:
+    radial-gradient(circle, #050304 0 22%, #0000 25%),
+    repeating-conic-gradient(#ffab8a 0 5deg, #9c3b2e 5deg 10deg);
+}
+
+.texture[data-texture="sem"] {
+  background: radial-gradient(circle at 35% 30%, #fff, #c9cdd3 45%, #6d7178);
+  outline: 1px dotted #9aa0a8;
+  outline-offset: 1px;
+}
+
+.finish[data-finish="metal"] {
+  background: linear-gradient(135deg, #f4f6f8, #8e959e 45%, #e8ebef 55%, #5d646d);
+}
+
+.finish[data-finish="glass"] {
+  background: linear-gradient(135deg, #ffffffd9, #bfe3ff59 50%, #ffffff26), #a8dcf533;
+  box-shadow: inset 0 0 0 1px #8fc8ff80;
+}
+
+.finish[data-finish="gloss"] {
+  background:
+    radial-gradient(circle at 32% 28%, #fff 0 14%, #0000 24%),
+    radial-gradient(circle at 50% 60%, #3f6fe0, #1b2f6b);
+}
+
+.finish[data-finish="matte"] {
+  background: #9aa3ad;
+  box-shadow: inset 0 -3px 5px #00000026;
+}

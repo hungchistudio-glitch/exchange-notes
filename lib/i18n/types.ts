@@ -3292,13 +3292,20 @@ export type TranslationDictionary = {
       openStory: string; closeStory: string;
       title: string; intro: string; map: string; curator: string; welcome: string; overview: string;
       trying: string; wearing: string; removed: string; saving: string; pieces: string; all: string;
-      stories: { original: string; station33: string; collection03: string };
+      stories: { original: string; station33: string; collection03: string; specimen: string };
     };
     browse: {
       all: string; shopView: string; wardrobe: string; filters: string; country: string; collection: string; ownedOnly: string;
       clear: string; saving: string; autoSave: string; notWorn: string;
       /** Collection 04's shelf; {count} in seeAll is a number of pieces. clearNew leaves the new arrivals. */
       newArrivals: string; newArrivalsNote: string; seeAll: string; clearNew: string;
+      /**
+       * The name search (Chi, 2026-12-07: 名稱搜尋), in any of the seven
+       * languages; {query} is what was typed. quick names the row of quick
+       * filters; remembered says the shop opened where it was left.
+       */
+      search: string; searchHint: string; clearSearch: string; searchResult: string;
+      quick: string; remembered: string; preview: string;
       /** The filter sheet. {count} is a number of pieces; {filter} a choice's label. */
       refine: {
         sort: string; sorts: { recommended: string; priceLow: string; priceHigh: string; newest: string };
@@ -3307,9 +3314,22 @@ export type TranslationDictionary = {
         colour: string; colourNote: string;
         colours: { gold: string; red: string; violet: string; green: string; blue: string; neutral: string };
         origin: string;
+        /** A Living Specimen's texture, and every piece's finish (Chi, 2026-12-07: 依質感和光澤篩). */
+        texture: string; textureNote: string;
+        finish: string; finishNote: string;
+        finishes: { metal: string; glass: string; gloss: string; matte: string };
+        priceNote: string;
         showOne: string; showOther: string; none: string; reset: string; remove: string;
       };
       departments: { eyes: string; eyewear: string; earrings: string; brow: string; necklace: string; head: string; neck: string; pin: string; mouth: string; charm: string; material: string };
+    };
+    /**
+     * The Living Specimens' cards and the side-by-side try-on (Chi,
+     * 2026-12-07: 標本卡片, 左右對照試穿). live marks a skin that moves;
+     * {a} and {b} in comparing are the two looks' names.
+     */
+    specimen: {
+      live: string; compare: string; compareHint: string; now: string; choose: string; endCompare: string; comparing: string;
     };
     categories: { featured: string; jewelry: string; eyes: string; materials: string; wear: string; small: string; owned: string };
     countries: { all: string; basic: string; tw: string; us: string; fr: string; it: string; es: string };

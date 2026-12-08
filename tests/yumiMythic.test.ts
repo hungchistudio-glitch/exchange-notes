@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { SHOP_ITEMS, cleanOutfit, shopItem } from "@/lib/shop/catalog";
+import { RELEASED_ITEMS, SHOP_ITEMS, cleanOutfit, shopItem } from "@/lib/shop/catalog";
 import { MYTHIC_ITEMS, isMythic } from "@/lib/shop/mythicCollection";
 import {
   MYTHIC_CHARM, MYTHIC_EARRINGS, MYTHIC_EYEWEAR, MYTHIC_FINISHES, MYTHIC_MOUTH,
@@ -49,7 +49,7 @@ describe("the vault's catalogue", () => {
   it("holds 33 pieces apart from the 333 on the shelves", () => {
     expect(MYTHIC_ITEMS).toHaveLength(33);
     expect(new Set(MYTHIC_ITEMS.map(item => item.id)).size).toBe(33);
-    expect(SHOP_ITEMS).toHaveLength(333);
+    expect(RELEASED_ITEMS).toHaveLength(333);
     expect(SHOP_ITEMS.some(item => isMythic(item.id))).toBe(false);
     for (const item of MYTHIC_ITEMS) {
       expect(item.id.startsWith("myth-"), item.id).toBe(true);

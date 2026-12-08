@@ -234,7 +234,21 @@ Afterwards the grants, RLS and the security advisors were read back: only
 | --- | --- |
 | `20261112230000_pocket_keys` | `20261112223629` |
 
-**Twenty-four renames across seventeen occasions now. `apply_migration` always stamps its
+On 2026-12-07 the Living Specimens, the additive half, applied just before
+the merge (Chi: 做完後再全部一起合併上線). The live client never reads
+`yumi_shop_items` (only the purchase function checks a price there), so the
+sixteen new rows are invisible to it; `private.hangyumi_guess` is replaced
+with the same arguments and the same answer, its medium chest no longer
+drawing an `lv-` skin. Production's function matched the Nightscale file
+before (md5 `21f6a913dd908668165b9eb7ece1a5c3`), and afterwards matched
+this file's body (`28cf88adcd7a4ea5a5c4639719779d30`). The restrictive half
+(the 72 old skins off sale) waits for the deploy.
+
+| was committed as | the database recorded |
+| --- | --- |
+| `20261207000000_yumi_shop_living_skins` | `20261208001524` |
+
+**Twenty-five renames across eighteen occasions now. `apply_migration` always stamps its
 own version; the filename it was given is never what lands.** Read the
 version back and rename before committing, every time.
 
