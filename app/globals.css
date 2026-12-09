@@ -968,6 +968,34 @@ html[data-interface-mode="yumi-cosmic"] ruby.furigana > rt {
   overflow-wrap: break-word;
 }
 
+/* Chinese and Japanese typesetting (Chi, 2026-12-09: 徹底檢查其他頁面的日文和
+   繁中排版; tests/cjkTypesetting.test.ts).
+
+   Japanese never starts a line with a small kana or the long-vowel mark
+   (ッ, ょ, ー). Browsers allow that by default (line-break: normal); strict is
+   the kinsoku rule, the same one mayBreakBetween keeps for the landing's
+   titles. */
+:lang(ja) {
+  line-break: strict;
+}
+
+/* No paragraph ends on one character alone, as 「…自然地學習語／言。」 did on
+   /login and on about twenty other pages. Set on the root and inherited, so a
+   heading that asks for balance keeps it; the longhand, so it never undoes
+   a nowrap. */
+html:lang(zh),
+html:lang(ja) {
+  text-wrap-style: pretty;
+}
+
+/* Chinese and Japanese have no italic. A browser slants the characters
+   instead, which reads as a mistake (the shop's dedication, a missing
+   meaning, a part of speech). Latin in the same run keeps its real italic. */
+:lang(zh),
+:lang(ja) {
+  font-synthesis-style: none;
+}
+
 /* ---------------------------------------------------------------
    The news page's arrival (components/discover/NewsWind.tsx; Chi,
    2026-11-28): the content waits under a wind of its own letters, then is
