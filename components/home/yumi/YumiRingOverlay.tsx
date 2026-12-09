@@ -26,7 +26,7 @@ import {
   onHomeReturnRequest,
 } from "@/lib/home/homeMoments";
 import { COACH_STEPS } from "@/components/tutorial/TutorialCoach";
-import { getCoachStep } from "@/lib/home/tutorialCoach";
+import { getCoachStep, getShownTip } from "@/lib/home/tutorialCoach";
 import { setYumiRingState } from "@/lib/home/yumiRing";
 import { openMicGuide, voiceSignal, voiceStage } from "@/lib/voice/signal";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
@@ -394,9 +394,9 @@ const LUNGE_MAX_MS = 18000;
  */
 const SETTLE_MS = 3000;
 
-/* The tour's "feed me one" step asks the *reader* to hand her a cookie; if
-   she helps herself, the lesson is gone. */
-const FEED_STEP = COACH_STEPS.findIndex((step) => step.key === "feed");
+/* The "feed me one" tip (PageTip.tsx) asks the *reader* to hand her a
+   cookie; if she helps herself, the lesson is gone. */
+const feedTipUp = () => getShownTip() === "feed";
 
 function somethingElseIsUp() {
   if (typeof document === "undefined") return false;
@@ -1312,7 +1312,7 @@ export default function YumiRingOverlay({
               return box.width > 0 && box.bottom > 0 && box.top < window.innerHeight;
             });
 
-            if (somethingElseIsUp() || stageRef.current?.dataset.cookiesPaused === "true" || document.querySelector("[data-floating-field][data-dragging], [data-floating-field][data-gathering]") || getCoachStep() === FEED_STEP) {
+            if (somethingElseIsUp() || stageRef.current?.dataset.cookiesPaused === "true" || document.querySelector("[data-floating-field][data-dragging], [data-floating-field][data-gathering]") || feedTipUp()) {
               /* A sheet, a dialog, the app in the background, or the tour
                  asking the reader to do the feeding: not now. */
               lungeAt = now + SETTLE_MS;

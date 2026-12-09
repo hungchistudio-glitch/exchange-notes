@@ -1,31 +1,70 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import useTranslation from "@/hooks/i18n/useTranslation";
 import type { InterfaceMode } from "@/lib/appPreferences";
+import {
+  getCoachArmedEdition,
+  getServerCoachArmedEdition,
+  setShownTip,
+  subscribeToCoach,
+} from "@/lib/home/tutorialCoach";
 import type { TranslationDictionary } from "@/lib/i18n/types";
 import { insideIphoneApp } from "@/lib/pocket/device";
 
+import type { CoachTarget } from "./CoachLight";
 import styles from "./TutorialCoach.module.css";
 
-/* =========================================================
-   A page's first-visit tip (Chi, 2026-12-01: 教學應該重做 · 三章精簡)
+const CoachLight = lazy(() => import("./CoachLight"));
 
-   The fifth edition of the tour keeps three chapters: ask, keep, feed and
-   say a word on Home; the library and one card reviewed; then the optional
-   extras. What the old tour walked through page by page — the dial, the
-   halo, the Lab, Messages, Notes, Discover, Settings — is said here
-   instead, once, the first time the reader opens that page after the tour
-   is over or skipped. One small card, one key to put it away, nothing lit
-   and nothing waited for: the page is theirs to use.
+/* =========================================================
+   A one-time tip, said where a thing is first met
+
+   Chi, 2026-12-01 (教學應該重做 · 三章精簡): what the old tour walked
+   through page by page — the dial, the halo, the Lab, Messages, Notes,
+   Discover, Settings — is said here instead, once, the first time the
+   reader opens that page after the tour is over or skipped.
+
+   Chi, 2026-12-09 (三步核心 · 碰到時才提示): the tour is now three steps,
+   and what the fifth edition still walked through — feeding Yumi, the
+   microphone, the library, the shop and the games — joined these. Those
+   five (`newcomer`) are for readers who started the tour at the sixth
+   edition or later: anyone who took an earlier one was walked through them
+   already. A tip can wait for its thing to be on the screen (`present`:
+   the feed tip, for a capsule to feed) and light it (`point`).
+
+   One small card, one key to put it away, nothing waited for. One tip a
+   visit: a page with two says the second the next time it is opened (Chi:
+   一次只出現一個).
 
    Per device, like the tour (lib/home/tutorialCoach.ts).
    ========================================================= */
 
 type TipKey = keyof Pick<
   TranslationDictionary["tutorial"]["coach"]["steps"],
-  "meet" | "halo" | "pronunciation" | "share" | "notes" | "discover" | "settings" | "readings" | "pocket"
+  | "meet"
+  | "feed"
+  | "voice"
+  | "library"
+  | "halo"
+  | "shop"
+  | "games"
+  | "pronunciation"
+  | "share"
+  | "notes"
+  | "discover"
+  | "settings"
+  | "readings"
+  | "pocket"
 >;
 
 type Tip = {
@@ -35,13 +74,45 @@ type Tip = {
   mode?: InterfaceMode;
   /** Only inside the iPhone app. */
   iphoneApp?: boolean;
+  /** Only for a reader who started the tour at the sixth edition or later. */
+  newcomer?: boolean;
+  /** Said only once something matching this is on the page. */
+  present?: string;
+  /** What it names, lit while it is up (CoachLight). */
+  point?: readonly CoachTarget[];
 };
+
+/** The edition whose readers are told the `newcomer` tips. */
+const NEWCOMER_EDITION = 6;
 
 /** In order: on a page with two, the second waits for the next visit. */
 export const PAGE_TIPS: readonly Tip[] = [
   { key: "meet", route: "/home", mode: "standard" },
+  {
+    key: "feed",
+    route: "/home",
+    mode: "standard",
+    newcomer: true,
+    present: "[data-floating-cookie]",
+    /* "Feed Yumi" once a capsule's card is open over Home (only a dialog's
+       own targets count then), else the capsule the nudge leans. */
+    point: [
+      '[data-coach-target="feed-yumi"]',
+      '[data-floating-cookie][data-hint="feed"]',
+      "[data-floating-cookie]",
+    ],
+  },
+  { key: "voice", route: "/home", newcomer: true, point: ['[data-coach-target="voice-key"]'] },
   { key: "pocket", route: "/home", iphoneApp: true },
+  {
+    key: "library",
+    route: "/vocabulary",
+    newcomer: true,
+    point: ['[data-coach-target="daily-focus"]'],
+  },
   { key: "halo", route: "/vocabulary", mode: "standard" },
+  { key: "shop", route: "/shop", newcomer: true, point: ['[data-coach-target="shop-item"]'] },
+  { key: "games", route: "/games", newcomer: true },
   { key: "pronunciation", route: "/pronunciation" },
   { key: "share", route: "/messages" },
   { key: "notes", route: "/notes" },
@@ -94,6 +165,27 @@ export function resetTipsForTests() {
 
 const subscribeNothing = () => () => {};
 
+/**
+ * Whether something matching `selector` is on the page, as it comes and
+ * goes. Watches the page only while asked to (a tip is waiting on it).
+ */
+function usePresent(selector: string | undefined) {
+  const watch = useCallback(
+    (notify: () => void) => {
+      if (!selector) return () => {};
+      const observer = new MutationObserver(notify);
+      observer.observe(document.body, { childList: true, subtree: true });
+      return () => observer.disconnect();
+    },
+    [selector],
+  );
+  return useSyncExternalStore(
+    watch,
+    () => (selector ? document.querySelector(selector) !== null : false),
+    () => false,
+  );
+}
+
 export default function PageTip({
   pathname,
   interfaceMode,
@@ -109,43 +201,101 @@ export default function PageTip({
   /* The server has no storage: it says every tip was seen, so nothing flashes. */
   const seen = useSyncExternalStore(subscribe, readSeen, () => ALL);
   const iphoneApp = useSyncExternalStore(subscribeNothing, insideIphoneApp, () => false);
+  const armed = useSyncExternalStore(
+    subscribeToCoach,
+    getCoachArmedEdition,
+    getServerCoachArmedEdition,
+  );
+  const cardRef = useRef<HTMLDivElement>(null);
 
-  if (hidden) return null;
-  const tip = PAGE_TIPS.find(
+  /* A tip put away on this visit: the page is left alone until the next. */
+  const [quietOn, setQuietOn] = useState<string | null>(null);
+  const [visit, setVisit] = useState(pathname);
+  if (visit !== pathname) {
+    setVisit(pathname);
+    setQuietOn(null);
+  }
+
+  const candidates = PAGE_TIPS.filter(
     (candidate) =>
       candidate.route === pathname &&
       (!candidate.mode || candidate.mode === interfaceMode) &&
       (!candidate.iphoneApp || iphoneApp) &&
+      (!candidate.newcomer || armed >= NEWCOMER_EDITION) &&
       !seen.includes(candidate.key),
   );
+  /* The one tip on this page that waits for something, watched while it is
+     next in line; a tip after it is said in the meantime. */
+  const waitingFor = candidates.find((candidate) => candidate.present)?.present;
+  const present = usePresent(waitingFor);
+  const tip =
+    hidden || quietOn === pathname
+      ? undefined
+      : candidates.find((candidate) => !candidate.present || present);
+
+  const shown = tip?.key ?? null;
+  useEffect(() => {
+    setShownTip(shown);
+    return () => setShownTip(null);
+  }, [shown]);
+
   if (!tip) return null;
 
   const stepCopy = copy.steps[tip.key];
   const tasks = "tasks" in stepCopy ? Object.values(stepCopy.tasks) : null;
-  const placement = pathname === "/home" ? ` ${styles.foot}` : ` ${styles.docked}`;
+  /* Where the tour's own card stands on each page: the foot of Home, the
+     top of Cosmic's Home (whose foot is the core) and of the shop (whose
+     own bar is where the dock would be), above the dock elsewhere. */
+  const placement =
+    pathname === "/shop" || (pathname === "/home" && interfaceMode === "yumi-cosmic")
+      ? ""
+      : pathname === "/home"
+        ? ` ${styles.foot}`
+        : ` ${styles.docked}`;
 
   return (
-    <aside className={`${styles.coach}${placement}`} role="status" aria-live="polite">
-      <div className={styles.card} data-coach-card="" data-page-tip={tip.key} data-yumi-protected="">
-        <p className={styles.body}>{stepCopy.body}</p>
-        {tasks ? (
-          <ol className={styles.tasks}>
-            {tasks.map((task, at) => (
-              <li key={task} data-state="later">
-                <span className={styles.tick} aria-hidden="true">
-                  {at + 1}
-                </span>
-                <span>{task}</span>
-              </li>
-            ))}
-          </ol>
-        ) : null}
-        <div className={styles.keys}>
-          <button type="button" className={styles.next} onClick={() => markTipSeen(tip.key)}>
-            {copy.tipDismiss}
-          </button>
+    <>
+      <aside className={`${styles.coach}${placement}`} role="status" aria-live="polite">
+        <div
+          ref={cardRef}
+          className={styles.card}
+          data-coach-card=""
+          data-page-tip={tip.key}
+          data-yumi-protected=""
+        >
+          <p className={styles.body}>{stepCopy.body}</p>
+          {tasks ? (
+            <ol className={styles.tasks}>
+              {tasks.map((task, at) => (
+                <li key={task} data-state="later">
+                  <span className={styles.tick} aria-hidden="true">
+                    {at + 1}
+                  </span>
+                  <span>{task}</span>
+                </li>
+              ))}
+            </ol>
+          ) : null}
+          <div className={styles.keys}>
+            <button
+              type="button"
+              className={styles.next}
+              onClick={() => {
+                markTipSeen(tip.key);
+                setQuietOn(pathname);
+              }}
+            >
+              {copy.tipDismiss}
+            </button>
+          </div>
         </div>
-      </div>
-    </aside>
+      </aside>
+
+      {tip.point ? (
+        <Suspense fallback={null}>
+          <CoachLight targets={tip.point} avoid={cardRef} />
+        </Suspense>
+      ) : null}
+    </>
   );
 }

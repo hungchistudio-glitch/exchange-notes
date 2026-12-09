@@ -11,75 +11,35 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
    star took the top-right corner, and the search lifts Yumi to the top of
    the screen — where the tour's card stands. Chi's choices: say how to
    feed and show it with one cookie; put the search away for that step; and
-   shrink the card to a strip while the reader types.
+   shrink the card to a strip while the reader types. Since the sixth
+   edition (2026-12-09) feeding is a one-time tip, and the cookie shows it.
    ========================================================= */
 
 vi.mock("@/hooks/preferences/useInterfaceLanguage", () => ({ default: () => "english" }));
 
 import english from "@/lib/i18n/en";
 import zhTW from "@/lib/i18n/zh-TW";
-import { COACH_FINISHED, setCoachStep } from "@/lib/home/tutorialCoach";
-import { onHomeReturnRequest, onHomeSearchDismiss } from "@/lib/home/homeMoments";
+import { COACH_FINISHED, setCoachStep, setShownTip } from "@/lib/home/tutorialCoach";
+import { onHomeSearchDismiss } from "@/lib/home/homeMoments";
 import TutorialCoach, { COACH_STEPS } from "@/components/tutorial/TutorialCoach";
 
-const FEED = COACH_STEPS.findIndex(step => step.key === "feed");
 const KEEP = COACH_STEPS.findIndex(step => step.key === "keep");
 
 afterEach(() => {
   setCoachStep(COACH_FINISHED);
+  setShownTip(null);
   vi.useRealTimers();
 });
 
-describe("the feed step", () => {
+/* Feeding is a one-time tip since the sixth edition (PageTip.tsx). */
+describe("the feed tip", () => {
   it("says how to feed with the cookies there are now", () => {
-    expect(english.tutorial.coach.steps.feed.body).toMatch(/drag a letter capsule onto me/i);
+    expect(english.tutorial.coach.steps.feed.body).toMatch(/Drag one onto me/);
     expect(english.tutorial.coach.steps.feed.body).toMatch(/Feed Yumi/);
     expect(zhTW.tutorial.coach.steps.feed.body).toMatch(/拖到我身上/);
   });
 
-  it("says that a tap on Yumi is the way home from a search (Chi, 2026-10-03)", () => {
-    expect(english.tutorial.coach.steps.feed.body).toMatch(/back home — next time .* just tap me/);
-    expect(zhTW.tutorial.coach.steps.feed.body).toMatch(/^查完字，點我就回首頁。/);
-  });
-
-  it("puts the search answer away after a beat, so the cookies are within reach", () => {
-    vi.useFakeTimers();
-    setCoachStep(FEED);
-    const dismissed = vi.fn();
-    const stop = onHomeSearchDismiss(dismissed);
-
-    render(
-      <TutorialCoach pathname="/home" interfaceMode="standard" onSetMode={vi.fn()} onNavigate={vi.fn()} />,
-    );
-
-    act(() => vi.advanceTimersByTime(1_000));
-    expect(dismissed).not.toHaveBeenCalled();
-    act(() => vi.advanceTimersByTime(300));
-    expect(dismissed).toHaveBeenCalledOnce();
-    stop();
-  });
-
-  it("asks the home screen to go home the way a tap on Yumi does, when it is there", () => {
-    vi.useFakeTimers();
-    setCoachStep(FEED);
-    const dismissed = vi.fn();
-    const returned = vi.fn(() => true);
-    const stopDismiss = onHomeSearchDismiss(dismissed);
-    const stopReturn = onHomeReturnRequest(returned);
-
-    render(
-      <TutorialCoach pathname="/home" interfaceMode="standard" onSetMode={vi.fn()} onNavigate={vi.fn()} />,
-    );
-    act(() => vi.advanceTimersByTime(1_300));
-
-    expect(returned).toHaveBeenCalledOnce();
-    // The return empties the field itself, on its own beat.
-    expect(dismissed).not.toHaveBeenCalled();
-    stopReturn();
-    stopDismiss();
-  });
-
-  it("leaves the search alone on any other step", () => {
+  it("leaves the search alone while the reader is keeping a word", () => {
     vi.useFakeTimers();
     /* The keep step: the answer is still what the reader is saving. */
     setCoachStep(KEEP);
@@ -130,10 +90,13 @@ function cookies(mode = "rest") {
 }
 
 describe("the demonstrating cookie", () => {
-  beforeEach(() => setCoachStep(COACH_FINISHED));
+  beforeEach(() => {
+    setCoachStep(COACH_FINISHED);
+    setShownTip(null);
+  });
 
-  it("is the first cookie, only on the feed step", () => {
-    setCoachStep(FEED);
+  it("is the first cookie, only while the feed tip is up", () => {
+    act(() => setShownTip("feed"));
     const { list, unmount } = cookies();
     const hinted = document.querySelectorAll("[data-hint='feed']");
     expect(hinted).toHaveLength(1);
@@ -141,14 +104,14 @@ describe("the demonstrating cookie", () => {
     unmount();
   });
 
-  it("is not shown outside the tour", () => {
+  it("is not shown otherwise", () => {
     const { unmount } = cookies();
     expect(document.querySelector("[data-hint='feed']")).toBeNull();
     unmount();
   });
 
   it("is not shown while the search is up", () => {
-    setCoachStep(FEED);
+    act(() => setShownTip("feed"));
     const { unmount } = cookies("answering");
     expect(document.querySelector("[data-hint='feed']")).toBeNull();
     unmount();

@@ -344,7 +344,8 @@ export default function UniversalSearchField({
       ) : null}
 
       {onboarding.visible && !hasAnswer ? (
-        <div className="mt-2.5 flex items-start gap-2 px-1">
+        /* Hidden while the tour speaks, which says the same (TutorialCoach.module.css). */
+        <div className="mt-2.5 flex items-start gap-2 px-1" data-field-hint="">
           <p className="min-w-0 flex-1 text-[0.75rem] leading-5 text-ink-faint">
             <span className="font-semibold text-ink-soft">
               {copy.onboardingTitle}

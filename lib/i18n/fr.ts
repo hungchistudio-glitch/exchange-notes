@@ -474,15 +474,10 @@ const french: TranslationDictionary = {
     replay: "Vous pouvez rouvrir ceci à tout moment depuis les réglages, dans Aide et à propos.",
 
     coach: {
-      label: "Chapitre {chapter} · {name} · {current}/{total}",
+      label: "Premiers pas · {current}/{total}",
+      allDone: "Premiers pas · terminé",
       skip: "Passer la visite",
       skipStep: "Passer cette étape",
-      chapterDone: "Chapitre {chapter} · {name} · terminé",
-      restBody: "Fin du chapitre. Explore un peu seul si tu veux : je garde ta place, et {next} t’attend quand tu voudras.",
-      restNext: "Chapitre {chapter} : {name}",
-      restExplore: "Explorer seul",
-      bookmark: "Visite {chapter}/{total}",
-      bookmarkAria: "Reprendre la visite : chapitre {chapter}, {name}",
       next: "Suivant",
       tipDismiss: "Compris",
       finish: "Commencer",
@@ -490,18 +485,10 @@ const french: TranslationDictionary = {
       backHome: "Retour à l'accueil",
       unavailable:
         "Ce mot est revenu sans signification cette fois, donc il n'y a encore rien à garder. Essaie un autre mot, ou passe à l'étape suivante.",
-      chapters: {
-        home: "Accueil",
-        review: "Revenir réviser",
-        extras: "Bonus (facultatif)",
-      },
       whatsNew: "Nouveautés · {current}/{total}",
       needsStandard:
         "Cette partie du tour se passe en {standard}. Bascule, et on reprend de là.",
       toStandard: "Passer en {standard}",
-      needsCosmic:
-        "Cette partie du tour se passe en {cosmic}. Bascule, et on reprend de là.",
-      toCosmic: "Passer en {cosmic}",
       useStandard: "Commencer en {standard}",
       useCosmic: "Commencer en {cosmic}",
       steps: {
@@ -515,22 +502,17 @@ const french: TranslationDictionary = {
           },
         },
         ask: {
-          body:
-            "Commencez ici : tapez dans le champ de recherche ci-dessous un mot que vous voulez apprendre, et cherchez-le.",
+          body: "Commence ici : tape dans la barre de recherche un mot que tu veux apprendre, et cherche-le.",
         },
         keep: {
-          body:
-            "Garde un nouveau mot et tu reçois deux choses : une capsule-lettre sur l'accueil pour me nourrir, et +3 capsules d'énergie pour la boutique.",
-          tag: "Garde-le · +3 capsules d'énergie",
+          body: "Garde-le : le mot entre dans ton Vocabulaire, et je te le ramènerai juste avant que tu l'oublies.",
+          tag: "Garde-le",
         },
         feed: {
-          body:
-            "Après un mot, touche-moi pour revenir à l'accueil. Donne-m'en une : glisse une capsule-lettre jusqu'à moi, ou touche-la et appuie sur « Nourrir Yumi ». Ça ne coûte aucune capsule d'énergie.",
-          tag: "Nourris-moi · sans capsule d'énergie",
+          body: "Ce sont les capsules-lettres que te rapportent tes mots gardés. Glisse-en une jusqu'à moi pour me nourrir, ou touche-la et appuie sur « Nourrir Yumi ». Ça ne coûte aucune capsule d'énergie.",
         },
         voice: {
-          body:
-            "Dernière étape du chapitre un : quand vous préférez ne pas taper, appuyez sur le micro du champ de recherche et dites un mot. Pendant que vous parlez, la mer en bas monte et descend avec votre voix.",
+          body: "Quand tu préfères ne pas taper, appuie sur le micro de la barre de recherche et dis un mot.",
         },
         library: {
           body:
@@ -542,9 +524,9 @@ const french: TranslationDictionary = {
             "Touche-moi ici et mon halo s'ouvre : chaque touche est une fonction, et un toucher t'y emmène tout droit.",
         },
         review: {
-          body:
-            "Révision : les mots que vous allez oublier reviennent au bon moment. Retournez une carte et choisissez à quel point vous vous en souveniez : la première du jour est faite.",
+          body: "Dernière étape : la révision. Retourne une carte et choisis à quel point tu t'en souvenais, et c'est fait.",
           action: "Ouvrir Réviser",
+          tag: "Retourne-la · choisis à quel point tu t'en souvenais",
         },
         pronunciation: {
           body:
@@ -579,30 +561,14 @@ const french: TranslationDictionary = {
           body:
             "Sur l'écran d'accueil de l'iPhone, maintiens le doigt appuyé, puis ajoute le widget Exchange Notes pour chercher un mot d'un toucher. Dans une autre app, sélectionne un texte et partage-le avec Exchange Notes pour le chercher et le garder.",
         },
-        cookies: {
-          body:
-            "Les capsules d'énergie sont la monnaie de ma boutique ; garder un mot pour la première fois t'en rapporte 3. Touche le sac qui brille en haut à droite pour entrer.",
-        },
-        tryOn: {
-          body:
-            "Touche une pièce et je l'essaie gratuitement. Elle te plaît ? Achète : rien n'est dépensé avant confirmation.",
-          action: "Ouvrir la boutique",
+        shop: {
+          body: "Touche une pièce et je l'essaie gratuitement. Elle te plaît ? Achète : rien n'est dépensé avant confirmation. Chaque nouveau mot gardé te rapporte 3 capsules d'énergie.",
         },
         games: {
-          body:
-            "La manette en haut ouvre trois jeux de mots. Les mots que tu devines rapportent des capsules d'énergie, et les séries débloquent des pièces de collection qu'on ne gagne que là. Touche-la pour entrer.",
-        },
-        modeSwitch: {
-          body:
-            "Touche l'interrupteur en haut à droite pour passer à {cosmic}. Tes mots et ta progression ne changent pas.",
-        },
-        deck: {
-          body:
-            "Voici {cosmic} : je suis au centre, et mes six fonctions se rangent dans cette touche d’orbite à côté de moi. {omni} est juste en dessous : écris, parle ou prends une photo pour chercher un mot. Touche le noyau tout en bas pour ouvrir la navigation.",
+          body: "Trois jeux de mots. Les mots que tu devines rapportent des capsules d'énergie, et les séries débloquent des pièces de collection qu'on ne gagne qu'ici.",
         },
         choose: {
-          body:
-            "Tu as vu les deux looks. Choisis-en un pour commencer ; tu peux changer quand tu veux.",
+          body: "C'est prêt ! Choisis le look avec lequel commencer ; l'interrupteur en haut à droite de l'accueil le change quand tu veux.",
         },
       },
     },

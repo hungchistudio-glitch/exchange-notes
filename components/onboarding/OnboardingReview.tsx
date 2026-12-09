@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import TutorialCoach, { COACH_STEPS } from "@/components/tutorial/TutorialCoach";
-import { setCoachBreak, setCoachStep } from "@/lib/home/tutorialCoach";
+import { setCoachStep } from "@/lib/home/tutorialCoach";
 import type { LanguageCode } from "@/lib/languages";
 
 import LanguagesStep from "./steps/LanguagesStep";
@@ -17,19 +17,17 @@ export default function OnboardingReview({ page }: { page: string }) {
   const [handle, setHandle] = useState("user_9f2a1c");
 
   useEffect(() => {
-    if (page === "rest" || page === "bookmark") {
-      setCoachStep(COACH_STEPS.findIndex((step) => step.chapter === "review"));
-      setCoachBreak(page === "rest" ? "rest" : "paused");
-    }
+    if (page === "choose") setCoachStep(COACH_STEPS.findIndex((step) => step.key === "choose"));
   }, [page]);
 
-  if (page === "rest" || page === "bookmark") {
+  /* The tour's closing choice of look, as it stands on the review page. */
+  if (page === "choose") {
     /* The coach listens to its store, so it appears once the effect has
        written the step there. */
     return (
       <main className="min-h-[100dvh] bg-surface">
         <TutorialCoach
-          pathname="/home"
+          pathname="/review"
           interfaceMode="standard"
           onSetMode={() => {}}
           onNavigate={() => {}}
