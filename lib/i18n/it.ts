@@ -3320,6 +3320,7 @@ const italian: TranslationDictionary = {
 },
     specimen: {
       "live": "Vivo",
+      "alive": "Animato",
       "compare": "Confronta",
       "compareHint": "Tocca un altro pezzo per metterlo accanto",
       "now": "Ora",

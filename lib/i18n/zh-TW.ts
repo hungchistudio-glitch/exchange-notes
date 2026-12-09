@@ -3488,6 +3488,7 @@ const traditionalChinese: TranslationDictionary = {
 },
     specimen: {
       "live": "活體",
+      "alive": "活",
       "compare": "對照",
       "compareHint": "再點一件，和它並排對照",
       "now": "現在",

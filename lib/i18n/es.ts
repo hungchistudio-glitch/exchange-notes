@@ -3528,6 +3528,7 @@ const spanish: TranslationDictionary = {
 },
     specimen: {
       "live": "Vivo",
+      "alive": "Animado",
       "compare": "Comparar",
       "compareHint": "Toca otra pieza para ponerla al lado",
       "now": "Ahora",

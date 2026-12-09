@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { EYE_RADIUS, TUBE_FRONT, TUBE_RADIUS } from "./anatomy";
+import { life } from "./livingPieces";
 import { brass, chrome, ellipseRing, extrude, glaze, group, irisCap, irisTexture, lathe, mesh, phys, roundedRect, std, type NeckPiece } from "./outfitKit";
 
 /** Collection 03. Its small parts and attachment frames (block … collar)
@@ -89,8 +90,10 @@ export const COLLECTION03_EARRINGS: Record<string, Builder> = {
   },
   "s33v3-vinyl-disc": () => {
     const black = std(0x11141b,.35,.25), red = glaze(0xb24a46);
-    const body = group(disc(.18,.045,black), disc(.062,.052,red), disc(.014,.058,chrome()));
-    for (const r of [.09,.12,.15,.166]) body.add(ring(r,.003,metal(),0,0,.026));
+    // Living (2026-12-08): it plays, at 33⅓; a fleck on the label shows the turn.
+    const record = group(disc(.18,.045,black), disc(.062,.052,red), disc(.014,.058,chrome()), ball(.011,ivory(),.038,.012,.03));
+    for (const r of [.09,.12,.15,.166]) record.add(ring(r,.003,metal(),0,0,.026));
+    const body = group(life(record, { kind: "spin", axis: "z", speed: -3.49 }));
     return hanging(body,.265);
   },
   "s33v3-canele-bell": () => {
@@ -110,7 +113,9 @@ export const COLLECTION03_EARRINGS: Record<string, Builder> = {
     const wood=std(0x6a3d29,.02,.46), gold=brass();
     const front=ball(.155,wood,0,0,.04); front.scale.set(1,1.2,.33);
     const back=front.clone(); back.position.z=-.06; back.rotation.x=-.18;
-    return hanging(group(front,back,wire([[-.06,.12,.05],[0,.17,.07],[.06,.12,.05]],.012,gold),ring(.09,.006,gold,0,0,.089)),.29,gold);
+    // Living (2026-12-08): the front shell claps on its cord.
+    front.position.y=-.17; const clap=life(group(front),{ kind: "rock", axis: "x", amp: .1, speed: 1.4 }); clap.position.y=.17;
+    return hanging(group(clap,back,wire([[-.06,.12,.05],[0,.17,.07],[.06,.12,.05]],.012,gold),ring(.09,.006,gold,0,0,.089)),.29,gold);
   },
   "s33v3-black-tuning": () => {
     const m=metal();
@@ -120,7 +125,9 @@ export const COLLECTION03_EARRINGS: Record<string, Builder> = {
   "s33v3-levitation-ear": () => {
     const m=metal(); const frame=ellipseRing(.13,.22,.027,m);
     const orb=motion(ball(.065,chrome()),"float");
-    return hanging(group(frame,orb,block(.09,.055,.09,light(),0,.18),block(.09,.055,.09,m,0,-.18)),.32,m);
+    // Living (2026-12-08): the field under the orb glitters.
+    const field=life(group(),{ kind: "emit", what: "sparkles", at: [0,-.05,0], size: .02, colour: 0xbfefff, rate: .7 });
+    return hanging(group(frame,orb,field,block(.09,.055,.09,light(),0,.18),block(.09,.055,.09,m,0,-.18)),.32,m);
   },
 };
 
@@ -145,6 +152,9 @@ export const COLLECTION03_PIN: Record<string, Builder> = {
     const gold=brass();const body=group(disc(.23,.045,gold));
     for(let i=0;i<12;i++){const a=i*Math.PI/6;const tick=block(.008,.033,.01,metal(),Math.sin(a)*.19,Math.cos(a)*.19,.032);tick.rotation.z=-a;body.add(tick);}
     const gnomon=polygon([[-.04,-.04],[.04,-.04],[0,.17]],.025,glaze(0x963f34));gnomon.rotation.x=.9;gnomon.position.z=.10;body.add(gnomon);
+    // Living (2026-12-08): the gnomon's shadow walks round the hours.
+    const shade=block(.016,.15,.004,std(0x3b2a22,.1,.7),0,.085,.026);
+    body.add(life(group(shade),{ kind: "spin", axis: "z", speed: -.16 }));
     return pin(body);
   },
   "s33v3-singularity-seal": () => {
@@ -164,7 +174,9 @@ function bowlFood(kind: "ice" | "shake" | "bread" | "cake" | "pintxo") {
   } else if(kind==="shake") {
     g.add(mesh(lathe([[0,-.22],[.085,-.22],[.12,.14],[.10,.16],[0,.16]],32),glaze(0xd6a5a6)));
     for(let i=0;i<4;i++){const swirl=ring(.10-i*.018,.028,cream,0,.16+i*.023);swirl.rotation.x=Math.PI/2;g.add(swirl);}
-    const top=ball(.07,cream,0,.20);g.add(top,wire([[.065,.10,0],[.09,.29,0],[.15,.31,0]],.012,gold));
+    // Living (2026-12-08): the cream wobbles and the straw blows bubbles.
+    const top=life(ball(.07,cream,0,.20),{ kind: "breathe", amp: .07, speed: .9 });
+    g.add(top,life(wire([[.065,.10,0],[.09,.29,0],[.15,.31,0]],.012,gold),{ kind: "emit", what: "bubbles", at: [.15,.31,0], size: .018, colour: 0xf6d7da, rate: .5 }));
   } else if(kind==="bread") {
     g.add(mesh(new THREE.CylinderGeometry(.18,.15,.22,24),std(0x956547),0,-.08),ball(.18,glaze(0xbb874c,.5),0,.06));
     for(let i=0;i<12;i++){const a=i*2.4;g.add(ball(.015,glaze(i%2?0x704936:0xc1743b),Math.sin(a)*.14,.10+Math.cos(i*1.1)*.07,Math.cos(a)*.14));}
@@ -233,7 +245,8 @@ export const COLLECTION03_BROW: Record<string, Builder> = {
 export const COLLECTION03_HEAD: Record<string, Builder> = {
   "s33v3-market-canopy":()=>{
     const red=glaze(0xa9554d,.5), cream=ivory(),g=group();
-    for(let i=0;i<7;i++){const panel=block(.14,.06,.76,i%2?cream:red,-.42+i*.14,.13);panel.rotation.z=(-3+i)*-.07;g.add(panel);g.add(block(.135,.13,.045,i%2?cream:red,-.42+i*.14,.065,.37));}
+    // Living (2026-12-08): the front flaps stir in a breeze, one after another.
+    for(let i=0;i<7;i++){const panel=block(.14,.06,.76,i%2?cream:red,-.42+i*.14,.13);panel.rotation.z=(-3+i)*-.07;g.add(panel);g.add(life(block(.135,.13,.045,i%2?cream:red,-.42+i*.14,.065,.37),{ kind: "ripple", along: "y", across: "z", amp: .018, waves: .6, speed: .55+i*.06, from: "max" }));}
     g.add(wire([[-.40,.08,-.32],[-.40,.01,.32]],.018,brass()),wire([[.40,.08,-.32],[.40,.01,.32]],.018,brass()));return hat(g);
   },
   "s33v3-quilt-hood":()=>{
@@ -284,6 +297,8 @@ export const COLLECTION03_CHARM: Record<string, Builder> = {
     const m=metal(),gold=brass();const hull=ball(.30,m);hull.scale.set(1.35,.21,.40);
     const g=group(hull,block(.12,.06,.15,glaze(0x9e3c3f),0,.04));
     for(const sign of [-1,1])g.add(wire([[sign*.30,0,0],[sign*.37,.07,0],[sign*.39,.13,0]],.018,gold));
+    // Living (2026-12-08): the gondola rocks on the water as it hangs.
+    life(g,{ kind: "rock", axis: "z", amp: .1, speed: .4 });
     g.position.y=-.28;
     return group(ring(.035,.009,gold,0,-.044),wire([[0,-.08,0],[-.27,-.25,0]],.009,gold),wire([[0,-.08,0],[.27,-.25,0]],.009,gold),g);
   },

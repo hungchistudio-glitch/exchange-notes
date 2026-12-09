@@ -3257,6 +3257,7 @@ const korean: TranslationDictionary = {
     },
     specimen: {
       live: "생체",
+      alive: "움직임",
       compare: "비교",
       compareHint: "다른 아이템을 누르면 나란히 비교해요",
       now: "지금",

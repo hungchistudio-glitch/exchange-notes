@@ -1,3 +1,4 @@
+import { LIVING_PIECE_PRICES } from "./livingPieces";
 import { COLLECTION03_ITEMS } from "./collection03";
 import { sevenNames } from "./jaKoNames";
 import { COLLECTION04_ITEMS } from "./collection04";
@@ -226,13 +227,15 @@ const ROWS: Record<ShopCountry, Row[]> = {
   ],
 };
 
-/** Everything the shelves have ever held, before the Living Specimens: the 333. */
+/** Everything the shelves have ever held, before the Living Specimens: the 333.
+ *  Since 2026-12-08 the thirty-nine living pieces cost more (livingPieces.ts). */
 export const RELEASED_ITEMS: readonly ShopItem[] = [...SHOP_COUNTRIES.flatMap(country =>
   ROWS[country].map(([id, slot, price, tone, zh, en, fr, it, es]) => ({
     id, country, slot, price, tone,
     names: sevenNames(id, { "traditional-chinese": zh, english: en, french: fr, italian: it, spanish: es }),
   })),
-), ...CULTURAL_ITEMS, ...COLLECTION03_ITEMS, ...COLLECTION04_ITEMS];
+), ...CULTURAL_ITEMS, ...COLLECTION03_ITEMS, ...COLLECTION04_ITEMS].map(item =>
+  LIVING_PIECE_PRICES[item.id] ? { ...item, price: LIVING_PIECE_PRICES[item.id] } : item);
 
 /* Since 2026-12-07 the shop's only skins are the sixteen Living Specimens
    (livingSkinCollection.ts): Chi replaced the 72 before them. Those are

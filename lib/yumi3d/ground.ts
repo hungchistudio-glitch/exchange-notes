@@ -107,6 +107,19 @@ const LAMP_X = 0.62;
 const LAMP_Z = 1.05;
 /* Below the floor, how far the reflection reaches, in shell radii. */
 const REFLECTION_REACH = 1.55;
+/*
+ * A true mirror on the plinth (Chi, 2026-12-08: 真實鏡面（從下往上看）).
+ * The plinth's face is drawn as if seen from about fifteen degrees above
+ * (TILT), so the floor mirrors her as seen from as far below: twice that
+ * angle from where she is drawn. A straight flip of her as drawn showed the
+ * same face of her upside down, and on the narrow face of the plinth only a
+ * slice of it (her fur's hanging hairs as a row of bright bars). The pass
+ * camera orbits the point under her on the floor, which keeps that point
+ * where it is on screen, so the mirrored region still lines up there.
+ */
+const MIRROR_PITCH = 2 * Math.asin(TILT);
+const X_AXIS = new THREE.Vector3(1, 0, 0);
+
 /* The passes' resolution, as a share of the canvas's own pixels. */
 const SHADOW_SCALE = 0.42;
 const REFLECTION_SCALE = 0.6;
@@ -182,6 +195,7 @@ const fragmentShader = /* glsl */ `
   uniform float uPixelRatio;
   uniform int uKind;       // 0 shadow, 1 reflection
   uniform float uFloorY;
+  uniform float uMirrorY;  // the line the reflection is mirrored about (her foot, on a plinth)
   uniform vec3 uAnchor;    // x, y, r in CSS px
   uniform float uStrength;
   uniform float uLift;     // 0 on the floor .. 1 well above it
@@ -253,7 +267,7 @@ ${floorWaterChunk(RIPPLES)}
       float alpha = (1.0 - (1.0 - silhouette) * (1.0 - contact)) * uStrength * clipMask;
       gl_FragColor = vec4(uShadowInk * alpha, alpha);
     } else {
-      float below = px.y - uFloorY;
+      float below = px.y - uMirrorY;
       if (below < 0.0) discard;
       float depth = clamp(below / (uReach * r), 0.0, 1.0);
       /* Ripples (Chi, 2026-11-22: 地板漣漪): rings running out across the
@@ -291,7 +305,10 @@ ${floorWaterChunk(RIPPLES)}
          square it is drawn in (Chi, 2026-12-01: 高質感). */
       float side = abs(px.x - uAnchor.x) / (1.7 * r);
       float rounded = 1.0 - smoothstep(0.42, 0.98, side + depth * 0.35);
-      float fade = pow(1.0 - depth, 1.6) * 0.62 * uStrength * clipMask * rounded;
+      /* On a plinth the whole of her is mirrored down to its front rim, so it
+         thins only a little toward the rim rather than fading out half way. */
+      float fall = uClip.z > 0.0 ? (1.0 - 0.4 * depth) * 1.4 : pow(1.0 - depth, 1.6);
+      float fade = min(1.0, fall * 0.62) * uStrength * clipMask * rounded;
       /* Obsidian: darker than she is, and a little of the room's ice in it. */
       vec3 colour = mix(seen.rgb * uShade, uTint * seen.a, 0.12);
       float glint = clamp(shine, 0.0, 1.0) * 0.22 * uStrength * clipMask * (1.0 - depth);
@@ -454,6 +471,8 @@ export function createYumiGround(
   const passCamera = new THREE.PerspectiveCamera();
   passCamera.matrixWorldAutoUpdate = false;
   passCamera.matrixAutoUpdate = false;
+  const pivot = new THREE.Vector3();
+  const orbit = new THREE.Quaternion().setFromAxisAngle(X_AXIS, MIRROR_PITCH);
 
   const uniforms = {
     uMap: { value: target.texture },
@@ -464,6 +483,7 @@ export function createYumiGround(
     uPixelRatio: { value: 1 },
     uKind: { value: 0 },
     uFloorY: { value: 0 },
+    uMirrorY: { value: 0 },
     uAnchor: { value: new THREE.Vector3() },
     uStrength: { value: 1 },
     uLift: { value: 0 },
@@ -802,8 +822,21 @@ export function createYumiGround(
       }
 
       const upp = frame.unitsPerPixel;
-      /* World y of the floor, on her plane. */
-      const floorWorld = -(g.floorY - frame.height / 2) * upp;
+      /* On a plinth the whole face is the mirror (Chi, 2026-12-08, after 怎麼
+         少了一截 and 應該任何比例都要完整, she chose 整個台面當鏡子). She is
+         mirrored about her foot, and the whole of her, head to foot, is
+         pressed into the face from its back rim to its front rim: what she
+         stands in front of she hides, and none of it is ever cut off, however
+         large she is shown (her foot is at the face's middle on a phone, and
+         past its front rim zoomed in, so a mirror only in front of her foot
+         had no room). Elsewhere, the floor line. */
+      const plinth = clip && g.kind === "reflection" ? clip : null;
+      const mirrorY = plinth ? y + r : g.floorY;
+      const faceTop = plinth ? plinth.y - plinth.ry * 0.92 : g.floorY;
+      const faceBottom = plinth ? plinth.y + plinth.ry * 0.97 : g.floorY;
+      uniforms.uMirrorY.value = faceTop;
+      /* World y of the mirror, on her plane. */
+      const floorWorld = -(mirrorY - frame.height / 2) * upp;
       /* How far her shell's foot is above the floor, in her own radii. */
       const lift = THREE.MathUtils.clamp((g.floorY - (y + r)) / r - 0.12, 0, 1.4) / 1.4;
       if (lift >= 1) return;
@@ -849,8 +882,12 @@ export function createYumiGround(
         restore();
         uniforms.uKind.value = 0;
       } else {
-        const reach = g.reach ?? REFLECTION_REACH;
-        const fresh = clampRegion(frame, x - 1.7 * r, g.floorY, x + 1.7 * r, g.floorY + reach * r);
+        /* On a plinth the pass looks at her from her foot to the top of a
+           hat, and that is drawn into the face from rim to rim (above).
+           Elsewhere, her mirror image as it falls, fading. */
+        const herSpan = plinth ? mirrorY - (y - 1.75 * r) : 0;
+        const reach = plinth ? (faceBottom - faceTop) / r : g.reach ?? REFLECTION_REACH;
+        const fresh = clampRegion(frame, x - 1.7 * r, faceTop, x + 1.7 * r, faceTop + reach * r);
         if (!fresh) return;
         passFrame += 1;
         const reuse = lastRegion !== null && passFrame % 2 === 0
@@ -867,11 +904,21 @@ export function createYumiGround(
              for is the mirror of the one drawn. */
           passCamera.position.set(camera.position.x, 2 * floorWorld - camera.position.y, camera.position.z);
           passCamera.quaternion.copy(camera.quaternion);
+          if (clip) {
+            // From below: round the point under her on the floor (MIRROR_PITCH).
+            model.getWorldPosition(pivot);
+            pivot.set(passCamera.position.x, floorWorld, pivot.z);
+            passCamera.position.sub(pivot).applyQuaternion(orbit).add(pivot);
+            passCamera.quaternion.premultiply(orbit);
+          }
           passCamera.scale.set(1, 1, 1);
           passCamera.updateMatrix();
           passCamera.matrixWorld.copy(passCamera.matrix);
           passCamera.matrixWorldInverse.copy(passCamera.matrixWorld).invert();
-          const mirrored = { x: region.x, y: frame.height - (region.y + region.h), w: region.w, h: region.h };
+          // On a plinth: her span above her foot, whichever rows it is drawn into.
+          const mirrored = plinth
+            ? { x: region.x, y: frame.height - (mirrorY + herSpan), w: region.w, h: herSpan }
+            : { x: region.x, y: frame.height - (region.y + region.h), w: region.w, h: region.h };
           renderPass(frame, mirrored, REFLECTION_SCALE);
         }
       }

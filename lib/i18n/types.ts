@@ -3326,10 +3326,11 @@ export type TranslationDictionary = {
     /**
      * The Living Specimens' cards and the side-by-side try-on (Chi,
      * 2026-12-07: 標本卡片, 左右對照試穿). live marks a skin that moves;
+     * alive, one of the thirty-nine pieces that move on her (2026-12-08: 活);
      * {a} and {b} in comparing are the two looks' names.
      */
     specimen: {
-      live: string; compare: string; compareHint: string; now: string; choose: string; endCompare: string; comparing: string;
+      live: string; alive: string; compare: string; compareHint: string; now: string; choose: string; endCompare: string; comparing: string;
     };
     categories: { featured: string; jewelry: string; eyes: string; materials: string; wear: string; small: string; owned: string };
     countries: { all: string; basic: string; tw: string; us: string; fr: string; it: string; es: string };

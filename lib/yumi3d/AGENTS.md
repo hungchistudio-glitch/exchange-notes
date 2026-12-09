@@ -38,6 +38,28 @@ Every piece Yumi can wear is built in code. There are no model files.
   - Measure bounds in her own frame (`addMesh`), never with
     `Box3.setFromObject` and the inverse: her turn inflates a world box.
   - `tests/yumiDressScan.test.ts` checks the order of it all.
+- **Living pieces** (Chi, 2026-12-08: 至少 29 樣有生命感的飾品; all 39,
+  all three kinds of life). `livingPieces.ts`. A builder marks what moves
+  with `life(object, …marks)` (spin, rock, bob, breathe, flicker, level,
+  ripple, emit); a mount marked `userData.lifeHang` (outfit.ts's
+  `hangingAnchor`, earring drops) swings as a damped pendulum driven by
+  how its point accelerates. `bringPieceToLife` reads the marks when the
+  piece goes on; the rig ticks it, and a finger or the scan ring passing
+  over it (the side of the clipping plane its `probe` material carries)
+  nudges it. Emitters are sprites with a `DataTexture` dot, never a page
+  canvas; ripples move the piece's own vertices on the CPU (fresh geometry
+  per piece, never shared). Transforms only: never touch a material a
+  builder may share. Reduced motion holds every part where it was built.
+  The ids and prices are `lib/shop/livingPieces.ts`;
+  `tests/yumiLivingPieces.test.ts` holds that every one moves and no other
+  piece is marked.
+- **The plinth's reflection is a mirror of its whole face** (Chi,
+  2026-12-08: 真實鏡面, then 整個台面當鏡子). Her reflection is drawn by
+  a camera mirrored about the floor and orbited about the point below her
+  (so she is seen from below, not flipped flat), and pressed from the
+  plinth's back rim to its front rim: all of her, at any zoom, hidden where
+  she stands in front of it. A gap under her, or a squashed smudge, are
+  the two looks Chi turned down.
 - **The water on the shop's plinth** (Chi, 2026-12-07: 完整水環＋邊緣反彈).
   `ground.ts` draws each ripple as a whole ring across the plinth's face
   (`water`), with its echo off the rim, behind her as well as in front.
@@ -71,6 +93,14 @@ Every piece Yumi can wear is built in code. There are no model files.
     u, φ space), so their geometry's own bounds mean nothing.
     `placedOnTheGpu()` gives them the shell's box instead, or three.js culls
     them, and `object.userData.frame` is the box a thumbnail frames by.
+  - The SEM fur (Chi, 2026-12-08: 上方的長長的刺，改成短的會不斷動的絨毛)
+    has no threads above any more: its short fur is cilia (`LV_CILIA`,
+    a power stroke and a curled recovery in waves along the C). It parts
+    under a finger (`OutfitRig.touch(ray)`, from the scene's pointer
+    handlers, into `LivingSkin.touch`) and stands where the scan ring
+    cuts, read from the clipping plane `dressScan.ts` gives its material
+    (a plane parked at ±1e5 is no ring). Both are uniforms in the skin's
+    own space, carried over by the CPU once a frame.
   - A skin's uniforms are on `material.userData.livingUniforms` from the
     start: `onBeforeCompile` runs only once the program is built, and the
     test reads them before that.

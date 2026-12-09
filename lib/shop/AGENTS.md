@@ -19,6 +19,13 @@
   `limited` and not `available`), and every lookup by id still knows them so
   they can be worn. Every piece is built in code by `lib/yumi3d/`
   (see `lib/yumi3d/AGENTS.md`).
+- **Living pieces** (Chi, 2026-12-08): thirty-nine pieces that move on
+  Yumi, listed with their new prices in `livingPieces.ts` (half as much
+  again, rounded to three; `catalog.ts` reads them, the shop's cards show
+  活/Alive in place of the collection dot). Their migration
+  (`*_yumi_shop_living_pieces.sql`) is applied after the deploy: the
+  database charges its own price, so a reader is never charged more than
+  the page showed. The motion is `lib/yumi3d/livingPieces.ts`.
 - **Ids are permanent.** Ownership, the worn outfit and the database's price
   list are all stored by id. Names are display text, never keys.
 - **The database charges, not the client.** Prices live in
