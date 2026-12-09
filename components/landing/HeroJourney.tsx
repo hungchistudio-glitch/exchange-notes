@@ -113,6 +113,35 @@ export function titleUnits(title: string, word: string | undefined): Unit[] {
   return units;
 }
 
+// Never at the end of a line: an opening mark. Never at the start of one:
+// a closing mark, a small kana, the long-vowel mark, an iteration mark.
+const OPENING_END = /[（「『《〈【〔［｛“‘(\[{¿¡]$/u;
+const NO_START = /^[ー々ゝゞヽヾぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶ・，。、！？：；）」』》〉】〕］｝”’…,.!?:;)\]}]/u;
+const CJK_CHAR = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
+const LETTER = /[\p{L}\p{N}]/u;
+
+/**
+ * Whether a line may break between two units the language set side by
+ * side without a space (Chinese and Japanese, cut into characters).
+ *
+ * Each unit is an inline-block, and WebKit (Safari, every iPhone browser)
+ * finds no break between two of them when it measures the narrowest the
+ * text can be: a Chinese or Japanese title measured as one unbreakable
+ * line, and the first screen's one-column grid widened to fit it, with
+ * the title, the intro, the Google key and the trial cut off at the right
+ * (Chi's recording, 2026-12-09: 繁體中文及日文版排版有誤). Chrome breaks
+ * there anyway. So the break is written out (<wbr>), wherever the rules
+ * of the script allow one, and not inside a Latin word set in the title.
+ */
+export function mayBreakBetween(before: Unit, after: Unit): boolean {
+  if (before.space || after.held) return false;
+  if (OPENING_END.test(before.text) || NO_START.test(after.text)) return false;
+  const last = Array.from(before.text).pop() ?? "";
+  const first = Array.from(after.text)[0] ?? "";
+  const latin = (char: string) => LETTER.test(char) && !CJK_CHAR.test(char);
+  return !(latin(last) && latin(first));
+}
+
 export function HeroTitle({ id, title, language }: { id: string; title: string; language: InterfaceLanguage }) {
   const word = TITLE_WORDS[language]?.word;
   const groups = useMemo(() => {
@@ -130,6 +159,7 @@ export function HeroTitle({ id, title, language }: { id: string; title: string; 
       <span aria-hidden="true">
         {groups.map((group, index) => (
           <span key={index}>
+            {index > 0 && mayBreakBetween(groups[index - 1][groups[index - 1].length - 1], group[0]) ? <wbr /> : null}
             <span style={{ whiteSpace: "nowrap" }}>
               {group.map((unit, part) => (
                 <span

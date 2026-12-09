@@ -952,8 +952,9 @@
 /* ------------------------------------------------------------ narrow */
 
 @media (max-width: 900px) {
+  /* minmax(0, …): never wider than the screen (LandingPage.module.css). */
   .lens {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -989,7 +990,7 @@
 
   /* Sent and received stack, and the way between them turns downward. */
   .exchange {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     border-radius: 26px;
     padding: 14px;
   }
