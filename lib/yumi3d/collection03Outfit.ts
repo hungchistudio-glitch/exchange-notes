@@ -100,7 +100,8 @@ export const COLLECTION03_EARRINGS: Record<string, Builder> = {
     const gold = brass();
     const body = group(mesh(lathe([[0,-.15],[.13,-.15],[.14,-.12],[.105,.11],[.07,.14],[0,.14]],32),gold));
     for(let i=0;i<10;i++) {const a=i*Math.PI/5; body.add(wire([[Math.cos(a)*.135,-.12,Math.sin(a)*.135],[Math.cos(a)*.11,.07,Math.sin(a)*.11]],.012,gold));}
-    return hanging(body,.235,gold);
+    // Living (2026-12-09): it rings like the bell it is shaped as.
+    return hanging(life(body,{ kind: "voice", sound: "bell" }),.235,gold);
   },
   "s33v3-farfalle": () => {
     const gold=brass();
@@ -119,7 +120,11 @@ export const COLLECTION03_EARRINGS: Record<string, Builder> = {
   },
   "s33v3-black-tuning": () => {
     const m=metal();
-    const fork=wire([[-.12,.12,0],[-.12,-.15,0],[0,-.22,0],[.12,-.15,0],[.12,.12,0]],.027,m);
+    // Living (2026-12-09): the fork hums: its prongs shiver and sound rings leave them.
+    const fork=life(wire([[-.12,.12,0],[-.12,-.15,0],[0,-.22,0],[.12,-.15,0],[.12,.12,0]],.027,m),
+      { kind: "breathe", amp: .012, speed: 7 },
+      { kind: "emit", what: "rings", at: [0,.14,.02], size: .22, colour: 0xd8e4f0, rate: .7 },
+      { kind: "voice", sound: "bell" });
     return hanging(group(fork,block(.24,.04,.05,m,0,.12),block(.055,.10,.06,chrome(),0,-.20)),.205,m);
   },
   "s33v3-levitation-ear": () => {
@@ -159,7 +164,9 @@ export const COLLECTION03_PIN: Record<string, Builder> = {
   },
   "s33v3-singularity-seal": () => {
     const m=metal();const blades=group();
-    for(let i=0;i<3;i++){const arc=mesh(new THREE.TorusGeometry(.14,.023,8,24,Math.PI*.48),chrome());arc.rotation.z=i*Math.PI*2/3;blades.add(arc);}
+    // Living (2026-12-09): the three blades turn on, drawing the eye in (inside the old wobble).
+    const swirl=life(group(),{ kind: "spin", axis: "z", speed: -.9 },{ kind: "voice", sound: "whir" });blades.add(swirl);
+    for(let i=0;i<3;i++){const arc=mesh(new THREE.TorusGeometry(.14,.023,8,24,Math.PI*.48),chrome());arc.rotation.z=i*Math.PI*2/3;swirl.add(arc);}
     blades.position.z=.045;motion(blades,"rotate");
     return pin(group(disc(.21,.055,m),blades,disc(.036,.06,ivory())));
   },
@@ -171,6 +178,8 @@ function bowlFood(kind: "ice" | "shake" | "bread" | "cake" | "pintxo") {
     g.add(mesh(lathe([[0,-.15],[.10,-.15],[.23,.025],[.23,.045],[.20,.045],[.09,-.12],[0,-.12]],32),cream));
     for(let i=0;i<5;i++){const ice=disc(.19-i*.026,.025,glaze(0xf7efe0),0,.045+i*.023);ice.rotation.x=0;g.add(ice);}
     const mango=glaze(0xe7af38);for(let i=0;i<5;i++)g.add(block(.055,.045,.052,mango,Math.sin(i*2.4)*.10,.15+(i%2)*.02,Math.cos(i*2.4)*.08));
+    // Living (2026-12-09): snow keeps falling on the shaved ice.
+    g.add(life(group(),{ kind: "emit", what: "fall", at: [0,.36,0], size: .03, colour: 0xffffff, rate: 3 },{ kind: "voice", sound: "crunch" }));
   } else if(kind==="shake") {
     g.add(mesh(lathe([[0,-.22],[.085,-.22],[.12,.14],[.10,.16],[0,.16]],32),glaze(0xd6a5a6)));
     for(let i=0;i<4;i++){const swirl=ring(.10-i*.018,.028,cream,0,.16+i*.023);swirl.rotation.x=Math.PI/2;g.add(swirl);}
@@ -219,7 +228,11 @@ export const COLLECTION03_NECKLACE: Record<string, Builder> = {
     const m=metal(), frame=group();
     for(const y of [-.13,.13])frame.add(block(.28,.04,.065,m,0,y));
     for(const x of [-.12,.12])frame.add(block(.04,.23,.065,m,x));
-    frame.add(block(.105,.105,.08,ivory()));
+    // Living (2026-12-09): the core turns a quarter at a time as it checks, lit at night.
+    frame.add(life(block(.105,.105,.08,ivory()),
+      { kind: "tick", axis: "z", step: Math.PI / 2, every: 1.4 },
+      { kind: "glow", at: [0,0,.05], size: .22, colour: 0xbfeaf0, pulse: .7 },
+      { kind: "voice", sound: "tick" }));
     return necklace(frame,-.32);
   },
 };
@@ -267,8 +280,11 @@ export const COLLECTION03_HEAD: Record<string, Builder> = {
   },
   "s33v3-folded-headset":()=>{
     const m=metal(),g=group(wire([[-.46,.02,0],[-.35,.22,0],[.25,.25,0],[.46,.03,0]],.035,m));
-    for(const side of [-1,1]){const wing=block(.23,.18,.33,m,side*.43,.10);wing.rotation.z=side*.32;g.add(wing,block(.025,.12,.30,chrome(),side*.47,.10));}
-    return hat(g);
+    // Living (2026-12-09): the folded wings lift and settle, out of step.
+    for(const side of [-1,1]){const wing=block(.23,.18,.33,m,side*.43,.10);wing.rotation.z=side*.32;const fin=block(.025,.12,.30,chrome(),side*.47,.10);
+      const flap={ kind: "rock", axis: "z", amp: .14, speed: .55, phase: side<0?0:Math.PI } as const;
+      g.add(life(wing,flap),life(fin,flap));}
+    return hat(life(g,{ kind: "voice", sound: "whir" }));
   },
 };
 export const COLLECTION03_NECK: Record<string,()=>NeckPiece> = {
@@ -283,7 +299,10 @@ export const COLLECTION03_NECK: Record<string,()=>NeckPiece> = {
   },
   "s33v3-carbon-collar":()=>{
     const m=metal(),g=group();for(let i=0;i<3;i++)g.add(block(.66-i*.05,.07,.13,m,0,.12-i*.11,.02+i*.035));
-    for(const x of [-.23,.23])g.add(block(.028,.30,.16,chrome(),x));return collar(g,m);
+    for(const x of [-.23,.23])g.add(block(.028,.30,.16,chrome(),x));
+    // Living (2026-12-09): heat shimmers off its fins.
+    life(g,{ kind: "emit", what: "mist", at: [0,.2,.06], size: .08, colour: 0xe6eef6, rate: 1.2 },{ kind: "voice", sound: "tick" });
+    return collar(g,m);
   },
 };
 export const COLLECTION03_CHARM: Record<string, Builder> = {
@@ -305,12 +324,16 @@ export const COLLECTION03_CHARM: Record<string, Builder> = {
   "s33v3-probe-pod":()=>{
     const m=metal(),g=group(mesh(lathe([[0,-.24],[.09,-.18],[.09,.13],[.06,.20],[0,.22]],24),m));
     for(let i=0;i<3;i++){const fin=polygon([[0,.06],[.15,-.12],[.15,-.23],[0,-.15]],.025,chrome());fin.rotation.y=i*Math.PI*2/3;g.add(fin);}
-    g.add(motion(ball(.062,light(),0,.17),"pulse"));return hanging(g,.32,m);
+    // Living (2026-12-09): the probe turns slowly on its line, its light searching.
+    g.add(motion(ball(.062,light(),0,.17),"pulse"));
+    return hanging(life(g,{ kind: "spin", axis: "y", speed: .7 },{ kind: "glow", at: [0,.17,0], size: .2, colour: 0x9fe0ee, pulse: .9 },{ kind: "voice", sound: "whir" }),.32,m);
   },
 };
 export const COLLECTION03_EYEWEAR: Record<string, Builder> = {
   "s33v3-smoked-gimbal":()=>{
     const m=metal();const inner=ring(.54,.026,m,0,0,.70);const outer=ring(.60,.024,chrome(),0,0,.68);outer.rotation.y=.16;
+    // Living (2026-12-09): the two rings of the gimbal steady themselves, each on its own axis.
+    life(outer,{ kind: "rock", axis: "y", amp: .32, speed: .22 },{ kind: "voice", sound: "whir" });life(inner,{ kind: "rock", axis: "x", amp: .2, speed: .3 });
     const lens=disc(.51,.025,phys(0x71828d,{transparent:true,opacity:.20,depthWrite:false,roughness:.18,clearcoat:1}),0,0,.71);
     lens.name="collection03-gimbal-lens";
     const g=group(inner,outer,lens,ball(.04,m,-.57,0,.70),ball(.04,m,.57,0,.70));
@@ -329,7 +352,9 @@ export const COLLECTION03_IRISES: Record<string, Builder> = {
   "s33v3-telemetry-iris":()=>{
     const g=group(irisCap(irisTexture(33033, "#647e8c", "#283b49", "#aabdc7")));
     const marks=group();
-    for(let i=0;i<24;i++){const a=i*Math.PI/12;const tick=mesh(new THREE.BoxGeometry(.009,i%4===0?.04:.018,.008),ivory(),Math.sin(a)*.35,Math.cos(a)*.35,Math.sqrt(EYE_RADIUS**2-.35**2)+.02);tick.rotation.z=-a;marks.add(tick);}
+    // Living (2026-12-09): the scale ticks round, a mark at a time (inside the old wobble).
+    const dial=life(group(),{ kind: "tick", axis: "z", step: -Math.PI/12, every: .9 },{ kind: "voice", sound: "tick" });marks.add(dial);
+    for(let i=0;i<24;i++){const a=i*Math.PI/12;const tick=mesh(new THREE.BoxGeometry(.009,i%4===0?.04:.018,.008),ivory(),Math.sin(a)*.35,Math.cos(a)*.35,Math.sqrt(EYE_RADIUS**2-.35**2)+.02);tick.rotation.z=-a;dial.add(tick);}
     motion(marks,"rotate");g.add(marks);return g;
   },
 };

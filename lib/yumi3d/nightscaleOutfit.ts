@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { TUBE_FRONT, TUBE_RADIUS } from "./anatomy";
+import { life } from "./livingPieces";
 import {
   SHELL_REPEAT, bendToEye, clothBand, ellipseRing, extrude, group, irisCap, lathe, mesh, paint, phys,
   roundedRect, std, tail, taperedTube, tintedLens,
@@ -428,7 +429,8 @@ function buildSeamPin(): THREE.Object3D {
   geometry.rotateX(0.4);
   const ball = mesh(geometry, std(0xffffff, 0.35, 0.5, { map: ballSeams(), envMapIntensity: 1 }), 0, 0, 0.07);
   ball.scale.z = 0.7;
-  return group(ball, backPins());
+  // Living (2026-12-09): the ball spins on, its seams turning.
+  return group(life(ball, { kind: "spin", axis: "y", speed: 1.2 }, { kind: "voice", sound: "pop" }), backPins());
 }
 
 function buildEightyOneMedal(): THREE.Object3D {
@@ -464,7 +466,9 @@ function buildDawnEspresso(): THREE.Object3D {
   ], 40), glaze);
   const rim = mesh(new THREE.TorusGeometry(0.119, 0.008, 8, 40), metal, 0, -0.2, 0);
   rim.rotation.x = Math.PI / 2;
-  const crema = mesh(new THREE.CylinderGeometry(0.108, 0.108, 0.01, 36), std(0x8a5a2c, 0, 0.35), 0, -0.215, 0);
+  // Living (2026-12-09): steam off the crema, before dawn.
+  const crema = life(mesh(new THREE.CylinderGeometry(0.108, 0.108, 0.01, 36), std(0x8a5a2c, 0, 0.35), 0, -0.215, 0),
+    { kind: "emit", what: "steam", at: [0, 0.01, 0], size: 0.06, colour: 0xf1ebe4, rate: 1.4 }, { kind: "voice", sound: "clink" });
   const handle = rod([[0.12, -0.23, 0], [0.18, -0.24, 0], [0.18, -0.3, 0], [0.11, -0.31, 0]], 0.014, glaze);
   const saucer = mesh(lathe([[0.0001, -0.385], [0.2, -0.385], [0.22, -0.36], [0.2, -0.37], [0.0001, -0.372]], 40), glaze);
   const saucerRim = mesh(new THREE.TorusGeometry(0.215, 0.006, 6, 44), metal, 0, -0.362, 0);
@@ -512,7 +516,11 @@ function buildFourOclockHourglass(): THREE.Object3D {
   const sand = std(0x0d0d0e, 0, 0.9);
   const below = mesh(lathe([[0.0001, -0.55], [0.08, -0.55], [0.07, -0.5], [0.0001, -0.45]], 28), sand);
   const above = mesh(lathe([[0.0001, -0.38], [0.04, -0.33], [0.05, -0.3], [0.0001, -0.3]], 24), sand);
-  const stream = mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.08, 6), sand, 0, -0.41, 0);
+  // Living (2026-12-09): the last of the sand runs through.
+  const stream = life(mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.08, 6), sand, 0, -0.41, 0),
+    { kind: "flicker", amp: 0.2 },
+    { kind: "emit", what: "fall", at: [0, -0.02, 0], size: 0.014, colour: 0x2a2630, rate: 6 },
+    { kind: "voice", sound: "glass" });
   return group(top, bail, ...ends, ...posts, glass, below, above, stream);
 }
 
@@ -585,12 +593,14 @@ function buildSwishNet(): THREE.Object3D {
     for (const turn of [-1, 1]) {
       const a0 = (k / 8) * Math.PI * 2;
       const pts = Array.from({ length: 6 }, (_, i) => new THREE.Vector3(...at(a0 + turn * i * 0.16, i / 5)));
-      strands.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, 0.0045, 4, false), cord));
+      // Living (2026-12-09): the net swishes.
+      strands.add(life(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, 0.0045, 4, false), cord),
+        { kind: "ripple", along: "y", across: "x", amp: 0.012, waves: 0.7, speed: 0.7, from: "max" }));
     }
   }
   const hem = mesh(new THREE.TorusGeometry(0.065, 0.005, 6, 32), cord, 0, -0.45, 0);
   hem.rotation.x = Math.PI / 2;
-  return group(top, link, hanger, rim, strands, hem);
+  return group(top, link, hanger, rim, strands, life(hem, { kind: "slide", axis: "x", amp: 0.012, speed: 0.7 }, { kind: "voice", sound: "rustle" }));
 }
 
 export const NIGHTSCALE_EARRINGS: Record<string, () => THREE.Object3D> = {
@@ -682,7 +692,12 @@ function buildTwoBanners(): THREE.Object3D {
     const edge = rod([[x - 0.055, -0.18, 0.088], [x + 0.055, -0.18, 0.088]], 0.006, metal);
     const face = numeralFace(text, 0.1, 0.1, seed);
     face.position.set(x, -0.245, 0.0885);
-    g.add(flag, edge, face);
+    // Living (2026-12-09): each banner stirs on the bar, out of step with the other.
+    const held = group(flag, edge, face);
+    held.position.set(0, 0.18, -0.08);
+    const hinge = life(group(held), { kind: "rock", axis: "x", amp: 0.16, speed: 0.6, phase: x * 30 }, { kind: "voice", sound: "rustle" });
+    hinge.position.set(0, -0.18, 0.08);
+    g.add(hinge);
   }
   g.add(bail, bar, drop);
   return g;

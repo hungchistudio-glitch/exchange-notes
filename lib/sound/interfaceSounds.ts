@@ -30,6 +30,7 @@
 
 import type { InterfaceMode } from "@/lib/appPreferences";
 import { preferAudioSession } from "@/lib/audio/session";
+import type { PieceSound } from "@/lib/yumi3d/livingPieces";
 
 export const INTERFACE_SOUNDS_KEY = "interface-sounds";
 /** Fired when the switch moves, so every reader of it hears at once. */
@@ -493,6 +494,24 @@ function leaf(volume: number) {
   tone(150, 0.035, 0.06, volume * 0.35, "sine", 90);
 }
 
+/* The pieces' sounds: a few tones or a breath of noise each. */
+const PIECE_SOUNDS: Record<PieceSound, () => void> = {
+  chime: () => { tone(1760, 0, 0.55, 0.018); tone(2637, 0.01, 0.42, 0.01); tone(3520, 0.07, 0.36, 0.007); },
+  bell: () => { tone(988, 0, 0.9, 0.022); tone(1976 * 1.19, 0, 0.5, 0.008); tone(2960, 0.01, 0.3, 0.006); },
+  clink: () => { tone(2400, 0, 0.09, 0.018, "triangle"); tone(3150, 0.045, 0.08, 0.012, "triangle"); },
+  glass: () => { tone(3300, 0, 0.26, 0.012); tone(4950, 0.012, 0.2, 0.006); },
+  bubble: () => { tone(360, 0, 0.12, 0.028, "sine", 880); tone(520, 0.09, 0.1, 0.018, "sine", 1240); },
+  pop: () => tone(620, 0, 0.07, 0.028, "sine", 1500),
+  crunch: () => { sweep(1400, 3200, 0.1, 0.03); sweep(900, 2600, 0.14, 0.018); },
+  rustle: () => sweep(2400, 6200, 0.28, 0.018),
+  paper: () => sweep(1700, 3800, 0.16, 0.02),
+  felt: () => tone(150, 0, 0.12, 0.04, "sine", 95),
+  wood: () => { tone(540, 0, 0.07, 0.034, "triangle", 430); tone(810, 0.005, 0.05, 0.012, "triangle"); },
+  tick: () => tone(2900, 0, 0.028, 0.016, "triangle"),
+  whir: () => tone(240, 0, 0.32, 0.016, "triangle", 420),
+  sizzle: () => sweep(3800, 7400, 0.3, 0.014),
+};
+
 export const interfaceSounds = {
   /* A page of the library's book going over; `strength` 0–1, how fast it was turned. */
   leaf: (strength: number) => play(() => leaf(0.03 * Math.max(0.2, Math.min(1, strength)))),
@@ -518,6 +537,9 @@ export const interfaceSounds = {
   /* The news page's gust of letters, for `seconds`. */
   gust: (seconds: number) => play(() => gust(Math.max(0.4, seconds), 0.045)),
   tap: () => play(() => tone(2100, 0, 0.035, 0.025, "triangle")),
+  /* A finger on a piece Yumi wears (Chi, 2026-12-09: 碰到會有聲音): each
+     kind its own small sound, as quiet as a tap (lib/yumi3d/livingPieces.ts). */
+  piece: (sound: PieceSound) => play(() => PIECE_SOUNDS[sound]()),
   warp: () => play(() => {
     sweep(380, 3200, 0.32, 0.05);
     tone(220, 0, 0.3, 0.018, "sine", 880);

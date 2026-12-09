@@ -321,6 +321,8 @@ export default function ShopStage({
         handle = createYumiScene(surface, {
           inspect: true, embedded: true, reducedMotion: reduced,
           dressScan: true, onDressScan: (phase, seconds) => onDressScanRef.current(phase, seconds),
+          // A finger on a piece she wears sounds it (Chi, 2026-12-09: 碰到會有聲音).
+          onPieceTouch: sound => interfaceSounds.piece(sound),
         });
         if (!handle) {
           setFailed(true);
@@ -525,7 +527,11 @@ export default function ShopStage({
 
   function onPointerMove(event: PointerEvent<HTMLCanvasElement>) {
     const previous = pointers.current.get(event.pointerId);
-    if (!previous) return;
+    if (!previous) {
+      // A mouse over her: an eye piece looks at it (Chi, 2026-12-09: 眼睛跟著你看).
+      if (event.pointerType === "mouse") handleRef.current?.lookAt?.(event.clientX, event.clientY);
+      return;
+    }
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (pointers.current.size >= 2) {
       const next = spread();
@@ -638,6 +644,7 @@ export default function ShopStage({
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
         onLostPointerCapture={onPointerEnd}
+        onPointerLeave={() => handleRef.current?.lookAt?.(null)}
         onWheel={onWheel}
         onKeyDown={onKeyDown}
       />

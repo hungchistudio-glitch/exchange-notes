@@ -7,6 +7,7 @@ import { ARM_ROOT, EYE_REST, buildYumiActor } from "./actor";
 import { createDressScan, type DressScanPhase } from "./dressScan";
 import { createYumiGround, type YumiGround } from "./ground";
 import { buildEarmuffsPiece, createOutfitRig } from "./outfit";
+import type { PieceSound } from "./livingPieces";
 import { ROTATION_CRUISE_SPEED, createYumiRotation } from "./rotation";
 import { createSpinBlur } from "./spinBlur";
 
@@ -67,6 +68,8 @@ export type YumiSceneOptions = {
   onPullOpen?: () => void;
   /** Called on a tap that was not a drag. */
   onTap?: () => void;
+  /** A finger has come onto a piece she wears: the sound it makes (livingPieces.ts). */
+  onPieceTouch?: (sound: PieceSound) => void;
   /**
    * Called at the far end of a lunge, when the eye has reached the cookie.
    * This is the moment the bite happens; the snap back is the follow through.
@@ -206,6 +209,12 @@ export type YumiSceneHandle = {
 
   /** A gentle look toward a cookie, independent of the eye-pull gesture. */
   setGaze?(x: number, y: number): void;
+  /**
+   * The shop's stand, with a pupil or an iris on: she looks at the pointer
+   * (a hovering mouse; a finger is followed through pointerMove), and back
+   * at you once it has gone (null). Chi, 2026-12-09: 眼睛跟著你看.
+   */
+  lookAt?(clientX: number | null, clientY?: number): void;
   /**
    * While a microphone listens, its level (0–1); null when none does. Her
    * pupil opens with the voice and settles after it (Chi, 2026-11-27).
@@ -496,6 +505,7 @@ export function createYumiScene(
     settling: piece => compiles.get(piece),
     leaving: scan ? object => scan.leave(object) : undefined,
     shellChanging: scan ? (shell, before) => scan.shellChanging(shell, before) : undefined,
+    onPieceTouch: sound => options.onPieceTouch?.(sound),
   });
   /* Pieces just put on, hidden until their shaders are compiled, so trying
      one on never stalls a frame compiling it (where the browser can compile
@@ -783,6 +793,34 @@ export function createYumiScene(
    * approximation here is a bezel that sinks into the eyeball at full pull.
    */
   const gaze = new THREE.Vector2();
+  /* Where an eye piece looks on the shop's stand (lookAt): toward the
+     pointer while there is one, back to you a moment after it goes. */
+  const lookTarget = new THREE.Vector2();
+  const lookNdc = new THREE.Vector3();
+  let looking = false;
+  let lookBackAt = 0;
+  function aimLook(clientX: number, clientY: number) {
+    if (!options.inspect || !outfit.wantsLook()) return;
+    const pointer = toNdc(clientX, clientY);
+    eyeGroup.getWorldPosition(lookNdc).project(camera);
+    lookTarget.set(
+      THREE.MathUtils.clamp((pointer.x - lookNdc.x) * 1.7, -1, 1),
+      THREE.MathUtils.clamp(-(pointer.y - lookNdc.y) * 1.7, -1, 1),
+    );
+    looking = true;
+    lookBackAt = 0;
+  }
+  function stepLook(dt: number, nowMs: number) {
+    if (!options.inspect) return;
+    if (lookBackAt && nowMs >= lookBackAt) { looking = false; lookBackAt = 0; }
+    const following = looking && outfit.wantsLook() && !options.reducedMotion;
+    const tx = following ? lookTarget.x : 0;
+    const ty = following ? lookTarget.y : 0;
+    // Quick to look, slow to come back (放開後慢慢回正).
+    const k = Math.min(1, dt * (following ? 7 : 1.8));
+    gaze.x += (tx - gaze.x) * k;
+    gaze.y += (ty - gaze.y) * k;
+  }
   let navigationLean = 0;
   let navigationLeanTarget = 0;
   function poseIris() {
@@ -993,10 +1031,12 @@ export function createYumiScene(
       stepLunge(nowMs);
       integrateSpring(dt);
       poseRig();
+      stepLook(dt, nowMs);
       poseIris();
       /* Her C's outer radius in device pixels: a living skin draws only the
          detail that will show at her size (livingSkins.ts, livingDetail). */
       const shellPx = (SHELL_OUTER * model.getWorldScale(shellScale).x / unitsPerPixel()) * renderer.getPixelRatio();
+      outfit.setNight(cosmicNow);
       outfit.sync(dt, options.reducedMotion, shellPx);
       scan?.step(dt, shellPx);
 
@@ -1233,6 +1273,7 @@ export function createYumiScene(
       if (dragging || orbiting) {
         raycaster.setFromCamera(toNdc(clientX, clientY), camera);
         outfit.touch(raycaster.ray);
+        aimLook(clientX, clientY);
       }
 
       if (dragging) {
@@ -1269,6 +1310,15 @@ export function createYumiScene(
       earmuffsWanted = on;
     },
 
+    lookAt(clientX, clientY) {
+      if (clientX === null || clientY === undefined) {
+        if (looking && !lookBackAt) lookBackAt = performance.now() + 700;
+        return;
+      }
+      measureCanvas();
+      aimLook(clientX, clientY);
+    },
+
     setGaze(x, y) {
       gaze.x += (THREE.MathUtils.clamp(x, -1, 1) - gaze.x) * 0.09;
       gaze.y += (THREE.MathUtils.clamp(y, -1, 1) - gaze.y) * 0.09;
@@ -1276,6 +1326,7 @@ export function createYumiScene(
 
     pointerCancel() {
       outfit.touch(null);
+      if (looking) lookBackAt = performance.now() + 700;
       if (dragging || orbiting) rotation?.cancel();
       dragging = false;
       orbiting = false;
@@ -1285,6 +1336,7 @@ export function createYumiScene(
 
     pointerUp() {
       outfit.touch(null);
+      if (looking) lookBackAt = performance.now() + 700;
       if (film || parts) return;
       rotation?.release(performance.now(), orbiting && moved >= 6);
       if (dragging) {
