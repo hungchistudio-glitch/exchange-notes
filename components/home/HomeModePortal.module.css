@@ -81,6 +81,17 @@
   z-index: 210;
 }
 
+/*
+  Under the tour's card, like the shop key and the star beside it (46; the
+  card's strip is 47). On Cosmic's Home the card stands at the top, over this
+  corner, and the switch drew across its sentence (Chi, 2026-12-09:
+  視窗不應該被底下的按鈕擋到). The card takes touches, so the switch is not
+  pressable through it either. A page's one-time tip is such a card too.
+*/
+:global(body:has([data-coach-card])) .portal:not([data-crossing="true"]) {
+  z-index: 46;
+}
+
 .track {
   position: absolute;
   inset: 11px 2px;

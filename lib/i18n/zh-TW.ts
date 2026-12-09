@@ -472,15 +472,10 @@ const traditionalChinese: TranslationDictionary = {
     replay: "隨時可以到設定裡的「說明與關於」重新打開。",
 
     coach: {
-      label: "第 {chapter} 章・{name}　{current}/{total}",
+      label: "快速上手　{current}/{total}",
+      allDone: "快速上手　完成",
       skip: "跳過教學",
       skipStep: "略過這步",
-      chapterDone: "第 {chapter} 章 · {name} · 完成",
-      restBody: "這一章結束了。想先自己逛逛也可以——我會幫你記住進度，準備好了再繼續「{next}」。",
-      restNext: "第 {chapter} 章：{name}",
-      restExplore: "先自己逛逛",
-      bookmark: "導覽 {chapter}/{total}",
-      bookmarkAria: "繼續導覽：第 {chapter} 章，{name}",
       next: "下一步",
       tipDismiss: "知道了",
       finish: "開始吧",
@@ -488,18 +483,10 @@ const traditionalChinese: TranslationDictionary = {
       backHome: "回到首頁",
       unavailable:
         "這個字這次沒查到意思，所以還不能存。換一個字試試，或先到下一步。",
-      chapters: {
-        home: "首頁",
-        review: "每天回來複習",
-        extras: "加碼（可選）",
-      },
       whatsNew: "新功能　{current}/{total}",
       needsStandard:
         "這一段教學在{standard}裡進行。切換過去，我們從那裡繼續。",
       toStandard: "切換到{standard}",
-      needsCosmic:
-        "這一段教學在{cosmic}裡進行。切換過去，我們從那裡繼續。",
-      toCosmic: "切換到{cosmic}",
       useStandard: "用{standard}開始",
       useCosmic: "用{cosmic}開始",
       steps: {
@@ -513,22 +500,17 @@ const traditionalChinese: TranslationDictionary = {
           },
         },
         ask: {
-          body:
-            "從這裡開始：在下面的搜尋列打一個你想學的字，查給我看。",
+          body: "從這裡開始：在搜尋列打一個你想學的字，查查看。",
         },
         keep: {
-          body:
-            "存下新字，就有兩樣收穫：首頁一顆餵我的字母膠囊，和商店 +3 能量膠囊。",
-          tag: "存起來 · +3 能量膠囊",
+          body: "存起來：這個字會進你的單字庫，快忘的時候我會帶它回來給你複習。",
+          tag: "存起來",
         },
         feed: {
-          body:
-            "查完字，點我就回首頁。餵我一顆：把字母膠囊拖到我身上，或點開它按「餵給 Yumi」，不會用掉能量膠囊。",
-          tag: "餵我 · 不花能量膠囊",
+          body: "這是存字送你的字母膠囊。把它拖到我身上餵我，或點開它按「餵給 Yumi」。不會用掉能量膠囊。",
         },
         voice: {
-          body:
-            "第一章最後一步：不想打字的時候，按搜尋列裡的麥克風，說出一個字。你說話時，下面的海會跟著你的聲音起伏。",
+          body: "不想打字的時候，按搜尋列裡的麥克風，說出一個字就能查。",
         },
         library: {
           body:
@@ -540,9 +522,9 @@ const traditionalChinese: TranslationDictionary = {
             "點這裡的我，就會打開光環：每個鍵是一個功能，點一下我就帶你飛過去。",
         },
         review: {
-          body:
-            "複習：快忘的字會在對的時候回來。翻開一張卡，選你記得多少（從「再一次」到「簡單」），今天的第一張就完成了。",
-          action: "去看看複習",
+          body: "最後一步：複習。翻開一張卡，選你記得多少，就完成了。",
+          action: "去複習",
+          tag: "翻開 · 選你記得多少",
         },
         pronunciation: {
           body:
@@ -577,30 +559,14 @@ const traditionalChinese: TranslationDictionary = {
           body:
             "在 iPhone 主畫面長按，加入 Exchange Notes 小工具，一點就能查字。在別的 App 選取文字，按「分享」→ Exchange Notes，也能查、也能收藏。",
         },
-        cookies: {
-          body:
-            "能量膠囊是我商店的錢，第一次存下一個字就得到 3 顆。點右上角發光的購物袋，進來逛逛。",
-        },
-        tryOn: {
-          body:
-            "點商品就能免費試戴；喜歡再按購買，確認後才扣膠囊。",
-          action: "打開商店",
+        shop: {
+          body: "點商品就能免費試戴，喜歡再買，確認後才扣膠囊。每存一個新字，就得到 3 顆能量膠囊。",
         },
         games: {
-          body:
-            "上方的手把通往三款單字遊戲：猜對的字能換能量膠囊，連勝還能解鎖只有在遊戲裡才拿得到的收藏。點手把進去看看。",
-        },
-        modeSwitch: {
-          body:
-            "點右上角的切換鍵，換到{cosmic}。單字和進度都不會變。",
-        },
-        deck: {
-          body:
-            "這是{cosmic}：我在正中間，六個功能收在我旁邊這顆軌道鍵裡。正下方是{omni}，打字、說話或拍照都能查字；最底部那顆星核點一下，就會展開導覽。",
+          body: "三款單字遊戲：猜對的字能換能量膠囊，連勝還能解鎖只有遊戲裡才拿得到的收藏。",
         },
         choose: {
-          body:
-            "兩種樣子都看過了。選一個開始吧，之後隨時能切換。",
+          body: "你已經會用了！選一個喜歡的樣子開始，之後按首頁右上角的切換鍵隨時能換。",
         },
       },
     },

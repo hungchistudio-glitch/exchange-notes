@@ -17,7 +17,10 @@ vi.mock("@/hooks/preferences/useInterfaceLanguage", () => ({
 }));
 
 const { cornerRadius, findTarget, placeHalo } = await import("@/components/tutorial/CoachLight");
-const { setCoachStep, COACH_FINISHED } = await import("@/lib/home/tutorialCoach");
+const { setCoachStep, COACH_EDITION, COACH_FINISHED, resetCoachCacheForTests } = await import(
+  "@/lib/home/tutorialCoach"
+);
+const { default: PageTip, resetTipsForTests } = await import("@/components/tutorial/PageTip");
 const { default: TutorialCoach, COACH_STEPS } = await import(
   "@/components/tutorial/TutorialCoach"
 );
@@ -119,10 +122,10 @@ describe("when the tour shows it", () => {
   });
 
   it("is not up on a step that names no key to press", () => {
-    setCoachStep(stepOf("review"));
-    coach("/review");
+    setCoachStep(stepOf("choose"));
+    coach("/home");
 
-    expect(screen.getByText(/today’s first one done/)).toBeInTheDocument();
+    expect(screen.getByText(/You’re all set/)).toBeInTheDocument();
     expect(light()).toBeNull();
   });
 
@@ -151,28 +154,36 @@ describe("when the tour shows it", () => {
   });
 
   it("is not up on the wrong screen, where the card's own button is the way on", () => {
-    setCoachStep(stepOf("tryOn"));
+    setCoachStep(stepOf("review"));
     coach("/home");
 
-    expect(screen.getByRole("link", { name: "Open the shop" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Review" })).toBeInTheDocument();
     expect(light()).toBeNull();
   });
 
   it("names a target for every step that asks the reader to press or drag", () => {
     const pointing = COACH_STEPS.filter((step) => step.point).map((step) => step.key);
 
-    expect(pointing).toEqual([
-      "ask",
-      "keep",
-      "feed",
-      "voice",
-      "library",
-      "cookies",
-      "tryOn",
-      "games",
-      "modeSwitch",
-      "deck",
-    ]);
+    expect(pointing).toEqual(["ask", "keep", "review"]);
+  });
+
+  /* A review card's grades stand where the card would; the page tucks the
+     card away and the light says the step (Chi's tour, 2026-12-09). */
+  it("speaks through its tag when a review card tucks the tour away", async () => {
+    const session = document.createElement("div");
+    session.setAttribute("data-coach-tuck", "");
+    const reveal = document.createElement("button");
+    reveal.setAttribute("data-coach-target", "review-reveal");
+    reveal.getBoundingClientRect = () => rect(24, 700, 327, 56);
+    session.appendChild(reveal);
+    document.body.appendChild(session);
+    setCoachStep(stepOf("review"));
+    coach("/review");
+
+    await waitFor(() => expect(light()).toHaveAttribute("data-shown", "true"));
+    expect(light()?.getAttribute("style")).toContain("translate3d(21px, 697px, 0)");
+    expect(light()).not.toHaveAttribute("data-raised");
+    expect(light()).toHaveTextContent("Turn it over · choose how well you knew it");
   });
 });
 
@@ -253,7 +264,7 @@ describe("over the search sheet (Chi, 2026-10-18)", () => {
 
     await waitFor(() => expect(light()).toHaveAttribute("data-shown", "true"));
     expect(light()?.style.transform).toBe("translate3d(21px, 557px, 0)");
-    expect(light()).toHaveTextContent("Save it · +3 energy capsules");
+    expect(light()).toHaveTextContent("Save it");
 
     await act(async () => {
       announceWordSaved({ term: "lujo", duplicate: false });
@@ -263,7 +274,7 @@ describe("over the search sheet (Chi, 2026-10-18)", () => {
     expect(light()).toHaveTextContent("Good.");
   });
 
-  it("puts the sheet away after the beat, and goes on to feeding on Home", async () => {
+  it("puts the sheet away after the beat, and goes on to the review", async () => {
     screenWithSheet({ answer: true });
     setCoachStep(stepOf("keep"));
     vi.useFakeTimers();
@@ -280,7 +291,7 @@ describe("over the search sheet (Chi, 2026-10-18)", () => {
     vi.useRealTimers();
 
     expect(onCloseSearch).toHaveBeenCalledOnce();
-    expect(screen.getByText(/drag a letter capsule onto me/)).toBeInTheDocument();
+    expect(screen.getByText(/Last step: review/)).toBeInTheDocument();
   });
 
   it("leaves the sheet open after the look-up, where the word is to be kept", async () => {
@@ -298,7 +309,7 @@ describe("over the search sheet (Chi, 2026-10-18)", () => {
     vi.useRealTimers();
 
     expect(onCloseSearch).not.toHaveBeenCalled();
-    expect(screen.getByText(/you get two things/)).toBeInTheDocument();
+    expect(screen.getByText(/Save it: the word goes into your Vocabulary/)).toBeInTheDocument();
   });
 
   it("lights Home's search on the save step when there is nothing up to save", async () => {
@@ -317,7 +328,8 @@ describe("over the search sheet (Chi, 2026-10-18)", () => {
 
 describe("over a cookie's card (Chi, 2026-10-18)", () => {
   /* Tapping a cookie opens its card over Home, and the light stayed on the
-     cookie behind the backdrop while "Feed Yumi" went unlit. */
+     cookie behind the backdrop while "Feed Yumi" went unlit. Feeding is a
+     one-time tip since the sixth edition (PageTip.tsx), with the same light. */
 
   function placed(tag: string, attributes: Record<string, string>, box: DOMRect, parent: Element = document.body) {
     const node = document.createElement(tag);
@@ -329,16 +341,25 @@ describe("over a cookie's card (Chi, 2026-10-18)", () => {
 
   const light = () => document.querySelector<HTMLElement>("[data-coach-light]");
 
-  function feedStep() {
+  afterEach(() => {
+    window.localStorage.clear();
+    resetCoachCacheForTests();
+    resetTipsForTests();
+  });
+
+  /* A reader who took this edition's tour, on Home with a capsule to feed. */
+  function feedTip() {
+    window.localStorage.setItem("yumi-coach-armed-edition", String(COACH_EDITION));
+    window.localStorage.setItem("yumi-tips-seen", JSON.stringify(["meet"]));
+    resetCoachCacheForTests();
+    resetTipsForTests();
     placed("button", { "data-floating-cookie": "c1", "data-hint": "feed" }, rect(40, 300, 48, 48));
-    setCoachStep(stepOf("feed"));
-    render(
-      <TutorialCoach pathname="/home" interfaceMode="standard" onSetMode={vi.fn()} onNavigate={vi.fn()} />,
-    );
+    render(<PageTip pathname="/home" interfaceMode="standard" />);
   }
 
-  it("moves from the cookie to “Feed Yumi” when the card opens, with a tag", async () => {
-    feedStep();
+  it("moves from the cookie to “Feed Yumi” when the card opens", async () => {
+    feedTip();
+    expect(screen.getByText(/Drag one onto me to feed me/)).toBeInTheDocument();
     await waitFor(() => expect(light()?.style.transform).toBe("translate3d(37px, 297px, 0)"));
     expect(light()).not.toHaveAttribute("data-raised");
 
@@ -348,19 +369,21 @@ describe("over a cookie's card (Chi, 2026-10-18)", () => {
     await waitFor(() => expect(light()?.style.transform).toBe("translate3d(217px, 697px, 0)"));
     // Raised by the render after the move: waited for, not read at once.
     await waitFor(() => expect(light()).toHaveAttribute("data-raised", "true"));
-    expect(light()).toHaveTextContent("Feed me · no energy capsules spent");
   });
 
   it("slides the tag in from the screen's edge, its line still on the key", async () => {
-    feedStep();
-    const card = placed("section", { "aria-modal": "true" }, rect(16, 360, 343, 420));
-    /* "Feed Yumi" sits at the card's right edge. */
-    placed("button", { "data-coach-target": "feed-yumi" }, rect(240, 700, 100, 44), card);
+    setCoachStep(stepOf("keep"));
+    const sheet = placed("section", { "aria-modal": "true" }, rect(16, 360, 343, 420));
+    /* Save sits at the sheet's right edge. */
+    placed("button", { "data-coach-target": "save-word" }, rect(240, 700, 100, 44), sheet);
     const width = vi
       .spyOn(HTMLElement.prototype, "offsetWidth", "get")
       .mockImplementation(function (this: HTMLElement) {
         return this.hasAttribute("data-coach-tag") ? 240 : 0;
       });
+    render(
+      <TutorialCoach pathname="/home" interfaceMode="standard" searchOpen onSetMode={vi.fn()} onNavigate={vi.fn()} />,
+    );
 
     await waitFor(() => expect(light()).toHaveAttribute("data-raised", "true"));
     /* Centred on the key (290), 240 wide, it would end at 410; on a 375
@@ -370,7 +393,7 @@ describe("over a cookie's card (Chi, 2026-10-18)", () => {
   });
 
   it("goes dark under a dialog with nothing of the step's in it", async () => {
-    feedStep();
+    feedTip();
     await waitFor(() => expect(light()).toHaveAttribute("data-shown", "true"));
 
     placed("section", { "aria-modal": "true" }, rect(16, 360, 343, 420));

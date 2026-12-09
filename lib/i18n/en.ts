@@ -475,15 +475,10 @@ const english: TranslationDictionary = {
     replay: "You can reopen this any time from Settings, in Help & About.",
 
     coach: {
-      label: "Chapter {chapter} · {name} · {current}/{total}",
+      label: "Getting started · {current}/{total}",
+      allDone: "Getting started · done",
       skip: "Skip tour",
       skipStep: "Skip this step",
-      chapterDone: "Chapter {chapter} · {name} · done",
-      restBody: "Nicely done. Look around on your own for a while if you like — I’ll keep your place. “{next}” is next, whenever you’re ready.",
-      restNext: "Chapter {chapter}: {name}",
-      restExplore: "Explore on my own",
-      bookmark: "Tour {chapter}/{total}",
-      bookmarkAria: "Continue the tour: chapter {chapter}, {name}",
       next: "Next",
       tipDismiss: "Got it",
       finish: "Start",
@@ -491,18 +486,10 @@ const english: TranslationDictionary = {
       backHome: "Back to Home",
       unavailable:
         "That word came back without a meaning this time, so there is nothing to keep yet. Try another word, or go on to the next step.",
-      chapters: {
-        home: "Home",
-        review: "Coming back to review",
-        extras: "Extras (optional)",
-      },
       whatsNew: "What’s new · {current}/{total}",
       needsStandard:
         "This part of the tour happens in {standard}. Switch over and we'll carry on from there.",
       toStandard: "Switch to {standard}",
-      needsCosmic:
-        "This part of the tour happens in {cosmic}. Switch over and we'll carry on from there.",
-      toCosmic: "Switch to {cosmic}",
       useStandard: "Start in {standard}",
       useCosmic: "Start in {cosmic}",
       steps: {
@@ -516,22 +503,17 @@ const english: TranslationDictionary = {
           },
         },
         ask: {
-          body:
-            "Start here: type a word you want to learn into the search field below, and look it up for me.",
+          body: "Start here: type a word you want to learn into the search field and look it up.",
         },
         keep: {
-          body:
-            "Save a new word and you get two things: a letter capsule on Home to feed me, and +3 energy capsules for the shop.",
-          tag: "Save it · +3 energy capsules",
+          body: "Save it: the word goes into your Vocabulary, and I’ll bring it back just before you’d forget it.",
+          tag: "Save it",
         },
         feed: {
-          body:
-            "I've brought you back home — next time you're done with a word, just tap me. Feed me one: drag a letter capsule onto me, or tap it and press “Feed Yumi”. It costs no energy capsules.",
-          tag: "Feed me · no energy capsules spent",
+          body: "These are the letter capsules your saved words earn. Drag one onto me to feed me, or tap it and press “Feed Yumi”. It costs no energy capsules.",
         },
         voice: {
-          body:
-            "Last step of chapter one: when you would rather not type, press the microphone in the search field and say a word. While you speak, the sea below rises and falls with your voice.",
+          body: "When you’d rather not type, press the microphone in the search field and say a word.",
         },
         library: {
           body:
@@ -543,9 +525,9 @@ const english: TranslationDictionary = {
             "Tap me here and my halo opens: each key is a feature, and one tap flies you straight into it.",
         },
         review: {
-          body:
-            "Review: words you are about to forget come back at the right time. Turn a card over and choose how well you knew it, from Again to Easy — that is today’s first one done.",
+          body: "Last step: review. Turn one card over and choose how well you knew it — that’s it.",
           action: "Open Review",
+          tag: "Turn it over · choose how well you knew it",
         },
         pronunciation: {
           body:
@@ -580,30 +562,14 @@ const english: TranslationDictionary = {
           body:
             "On your iPhone's Home Screen, touch and hold, then add the Exchange Notes widget to look a word up in one tap. In another app, select some text and Share it to Exchange Notes to look it up and keep it.",
         },
-        cookies: {
-          body:
-            "Energy capsules are my shop's money. Saving a word for the first time earns 3 energy capsules. Tap the glowing bag at the top right to come in.",
-        },
-        tryOn: {
-          body:
-            "Tap any piece and I’ll try it on for free. Like it? Buy — capsules are only spent once you confirm.",
-          action: "Open the shop",
+        shop: {
+          body: "Tap any piece and I’ll try it on for free. Like it? Buy — capsules are only spent once you confirm. Every new word you save earns 3 energy capsules.",
         },
         games: {
-          body:
-            "The controller at the top opens three word games. Words you guess earn energy capsules, and streaks unlock collection pieces you can only win there. Tap it to go in.",
-        },
-        modeSwitch: {
-          body:
-            "Tap the switch at the top right to go to {cosmic}. Your words and progress stay the same.",
-        },
-        deck: {
-          body:
-            "This is {cosmic}: I'm at the centre, and my six features fold into this orbit key beside me. {omni} is just below: type, speak or take a photo to look a word up. Tap the core at the very foot to open the navigation.",
+          body: "Three word games. Words you guess earn energy capsules, and streaks unlock collection pieces you can only win here.",
         },
         choose: {
-          body:
-            "You've seen both looks. Pick one to start — you can switch any time.",
+          body: "You’re all set! Pick the look you’d like to start in — the switch at the top right of Home changes it any time.",
         },
       },
     },

@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from "react";
 import { Pause, Play } from "lucide-react";
 import OverlayPortal from "@/components/foundation/overlays/OverlayPortal";
-import { COACH_STEPS } from "@/components/tutorial/TutorialCoach";
 import { useOptionalInterfaceMode } from "@/contexts/InterfaceModeContext";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import usePhonetics from "@/hooks/usePhonetics";
@@ -12,7 +11,7 @@ import { onCookieGatherRequest } from "@/lib/home/cookieGather";
 import { floatingCopy } from "@/lib/home/floatingCopy";
 import { returnHomeFromSearch } from "@/lib/home/homeMoments";
 import { avoid, bound, clamp, collide, scatter, type Body, type Rect } from "@/lib/home/floatingPhysics";
-import { getCoachStep, getServerCoachStep, subscribeToCoach } from "@/lib/home/tutorialCoach";
+import { getServerShownTip, getShownTip, subscribeToCoach } from "@/lib/home/tutorialCoach";
 import { deviceTilt, shakeReader, watchDeviceMotion } from "@/lib/home/deviceMotion";
 import { YUMI_FLOOR_RIPPLE } from "@/lib/home/floorRipple";
 import { isDue } from "@/lib/review/analytics";
@@ -31,7 +30,6 @@ type Particle = Body & { index: number; homing?: boolean };
 type Drag = { id: number; cookie: Cookie; startX: number; startY: number; x: number; y: number; time: number; moved: boolean };
 const PLACES = [[.19,.315],[.82,.32],[.16,.53],[.82,.55],[.68,.23],[.14,.83],[.87,.85],[.45,.29],[.9,.66],[.08,.665],[.8,.435],[.33,.92]];
 const SIZES = [55,45,53,47,35,34,38,30,33,31,40,28];
-const FEED_STEP = COACH_STEPS.findIndex(step => step.key === "feed");
 /** One star press: gather for this long, then scatter. */
 const GATHER_MS = 1800;
 /** Back from a search, the cookies glide home first (data-settling below). */
@@ -114,13 +112,14 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
       .map(cookie => ({ text: cookie.sourceText, language: cookie.language })),
   );
   /*
-   * The tour's feed step shows which cookie to use (Chi, 2026-10-03:
-   * "餅乾示範"): the first one glows and leans toward Yumi, so "drag a cookie
-   * onto me" points at something. Only at rest — while the search is up the
-   * cookies are out of reach, and the tour puts the search away itself.
+   * The feed tip shows which cookie to use (Chi, 2026-10-03: "餅乾示範"; a
+   * one-time tip since the sixth edition of the tour, PageTip.tsx): the
+   * first one glows and leans toward Yumi, so "drag a capsule onto me"
+   * points at something. Only at rest — while the search is up the cookies
+   * are out of reach.
    */
-  const coachStep = useSyncExternalStore(subscribeToCoach, getCoachStep, getServerCoachStep);
-  const hintId = coachStep === FEED_STEP && mode === "rest" && !disabled ? visible[0]?.id ?? null : null;
+  const shownTip = useSyncExternalStore(subscribeToCoach, getShownTip, getServerShownTip);
+  const hintId = shownTip === "feed" && mode === "rest" && !disabled ? visible[0]?.id ?? null : null;
   const glyphOf = (cookie: Cookie) => cookieGlyph(cookie, cookie.type === "zhuyin"
     ? phoneticsFor({ text: cookie.sourceText, language: cookie.language })?.zhuyin
     : null);

@@ -376,76 +376,94 @@
 }
 
 /*
-  The bookmark, while the reader looks around between chapters (Chi,
-  2026-11-30). Home's top-left corner, which nothing else on Home uses: small
-  enough to ignore, plain enough to find again when they want the next
-  chapter.
+  The closing choice (Chi, 2026-12-09: 結尾讓人自己選): the two looks side
+  by side as pictures of their Home, each a key that starts the app in it.
+  The look the reader is in now is ringed, so "keep this one" needs no
+  words of its own.
 */
-.bookmarkDock {
-  position: fixed;
-  top: calc(env(safe-area-inset-top) + 1rem);
-  left: 1rem;
-  z-index: 47;
+.looks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.625rem;
+  margin-top: 0.75rem;
 }
 
-.bookmark {
-  display: inline-flex;
-  align-items: center;
+.look {
+  display: grid;
   gap: 0.4rem;
-  min-height: 32px;
-  padding: 0 0.75rem;
+  justify-items: center;
+  padding: 0.375rem 0.375rem 0.5rem;
   border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  box-shadow: var(--shadow-md);
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgb(0 0 0 / 0.62);
+  border-radius: 14px;
+  background: none;
+  font-family: inherit;
   cursor: pointer;
-  animation: bookmark-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 160ms ease;
 }
 
-.bookmark span {
-  font-size: 0.5rem;
-  color: #4a9cdd;
+.look:active {
+  transform: scale(0.97);
 }
 
-:global(body:has([data-yumi-mode="open"])) .bookmarkDock {
-  opacity: 0;
-  pointer-events: none;
+.look[data-current] {
+  border-color: #2a5bd7;
+  box-shadow: 0 0 0 1px #2a5bd7;
 }
 
-/*
-  Cosmic's Home keeps its deck's name in that corner (CommandDeck's
-  identity). While the bookmark is out it takes the name's place, on the
-  same line, and the name comes back when the tour goes on.
-*/
-:global(html[data-interface-mode="yumi-cosmic"]) .bookmarkDock {
-  top: calc(env(safe-area-inset-top) + 24px);
+.lookPicture {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* Square: the card stands on Home over her, and a taller one lifted her
+     into the header's keys. Both pictures are cut so Yumi is the same size
+     at the same height (Chi, 2026-12-09: 兩種 yumi 水平一致). */
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 10px;
 }
 
-:global(html[data-interface-mode="yumi-cosmic"][data-coach-bookmark] [data-deck-identity]) {
-  visibility: hidden;
+.lookName {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  color: #171717;
 }
 
-:global(html[data-interface-mode="yumi-cosmic"]) .bookmark {
+:global(html[data-interface-mode="yumi-cosmic"]) .look {
   border-color: var(--cosmic-hairline);
-  background: rgb(10 10 14 / 0.72);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .look[data-current] {
+  border-color: var(--cosmic-cyan);
+  box-shadow: 0 0 0 1px var(--cosmic-cyan);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .lookName {
   color: var(--cosmic-ink);
 }
 
-@keyframes bookmark-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
+@media (prefers-reduced-motion: reduce) {
+  .look {
+    transition: none;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .bookmark {
-    animation: none;
-  }
+/*
+  Out of the way of a review card (data-coach-tuck on the review page while
+  one is up). Its four grades sit where this card stands, and the step was
+  asking for one of them; the light rings them with the step's few words
+  instead (CoachLight, Chi's tour of 2026-12-09).
+*/
+:global(body:has([data-coach-tuck])) .coach {
+  visibility: hidden;
+}
+
+/*
+  One voice at a time. The home field's own first-use line ("Seen a word you
+  don't know? Look it up here") says what the tour's first step says, and
+  stood half under its card.
+*/
+:global(body:has([data-coach-step])) :global([data-field-hint]) {
+  display: none;
 }

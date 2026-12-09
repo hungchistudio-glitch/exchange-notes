@@ -44,16 +44,18 @@ const EDITION = "yumi-coach-edition";
 const SEEN = "yumi-coach-seen";
 
 /*
- * A rest between chapters (Chi, 2026-11-30: "給用戶留一點空間，自己去探索").
- *
- * "rest" — a chapter has just ended and the card asks whether to go on or
- * look around first. "paused" — they chose to look around; the card is put
- * away and a small bookmark keeps their place until they tap it. The step
- * already points at the next chapter in both, so a reload resumes the same.
+ * The edition the tour was started under on this device (armCoach). The
+ * one-time tips that took over what the sixth edition stopped walking
+ * through (PageTip.tsx) are for readers who started at it or later: a
+ * reader who took an earlier tour was already shown those things.
+ */
+const ARMED_EDITION = "yumi-coach-armed-edition";
+
+/*
+ * The fifth edition's rest between chapters and its bookmark. The sixth has
+ * one chapter, so a rest left in storage is only cleared.
  */
 const BREAK = "yumi-coach-break";
-
-export type CoachBreak = "rest" | "paused" | null;
 
 /**
  * The tour's current edition.
@@ -72,10 +74,31 @@ export type CoachBreak = "rest" | "paused" | null;
  * A tour left mid-way under an earlier edition starts again, since its
  * stored step counted through a different list.
  *
+ * 6 (2026-12-09, Chi: 三步核心, 碰到時才提示, 結尾讓人自己選): look a
+ * word up, keep it, review it, then pick a look from two pictures. Feeding,
+ * the microphone, the library, the shop and the games are one-time tips
+ * where each is first met; the switch to Cosmic is no longer made for the
+ * reader. Nothing in it is new to a reader of 5.
+ *
  * Bump it when steps are marked `since` the new number, and readers who
  * finished an earlier edition are shown the steps newer than theirs.
  */
-export const COACH_EDITION = 5;
+export const COACH_EDITION = 6;
+
+/**
+ * The newest edition any step is marked `since`. A reader who finished it,
+ * or later, has nothing new to be shown when the edition goes up, and is
+ * simply recorded as having finished this one.
+ */
+export const COACH_NEWS_EDITION = 5;
+
+/*
+ * Where a tour left mid-way under the fifth edition goes on in the sixth:
+ * its twelve steps, by index, onto ask, keep, review and the choice. Ask
+ * and keep are the same steps; feed, voice, the library and review all lead
+ * to review; the extras to the closing choice.
+ */
+const FIFTH_TO_SIXTH = [0, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3];
 
 /** Past the last step. Stored as the number so one key carries both. */
 export const COACH_FINISHED = 99;
@@ -85,7 +108,7 @@ export type CoachTrack = "full" | "refresh";
 let cached: number | null = null;
 let cachedTrack: CoachTrack = "full";
 let cachedSeen = COACH_EDITION;
-let cachedBreak: CoachBreak = null;
+let cachedArmed = 0;
 const listeners = new Set<() => void>();
 
 export function subscribeToCoach(listener: () => void) {
@@ -118,16 +141,19 @@ function read() {
     if (!Number.isFinite(step)) step = COACH_FINISHED;
 
     cachedTrack = window.localStorage.getItem(TRACK) === "refresh" ? "refresh" : "full";
+    cachedArmed = Number(window.localStorage.getItem(ARMED_EDITION) ?? 0) || 0;
 
-    const pause = window.localStorage.getItem(BREAK);
-    cachedBreak = pause === "rest" || pause === "paused" ? pause : null;
+    if (window.localStorage.getItem(BREAK) !== null) window.localStorage.removeItem(BREAK);
 
     /*
      * Finished an earlier edition: show what is new. `stored` being present
      * is what tells a reader who finished apart from one who never began —
      * both read as finished, but only one of them has seen the old tour.
+     * A reader of the newest edition with new steps has nothing to see.
      */
-    if (stored !== null && step === COACH_FINISHED && edition < COACH_EDITION) {
+    if (stored !== null && step === COACH_FINISHED && edition < COACH_EDITION && edition >= COACH_NEWS_EDITION) {
+      write(EDITION, String(COACH_EDITION));
+    } else if (stored !== null && step === COACH_FINISHED && edition < COACH_EDITION) {
       step = 0;
       cachedTrack = "refresh";
       cachedSeen = edition;
@@ -137,16 +163,15 @@ function read() {
       write(EDITION, String(COACH_EDITION));
     } else if (stored !== null && step !== COACH_FINISHED && edition < COACH_EDITION) {
       /* Mid-way through an earlier edition's list: its step number means
-         something else now, so that track starts again from its top. */
-      step = 0;
-      cachedBreak = null;
+         something else now. The fifth edition's whole tour goes on at the
+         same point in the sixth; anything else starts again from its top. */
+      step = edition === 5 && cachedTrack === "full" ? (FIFTH_TO_SIXTH[step] ?? 0) : 0;
       if (cachedTrack === "refresh") {
         const seen = window.localStorage.getItem(SEEN);
         cachedSeen = seen === null ? edition - 1 : Number(seen) || 0;
       }
-      write(KEY, "0");
+      write(KEY, String(step));
       write(EDITION, String(COACH_EDITION));
-      window.localStorage.removeItem(BREAK);
     } else if (cachedTrack === "refresh") {
       /* Mid-way through what's new, on a later visit. A device moved onto
          this track before the edition was remembered saw the one before. */
@@ -180,26 +205,13 @@ export function getCoachSeenEdition(): number {
   return cachedSeen;
 }
 
-/** The server has no localStorage and nobody is mid-tour on it. */
-export function getCoachBreak(): CoachBreak {
+/** The edition the tour was started under here; 0 when it never was. */
+export function getCoachArmedEdition(): number {
   if (cached === null) read();
-  return cachedBreak;
+  return cachedArmed;
 }
 
-export function setCoachBreak(next: CoachBreak) {
-  if (cached === null) read();
-  if (cachedBreak === next) return;
-  cachedBreak = next;
-  try {
-    if (next) window.localStorage.setItem(BREAK, next);
-    else window.localStorage.removeItem(BREAK);
-  } catch {
-    /* Private mode: the rest lasts as long as the page does. */
-  }
-  notify();
-}
-
-export const getServerCoachBreak = (): CoachBreak => null;
+export const getServerCoachArmedEdition = () => 0;
 
 export const getServerCoachStep = () => COACH_FINISHED;
 export const getServerCoachTrack = (): CoachTrack => "full";
@@ -211,17 +223,6 @@ export function setCoachStep(step: number) {
   write(KEY, String(step));
 
   /* Done with whichever track it was: this edition has now been seen. */
-  /* Any move of the step ends a rest; the coach starts one again, after
-     the move, when the move crosses into a new chapter. */
-  if (cachedBreak) {
-    cachedBreak = null;
-    try {
-      window.localStorage.removeItem(BREAK);
-    } catch {
-      /* nothing to clear */
-    }
-  }
-
   if (step === COACH_FINISHED) {
     write(EDITION, String(COACH_EDITION));
     if (cachedTrack !== "full") {
@@ -242,13 +243,10 @@ export function setCoachStep(step: number) {
  * for a reader replaying it from Settings.
  */
 export function armCoach() {
+  if (cached === null) read();
   write(ARMED, "1");
-  cachedBreak = null;
-  try {
-    window.localStorage.removeItem(BREAK);
-  } catch {
-    /* nothing to clear */
-  }
+  write(ARMED_EDITION, String(COACH_EDITION));
+  cachedArmed = COACH_EDITION;
   write(EDITION, String(COACH_EDITION));
   write(TRACK, "full");
   cachedTrack = "full";
@@ -264,5 +262,26 @@ export function resetCoachCacheForTests() {
   cached = null;
   cachedTrack = "full";
   cachedSeen = COACH_EDITION;
-  cachedBreak = null;
+  cachedArmed = 0;
+  shownTip = null;
 }
+
+/*
+ * The one-time tip on screen now (PageTip.tsx), for whatever on the page
+ * acts it out: Home's capsules show the feed tip by nudging one of
+ * themselves (FloatingCookieField), as the fifth edition's feed step did.
+ * Kept here rather than in PageTip, which is loaded only when needed.
+ */
+let shownTip: string | null = null;
+
+export function setShownTip(key: string | null) {
+  if (shownTip === key) return;
+  shownTip = key;
+  notify();
+}
+
+export function getShownTip(): string | null {
+  return shownTip;
+}
+
+export const getServerShownTip = (): string | null => null;

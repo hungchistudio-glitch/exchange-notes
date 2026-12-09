@@ -2,16 +2,15 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /* =========================================================
-   A tour that waits for the reader — in three chapters (fifth edition)
+   A tour that waits for the reader — three steps and a choice (sixth
+   edition, Chi, 2026-12-09: 三步核心 · 碰到時才提示 · 結尾讓人自己選)
 
    The old one advanced when a button was pressed, which meant it could be
-   finished without touching the app — and the page it spent describing the
-   navigation described a dock that no longer exists.
-
-   These are about the properties that make this one different: a step is
-   satisfied by the thing actually happening; it follows the reader across
-   the main screens; it teaches Standard first, has the reader make the
-   switch to Cosmic themselves, and ends by asking which look to keep.
+   finished without touching the app; the fifth walked twelve steps in three
+   chapters. These are about what makes this one what it is: three steps,
+   each satisfied by the thing actually happening (look a word up, keep it,
+   review it); the choice of look at the end, from two pictures; and the
+   rest said once, where it is first met.
    ========================================================= */
 
 vi.mock("@/hooks/preferences/useInterfaceLanguage", () => ({
@@ -26,6 +25,7 @@ const {
   armCoach,
   getCoachStep,
   getCoachTrack,
+  getShownTip,
   resetCoachCacheForTests,
   setCoachStep,
 } = await import("@/lib/home/tutorialCoach");
@@ -82,7 +82,7 @@ beforeEach(() => {
   setCoachStep(0);
 });
 
-describe("chapter one: doing it on the home screen", () => {
+describe("three steps, done on real screens", () => {
   it("draws no card on a page with no tip of its own once the tour is over", () => {
     setCoachStep(COACH_FINISHED);
 
@@ -91,48 +91,20 @@ describe("chapter one: doing it on the home screen", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("says which chapter it is, and how far into it", () => {
+  it("is three steps and a choice, and counts only the three", () => {
+    expect(COACH_STEPS.map((step) => step.key)).toEqual(["ask", "keep", "review", "choose"]);
+
     coach();
 
-    expect(screen.getByText("Chapter 1 · Home · 1/4")).toBeInTheDocument();
+    expect(screen.getByText("Getting started · 1/3")).toBeInTheDocument();
   });
 
-  it("starts straight from the search field, with no dial first (Chi, 2026-12-01)", async () => {
+  it("starts straight from the search field, with no dial first (Chi, 2026-12-01)", () => {
     const { container } = coach();
 
-    expect(COACH_STEPS[0].key).toBe("ask");
     expect(container.querySelector("[data-coach-card]")).toHaveAttribute("data-coach-step", "ask");
     expect(screen.getByText(/Start here: type a word you want to learn/)).toBeInTheDocument();
     expect(screen.queryByText("Tap me to open the dial")).toBeNull();
-  });
-
-  it("ends chapter one on saying a word, done only when one is heard", async () => {
-    setCoachStep(stepOf("voice"));
-    coach();
-
-    expect(screen.getByText("Chapter 1 · Home · 4/4")).toBeInTheDocument();
-    expect(screen.getByText(/press the microphone in the search field and say a word/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
-
-    /* A typed lookup is not a spoken one. */
-    await act(async () => {
-      announceHomeMoment("word-answered");
-    });
-    expect(screen.queryByText("Good.")).toBeNull();
-
-    vi.useFakeTimers();
-    await act(async () => {
-      announceHomeMoment("word-spoken");
-    });
-    expect(screen.getByText("Good.")).toBeInTheDocument();
-    await act(async () => {
-      vi.advanceTimersByTime(1_000);
-    });
-    vi.useRealTimers();
-
-    /* Then a rest before chapter two. */
-    expect(getCoachStep()).toBe(stepOf("library"));
-    expect(screen.getByText("Chapter 1 · Home · done")).toBeInTheDocument();
   });
 
   it("offers no Next on a step that is waiting, only a way past that one step", async () => {
@@ -150,7 +122,7 @@ describe("chapter one: doing it on the home screen", () => {
     });
 
     expect(getCoachStep()).toBe(stepOf("keep"));
-    expect(screen.getByText(/you get two things/)).toBeInTheDocument();
+    expect(screen.getByText(/Save it: the word goes into your Vocabulary/)).toBeInTheDocument();
   });
 
   it("does not count a word the reader already had as keeping one", async () => {
@@ -158,13 +130,11 @@ describe("chapter one: doing it on the home screen", () => {
 
     coach();
 
-    expect(screen.getByText(/you get two things/)).toBeInTheDocument();
-
     await act(async () => {
       announceWordSaved({ term: "lamp", duplicate: true });
     });
 
-    expect(screen.getByText(/you get two things/)).toBeInTheDocument();
+    expect(screen.queryByText("Good.")).toBeNull();
 
     await act(async () => {
       announceWordSaved({ term: "biblioteca", duplicate: false });
@@ -194,7 +164,7 @@ describe("chapter one: doing it on the home screen", () => {
       announceHomeMoment("word-answered");
     });
 
-    expect(screen.getByText(/you get two things/)).toBeInTheDocument();
+    expect(screen.getByText(/Save it: the word goes into your Vocabulary/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
   });
 
@@ -206,17 +176,6 @@ describe("chapter one: doing it on the home screen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Switch to Standard Mode" }));
 
     expect(onSetMode).toHaveBeenCalledWith("standard");
-  });
-});
-
-describe("the new home screen", () => {
-  it("tells the reader how to feed a floating cookie", () => {
-    setCoachStep(stepOf("feed"));
-
-    coach();
-
-    expect(screen.getByText(/drag a letter capsule onto me/)).toBeInTheDocument();
-    expect(screen.getByText(/Feed Yumi/)).toBeInTheDocument();
   });
 
   /* The floating cookies steer round [data-yumi-protected] and sit one layer
@@ -230,33 +189,25 @@ describe("the new home screen", () => {
   });
 });
 
-describe("chapter two: coming back to review", () => {
-  it("offers a door to the chapter's screen, and does not advance for following it", () => {
-    setCoachStep(stepOf("library"));
+describe("the review step", () => {
+  it("offers a door to the review page, and does not advance for following it", () => {
+    setCoachStep(stepOf("review"));
 
     coach("/home");
 
-    expect(screen.getByRole("link", { name: "Open Vocabulary" })).toHaveAttribute(
-      "href",
-      "/vocabulary",
-    );
+    expect(screen.getByRole("link", { name: "Open Review" })).toHaveAttribute("href", "/review");
     expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+    expect(getCoachStep()).toBe(stepOf("review"));
   });
 
-  it("shows the Daily Focus, then waits for one card to be reviewed", async () => {
-    setCoachStep(stepOf("library"));
+  it("waits for one card to be graded, in either look, then offers the choice", async () => {
+    setCoachStep(stepOf("review"));
 
-    const { again } = coach("/vocabulary");
-    expect(screen.getByText("Chapter 2 · Coming back to review · 1/2")).toBeInTheDocument();
-    expect(screen.getByText(/Each cell in Daily focus is one word due for review today/)).toBeInTheDocument();
-    await act(async () => {
-      screen.getByRole("button", { name: "Next" }).click();
-    });
-
-    expect(screen.getByRole("link", { name: "Open Review" })).toHaveAttribute("href", "/review");
-    again("/review");
-    expect(screen.getByText("Chapter 2 · Coming back to review · 2/2")).toBeInTheDocument();
-    expect(screen.getByText(/today’s first one done/)).toBeInTheDocument();
+    const { container } = coach("/review", "yumi-cosmic");
+    expect(screen.getByText("Getting started · 3/3")).toBeInTheDocument();
+    expect(screen.getByText(/Last step: review/)).toBeInTheDocument();
+    /* No change of look asked for: a review is a review in either. */
+    expect(screen.queryByRole("button", { name: /Switch to/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
 
     vi.useFakeTimers();
@@ -269,53 +220,13 @@ describe("chapter two: coming back to review", () => {
     });
     vi.useRealTimers();
 
-    // The chapter ends in a rest, and the extras are named as optional.
-    expect(screen.getByText("Chapter 2 · Coming back to review · done")).toBeInTheDocument();
-    expect(getCoachStep()).toBe(stepOf("cookies"));
-    await act(async () => {
-      screen.getByRole("button", { name: "Chapter 3: Extras (optional)" }).click();
-    });
-    again("/home");
-    expect(screen.getByText(/Saving a word for the first time earns 3 energy capsules/)).toBeInTheDocument();
-  });
-
-  it("lets the reader look around between chapters, and keeps their place with a bookmark", async () => {
-    setCoachStep(stepOf("review"));
-    const { again, container } = coach("/review");
-
-    vi.useFakeTimers();
-    await act(async () => {
-      announceHomeMoment("review-graded");
-    });
-    await act(async () => {
-      vi.advanceTimersByTime(1_000);
-    });
-    vi.useRealTimers();
-    await act(async () => {
-      screen.getByRole("button", { name: "Explore on my own" }).click();
-    });
-
-    /* Away from Home: nothing at all. */
-    expect(container).toBeEmptyDOMElement();
-
-    /* On Home: only the bookmark, and nothing is waited for. */
-    again("/home");
-    expect(container.querySelector("[data-coach-card]")).toBeNull();
-    const bookmark = screen.getByRole("button", { name: /Continue the tour: chapter 3/ });
-
-    resetCoachCacheForTests();
-    again("/home");
-    expect(screen.getByRole("button", { name: /Continue the tour: chapter 3/ })).toBeInTheDocument();
-
-    await act(async () => {
-      screen.getByRole("button", { name: /Continue the tour: chapter 3/ }).click();
-    });
-    expect(bookmark).not.toBeInTheDocument();
-    expect(screen.getByText(/Saving a word for the first time earns 3 energy capsules/)).toBeInTheDocument();
+    expect(getCoachStep()).toBe(stepOf("choose"));
+    expect(screen.getByText("Getting started · done")).toBeInTheDocument();
+    expect(container.querySelector("[data-coach-card]")).toHaveAttribute("data-coach-step", "choose");
   });
 
   it("steps aside on screens the tour does not use", () => {
-    setCoachStep(stepOf("library"));
+    setCoachStep(stepOf("keep"));
 
     const { container } = coach("/messages/some-conversation");
 
@@ -323,71 +234,41 @@ describe("chapter two: coming back to review", () => {
   });
 });
 
-describe("chapter three, the extras: Yumi's shop", () => {
-  it("asks the reader to go in by the shop key, then waits for a try-on in the shop", async () => {
-    setCoachStep(stepOf("cookies"));
+describe("the choice of look at the end (Chi, 2026-12-09: 結尾讓人自己選)", () => {
+  it("shows both looks as pictures, the current one marked, and no Skip", () => {
+    setCoachStep(stepOf("choose"));
 
-    const { again, container } = coach("/home");
-    expect(screen.getByText("Chapter 3 · Extras (optional) · 1/6")).toBeInTheDocument();
-    expect(screen.getByText(/Tap the glowing bag at the top right to come in/)).toBeInTheDocument();
-    /* The card names the step, which is what keeps the shop key in view
-       (HomeShopKey.module.css) while the tour's glow rings it. */
-    expect(container.querySelector("[data-coach-card]")).toHaveAttribute("data-coach-step", "cookies");
-    /* Going in is the step: no Next, only a way past it. */
-    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Skip this step" })).toBeInTheDocument();
+    const { container } = coach("/home");
 
-    /* In through the bag: done. */
-    vi.useFakeTimers();
-    again("/shop");
-    expect(screen.getByText("Good.")).toBeInTheDocument();
-    await act(async () => {
-      vi.advanceTimersByTime(1_000);
-    });
-    vi.useRealTimers();
-    expect(getCoachStep()).toBe(stepOf("tryOn"));
-
-    /* In the shop: a try-on, told in the same breath how buying works,
-       rather than made to spend. */
-    again("/shop");
-    expect(screen.getByText(/Tap any piece and I’ll try it on for free/)).toBeInTheDocument();
-    expect(screen.getByText(/capsules are only spent once you confirm/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
-
-    vi.useFakeTimers();
-    act(() => announceHomeMoment("shop-tried"));
-    expect(screen.getByText("Good.")).toBeInTheDocument();
-    await act(async () => {
-      vi.advanceTimersByTime(1_000);
-    });
-    vi.useRealTimers();
-
-    expect(getCoachStep()).toBe(stepOf("games"));
+    const standard = screen.getByRole("button", { name: "Start in Standard Mode" });
+    const cosmic = screen.getByRole("button", { name: "Start in Yumi Cosmic Mode" });
+    expect(standard).toHaveAttribute("data-current");
+    expect(cosmic).not.toHaveAttribute("data-current");
+    expect(container.querySelectorAll("[data-look] img")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Skip tour" })).toBeNull();
   });
-});
 
-describe("the extras: the games (2026-11-13)", () => {
-  it("lights the games key on Home and is done by going in, then shows the way back", async () => {
-    setCoachStep(stepOf("games"));
+  it("starts in the look tapped, and goes Home from the review page", () => {
+    setCoachStep(stepOf("choose"));
 
-    const { again, container } = coach("/home");
-    expect(screen.getByText("Chapter 3 · Extras (optional) · 3/6")).toBeInTheDocument();
-    expect(screen.getByText(/The controller at the top opens three word games/)).toBeInTheDocument();
-    expect(container.querySelector("[data-coach-card]")).toHaveAttribute("data-coach-step", "games");
-    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+    const { container, onSetMode, onNavigate } = coach("/review");
+    fireEvent.click(screen.getByRole("button", { name: "Start in Yumi Cosmic Mode" }));
 
-    vi.useFakeTimers();
-    again("/games");
-    expect(screen.getByText("Good.")).toBeInTheDocument();
-    await act(async () => {
-      vi.advanceTimersByTime(1_000);
-    });
-    vi.useRealTimers();
+    expect(onSetMode).toHaveBeenCalledWith("yumi-cosmic");
+    expect(onNavigate).toHaveBeenCalledWith("/home");
+    expect(getCoachStep()).toBe(COACH_FINISHED);
+    expect(container.querySelector("[data-coach-step]")).toBeNull();
+  });
 
-    /* In the games, the next step is on Home: a door back, not silence. */
-    expect(getCoachStep()).toBe(stepOf("modeSwitch"));
-    again("/games");
-    expect(screen.getByRole("link", { name: "Back to Home" })).toHaveAttribute("href", "/home");
+  it("keeps the look the reader is in without switching anything", () => {
+    setCoachStep(stepOf("choose"));
+
+    const { onSetMode, onNavigate } = coach("/home", "yumi-cosmic");
+    fireEvent.click(screen.getByRole("button", { name: "Start in Yumi Cosmic Mode" }));
+
+    expect(onSetMode).not.toHaveBeenCalled();
+    expect(onNavigate).not.toHaveBeenCalled();
+    expect(getCoachStep()).toBe(COACH_FINISHED);
   });
 });
 
@@ -396,7 +277,20 @@ describe("first-visit tips, once the tour is over (Chi, 2026-12-01)", () => {
 
   afterEach(() => {
     delete (window as BridgeWindow).webkit;
+    document.querySelectorAll("[data-test-capsule]").forEach((node) => node.remove());
+    window.localStorage.removeItem("yumi-coach-armed-edition");
+    resetCoachCacheForTests();
   });
+
+  /* A reader who started the tour at this edition, and finished it. */
+  function newcomer(seen: string[] = []) {
+    window.localStorage.setItem("yumi-coach-armed-edition", String(COACH_EDITION));
+    window.localStorage.setItem("yumi-coach-step", String(COACH_FINISHED));
+    window.localStorage.setItem("yumi-coach-edition", String(COACH_EDITION));
+    window.localStorage.setItem("yumi-tips-seen", JSON.stringify(seen));
+    resetCoachCacheForTests();
+    resetTipsForTests();
+  }
 
   it("says a page's tip the first time it is opened, and not again once put away", async () => {
     setCoachStep(COACH_FINISHED);
@@ -416,14 +310,18 @@ describe("first-visit tips, once the tour is over (Chi, 2026-12-01)", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("gives Settings its two tips one visit at a time", async () => {
+  it("gives a page with two tips the second on the next visit, not at once (Chi: 一次只出現一個)", async () => {
     setCoachStep(COACH_FINISHED);
-    coach("/profile");
+    const { again, container } = coach("/profile");
 
     expect(screen.getByText(/Settings: change languages/)).toBeInTheDocument();
     await act(async () => {
       screen.getByRole("button", { name: "Got it" }).click();
     });
+    expect(container).toBeEmptyDOMElement();
+
+    again("/notes");
+    again("/profile");
     expect(screen.getByText(/seven languages now/)).toBeInTheDocument();
   });
 
@@ -439,13 +337,13 @@ describe("first-visit tips, once the tour is over (Chi, 2026-12-01)", () => {
   });
 
   it("says nothing while the tour is still running", () => {
-    setCoachStep(stepOf("library"));
+    setCoachStep(stepOf("keep"));
     const { container } = coach("/messages");
 
     expect(container.querySelector("[data-page-tip]")).toBeNull();
   });
 
-  it("tells the iPhone app about the pocket lookup, and a browser nothing", async () => {
+  it("tells the iPhone app about the pocket lookup, and a browser nothing", () => {
     setCoachStep(COACH_FINISHED);
     window.localStorage.setItem("yumi-tips-seen", JSON.stringify(["meet"]));
     resetTipsForTests();
@@ -458,171 +356,56 @@ describe("first-visit tips, once the tour is over (Chi, 2026-12-01)", () => {
     coach("/home");
     expect(screen.getByText(/add the Exchange Notes widget/)).toBeInTheDocument();
   });
-});
 
-describe("the shop's way in (Chi, 2026-10-19)", () => {
-  it("counts a reader already in the shop as in, rather than sending them back to Home", async () => {
-    setCoachStep(stepOf("cookies"));
-    vi.useFakeTimers();
+  /* What the fifth edition walked through, said where it is met instead
+     (Chi, 2026-12-09: 碰到時才提示). */
+  it("tells a newcomer about the shop and the games where they are", () => {
+    newcomer();
+    const { again } = coach("/shop");
 
-    coach("/shop");
-
-    expect(screen.getByText("Good.")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Back to Home" })).toBeNull();
-    await act(async () => {
-      vi.advanceTimersByTime(1_000);
-    });
-    vi.useRealTimers();
-
-    expect(getCoachStep()).toBe(stepOf("tryOn"));
     expect(screen.getByText(/Tap any piece and I’ll try it on for free/)).toBeInTheDocument();
+    again("/games");
+    expect(screen.getByText(/Three word games/)).toBeInTheDocument();
   });
 
-  it("leaves a door to the shop for a reader who passes the step on Home", async () => {
-    setCoachStep(stepOf("cookies"));
+  it("tells a reader who took an earlier tour none of them, having walked them already", () => {
+    setCoachStep(COACH_FINISHED);
+    const { container, again } = coach("/shop");
 
-    coach("/home");
+    expect(container).toBeEmptyDOMElement();
+    again("/games");
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("waits for a capsule to say how to feed Yumi, and lets the nudge show it", async () => {
+    newcomer(["meet"]);
+    const { again } = coach("/home");
+
+    /* No capsule yet: the microphone's tip in the meantime. */
+    expect(screen.getByText(/press the microphone in the search field/)).toBeInTheDocument();
+    expect(getShownTip()).toBe("voice");
     await act(async () => {
-      screen.getByRole("button", { name: "Skip this step" }).click();
+      screen.getByRole("button", { name: "Got it" }).click();
     });
 
-    expect(getCoachStep()).toBe(stepOf("tryOn"));
-    expect(screen.getByRole("link", { name: "Open the shop" })).toHaveAttribute("href", "/shop");
-  });
-});
+    const capsule = document.createElement("div");
+    capsule.setAttribute("data-floating-cookie", "w1");
+    capsule.setAttribute("data-test-capsule", "");
+    document.body.append(capsule);
 
-describe("the extras: the other look", () => {
-  it("teaches the switch on Home, and waits for it and for the crossing to finish", async () => {
-    setCoachStep(stepOf("modeSwitch"));
-
-    const { again, container } = coach("/home");
-
-    expect(screen.getByText("Chapter 3 · Extras (optional) · 4/6")).toBeInTheDocument();
-    expect(screen.getByText(/Tap the switch at the top right to go to Yumi Cosmic Mode/)).toBeInTheDocument();
-    /* The card names the step, which is what lets the switch show itself
-       (HomeModePortal.module.css) while every other step keeps it hidden. */
-    expect(container.querySelector("[data-coach-card]")).toHaveAttribute("data-coach-step", "modeSwitch");
-    /* The way on is the switch itself; there is no Next and no door. */
-    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
-    expect(screen.queryByRole("link")).toBeNull();
-
-    /* Mid-crossing: nothing drawn over it. */
-    again("/home", "yumi-cosmic", { switching: true });
-    expect(screen.queryByRole("status")).toBeNull();
-
-    vi.useFakeTimers();
-    again("/home", "yumi-cosmic");
-    expect(screen.getByText("Good.")).toBeInTheDocument();
-    /* Used: the switch stops being pointed at for the beat before "deck". */
-    expect(container.querySelector("[data-coach-card]")).toHaveAttribute("data-coach-done", "");
-
+    again("/vocabulary");
     await act(async () => {
-      vi.advanceTimersByTime(1_000);
+      screen.getByRole("button", { name: "Got it" }).click();
     });
-    vi.useRealTimers();
-
-    expect(getCoachStep()).toBe(stepOf("deck"));
-  });
-
-  it("goes straight to the choice when the switch is passed, not to the Cosmic steps", async () => {
-    setCoachStep(stepOf("modeSwitch"));
-
-    coach("/home");
-
-    await act(async () => {
-      screen.getByRole("button", { name: "Skip this step" }).click();
-    });
-
-    /* Passing the switch means staying in Standard: the deck step would
-       only ask for the switch again. */
-    expect(getCoachStep()).toBe(stepOf("choose"));
-    expect(screen.getByRole("button", { name: "Start in Standard Mode" })).toBeInTheDocument();
-  });
-
-  it("sends a reader who is elsewhere back to Home for the switch, not to Settings", () => {
-    setCoachStep(stepOf("modeSwitch"));
-
-    coach("/vocabulary");
-
-    expect(screen.getByRole("link", { name: "Back to Home" })).toHaveAttribute("href", "/home");
-  });
-
-  it("counts a switch made some other way, such as in Settings", () => {
-    vi.useFakeTimers();
-    setCoachStep(stepOf("modeSwitch"));
-
-    /* Settings is not a screen the tour speaks on now; the switch made
-       there is counted on the next one it does. */
-    const { again } = coach("/profile", "yumi-cosmic");
-    again("/home", "yumi-cosmic");
-    expect(screen.getByText("Good.")).toBeInTheDocument();
-    act(() => { vi.advanceTimersByTime(1_000); });
-    vi.useRealTimers();
-
-    expect(getCoachStep()).toBe(stepOf("deck"));
-  });
-
-  it("takes the reader to the deck by itself after the switch", () => {
-    setCoachStep(stepOf("deck"));
-
-    const { onNavigate } = coach("/profile", "yumi-cosmic");
-
-    expect(onNavigate).toHaveBeenCalledWith("/home");
-  });
-
-  it("names the deck's parts exactly as the deck does", () => {
-    setCoachStep(stepOf("deck"));
-
-    coach("/home", "yumi-cosmic");
-
-    /* The obsidian bridge (2026-11-12): the six fold into the orbit key,
-       the search sits just under Yumi, and the core at the foot opens the
-       rail (2026-11-13: no scanner on the deck any more, no dock). */
-    expect(
-      screen.getByText(/orbit key beside me\. Yumi OmniLexicon is just below: type, speak or take a photo.*Tap the core at the very foot/),
-    ).toBeInTheDocument();
-  });
-
-  it("ends by asking which look to keep, and goes there", () => {
-    setCoachStep(stepOf("choose"));
-
-    const { onSetMode } = coach("/home", "yumi-cosmic");
-
-    expect(screen.queryByRole("button", { name: "Skip tour" })).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: "Start in Standard Mode" }));
-
-    expect(onSetMode).toHaveBeenCalledWith("standard");
-    expect(getCoachStep()).toBe(COACH_FINISHED);
-  });
-});
-
-describe("one word, two cookies (2026-10-18)", () => {
-  it("says, at the save, that one word earns two different cookies", async () => {
-    setCoachStep(stepOf("keep"));
-
-    coach();
-
-    expect(screen.getByText(/a letter capsule on Home to feed me, and \+3 energy capsules for the shop/)).toBeInTheDocument();
-
-    vi.useFakeTimers();
-    await act(async () => {
-      announceWordSaved({ term: "biblioteca", duplicate: false });
-    });
-    await act(async () => {
-      vi.advanceTimersByTime(1_000);
-    });
-    vi.useRealTimers();
-
-    /* Then feeding, which says it spends none of the shop's. */
-    expect(getCoachStep()).toBe(stepOf("feed"));
-    expect(screen.getByText(/It costs no energy capsules/)).toBeInTheDocument();
+    again("/home");
+    expect(screen.getByText(/Drag one onto me to feed me/)).toBeInTheDocument();
+    expect(getShownTip()).toBe("feed");
   });
 });
 
 describe("what's new, for a reader who had finished the tour", () => {
-  /* The device a reader brings from the last edition: a finished tour, and
-     no edition recorded, because the last edition did not record one. */
+  /* The device a reader brings from before editions were recorded: a
+     finished tour, and no edition. */
   function finishedLastEdition() {
     window.localStorage.clear();
     window.localStorage.setItem("yumi-coach-step", String(COACH_FINISHED));
@@ -642,26 +425,27 @@ describe("what's new, for a reader who had finished the tour", () => {
     resetCoachCacheForTests();
   }
 
-  it("is only the steps this edition added, in tour order", () => {
-    /* The fifth edition (2026-12-01): saying a word, and one card reviewed. */
-    expect(REFRESH_STEPS.map((step) => step.key)).toEqual(["voice", "review"]);
+  it("is nothing for a reader of the fifth edition: the sixth only took steps away", () => {
+    expect(REFRESH_STEPS).toEqual([]);
+
+    finishedEdition(5);
+    const { container } = coach("/home");
+
+    expect(getCoachTrack()).toBe("full");
+    expect(getCoachStep()).toBe(COACH_FINISHED);
+    expect(container.querySelector("[data-coach-step]")).toBeNull();
+    expect(window.localStorage.getItem("yumi-coach-edition")).toBe(String(COACH_EDITION));
   });
 
-  it("shows a reader who finished the fourth edition the microphone, then a review", async () => {
+  it("shows a reader who finished the fourth edition the review, and is then over", async () => {
     finishedEdition(4);
 
     const { again, container } = coach("/home");
     expect(getCoachTrack()).toBe("refresh");
-    expect(screen.getByText("What’s new · 1/2")).toBeInTheDocument();
-    expect(screen.getByText(/press the microphone in the search field/)).toBeInTheDocument();
-    await act(async () => {
-      screen.getByRole("button", { name: "Skip this step" }).click();
-    });
-
+    expect(screen.getByText("What’s new · 1/1")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open Review" })).toHaveAttribute("href", "/review");
-    again("/review");
-    expect(screen.getByText("What’s new · 2/2")).toBeInTheDocument();
 
+    again("/review");
     vi.useFakeTimers();
     await act(async () => {
       announceHomeMoment("review-graded");
@@ -671,6 +455,7 @@ describe("what's new, for a reader who had finished the tour", () => {
     });
     vi.useRealTimers();
 
+    /* No choice of look for a returning reader: they have one. */
     expect(container).toBeEmptyDOMElement();
     expect(getCoachStep()).toBe(COACH_FINISHED);
     expect(getCoachTrack()).toBe("full");
@@ -678,18 +463,18 @@ describe("what's new, for a reader who had finished the tour", () => {
     /* Read fresh, as the next visit would: it does not come back. */
     resetCoachCacheForTests();
     expect(getCoachStep()).toBe(COACH_FINISHED);
-    expect(getCoachTrack()).toBe("full");
   });
 
-  it("shows a reader several editions behind what all of them added", () => {
+  it("tells a reader several editions behind what keeping does, rather than asking", () => {
     finishedLastEdition();
 
     coach("/home");
 
-    /* keep, voice, library, review, cookies, games. */
+    /* keep, review. */
     expect(getCoachTrack()).toBe("refresh");
-    expect(screen.getByText("What’s new · 1/6")).toBeInTheDocument();
-    expect(screen.getByText(/you get two things/)).toBeInTheDocument();
+    expect(screen.getByText("What’s new · 1/2")).toBeInTheDocument();
+    expect(screen.getByText(/Save it: the word goes into your Vocabulary/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
   });
 
   it("remembers on a later visit which edition the reader had finished", () => {
@@ -700,9 +485,9 @@ describe("what's new, for a reader who had finished the tour", () => {
     resetCoachCacheForTests();
     coach("/home");
 
-    /* voice, library, review, games. */
+    /* review only. */
     expect(getCoachTrack()).toBe("refresh");
-    expect(screen.getByText("What’s new · 1/4")).toBeInTheDocument();
+    expect(screen.getByText("What’s new · 1/1")).toBeInTheDocument();
   });
 
   it("starts a tour left mid-way under an earlier edition again from the top", () => {
@@ -716,8 +501,24 @@ describe("what's new, for a reader who had finished the tour", () => {
 
     expect(getCoachStep()).toBe(0);
     expect(getCoachTrack()).toBe("full");
-    expect(screen.getByText("Chapter 1 · Home · 1/4")).toBeInTheDocument();
+    expect(screen.getByText("Getting started · 1/3")).toBeInTheDocument();
     expect(window.localStorage.getItem("yumi-coach-edition")).toBe(String(COACH_EDITION));
+    /* The fifth edition's rest between chapters is gone. */
+    expect(window.localStorage.getItem("yumi-coach-break")).toBeNull();
+  });
+
+  it("carries a fifth-edition tour on from the same point in the sixth", () => {
+    window.localStorage.clear();
+    /* The fifth edition's review (its sixth step), and its shop after it. */
+    window.localStorage.setItem("yumi-coach-step", "5");
+    window.localStorage.setItem("yumi-coach-edition", "5");
+    resetCoachCacheForTests();
+    expect(getCoachStep()).toBe(stepOf("review"));
+
+    window.localStorage.setItem("yumi-coach-step", "6");
+    window.localStorage.setItem("yumi-coach-edition", "5");
+    resetCoachCacheForTests();
+    expect(getCoachStep()).toBe(stepOf("choose"));
   });
 
   it("does not come back after being skipped", async () => {
@@ -763,6 +564,6 @@ describe("what's new, for a reader who had finished the tour", () => {
     coach("/home");
 
     expect(getCoachTrack()).toBe("full");
-    expect(screen.getByText("Chapter 1 · Home · 1/4")).toBeInTheDocument();
+    expect(screen.getByText("Getting started · 1/3")).toBeInTheDocument();
   });
 });

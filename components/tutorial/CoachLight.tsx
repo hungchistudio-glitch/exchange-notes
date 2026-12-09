@@ -58,6 +58,14 @@ import styles from "./CoachLight.module.css";
    dark with, is under the dialog and left out of it. A `tag` beside the
    lock then says in a few words what the card would: a heads-up label, on
    a leader line, above the key or below it when there is no room above.
+
+   ── With the card tucked away ──────────────────────────────────────────
+
+   A page whose own keys stand where the card would marks itself
+   `data-coach-tuck` (a review card and its grades, Chi's tour of
+   2026-12-09). The card is hidden there, so it is neither avoided nor read
+   as a reason to go dark, and the tag says the step instead, as it does
+   over a dialog.
    ========================================================= */
 
 /** How far outside the key's edge the ring sits; the brackets sit beyond it. */
@@ -160,7 +168,7 @@ type CoachLightProps = {
   avoid: RefObject<HTMLElement | null>;
   /** The step was just done: flash once and let go. */
   done?: boolean;
-  /** A few words beside the lock, shown when a dialog hides the card. */
+  /** A few words beside the lock, shown when a dialog or a tuck hides the card. */
   tag?: string;
 };
 
@@ -176,6 +184,8 @@ export default function CoachLight({ targets, avoid, done = false, tag }: CoachL
   /* Over a dialog: read from the page on each look, kept here because the
      tag is drawn only then. */
   const [raised, setRaised] = useState(false);
+  /* The card is out of sight, over a dialog or tucked away: the tag speaks. */
+  const [tagged, setTagged] = useState(false);
 
   useEffect(() => {
     const element = ref.current;
@@ -196,11 +206,13 @@ export default function CoachLight({ targets, avoid, done = false, tag }: CoachL
 
     const update = () => {
       const dialog = topDialog();
+      const tucked = !dialog && document.querySelector("[data-coach-tuck]") !== null;
       setRaised(dialog !== null);
+      setTagged(dialog !== null || tucked);
 
-      /* Under a dialog the card is neither in the way nor a guide to whether
-         the reader can see the step. */
-      const card = dialog ? null : avoid.current;
+      /* Under a dialog, or tucked away, the card is neither in the way nor
+         a guide to whether the reader can see the step. */
+      const card = dialog || tucked ? null : avoid.current;
 
       /* The card collapses to a strip while the reader types, and is hidden
          while the dial is out for steps that are not about the dial. A
@@ -297,7 +309,7 @@ export default function CoachLight({ targets, avoid, done = false, tag }: CoachL
       <span className={styles.corner} data-corner="tr" />
       <span className={styles.corner} data-corner="bl" />
       <span className={styles.corner} data-corner="br" />
-      {tag && raised ? (
+      {tag && tagged ? (
         <span className={styles.tag} data-coach-tag="">
           {tag}
         </span>

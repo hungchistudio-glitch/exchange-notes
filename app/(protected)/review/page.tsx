@@ -430,9 +430,12 @@ export default function ReviewPage() {
           {canAnimate() ? <ReviewOpening key={launchToken} cardRef={cardRef} total={queue.length} cosmic={isCosmic} /> : null}
         </Suspense>
 
+        {/* A card's own keys stand where the tour's card would: it steps
+            aside while one is up, and its light rings them (TutorialCoach). */}
         <div
           className="px-4"
           style={{ paddingTop: "calc(env(safe-area-inset-top) + 1.5rem)" }}
+          data-coach-tuck=""
         >
           <button
             type="button"
@@ -614,6 +617,7 @@ export default function ReviewPage() {
               <button
                 type="button"
                 onClick={reveal}
+                data-coach-target="review-reveal"
                 className="mt-6 flex h-14 w-full items-center justify-center rounded-2xl bg-black text-base font-semibold text-white transition active:scale-[0.99]"
               >
                 {copy.revealAnswer}
@@ -938,6 +942,9 @@ export default function ReviewPage() {
               onClick={() => void startSession("due")}
               disabled={loading || starting || dueInLanguage.length === 0}
               data-flip="lead"
+              /* The tour's review step starts here, or at free practice
+                 when nothing is due (TutorialCoach). */
+              data-coach-target={dueInLanguage.length > 0 ? "review-start" : undefined}
               className="ob-slab ob-edge mt-6 block w-full rounded-[28px] bg-black p-6 text-left text-white transition active:scale-[0.99] disabled:opacity-50"
             >
               <div className="flex items-start justify-between gap-3">
@@ -1014,6 +1021,7 @@ export default function ReviewPage() {
                 aria-busy={starting}
                 onClick={() => void startSession("all")}
                 disabled={loading || starting || allInLanguage.length === 0}
+                data-coach-target={dueInLanguage.length === 0 ? "review-start" : undefined}
                 className="ob-key mt-4 flex h-14 w-full items-center justify-between rounded-2xl bg-black px-5 text-sm font-semibold text-white transition active:scale-[0.99] disabled:opacity-50"
               >
                 {copy.practiceAllWords}

@@ -60,22 +60,23 @@ describe("the tour's own switches", () => {
 
   it("cross with the home veil when a Home step asks for the other look", () => {
     nav.pathname = "/home";
-    setCoachStep(stepOf("deck")); // a Cosmic step, reached in Standard
-    app("standard");
-
-    fireEvent.click(screen.getByRole("button", { name: "Switch to Yumi Cosmic Mode" }));
-
-    expect(document.querySelector("[data-home-mode-transition]")).toHaveAttribute("data-target", "yumi-cosmic");
-  });
-
-  it("keep Settings' sequence away from Home", () => {
-    nav.pathname = "/vocabulary";
-    setCoachStep(stepOf("library")); // a Standard step, reached in Cosmic
+    setCoachStep(stepOf("ask")); // a Standard step, reached in Cosmic
     app("yumi-cosmic");
 
     fireEvent.click(screen.getByRole("button", { name: "Switch to Standard Mode" }));
 
+    expect(document.querySelector("[data-home-mode-transition]")).toHaveAttribute("data-target", "standard");
+  });
+
+  it("keep Settings' sequence away from Home, and go Home after the choice", () => {
+    nav.pathname = "/review";
+    setCoachStep(stepOf("choose")); // the choice, said where the review ended
+    app("yumi-cosmic");
+
+    fireEvent.click(screen.getByRole("button", { name: "Start in Standard Mode" }));
+
     expect(document.querySelector("[data-home-mode-transition]")).toBeNull();
+    expect(nav.push).toHaveBeenCalledWith("/home");
     act(() => { vi.advanceTimersByTime(2000); });
     expect(document.documentElement).toHaveAttribute("data-interface-mode", "standard");
   });

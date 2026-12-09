@@ -475,15 +475,10 @@ const spanish: TranslationDictionary = {
     replay: "Puedes volver a abrirlo cuando quieras desde Ajustes, en Ayuda e información.",
 
     coach: {
-      label: "Capítulo {chapter} · {name} · {current}/{total}",
+      label: "Primeros pasos · {current}/{total}",
+      allDone: "Primeros pasos · listo",
       skip: "Saltar el recorrido",
       skipStep: "Saltar este paso",
-      chapterDone: "Capítulo {chapter} · {name} · listo",
-      restBody: "Fin del capítulo. Si quieres, explora un rato por tu cuenta: guardo tu sitio y {next} te espera cuando quieras.",
-      restNext: "Capítulo {chapter}: {name}",
-      restExplore: "Explorar por mi cuenta",
-      bookmark: "Recorrido {chapter}/{total}",
-      bookmarkAria: "Seguir el recorrido: capítulo {chapter}, {name}",
       next: "Siguiente",
       tipDismiss: "Entendido",
       finish: "Empezar",
@@ -491,18 +486,10 @@ const spanish: TranslationDictionary = {
       backHome: "Volver a Inicio",
       unavailable:
         "Esta vez esa palabra no trajo significado, así que todavía no hay nada que guardar. Prueba con otra palabra o pasa al siguiente paso.",
-      chapters: {
-        home: "Inicio",
-        review: "Volver a repasar",
-        extras: "Extras (opcional)",
-      },
       whatsNew: "Novedades · {current}/{total}",
       needsStandard:
         "Esta parte del recorrido ocurre en {standard}. Cambia y seguimos desde ahí.",
       toStandard: "Cambiar a {standard}",
-      needsCosmic:
-        "Esta parte del recorrido ocurre en {cosmic}. Cambia y seguimos desde ahí.",
-      toCosmic: "Cambiar a {cosmic}",
       useStandard: "Empezar en {standard}",
       useCosmic: "Empezar en {cosmic}",
       steps: {
@@ -516,22 +503,17 @@ const spanish: TranslationDictionary = {
           },
         },
         ask: {
-          body:
-            "Empieza aquí: escribe en el buscador de abajo una palabra que quieras aprender y búscala.",
+          body: "Empieza aquí: escribe en el buscador una palabra que quieras aprender y búscala.",
         },
         keep: {
-          body:
-            "Guarda una palabra nueva y recibes dos cosas: una cápsula de letra en Inicio para alimentarme y +3 cápsulas de energía para la tienda.",
-          tag: "Guárdala · +3 cápsulas de energía",
+          body: "Guárdala: la palabra entra en tu Vocabulario y te la traeré de vuelta justo antes de que la olvides.",
+          tag: "Guárdala",
         },
         feed: {
-          body:
-            "Después de una palabra, tócame para volver a Inicio. Dame una: arrastra una cápsula de letra hasta mí, o tócala y pulsa «Alimentar a Yumi». No gasta cápsulas de energía.",
-          tag: "Aliméntame · sin gastar cápsulas de energía",
+          body: "Son las cápsulas de letra que ganan tus palabras guardadas. Arrastra una hasta mí para alimentarme, o tócala y pulsa «Alimentar a Yumi». No gasta cápsulas de energía.",
         },
         voice: {
-          body:
-            "Último paso del capítulo uno: cuando no quieras escribir, pulsa el micrófono del buscador y di una palabra. Mientras hablas, el mar de abajo sube y baja con tu voz.",
+          body: "Cuando prefieras no escribir, pulsa el micrófono del buscador y di una palabra.",
         },
         library: {
           body:
@@ -543,9 +525,9 @@ const spanish: TranslationDictionary = {
             "Tócame aquí y se abre mi halo: cada tecla es una función, y un toque te lleva volando directo a ella.",
         },
         review: {
-          body:
-            "Repaso: las palabras que estás a punto de olvidar vuelven en el momento justo. Da la vuelta a una tarjeta y elige cuánto la recordabas: la primera de hoy, hecha.",
+          body: "Último paso: el repaso. Da la vuelta a una tarjeta y elige cuánto la recordabas; eso es todo.",
           action: "Abrir Repasar",
+          tag: "Dale la vuelta · elige cuánto la recordabas",
         },
         pronunciation: {
           body:
@@ -580,30 +562,14 @@ const spanish: TranslationDictionary = {
           body:
             "En la pantalla de inicio del iPhone, mantén pulsado y añade el widget de Exchange Notes para buscar una palabra con un toque. En otra app, selecciona un texto y compártelo con Exchange Notes para buscarlo y guardarlo.",
         },
-        cookies: {
-          body:
-            "Las cápsulas de energía son el dinero de mi tienda; guardar una palabra por primera vez te da 3. Toca la bolsa que brilla arriba a la derecha para entrar.",
-        },
-        tryOn: {
-          body:
-            "Toca cualquier pieza y me la pruebo gratis. ¿Te gusta? Compra: solo se gasta al confirmar.",
-          action: "Abrir la tienda",
+        shop: {
+          body: "Toca cualquier pieza y me la pruebo gratis. ¿Te gusta? Compra: solo se gasta al confirmar. Cada palabra nueva que guardas te da 3 cápsulas de energía.",
         },
         games: {
-          body:
-            "El mando de arriba abre tres juegos de palabras. Las palabras que aciertas dan cápsulas de energía, y las rachas desbloquean piezas de colección que solo se ganan allí. Tócalo para entrar.",
-        },
-        modeSwitch: {
-          body:
-            "Toca el interruptor de arriba a la derecha para ir a {cosmic}. Tus palabras y tu progreso no cambian.",
-        },
-        deck: {
-          body:
-            "Esto es {cosmic}: estoy en el centro, y mis seis funciones se guardan en esta tecla de órbita a mi lado. {omni} está justo debajo: escribe, habla o haz una foto para buscar una palabra. Toca el núcleo de abajo del todo para abrir la navegación.",
+          body: "Tres juegos de palabras. Las palabras que aciertas dan cápsulas de energía, y las rachas desbloquean piezas de colección que solo se ganan aquí.",
         },
         choose: {
-          body:
-            "Ya has visto los dos aspectos. Elige uno para empezar; puedes cambiar cuando quieras.",
+          body: "¡Listo! Elige el aspecto con el que quieres empezar; el interruptor de arriba a la derecha en Inicio lo cambia cuando quieras.",
         },
       },
     },

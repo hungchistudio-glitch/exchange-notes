@@ -534,17 +534,17 @@ export type TranslationDictionary = {
      * say "now do it" and mean it.
      */
     coach: {
+      /*
+       * The tour is three steps and a choice (sixth edition, Chi,
+       * 2026-12-09: 三步核心). `label` takes {current} and {total}; the
+       * closing choice wears `allDone` instead.
+       */
       label: string;
+      allDone: string;
       /** Ends the whole tour. */
       skip: string;
       /** Moves past one step that waits for something the reader cannot do now. */
       skipStep: string;
-      chapterDone: string;
-      restBody: string;
-      restNext: string;
-      restExplore: string;
-      bookmark: string;
-      bookmarkAria: string;
       next: string;
       /** The key that puts away a page's first-visit tip. */
       tipDismiss: string;
@@ -559,23 +559,15 @@ export type TranslationDictionary = {
        * instead of waiting for a save that cannot happen.
        */
       unavailable: string;
-      /*
-       * The tour runs in three chapters (fifth edition): Home, Coming back
-       * to review, and the optional Extras. `label` takes {chapter}, {name},
-       * {current} and {total}.
-       */
-      chapters: { home: string; review: string; extras: string };
       /**
        * The label on the steps shown to a reader who finished an earlier
        * edition of the tour: only what is new. Takes {current} and {total}.
        */
       whatsNew: string;
-      /** A step that needs the other interface mode, and the key that switches. */
+      /** A step that needs Standard, and the key that switches. */
       needsStandard: string;
       toStandard: string;
-      needsCosmic: string;
-      toCosmic: string;
-      /** The two keys on the final step. */
+      /** The two looks on the closing choice. */
       useStandard: string;
       useCosmic: string;
       steps: {
@@ -585,26 +577,22 @@ export type TranslationDictionary = {
          */
         meet: { body: string; tasks: { open: string; turn: string; enter: string } };
         ask: { body: string };
-        /**
-         * Saving, and the two things a new word earns: a cookie on Home to
-         * feed Yumi, and an energy cookie for the shop.
-         */
         /** tag: the few words on the light over the search sheet's Save. */
         keep: { body: string; tag: string };
-        /** tag: the few words on the light over a cookie card's "Feed Yumi". */
-        feed: { body: string; tag: string };
-        /** Saying a word into the same field, and the sea that hears it. */
-        voice: { body: string };
         /*
-         * The page steps. `action` labels the door that takes the reader
-         * there when they are not on that page yet; the body is what is said
-         * once they are.
+         * One-time tips (PageTip.tsx) for what the tour no longer walks
+         * through, each said where it is first met.
          */
+        /** A letter capsule on Home, and how to feed it to her. */
+        feed: { body: string };
+        /** Saying a word into the search field instead of typing it. */
+        voice: { body: string };
         /** The library, and what each cell of its Daily Focus is. */
         library: { body: string; action: string };
         /** Yumi's halo on the library page: a key for each feature. */
         halo: { body: string };
-        review: { body: string; action: string };
+        /** tag: the few words on the light while a review card is up. */
+        review: { body: string; action: string; tag: string };
         pronunciation: { body: string; action: string };
         share: { body: string; action: string };
         notes: { body: string; action: string };
@@ -614,21 +602,11 @@ export type TranslationDictionary = {
         readings: { body: string; action: string };
         /** Inside the iPhone app only: the widget and the share sheet. */
         pocket: { body: string };
-        /* The shop: what cookies are for (on Home, at the shop key), then
-           trying a piece on and how buying works, together. */
-        cookies: { body: string };
-        tryOn: { body: string; action: string };
-        /** Chapter four: the games key on Home, and what the games earn. */
+        /** The shop: trying a piece on, buying, and where energy comes from. */
+        shop: { body: string };
+        /** The games and what they earn. */
         games: { body: string };
-        /*
-         * Chapter five. Bodies may name things with {standard}, {cosmic},
-         * {omni}, {lexicon}, {mission}, {scanner}, {comms}, {earth} and
-         * {memory}, filled from the app's own dictionary so the tour always
-         * calls a thing what the screen calls it.
-         */
-        modeSwitch: { body: string };
-        /** The whole deck in one card. */
-        deck: { body: string };
+        /** The closing choice of look; may name {standard} and {cosmic}. */
         choose: { body: string };
       };
     };
