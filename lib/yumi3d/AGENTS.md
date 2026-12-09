@@ -59,7 +59,11 @@ Every piece Yumi can wear is built in code. There are no model files.
   (so she is seen from below, not flipped flat), and pressed from the
   plinth's back rim to its front rim: all of her, at any zoom, hidden where
   she stands in front of it. A gap under her, or a squashed smudge, are
-  the two looks Chi turned down.
+  the two looks Chi turned down. It is kept inside the face's ellipse
+  (Chi, 2026-12-09: 應該只限定反射在舞台上), which ShopStage measures
+  against the stand, never against the canvas's on-screen rect: the canvas
+  rises from scale 0.94 and drops in on her beam, and measured mid-rise the
+  ellipse came out too high and the reflection spilled onto the sky.
 - **The water on the shop's plinth** (Chi, 2026-12-07: 完整水環＋邊緣反彈).
   `ground.ts` draws each ripple as a whole ring across the plinth's face
   (`water`), with its echo off the rim, behind her as well as in front.
