@@ -359,21 +359,38 @@ export default function ShopStage({
       }
     };
 
+    /*
+     * The face in the canvas's own layout pixels, measured against the
+     * stand (the box both are in), never against the canvas's on-screen
+     * rect: the canvas has transforms of its own that the pad does not
+     * share (it rises from scale 0.94 as she arrives, and her beam drops it
+     * from 28px up), and this runs just as she starts, mid-rise. Divided by
+     * the canvas's scale then, the face came out a few pixels too high and
+     * too large, and stayed so until a resize: her reflection spilled over
+     * the back rim onto the sky (Chi, 2026-12-09: 應該只限定反射在舞台上).
+     * The stand's own scroll-driven shrink scales both alike, so it is
+     * divided out by the box's scale; the canvas's place in the box is
+     * read from layout (offsetLeft/Top), which no transform touches.
+     */
     const measurePlinth = () => {
       const top = box.querySelector("[data-dock-top]");
       const foot = box.querySelector("[data-dock-floor]");
-      if (!top || !foot || !canvas.clientWidth) { plinthRef.current = null; return; }
-      const frame = canvas.getBoundingClientRect();
-      const scale = frame.width / canvas.clientWidth || 1;
+      if (!top || !foot || !canvas.clientWidth || !box.offsetWidth || !box.offsetHeight) { plinthRef.current = null; return; }
+      const stage = box.getBoundingClientRect();
+      const sx = stage.width / box.offsetWidth || 1;
+      const sy = stage.height / box.offsetHeight || 1;
+      const inBox = canvas.offsetParent === box;
+      const left = inBox ? canvas.offsetLeft : 0;
+      const topOffset = inBox ? canvas.offsetTop : 0;
       const face = top.getBoundingClientRect();
       const stand = foot.getBoundingClientRect();
       plinthRef.current = {
-        floorY: (stand.top + stand.height / 2 - frame.top) / scale,
+        floorY: (stand.top + stand.height / 2 - stage.top) / sy - topOffset,
         clip: {
-          x: (face.left + face.width / 2 - frame.left) / scale,
-          y: (face.top + face.height / 2 - frame.top) / scale,
-          rx: face.width / 2 / scale,
-          ry: face.height / 2 / scale,
+          x: (face.left + face.width / 2 - stage.left) / sx - left,
+          y: (face.top + face.height / 2 - stage.top) / sy - topOffset,
+          rx: face.width / 2 / sx,
+          ry: face.height / 2 / sy,
         },
       };
     };
