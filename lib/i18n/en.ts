@@ -3532,6 +3532,7 @@ const english: TranslationDictionary = {
 },
     specimen: {
       "live": "Live",
+      "alive": "Alive",
       "compare": "Compare",
       "compareHint": "Tap another piece to set it beside this one",
       "now": "Now",

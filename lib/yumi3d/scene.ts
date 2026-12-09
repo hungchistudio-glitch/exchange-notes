@@ -1206,6 +1206,8 @@ export function createYumiScene(
       lastPointer.y = clientY;
 
       raycaster.setFromCamera(toNdc(clientX, clientY), camera);
+      /* A furred skin parts under the finger (Chi, 2026-12-08: 摸到絨毛會被撥開). */
+      outfit.touch(raycaster.ray);
       const hit = options.inspect ? [] : raycaster.intersectObject(eyeHit, false);
       if (hit.length > 0) {
         dragging = true;
@@ -1228,9 +1230,12 @@ export function createYumiScene(
       lastPointer.x = clientX;
       lastPointer.y = clientY;
       idleSince = performance.now();
+      if (dragging || orbiting) {
+        raycaster.setFromCamera(toNdc(clientX, clientY), camera);
+        outfit.touch(raycaster.ray);
+      }
 
       if (dragging) {
-        raycaster.setFromCamera(toNdc(clientX, clientY), camera);
         const point = new THREE.Vector3();
         if (raycaster.ray.intersectPlane(dragPlane, point)) {
           model.worldToLocal(point);
@@ -1270,6 +1275,7 @@ export function createYumiScene(
     },
 
     pointerCancel() {
+      outfit.touch(null);
       if (dragging || orbiting) rotation?.cancel();
       dragging = false;
       orbiting = false;
@@ -1278,6 +1284,7 @@ export function createYumiScene(
     },
 
     pointerUp() {
+      outfit.touch(null);
       if (film || parts) return;
       rotation?.release(performance.now(), orbiting && moved >= 6);
       if (dragging) {

@@ -3320,6 +3320,7 @@ const french: TranslationDictionary = {
 },
     specimen: {
       "live": "Vivant",
+      "alive": "Animé",
       "compare": "Comparer",
       "compareHint": "Touchez une autre pièce pour la placer à côté",
       "now": "Actuel",

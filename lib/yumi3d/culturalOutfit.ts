@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { CULTURAL_ITEMS } from "@/lib/shop/culturalCollection";
+import { life } from "./livingPieces";
 
 /** Small, solid, inspectable souvenirs: shared geometries per piece, no frame loop. */
 const items = new Map(CULTURAL_ITEMS.map(item => [item.id, item]));
@@ -82,6 +83,8 @@ export function buildCulturalPiece(id: string): THREE.Group | null {
     g.add(hoop(.055,.015,gold,0,.19));
     const pendant=motif(country,item.variant===0);
     pendant.position.y=-.13;
+    // Living (2026-12-08): the solar fan flutters open and shut.
+    if(id==='solar-fan-earrings')life(pendant,{ kind: "rock", axis: "y", amp: .38, speed: 1.1 });
     g.add(pendant,wire([[0,.14,0],[0,.06,.01],[0,.01,0]],gold,.013));
   } else if(item.slot==='brow') {
     const ring=mesh(new THREE.TorusGeometry(.16,.025,10,32,Math.PI*1.52),gold);ring.rotation.z=-.78;g.add(ring);

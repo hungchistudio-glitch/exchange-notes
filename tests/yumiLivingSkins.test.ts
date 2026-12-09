@@ -236,6 +236,51 @@ describe("the Living Specimens on Yumi", () => {
     disposeObject(skin.object);
   });
 
+  it("an SEM fur: no threads above, cilia that part under a finger and stand where the scan ring cuts", () => {
+    // Chi, 2026-12-08: 上方的長長的刺，改成短的會不斷動的絨毛 (纖毛波浪, 撥開, 掃描豎起, 毛尖閃光).
+    for (const id of LIVING_SKIN_IDS.filter(id => livingFamily(id) === "sem")) {
+      const skin = buildLivingSkin(id)!;
+      // The threads were open cylinders seven units long, rising from her top.
+      const tall: THREE.Object3D[] = [];
+      skin.object.traverse(child => {
+        const geometry = (child as THREE.Mesh).geometry;
+        if (geometry instanceof THREE.CylinderGeometry && geometry.parameters.height > 2) tall.push(child);
+      });
+      expect(tall, id).toHaveLength(0);
+
+      const materials = new Set<THREE.Material>();
+      skin.object.traverse(child => { if (child instanceof THREE.InstancedMesh) materials.add(child.material as THREE.Material); });
+      const cilia = [...materials].find(material => material.defines && "LV_CILIA" in material.defines)!;
+      expect(cilia, id).toBeDefined();
+      const uniforms = cilia.userData.livingUniforms as Record<string, { value: unknown }>;
+      const level = (name: string) => uniforms[name].value as number;
+
+      skin.update(3, 1);
+      skin.touch!(new THREE.Ray(new THREE.Vector3(-1.6, 0, 5), new THREE.Vector3(0, 0, -1)));
+      skin.update(3.2, 1);
+      expect(level("uTouch"), id).toBeGreaterThan(0.9);
+      expect((uniforms.uTouchO.value as THREE.Vector3).x, id).toBeCloseTo(-1.6);
+      skin.touch!(null);
+      skin.update(3.3, 1);
+      skin.update(3.4, 1);
+      skin.update(3.5, 1);
+      skin.update(3.6, 1);
+      skin.update(3.7, 1);
+      skin.update(3.8, 1);
+      expect(level("uTouch"), id).toBe(0);
+
+      // A plane parked out of the way (no scan) is not the ring.
+      cilia.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e5)];
+      skin.update(3.9, 1);
+      expect(level("uScanOn"), id).toBe(0);
+      cilia.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, -1, 0), 0.4)];
+      skin.update(4, 1);
+      expect(level("uScanOn"), id).toBeGreaterThan(0.9);
+      expect((uniforms.uScan.value as THREE.Vector4).toArray().map(x => Math.round(x * 100) / 100), id).toEqual([0, -1, 0, 0.4]);
+      skin.dispose();
+    }
+  });
+
   it("go on a rig in place of her shell, and come off leaving nothing", () => {
     canvas();
     const parts = {

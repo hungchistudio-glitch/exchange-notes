@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { EYE_RADIUS } from "./anatomy";
 import { ball, block, brow, collar, disc, hanging, hat, necklace, pin, polygon, ring, wire } from "./collection03Outfit";
+import { life } from "./livingPieces";
 import { brass, chrome, ellipseRing, extrude, glaze, group, irisCap, lathe, mesh, paint, phys, std, taperedTube, tintedLens, type NeckPiece } from "./outfitKit";
 
 /* =========================================================
@@ -213,7 +214,11 @@ export const COLLECTION04_EARRINGS: Record<string, Builder> = {
       wire([[0, -0.1, 0], [0.1, -0.2, 0], [0.12, -0.32, -0.02]], 0.022, pink),
       wire([[0, -0.18, 0], [-0.12, -0.2, 0.03]], 0.018, pink),
     );
-    for (const [x, y] of [[-0.08, -0.3], [0.12, -0.32], [-0.12, -0.2]]) body.add(ball(0.03, pink, x, y));
+    // Living (2026-12-08): the polyps swell in turn and let a bubble go.
+    [[-0.08, -0.3], [0.12, -0.32], [-0.12, -0.2]].forEach(([x, y], index) => {
+      body.add(life(ball(0.03, pink, x, y), { kind: "breathe", amp: 0.22, speed: 0.55, phase: index * 2.1 }));
+    });
+    body.add(life(group(), { kind: "emit", what: "bubbles", at: [0.12, -0.3, 0.02], size: 0.022, colour: 0xd8f4ff, rate: 0.35 }));
     return dangle(body);
   },
 
@@ -248,7 +253,8 @@ export const COLLECTION04_EARRINGS: Record<string, Builder> = {
     inner.rotation.set(0.65, 0.22, 0);
     const outer = ring(0.27, 0.01, chrome());
     outer.rotation.copy(inner.rotation);
-    body.add(inner, outer);
+    // Living (2026-12-08): the tilted rings precess round the planet.
+    body.add(life(group(inner, outer), { kind: "spin", axis: "y", speed: 0.7 }));
     for (const y of [-0.05, 0.02, 0.07]) {
       const band = ring(Math.sqrt(0.14 * 0.14 - y * y), 0.006, enamel(PALETTE.tangerine), 0, y);
       band.rotation.x = Math.PI / 2;
@@ -656,7 +662,8 @@ export const COLLECTION04_HEAD: Record<string, Builder> = {
       leaf.rotation.y = (index * Math.PI * 2) / 5;
       leaf.rotation.x = -0.28;
       leaf.position.set(Math.sin((index * Math.PI * 2) / 5) * 0.16, 0.05, Math.cos((index * Math.PI * 2) / 5) * 0.16);
-      body.add(leaf);
+      // Living (2026-12-08): the petals swell one after another, a slow breath.
+      body.add(life(leaf, { kind: "breathe", amp: 0.05, speed: 0.3, phase: (index * Math.PI * 2) / 5 }));
     }
     return hat(body);
   },
@@ -669,7 +676,8 @@ export const COLLECTION04_HEAD: Record<string, Builder> = {
       body.add(block(0.04, 0.27, 0.01, enamel(PALETTE.cobalt), Math.sin(angle) * 0.305, 0.17, Math.cos(angle) * 0.305));
       const scallop = ball(0.09, enamel(index % 2 ? PALETTE.cobalt : PALETTE.snow), Math.sin(angle) * 0.5, 0.02, Math.cos(angle) * 0.5);
       scallop.scale.set(1, 0.35, 1);
-      body.add(scallop);
+      // Living (2026-12-08): a breeze runs round the scalloped edge.
+      body.add(life(scallop, { kind: "bob", amp: 0.014, speed: 0.7, phase: -angle * 2 }));
     }
     const brim = cylinder(0.52, 0.52, 0.03, enamel(PALETTE.snow), 0, 0.04, 0, 36);
     return hat(group(body, brim, cylinder(0.3, 0.3, 0.02, enamel(PALETTE.cobalt), 0, 0.31)));
@@ -711,6 +719,8 @@ export const COLLECTION04_HEAD: Record<string, Builder> = {
       sail.position.set(side * 0.06, 0.07, side * 0.05);
       sail.rotation.y = side < 0 ? Math.PI : 0;
       sail.rotation.z = side * 0.12;
+      // Living (2026-12-08): the sails fill and luff, free from the mast.
+      life(sail, { kind: "ripple", along: "x", across: "z", amp: 0.03, waves: 0.8, speed: side < 0 ? 0.6 : 0.72 });
       body.add(sail, wire([[side * 0.06, 0.07, side * 0.05], [side * 0.08, 0.68, side * 0.05]], 0.011, chrome()));
     }
     return hat(body);
@@ -807,7 +817,8 @@ export const COLLECTION04_NECK: Record<string, () => NeckPiece> = {
     colors.forEach((color, index) => {
       const pleat = block(0.11, 0.34 - Math.abs(index - 2) * 0.05, 0.03, phys(color, { roughness: 0.3, iridescence: 0.8, metalness: 0.3 }), -0.24 + index * 0.12, -0.04);
       pleat.rotation.z = (index - 2) * 0.08;
-      front.add(pleat);
+      // Living (2026-12-08): the pleats ripple like the aurora, each a beat behind.
+      front.add(life(pleat, { kind: "ripple", along: "y", across: "z", amp: 0.022, waves: 1, speed: 0.35 + index * 0.04, from: "max" }));
     });
     return collar(front, phys(PALETTE.turquoise, { roughness: 0.3, iridescence: 0.8, metalness: 0.3 }));
   },
@@ -817,7 +828,11 @@ export const COLLECTION04_NECK: Record<string, () => NeckPiece> = {
     const blue = matte(PALETTE.cobalt, 0.8);
     const front = group(block(0.5, 0.16, 0.07, blue));
     for (const [x, length] of [[-0.1, 0.36], [0, 0.44], [0.1, 0.3]] as const) {
-      front.add(wire([[x, -0.05, 0.02], [x + 0.08, -0.05 - length * 0.5, 0.03], [x + 0.18, -0.05 - length, 0.01]], 0.016, std(PALETTE.ice, 0.9, 0.2)));
+      const trail = wire([[x, -0.05, 0.02], [x + 0.08, -0.05 - length * 0.5, 0.03], [x + 0.18, -0.05 - length, 0.01]], 0.016, std(PALETTE.ice, 0.9, 0.2));
+      // Living (2026-12-08): the trails stream and shed ice at their tips.
+      trail.children[0].userData.life = [{ kind: "ripple", along: "y", across: "x", amp: 0.018, waves: 0.9, speed: 0.5 + length, from: "max" }];
+      trail.add(life(group(), { kind: "emit", what: "sparkles", at: [x + 0.18, -0.05 - length, 0.02], size: 0.022, colour: 0xd9f3ff, rate: 0.6 }));
+      front.add(trail);
     }
     return collar(front, blue);
   },
@@ -852,9 +867,14 @@ export const COLLECTION04_PIN: Record<string, Builder> = {
   "s33v4-orbital-tidepool": () => {
     const body = group(polygon([[-0.22, -0.08], [-0.1, -0.15], [0.12, -0.13], [0.23, 0], [0.12, 0.13], [-0.14, 0.12]], 0.04, enamel(PALETTE.turquoise)));
     body.add(ellipseRing(0.22, 0.14, 0.018, matte(0xb9a27c, 0.7)));
-    for (const [x, y, color] of [[-0.1, -0.03, PALETTE.coral], [0.04, 0.05, PALETTE.snow], [0.12, -0.05, PALETTE.saffron]] as const) body.add(ball(0.03, enamel(color), x, y, 0.035));
+    // Living (2026-12-08): pebbles rock in the swell, the shell rolls, bubbles rise.
+    [[-0.1, -0.03, PALETTE.coral], [0.04, 0.05, PALETTE.snow], [0.12, -0.05, PALETTE.saffron]].forEach(([x, y, color], index) => {
+      body.add(life(ball(0.03, enamel(color), x, y, 0.035), { kind: "bob", amp: 0.008, speed: 0.45, phase: index * 1.9 }));
+    });
     const shell = petal(0.04, 0.07, 0.02, enamel(PALETTE.rose));
     shell.position.set(-0.03, -0.09, 0.03);
+    life(shell, { kind: "rock", axis: "z", amp: 0.3, speed: 0.4 });
+    body.add(life(group(), { kind: "emit", what: "bubbles", at: [0.02, -0.04, 0.06], size: 0.016, colour: 0xe4fbff, rate: 0.5 }));
     return pin(group(body, shell));
   },
 
@@ -869,7 +889,8 @@ export const COLLECTION04_PIN: Record<string, Builder> = {
     }
     const globe = mesh(new THREE.SphereGeometry(0.12, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), enamel(PALETTE.cobalt), 0, 0, 0.02);
     globe.rotation.x = Math.PI / 2;
-    body.add(globe, ring(0.12, 0.007, brass(), 0, 0, 0.03), arc(0.15, 0.008, Math.PI * 0.8, enamel(PALETTE.vermilion), 0, -0.02, 0.09));
+    // Living (2026-12-08): the red mail route circles the globe.
+    body.add(globe, ring(0.12, 0.007, brass(), 0, 0, 0.03), life(arc(0.15, 0.008, Math.PI * 0.8, enamel(PALETTE.vermilion), 0, -0.02, 0.09), { kind: "spin", axis: "z", speed: 0.8 }));
     return pin(body);
   },
 
@@ -916,7 +937,9 @@ export const COLLECTION04_MOUTH: Record<string, Builder> = {
     const bowl = mesh(lathe([[0, -0.1], [0.12, -0.1], [0.2, 0.04], [0.19, 0.08], [0.17, 0.06], [0.1, -0.07], [0, -0.07]], 32), enamel(PALETTE.ink));
     const tea = disc(0.165, 0.01, enamel(PALETTE.lime), 0, 0.05);
     tea.rotation.x = 0;
-    const whisk = group(cylinder(0.02, 0.02, 0.16, matte(0xe8c27a), 0.12, 0.16));
+    // Living (2026-12-08): froth rises off the tea and the whisk works it.
+    life(tea, { kind: "emit", what: "bubbles", at: [0, 0.01, 0], size: 0.02, colour: 0xe8ffc8, rate: 0.8 });
+    const whisk = life(group(cylinder(0.02, 0.02, 0.16, matte(0xe8c27a), 0.12, 0.16)), { kind: "bob", amp: 0.018, speed: 2.2 });
     for (let index = 0; index < 8; index += 1) {
       const angle = (index * Math.PI) / 4;
       whisk.add(wire([[0.12, 0.08, 0], [0.12 + Math.cos(angle) * 0.04, 0.02, Math.sin(angle) * 0.04]], 0.004, matte(0xe8c27a)));
@@ -988,6 +1011,8 @@ export const COLLECTION04_CHARM: Record<string, Builder> = {
     lid.rotation.x = Math.PI / 2 - 1.1;
     const needle = polygon([[0, 0.11], [0.025, 0], [0, -0.11], [-0.025, 0]], 0.02, enamel(PALETTE.vermilion));
     needle.position.z = 0.04;
+    // Living (2026-12-08): the needle hunts for north, wilder when touched.
+    life(needle, { kind: "rock", axis: "z", amp: 0.32, speed: 0.45 });
     return dangle(group(base, disc(0.12, 0.02, enamel(PALETTE.cream), 0, 0, 0.02), needle, lid));
   },
 
@@ -1011,6 +1036,8 @@ export const COLLECTION04_CHARM: Record<string, Builder> = {
       slot.rotation.y = angle;
       body.add(slot);
     }
+    // Living (2026-12-08): air breathes out of its slots.
+    body.add(life(group(), { kind: "emit", what: "mist", at: [0, 0.1, 0], size: 0.035, colour: 0xf6fbff, rate: 0.7 }));
     return dangle(body);
   },
 
@@ -1018,11 +1045,14 @@ export const COLLECTION04_CHARM: Record<string, Builder> = {
   "s33v4-space-voyager-seed": () => {
     const pod = ball(0.13, crystal(PALETTE.ice, 0.45));
     pod.scale.set(0.85, 1.25, 0.85);
-    const body = group(pod, ball(0.035, matte(0x8a5a2b), 0, -0.07), wire([[0, -0.05, 0], [0.01, 0.03, 0], [0.04, 0.08, 0]], 0.012, enamel(PALETTE.lime)));
+    // Living (2026-12-08): the sprout sways inside its pod, its leaf breathing.
+    const sprout = group(wire([[0, 0, 0], [0.01, 0.08, 0], [0.04, 0.13, 0]], 0.012, enamel(PALETTE.lime)));
+    sprout.position.y = -0.05;
     const leaf = petal(0.03, 0.06, 0.008, enamel(PALETTE.lime));
-    leaf.position.set(0.04, 0.08, 0);
+    leaf.position.set(0.04, 0.13, 0);
     leaf.rotation.z = -0.8;
-    body.add(leaf);
+    sprout.add(life(leaf, { kind: "breathe", amp: 0.12, speed: 0.5 }));
+    const body = group(pod, ball(0.035, matte(0x8a5a2b), 0, -0.07), life(sprout, { kind: "rock", axis: "z", amp: 0.14, speed: 0.35 }));
     for (let index = 0; index < 4; index += 1) {
       const rib = ellipseRing(0.112, 0.164, 0.008, chrome());
       rib.rotation.y = (index * Math.PI) / 4;
@@ -1196,7 +1226,8 @@ export const COLLECTION04_IRISES: Record<string, Builder> = {
   })),
 
   /* Cream and rust bands sweeping round the pupil. */
-  "s33v4-space-jovian-bands": () => irisCap(irisPainting(33403, (ctx, _rand, size) => {
+  // Living (2026-12-08): the bands turn round the pupil, as Jupiter's do.
+  "s33v4-space-jovian-bands": () => life(irisCap(irisPainting(33403, (ctx, _rand, size) => {
     const colors = ["#fff1d6", "#d2691e", "#f3a83b", "#b5452b", "#fff1d6", "#e5381e"];
     colors.forEach((color, index) => {
       ctx.strokeStyle = color;
@@ -1205,10 +1236,11 @@ export const COLLECTION04_IRISES: Record<string, Builder> = {
       ctx.arc(size / 2, size / 2, 46 + index * 14, -0.2 - index * 0.1, Math.PI * 1.6 - index * 0.1);
       ctx.stroke();
     });
-  })),
+  })), { kind: "spin", axis: "z", speed: 0.3 }),
 
   /* Aurora ocean: teal to violet, fine radial strands. */
-  "s33v4-space-aurora-ocean": () => irisCap(irisPainting(33404, (ctx, rand, size) => {
+  // Living (2026-12-08): the strands drift slowly round, the other way.
+  "s33v4-space-aurora-ocean": () => life(irisCap(irisPainting(33404, (ctx, rand, size) => {
     const gradient = ctx.createRadialGradient(size / 2, size / 2, size * 0.15, size / 2, size / 2, size / 2);
     gradient.addColorStop(0, "#5ee0b8");
     gradient.addColorStop(0.55, "#0fb8a9");
@@ -1224,7 +1256,7 @@ export const COLLECTION04_IRISES: Record<string, Builder> = {
       ctx.lineTo(size / 2 + Math.cos(angle) * size * 0.48, size / 2 + Math.sin(angle) * size * 0.48);
       ctx.stroke();
     }
-  })),
+  })), { kind: "spin", axis: "z", speed: -0.18 }),
 };
 
 export const COLLECTION04_PUPILS: Record<string, Builder> = {

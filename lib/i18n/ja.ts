@@ -3257,6 +3257,7 @@ const japanese: TranslationDictionary = {
     },
     specimen: {
       live: "生体",
+      alive: "動く",
       compare: "比べる",
       compareHint: "別のアイテムをタップすると並べて比べられます",
       now: "いま",

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { EYE_RADIUS, TUBE_FRONT, TUBE_RADIUS } from "./anatomy";
+import { life } from "./livingPieces";
 import {
   SHELL_REPEAT, bendToEye, brass, chain, clothBand, ellipseRing, extrude, glaze, group, irisCap, lathe,
   mesh, paint, phys, radialShape, roundedRect, std, stripes, tail, taperedTube, tintedLens,
@@ -972,6 +973,9 @@ function buildTeaLeafDrop(): THREE.Object3D {
   const link = jumpRing(0.025, 0.009, metal, -0.43);
   const small = leaf(0.24, 0.1, leafMat);
   small.position.y = -0.48;
+  // Living (2026-12-08): the leaves stir, the lower one swinging from its link.
+  life(big, { kind: "rock", axis: "z", amp: 0.05, speed: 0.5 });
+  life(small, { kind: "rock", axis: "z", amp: 0.2, speed: 0.85, phase: 1.3 });
   const tip = mesh(new THREE.SphereGeometry(0.014, 8, 6), metal, 0, -0.105, 0);
   return group(top, tip, big, link, small);
 }
@@ -1015,6 +1019,9 @@ function buildGlassDrop(): THREE.Object3D {
   const cap = mesh(new THREE.ConeGeometry(0.035, 0.06, 18, 1, true), metal, 0, -0.14, 0);
   cap.rotation.z = Math.PI;
   const bead = mesh(new THREE.SphereGeometry(0.03, 14, 10), glaze(0xd9a24b, 0.12), 0, -0.585, 0);
+  // Living (2026-12-08): small bubbles rise in the glass; now and then a drop falls from the bead.
+  life(drop, { kind: "emit", what: "bubbles", at: [0, -0.5, 0], size: 0.012, colour: 0xd9f6fb, rate: 0.45 });
+  life(bead, { kind: "emit", what: "drip", at: [0, -0.02, 0], size: 0.022, colour: 0x8fd0de, rate: 0.6 });
   const top = jumpRing(0.05, 0.012, metal);
   const link = jumpRing(0.022, 0.008, metal, -0.1);
   return group(top, link, cap, drop, bead);

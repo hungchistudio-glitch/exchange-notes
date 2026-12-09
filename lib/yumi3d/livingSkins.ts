@@ -40,8 +40,11 @@ import type { VeinReply, VeinRequest } from "./veinWorker";
             reflects.
    - sem    電顯白瓷絨毛: porcelain bone in rings, beaded and pored, lit as an
             electron microscope lights things (faces turned to it grey, edges
-            bright); hairs and a fine fuzz, each drawn as a round strand
-            turned to the eye, swaying; drops that swell; threads from above.
+            bright); long hairs below, swaying, and short fur all over that
+            beats as cilia do, in waves along her (Chi, 2026-12-08: the
+            threads that rose from her top became this fur), parts under a
+            finger, stands where the scan ring passes and glints at its
+            tips; drops that swell.
 
    Smoothness (the second half of Chi's ask):
    - The detail lives in fragment shaders. They cost only the pixels Yumi
@@ -113,6 +116,8 @@ export type LivingSkin = {
    * spans (undefined: draw everything, as a thumbnail does).
    */
   update(seconds: number, fade: number, shellPx?: number): void;
+  /** A finger on her, as a ray in world space (null: let go). Only a skin with fur does anything with it. */
+  touch?(ray: THREE.Ray | null): void;
   dispose(): void;
 };
 
@@ -163,8 +168,8 @@ function body(material: THREE.Material, tube = TUBE_RADIUS, radial = 32, tubular
 /*
  * The bare C's box, as the old skins' thumbnails were framed by it. A skin's
  * own box is no guide: the plankton's positions are where each speck began
- * (u, phi, depth; the GPU places them), and the SEM threads rise far out of
- * the frame on purpose. Kept on the skin as `userData.frame` for
+ * (u, phi, depth; the GPU places them), and the SEM fur bends where the
+ * GPU says. Kept on the skin as `userData.frame` for
  * thumbnails.ts, and given to geometry the GPU places, so nothing that
  * reads a bound reads nonsense.
  */
@@ -1159,57 +1164,160 @@ function buildSem(p: SemPalette, seed: number): LivingSkin {
   }
   root.add(ordered(rings, 1));
 
-  /* Hairs and fuzz, one material: each strand is a ribbon the vertex shader
-     bends with its sway and turns to the camera, shaded round across its
-     width so its sides are the microscope's bright edges. Never drawn
-     thinner than a pixel: a thinner strand is drawn a pixel wide and that
-     much fainter, so none of them shimmer. */
+  /* Hairs and cilia: each strand is a ribbon the vertex shader bends, moves
+     and turns to the camera, shaded round across its width so its sides are
+     the microscope's bright edges. Never drawn thinner than a pixel: a
+     thinner strand is drawn a pixel wide and that much fainter, so none of
+     them shimmer.
+
+     Chi, 2026-12-08: 上方的長長的刺，改成短的會不斷動的絨毛. The threads
+     that rose from her top are gone; the short fur all over her (denser and
+     a little longer on top, where the threads were) beats as cilia do under
+     a microscope, a quick straight power stroke and a slow curled recovery,
+     in waves that run along the C (纖毛波浪). The long hairs below stay and
+     sway as before. All of them (她選了三個):
+     - 摸到絨毛會被撥開: a finger on her parts the fur round the ray it is
+       on, laying it flat away from it; let go and it springs back.
+     - 換裝掃描時豎起: where the shop's scan ring passes, the fur by it
+       stands on end and settles behind it, read from the clipping plane the
+       ring cuts her with (dressScan.ts), on the skin going on and the one
+       going off alike.
+     - 毛尖閃光: a tip catches the light at the end of its power stroke, and
+       whenever it is parted or standing.
+     Everything is computed per vertex from one clock and four uniforms, in
+     her own space (the strands' model space is the skin's root). */
   const minWidth = { value: 0 };
-  const hairMaterial = keep(new THREE.MeshStandardMaterial({ color: p.hair, roughness: 0.55, metalness: p.metalness * 0.6, transparent: true }));
-  inject(hairMaterial, "lv-sem-hair", {
-    uniforms: { uTime: time, uEdge: edge, uMinWidth: minWidth },
-    vertexPars: "uniform float uMinWidth; varying float vLvAcross; varying float vLvCover;",
-    project: /* glsl */ `
-      #ifdef USE_INSTANCING
-        mat4 lvM = modelViewMatrix * instanceMatrix;
-        vec3 lvRoot = instanceMatrix[3].xyz;
-        float lvLen = length(instanceMatrix[1].xyz);
-      #else
-        mat4 lvM = modelViewMatrix;
-        vec3 lvRoot = vec3(0.0);
-        float lvLen = 1.0;
-      #endif
-      float lvPh = dot(lvRoot, vec3(3.1, 1.7, 2.3));
-      float lvSx = sin(uTime * 1.25 + lvPh) * 0.6 + sin(uTime * 2.7 + lvPh * 1.9) * 0.25;
-      float lvSz = cos(uTime * 1.05 + lvPh * 1.3);
-      float lvY = position.y;
-      vec3 lvAxis = vec3(lvSx * lvY * lvY * 0.09, lvY, lvSz * lvY * lvY * 0.06);
-      vec3 lvTanL = vec3(lvSx * 2.0 * lvY * 0.09, 1.0, lvSz * 2.0 * lvY * 0.06);
-      vec4 mvPosition = lvM * vec4(lvAxis, 1.0);
-      vec3 lvTan = normalize(mat3(lvM) * lvTanL);
-      vec3 lvToEye = normalize(-mvPosition.xyz);
-      vec3 lvSide = cross(lvTan, lvToEye);
-      float lvSideLen = length(lvSide);
-      lvSide = lvSideLen > 1e-4 ? lvSide / lvSideLen : vec3(1.0, 0.0, 0.0);
-      float lvUnit = length(modelViewMatrix[0].xyz);
-      float lvW = mix(0.0075, 0.0012, lvY) * clamp(lvLen * 3.0, 0.3, 1.0);
-      float lvDrawn = max(lvW, uMinWidth);
-      vLvCover = lvW / lvDrawn;
-      mvPosition.xyz += lvSide * position.x * 2.0 * lvDrawn * lvUnit;
-      gl_Position = projectionMatrix * mvPosition;
-      vLvAcross = position.x * 2.0;
-      #ifndef FLAT_SHADED
-        vNormal = normalize(lvSide * position.x * 1.6 + lvToEye * 0.6);
-      #endif
-    `,
-    pars: "uniform vec3 uEdge; varying float vLvAcross; varying float vLvCover;",
-    beforeOpaque: /* glsl */ `
-      float lvEdgeH = vLvAcross * vLvAcross;
-      outgoingLight = mix(outgoingLight, diffuseColor.rgb * 0.85, 0.65) * (0.62 + 0.6 * lvEdgeH);
-      outgoingLight += uEdge * lvEdgeH * 0.35;
-      diffuseColor.a *= vLvCover;
-    `,
-  });
+  const touchOrigin = { value: new THREE.Vector3(0, 0, 1e4) };
+  const touchDirection = { value: new THREE.Vector3(0, 0, -1) };
+  const touchLevel = { value: 0 };
+  const scanPlane = { value: new THREE.Vector4(0, 1, 0, 1e4) };
+  const scanLevel = { value: 0 };
+  const strandUniforms = {
+    uTime: time, uEdge: edge, uMinWidth: minWidth,
+    uTouchO: touchOrigin, uTouchD: touchDirection, uTouch: touchLevel, uScan: scanPlane, uScanOn: scanLevel,
+  };
+  const PART_RADIUS = 0.46;
+  const strandMaterial = (key: string, cilia: boolean) => {
+    const material = keep(new THREE.MeshStandardMaterial({ color: p.hair, roughness: 0.55, metalness: p.metalness * 0.6, transparent: true }));
+    if (cilia) material.defines = { LV_CILIA: "" };
+    inject(material, key, {
+      uniforms: strandUniforms,
+      vertexPars: /* glsl */ `
+        uniform float uMinWidth; uniform vec3 uTouchO; uniform vec3 uTouchD; uniform float uTouch;
+        uniform vec4 uScan; uniform float uScanOn;
+        varying float vLvAcross; varying float vLvCover; varying float vLvGlint; varying float vLvY;
+      `,
+      project: /* glsl */ `
+        #ifdef USE_INSTANCING
+          vec3 lvRoot = instanceMatrix[3].xyz;
+          vec3 lvA = instanceMatrix[1].xyz;
+        #else
+          vec3 lvRoot = vec3(0.0);
+          vec3 lvA = vec3(0.0, 1.0, 0.0);
+        #endif
+        float lvLen = max(length(lvA), 1e-4);
+        lvA /= lvLen;
+        float lvPh = dot(lvRoot, vec3(3.1, 1.7, 2.3));
+        float lvY = position.y;
+        // Round the C: the way along her body, and out from the tube.
+        vec2 lvRing = lvRoot.xy / max(length(lvRoot.xy), 1e-4);
+        vec3 lvAlong = vec3(-lvRing.y, lvRing.x, 0.0);
+        vec3 lvOut = normalize(lvRoot - vec3(lvRing * ${SHELL_RADIUS.toFixed(4)}, 0.0) + vec3(0.0, 0.0, 1e-4));
+        // A finger parts them, away from the ray it is on.
+        vec3 lvOff = lvRoot - uTouchO;
+        lvOff -= uTouchD * dot(lvOff, uTouchD);
+        float lvPart = uTouch * (1.0 - smoothstep(${(PART_RADIUS * 0.3).toFixed(4)}, ${PART_RADIUS.toFixed(4)}, length(lvOff)));
+        vec3 lvAway = lvOff - lvA * dot(lvOff, lvA);
+        lvAway = dot(lvAway, lvAway) > 1e-8 ? normalize(lvAway) : lvAlong;
+        // The scan ring: those just by its cut stand on end (a plane's distance, as three.js clips).
+        float lvSd = dot(uScan.xyz, lvRoot) + uScan.w;
+        float lvStand = uScanOn * smoothstep(-0.02, 0.03, lvSd) * exp(-max(lvSd, 0.0) * 4.5);
+        #ifdef LV_CILIA
+          vec3 lvAxis = normalize(mix(lvA, lvOut, lvStand * 0.9) + lvAway * lvPart * 4.0);
+          float lvL = lvLen * (1.0 + 0.6 * lvStand) * (1.0 - 0.15 * lvPart);
+        #else
+          vec3 lvAxis = normalize(mix(lvA, lvOut, lvStand * 0.55) + lvAway * lvPart * 2.6);
+          float lvL = lvLen * (1.0 - 0.2 * lvPart);
+        #endif
+        vec3 lvBeat = lvAlong - lvAxis * dot(lvAlong, lvAxis);
+        lvBeat = dot(lvBeat, lvBeat) > 1e-8 ? normalize(lvBeat) : vec3(1.0, 0.0, 0.0);
+        vec3 lvP;
+        vec3 lvTanM;
+        float lvGlint;
+        #ifdef LV_CILIA
+          /* The beat: a power stroke (straight, fast) and a recovery (curled
+             back, slow), its phase running along the C as a metachronal wave.
+             Ten waves to the turn, so the wave closes on itself. */
+          float lvWave = uTime * 2.1 - atan(lvRoot.y, lvRoot.x) * 10.0 + lvHash(lvPh) * 0.9;
+          float lvC = fract(lvWave / 6.2831853);
+          float lvTh;
+          float lvK;
+          if (lvC < 0.3) {
+            float k = lvC / 0.3;
+            k = k * k * (3.0 - 2.0 * k);
+            lvTh = mix(-0.8, 0.8, k);
+            lvK = 0.5 * sin(3.14159265 * k);
+          } else {
+            float k = (lvC - 0.3) / 0.7;
+            float e = k * k * (3.0 - 2.0 * k);
+            lvTh = mix(0.8, -0.8, e);
+            lvK = -2.8 * sin(3.14159265 * k);
+          }
+          float lvAmp = (1.0 - lvPart) * (1.0 - 0.75 * lvStand);
+          lvTh *= lvAmp;
+          lvK *= lvAmp;
+          // A circular arc from the root: its chord, exactly, at every point along it.
+          float lvH = 0.5 * lvK * lvY;
+          float lvSinc = abs(lvH) < 1e-3 ? 1.0 - lvH * lvH / 6.0 : sin(lvH) / lvH;
+          float lvMid = lvTh + lvH;
+          lvP = lvRoot + lvL * lvY * lvSinc * (lvAxis * cos(lvMid) + lvBeat * sin(lvMid));
+          float lvEnd = lvTh + lvK * lvY;
+          lvTanM = lvAxis * cos(lvEnd) + lvBeat * sin(lvEnd);
+          // A flick of light as each power stroke ends, on about half of them.
+          lvGlint = smoothstep(0.16, 0.3, lvC) * (1.0 - smoothstep(0.3, 0.44, lvC)) * step(0.5, lvHash(lvPh * 1.7)) * lvAmp;
+          float lvW = mix(0.0042, 0.0014, lvY);
+        #else
+          float lvSx = sin(uTime * 1.25 + lvPh) * 0.6 + sin(uTime * 2.7 + lvPh * 1.9) * 0.25;
+          float lvSz = cos(uTime * 1.05 + lvPh * 1.3);
+          vec3 lvBend = (lvBeat * lvSx * 0.09 + cross(lvAxis, lvBeat) * lvSz * 0.06) * (1.0 - lvPart);
+          lvP = lvRoot + lvAxis * lvL * lvY + lvBend * lvY * lvY;
+          lvTanM = lvAxis * lvL + lvBend * 2.0 * lvY;
+          lvGlint = 0.6 * pow(max(0.0, sin(uTime * 0.8 + lvPh * 7.0)), 30.0);
+          float lvW = mix(0.0075, 0.0012, lvY) * clamp(lvLen * 3.0, 0.3, 1.0);
+        #endif
+        vLvGlint = max(lvGlint, max(lvStand, 0.7 * lvPart));
+        vLvY = lvY;
+        vec4 mvPosition = modelViewMatrix * vec4(lvP, 1.0);
+        vec3 lvTan = normalize(mat3(modelViewMatrix) * lvTanM);
+        vec3 lvToEye = normalize(-mvPosition.xyz);
+        vec3 lvSide = cross(lvTan, lvToEye);
+        float lvSideLen = length(lvSide);
+        lvSide = lvSideLen > 1e-4 ? lvSide / lvSideLen : vec3(1.0, 0.0, 0.0);
+        float lvUnit = length(modelViewMatrix[0].xyz);
+        float lvDrawn = max(lvW, uMinWidth);
+        vLvCover = lvW / lvDrawn;
+        mvPosition.xyz += lvSide * position.x * 2.0 * lvDrawn * lvUnit;
+        gl_Position = projectionMatrix * mvPosition;
+        vLvAcross = position.x * 2.0;
+        #ifndef FLAT_SHADED
+          vNormal = normalize(lvSide * position.x * 1.6 + lvToEye * 0.6);
+        #endif
+      `,
+      pars: "uniform vec3 uEdge; varying float vLvAcross; varying float vLvCover; varying float vLvGlint; varying float vLvY;",
+      beforeOpaque: /* glsl */ `
+        float lvEdgeH = vLvAcross * vLvAcross;
+        outgoingLight = mix(outgoingLight, diffuseColor.rgb * 0.85, 0.65) * (0.62 + 0.6 * lvEdgeH);
+        outgoingLight += uEdge * lvEdgeH * 0.35;
+        // 毛尖閃光: the tip, and only the tip, lit by the flick.
+        float lvTipGlint = vLvGlint * smoothstep(0.55, 1.0, vLvY);
+        outgoingLight += uEdge * lvTipGlint * (1.1 - 0.5 * lvEdgeH);
+        diffuseColor.a *= mix(vLvCover, 1.0, lvTipGlint * 0.5);
+      `,
+    });
+    return material;
+  };
+  const hairMaterial = strandMaterial("lv-sem-hair", false);
+  const ciliaMaterial = strandMaterial("lv-sem-cilia", true);
 
   const base = new THREE.Vector3();
   const n = new THREE.Vector3();
@@ -1237,22 +1345,27 @@ function buildSem(p: SemPalette, seed: number): LivingSkin {
   }
   root.add(ordered(hairs, 2));
 
-  /* Fuzz: short fine strands all over, which make her outline velvet. */
-  const FUZZ = 2600;
-  const fuzz = new THREE.InstancedMesh(strandGeometry(2), hairMaterial, FUZZ);
-  for (let i = 0; i < FUZZ; i += 1) {
+  /* Cilia: short fur all over, which makes her outline velvet; densest and
+     longest on top, where the threads rose until 2026-12-08. Five rows, so
+     a recovery stroke curls. */
+  const FUZZ = 3600;
+  const fuzz = new THREE.InstancedMesh(strandGeometry(5), ciliaMaterial, FUZZ);
+  for (let placed = 0; placed < FUZZ;) {
     const theta = thetaAt(0.01 + rand() * 0.98);
     const phi = rand() * Math.PI * 2;
     surfaceNormal(theta, phi, n);
+    const up = Math.max(0, n.y);
+    if (rand() > 0.55 + up * 0.45) continue;
     surface(theta, phi, 0.995, base);
-    dir.copy(n).add(lean.set((rand() - 0.5) * 0.9, (rand() - 0.5) * 0.9 - 0.2, (rand() - 0.5) * 0.9)).normalize();
+    dir.copy(n).add(lean.set((rand() - 0.5) * 0.5, (rand() - 0.5) * 0.5, (rand() - 0.5) * 0.5)).normalize();
     q.setFromUnitVectors(UP, dir);
-    matrix.compose(base, q, s.set(1, 0.022 + rand() * 0.045, 1));
-    fuzz.setMatrixAt(i, matrix);
+    matrix.compose(base, q, s.set(1, 0.03 + rand() * 0.04 + up * 0.025, 1));
+    fuzz.setMatrixAt(placed, matrix);
+    placed += 1;
   }
   root.add(ordered(fuzz, 2));
 
-  // Drops under the lower curve, and threads rising from the top.
+  // Drops under the lower curve.
   const dropMaterial = keep(new THREE.MeshPhysicalMaterial({
     color: p.drop, roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02,
     iridescence: 0.25, envMapIntensity: 1.7, transparent: true,
@@ -1268,36 +1381,56 @@ function buildSem(p: SemPalette, seed: number): LivingSkin {
     drops.push({ mesh: drop, size, phase: rand() * Math.PI * 2 });
     root.add(ordered(drop, 3));
   }
-  const threadMaterial = keep(new THREE.MeshBasicMaterial({ color: p.hair, transparent: true, depthWrite: false }), 0.42);
-  const threadGeometry = new THREE.CylinderGeometry(0.0035, 0.0035, 7, 4, 1, true);
-  threadGeometry.translate(0, 3.5, 0);
-  const threads: Array<{ mesh: THREE.Mesh; phase: number }> = [];
-  for (let i = 0; i < 9; i += 1) {
-    const theta = THREE.MathUtils.degToRad(48 + i * 11 + (rand() - 0.5) * 6);
-    const thread = new THREE.Mesh(threadGeometry, threadMaterial);
-    thread.position.copy(surface(theta, (rand() - 0.5) * 0.9, 0.98));
-    threads.push({ mesh: thread, phase: rand() * Math.PI * 2 });
-    root.add(ordered(thread, 3));
-  }
+
+  /* The finger and the ring, carried into her own space each frame. The
+     ring's plane is the one dressScan.ts cuts her with (world space, parked
+     a long way off when no scan runs); its last place is kept while the
+     fur settles. */
+  const toLocal = new THREE.Matrix4();
+  const localRay = new THREE.Ray();
+  const localPlane = new THREE.Plane();
+  let touching = false;
+  let lastSeconds: number | null = null;
 
   return {
     family: "sem",
     object: root,
+    touch(ray) {
+      touching = !!ray;
+      if (!ray) return;
+      toLocal.copy(root.matrixWorld).invert();
+      localRay.copy(ray).applyMatrix4(toLocal);
+      touchOrigin.value.copy(localRay.origin);
+      touchDirection.value.copy(localRay.direction);
+    },
     update(seconds, opacity, shellPx) {
+      const dt = lastSeconds === null ? 0 : THREE.MathUtils.clamp(seconds - lastSeconds, 0, 0.1);
+      lastSeconds = seconds;
       time.value = seconds;
       fade(opacity);
       const detail = livingDetail(shellPx);
       hairs.count = Math.round(HAIRS * detail);
-      fuzz.count = Math.round(FUZZ * THREE.MathUtils.clamp((detail - 0.4) / 0.6, 0, 1));
+      fuzz.count = Math.round(FUZZ * THREE.MathUtils.clamp((detail - 0.25) / 0.75, 0.2, 1));
       minWidth.value = unitsPerPixel(shellPx) * 0.9;
+
+      // Parted quickly under the finger, springing back in about half a second.
+      touchLevel.value = touching
+        ? Math.min(1, touchLevel.value + dt * 14)
+        : Math.max(0, touchLevel.value - dt * 2.4);
+      const plane = ciliaMaterial.clippingPlanes?.[0];
+      if (plane && Math.abs(plane.constant) < 1e3) {
+        toLocal.copy(root.matrixWorld).invert();
+        localPlane.copy(plane).applyMatrix4(toLocal);
+        scanPlane.value.set(localPlane.normal.x, localPlane.normal.y, localPlane.normal.z, localPlane.constant);
+        scanLevel.value = Math.min(1, scanLevel.value + dt * 12);
+      } else {
+        scanLevel.value = Math.max(0, scanLevel.value - dt * 3);
+      }
+
       for (const d of drops) {
         const swell = 1 + Math.sin(seconds * 1.1 + d.phase) * 0.08;
         d.mesh.scale.set(d.size / Math.sqrt(swell), d.size * swell, d.size / Math.sqrt(swell));
         d.mesh.rotation.z = Math.sin(seconds * 0.9 + d.phase) * 0.12;
-      }
-      for (const t of threads) {
-        t.mesh.rotation.z = Math.sin(seconds * 0.5 + t.phase) * 0.025;
-        t.mesh.rotation.x = Math.cos(seconds * 0.4 + t.phase) * 0.02;
       }
     },
     dispose: () => disposeLiving(root),
