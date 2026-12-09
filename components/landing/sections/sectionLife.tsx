@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { titleUnits } from "@/components/landing/HeroJourney";
+import { mayBreakBetween, titleUnits } from "@/components/landing/HeroJourney";
 import { startWatermarks } from "@/components/landing/sections/watermark";
 
 /* =========================================================
@@ -34,6 +34,8 @@ export function FocusWords({ text, second, secondClassName }: { text: string; se
   const render = (list: ReturnType<typeof titleUnits>) =>
     list.map((unit, index) => (
       <span key={index}>
+        {/* Where a line may break with no space to break at (mayBreakBetween says why). */}
+        {index > 0 && mayBreakBetween(list[index - 1], unit) ? <wbr /> : null}
         <span data-focus-unit="" style={{ display: "inline-block", whiteSpace: "nowrap" }}>
           {unit.text}
         </span>

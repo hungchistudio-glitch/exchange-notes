@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { titleUnits } from "@/components/landing/HeroJourney";
+import { mayBreakBetween, titleUnits } from "@/components/landing/HeroJourney";
 import { isLand } from "@/components/landing/globe/landMask";
 import { Pen } from "@/components/notes/NotesPenArrival";
 import Yumi3DFigure from "@/components/yumi3d/Yumi3DFigure";
@@ -49,6 +49,8 @@ export function SaidWords({ text, mark }: { text: string; mark: "say" | "focus" 
       <span aria-hidden="true">
         {units.map((unit, index) => (
           <span key={index}>
+            {/* Where a line may break with no space to break at (mayBreakBetween says why). */}
+            {index > 0 && mayBreakBetween(units[index - 1], unit) ? <wbr /> : null}
             <span data-about-unit={mark} style={{ display: "inline-block", whiteSpace: "pre-wrap" }}>
               {unit.text}
             </span>
