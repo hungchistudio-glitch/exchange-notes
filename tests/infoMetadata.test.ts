@@ -31,9 +31,17 @@ describe("metadata for the pages a signed-out reader can open", () => {
 
     for (const page of ["about", "community", "privacy", "terms"] as const) {
       const metadata = await buildInfoMetadata(page);
-      expect(metadata.title).toBe(copy.nav[page]);
+      const title = metadata.title as string | { absolute: string };
+      expect(typeof title === "string" ? title : title.absolute).toBe(copy.nav[page]);
       expect(metadata.description).toBeTruthy();
     }
+  });
+
+  it("says the app's name once: 'About Exchange Notes' is not given '· Exchange Notes' again", async () => {
+    // app/layout.tsx's template adds "· Exchange Notes" to a plain string.
+    expect((await buildInfoMetadata("about")).title).toEqual({ absolute: "About Exchange Notes" });
+    expect((await buildInfoMetadata("about")).openGraph?.title).toBe("About Exchange Notes");
+    expect((await buildInfoMetadata("privacy")).title).toBe("Privacy Policy");
   });
 
   it("describes each page with its own opening line, not the app's", async () => {
@@ -64,11 +72,11 @@ describe("metadata for the pages a signed-out reader can open", () => {
   });
 
   it("gives the shared card a title that names the app as well as the page", async () => {
-    const metadata = await buildInfoMetadata("about");
+    const metadata = await buildInfoMetadata("privacy");
     const openGraph = metadata.openGraph as { title?: string; locale?: string };
 
     expect(openGraph.title).toBe(
-      `${getTranslations("english")!.info.nav.about} · Exchange Notes`,
+      `${getTranslations("english")!.info.nav.privacy} · Exchange Notes`,
     );
     // Open Graph's own form, language_TERRITORY, not the document's "en".
     expect(openGraph.locale).toBe("en_US");

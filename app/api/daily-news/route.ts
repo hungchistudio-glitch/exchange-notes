@@ -15,7 +15,9 @@ export const runtime = "nodejs";
  * lib/ai/modelRequest.ts), so this is the backstop for the sum of them
  * rather than the thing a reader waits out.
  */
-export const maxDuration = 60;
+/* Five minutes: the night's batches in seven languages need more than one
+   (lib/dailyNews.ts, BATCH_DEADLINE_MS; Hobby allows 300 with Fluid Compute). */
+export const maxDuration = 300;
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 

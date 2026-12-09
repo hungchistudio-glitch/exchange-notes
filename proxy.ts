@@ -32,7 +32,14 @@ export async function proxy(request: NextRequest) {
     const frame = new URL(FRAME_PATH, request.url);
     frame.searchParams.set("src", `${request.nextUrl.pathname}${request.nextUrl.search}`);
     if (request.cookies.get(INTERFACE_MODE_COOKIE)?.value === "yumi-cosmic") frame.searchParams.set("look", "cosmic");
-    return NextResponse.rewrite(frame);
+    const response = NextResponse.rewrite(frame);
+    /* The shell may never be framed, not even by the app (app/phone-frame).
+       next.config.ts's headers, matched on the page's own path, would answer
+       it with the pages' "framed by the app only"; said again here, the
+       shell's own stricter rule is the one the browser gets. */
+    response.headers.set("x-frame-options", "DENY");
+    response.headers.set("content-security-policy", "frame-ancestors 'none'");
+    return response;
   }
 
   return updateSession(request);

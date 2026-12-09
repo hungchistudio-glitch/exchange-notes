@@ -48,6 +48,36 @@ const nextConfig: NextConfig = {
         source: "/fonts/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
+      /*
+       * Every answer (Chi, 2026-12-09: 徹底檢查整個app). Until now any site
+       * could put the app in a frame of its own and dress it up (signed in, a
+       * reader's words and keys under someone else's page), and a file could
+       * be read as a type it was not sent as. Only this site may frame it:
+       * the computer's phone-width column is this site framing itself
+       * (app/phone-frame, whose own shell may not be framed at all). No
+       * Permissions-Policy: its defaults already keep the camera and the
+       * microphone to this site, and the column hands them to its frame.
+       * tests/securityHeaders.test.ts.
+       */
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+      /* The column's shell may not be framed at all. Last, so it wins over
+         the rule above for its own address; a page answered with the shell
+         is matched on the page's address, so proxy.ts says it again there. */
+      {
+        source: "/phone-frame",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Frame-Options", value: "DENY" },
+        ],
+      },
     ];
   },
 

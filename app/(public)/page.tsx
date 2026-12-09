@@ -30,7 +30,8 @@ export async function generateMetadata(): Promise<Metadata> {
   ).meta;
 
   return {
-    title,
+    /* Its own whole title, not "… · Exchange Notes": it already says it. */
+    title: { absolute: title },
     description,
     openGraph: {
       title,
@@ -39,8 +40,10 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName: "Exchange Notes",
       locale: openGraphLocale(language),
     },
+    /* The large card, so the preview picture (opengraph-image.png, drawn by
+       scripts/landing-og-image.mjs) shows at its size. */
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title,
       description,
     },

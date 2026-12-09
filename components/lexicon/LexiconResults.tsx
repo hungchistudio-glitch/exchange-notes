@@ -446,7 +446,7 @@ export default function LexiconResults({
                   type="button"
                   onClick={() => setPickerFor(result?.query ?? query)}
                   aria-expanded={false}
-                  className="text-[0.6875rem] font-semibold text-ink-faint underline underline-offset-2"
+                  className="hit-44 relative text-[0.6875rem] font-semibold text-ink-faint underline underline-offset-2"
                 >
                   {copy.changeLanguage}
                 </button>

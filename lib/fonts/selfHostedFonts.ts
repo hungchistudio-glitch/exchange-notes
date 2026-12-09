@@ -35,13 +35,19 @@ const ROOT = `/fonts/${FONT_VERSION}`;
  * The stylesheets, in the order app/layout.tsx applies them: later
  * @font-face rules win for the characters they share, so the Zhuyin subset
  * goes last, as it always did.
+ *
+ * The .faces.css copies name each file once, its weights merged into a
+ * range (scripts/font-css.mjs; 2026-12-09): Google's own named each
+ * Chinese, Japanese and Korean file three or four times, over a megabyte of
+ * rules between them. Google's are kept beside them for pages the service
+ * worker kept before the change.
  */
 export const FONT_STYLESHEETS = {
-  latin: `${ROOT}/noto-sans.css`,
-  zh: `${ROOT}/noto-sans-tc.css`,
-  ja: `${ROOT}/noto-sans-jp.css`,
-  ko: `${ROOT}/noto-sans-kr.css`,
-  zhuyin: `${ROOT}/noto-sans-tc-zhuyin.css`,
+  latin: `${ROOT}/noto-sans.faces.css`,
+  zh: `${ROOT}/noto-sans-tc.faces.css`,
+  ja: `${ROOT}/noto-sans-jp.faces.css`,
+  ko: `${ROOT}/noto-sans-kr.faces.css`,
+  zhuyin: `${ROOT}/noto-sans-tc-zhuyin.faces.css`,
 } as const;
 
 /** Every stylesheet, in order. */

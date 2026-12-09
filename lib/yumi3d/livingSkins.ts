@@ -458,7 +458,7 @@ function buildXray(p: XrayPalette, seed: number): LivingSkin {
   const glass = (side: THREE.Side, inside: number, edge: number) => {
     const m = new THREE.MeshPhysicalMaterial({
       color: p.body, metalness: 0, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05,
-      iridescence: 1, iridescenceIOR: 1.45, iridescenceThicknessRange: [240, 700],
+      iridescence: 1, iridescenceIOR: 1.45, iridescenceThicknessMinimum: 240, iridescenceThicknessMaximum: 700,
       sheen: 0.6, sheenColor: p.edge, sheenRoughness: 0.3, envMapIntensity: 1.15,
       transparent: true, depthWrite: false, side,
     });

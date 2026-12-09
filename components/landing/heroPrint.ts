@@ -489,13 +489,17 @@ export function playHeroPrint(page: HTMLElement): HeroPrint | null {
     const cut = ready ?? measureWord(word);
     if (!cut) return false;
     const { box, size, radiusCss } = cut;
+    // Scrolled away from it: the word is inked plainly, with no film nobody sees.
+    if (box.bottom < 0 || box.top > window.innerHeight) return false;
     mark.setField(cut.field);
     mark.setScale({ dotCss: Math.min(4, Math.max(2.4, size * 0.06)), layerCss: Math.max(1, size * 0.04), wobbleUnits: 4 });
     // The canvas centred on the word, with room for the turn and the fall.
+    // Moved by a transform, its corner left where it is: set by left and top,
+    // a screen-sized canvas jumping onto the word counted as a layout shift
+    // of the whole screen (CLS 1.0 on every visit; 2026-12-09).
     const pad = Math.max(28, box.height * 0.8);
     Object.assign(canvas.style, {
-      left: `${box.left - pad}px`,
-      top: `${box.top - pad}px`,
+      transform: `translate(${box.left - pad}px, ${box.top - pad}px)`,
       width: `${box.width + pad * 2}px`,
       height: `${box.height + pad * 2}px`,
     });
