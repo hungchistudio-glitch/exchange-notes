@@ -4,7 +4,9 @@ import { catchUpDailyNews } from "@/lib/news/refillPool";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+/* Five minutes: the night's batches in seven languages need more than one
+   (lib/dailyNews.ts, BATCH_DEADLINE_MS; Hobby allows 300 with Fluid Compute). */
+export const maxDuration = 300;
 
 /**
  * Where Daily News calls Gemini each night. Since 2026-11-15 a night is

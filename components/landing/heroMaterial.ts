@@ -47,7 +47,13 @@ export type MaterialOverlay = {
   dispose(): void;
 };
 
-const OVERLAY_STYLE = "position:absolute;display:block;pointer-events:none;z-index:1;";
+/*
+ * Pinned to the host's corner and moved onto its word by a transform. Set by
+ * left and top, every placement was a layout shift: the browser counts an
+ * element whose box starts somewhere new, and the title's word is placed
+ * again at every turn (Chi, 2026-12-09: 徹底檢查整個app).
+ */
+const OVERLAY_STYLE = "position:absolute;left:0;top:0;display:block;pointer-events:none;z-index:1;";
 
 function overlayCanvas(host: HTMLElement) {
   const canvas = document.createElement("canvas");
@@ -302,8 +308,7 @@ export function createWordOverlay(word: HTMLElement, colours: MarkColours): Word
 
     /* The canvas centred on the word, with room for the turn and the fall. */
     const pad = Math.max(28, box.height * 0.8);
-    canvas.style.left = `${box.left - hostBox.left - pad}px`;
-    canvas.style.top = `${box.top - hostBox.top - pad}px`;
+    canvas.style.transform = `translate(${box.left - hostBox.left - pad}px, ${box.top - hostBox.top - pad}px)`;
     canvas.style.width = `${box.width + pad * 2}px`;
     canvas.style.height = `${box.height + pad * 2}px`;
     mark.resize();

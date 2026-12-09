@@ -4,9 +4,10 @@ import { articlesPerBatch } from "@/lib/dailyNews";
 import { LANGUAGE_CODES } from "@/lib/languages";
 
 /*
- * The cron runs on Vercel's Hobby plan, where sixty seconds is a hard
- * ceiling. Every extra language multiplies what one Gemini call has to
- * write, so the batch shrinks to keep the output per request where it was.
+ * Every extra language multiplies what one Gemini call has to write, so the
+ * batch shrinks to keep the output per request where it was. (The run itself
+ * has five minutes since 2026-12-09; it had sixty seconds when this was
+ * tuned.)
  */
 
 describe("articlesPerBatch", () => {

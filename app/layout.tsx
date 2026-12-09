@@ -17,6 +17,7 @@ import {
 import "./globals.css";
 import KeyActs from "@/components/motion/KeyActs";
 import FrameBridge from "@/components/foundation/FrameBridge";
+import { SITE_ORIGIN } from "@/lib/site";
 import { FONT_STYLESHEET_ORDER, FONT_STYLESHEETS as SHEETS } from "@/lib/fonts/selfHostedFonts";
 
 const geistMono = Geist_Mono({
@@ -55,7 +56,12 @@ export async function generateMetadata(): Promise<Metadata> {
   const language = await getServerInterfaceLanguage();
 
   return {
-    title: "Exchange Notes",
+    /* The site's own address, for the absolute links a preview needs
+       (the landing's opengraph-image.png, a hello's card). */
+    metadataBase: new URL(SITE_ORIGIN),
+    /* A page that names itself is "<name> · Exchange Notes"
+       (lib/metadata/pageTitle.ts); one that does not is the app's name. */
+    title: { default: "Exchange Notes", template: "%s · Exchange Notes" },
     description: (await loadTranslations(language)).meta.appDescription,
     manifest: `/manifest/${language}`,
     appleWebApp: {

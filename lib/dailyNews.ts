@@ -50,9 +50,9 @@ const CANDIDATES_PER_SLOT = 8;
 /*
  * How many articles go into one Gemini call.
  *
- * The cron job runs on Vercel's Hobby plan, where a function is killed at
- * sixty seconds and cannot be raised. One call carrying all twelve articles
- * is the version that risks that ceiling, so the work is split.
+ * The cron job ran on Vercel's Hobby plan with a sixty-second ceiling (five
+ * minutes since 2026-12-09, BATCH_DEADLINE_MS). One call carrying all twelve
+ * articles is the version that risks a ceiling, so the work is split.
  *
  * How far it is split stopped being a decision anyone made. This was written
  * for two languages, where twelve articles became two calls of six — and the
@@ -88,10 +88,9 @@ const MINIMUM_ARTICLES_PER_BATCH = 3;
  *
  * Every extra language multiplies what a single call has to write: a title,
  * a summary, a caption and three words with examples, again. Six articles in
- * two languages and six in five are not the same request, and the cron runs
- * on Vercel's Hobby plan where sixty seconds is a hard ceiling. Batches run
- * in parallel and a failed one only costs its own cards, so more, smaller
- * requests is the cheaper way to be wrong.
+ * two languages and six in five are not the same request, and each request
+ * has a time limit (maxAttemptMs). A failed batch only costs its own cards,
+ * so more, smaller requests is the cheaper way to be wrong.
  *
  * Floored at two: a batch of one loses the shared article context that makes
  * the model's vocabulary picks differ from card to card.
@@ -525,7 +524,13 @@ async function buildLearningBatch(
      * two requests on nearly every batch of a free tier counted per day.
      */
     hedgeAfterMs: 12_000,
-    maxAttemptMs: 20_000,
+    /*
+     * A batch in seven languages is a long answer: gemini-3.6-flash ran
+     * past the twenty seconds this was, on ten batches of 2026-12-08 and
+     * three of the 9th, and those nights ended on eight and nine cards
+     * (ai_call_log). The run has five minutes now (BATCH_DEADLINE_MS).
+     */
+    maxAttemptMs: 55_000,
     /* Nobody is waiting on the news; it yields to the camera and lookups. */
     background: true,
     /* A refused batch gives up at once; the next catch-up run asks again
@@ -592,8 +597,8 @@ async function buildLearningBatch(
  *
  * Three keeps most of the reason the batches were parallel in the first
  * place. A batch takes about ten seconds, so six in two waves is roughly
- * twenty — comfortably inside the sixty-second ceiling the cron runs under
- * on Vercel's Hobby plan, even with a retry.
+ * twenty — comfortably inside the sixty-second ceiling the cron then ran
+ * under, even with a retry.
  */
 /*
  * One at a time.
@@ -607,7 +612,7 @@ async function buildLearningBatch(
  */
 const MAX_CONCURRENT_BATCHES = 1;
 
-/** One retry per batch. A second would risk the sixty-second ceiling. */
+/** One retry per batch: a rate-limited batch is asked again once. */
 const RATE_LIMIT_RETRIES = 1;
 
 /** Long enough to cover what the API asks for, short enough to fit. */
@@ -616,19 +621,25 @@ const MAX_RETRY_WAIT_MS = 12_000;
 /*
  * How long the batches may take before no new one is started.
  *
- * maxDuration on the route is sixty seconds and cannot be raised on Hobby.
+ * Both routes that run this (the cron and the reader's refill, which runs
+ * after its answer) allow 300 seconds: Vercel's Hobby plan allows that with
+ * Fluid Compute, where it used to stop every function at sixty
+ * (vercel.com/docs/functions/configuring-functions/duration, read
+ * 2026-12-09). Sixty seconds was what cut every batch at twenty: four
+ * batches of three articles in seven languages could not fit, and nights
+ * ended short (2026-12-08: eight cards; Chi, 2026-12-09: 徹底檢查整個app).
  * This leaves room for fetching the articles beforehand and writing the pool
  * afterwards — the write is what makes the whole run worth anything, and it
  * happens only if buildLearningCards returns.
  */
-const BATCH_DEADLINE_MS = 45_000;
+const BATCH_DEADLINE_MS = 220_000;
 
 /** One batch, every candidate included. */
-const MAX_BATCH_BUDGET_MS = 25_000;
+const MAX_BATCH_BUDGET_MS = 90_000;
 /** A batch is not started with less than this; it could not finish. */
-const MIN_BATCH_BUDGET_MS = 8_000;
+const MIN_BATCH_BUDGET_MS = 25_000;
 /** When the last batch must be done by, leaving time to write the pool. */
-const RUN_FINISH_BY_MS = 52_000;
+const RUN_FINISH_BY_MS = 265_000;
 
 function isRateLimited(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
@@ -750,10 +761,9 @@ export const __testing = {
 /**
  * Turns chosen articles into pool items.
  *
- * Split into batches because the cron job runs on Vercel's Hobby plan, where
- * sixty seconds is a hard ceiling that cannot be raised: several smaller
- * calls finish in a fraction of the wall time of one large one, for the same
- * number of tokens.
+ * Split into batches so that one slow or refused answer costs only its own
+ * cards, and so that no single request has to write all twelve cards in
+ * every language at once.
  *
  * They run a few at a time rather than all at once — see runBatches, and the
  * free-tier rate limit that all-at-once was walking into every morning.
@@ -790,7 +800,7 @@ export async function buildLearningCards(
 
   /*
    * Each batch gets what is left before the run must stop, capped so one
-   * slow batch cannot take the whole minute — the pool write afterwards is
+   * slow batch cannot take the whole run — the pool write afterwards is
    * what makes any of it count.
    */
   const startedAt = Date.now();

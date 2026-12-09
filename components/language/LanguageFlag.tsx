@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { useId, type ReactElement } from "react";
 
 import type { LanguageMetadata } from "@/lib/languages";
 
@@ -166,6 +166,14 @@ export default function LanguageFlag({
   className?: string;
 }) {
   const Glyph = GLYPHS[region];
+  /*
+   * One clip per flag drawn. Named by its region alone, the library's nine
+   * American flags shared one id (flag-clip-US ×9), and a url(#…) finds the
+   * first: a flag in a hidden card could leave the others unclipped
+   * (2026-12-09). useId's own marks are not all safe in a url(), so only its
+   * letters and digits are kept.
+   */
+  const clipId = `flag-clip-${region}-${useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
 
   return (
     <svg
@@ -175,12 +183,12 @@ export default function LanguageFlag({
       focusable="false"
     >
       <defs>
-        <clipPath id={`flag-clip-${region}`}>
+        <clipPath id={clipId}>
           <rect width={W} height={H} rx={2.5} ry={2.5} />
         </clipPath>
       </defs>
 
-      <g clipPath={`url(#flag-clip-${region})`}>
+      <g clipPath={`url(#${clipId})`}>
         <Glyph />
       </g>
 

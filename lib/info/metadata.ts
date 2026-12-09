@@ -44,11 +44,14 @@ export async function buildInfoMetadata(page: InfoPageKind): Promise<Metadata> {
         ? copy.community.intro
         : (await loadLegalCopy(language))[page].intro;
 
+  /* "About Exchange Notes" already says whose it is: never "… · Exchange
+     Notes" after it (the root layout's template adds it to the rest). */
+  const named = title.includes("Exchange Notes");
   return {
-    title,
+    title: named ? { absolute: title } : title,
     description,
     openGraph: {
-      title: `${title} · Exchange Notes`,
+      title: named ? title : `${title} · Exchange Notes`,
       description,
       locale: openGraphLocale(language),
       type: "website",

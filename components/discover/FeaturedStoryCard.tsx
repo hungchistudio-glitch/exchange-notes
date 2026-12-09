@@ -153,7 +153,7 @@ export default function FeaturedStoryCard({
           type="button"
           data-wind-part="light"
           onClick={handleExploreImage}
-          className="mt-2 flex items-center gap-1.5 px-7 text-[0.75rem] font-medium transition-opacity active:opacity-70"
+          className="hit-44 relative mt-2 flex items-center gap-1.5 px-7 text-[0.75rem] font-medium transition-opacity active:opacity-70"
           style={{ color: accent }}
         >
           <ZoomIn size={13} strokeWidth={1.8} />

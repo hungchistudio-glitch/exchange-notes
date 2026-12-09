@@ -171,7 +171,8 @@ describe("pages outside the app", () => {
     const { generateMetadata } = await import("@/app/(public)/page");
     const metadata = await generateMetadata();
 
-    expect(metadata.title).toBe(traditionalChinese.meta.landingTitle);
+    // Its own whole title, not "… · Exchange Notes" (app/layout.tsx's template).
+    expect(metadata.title).toEqual({ absolute: traditionalChinese.meta.landingTitle });
     expect(metadata.openGraph?.locale).toBe("zh_TW");
   });
 

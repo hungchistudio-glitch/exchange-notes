@@ -116,6 +116,15 @@ function mountInsideViewport(items: VocabularyItem[]) {
     configurable: true,
     value: 390,
   });
+  // @tanstack/virtual-core 3.19 sizes the window by clientHeight (2026-12-09).
+  Object.defineProperty(viewport, "clientHeight", {
+    configurable: true,
+    value: VIEWPORT_HEIGHT,
+  });
+  Object.defineProperty(viewport, "clientWidth", {
+    configurable: true,
+    value: 390,
+  });
 
   document.body.append(viewport);
 
