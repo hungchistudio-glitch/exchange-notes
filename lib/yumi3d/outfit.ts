@@ -9,7 +9,7 @@ import { COLLECTION03_FINISHES } from "./collection03Finishes";
 import { COLLECTION04_BROW, COLLECTION04_CHARM, COLLECTION04_EARRINGS, COLLECTION04_EYEWEAR, COLLECTION04_HEAD, COLLECTION04_IRISES, COLLECTION04_MOUTH, COLLECTION04_NECK, COLLECTION04_NECKLACE, COLLECTION04_PIN, COLLECTION04_PUPILS } from "./collection04Outfit";
 import { COLLECTION04_FINISHES } from "./collection04Finishes";
 import { collectCollection03Motion, updateCollection03Motion } from "./collection03Motion";
-import { bringPieceToLife, life, type PieceLife } from "./livingPieces";
+import { bringPieceToLife, life, type HangSpec, type LifeMark, type PieceLife, type PieceSound } from "./livingPieces";
 import { buildLivingSkin, isLivingSkin, LIVING_SKIN_IDS, type LivingSkin } from "./livingSkins";
 import {
   MYTHIC_BROW, MYTHIC_BUILDABLE, MYTHIC_CHARM, MYTHIC_EARRINGS, MYTHIC_EYEWEAR, MYTHIC_FINISHES, MYTHIC_HEAD, MYTHIC_IRISES,
@@ -547,7 +547,9 @@ function buildPupil(id: string): THREE.Object3D {
     g.add(mesh(extrude(disc, 0.05, 0.015, 48), std(0x0c1430, 0.2, 0.08, { envMapIntensity: 0.7 }), 0, 0, EYE_RADIUS * 0.97));
     const shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.8 });
     for (const [x, y, size] of [[-0.11, 0.1, 0.13], [0.12, -0.12, 0.07]] as const) {
-      g.add(mesh(extrude(star4Shape(size, size * 0.28), 0.01, 0.004, 8), shine, x, y, EYE_RADIUS * 1.04));
+      // Living (2026-12-09): the two stars twinkle, out of step.
+      g.add(life(mesh(extrude(star4Shape(size, size * 0.28), 0.01, 0.004, 8), shine, x, y, EYE_RADIUS * 1.04),
+        { kind: "breathe", amp: 0.3, speed: 0.7, phase: x * 20 }, { kind: "rock", axis: "z", amp: 0.3, speed: 0.35, phase: x * 20 }));
     }
     const dot = mesh(new THREE.CircleGeometry(0.03, 16), shine, 0.1, 0.13, EYE_RADIUS * 1.04);
     g.add(dot);
@@ -629,7 +631,8 @@ function buildVenetianMask(): THREE.Object3D {
     const m = mesh(extrude(featherShape, 0.01, 0.004), color === 0x6b2c6e ? featherMaterial : std(color, 0, 0.7), x, 0.38, 0.55);
     m.rotation.z = rot;
     m.scale.setScalar(scale);
-    feathers.add(m);
+    // Living (2026-12-09): the plumes stir.
+    feathers.add(life(m, { kind: "rock", axis: "z", amp: 0.12, speed: 0.6, phase: x * 9 }));
   }
   return group(face, trim, jewel, feathers);
 }
@@ -808,7 +811,12 @@ function buildSteamerHat(): THREE.Object3D {
   const knot = mesh(new THREE.SphereGeometry(0.06, 14, 10), red, 0.42, 0.14, 0.46);
   const tassel = mesh(new THREE.ConeGeometry(0.05, 0.22, 12), std(0xc0262d, 0, 0.8), 0.42, -0.02, 0.46);
   tassel.rotation.z = Math.PI;
-  return group(walls, lid, rimTop, rimBottom, knot, tassel);
+  // Living (2026-12-09): a steamer still steaming: it rises through the lid's weave.
+  life(lid,
+    { kind: "emit", what: "steam", at: [0.12, 0.05, 0.05], size: 0.09, colour: 0xffffff, rate: 2.2 },
+    { kind: "emit", what: "steam", at: [-0.2, 0.05, -0.1], size: 0.08, colour: 0xffffff, rate: 1.6 },
+    { kind: "voice", sound: "wood" });
+  return group(walls, lid, rimTop, rimBottom, knot, life(tassel, { kind: "rock", axis: "x", amp: 0.12, speed: 0.8 }));
 }
 
 function buildHeadphones(): THREE.Object3D {
@@ -1025,7 +1033,8 @@ function buildLavenderBrooch(): THREE.Object3D {
   const budGeometry = new THREE.SphereGeometry(0.03, 10, 8);
   const g = group();
   for (const [angle, length] of [[-0.32, 0.5], [0, 0.58], [0.3, 0.52]] as const) {
-    const sprig = group();
+    // Living (2026-12-09): the sprigs sway in a breeze, each a little behind the last.
+    const sprig = life(group(), { kind: "rock", axis: "z", amp: 0.08, speed: 0.45, phase: angle * 6 }, { kind: "voice", sound: "rustle" });
     sprig.rotation.z = angle;
     sprig.add(mesh(new THREE.CylinderGeometry(0.01, 0.012, length, 6), stem, 0, length / 2, 0));
     for (let i = 0; i < 11; i += 1) {
@@ -1090,10 +1099,14 @@ function buildSunBrooch(): THREE.Object3D {
     ray.scale.z = 0.4;
     rays.add(ray);
   }
-  return group(disc, ring, centre, rays);
+  // Living (2026-12-09): the rays turn slowly round the sun.
+  return group(disc, ring, centre, life(rays, { kind: "spin", axis: "z", speed: 0.3 }));
 }
 
 // ------------------------------------------------------------------- mouth
+
+/* Baked things crunch under a finger (livingPieces.ts, voice). */
+const CRUNCH: LifeMark = { kind: "voice", sound: "crunch" };
 
 /* Mouth pieces and charms hang: their origin is where they are held, and
    they fall away below it. */
@@ -1154,7 +1167,7 @@ function buildPineappleCake(): THREE.Object3D {
   const cake = mesh(extrude(roundedRect(0.44, 0.44, 0.07), 0.16, 0.035, 12), [face, crust], 0.08, -0.36, 0);
   cake.rotation.set(0.25, -0.35, 0.12);
   const loop = mesh(new THREE.TorusGeometry(0.07, 0.018, 8, 20), brass(), -0.14, -0.12, 0);
-  return group(cake, loop);
+  return life(group(cake, loop), CRUNCH);
 }
 
 function buildSoupDumpling(): THREE.Object3D {
@@ -1214,7 +1227,7 @@ function buildBagel(): THREE.Object3D {
     );
   }, 5);
   const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), 0.12, -0.04, 0);
-  return group(ring, loop);
+  return life(group(ring, loop), CRUNCH);
 }
 
 function buildPretzel(): THREE.Object3D {
@@ -1237,7 +1250,7 @@ function buildPretzel(): THREE.Object3D {
     pretzel.add(grain);
   }
   const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), 0.06, -0.06, 0);
-  return group(pretzel, loop);
+  return life(group(pretzel, loop), CRUNCH);
 }
 
 function buildPancakes(): THREE.Object3D {
@@ -1253,6 +1266,8 @@ function buildPancakes(): THREE.Object3D {
   syrup.scale.y = 0.12;
   const butter = mesh(new THREE.BoxGeometry(0.09, 0.05, 0.09), std(0xf5dd8a, 0, 0.4), 0.02, 0.21, 0.02);
   butter.rotation.y = 0.4;
+  // Living (2026-12-09): fresh off the griddle: steam rises and the butter slumps as it melts.
+  life(butter, { kind: "breathe", amp: 0.08, speed: 0.35 }, { kind: "emit", what: "steam", at: [0, 0.06, 0], size: 0.06, colour: 0xfbf3e6, rate: 1.4 });
   const plate = mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.025, 48), glaze(0xf7f4ee, 0.15), 0, -0.045, 0);
   g.add(syrup, butter, plate);
   g.position.set(0.18, -0.42, 0);
@@ -1276,7 +1291,7 @@ function buildCroissant(): THREE.Object3D {
   const croissant = mesh(geometry, glaze(0xc77f36, 0.42), 0.2, -0.36, 0);
   croissant.rotation.z = 0.25;
   const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), 0.0, -0.06, 0);
-  return group(croissant, loop);
+  return life(group(croissant, loop), CRUNCH);
 }
 
 function buildBaguette(): THREE.Object3D {
@@ -1476,6 +1491,8 @@ function buildFlamencoFan(): THREE.Object3D {
   g.scale.setScalar(0.85);
   g.position.set(0.18, -0.52, 0.02);
   g.rotation.z = 0.25;
+  // Living (2026-12-09): the fan waves on its rivet, a flamenco flourish.
+  life(g, { kind: "rock", axis: "z", amp: 0.26, speed: 0.55 }, { kind: "voice", sound: "rustle" });
   const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), 0.05, -0.08, 0);
   return group(g, loop);
 }
@@ -1720,7 +1737,8 @@ function buildSkateboard(): THREE.Object3D {
     }
   }
   parts.rotation.y = 0.5;
-  return parts;
+  // Living (2026-12-09): now and then it kickflips about its long axis.
+  return life(parts, { kind: "tick", axis: "y", step: Math.PI * 2, every: 3.6 }, { kind: "voice", sound: "wood" });
 }
 
 function buildRoadSign(): THREE.Object3D {
@@ -1779,7 +1797,11 @@ function buildMokaCharm(): THREE.Object3D {
   handle.rotation.z = 0.15;
   const spout = mesh(new THREE.ConeGeometry(0.04, 0.08, 4), aluminium, 0.16, -0.25, 0);
   spout.rotation.z = -Math.PI / 2.5;
-  return group(lower, waist, upper, lid, knob, handle, spout);
+  // Living (2026-12-09): coffee's up: steam from the spout, the lid bubbling.
+  const top = life(group(lid, knob), { kind: "bob", amp: 0.006, speed: 2.8 });
+  return life(group(lower, waist, upper, top, handle, spout),
+    { kind: "emit", what: "steam", at: [0.21, -0.22, 0], size: 0.05, colour: 0xf2ede6, rate: 1.5 },
+    { kind: "voice", sound: "clink" });
 }
 
 function buildArtBook(): THREE.Object3D {
@@ -1985,6 +2007,9 @@ function headAnchor() {
   const r = SHELL_RADIUS + TUBE_RADIUS * 0.82;
   a.position.set(Math.cos(HEAD_ANGLE) * r, Math.sin(HEAD_ANGLE) * r, 0);
   a.rotation.z = HEAD_ANGLE - Math.PI / 2;
+  /* A hat sits loose on her and tips back a little as she turns
+     (livingPieces.ts; Chi, 2026-12-09: 跟著 Yumi 的動作). */
+  a.userData.lifeHang = { hz: 2.4, damp: 7, limit: 0.07, gain: 0.22, above: true } satisfies HangSpec;
   return a;
 }
 
@@ -2044,6 +2069,8 @@ export type OutfitRigParts = {
    * textures and is the caller's to dispose.
    */
   shellChanging?: (shell: THREE.Mesh | null, before: (() => THREE.MeshPhysicalMaterial) | null) => void;
+  /** A finger has come onto a piece: its sound (livingPieces.ts; the shop's stand plays it). */
+  onPieceTouch?: (sound: PieceSound) => void;
 };
 
 export type OutfitRig = {
@@ -2060,6 +2087,10 @@ export type OutfitRig = {
   setDilation(scale: number): void;
   /** A finger on her, a ray in world space (null: let go): a furred skin parts under it (livingSkins.ts). */
   touch(ray: THREE.Ray | null): void;
+  /** How far into Yumi Cosmic the scene is, 0..1: a piece's lights glow at night. */
+  setNight(level: number): void;
+  /** True while she wears a pupil or an iris: her gaze may follow the pointer (scene.ts, lookAt). */
+  wantsLook(): boolean;
   dispose(): void;
 };
 
@@ -2101,6 +2132,18 @@ function earringMount() {
 
 /* A necklace hangs across the front of the lower tube from two studs. */
 const NECKLACE_CENTRE = new THREE.Vector3(0, -SHELL_RADIUS + .05, TUBE_FRONT + .035);
+const NECKLACE_STUDS = new THREE.Vector3(0, -SHELL_RADIUS + .30, TUBE_FRONT - .015);
+
+/* Hung from the line through its two studs, so it can swing out from her as
+   she turns and moves, never into her (livingPieces.ts; Chi, 2026-12-09). */
+function necklaceSwing(piece: THREE.Object3D) {
+  const pivot = new THREE.Group();
+  pivot.position.copy(NECKLACE_STUDS);
+  pivot.userData.lifeHang = { axes: "x", hz: 0.95, limit: 0.32, gain: 0.45, xRange: [-0.32, 0.015] } satisfies HangSpec;
+  piece.position.copy(NECKLACE_CENTRE).sub(NECKLACE_STUDS);
+  pivot.add(piece);
+  return pivot;
+}
 
 function necklaceStuds() {
   const fasteners = group();
@@ -2142,6 +2185,8 @@ function buildStation33(slot: ShopSlot, id: string): { model?: THREE.Object3D; e
     frame.add(piece.band);
     piece.front.position.copy(tubeCentre(NECK_ANGLE));
     piece.front.position.z = TUBE_FRONT + 0.07;
+    // Its ends trail and flutter (livingPieces.ts, Cloth).
+    piece.front.userData.lifeCloth = true;
     return { model: group(frame, piece.front) };
   }
   if (slot === "pin" && STATION33_PIN[id]) {
@@ -2177,9 +2222,7 @@ function buildStation33(slot: ShopSlot, id: string): { model?: THREE.Object3D; e
     return { model: frame };
   }
   if (slot === "necklace" && STATION33_NECKLACE[id]) {
-    const piece = STATION33_NECKLACE[id]();
-    piece.position.copy(NECKLACE_CENTRE);
-    return { model: group(piece, necklaceStuds()) };
+    return { model: group(necklaceSwing(STATION33_NECKLACE[id]()), necklaceStuds()) };
   }
   return null;
 }
@@ -2213,10 +2256,7 @@ function buildForSlot(slot: ShopSlot, id: string): { model?: THREE.Object3D; eye
     if (slot === "head") { const a = headAnchor(); a.add(cultural); return { model: a }; }
     if (slot === "pin") { const a = pinAnchor(); a.add(cultural); return { model: a }; }
     if (slot === "charm") { const {parts, anchor} = hangingAnchor(CHARM_ANGLE, 0, TUBE_RADIUS, .16); anchor.add(cultural); return {model: group(parts,anchor)}; }
-    if (slot === "necklace") {
-      cultural.position.copy(NECKLACE_CENTRE);
-      return { model: group(cultural, necklaceStuds()) };
-    }
+    if (slot === "necklace") return { model: group(necklaceSwing(cultural), necklaceStuds()) };
     return { model: cultural };
   }
   if (slot === "pupil" && PUPILS.has(id)) return { look: buildPupil(id) };
@@ -2237,6 +2277,7 @@ function buildForSlot(slot: ShopSlot, id: string): { model?: THREE.Object3D; eye
     const front = piece.front;
     front.position.copy(tubeCentre(NECK_ANGLE));
     front.position.z = TUBE_FRONT + 0.07;
+    front.userData.lifeCloth = true;
     return { model: group(frame, front) };
   }
   if (slot === "pin" && PIN[id]) {
@@ -2281,6 +2322,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
   const touchRay = new THREE.Ray();
   let touchHeld = false;
   let motionTime = 0;
+  let night = 0;
   /* A living skin (livingSkins.ts) brings its own body: it stands beside the
      shell, in the shell's own group (YU, which moves on its own in the
      opening film), and the shell's material is hidden while it shows. While
@@ -2404,7 +2446,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
         updateCollection03Motion(piece.motion, motionTime, reducedMotion);
         const alive = piece.life;
         if (!alive) continue;
-        alive.update(motionTime, Math.max(0, Math.min(dt, 1 / 30)), reducedMotion);
+        alive.update(motionTime, Math.max(0, Math.min(dt, 1 / 30)), reducedMotion, night);
         /* The shop's scan ring cuts a piece going on with one plane; the
            moment its middle comes onto the shown side, the ring is passing. */
         const plane = alive.probe?.clippingPlanes?.[0];
@@ -2414,7 +2456,10 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
         piece.scanSide = side;
         if (touchHeld) {
           const near = touchRay.distanceSqToPoint(alive.centre) < 0.5 * 0.5;
-          if (near && !piece.near) alive.nudge(0.8);
+          if (near && !piece.near) {
+            alive.nudge(0.8);
+            parts.onPieceTouch?.(alive.voice);
+          }
           piece.near = near;
         } else piece.near = false;
       }
@@ -2452,6 +2497,14 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       living?.skin.touch?.(ray);
       touchHeld = !!ray;
       if (ray) touchRay.copy(ray);
+    },
+
+    setNight(level) {
+      night = level;
+    },
+
+    wantsLook() {
+      return worn.has("pupil") || worn.has("iris");
     },
 
     dispose() {

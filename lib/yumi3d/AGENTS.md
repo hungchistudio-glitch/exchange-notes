@@ -39,20 +39,44 @@ Every piece Yumi can wear is built in code. There are no model files.
     `Box3.setFromObject` and the inverse: her turn inflates a world box.
   - `tests/yumiDressScan.test.ts` checks the order of it all.
 - **Living pieces** (Chi, 2026-12-08: 至少 29 樣有生命感的飾品; all 39,
-  all three kinds of life). `livingPieces.ts`. A builder marks what moves
-  with `life(object, …marks)` (spin, rock, bob, breathe, flicker, level,
-  ripple, emit); a mount marked `userData.lifeHang` (outfit.ts's
-  `hangingAnchor`, earring drops) swings as a damped pendulum driven by
-  how its point accelerates. `bringPieceToLife` reads the marks when the
-  piece goes on; the rig ticks it, and a finger or the scan ring passing
-  over it (the side of the clipping plane its `probe` material carries)
-  nudges it. Emitters are sprites with a `DataTexture` dot, never a page
-  canvas; ripples move the piece's own vertices on the CPU (fresh geometry
-  per piece, never shared). Transforms only: never touch a material a
-  builder may share. Reduced motion holds every part where it was built.
-  The ids and prices are `lib/shop/livingPieces.ts`;
-  `tests/yumiLivingPieces.test.ts` holds that every one moves and no other
-  piece is marked.
+  all three kinds of life; 2026-12-09: 把商店裡更多商品改成有生命的, every
+  group and the game rewards too). `livingPieces.ts`. A builder marks what
+  moves with `life(object, …marks)` (spin, rock, bob, breathe, flicker,
+  level, ripple, emit, slide, tick, blink; `glow` and `voice` are not
+  motion). Every piece now has life on her, marked or not:
+  - **With her motion**: a mount marked `userData.lifeHang` swings as a
+    damped pendulum driven by how its point accelerates (`hangingAnchor`,
+    earring drops; a necklace from the line through its studs, only out
+    from her, `xRange`; a hat sits loose and tips, `above`). A scarf's
+    front is `userData.lifeCloth`: its ends trail and flutter (`Cloth`,
+    vertices moved on the CPU, the knot held).
+  - **Her eye follows you**: with a pupil or an iris on, the shop's stand
+    turns her gaze to a hovering mouse or a dragging finger (scene.ts
+    `lookAt`, ShopStage's pointer handlers) and eases back after it goes.
+    A pupil or iris without marks turns and breathes slowly (`SLOT_LIFE`).
+  - **A sound under a finger**: each piece has a `voice` (a mark, or its
+    slot's, `SLOT_VOICE`); the rig calls `onPieceTouch` and the stand plays
+    `interfaceSounds.piece`, under the interface sounds' setting.
+  - **Light at night**: `glow` marks and every strongly emissive part
+    (`glowFromEmissive`) get an additive sprite that shows only as the
+    scene goes into Yumi Cosmic (`setNight`, from the scene's eased
+    `cosmicNow`).
+  - **A glint** on a piece with no motion of its own: one star sprite
+    flaring on one of its shiny vertices every few seconds.
+  `bringPieceToLife` reads the marks when the piece goes on; the rig ticks
+  it, and a finger or the scan ring passing over it (the side of the
+  clipping plane its `probe` material carries) nudges it. Emitters are
+  sprites with a `DataTexture` dot, never a page canvas; ripples move the
+  piece's own vertices (fresh geometry per piece, never shared).
+  Transforms only: never touch a material a builder may share. A mark
+  must not change where a part rests: wrap a part in a group to move its
+  pivot, and keep the built pose, or the shop's thumbnails no longer match.
+  Collection 03's own motion (`collection03Motion.ts`) writes absolute
+  rotations, so new motion there goes on an inner group. Reduced motion
+  holds every part where it was built. What costs more is
+  `lib/shop/livingPieces.ts`; `tests/yumiLivingPieces.test.ts` holds that
+  every piece moves on her and rests as built, and that a piece with motion
+  of its own is priced and one without is not.
 - **The plinth's reflection is a mirror of its whole face** (Chi,
   2026-12-08: 真實鏡面, then 整個台面當鏡子). Her reflection is drawn by
   a camera mirrored about the floor and orbited about the point below her

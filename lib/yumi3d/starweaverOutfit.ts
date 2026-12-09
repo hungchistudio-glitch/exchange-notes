@@ -5,6 +5,7 @@ import {
   SHELL_REPEAT, extrude, group, lathe, mesh, paint, phys, std,
   type ShellFinish,
 } from "./outfitKit";
+import { life } from "./livingPieces";
 import { browPost, jumpRing, onBrow, rod, tubeClamp } from "./station33Outfit";
 
 /* =========================================================
@@ -228,7 +229,8 @@ function buildOrbitDrop(): THREE.Object3D {
   const pin = rod([[0, -0.11, 0], [0, -0.14 - height * 0.3, 0]], 0.008, metal);
   const claws = [-1, 1].map(side => strut(
     [side * 0.03, -0.14 - height * 0.3 - 0.06, -0.035], [side * 0.05, -0.14 - height * 0.3 - 0.12, 0.012], 0.007, metal));
-  return group(earringTop(metal), orbit, pin, stone, cup, ...claws);
+  // Living (2026-12-09): the orbit turns round its stone.
+  return group(earringTop(metal), life(orbit, { kind: "spin", axis: "y", speed: 0.9 }), pin, stone, cup, ...claws);
 }
 
 /* 05 Two fine silver threads, long and short, meeting at a small comet's core. */
@@ -240,6 +242,8 @@ function buildCometThread(): THREE.Object3D {
   const long = rod([[0, -0.12, 0], [-0.015, -0.12 - length * 0.5, 0.01], [0.03, -0.12 - length, 0.01]], 0.007, metal);
   const short = rod([[0, -0.12, 0], [0.05, -0.12 - length * 0.42, -0.006], [0.03, -0.12 - length * 0.92, 0.01]], 0.007, metal);
   const bead = mesh(new THREE.SphereGeometry(0.014, 10, 8), metal, 0, -0.12, 0);
+  // Living (2026-12-09): the comet sheds a trail of ice as it swings.
+  life(core, { kind: "emit", what: "fall", at: [0, -0.02, 0.02], size: 0.03, colour: 0xe6f4ff, rate: 2 }, { kind: "voice", sound: "chime" });
   return group(earringTop(metal), long, short, bead, core, glow);
 }
 
@@ -260,6 +264,9 @@ function buildBinaryMoons(): THREE.Object3D {
   const upper = moon(small, metal, -0.14 - small, 0.035);
   const lower = moon(big, blackCeramic(), -0.14 - small * 2 - big + 0.02, -0.02);
   const pin = rod([[0, -0.11, 0], [0.03, -0.14, 0]], 0.008, metal);
+  // Living (2026-12-09): the two moons turn on their drop, out of step, showing face and edge.
+  life(upper, { kind: "rock", axis: "y", amp: 0.5, speed: 0.4, phase: 0 });
+  life(lower, { kind: "rock", axis: "y", amp: 0.45, speed: 0.4, phase: Math.PI });
   return group(earringTop(metal), pin, upper, lower);
 }
 
@@ -277,7 +284,8 @@ function buildStarSpindle(): THREE.Object3D {
   const core = mesh(extrude(fourPointStar(0.07, 0.025), 0.03, 0.008, 4), frost(0.08), 0, top - height / 2, -0.015);
   const holders = rod([[0, top, 0], [0, top - height / 2 + 0.07, 0]], 0.005, metal);
   const lowerHolder = rod([[0, top - height / 2 - 0.07, 0], [0, bottom, 0]], 0.005, metal);
-  return group(earringTop(metal), side(1), side(-1), holders, lowerHolder, core);
+  // Living (2026-12-09): the star core turns in its spindle.
+  return group(earringTop(metal), side(1), side(-1), holders, lowerHolder, life(core, { kind: "spin", axis: "y", speed: 1.1 }, { kind: "voice", sound: "chime" }));
 }
 
 /* 08 A short conical spiral, like a signal wound into a jewel; an ice bead at its end. */
@@ -292,7 +300,8 @@ function buildSignalSpiral(): THREE.Object3D {
     const r = 0.012 + widest * t;
     points.push([Math.cos(a) * r, -0.12 - height * t, Math.sin(a) * r]);
   }
-  const coil = rod(points, 0.013, metal);
+  // Living (2026-12-09): the coil turns, so the signal seems to run down it to the bead.
+  const coil = life(rod(points, 0.013, metal), { kind: "spin", axis: "y", speed: 1.4 }, { kind: "voice", sound: "tick" });
   const end = points[points.length - 1];
   const bead = mesh(new THREE.SphereGeometry(0.035, 16, 12), ice(0.12), end[0], end[1] - 0.025, end[2]);
   return group(earringTop(metal), coil, bead);
@@ -320,7 +329,11 @@ function buildPortalSeed(): THREE.Object3D {
   hexagon(r * 0.92, 0).forEach(([x, yy], i) => (i ? backShape.lineTo(x, yy - y) : backShape.moveTo(x, yy - y)));
   backShape.closePath();
   const plate = mesh(extrude(backShape, 0.01, 0.003, 6), metal, 0, y, -0.03);
-  const seed = mesh(new THREE.SphereGeometry(0.045, 20, 14), opal(), 0, y, 0.005);
+  // Living (2026-12-09): the seed in the gate breathes and lets off light.
+  const seed = life(mesh(new THREE.SphereGeometry(0.045, 20, 14), opal(), 0, y, 0.005),
+    { kind: "breathe", amp: 0.12, speed: 0.45 },
+    { kind: "emit", what: "sparkles", at: [0, 0, 0.04], size: 0.03, colour: 0xf2e8ff, rate: 1.2 },
+    { kind: "glow", at: [0, 0, 0], size: 0.2, colour: 0xe8dcff, pulse: 0.45 });
   const claws = [0, 1, 2, 3].map(k => {
     const a = Math.PI / 4 + (k * Math.PI) / 2;
     const [cx, cy] = around(0.05, a);
@@ -381,6 +394,8 @@ function buildZenithPin(): THREE.Object3D {
   const star = mesh(extrude(fourPointStar(0.09, 0.035), 0.03, 0.01, 6), lavender());
   star.rotation.x = -Math.PI / 2;
   star.position.set(...onBrow(0.15, 0.115));
+  // Living (2026-12-09): the star at the zenith turns.
+  life(star, { kind: "spin", axis: "z", speed: 0.6 }, { kind: "voice", sound: "chime" });
   return group(seat, pin, star, browPost(metal, 0.06));
 }
 
@@ -473,6 +488,8 @@ function buildStellarCompass(): THREE.Object3D {
   needleShape.closePath();
   const needle = mesh(extrude(needleShape, 0.012, 0.004, 4), whiteGlaze(), 0, y, 0.07 + depth / 2 + 0.012);
   needle.rotation.z = 0.35;
+  // Living (2026-12-09): the needle seeks, wilder when touched.
+  life(needle, { kind: "rock", axis: "z", amp: 0.4, speed: 0.3 }, { kind: "voice", sound: "tick" });
   const pivot = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.03, 12), metal, 0, y, 0.07 + depth / 2 + 0.02);
   pivot.rotation.x = Math.PI / 2;
   const courses = Array.from({ length: 7 }, (_, i) => {
@@ -498,6 +515,9 @@ function buildWeaversKnot(): THREE.Object3D {
   b.scale.set(0.085, 0.12, 0.085);
   b.rotation.y = -0.5;
   const seed = mesh(new THREE.SphereGeometry(0.028, 16, 12), opal(), 0, y - 0.01, 0.08);
+  // Living (2026-12-09): the two orbits sway through each other, never touching.
+  life(a, { kind: "rock", axis: "y", amp: 0.22, speed: 0.35, phase: 0 });
+  life(b, { kind: "rock", axis: "y", amp: 0.22, speed: 0.35, phase: Math.PI });
   const bail = jumpRing(0.03, 0.01, silver, -0.1);
   bail.position.z = 0.075;
   const link = jumpRing(0.02, 0.007, silver, -0.17);

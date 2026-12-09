@@ -229,7 +229,9 @@ export function onEye(shape: THREE.Shape, material: THREE.Material, depth = 0.06
 
 function buildCompassArrow(): THREE.Object3D {
   const s = roundedPolygon([[0, 0.31], [0.225, -0.25], [0, -0.12], [-0.225, -0.25]], 0.035);
-  return group(onEye(s, std(0x26343d, 0.1, 0.3, { envMapIntensity: 0.6 }), 0.07, 0.008));
+  // Living (2026-12-09): the arrow hunts for its heading, wilder when touched.
+  return group(life(onEye(s, std(0x26343d, 0.1, 0.3, { envMapIntensity: 0.6 }), 0.07, 0.008),
+    { kind: "rock", axis: "z", amp: 0.38, speed: 0.32 }, { kind: "voice", sound: "tick" }));
 }
 
 function buildSixBlade(): THREE.Object3D {
@@ -248,6 +250,9 @@ function buildSixBlade(): THREE.Object3D {
   hole.absarc(0, 0, 0.125, 0, Math.PI * 2, false);
   const centre = onEye(hole, std(0x080a0a, 0.2, 0.25), 0.05, 0.012);
   centre.position.z += 0.012;
+  // Living (2026-12-09): the aperture works: the leaves turn as the opening widens and narrows.
+  life(g, { kind: "rock", axis: "z", amp: 0.22, speed: 0.18, phase: 0 }, { kind: "voice", sound: "whir" });
+  life(centre, { kind: "breathe", amp: 0.16, speed: 0.18, phase: 0 });
   return group(g, centre);
 }
 
@@ -527,7 +532,11 @@ function buildFlightCap(): THREE.Object3D {
   const box = mesh(extrude(roundedRect(0.16, 0.18, 0.03), 0.12, 0.012), metal, 0.47, 0.04, 0.05);
   box.rotation.y = Math.PI / 2;
   const antenna = rod([[0.5, 0.12, 0.05], [0.58, 0.42, 0.05], [0.62, 0.6, 0.05]], 0.013, metal);
-  const tip = mesh(new THREE.SphereGeometry(0.035, 14, 10), std(0x26303a, 0.4, 0.3), 0.62, 0.62, 0.05);
+  // Living (2026-12-09): the antenna's tip sends rings out, and glows at night.
+  const tip = life(mesh(new THREE.SphereGeometry(0.035, 14, 10), std(0x26303a, 0.4, 0.3), 0.62, 0.62, 0.05),
+    { kind: "emit", what: "rings", at: [0, 0, 0], size: 0.16, colour: 0xcfe6ff, rate: 0.9 },
+    { kind: "glow", at: [0, 0, 0], size: 0.18, colour: 0x9fd0ff, pulse: 0.9 },
+    { kind: "voice", sound: "tick" });
 
   // Chin straps from the rim down to the clamp under the tube.
   const strapMat = std(0x2f3a45, 0.1, 0.6);
@@ -578,6 +587,8 @@ function buildFanCrown(): THREE.Object3D {
   fan.add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.08, 20), metal, 0, 0, 0).rotateX(Math.PI / 2));
   fan.position.y = pivotY;
   fan.rotation.x = -0.12;
+  // Living (2026-12-09): the fan sways about its pivot, fanning her.
+  life(fan, { kind: "rock", axis: "y", amp: 0.24, speed: 0.42 }, { kind: "voice", sound: "rustle" });
 
   // A low socket under the pivot, standing on the clamp.
   const socket = mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.12, 20), metal, 0, 0.06, 0);
@@ -785,7 +796,8 @@ function buildHawSkewer(): THREE.Object3D {
     fruit.scale.set(1, 0.9, 1);
     g.add(fruit);
   }
-  return g;
+  // The sugar crackles under a finger.
+  return life(g, { kind: "voice", sound: "crunch" });
 }
 
 function crust() {
@@ -892,7 +904,11 @@ function buildShuttlePod(): THREE.Object3D {
     wing.scale.x = side;
     wings.add(wing);
   }
-  const nozzle = mesh(new THREE.CylinderGeometry(0.05, 0.075, 0.07, 20), metal, 0, -0.7, 0);
+  // Living (2026-12-09): its thruster fires, sparks falling from the nozzle, a glow at night.
+  const nozzle = life(mesh(new THREE.CylinderGeometry(0.05, 0.075, 0.07, 20), metal, 0, -0.7, 0),
+    { kind: "emit", what: "fall", at: [0, -0.05, 0], size: 0.045, colour: 0xffa850, rate: 4 },
+    { kind: "glow", at: [0, -0.06, 0], size: 0.22, colour: 0xff9a40, pulse: 1.4 },
+    { kind: "voice", sound: "whir" });
   const top = jumpRing(0.045, 0.012, metal);
   const stem = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.08, 8), metal, 0, -0.12, 0);
   return group(body, window, frame, wings, nozzle, top, stem);
@@ -916,6 +932,8 @@ function buildScooterToken(): THREE.Object3D {
   const bar = rod([[0.13, -0.3, -0.09], [0.13, -0.3, 0.09]], 0.016, std(0x3a3f44, 0.6, 0.4));
   const lamp = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.03, 20), glaze(0xf7f1d0, 0.1), 0.21, -0.33, 0);
   lamp.rotation.z = Math.PI / 2;
+  // Its lamp is lit at night; it beeps under a finger.
+  life(lamp, { kind: "glow", at: [0, 0.03, 0], size: 0.2, colour: 0xfff2c0, pulse: 0.3 }, { kind: "voice", sound: "pop" });
   const seat = mesh(extrude(roundedRect(0.16, 0.05, 0.02), 0.09, 0.01), std(0x23272b, 0, 0.7), -0.12, -0.45, 0);
   const post = rod([[-0.12, -0.5, 0], [-0.12, -0.47, 0]], 0.02, mint);
   // The ring at the top, joined to the handlebar by a short stem.
@@ -1188,7 +1206,8 @@ function buildFanPendant(): THREE.Object3D {
   }
   const edge = rod([[R, 0, 0.022], [-R, 0, 0.022]], 0.01, metal);
   const rivet = mesh(new THREE.SphereGeometry(0.022, 12, 10), metal, 0, 0, 0.03);
-  const pendant = group(fan, ribs, edge, rivet);
+  // Living (2026-12-09): the little fan waves on its rivet.
+  const pendant = group(life(group(fan, ribs, edge), { kind: "rock", axis: "z", amp: 0.2, speed: 0.5 }, { kind: "voice", sound: "rustle" }), rivet);
   // Open, arc up, hung from a ring at the top of the arc.
   pendant.position.set(0, -0.15 - R, 0.08);
   const bail = jumpRing(0.025, 0.009, metal, -0.1);

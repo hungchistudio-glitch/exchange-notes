@@ -78,7 +78,7 @@ import {
 import { MYTHIC_ITEMS, isMythic } from "@/lib/shop/mythicCollection";
 import { NIGHTSCALE_ITEMS, isNightscale, nightscaleItem } from "@/lib/shop/nightscaleCollection";
 import { STARWEAVER_ITEMS, isStarweaver, starweaverItem } from "@/lib/shop/starweaverCollection";
-import { isLivingPiece } from "@/lib/shop/livingPieces";
+import { movesPlainly } from "@/lib/shop/livingPieces";
 import { markScrolling } from "@/lib/shop/scrollQuiet";
 import { ShopClosedError, type ShopWallet, type WardrobeState } from "@/lib/shop/wallet";
 import { setWornOutfit } from "@/lib/shop/wornOutfit";
@@ -662,7 +662,7 @@ export default function YumiShop({
         data-relic={isStarweaver(item.id) ? "owned" : undefined}
         data-nightscale={isNightscale(item.id) ? "owned" : undefined}
         data-specimen={family}
-        data-alive={isLivingPiece(item.id) ? "true" : undefined}
+        data-alive={movesPlainly(item.id) ? "true" : undefined}
         data-compared={comparePick?.right.id === item.id || comparePick?.left?.id === item.id ? "true" : undefined}
         data-coach-target="shop-item"
         aria-pressed={trying}
@@ -685,7 +685,7 @@ export default function YumiShop({
           </span>
         ) : <ShopThumb item={item} className={styles.thumb} />}
         {/* One of the thirty-nine that move on her (Chi, 2026-12-08: 活). */}
-        {isLivingPiece(item.id) && <span className={styles.aliveBadge}><i aria-hidden="true" />{copy.specimen.alive}</span>}
+        {movesPlainly(item.id) && <span className={styles.aliveBadge}><i aria-hidden="true" />{copy.specimen.alive}</span>}
         {isNewArrival(item) && !trying && !wearing && <span className={styles.newBadge}>{collectionCopy.newItem}</span>}
         {isMythic(item.id) && !trying && !wearing && <span className={styles.limitedBadge}>{copy.vault.limited}</span>}
         {isStarweaver(item.id) && !trying && !wearing && <span className={styles.limitedBadge} data-relic="true">{copy.relics.limited}</span>}

@@ -26,6 +26,12 @@
   (`*_yumi_shop_living_pieces.sql`) is applied after the deploy: the
   database charges its own price, so a reader is never charged more than
   the page showed. The motion is `lib/yumi3d/livingPieces.ts`.
+  Since 2026-12-09 (Chi: 把商店裡更多商品改成有生命的 · 只漲動得明顯的)
+  every piece has some life, and fifty-five more that move plainly joined
+  the table (ninety-four in all; `*_yumi_shop_living_pieces_more.sql`).
+  Only those wear 活 (`movesPlainly`); the rest kept their price.
+  `tests/yumiLivingPieces.test.ts` holds that a piece with motion of its
+  own is priced, and one without is not.
 - **Ids are permanent.** Ownership, the worn outfit and the database's price
   list are all stored by id. Names are display text, never keys.
 - **The database charges, not the client.** Prices live in
