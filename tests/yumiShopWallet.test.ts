@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { EGG_ID, HATCHLING_ITEMS } from "@/lib/shop/companionCollection";
+import { EGG_ID, HATCHLING_ITEMS, eggClue } from "@/lib/shop/companionCollection";
 import { ShopClosedError, createPreviewWallet, createSupabaseWallet } from "@/lib/shop/wallet";
 
 /* =========================================================
@@ -36,13 +36,14 @@ describe("the preview wallet", () => {
 
 describe("an egg in the preview wallet", () => {
   it("hatches once its words are in, into one she has not met, and leaves with its shell", async () => {
-    const early = createPreviewWallet(200, [], 32);
+    const early = createPreviewWallet(200, [], 2);
     const bought = await early.buy(EGG_ID);
-    expect(bought.state.egg).toMatchObject({ words: 32, needed: 33 });
+    expect(bought.state.egg).toMatchObject({ words: 2, needed: 3 });
     expect((await early.hatch(bought.state.egg!.id)).item).toBeNull();
 
-    const wallet = createPreviewWallet(200, HATCHLING_ITEMS.slice(1).map(item => item.id), 33);
+    const wallet = createPreviewWallet(200, HATCHLING_ITEMS.slice(1).map(item => item.id), 81);
     const ready = (await wallet.buy(EGG_ID)).state;
+    expect(ready.egg).toMatchObject({ words: 81, needed: 81, ...eggClue(HATCHLING_ITEMS[0].id, 81, 81) });
     await wallet.wear({ charm: EGG_ID, eyewear: "monocle" });
     const hatched = await wallet.hatch(ready.egg!.id);
     expect(hatched.item).toBe(HATCHLING_ITEMS[0].id);
@@ -87,7 +88,7 @@ describe("the database wallet", () => {
   });
 
   it("reads the egg and asks for it to be opened by its own id", async () => {
-    const egg = { id: "6f1c7c1e-7a0e-4f3a-9d0e-2b1a5a8f3c11", words: 33, needed: 33 };
+    const egg = { id: "6f1c7c1e-7a0e-4f3a-9d0e-2b1a5a8f3c11", words: 27, needed: 27, tone: "#8f7be8", voice: "chatter" };
     const rpc = vi.fn()
       .mockResolvedValueOnce({ data: { earned: 99, balance: 0, owned: [EGG_ID], outfit: {}, egg }, error: null })
       .mockResolvedValueOnce({ data: { status: "hatched", item: "hatch-dragon", state: { earned: 99, balance: 0, owned: ["hatch-dragon"], outfit: {}, egg: null } }, error: null });

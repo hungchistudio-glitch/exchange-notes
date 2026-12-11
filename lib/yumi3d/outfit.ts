@@ -10,6 +10,7 @@ import { COLLECTION04_BROW, COLLECTION04_CHARM, COLLECTION04_EARRINGS, COLLECTIO
 import { COLLECTION04_FINISHES } from "./collection04Finishes";
 import { collectCollection03Motion, updateCollection03Motion } from "./collection03Motion";
 import { soulWorld } from "./souls/world";
+import { gather } from "./gather";
 import { growUp } from "./keepsakes";
 import { bringPieceToLife, life, type HangSpec, type LifeMark, type PieceLife, type PieceSound } from "./livingPieces";
 import { End } from "./souls/ends";
@@ -28,6 +29,7 @@ import {
   COMPANION_PIN,
 } from "./companions";
 import { HATCH_BROW, HATCH_BUILDABLE, HATCH_CHARM, HATCH_EARRINGS, HATCH_HEAD, HATCH_NECKLACE, HATCH_PIN } from "./hatchlings";
+import { HATCH_NECK } from "./parrot";
 import { LOCKET_NECKLACE } from "./wordLocket";
 import {
   NIGHTSCALE_BROW, NIGHTSCALE_BUILDABLE, NIGHTSCALE_CHARM, NIGHTSCALE_EARRINGS, NIGHTSCALE_EYEWEAR, NIGHTSCALE_FINISHES, NIGHTSCALE_HEAD,
@@ -53,7 +55,7 @@ const STATION33_EYEWEAR = { ...BASE_EYEWEAR, ...COLLECTION03_EYEWEAR, ...COLLECT
 const STATION33_HEAD = { ...BASE_HEAD, ...COLLECTION03_HEAD, ...COLLECTION04_HEAD, ...MYTHIC_HEAD, ...STARWEAVER_HEAD, ...NIGHTSCALE_HEAD, ...COMPANION_HEAD, ...HATCH_HEAD };
 const STATION33_IRISES = { ...BASE_IRISES, ...COLLECTION03_IRISES, ...COLLECTION04_IRISES, ...MYTHIC_IRISES, ...NIGHTSCALE_IRISES };
 const STATION33_MOUTH = { ...BASE_MOUTH, ...COLLECTION03_MOUTH, ...COLLECTION04_MOUTH, ...MYTHIC_MOUTH, ...NIGHTSCALE_MOUTH, ...COMPANION_MOUTH };
-const STATION33_NECK = { ...BASE_NECK, ...COLLECTION03_NECK, ...COLLECTION04_NECK, ...MYTHIC_NECK, ...NIGHTSCALE_NECK, ...COMPANION_NECK };
+const STATION33_NECK = { ...BASE_NECK, ...COLLECTION03_NECK, ...COLLECTION04_NECK, ...MYTHIC_NECK, ...NIGHTSCALE_NECK, ...COMPANION_NECK, ...HATCH_NECK };
 const STATION33_NECKLACE = { ...BASE_NECKLACE, ...COLLECTION03_NECKLACE, ...COLLECTION04_NECKLACE, ...MYTHIC_NECKLACE, ...STARWEAVER_NECKLACE, ...NIGHTSCALE_NECKLACE, ...COMPANION_NECKLACE, ...HATCH_NECKLACE, ...LOCKET_NECKLACE };
 const STATION33_PIN = { ...BASE_PIN, ...COLLECTION03_PIN, ...COLLECTION04_PIN, ...MYTHIC_PIN, ...NIGHTSCALE_PIN, ...COMPANION_PIN, ...HATCH_PIN };
 const STATION33_PUPILS = { ...BASE_PUPILS, ...COLLECTION03_PUPILS, ...COLLECTION04_PUPILS, ...MYTHIC_PUPILS, ...NIGHTSCALE_PUPILS };
@@ -2099,11 +2101,20 @@ export type OutfitRigParts = {
 export type OutfitRig = {
   /** Puts the outfit on; returns the pieces it had to build. */
   apply(outfit: YumiOutfit): THREE.Object3D[];
+  /**
+   * The same, a piece at a time, for a caller that has frames to draw in
+   * between (scene.ts): it stops before each piece it builds and gives what
+   * it has built after. Left off part way, `apply` or another `dress` goes
+   * on from what she has on.
+   */
+  dress(outfit: YumiOutfit): Generator<readonly THREE.Object3D[], void>;
   /** True while a shop material is on the shell. */
   hasShellFinish(): boolean;
   /** Per frame: keep eyewear in front of the eye, minus the blink; `shellPx` is her C's outer radius in device pixels. */
   sync(dt?: number, reducedMotion?: boolean, shellPx?: number): void;
   setVisible(visible: boolean): void;
+  /** Her own pupil stands in until the one she has on can be drawn: an eye is never blank. */
+  lendPupil(): void;
   /** Hide what she wears on her head (the earmuffs go on over it). */
   setHeadHidden(hidden: boolean): void;
   /** Her pupil, opened wider than it rests: 1 is at rest. */
@@ -2127,12 +2138,12 @@ export type OutfitRig = {
   setLook(point: THREE.Vector3 | null): void;
   /** Pieces whose souls are still to be fetched (souls/registry.ts). */
   soulless(): string[];
-  /** Gives those their souls. What each brought, to compile, and its start. */
-  takeSouls(): Array<{ brought: readonly THREE.Object3D[]; begin(): void }>;
+  /** Gives those their souls, or so many of them. What each brought, to compile, and its start. */
+  takeSouls(most?: number): Array<{ brought: readonly THREE.Object3D[]; begin(): void }>;
   /** True while two friends are on whose performance is still to be fetched (souls/together.ts). */
   friendless(): boolean;
   /** Gives them it: what each brought, to compile, and its start. */
-  takeFriends(made: typeof import("./souls/together")): Array<{ brought: readonly THREE.Object3D[]; begin(): void }>;
+  takeFriends(made: typeof import("./souls/together"), most?: number): Array<{ brought: readonly THREE.Object3D[]; begin(): void }>;
   dispose(): void;
 };
 
@@ -2544,63 +2555,70 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
     if (slot === "pupil") pupil.visible = true;
   }
 
+  function* dress(next: YumiOutfit): Generator<readonly THREE.Object3D[], void> {
+    const outfit = cleanOutfit(next);
+
+    if (outfit.material !== finish) {
+      // Before any of it: left off here, the next one finds the old finish and starts over.
+      yield [];
+      finish = outfit.material && isShellMaterial(outfit.material) ? outfit.material : undefined;
+      let handedOver = false;
+      parts.shellChanging?.(shellMesh, living ? null : () => {
+        handedOver = true;
+        return shellMaterial.clone();
+      });
+      applyShellFinish(shellMaterial, finish, handedOver);
+      takeOffLiving();
+      const skin = finish && isLivingSkin(finish) ? buildLivingSkin(finish) : null;
+      if (skin) {
+        skin.object.userData.shopSlot = "material";
+        (shellMesh?.parent ?? model).add(skin.object);
+        living = { skin, since: motionTime };
+        yield [skin.object];
+      }
+    }
+
+    for (const slot of ["pupil", "iris", "eyewear", "head", "neck", "pin", "mouth", "charm", "earrings", "brow", "necklace"] as const) {
+      const id = outfit[slot];
+      const grown = (id && soulWorld().grown[id]) || 0;
+      const now = worn.get(slot);
+      if (now?.id === id && (now?.grown ?? 0) === grown) continue;
+      remove(slot);
+      if (!id || !shopItem(id)) continue;
+      yield [];
+      const built = buildForSlot(slot, id);
+      if (!built) continue;
+      const objects: THREE.Object3D[] = [];
+      if (built.model) { model.add(built.model); objects.push(built.model); }
+      if (built.eye) { eyewear.add(built.eye); objects.push(built.eye); }
+      if (built.look) { lookGroup.add(built.look); objects.push(built.look); }
+      if (slot === "pupil") pupil.visible = false;
+      for (const object of objects) object.userData.shopSlot = slot;
+      growUp(objects, grown);
+      gather(objects);
+      let end: End | null = null;
+      if (parts.onFriends && hasFriend(id)) {
+        model.updateWorldMatrix(true, false);
+        end = new End(objects, herInverse.copy(model.matrixWorld).invert());
+      }
+      worn.set(slot, { id, objects, motion: hasSoul(id) ? [] : collectCollection03Motion(objects), life: bringPieceToLife(id, objects), scanSide: 0, near: false, rouseAt: 0, end, grown });
+      yield objects;
+    }
+
+    /* A coloured iris needs room to be seen: her own round pupil narrows
+       while one is on, the way a pupil does in light. */
+    company.tones = [...worn].filter(([slot, piece]) => slot !== "pupil" && piece.id !== "pal-chameleon")
+      .map(([, piece]) => new THREE.Color(shopItem(piece.id)!.tone));
+    if (outfit.material) company.tones.push(new THREE.Color(shopItem(outfit.material)?.tone ?? "#ffffff"));
+    restingPupil = worn.has("iris") && !worn.has("pupil") ? 0.72 : 1;
+    dilate();
+    tieFriends();
+  }
+
   return {
+    dress,
     apply(next) {
-      const outfit = cleanOutfit(next);
-      const added: THREE.Object3D[] = [];
-
-      if (outfit.material !== finish) {
-        finish = outfit.material && isShellMaterial(outfit.material) ? outfit.material : undefined;
-        let handedOver = false;
-        parts.shellChanging?.(shellMesh, living ? null : () => {
-          handedOver = true;
-          return shellMaterial.clone();
-        });
-        applyShellFinish(shellMaterial, finish, handedOver);
-        takeOffLiving();
-        const skin = finish && isLivingSkin(finish) ? buildLivingSkin(finish) : null;
-        if (skin) {
-          skin.object.userData.shopSlot = "material";
-          (shellMesh?.parent ?? model).add(skin.object);
-          living = { skin, since: motionTime };
-          added.push(skin.object);
-        }
-      }
-
-      for (const slot of ["pupil", "iris", "eyewear", "head", "neck", "pin", "mouth", "charm", "earrings", "brow", "necklace"] as const) {
-        const id = outfit[slot];
-        const grown = (id && soulWorld().grown[id]) || 0;
-        const now = worn.get(slot);
-        if (now?.id === id && (now?.grown ?? 0) === grown) continue;
-        remove(slot);
-        if (!id || !shopItem(id)) continue;
-        const built = buildForSlot(slot, id);
-        if (!built) continue;
-        const objects: THREE.Object3D[] = [];
-        if (built.model) { model.add(built.model); objects.push(built.model); }
-        if (built.eye) { eyewear.add(built.eye); objects.push(built.eye); }
-        if (built.look) { lookGroup.add(built.look); objects.push(built.look); }
-        if (slot === "pupil") pupil.visible = false;
-        for (const object of objects) object.userData.shopSlot = slot;
-        growUp(objects, grown);
-        let end: End | null = null;
-        if (parts.onFriends && hasFriend(id)) {
-          model.updateWorldMatrix(true, false);
-          end = new End(objects, herInverse.copy(model.matrixWorld).invert());
-        }
-        worn.set(slot, { id, objects, motion: hasSoul(id) ? [] : collectCollection03Motion(objects), life: bringPieceToLife(id, objects), scanSide: 0, near: false, rouseAt: 0, end, grown });
-        added.push(...objects);
-      }
-
-      /* A coloured iris needs room to be seen: her own round pupil narrows
-         while one is on, the way a pupil does in light. */
-      company.tones = [...worn].filter(([slot, piece]) => slot !== "pupil" && piece.id !== "pal-chameleon")
-        .map(([, piece]) => new THREE.Color(shopItem(piece.id)!.tone));
-      if (outfit.material) company.tones.push(new THREE.Color(shopItem(outfit.material)?.tone ?? "#ffffff"));
-      restingPupil = worn.has("iris") && !worn.has("pupil") ? 0.72 : 1;
-      dilate();
-      tieFriends();
-      return added;
+      return [...dress(next)].flat();
     },
 
     hasShellFinish() {
@@ -2661,6 +2679,11 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
         const shown = visible && !(slot === "head" && headHidden);
         for (const o of objects) o.visible = shown;
       }
+    },
+
+    lendPupil() {
+      const on = worn.get("pupil");
+      pupil.visible = !on || !on.objects.some(object => object.visible);
     },
 
     setHeadHidden(hidden) {
@@ -2745,9 +2768,10 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       return ids;
     },
 
-    takeSouls() {
+    takeSouls(most = Infinity) {
       const taken: Array<{ brought: readonly THREE.Object3D[]; begin(): void }> = [];
       for (const piece of worn.values()) {
+        if (taken.length >= most) break;
         const soul = piece.life?.takeSoul();
         if (soul) taken.push(soul);
       }
@@ -2758,9 +2782,10 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       return ties.some(tie => !tie.bond);
     },
 
-    takeFriends(made) {
+    takeFriends(made, most = Infinity) {
       const taken: Array<{ brought: readonly THREE.Object3D[]; begin(): void }> = [];
       for (const tie of ties) {
+        if (taken.length >= most) break;
         if (tie.bond) continue;
         const tone = (id: string) => new THREE.Color(shopItem(id)?.tone ?? "#ffffff");
         const bond = new made.Bond(tie.friendship, [tone(tie.a.id), tone(tie.b.id)], {
@@ -2855,6 +2880,7 @@ export function buildThumbnailObject(id: string): THREE.Object3D | null {
     front.name = "front";
     const g = group(tube, band, front);
     g.rotation.z = 0.9;
+    if (piece.upright) front.rotation.z = -0.9;
     return g;
   }
 

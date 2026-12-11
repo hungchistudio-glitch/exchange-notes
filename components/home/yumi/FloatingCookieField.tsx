@@ -54,6 +54,14 @@ const ACTIVE_MS = 2500;
 const THROW_FLIGHT_MS = 640;
 const THROW_GAP_MS = 70;
 const IDLE_MS = 20_000;
+/* Once the canvas draws the capsules, a button is only where a finger takes
+   one, and nothing of it shows. Twelve of them, each moved a pixel on its
+   own frame, were a style recalculation on nearly every frame; moved
+   together a few times a second they are four a second (2026-12-11). A
+   capsule drifts about two pixels in that time. One that is flying, held or
+   focused is followed every frame, as it was. */
+const PLACE_MS = 250;
+const DRIFTING = 45;
 // Feeding another word must not recolour or resize the remaining cookies.
 const variantFor = (id: string) => Array.from(id).reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 0) % SIZES.length;
 
@@ -284,6 +292,7 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
        field's mode changes; at rest they are exactly where the physics is. */
     let lastMode = latest.current.mode;
     let easeUntil = 0;
+    let placedAt = 0;
     let views: CapsuleView[] = [];
     let calmAt = 0;
     let hint: { id: string; x: number; y: number } | null = null;
@@ -522,6 +531,9 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
         const next: CapsuleView[] = [];
         const cookieById = new Map(rows.map(row => [row.id, row]));
         const drawnOnCanvas = field.current?.dataset.capsules === "live";
+        const follow = !drawnOnCanvas || drag.current !== null || gather.current !== null || thrown !== null || now < easeUntil
+          || now - placedAt >= PLACE_MS || !!field.current?.contains(document.activeElement);
+        if (follow) placedAt = now;
         for (const [id, body] of particles) {
           const button = buttons.current.get(id);
           if (!button) continue;
@@ -552,7 +564,7 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
           const transform = drawnOnCanvas
             ? `translate3d(${Math.round(x - body.radius)}px,${Math.round(y - body.radius)}px,0) rotate(${Math.round(tilt)}deg)`
             : `translate3d(${x - body.radius}px,${y - body.radius}px,0) rotate(${tilt}deg)`;
-          if (painted.get(id) !== transform) {
+          if (painted.get(id) !== transform && (follow || !painted.has(id) || Math.hypot(body.vx, body.vy) > DRIFTING)) {
             button.style.transform = transform;
             painted.set(id, transform);
           }

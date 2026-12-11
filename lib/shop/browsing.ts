@@ -33,7 +33,7 @@ export function collectionOf(item: ShopItem): ShopCollectionKey {
  * arrivals, the wardrobe. The filter sheet narrows this further
  * (filters.ts); its counts are counted within it. The wardrobe also holds
  * the retired skins its reader owns (catalog.ts, RETIRED_ITEMS). An egg is
- * for sale until all six have hatched.
+ * for sale until all seven have hatched.
  */
 const WARDROBE_ITEMS: readonly ShopItem[] = [...SHOP_ITEMS, ...RETIRED_ITEMS];
 

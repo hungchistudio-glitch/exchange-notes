@@ -45,7 +45,7 @@ export default function YumiShopReview({ startCosmic, sky = null, collection03 =
     return createPreviewWallet(collection03 ? 3300 : 240, [
       ...MYTHIC_ITEMS.slice(0, vault), ...STARWEAVER_ITEMS.slice(0, relics), ...NIGHTSCALE_ITEMS.slice(0, nightscale),
       ...HATCHLING_ITEMS.slice(0, hatched), ...worn,
-    ].map(item => item.id).concat(egg === null ? [] : EGG_ID), egg ?? 33, Object.fromEntries(worn.map(item => [item.slot, item.id])));
+    ].map(item => item.id).concat(egg === null ? [] : EGG_ID), egg ?? 1, Object.fromEntries(worn.map(item => [item.slot, item.id])));
   }, [collection03, vault, relics, nightscale, egg, hatched, wear]);
   const [isCosmic, setCosmic] = useState(startCosmic);
 

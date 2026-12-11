@@ -30,6 +30,7 @@ import { COACH_STEPS } from "@/components/tutorial/TutorialCoach";
 import { getCoachStep, getShownTip } from "@/lib/home/tutorialCoach";
 import { setYumiRingState } from "@/lib/home/yumiRing";
 import { openMicGuide, voiceSignal, voiceStage } from "@/lib/voice/signal";
+import { makeYumiScene } from "@/lib/yumi3d/prepareWhenIdle";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { createFloorFloat, rippleFloorUnder, type FloorRippleDetail } from "@/lib/home/floorRipple";
 import type { YumiFeeling } from "@/lib/home/yumiFeel";
@@ -1130,9 +1131,7 @@ export default function YumiRingOverlay({
 
     const ready: Promise<YumiSceneHandle | null> = parked
       ? Promise.resolve(parked.handle)
-      : import("@/lib/yumi3d/scene").then(({ createYumiScene }) =>
-          cancelled ? null : createYumiScene(canvas, relayedOptions(relay, reduced)),
-        );
+      : makeYumiScene(canvas, relayedOptions(relay, reduced), () => !cancelled);
 
     void ready
       .then((created) => {

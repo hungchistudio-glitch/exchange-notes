@@ -4,6 +4,7 @@ import { shopItem } from "@/lib/shop/catalog";
 import { isLivingSkinItem } from "@/lib/shop/livingSkinCollection";
 
 import { collectCollection03Motion, updateCollection03Motion } from "./collection03Motion";
+import { gather } from "./gather";
 import { bringPieceToLife } from "./livingPieces";
 import { buildLivingSkin, type LivingSkin } from "./livingSkins";
 import { buildThumbnailObject, disposeObject } from "./outfit";
@@ -60,6 +61,7 @@ export function actFor(id: string): Act | null {
   const piece: THREE.Object3D = own ?? object;
   piece.userData.shopSlot = item.slot;
   if (HANGS.has(item.slot)) piece.userData.lifeHang ??= true;
+  gather([piece]);
   let life: ReturnType<typeof bringPieceToLife> = null;
   let touched = false;
   const motion = hasSoul(id) ? [] : collectCollection03Motion([piece]);

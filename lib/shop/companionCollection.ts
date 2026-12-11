@@ -10,11 +10,14 @@ import type { ShopItem } from "./catalog";
      (lib/yumi3d/companions.ts). Priced between a living piece and a Living
      Specimen.
    - The egg (`egg-yumi`): bought once at a time, it cracks with the words
-     the reader saves, and after EGG_WORDS of them it hatches into one of
-     six hatchlings (`hatch-*`) they do not have yet. The database counts
-     the words and draws the hatchling (`*_yumi_shop_companions.sql`,
-     `hatch_yumi_egg`); an egg that has hatched is gone from the wardrobe
-     and another can be bought, until all six have come.
+     the reader saves, and after so many (`eggNeeds`: 3, 9, 27, then 81) it
+     hatches into one of seven hatchlings (`hatch-*`) they do not have yet,
+     one for each language the app teaches. Who it will be is drawn when it
+     is laid, and the shell lets it out by thirds: a colour, then a voice.
+     The database counts the words, draws the hatchling and tells the clues
+     (`*_yumi_shop_companions.sql`, `*_yumi_shop_seventh_egg.sql`); an egg that
+     has hatched is gone from the wardrobe and another can be bought, until
+     all seven have come.
    - The word locket (`word-locket`): its type blocks set themselves into
      the last word kept, in the language being learned.
 
@@ -23,8 +26,10 @@ import type { ShopItem } from "./catalog";
    Ids are permanent. Built in lib/yumi3d/{companions,hatchlings,wordLocket}.ts.
    ========================================================= */
 
-/** Words to hatch an egg: Yumi counts to 33, her "one". Said here, counted by the database. */
-export const EGG_WORDS = 33;
+/* Yumi counts by threes (Chi, 2026-12-11: 孵化規則要以3進位為基準). Said here, counted by the database. */
+const EGG_STAIRS = [3, 9, 27, 81] as const;
+/** The words an egg takes, when so many have hatched before it. */
+export const eggNeeds = (hatched: number) => EGG_STAIRS[Math.max(0, Math.min(EGG_STAIRS.length - 1, Math.floor(hatched)))];
 export const EGG_ID = "egg-yumi";
 export const LOCKET_ID = "word-locket";
 
@@ -58,7 +63,36 @@ const HATCHLINGS: Row[] = [
   ["hatch-cloud-lamb", "pin", 99, "#eef4fb", n("雲朵小羊", "Cloud lamb", "Agneau nuage", "Agnellino nuvola", "Corderito nube", "雲の子ヒツジ", "구름 아기 양")],
   ["hatch-forest-fawn", "necklace", 99, "#c98a52", n("開花小鹿", "Blossoming fawn", "Faon en fleurs", "Cerbiatto in fiore", "Cervatillo en flor", "花咲く子ジカ", "꽃 피는 아기 사슴")],
   ["hatch-axolotl", "brow", 99, "#f7a8bf", n("羽鰓六角恐龍", "Feather-gilled axolotl", "Axolotl aux branchies de plume", "Axolotl dalle branchie piumate", "Ajolote de branquias de pluma", "ふわふわえらのウーパールーパー", "깃털 아가미 우파루파")],
+  ["hatch-parrot", "neck", 99, "#8f7be8", n("七語小鸚鵡", "Seven-tongue parrot", "Perruche aux sept langues", "Pappagallino dalle sette lingue", "Periquito de las siete lenguas", "七つの言葉の子インコ", "일곱 언어 아기 앵무새")],
 ];
+
+/** What whoever is inside sounds like, through the shell (lib/sound/interfaceSounds.ts). */
+export const EGG_VOICES = ["puff", "cheep", "song", "bleat", "leaves", "bubbles", "chatter"] as const;
+export type EggVoice = (typeof EGG_VOICES)[number];
+export type EggClue = { tone: string | null; voice: EggVoice | null };
+/** The colour each shows through the shell, and its voice; the same seven lines stand in `private.yumi_egg_clue`. */
+export const EGG_CLUES: Readonly<Record<string, { tone: string; voice: EggVoice }>> = {
+  "hatch-dragon": { tone: "#4fb7a0", voice: "puff" },
+  "hatch-phoenix": { tone: "#f2662c", voice: "cheep" },
+  "hatch-star-whale": { tone: "#2d4fa8", voice: "song" },
+  // The sky it came from: its own white would not show on a white shell.
+  "hatch-cloud-lamb": { tone: "#9fd2f7", voice: "bleat" },
+  "hatch-forest-fawn": { tone: "#c98a52", voice: "leaves" },
+  "hatch-axolotl": { tone: "#f58fb0", voice: "bubbles" },
+  "hatch-parrot": { tone: "#8f7be8", voice: "chatter" },
+};
+
+/** What an egg lets out by now of who is in it: its colour from the first third of its words, its voice from the second. The database's rule, for a review screen. */
+export function eggClue(id: string, words: number, needed: number): EggClue {
+  const clue = EGG_CLUES[id];
+  return {
+    tone: clue && words * 3 >= needed ? clue.tone : null,
+    voice: clue && words * 3 >= needed * 2 ? clue.voice : null,
+  };
+}
+
+/** How deep the shell's colour has come through, 0 to 1: faint at a third of its words, whole when it is ready. */
+export const eggShade = (warmth: number) => (warmth < 0.333 ? 0 : 0.3 + 0.7 * Math.min(1, (warmth - 1 / 3) * 1.5));
 
 const item = ([id, slot, price, tone, names]: Row): ShopItem => ({ id, country: "basic", slot, price, tone, names });
 
@@ -100,6 +134,7 @@ const LITTLE_NAMES: Readonly<Record<string, ShopItem["names"]>> = {
   "hatch-cloud-lamb": n("小羊", "the lamb", "l’agneau", "l’agnellino", "el corderito", "子ヒツジ", "아기 양"),
   "hatch-forest-fawn": n("小鹿", "the fawn", "le faon", "il cerbiatto", "el cervatillo", "子ジカ", "아기 사슴"),
   "hatch-axolotl": n("六角恐龍", "the axolotl", "l’axolotl", "l’axolotl", "el ajolote", "ウーパールーパー", "우파루파"),
+  "hatch-parrot": n("小鸚鵡", "the parrot", "la perruche", "il pappagallino", "el periquito", "子インコ", "아기 앵무새"),
 };
 
 /** What one is called in a sentence: `fill` with it, then `sentence`. Its shop name for anything else. */
@@ -133,6 +168,10 @@ const HATCHLING_INTROS: Readonly<Record<string, ShopItem["names"]>> = {
     "永遠都在微笑，鰓像粉紅色的羽毛一樣擺動。", "Always smiling, with gills that wave like pink feathers.",
     "Toujours souriant, avec des branchies qui ondulent comme des plumes roses.", "Sorride sempre, con le branchie che ondeggiano come piume rosa.",
     "Siempre sonríe, con branquias que se mecen como plumas rosas.", "いつもにっこり。えらはピンクの羽のようにゆれます。", "언제나 웃고 있고, 아가미는 분홍 깃털처럼 살랑여요."),
+  "hatch-parrot": n(
+    "還在蛋裡就聽你唸過七種語言，七根尾羽，一根記一種。", "It heard all seven languages from inside the egg, and keeps one in each tail feather.",
+    "Dans l’œuf déjà, elle écoutait les sept langues : une pour chaque plume de sa queue.", "Già nell’uovo ascoltava tutte e sette le lingue: una per ogni piuma della coda.",
+    "Ya en el huevo escuchaba las siete lenguas, y guarda una en cada pluma de la cola.", "たまごの中から七つの言葉を聞いていました。尾羽の一本に、ひとつずつ。", "알 속에서부터 일곱 언어를 들었어요. 꽁지깃 하나에 하나씩 담아 두었지요."),
 };
 
 /** A hatchling with the line said as it hatches. */

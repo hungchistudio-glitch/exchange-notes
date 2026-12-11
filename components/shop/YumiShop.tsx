@@ -2,8 +2,8 @@
 
 import { TitleText } from "@/components/foundation/layout/PageTitle";
 import {
-  ArrowLeft, Badge, BookmarkPlus, Check, ChevronRight, Columns2, Crown, Diamond, Egg, Eye, Gem, Glasses, Globe, KeyRound, Layers,
-  LayoutGrid, Lock, Microscope, Moon, Ribbon, Search, SlidersHorizontal, Smile, Sparkle, Sun, X, type LucideIcon,
+  ArrowLeft, AudioLines, Badge, BookmarkPlus, Check, ChevronRight, Columns2, Crown, Diamond, Egg, Eye, Gem, Glasses, Globe, KeyRound, Layers,
+  LayoutGrid, Lock, Microscope, Moon, Palette, Ribbon, Search, SlidersHorizontal, Smile, Sparkle, Sun, X, type LucideIcon,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -30,7 +30,9 @@ import {
   type YumiOutfit,
 } from "@/lib/shop/catalog";
 import { COLLECTION03_COPY, type ShopCollection } from "@/lib/shop/collection03Presentation";
-import { EGG_ID, HATCHLING_ITEMS, hatchlingItem, isHatchling } from "@/lib/shop/companionCollection";
+import EggShade from "@/components/family/EggShade";
+import { listenToEgg } from "@/lib/sound/interfaceSounds";
+import { EGG_ID, HATCHLING_ITEMS, eggNeeds, hatchlingItem, isHatchling } from "@/lib/shop/companionCollection";
 import {
   SHOP_DEPARTMENTS,
   browseShop,
@@ -367,7 +369,7 @@ export default function YumiShop({
     () => [...nightscaleOwned, ...NIGHTSCALE_ITEMS.filter(item => !owned.has(item.id))],
     [nightscaleOwned, owned],
   );
-  /* Whoever came out of an egg (Chi, 2026-12-10: 會孵化的蛋), and the six
+  /* Whoever came out of an egg (Chi, 2026-12-10: 會孵化的蛋), and the seven
      places waiting for the rest, with the egg that brings them. */
   const hatched = useMemo(() => HATCHLING_ITEMS.filter(item => owned.has(item.id)), [owned]);
   const unhatched = useMemo(() => HATCHLING_ITEMS.filter(item => !owned.has(item.id)), [owned]);
@@ -652,7 +654,7 @@ export default function YumiShop({
     if (!egg || egg.words < egg.needed || !canTrade || pendingWrite.current) return;
     void runWrite(async () => {
       const [result, shown] = await Promise.all([wallet.hatch(egg.id), loadReveal().then(() => true, () => false)]);
-      if (!result.item) { setState(result.state); setNotice(copy.egg.hint); return; }
+      if (!result.item) { setState(result.state); setNotice(eggHint); return; }
       unopened.current = result;
       setHatchedWear(null);
       if (shown) { setHatchedId(result.item); return; }
@@ -727,6 +729,8 @@ export default function YumiShop({
         : !online ? copy.offline
           : null;
 
+  const nextEggNeeds = eggNeeds(hatched.length);
+  const eggHint = fill(copy.egg.hint, { needed: (state.egg?.needed ?? nextEggNeeds).toLocaleString(locale) });
   const eggProgress = state.egg ? fill(copy.egg.progress, { count: state.egg.words.toLocaleString(locale), needed: state.egg.needed.toLocaleString(locale) }) : "";
 
   /** One piece: its picture on its collection's light, the new mark, what
@@ -830,7 +834,7 @@ export default function YumiShop({
         data-holo-frame=""
         data-hatchling="sealed"
         aria-label={`${copy.egg.locked} · ${copy.egg.title}`}
-        onClick={() => setNotice(copy.egg.hint)}
+        onClick={() => setNotice(eggHint)}
       >
         <ShopThumb item={item} className={`${styles.thumb} ${styles.sealedHatchling}`} />
         <span className={styles.cardName} aria-hidden="true">? ? ?</span>
@@ -839,18 +843,22 @@ export default function YumiShop({
     );
   }
 
-  /** The egg itself: how many words it has had, a crack for each, and the
-   * key that gets one or opens it. Nothing left to hatch, no egg. */
+  /** The egg itself: the words it has had, in three parts, what its shell
+   * has let out so far, and the key that gets one or opens it. Nothing
+   * left to hatch, no egg. */
   function eggCard() {
     const item = shopItem(EGG_ID);
     if (!item || (!state.egg && !unhatched.length)) return null;
     const egg = state.egg;
     const left = egg ? egg.needed - egg.words : 0;
-    const needed = egg?.needed ?? 33;
+    const needed = egg?.needed ?? nextEggNeeds;
     const words = egg?.words ?? 0;
+    // A third of the egg in at most nine splinters: 3 → 1 each, 9 → 3, 27 → 9, and 81 → 9 of three words.
+    const third = needed / 3, splinters = Math.max(1, Math.min(9, Math.round(third))), each = third / splinters;
+    const marks = [Palette, AudioLines, Egg];
     return (
       <li className={styles.eggCard} data-state={!egg ? "none" : eggReady ? "ready" : "waiting"}>
-        <span className={styles.eggPicture} style={{ "--egg-warm": Math.min(1, words / needed) } as CSSProperties}><ShopThumb item={item} className={styles.eggThumb} /></span>
+        <span className={styles.eggPicture} style={{ "--egg-warm": Math.min(1, words / needed) } as CSSProperties}><span className={styles.eggThumb}><ShopThumb item={item} className={styles.eggImage} /><EggShade egg={egg} /></span></span>
         <div className={styles.eggText}>
           <strong>{name(item)}</strong>
           {egg && (
@@ -858,29 +866,46 @@ export default function YumiShop({
               className={styles.eggWords} role="progressbar" aria-label={name(item)}
               aria-valuemin={0} aria-valuemax={needed} aria-valuenow={words} aria-valuetext={eggProgress}
             >
-              {Array.from({ length: needed }, (_, i) => <i key={i} data-kept={i < words ? "true" : undefined} />)}
+              {marks.map((Mark, part) => (
+                <span key={part} data-full={words >= third * (part + 1) ? "true" : undefined}>
+                  <span style={{ "--splinters": Math.min(3, splinters) } as CSSProperties}>
+                    {Array.from({ length: splinters }, (_, i) => (
+                      <i key={i} style={{ "--kept": Math.max(0, Math.min(1, (words - part * third) / each - i)) } as CSSProperties} />
+                    ))}
+                  </span>
+                  <Mark size={13} strokeWidth={2.2} aria-hidden="true" />
+                </span>
+              ))}
             </span>
           )}
-          <p>{!egg ? copy.egg.hint : eggReady ? copy.egg.ready : plural(left, locale, copy.egg.leftOne, copy.egg.leftOther, { count: left })}</p>
-          {!egg ? (
-            <button type="button" className={styles.eggKey} disabled={!canTrade} onClick={() => {
-              if (state.balance < item.price) {
-                setNotice(plural(item.price - state.balance, locale, copy.shortOne, copy.shortOther, { count: item.price - state.balance }));
-              } else setConfirming(item);
-            }}>
-              {copy.egg.bring}<EnergyCookie className={styles.priceCookie} />{item.price}
-            </button>
-          ) : eggReady ? (
-            <button type="button" className={styles.eggKey} disabled={!canTrade} aria-busy={busy} onClick={hatch}>
-              {busy ? copy.egg.hatching : copy.egg.hatch}
-            </button>
-          ) : null}
+          <p>{!egg ? eggHint : eggReady ? copy.egg.ready : plural(left, locale, copy.egg.leftOne, copy.egg.leftOther, { count: left })}</p>
+          {egg && !eggReady && <p className={styles.eggClue}>{egg.voice ? copy.egg.clueVoice : egg.tone ? copy.egg.clueColour : copy.egg.clueNone}</p>}
+          <span className={styles.eggKeys}>
+            {!egg ? (
+              <button type="button" className={styles.eggKey} disabled={!canTrade} onClick={() => {
+                if (state.balance < item.price) {
+                  setNotice(plural(item.price - state.balance, locale, copy.shortOne, copy.shortOther, { count: item.price - state.balance }));
+                } else setConfirming(item);
+              }}>
+                {copy.egg.bring}<EnergyCookie className={styles.priceCookie} />{item.price}
+              </button>
+            ) : eggReady ? (
+              <button type="button" className={styles.eggKey} disabled={!canTrade} aria-busy={busy} onClick={hatch}>
+                {busy ? copy.egg.hatching : copy.egg.hatch}
+              </button>
+            ) : null}
+            {egg?.voice && (
+              <button type="button" className={styles.eggListen} onClick={() => egg.voice && listenToEgg(egg.voice)}>
+                <AudioLines size={15} strokeWidth={2.2} aria-hidden="true" />{copy.egg.listen}
+              </button>
+            )}
+          </span>
         </div>
       </li>
     );
   }
 
-  /** The egg's shelf: the egg and all six in the showcase, only the hatched in the wardrobe. */
+  /** The egg's shelf: the egg and all seven in the showcase, only the hatched in the wardrobe. */
   function eggShelf(onlyHatched: boolean) {
     const egg = onlyHatched && !state.egg ? null : eggCard();
     if (onlyHatched && !hatched.length && !egg) return null;

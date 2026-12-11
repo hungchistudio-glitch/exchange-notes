@@ -307,10 +307,15 @@ describe("what the heaviest tabs drag in with them", () => {
    * growth.ts with her outfit: small, and neither imports three.js or the
    * database client. Their close-up, their notes, the egg and the album
    * (components/family) are behind lazy().
+   *
+   * Raised home 208 → 209 (2026-12-11, later): her scene's code and what is
+   * built with it are two tasks now, not one long stop (Chi: 打開 App 不再定格).
+   * Both homes ask for her through lib/yumi3d/prepareWhenIdle.ts, which
+   * imports nothing; the library had it already.
    */
   it.each([
     ["vocabulary", TABS.vocabulary, 194],
-    ["home", TABS.home, 208],
+    ["home", TABS.home, 209],
   ] as const)(
     "keeps %s's static graph inside its ceiling",
     (_tab, entry, ceiling) => {

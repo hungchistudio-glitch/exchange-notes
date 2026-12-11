@@ -64,6 +64,9 @@ export type YumiFilmFrame = {
   look: { x: number; y: number } | null;
 };
 
+/* How long she may be dressed for before the page gets a frame in (setOutfit). */
+const DRESSING_SLICE_MS = 6;
+
 export type YumiSceneOptions = {
   /** Called once the eye has been pulled past the opening threshold. */
   onPullOpen?: () => void;
@@ -538,6 +541,38 @@ export function createYumiScene(
      in parallel; elsewhere it costs the same, just not mid-frame). */
   const compiling = new Set<THREE.Object3D>();
   let disposed = false;
+  /* While she is being dressed, a piece at a time (setOutfit): resolved when
+     the last is on, and how to leave off. */
+  let dressing: Promise<void> | null = null;
+  let endDressing: (() => void) | null = null;
+
+  /* Their souls come after them (souls/registry.ts): a piece is on at once,
+     and starts to live when its code is here and what its soul brought is
+     compiled. One in each of the page's frames: a small animal is as much
+     to build as a hat. */
+  let giving = 0;
+  function giveSouls() {
+    const mine = giving += 1;
+    const current = () => !disposed && giving === mine;
+    const compileFor = ({ brought, begin }: { brought: readonly THREE.Object3D[]; begin(): void }) => {
+      void Promise.all(brought.map(object => {
+        const compile = renderer.compileAsync(object, camera, scene).catch(() => {}).then(() => ground.compile(object))
+          .finally(() => { compiles.delete(object); });
+        compiles.set(object, compile);
+        return compile;
+      })).then(begin, () => {});
+    };
+    const oneByOne = (take: () => Parameters<typeof compileFor>[0][]) => {
+      if (!current()) return;
+      const taken = take();
+      taken.forEach(compileFor);
+      if (taken.length) window.setTimeout(oneByOne, 0, take);
+    };
+    const soulless = outfit.soulless();
+    if (soulless.length) void loadSouls(soulless).then(() => oneByOne(() => outfit.takeSouls(1)));
+    /* And what two of them do together, after that. */
+    if (outfit.friendless()) void loadTogether().then(made => { if (made) oneByOne(() => outfit.takeFriends(made, 1)); });
+  }
 
   /* The reader's pointer in the world, a little in front of her: the eyes
      and small animals among her pieces look at it (souls/). */
@@ -691,12 +726,17 @@ export function createYumiScene(
   /* What of the canvas is on screen, in its own CSS px, and which of its
      sides are the screen's edges: where the endless floor's rings leave
      their light, rather than the canvas ending first. */
+  /* The window's size from its own events: asked for inside a frame, after
+     the frame's style writes, it made the browser work every style on the
+     page out again, sixty times a second (2026-12-11: 8% of a dressed
+     home's main thread). */
+  let viewW = window.innerWidth, viewH = window.innerHeight;
+  const readView = () => { viewW = window.innerWidth; viewH = window.innerHeight; };
+  window.addEventListener("resize", readView);
   const onScreen = (size: { width: number; height: number }) => {
     const rect = measuredRect;
     const sx = rect.width > 0 ? size.width / rect.width : 1;
     const sy = rect.height > 0 ? size.height / rect.height : 1;
-    const viewW = window.innerWidth;
-    const viewH = window.innerHeight;
     return {
       x0: Math.max(0, -rect.left * sx),
       y0: Math.max(0, -rect.top * sy),
@@ -1020,6 +1060,7 @@ export function createYumiScene(
   let renderedHeight = 0;
   function resize() {
     measureCanvas();
+    readView();
     const rect = canvasSize();
     if (rect.width === 0 || rect.height === 0) return;
     if (rect.width === renderedWidth && rect.height === renderedHeight) return;
@@ -1079,6 +1120,7 @@ export function createYumiScene(
       stepEarmuffs(dt, dressedShown);
       outfit.setVisible(dressedShown);
       for (const piece of compiling) piece.visible = false;
+      outfit.lendPupil();
 
       if (film) {
         for (const material of fadeMaterials) material.opacity = film.actor;
@@ -1227,6 +1269,8 @@ export function createYumiScene(
 
     dispose() {
       disposed = true;
+      endDressing?.();
+      window.removeEventListener("resize", readView);
       ground.dispose();
       spinBlur.dispose();
       scan?.dispose();
@@ -1276,59 +1320,74 @@ export function createYumiScene(
     },
     setOutfit(next) {
       dressAgain = () => { this.setOutfit?.(next); };
+      endDressing?.();
       scan?.begin(drawnOnce);
-      const added = outfit.apply(next);
-      if (closeId) closeTo = outfit.closeOn(closeId) ?? closeTo;
-      scan?.adopt(added);
+      const steps = outfit.dress(next);
+      const pieces: THREE.Object3D[] = [];
       const waits: Promise<unknown>[] = [];
-      for (const piece of added) {
-        piece.visible = true;
-        compiling.add(piece);
-        // compileAsync gathers what it needs now, while the piece is visible.
-        // A piece still painting a texture elsewhere (an X-ray skin's veins,
-        // livingSkins.ts) says so in userData.ready, and is waited for too.
-        // Then the programs her reflection draws it with (ground.compile).
-        const compile = Promise.all([
-          renderer.compileAsync(piece, camera, scene).catch(() => {}).then(() => ground.compile(piece)),
-          (piece.userData.ready as Promise<unknown> | undefined)?.catch(() => {}),
-        ])
-          .finally(() => { compiling.delete(piece); compiles.delete(piece); });
-        compiles.set(piece, compile);
-        waits.push(compile);
-        piece.visible = false;
-      }
-      /* The shell's new look, compiled before the ring shows it. */
-      const shell = scan?.shellToCompile();
-      if (shell) waits.push(renderer.compileAsync(shell, camera, scene).catch(() => {}).then(() => ground.compile(shell)));
-      scan?.arm(Promise.all(waits));
-      /* Their souls come after them (souls/registry.ts): a piece is on at
-         once, and starts to live when its code is here and what its soul
-         brought is compiled. */
-      const compileFor = ({ brought, begin }: { brought: readonly THREE.Object3D[]; begin(): void }) => {
-        void Promise.all(brought.map(object => {
-          const compile = renderer.compileAsync(object, camera, scene).catch(() => {}).then(() => ground.compile(object))
-            .finally(() => { compiles.delete(object); });
-          compiles.set(object, compile);
-          return compile;
-        })).then(begin, () => {});
+      let over = () => {};
+      const dressed = new Promise<void>(resolve => { over = resolve; });
+      dressing = dressed;
+      /* Everything put on this time is seen at the same moment, once the
+         last of it is compiled, not a pin now and a hat a frame later. */
+      let together = () => {};
+      const shown = new Promise<void>(resolve => { together = resolve; });
+      const put = (added: readonly THREE.Object3D[]) => {
+        scan?.adopt([...added]);
+        for (const piece of added) {
+          piece.visible = true;
+          compiling.add(piece);
+          pieces.push(piece);
+          // compileAsync gathers what it needs now, while the piece is visible.
+          // Then the programs her reflection draws it with (ground.compile).
+          const compiled = renderer.compileAsync(piece, camera, scene).catch(() => {}).then(() => ground.compile(piece));
+          waits.push(compiled);
+          // A piece still painting a texture elsewhere (an X-ray skin's veins,
+          // livingSkins.ts) says so in userData.ready, and is waited for too.
+          const compile = Promise.all([compiled, shown, (piece.userData.ready as Promise<unknown> | undefined)?.catch(() => {})])
+            .finally(() => { compiling.delete(piece); compiles.delete(piece); });
+          compiles.set(piece, compile);
+          piece.visible = false;
+        }
       };
-      const soulless = outfit.soulless();
-      if (soulless.length) {
-        void loadSouls(soulless).then(() => {
-          if (disposed) return;
-          for (const soul of outfit.takeSouls()) compileFor(soul);
-        });
-      }
-      /* And what two of them do together, after that. */
-      if (outfit.friendless()) {
-        void loadTogether().then(made => {
-          if (disposed || !made) return;
-          for (const friends of outfit.takeFriends(made)) compileFor(friends);
-        });
-      }
+      const finish = () => {
+        endDressing = null;
+        if (closeId) closeTo = outfit.closeOn(closeId) ?? closeTo;
+        void Promise.all(waits).then(together, together);
+        const ready = pieces.map(piece => compiles.get(piece)).filter(Boolean) as Promise<unknown>[];
+        /* The shell's new look, compiled before the ring shows it. */
+        const shell = scan?.shellToCompile();
+        if (shell) ready.push(renderer.compileAsync(shell, camera, scene).catch(() => {}).then(() => ground.compile(shell)));
+        scan?.arm(Promise.all(ready));
+        over();
+        giveSouls();
+      };
+      /* Changed while she is being dressed, or gone: what is on already is shown. */
+      endDressing = () => { endDressing = null; steps.return(); together(); over(); };
+      const own = endDressing;
+      /*
+       * A piece at a time, with the page's frames in between (Chi,
+       * 2026-12-11: 打開 App 不再定格). Ten pieces made in one go, before her
+       * first frame, stopped the whole screen for a second on a phone; now
+       * she is there at once and is dressed over the next few frames. The
+       * shop's scan needs what comes and what goes in one piece of work, so
+       * there it is still done at once: it is one piece, and behind a ring.
+       */
+      const work = (atOnce: boolean) => {
+        if (disposed || endDressing !== own) return;
+        const until = performance.now() + DRESSING_SLICE_MS;
+        do {
+          const step = steps.next();
+          if (step.done) { finish(); return; }
+          if (step.value.length) put(step.value);
+          else if (!atOnce && !pieces.length) break;
+        } while (atOnce || performance.now() < until);
+        window.setTimeout(work, 0, false);
+      };
+      work(!!scan && drawnOnce);
     },
     outfitReady() {
-      return Promise.all([...compiles.values()]).then(() => undefined);
+      return Promise.resolve(dressing).then(() => Promise.all([...compiles.values()])).then(() => undefined);
     },
     setRest(next) {
       restFrom = null;

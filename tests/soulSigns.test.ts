@@ -29,10 +29,12 @@ describe("today's words", () => {
       { created_at: at(10, 8), word: "tree", word_language: "en", texts: {} },
       { created_at: null, word: "undated", word_language: "it", texts: {} },
     ];
-    expect(keptToday(items, "it", now)).toEqual({ count: 2, word: "mare" });
+    expect(keptToday(items, "it", now)).toMatchObject({ count: 2, word: "mare" });
+    // Each in its own language, for the parrot's tail.
+    expect(keptToday([...items, { created_at: at(10, 7), word: "海", word_language: "ja", texts: {} }, { created_at: at(10, 7), word: "?", word_language: null }], "it", now).tongues).toEqual({ en: 2, ja: 1 });
     // A day without words: none counted, and the last one kept stays in the locket.
-    expect(keptToday(items.slice(0, 1), "it", now)).toEqual({ count: 0, word: "pomeriggio" });
-    expect(keptToday([], "it", now)).toEqual({ count: 0, word: null });
+    expect(keptToday(items.slice(0, 1), "it", now)).toMatchObject({ count: 0, word: "pomeriggio" });
+    expect(keptToday([], "it", now)).toEqual({ count: 0, word: null, tongues: {} });
   });
 });
 
@@ -55,14 +57,14 @@ describe("the sky", () => {
 
 describe("an egg", () => {
   it("warms with its words, and is asked after only while it needs more", () => {
-    tellEgg({ id: "e", words: 11, needed: 33 });
-    expect(soulWorld().egg).toBeCloseTo(1 / 3);
+    tellEgg({ id: "e", words: 9, needed: 27, tone: "#8f7be8" });
+    expect(soulWorld()).toMatchObject({ egg: 1 / 3, eggTone: "#8f7be8", eggVoice: null });
     expect(eggIsWaiting()).toBe(true);
-    tellEgg({ id: "e", words: 33, needed: 33 });
-    expect(soulWorld().egg).toBe(1);
+    tellEgg({ id: "e", words: 27, needed: 27, tone: "#8f7be8", voice: "chatter" });
+    expect(soulWorld()).toMatchObject({ egg: 1, eggVoice: "chatter" });
     expect(eggIsWaiting()).toBe(false);
     tellEgg(null);
-    expect(soulWorld().egg).toBe(0);
+    expect(soulWorld()).toMatchObject({ egg: 0, eggTone: null, eggVoice: null });
     expect(eggIsWaiting()).toBe(false);
   });
 });

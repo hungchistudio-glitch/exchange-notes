@@ -12,7 +12,7 @@ import { pretendSkies, tellSouls } from "@/lib/yumi3d/souls/world";
 /* The workshop's window onto the living pieces (app/yumi-souls-review). */
 export default function SoulsReview(props: {
   group: string; ids: string[]; also: string[]; cosmic: boolean; strip: number[]; pokeAt?: number; cell: number; zoom: number;
-  words?: number; moon?: number; hour?: number; rain: number; snow: number; word?: string; egg: number; pairs?: number[]; grown: number;
+  words?: number; moon?: number; hour?: number; rain: number; snow: number; word?: string; kept: string[]; egg: number; pairs?: number[]; grown: number;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [columns, setColumns] = useState(0);
@@ -26,12 +26,19 @@ export default function SoulsReview(props: {
     if (!canvas) return;
     const fit = Math.max(1, Math.floor(document.documentElement.clientWidth / props.cell));
     pretendSkies(props.moon !== undefined || props.hour !== undefined ? { moon: props.moon, hour: props.hour } : null);
-    tellSouls({ rain: props.rain, snow: props.snow, wordsToday: props.words ?? 0, word: props.word ?? null, egg: props.egg, grown: Object.fromEntries(ids.map(id => [id, props.grown])) });
+    tellSouls({ rain: props.rain, snow: props.snow, wordsToday: props.words ?? 0, word: props.word ?? null, tongues: {}, egg: props.egg, grown: Object.fromEntries(ids.map(id => [id, props.grown])) });
+    // Words kept along a strip: "ja@3" is a Japanese one at its third second.
+    const kept = props.kept.map(one => one.split("@")).map(([code, at]) => ({ code, at: Number(at) || 0 }));
+    const keep = kept.length ? (t: number) => {
+      const tongues: Record<string, number> = {};
+      for (const one of kept) if (t >= one.at) tongues[one.code] = (tongues[one.code] ?? 0) + 1;
+      tellSouls({ tongues });
+    } : undefined;
     let gallery: Gallery | null = null;
     let gone = false;
     void import("@/lib/yumi3d/souls/gallery").then(({ openGallery }) => openGallery(canvas, {
       ids, also: props.also, columns: fit, cell: props.cell, cosmic: props.cosmic, zoom: props.zoom,
-      strip: props.strip.length ? props.strip : undefined, pokeAt: props.pokeAt, cancelled: () => gone,
+      strip: props.strip.length ? props.strip : undefined, pokeAt: props.pokeAt, onMoment: keep, cancelled: () => gone,
       onReady: () => { if (!gone) { setColumns(props.strip.length || fit); setReady(true); } },
     })).then(opened => { if (gone) opened?.dispose(); else gallery = opened; });
     return () => { gone = true; gallery?.dispose(); pretendSkies(null); };

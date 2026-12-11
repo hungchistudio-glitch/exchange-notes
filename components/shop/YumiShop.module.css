@@ -1844,7 +1844,7 @@
 }
 
 .shelfRow > .eggCard {
-  grid-column: span 2;
+  grid-column: span 3;
   display: grid;
   grid-template-columns: 5.2rem minmax(0, 1fr);
   align-items: center;
@@ -1887,11 +1887,6 @@
 }
 .friendsKey svg { flex: none; opacity: 0.6; }
 
-/* Before she has one it explains itself and names its price: a card more. */
-.shelfRow > .eggCard[data-state="none"] {
-  grid-column: span 3;
-}
-
 .eggPicture {
   position: relative;
   display: block;
@@ -1919,6 +1914,10 @@
   scale: 1.35;
 }
 
+.eggImage {
+  display: block;
+}
+
 .eggCard[data-state="ready"] .eggThumb {
   transform-origin: 50% 85%;
   animation: shop-egg-knock 2.6s ease-in-out infinite;
@@ -1944,23 +1943,79 @@
   color: var(--shop-muted);
 }
 
-/* Thirty-three splinters, one lit for each word. */
+.eggText .eggClue {
+  color: var(--shop-ink);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+/* Three parts, as Yumi counts: splinters that fill with the words, and under
+   each part what it brings. The colour, the voice, the hatching. */
 .eggWords {
   display: grid;
-  grid-template-columns: repeat(11, 1fr);
-  gap: 3px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
   width: 100%;
-  max-width: 10rem;
+  max-width: 11rem;
+}
+
+.eggWords > span {
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  gap: 4px;
+  color: color-mix(in srgb, var(--shop-ink) 42%, transparent);
+}
+
+.eggWords > span > span {
+  display: grid;
+  grid-template-columns: repeat(var(--splinters), minmax(0, 1fr));
+  gap: 3px;
+  width: calc(var(--splinters) * 1.05rem);
+  max-width: 100%;
+}
+
+.eggWords > span[data-full] {
+  color: #b4591a;
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .eggWords > span[data-full] {
+  color: #ffbe7a;
 }
 
 .eggWords i {
   aspect-ratio: 1;
   clip-path: polygon(50% 0, 100% 42%, 72% 100%, 18% 88%, 0 30%);
-  background: color-mix(in srgb, var(--shop-ink) 16%, transparent);
+  background:
+    linear-gradient(160deg, #ffd08a, #e0762a) 0 100% / 100% calc(100% * var(--kept)) no-repeat,
+    color-mix(in srgb, var(--shop-ink) 16%, transparent);
 }
 
-.eggWords i[data-kept] {
-  background: linear-gradient(160deg, #ffd08a, #e0762a);
+.eggKeys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.eggKeys:empty {
+  display: none;
+}
+
+.eggListen {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 4px 14px;
+  border: 1px solid color-mix(in srgb, #e08a3c 50%, var(--shop-line));
+  border-radius: 999px;
+  background: none;
+  color: var(--shop-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .eggKey {

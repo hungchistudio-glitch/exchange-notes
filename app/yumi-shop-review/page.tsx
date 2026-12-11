@@ -12,8 +12,9 @@ import { reviewRouteOnly } from "@/lib/reviewRoutes";
  * sky, and ?mode=cosmic in Cosmic, so each can be looked at by link.
  * ?vault=5 starts with the Mythic Vault's first five pieces won, and
  * ?relics=4 with the first four Starwoven Relics found, and ?nightscale=6
- * with the first six Nightscale pieces unlocked. ?egg=20 starts with an egg
- * that has had twenty words (33 opens it), ?hatched=2 with two hatched;
+ * with the first six Nightscale pieces unlocked. ?egg=2 starts with an egg
+ * that has had two words, ?hatched=2 with two hatched (the first egg opens at
+ * 3 words, then 9, 27, and 81 from the fourth on);
  * ?wear=pal-fox,pal-bat has her own and wear those. The shop's holographic way
  * in plays on every load, as in the live shop; ?entrance=0 leaves it out.
  */
@@ -32,8 +33,8 @@ export default async function YumiShopReviewPage({ searchParams }: {
   const vault = Math.max(0, Math.min(33, Number(params.vault) || 0));
   const relics = Math.max(0, Math.min(17, Number(params.relics) || 0));
   const nightscale = Math.max(0, Math.min(24, Number(params.nightscale) || 0));
-  const egg = params.egg === undefined ? null : Math.max(0, Math.min(33, Number(params.egg) || 0));
-  const hatched = Math.max(0, Math.min(6, Number(params.hatched) || 0));
+  const egg = params.egg === undefined ? null : Math.max(0, Math.min(81, Number(params.egg) || 0));
+  const hatched = Math.max(0, Math.min(7, Number(params.hatched) || 0));
   return (
     <YumiShopReview
       startCosmic={cosmic} sky={sky} collection03={params.collection === "collection03"}

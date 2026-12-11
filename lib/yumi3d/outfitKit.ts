@@ -305,8 +305,8 @@ export function feltTexture(seed: number, base: string, fleck: string) {
   }, [2, 2]);
 }
 
-/** `alive`: an animal rather than cloth, so its front moves itself and does not flutter (companions.ts). */
-export type NeckPiece = { band: THREE.Object3D; front: THREE.Object3D; alive?: boolean };
+/** `alive`: an animal rather than cloth, so its front moves itself and does not flutter (companions.ts). `upright`: it sits on her, and does not lean with the tube in the shop's picture. */
+export type NeckPiece = { band: THREE.Object3D; front: THREE.Object3D; alive?: boolean; upright?: boolean };
 
 export function stripes(seed: number, base: string, stripe: string, every = 32, width = 9, angle = 1) {
   return paint(256, 256, seed, (ctx, _rand, w, h) => {

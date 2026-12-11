@@ -1,8 +1,8 @@
 /* =========================================================
-   專屬友誼 · sixty pairs who know each other
+   專屬友誼 · sixty-three pairs who know each other
 
    Chi (2026-12-10, after the souls): 專屬友誼 60 組 · 一起戴才會發生，等你
-   發現. Two pieces worn together that have something to do with one another
+   發現 (and three more with the parrot, 2026-12-11). Two pieces worn together that have something to do with one another
    do it: the beret's mouse goes out for a bite of the croissant, the fox and
    the red panda doze off against each other, the bat circles the moon.
 
@@ -72,6 +72,9 @@ export const FRIENDSHIPS: readonly Friendship[] = [
   pair("hatch-cloud-lamb", "riviera-knit-scarf", { does: "thread", colour: 0xf7f3ea }),
   pair("clover-pupil", "hatch-forest-fawn", { does: "gifts", what: "clover", colour: 0x6fc46a }),
   pair("bubble-tea", "hatch-axolotl", { does: "gifts", what: "bubble", colour: 0xf3d3b4 }),
+  pair("jazz-mic", "hatch-parrot", { does: "duet", colour: 0xb7a4ff }),
+  pair("hatch-parrot", "word-locket", { does: "gifts", what: "tile", colour: 0xf3ead6 }),
+  pair("s33v4-orbital-postal-globe", "hatch-parrot", { does: "gifts", what: "letter", colour: 0xfbf6ea }),
   pair("headphones", "egg-yumi", { does: "duet", colour: 0xffc37d }),
   // 早餐、午茶、夜市
   pair("moka-charm", "espresso", { does: "pour", what: "bean", colour: 0x5a2f1a, after: "steam" }),

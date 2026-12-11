@@ -58,6 +58,33 @@ export function whenQuiet(): Promise<void> {
   return holds === 0 ? Promise.resolve() : new Promise<void>((resolve) => { waiting.push(resolve); });
 }
 
+/** A task of its own: the page may draw, and answer a finger, before it. */
+export function nextTask(): Promise<void> {
+  return new Promise(resolve => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => { channel.port1.close(); resolve(); };
+    channel.port2.postMessage(null);
+  });
+}
+
+/**
+ * Her scene's code, with a frame for the page between its arriving and what
+ * is built with it: the two in one go were one long stop (2026-12-11).
+ */
+export async function loadYumiScene(): Promise<typeof import("./scene")> {
+  const made = await import("./scene");
+  await nextTask();
+  return made;
+}
+
+/** Her scene made and compiled, before the frame that first draws it; null where there is no WebGL. */
+export async function makeYumiScene(canvas: HTMLCanvasElement, options: import("./scene").YumiSceneOptions, wanted: () => boolean) {
+  const { createYumiScene } = await loadYumiScene();
+  const handle = wanted() ? createYumiScene(canvas, options) : null;
+  await handle?.ready?.();
+  return handle;
+}
+
 function pageLoaded() {
   loaded ??=
     document.readyState === "complete"

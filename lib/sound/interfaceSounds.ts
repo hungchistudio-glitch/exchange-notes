@@ -30,6 +30,7 @@
 
 import type { InterfaceMode } from "@/lib/appPreferences";
 import { preferAudioSession } from "@/lib/audio/session";
+import type { EggVoice } from "@/lib/shop/companionCollection";
 import type { PieceSound } from "@/lib/yumi3d/livingPieces";
 
 export const INTERFACE_SOUNDS_KEY = "interface-sounds";
@@ -79,7 +80,10 @@ let noise: AudioBuffer | null = null;
 
 /** Call inside a tap: makes or wakes the context. Off, it touches no audio. */
 export function unlockInterfaceSounds() {
-  if (!allowedHere()) return;
+  if (allowedHere()) wakeAudio();
+}
+
+function wakeAudio() {
   // Ambient keeps to the silent switch; never while a microphone is open,
   // where it would leave no input (lib/audio/session.ts).
   preferAudioSession("ambient");
@@ -136,10 +140,10 @@ function noiseBuffer(audio: AudioContext) {
 }
 
 /** Filtered noise whose band sweeps from `from` to `to` Hz. */
-function sweep(from: number, to: number, length: number, volume: number) {
+function sweep(from: number, to: number, length: number, volume: number, at = 0) {
   if (!context) return;
   noiseBuffer(context);
-  const start = context.currentTime;
+  const start = context.currentTime + at;
   const source = context.createBufferSource();
   source.buffer = noise;
   const band = context.createBiquadFilter();
@@ -495,7 +499,7 @@ function leaf(volume: number) {
 }
 
 /* The pieces' sounds: a few tones or a breath of noise each. */
-const PIECE_SOUNDS: Record<PieceSound, () => void> = {
+const PIECE_SOUNDS: Record<Exclude<PieceSound, "egg">, () => void> = {
   chime: () => { tone(1760, 0, 0.55, 0.018); tone(2637, 0.01, 0.42, 0.01); tone(3520, 0.07, 0.36, 0.007); },
   bell: () => { tone(988, 0, 0.9, 0.022); tone(1976 * 1.19, 0, 0.5, 0.008); tone(2960, 0.01, 0.3, 0.006); },
   clink: () => { tone(2400, 0, 0.09, 0.018, "triangle"); tone(3150, 0.045, 0.08, 0.012, "triangle"); },
@@ -511,6 +515,40 @@ const PIECE_SOUNDS: Record<PieceSound, () => void> = {
   whir: () => tone(240, 0, 0.32, 0.016, "triangle", 420),
   sizzle: () => sweep(3800, 7400, 0.3, 0.014),
 };
+
+/* Whoever is in the egg, heard through its shell (Chi, 2026-12-11: 蛋殼的
+   顏色和聲音慢慢透露): soft, and a second long at most. */
+const EGG_SOUNDS: Record<EggVoice, () => void> = {
+  // The dragon: a small hot breath, then a smaller one.
+  puff: () => { sweep(420, 1500, 0.26, 0.05); tone(170, 0.02, 0.24, 0.026, "triangle", 110); sweep(500, 1300, 0.16, 0.03, 0.42); },
+  // The phoenix: a chick's two cheeps, and a third to be sure.
+  cheep: () => { [0, 0.13, 0.36].forEach((at, i) => tone(2150 + i * 130, at, 0.08, 0.02, "sine", 3000 + i * 160)); },
+  // The star whale: one long call from far off, and its answer.
+  song: () => { tone(176, 0, 0.62, 0.034, "sine", 330); tone(352, 0.06, 0.5, 0.01, "sine", 640); tone(330, 0.6, 0.6, 0.026, "sine", 208); },
+  // The cloud lamb: a bleat that shakes.
+  bleat: () => { for (let i = 0; i < 7; i += 1) tone(560 - i * 9, i * 0.062, 0.07, 0.022, "triangle", 500 - i * 9); },
+  // The fawn: something stepping on leaves, then a peep.
+  leaves: () => { sweep(2300, 5200, 0.15, 0.028); sweep(2000, 4600, 0.18, 0.024, 0.24); tone(940, 0.56, 0.16, 0.016, "sine", 760); },
+  // The axolotl: bubbles coming up.
+  bubbles: () => { [0, 0.11, 0.2, 0.36, 0.43].forEach((at, i) => tone(330 + i * 70, at, 0.11, 0.028, "sine", 820 + i * 130)); },
+  // The parrot: seven quick syllables, each pitched as another language might.
+  chatter: () => { [1180, 1480, 1020, 1660, 1320, 1120, 1780].forEach((pitch, i) => tone(pitch, i * 0.105 + (i > 2 ? 0.07 : 0), 0.085, 0.018, "triangle", pitch * (i % 2 ? 0.82 : 1.24))); },
+};
+/** Nobody to be heard yet: a knuckle on a shell. */
+const knockOnShell = () => { tone(620, 0, 0.05, 0.03, "triangle", 420); tone(1240, 0.004, 0.03, 0.01, "triangle"); };
+
+/**
+ * The egg's own listening key: asked for by name, so it plays whether or
+ * not the interface's sounds are on. An iPhone's silent switch still wins.
+ */
+export function listenToEgg(voice: EggVoice) {
+  wakeAudio();
+  const audio = context;
+  if (!audio) return;
+  const score = () => { try { EGG_SOUNDS[voice](); } catch { /* A sound is never worth an error. */ } };
+  if (audio.state === "running") score();
+  else void audio.resume().then(score).catch(() => undefined);
+}
 
 export const interfaceSounds = {
   /* A page of the library's book going over; `strength` 0–1, how fast it was turned. */
@@ -539,7 +577,9 @@ export const interfaceSounds = {
   tap: () => play(() => tone(2100, 0, 0.035, 0.025, "triangle")),
   /* A finger on a piece Yumi wears (Chi, 2026-12-09: 碰到會有聲音): each
      kind its own small sound, as quiet as a tap (lib/yumi3d/livingPieces.ts). */
-  piece: (sound: PieceSound) => play(() => PIECE_SOUNDS[sound]()),
+  piece: (sound: Exclude<PieceSound, "egg">) => play(() => PIECE_SOUNDS[sound]()),
+  /* A finger on the egg: whoever is in it, once they can be heard. */
+  egg: (voice: EggVoice | null) => play(() => (voice ? EGG_SOUNDS[voice] : knockOnShell)()),
   warp: () => play(() => {
     sweep(380, 3200, 0.32, 0.05);
     tone(220, 0, 0.3, 0.018, "sine", 880);
