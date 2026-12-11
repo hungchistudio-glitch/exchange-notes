@@ -1,84 +1,33 @@
 import * as THREE from "three";
 
 import { TUBE_FRONT, TUBE_RADIUS } from "./anatomy";
+import { eggShade } from "@/lib/shop/companionCollection";
+
+import { breakAt, EGG_A as A, EGG_B as B, eggPoint, eggShell, freckles, shellMaterial } from "./eggShell";
+import { life } from "./livingPieces";
 import { alive, along, fineChain, mapped, Membrane, Mouth, Snore } from "./companions";
 import { bake, brass, group, mesh, named, phys, std, taperedTube } from "./outfitKit";
 import { bell, bow, crown, flower as blossom, grows, pearls, put, starRing, wreath } from "./keepsakes";
+import { HATCH_NECK } from "./parrot";
 import { jumpRing, rod, tubeClamp } from "./station33Outfit";
 import { animal, blink, furred, gaze, Tendril } from "./souls/creatures";
 import { Glow, Motes, Puffs, Ripple } from "./souls/props";
 import { bump, clamp01, hash, hold, mix, smooth, Spring, TAU } from "./souls/soul";
 
 /* =========================================================
-   會孵化的蛋 · the egg and the six that come out of it (Chi, 2026-12-10)
+   會孵化的蛋 · the egg and six of the seven that come out of it
+   (Chi, 2026-12-10; the seventh, for the seven languages, is parrot.ts)
 
    An egg is brought up by words: each one the reader keeps is a crack
-   further (`SoulWorld.egg`, 0..1 of EGG_WORDS, lib/shop/companionCollection),
-   and once there are enough the lid lifts and somebody looks out. Opening it
+   further (`SoulWorld.egg`, 0..1 of what it needs: 3, 9, 27, 81 of them,
+   lib/shop/companionCollection). From the first third of them the shell lets
+   the colour of whoever is inside through (`eggTone`), from the second their
+   voice, and once there are enough the lid lifts and somebody looks out. Opening it
    is done in the shop, by the database; what it was is then one of these,
    and each still has a bit of its shell about it.
 
    Built alive, like the companions (companions.ts says how).
    ========================================================= */
-
-const A = 0.128, B = 0.172;
-
-/** A point on an egg `size` times ours: `t` 0 at its top, π at its bottom; `a` round it. */
-function eggPoint(t: number, a: number, size: number, out: THREE.Vector3) {
-  const r = A * Math.sin(t) * (1 - 0.13 * Math.cos(t));
-  return out.set(Math.sin(a) * r * size, B * Math.cos(t) * size, Math.cos(a) * r * size);
-}
-
-/** Where the shell breaks, going round. */
-const breakAt = (a: number) => {
-  const k = ((a / TAU) * 9 + 9) % 1, n = Math.floor(((a / TAU) * 9 + 9) % 9);
-  return 1.12 + (k < 0.5 ? k * 2 : 2 - k * 2) * (0.17 + hash(n) * 0.13) - 0.12;
-};
-
-const shellMaterial = () => phys(0xdcecf8, { roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08, iridescence: 1, iridescenceIOR: 1.45, side: THREE.DoubleSide });
-
-/** One part of an egg's shell, whole or broken: above the break, or below it. */
-export function eggShell(part: "lid" | "cup", size = 1, material: THREE.Material = shellMaterial()): THREE.Mesh {
-  // Nine teeth: four points to each on a small piece, six on a whole egg.
-  const around = size < 0.8 ? 36 : 54, down = size < 0.8 ? 8 : 12;
-  const position: number[] = [], normal: number[] = [], uv: number[] = [], index: number[] = [];
-  const p = new THREE.Vector3();
-  for (let j = 0; j <= down; j += 1) for (let i = 0; i <= around; i += 1) {
-    const a = (i / around) * TAU, at = breakAt(i === around ? 0 : a);
-    const t = part === "lid" ? mix(0.0001, at, j / down) : mix(at, Math.PI - 0.0001, j / down);
-    eggPoint(t, a, size, p);
-    position.push(p.x, p.y, p.z);
-    const n = new THREE.Vector3(Math.sin(a) * Math.sin(t) / A, Math.cos(t) / B, Math.cos(a) * Math.sin(t) / A).normalize();
-    normal.push(n.x, n.y, n.z);
-    uv.push(i / around, 1 - t / Math.PI);
-    if (i < around && j < down) { const k = j * (around + 1) + i; index.push(k, k + around + 1, k + 1, k + 1, k + around + 1, k + around + 2); }
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
-  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3));
-  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  geometry.setIndex(index);
-  return new THREE.Mesh(geometry, material);
-}
-
-/** The egg's freckles: lilac and gold, on one part of it. */
-function freckles(part: "lid" | "cup", size = 1): THREE.Object3D {
-  const lilac = phys(0xa796dc, { roughness: 0.3, clearcoat: 0.8 }), gold = std(0xe2b85a, 0.8, 0.28);
-  const g = group();
-  const p = new THREE.Vector3(), n = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
-  for (let i = 0; i < 46; i += 1) {
-    const a = i * 2.39996, t = Math.acos(1 - (2 * (i + 0.5)) / 46);
-    if (part === "lid" ? t > breakAt(a) - 0.07 : t < breakAt(a) + 0.07) continue;
-    eggPoint(t, a, size, p);
-    n.set(p.x / (A * A), p.y / (B * B), p.z / (A * A)).normalize();
-    const dot = mesh(new THREE.CircleGeometry((0.006 + hash(i) * 0.011) * size, size < 0.8 ? 6 : 9), i % 4 ? lilac : gold);
-    dot.position.copy(p).addScaledVector(n, 0.0012 * size);
-    dot.quaternion.setFromUnitVectors(Z, n);
-    dot.scale.y = 0.7 + hash(i + 5) * 0.3;
-    g.add(dot);
-  }
-  return bake(g);
-}
 
 /** A nest of gold wire, hung from three of them. */
 function nest(y: number, radius: number, top: number): THREE.Object3D {
@@ -100,9 +49,10 @@ function nest(y: number, radius: number, top: number): THREE.Object3D {
 /* 會孵化的蛋. */
 function buildEgg(): THREE.Object3D {
   const Y = -0.4;
-  const lid = named("egg-lid", group(eggShell("lid"), freckles("lid")));
-  const cup = group(eggShell("cup"), freckles("cup"));
-  const egg = group(cup, lid);
+  const shell = shellMaterial();
+  const lid = named("egg-lid", group(eggShell("lid", 1, shell), freckles("lid")));
+  const cup = group(eggShell("cup", 1, shell), freckles("cup"));
+  const egg = life(group(cup, lid), { kind: "voice", sound: "egg" });
   egg.position.y = Y;
   return alive(group(jumpRing(0.032, 0.01, brass()), nest(Y - 0.09, 0.128, -0.03), egg), piece => {
     // Inside: the dark, and two eyes in it.
@@ -135,9 +85,17 @@ function buildEgg(): THREE.Object3D {
     const rays = new Motes(piece, egg, 10, new THREE.OctahedronGeometry(0.008, 0), std(0xffe2a0, 0, 0.4, { emissive: 0xffd480, emissiveIntensity: 0.9 }));
     const peek = new Spring(0, 1.3, 0.5), knock = new Spring(0, 5, 0.12);
     const want = { x: 0, y: 0 };
-    let was = false;
+    const skin = (cup.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>).material;
+    const plain = skin.color.clone(), light = ember.emissive.clone(), tone = new THREE.Color();
+    let was = false, shade = -1;
     return f => {
       const k = f.world.egg, ready = k >= 1;
+      // Their colour, come through the shell from inside: a little more with every word.
+      if (f.world.eggTone) tone.set(f.world.eggTone);
+      const deep = f.world.eggTone ? eggShade(k) : 0;
+      shade = shade < 0 ? deep : shade + (deep - shade) * (1 - Math.exp(-f.dt * 1.4));
+      skin.color.copy(plain).lerp(tone, shade * 0.78);
+      ember.emissive.copy(light).lerp(tone, shade * 0.4);
       // Two knocks from inside, now and then; oftener as its day comes. A finger is answered.
       const tap = f.act(1, mix(11, 3.4, k), 0.9);
       if (f.joy > 0.6 && !was) knock.v += 9;
@@ -656,4 +614,4 @@ export const HATCH_NECKLACE: Record<string, () => THREE.Object3D> = { "hatch-for
 export const HATCH_BROW: Record<string, () => THREE.Object3D> = { "hatch-axolotl": buildAxolotl };
 
 /** Every id here, for the catalogue's test. */
-export const HATCH_BUILDABLE: readonly string[] = [HATCH_CHARM, HATCH_HEAD, HATCH_EARRINGS, HATCH_PIN, HATCH_NECKLACE, HATCH_BROW].flatMap(record => Object.keys(record));
+export const HATCH_BUILDABLE: readonly string[] = [HATCH_CHARM, HATCH_HEAD, HATCH_EARRINGS, HATCH_PIN, HATCH_NECKLACE, HATCH_BROW, HATCH_NECK].flatMap(record => Object.keys(record));

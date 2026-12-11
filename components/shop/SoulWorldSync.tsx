@@ -18,8 +18,8 @@ const AFTER_MS = 4_000;
 /**
  * Tells Yumi's pieces about the reader's day, wherever she stands in the app
  * (Chi, 2026-12-10: 跟著你學習, 跟著真實世界): how many words were kept
- * today, the last of them for the word locket, the weather outside, and how
- * far an egg has come. Draws nothing. The weather is asked for only while
+ * today and in which languages, the last of them for the word locket, the
+ * weather outside, and how far an egg has come. Draws nothing. The weather is asked for only while
  * she wears something, at most once a quarter hour (useShopWeather.ts), and
  * the family's words (the egg's, and the companions still growing) only after
  * one lands.
@@ -46,7 +46,7 @@ export default function SoulWorldSync() {
   }, [date]);
 
   const day = useMemo(() => keptToday(items ?? [], learningLanguage, new Date(date)), [items, learningLanguage, date]);
-  useEffect(() => { tellSouls({ wordsToday: day.count, word: day.word }); }, [day.count, day.word]);
+  useEffect(() => { tellSouls({ wordsToday: day.count, word: day.word, tongues: day.tongues }); }, [day]);
 
   useEffect(() => {
     if (!dressed) return;

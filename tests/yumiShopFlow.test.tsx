@@ -354,10 +354,13 @@ describe("an egg (Chi, 2026-12-10)", () => {
 
   it("is bought from its own shelf, after asking, and then counts its words", async () => {
     reader.language = "english";
-    render(<YumiShop wallet={createPreviewWallet(200, [], 20)} isCosmic={false} onToggleMode={() => {}} preview />);
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    // Two have hatched, so this one takes 27 words; 20 of them are in.
+    render(<YumiShop wallet={createPreviewWallet(200, ["hatch-axolotl", "hatch-parrot"], 20)} isCosmic={false} onToggleMode={() => {}} preview />);
     await waitFor(() => expect(capsules(200)).not.toBeNull(), { timeout: 5000 });
-    // Six places, none with a name or a try-on until someone has hatched.
-    expect(eggShelf().querySelectorAll('[data-hatchling="sealed"]')).toHaveLength(6);
+    // Seven places, none with a name or a try-on until someone has hatched.
+    expect(eggShelf().querySelectorAll('[data-hatchling="sealed"]')).toHaveLength(5);
+    expect(eggShelf()).toHaveTextContent("Keep 27 words");
     expect(eggShelf().textContent).not.toContain("dragonling");
 
     fireEvent.click(within(eggShelf()).getByRole("button", { name: /^Get an egg/ }));
@@ -365,14 +368,20 @@ describe("an egg (Chi, 2026-12-10)", () => {
     fireEvent.click(within(sheet).getByRole("button", { name: "Buy" }));
     await waitFor(() => expect(capsules(101)).not.toBeNull(), { timeout: 5000 });
     expect(within(eggShelf()).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "20");
-    expect(eggShelf()).toHaveTextContent("13");
+    expect(within(eggShelf()).getByRole("progressbar")).toHaveAttribute("aria-valuemax", "27");
+    expect(eggShelf()).toHaveTextContent("7");
     expect(within(eggShelf()).queryByRole("button", { name: "Hatch it" })).toBeNull();
+    // Two thirds in: their colour is on the shell and they can be heard, and still no name.
+    expect(eggShelf().querySelector("[data-egg-tone]")).toHaveAttribute("data-egg-tone", "#4fb7a0");
+    expect(within(eggShelf()).getByRole("button", { name: "Listen" })).toBeInTheDocument();
+    expect(eggShelf().textContent).not.toContain("dragonling");
+    vi.restoreAllMocks();
   });
 
   it("hatches into someone new, shown whole, who can be worn at once", async () => {
     reader.language = "english";
     vi.spyOn(Math, "random").mockReturnValue(0);
-    const wallet = createPreviewWallet(50, [EGG_ID], 33);
+    const wallet = createPreviewWallet(50, [EGG_ID], 3);
     const wear = vi.spyOn(wallet, "wear");
     render(<YumiShop wallet={wallet} isCosmic={false} onToggleMode={() => {}} preview />);
     await waitFor(() => expect(eggShelf().querySelector('[data-state="ready"]')).not.toBeNull(), { timeout: 10_000 });
@@ -380,7 +389,7 @@ describe("an egg (Chi, 2026-12-10)", () => {
     // Until the egg opens, nothing on the page behind it or its own name says who is inside.
     const reveal = await screen.findByRole("dialog", { name: "Hatching…" }, { timeout: 5000 });
     expect(screen.getByRole("button", { name: "Hatch it" })).toBeInTheDocument();
-    expect(eggShelf().querySelectorAll('[data-hatchling="sealed"]')).toHaveLength(6);
+    expect(eggShelf().querySelectorAll('[data-hatchling="sealed"]')).toHaveLength(7);
     expect(eggShelf().textContent).not.toContain("dragonling");
     await screen.findByRole("dialog", { name: "Smoke-ring dragonling" }, { timeout: 8000 });
     fireEvent.click(await within(reveal).findByRole("button", { name: "Wear it" }, { timeout: 8000 }));
@@ -388,7 +397,7 @@ describe("an egg (Chi, 2026-12-10)", () => {
     await waitFor(() => expect(stand()).toEqual({ charm: "hatch-dragon" }));
     // The shell is gone, one place is filled, and the next egg can be bought.
     fireEvent.click(within(reveal).getByRole("button", { name: /Close/ }));
-    expect(eggShelf().querySelectorAll('[data-hatchling="sealed"]')).toHaveLength(5);
+    expect(eggShelf().querySelectorAll('[data-hatchling="sealed"]')).toHaveLength(6);
     expect(within(eggShelf()).getByRole("button", { name: /^Get an egg/ })).toBeInTheDocument();
     vi.restoreAllMocks();
   });

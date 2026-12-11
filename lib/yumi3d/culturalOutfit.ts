@@ -40,7 +40,7 @@ function motif(country: keyof typeof DATES, food: boolean): THREE.Group {
     let n=0;for(const x of [-.05,.03])for(const y of [-.08,-.02])g.add(named(`pearl${n++}`,orb(.025,enamel('#493735'),x,y,.095)));
   } else if(food && (country==='us'||country==='es')) {
     const seeds=named('seeds',new THREE.Group());g.add(hoop(.13,country==='us'?.054:.035,enamel('#c68d48')),seeds);
-    for(let i=0;i<12;i++){const a=i*Math.PI/6;seeds.add(orb(.012,cream,Math.cos(a)*.13,Math.sin(a)*.13,.042));}
+    for(let i=0;i<12;i++){const a=i*Math.PI/6;seeds.add(named(`seed${i}`,orb(.012,cream,Math.cos(a)*.13,Math.sin(a)*.13,.042)));}
   } else if(food && country==='fr') {
     for(const y of [-.05,.05]) {const half=orb(.145,enamel('#d995b0'),0,y);half.scale.y=.4;g.add(named(y<0?'lower':'upper',half));}
     const filling=mesh(new THREE.CylinderGeometry(.135,.135,.034,24),cream); g.add(filling);

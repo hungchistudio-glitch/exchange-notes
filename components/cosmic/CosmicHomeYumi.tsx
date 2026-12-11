@@ -4,6 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type RefObjec
 import { useOptionalInterfaceMode } from "@/contexts/InterfaceModeContext";
 import { metFriends } from "@/lib/shop/family";
 import { useWornOutfit } from "@/lib/shop/wornOutfit";
+import { makeYumiScene } from "@/lib/yumi3d/prepareWhenIdle";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { parkYumiScene, relayedOptions, takeParkedYumiScene, type YumiSceneRelay } from "@/lib/yumi3d/sceneCache";
 import { openMicGuide, voiceSignal, voiceStage } from "@/lib/voice/signal";
@@ -384,7 +385,7 @@ export default function CosmicHomeYumi({
     window.addEventListener("blur", cancel);
     document.addEventListener("visibilitychange", onVisibility);
 
-    const ready = handle ? Promise.resolve(handle) : import("@/lib/yumi3d/scene").then(({ createYumiScene }) => cancelled ? null : createYumiScene(canvas, relayedOptions(relay, reduced)));
+    const ready = handle ? Promise.resolve(handle) : makeYumiScene(canvas, relayedOptions(relay, reduced), () => !cancelled);
     void ready.then(created => {
       if (cancelled) { if (created && !parked) created.dispose(); return; }
       handle = created;

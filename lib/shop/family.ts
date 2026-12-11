@@ -26,7 +26,7 @@ import type { EggState, WardrobeState } from "./wallet";
 const KEY = "exchange-notes:yumi-family";
 
 /** How many pairs of pieces know each other (souls/friends.ts, which is only fetched with her scene). */
-export const FRIENDSHIPS_IN_ALL = 60;
+export const FRIENDSHIPS_IN_ALL = 63;
 
 type Seen = { stage: GrowthStage; day: number };
 type Family = {
@@ -44,7 +44,7 @@ let family: Family = NONE;
 let hydrated = false;
 let keeping = true;
 const listeners = new Set<() => void>();
-/* The sixty themselves are souls/friends.ts, which comes with her scene: here a pair is only known by its shape. */
+/* The sixty-three themselves are souls/friends.ts, which comes with her scene: here a pair is only known by its shape. */
 const isPair = (id: string) => /^[a-z0-9-]+\+[a-z0-9-]+$/.test(id);
 
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);

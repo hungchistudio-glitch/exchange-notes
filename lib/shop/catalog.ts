@@ -254,7 +254,7 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
 ];
 
 /* The limited pieces are not on the shelves (they are not in SHOP_ITEMS): the Mythic Vault's 33, Starweaver's 17 relics and
-   Hangyumi's 24 Nightscale pieces, and the six that hatch from an egg. Once
+   Hangyumi's 24 Nightscale pieces, and the seven that hatch from an egg. Once
    owned they are worn like any other: every lookup by id knows them. */
 const LIMITED_ITEMS: readonly ShopItem[] = [...MYTHIC_ITEMS, ...STARWEAVER_ITEMS, ...NIGHTSCALE_ITEMS, ...HATCHLING_ITEMS];
 const BY_ID = new Map([...SHOP_ITEMS, ...RETIRED_ITEMS, ...LIMITED_ITEMS].map(item => [item.id, item]));

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { EGG_ID } from "@/lib/shop/companionCollection";
+import { EGG_CLUES, EGG_ID } from "@/lib/shop/companionCollection";
 import { TUBE_RADIUS } from "@/lib/yumi3d/anatomy";
 import { bringPieceToLife } from "@/lib/yumi3d/livingPieces";
 import { buildThumbnailObject, disposeObject } from "@/lib/yumi3d/outfit";
@@ -32,6 +32,7 @@ const FOCUS: Readonly<Record<string, readonly [x: number, y: number, z: number, 
   "hatch-star-whale": [0.04, -0.33, 0.02, 0.38],
   "hatch-forest-fawn": [0, -0.35, 0.09, 0.39],
   "hatch-axolotl": [0.02, 0.45, 0.2, 0.48],
+  "hatch-parrot": [-0.02, 0.02, 0.62, 0.86],
 };
 
 /** A shop picture shows a brow piece on a length of Yumi; here only who hatched is wanted. */
@@ -69,10 +70,14 @@ function framed(piece: THREE.Object3D, focus?: readonly [number, number, number,
 }
 
 export function createHatching(itemId: string, reducedMotion: boolean): Hatching | null {
+  const tone = EGG_CLUES[itemId]?.tone ?? "#dcecf8";
   const young = buildThumbnailObject(itemId);
   const egg = reducedMotion ? null : buildThumbnailObject(EGG_ID);
   if (!young) return null;
   withoutYumi(young);
+  // The silk it sits on goes round Yumi; with nobody in it here, it would be a loop in the air.
+  const band = young.getObjectByName("hatch-band");
+  if (band) band.visible = false;
   const object = new THREE.Group();
   const nest = framed(young, FOCUS[itemId]);
   const size = nest.scale.x;
@@ -80,7 +85,7 @@ export function createHatching(itemId: string, reducedMotion: boolean): Hatching
   const youngLife = bringPieceToLife(itemId, [young]);
 
   /* Splinters of the shell, thrown when it opens. */
-  const shardMaterial = new THREE.MeshPhysicalMaterial({ color: 0xeaf4fb, roughness: 0.25, clearcoat: 1, side: THREE.DoubleSide });
+  const shardMaterial = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0xdcecf8).lerp(new THREE.Color(tone), 0.78), roughness: 0.25, clearcoat: 1, side: THREE.DoubleSide });
   const shards = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.075, 0), shardMaterial, SHARDS);
   shards.frustumCulled = false;
   const still = new THREE.Object3D();
@@ -101,7 +106,8 @@ export function createHatching(itemId: string, reducedMotion: boolean): Hatching
   const shellSize = shell?.scale.x ?? 1;
   const eggLife = egg ? bringPieceToLife(EGG_ID, [egg]) : null;
   if (egg && shell) {
-    tellSouls({ egg: 1 });
+    // The colour the shell had come to by its last word.
+    tellSouls({ egg: 1, eggTone: tone });
     object.add(shell, shards);
   }
   const lid = egg?.getObjectByName("egg-lid") ?? null;
@@ -135,7 +141,7 @@ export function createHatching(itemId: string, reducedMotion: boolean): Hatching
           hatched = true;
           shell.rotation.z = shell.position.x = 0;
           nest.visible = shards.visible = true;
-          tellSouls({ egg: 0 });
+          tellSouls({ egg: 0, eggTone: null, eggVoice: null });
           hatching.onHatched?.();
         }
         return;

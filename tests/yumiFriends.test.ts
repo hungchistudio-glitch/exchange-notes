@@ -8,11 +8,11 @@ import { FRIENDSHIPS, friendsAmong } from "@/lib/yumi3d/souls/friends";
 import { loadAllSouls } from "@/lib/yumi3d/souls/registry";
 import * as together from "@/lib/yumi3d/souls/together";
 
-describe("專屬友誼: sixty pairs", () => {
-  it("are sixty, each once, between pieces that can be worn together", () => {
-    expect(FRIENDSHIPS).toHaveLength(60);
+describe("專屬友誼: sixty-three pairs", () => {
+  it("are sixty-three, each once, between pieces that can be worn together", () => {
+    expect(FRIENDSHIPS).toHaveLength(63);
     expect(FRIENDSHIPS_IN_ALL).toBe(FRIENDSHIPS.length);
-    expect(new Set(FRIENDSHIPS.map(({ id }) => id)).size).toBe(60);
+    expect(new Set(FRIENDSHIPS.map(({ id }) => id)).size).toBe(63);
     const wrong = FRIENDSHIPS.filter(({ a, b }) => {
       const from = shopItem(a), to = shopItem(b);
       return !from || !to || from.slot === to.slot;

@@ -39,7 +39,7 @@ let waiting = false;
 /** How far the reader's egg has come; null without one. */
 export function tellEgg(egg: EggState | null) {
   waiting = !!egg && egg.words < egg.needed;
-  tellSouls({ egg: egg ? egg.words / egg.needed : 0 });
+  tellSouls({ egg: egg ? egg.words / egg.needed : 0, eggTone: egg?.tone ?? null, eggVoice: egg?.voice ?? null });
 }
 
 /** Whether another word kept would bring an egg on. */

@@ -358,7 +358,7 @@ export class Soul {
     shareMaterials(piece.extras);
     this.frame = {
       t: 0, dt: 0, c: this.clock, awake: 0, joy: 0, fresh: 1, night: 0, away: 0,
-      world: { rain: 0, snow: 0, moon: 0, hour: 12, study: 0, word: null, egg: 0, grown: {} },
+      world: { rain: 0, snow: 0, moon: 0, hour: 12, study: 0, word: null, tongues: {}, egg: 0, eggTone: null, eggVoice: null, grown: {} },
       look: null, cloth: null, eye: { pupil: 1 }, tones: [],
       friend: () => null,
       friendOf: () => null,

@@ -1,3 +1,6 @@
+import type { LanguageCode } from "@/lib/languages";
+import type { EggVoice } from "@/lib/shop/companionCollection";
+
 /* =========================================================
    What the world is doing, for the pieces that notice
 
@@ -25,8 +28,13 @@ export type SoulWorld = {
   study: number;
   /** A word kept lately, in the language being learned (the word locket). */
   word: string | null;
+  /** Words kept today in each language the app teaches (the parrot's tail, parrot.ts). */
+  tongues: Readonly<Partial<Record<LanguageCode, number>>>;
   /** How far the reader's egg has come, 0 .. 1 ready to hatch (hatchlings.ts). */
   egg: number;
+  /** What its shell has let out of who is inside: their colour, then their voice. */
+  eggTone: string | null;
+  eggVoice: EggVoice | null;
   /** How big each companion has grown: 0 as it came, 1, 2 (lib/shop/growth.ts). */
   grown: Readonly<Record<string, number>>;
 };
@@ -46,7 +54,7 @@ export function moonLit(phase: number): number {
   return (1 - Math.cos(phase * Math.PI * 2)) / 2;
 }
 
-const world: SoulWorld = { rain: 0, snow: 0, moon: 0.2, hour: 14, study: 0, word: null, egg: 0, grown: {} };
+const world: SoulWorld = { rain: 0, snow: 0, moon: 0.2, hour: 14, study: 0, word: null, tongues: {}, egg: 0, eggTone: null, eggVoice: null, grown: {} };
 let clockReadAt = -Infinity;
 let pretending = false;
 
@@ -65,12 +73,15 @@ export function soulWorld(): Readonly<SoulWorld> {
 /** A full day's words, for `study` (the daily plan is about this many). */
 const FULL_DAY = 9;
 
-export function tellSouls(next: { rain?: number; snow?: number; wordsToday?: number; word?: string | null; egg?: number; grown?: Readonly<Record<string, number>> }) {
+export function tellSouls(next: { rain?: number; snow?: number; wordsToday?: number; word?: string | null; tongues?: Readonly<Partial<Record<LanguageCode, number>>>; egg?: number; eggTone?: string | null; eggVoice?: EggVoice | null; grown?: Readonly<Record<string, number>> }) {
   if (next.rain !== undefined) world.rain = Math.max(0, Math.min(1, next.rain));
   if (next.snow !== undefined) world.snow = Math.max(0, Math.min(1, next.snow));
   if (next.wordsToday !== undefined) world.study = Math.max(0, Math.min(1, next.wordsToday / FULL_DAY));
   if (next.word !== undefined) world.word = next.word;
+  if (next.tongues !== undefined) world.tongues = next.tongues;
   if (next.grown !== undefined) world.grown = next.grown;
+  if (next.eggTone !== undefined) world.eggTone = next.eggTone;
+  if (next.eggVoice !== undefined) world.eggVoice = next.eggVoice;
   if (next.egg !== undefined) world.egg = Math.max(0, Math.min(1, next.egg));
 }
 

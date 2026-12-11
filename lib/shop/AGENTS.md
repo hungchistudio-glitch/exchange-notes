@@ -41,15 +41,23 @@
   What they do is `lib/yumi3d/souls/`.
 - **Companions, the egg, the word locket** (`companionCollection.ts`, the same
   day: 活體夥伴系列, 會孵化的蛋, 今日單字墜子). Fourteen more on the shelves
-  (`SHOP_ITEMS` is 291): twelve `pal-*`, `word-locket`, `egg-yumi`. Six
-  `hatch-*` come only out of an egg: known by id, never sold, like the games'
+  (`SHOP_ITEMS` is 291): twelve `pal-*`, `word-locket`, `egg-yumi`. Seven
+  `hatch-*`, one for each language (the parrot since 2026-12-11), come only out of an egg: known by id, never sold, like the games'
   pieces (`reward_pool = 'egg'`).
   - **No chest ever draws one**: `yumi_shop_items.in_chest` says what a chest
     may hold. A new line that should not be won sets it false.
-  - An egg hatches after `EGG_WORDS` (33) words kept since it was bought. The
+  - An egg's words go by threes (Chi, 2026-12-11: 孵化規則要以3進位為基準):
+    3 for a reader's first, 9, 27, and 81 for every one after (`eggNeeds`,
+    `private.yumi_egg_needs`: how many have hatched says which it is). The
     database counts them from the energy ledger's `save` entries and decides
     (`private.hatch_yumi_egg`); the page only asks. One egg at a time; it
-    leaves the wardrobe when it hatches, until all six have come.
+    leaves the wardrobe when it hatches, until all seven have come.
+  - **Who is inside is drawn when it is laid, and let out by thirds** (維持
+    隨機，加上線索): after a third of its words the shell begins to take their
+    colour (`egg.tone`), after two their voice can be heard (`egg.voice`,
+    `listenToEgg`). `EGG_CLUES` and `private.yumi_egg_clue` are the same seven
+    lines (`tests/yumiEgg.test.ts` compares them). The database never sends a
+    clue before its time, nor the id before it has hatched.
     `ShopWallet.hatch()` in `wallet.ts`, the shelf and its states in
     `YumiShop.tsx` (`eggShelf`, `eggCard`), the hatching itself is the games'
     reveal (`RelicReveal` over `lib/starweaver/hatching.ts`). **Nothing on the
@@ -58,10 +66,12 @@
     the egg while the scene loaded, 2026-12-10).
   - `*_yumi_shop_companions.sql` goes in just **before** the merge (the page
     would sell what the database does not know); `supabase/tests/companions.sql`
-    checks it and rolls back.
+    checks it and rolls back. `*_yumi_shop_seventh_egg.sql` goes in just
+    **after** the deploy: a page before it would not know who came out.
 - **What the pieces are told** (`soulSigns.ts`, written by
   `components/shop/SoulWorldSync.tsx` on every signed-in page): the words kept
-  today and the last of them (`keptToday.ts`), how far the egg has come, and
+  today, in which languages (the parrot's tail) and the last of them
+  (`keptToday.ts`), how far the egg has come, and
   the weather, only where the reader has already let the shop use it. It
   reads the outfit this device remembers (`useKeptOutfit`) and asks the server
   for nothing. In the shop the sky she stands under is hers (`tellSky`), and

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { cleanOutfit, shopItem, type YumiOutfit } from "./catalog";
-import { EGG_ID, EGG_WORDS, HATCHLING_ITEMS, allHatched, isHatchling, isLittleOne } from "./companionCollection";
+import { EGG_ID, EGG_VOICES, HATCHLING_ITEMS, allHatched, eggClue, eggNeeds, isHatchling, isLittleOne, type EggClue } from "./companionCollection";
 import type { Companionship } from "./growth";
 import { isMythic } from "./mythicCollection";
 import { isNightscale } from "./nightscaleCollection";
@@ -23,8 +23,8 @@ import { isStarweaver } from "./starweaverCollection";
    owned is never charged again. The browser is never trusted with a price.
    ========================================================= */
 
-/** The egg the reader is bringing up: words kept since it was bought, of those it needs. */
-export type EggState = { id: string; words: number; needed: number };
+/** The egg the reader is bringing up: words kept since it was bought, of those it needs, and what its shell has let out so far. */
+export type EggState = { id: string; words: number; needed: number } & Partial<EggClue>;
 
 export type WardrobeState = {
   /** From saving and reviewing words, including what was there before the ledger. */
@@ -73,8 +73,10 @@ export class ShopClosedError extends Error {
 function readEgg(value: unknown): EggState | null {
   const row = value as Partial<Record<keyof EggState, unknown>> | null | undefined;
   if (!row || typeof row.id !== "string") return null;
-  const needed = Math.max(1, Math.floor(Number(row.needed)) || EGG_WORDS);
-  return { id: row.id, needed, words: Math.min(needed, Math.max(0, Math.floor(Number(row.words)) || 0)) };
+  const needed = Math.max(1, Math.floor(Number(row.needed)) || eggNeeds(Infinity));
+  const tone = typeof row.tone === "string" && /^#[0-9a-f]{6}$/i.test(row.tone) ? row.tone : null;
+  const voice = EGG_VOICES.find(known => known === row.voice) ?? null;
+  return { id: row.id, needed, words: Math.min(needed, Math.max(0, Math.floor(Number(row.words)) || 0)), tone, voice };
 }
 
 const readFriends = (value: unknown) => (Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : []);
@@ -162,9 +164,17 @@ export function createSupabaseWallet(supabase: SupabaseClient): ShopWallet {
  * can be tried without an account and without touching anyone's cookies.
  */
 export function createPreviewWallet(startingBalance = 240, startOwned: readonly string[] = [], eggWords = 0, startOutfit: YumiOutfit = {}): ShopWallet {
+  const unmet = (owned: readonly string[]) => HATCHLING_ITEMS.filter(piece => !owned.includes(piece.id));
+  let inside = "";
+  /** An egg with somebody in it, who shows through as the words come (the database's `yumi_egg_state`). */
+  const lay = (owned: readonly string[]): EggState => {
+    const left = unmet(owned), needed = eggNeeds(HATCHLING_ITEMS.length - left.length), words = Math.min(needed, eggWords);
+    inside = left[Math.floor(Math.random() * left.length)]?.id ?? "";
+    return { id: "preview", words, needed, ...eggClue(inside, words, needed) };
+  };
   let state: WardrobeState = {
     earned: startingBalance, paid: 0, game: 0, spent: 0, balance: startingBalance, owned: [...startOwned], outfit: startOutfit,
-    egg: startOwned.includes(EGG_ID) ? { id: "preview", words: Math.min(EGG_WORDS, eggWords), needed: EGG_WORDS } : null,
+    egg: startOwned.includes(EGG_ID) ? lay(startOwned) : null,
     companions: Object.fromEntries(startOwned.filter(isLittleOne).map(id => [id, { since: Date.now(), words: 0 }])),
     friends: [],
   };
@@ -189,7 +199,7 @@ export function createPreviewWallet(startingBalance = 240, startOwned: readonly 
         balance: state.balance - item.price,
         owned: [...state.owned, itemId],
         companions: isLittleOne(itemId) ? { ...state.companions, [itemId]: { since: Date.now(), words: 0 } } : state.companions,
-        egg: itemId === EGG_ID ? { id: "preview", words: Math.min(EGG_WORDS, eggWords), needed: EGG_WORDS } : state.egg,
+        egg: itemId === EGG_ID ? lay(state.owned) : state.egg,
       };
       return { status: "bought", state };
     },
@@ -206,8 +216,7 @@ export function createPreviewWallet(startingBalance = 240, startOwned: readonly 
     async hatch() {
       await settle();
       if (!state.egg || state.egg.words < state.egg.needed) return { item: null, state };
-      const left = HATCHLING_ITEMS.filter(piece => !state.owned.includes(piece.id));
-      const item = left[Math.floor(Math.random() * left.length)].id;
+      const item = inside;
       const outfit = Object.fromEntries(Object.entries(state.outfit).filter(([, id]) => id !== EGG_ID)) as YumiOutfit;
       state = { ...state, egg: null, outfit, companions: { ...state.companions, [item]: { since: Date.now(), words: 0 } }, owned: [...state.owned.filter(id => id !== EGG_ID), item] };
       return { item, state };

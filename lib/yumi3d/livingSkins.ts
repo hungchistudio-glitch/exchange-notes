@@ -587,22 +587,22 @@ function buildXray(p: XrayPalette, seed: number): LivingSkin {
   root.add(ordered(specks, 4));
 
   // A few flowers in the bend of the C, where the mantis keeps its garden.
-  const blooms: Array<{ mesh: THREE.Mesh; base: THREE.Quaternion; phase: number }> = [];
+  // The seven of them in two draws, one a colour (2026-12-11).
+  const blooms: Array<{ at: THREE.Vector3; size: THREE.Vector3; base: THREE.Quaternion; phase: number }> = [];
   const bloomMaterial = keep(new THREE.MeshPhysicalMaterial({
     vertexColors: true, roughness: 0.35, clearcoat: 0.6, side: THREE.DoubleSide,
     transparent: true, emissive: 0xffffff, emissiveIntensity: 0.08,
   }), 0.95);
-  const daisies = [daisyGeometry(p.blooms[0]), daisyGeometry(p.blooms[1])];
-  for (let i = 0; i < 7; i += 1) {
+  const BLOOMS = 7;
+  const daisies = p.blooms.map((bloom, i) => new THREE.InstancedMesh(daisyGeometry(bloom), bloomMaterial, Math.ceil((BLOOMS - i) / 2)));
+  for (const daisy of daisies) { daisy.frustumCulled = false; root.add(ordered(daisy, 4)); }
+  for (let i = 0; i < BLOOMS; i += 1) {
     const theta = THREE.MathUtils.degToRad(98 + rand() * 52);
     const phi = Math.PI * (0.18 + rand() * 0.5);
     const at = surface(theta, phi, 0.42 + rand() * 0.25);
-    const flower = new THREE.Mesh(daisies[i % 2], bloomMaterial);
-    flower.position.copy(at);
-    flower.scale.setScalar(0.04 + rand() * 0.035);
-    flower.quaternion.setFromUnitVectors(OUT, surfaceNormal(theta, phi).lerp(OUT, 0.5).normalize());
-    blooms.push({ mesh: flower, base: flower.quaternion.clone(), phase: rand() * Math.PI * 2 });
-    root.add(ordered(flower, 4));
+    const size = new THREE.Vector3().setScalar(0.04 + rand() * 0.035);
+    const base = new THREE.Quaternion().setFromUnitVectors(OUT, surfaceNormal(theta, phi).lerp(OUT, 0.5).normalize());
+    blooms.push({ at, size, base, phase: rand() * Math.PI * 2 });
   }
 
   root.add(ordered(body(glass(THREE.FrontSide, 0.38, 0.95)), 5));
@@ -645,10 +645,11 @@ function buildXray(p: XrayPalette, seed: number): LivingSkin {
       cells.instanceMatrix.needsUpdate = true;
       cilia.instanceMatrix.needsUpdate = true;
       nuclei.instanceMatrix.needsUpdate = true;
-      for (const b of blooms) {
+      blooms.forEach((b, i) => {
         sway.setFromAxisAngle(OUT, Math.sin(seconds * 0.8 + b.phase) * 0.18);
-        b.mesh.quaternion.copy(b.base).multiply(sway);
-      }
+        daisies[i % 2].setMatrixAt(i >> 1, matrix.compose(b.at, quaternion.copy(b.base).multiply(sway), b.size));
+      });
+      for (const daisy of daisies) daisy.instanceMatrix.needsUpdate = true;
     },
     dispose: () => disposeLiving(root),
   };
@@ -1370,17 +1371,20 @@ function buildSem(p: SemPalette, seed: number): LivingSkin {
     color: p.drop, roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02,
     iridescence: 0.25, envMapIntensity: 1.7, transparent: true,
   }), 0.92);
-  const drops: Array<{ mesh: THREE.Mesh; size: number; phase: number }> = [];
-  const dropShape = dropGeometry();
-  for (let i = 0; i < 10; i += 1) {
+  // One draw for the ten of them (2026-12-11), as for everything else on her there is a lot of.
+  const DROPS = 10;
+  const hanging = new THREE.InstancedMesh(dropGeometry(), dropMaterial, DROPS);
+  hanging.frustumCulled = false;
+  const drops: Array<{ at: THREE.Vector3; size: number; phase: number }> = [];
+  for (let i = 0; i < DROPS; i += 1) {
     const theta = THREE.MathUtils.degToRad(205 + i * 14 + (rand() - 0.5) * 8);
-    const drop = new THREE.Mesh(dropShape, dropMaterial);
-    drop.position.copy(surface(theta, (rand() - 0.5) * 0.6, 0.98));
+    const at = surface(theta, (rand() - 0.5) * 0.6, 0.98);
     const size = 0.07 + rand() * 0.05;
-    drop.scale.setScalar(size);
-    drops.push({ mesh: drop, size, phase: rand() * Math.PI * 2 });
-    root.add(ordered(drop, 3));
+    drops.push({ at, size, phase: rand() * Math.PI * 2 });
   }
+  root.add(ordered(hanging, 3));
+  const dropSize = new THREE.Vector3();
+  const dropTurn = new THREE.Quaternion();
 
   /* The finger and the ring, carried into her own space each frame. The
      ring's plane is the one dressScan.ts cuts her with (world space, parked
@@ -1427,11 +1431,12 @@ function buildSem(p: SemPalette, seed: number): LivingSkin {
         scanLevel.value = Math.max(0, scanLevel.value - dt * 3);
       }
 
-      for (const d of drops) {
+      drops.forEach((d, i) => {
         const swell = 1 + Math.sin(seconds * 1.1 + d.phase) * 0.08;
-        d.mesh.scale.set(d.size / Math.sqrt(swell), d.size * swell, d.size / Math.sqrt(swell));
-        d.mesh.rotation.z = Math.sin(seconds * 0.9 + d.phase) * 0.12;
-      }
+        dropSize.set(d.size / Math.sqrt(swell), d.size * swell, d.size / Math.sqrt(swell));
+        hanging.setMatrixAt(i, matrix.compose(d.at, dropTurn.setFromAxisAngle(OUT, Math.sin(seconds * 0.9 + d.phase) * 0.12), dropSize));
+      });
+      hanging.instanceMatrix.needsUpdate = true;
     },
     dispose: () => disposeLiving(root),
   };

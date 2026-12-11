@@ -5,6 +5,7 @@ import { reviewRouteOnly } from "@/lib/reviewRoutes";
    ?group=snacks · ?ids=a,b · ?with=ids worn beside them · ?cosmic=1 ·
    ?strip=2,4,6&poke=5 (one row to a piece, drawn at those seconds) ·
    ?pairs=0,6 (friends, from the first of those for so many) ·
+   ?kept=ja@3,en@6 (words kept along a strip) ·
    ?grown=1 or 2 (companions as they are after 33 and 99 words) */
 export const metadata = {
   title: "Living pieces review",
@@ -34,6 +35,7 @@ export default async function YumiSoulsReviewPage({ searchParams }: {
       rain={Number(params.rain) || 0}
       snow={Number(params.snow) || 0}
       word={params.word}
+      kept={list(params.kept)}
       egg={Number(params.egg) || 0}
       pairs={params.pairs ? numbers(params.pairs) : undefined}
       grown={Number(params.grown) || 0}

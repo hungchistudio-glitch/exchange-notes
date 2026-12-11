@@ -1,5 +1,5 @@
 import { reviewWords } from "@/components/home/yumi/reviewWords";
-import { isLittleOne } from "@/lib/shop/companionCollection";
+import { eggClue, isLittleOne } from "@/lib/shop/companionCollection";
 import { shopItem, type YumiOutfit } from "@/lib/shop/catalog";
 import { wordsForPreview } from "@/lib/shop/companionWords";
 import { familyForPreview } from "@/lib/shop/family";
@@ -9,7 +9,7 @@ import { wearForPreview } from "@/lib/shop/wornOutfit";
 /* A family for the review screens, from the address, so that none of this has
    to be tried on anyone's account:
    ?wear=pal-fox,hatch-dragon · &words=120 (with each of them) · &days=34 ·
-   &egg=33 (of 33) · &friends=a+b,c+d · &grew=1 (it has just grown, and
+   &egg=27 (of &needed=27, with &who=hatch-parrot in it) · &friends=a+b,c+d · &grew=1 (it has just grown, and
    nobody has said so) */
 export function familyFromAddress() {
   if (typeof window === "undefined") return;
@@ -27,11 +27,12 @@ export function familyFromAddress() {
     companions[id] = { since: Date.now() - (days - 1) * 86_400_000, words };
     seen[id] = { stage: params.get("grew") === "1" ? 0 : stageOf(words), day: 0 };
   }
+  const kept = Number(params.get("egg")) || 0, needed = Number(params.get("needed")) || 27;
   wearForPreview(outfit as YumiOutfit);
   wordsForPreview(reviewWords);
   familyForPreview({
     companions, seen,
     friends: (params.get("friends") ?? "").replace(/ /g, "+").split(",").filter(Boolean),
-    egg: params.has("egg") ? { id: "preview-egg", words: Number(params.get("egg")) || 0, needed: 33 } : null,
+    egg: params.has("egg") ? { id: "preview-egg", words: kept, needed, ...eggClue(params.get("who") ?? "hatch-parrot", kept, needed) } : null,
   });
 }

@@ -9,10 +9,12 @@ import type { YumiOutfit } from "@/lib/shop/catalog";
 import { LIVING_FAMILY_MARKS, type LivingFamilyKey } from "@/lib/shop/livingSkinCollection";
 import type { YumiSceneHandle, YumiView } from "@/lib/yumi3d/scene";
 import { isScrolling } from "@/lib/shop/scrollQuiet";
+import { loadYumiScene } from "@/lib/yumi3d/prepareWhenIdle";
 import { pauseThumbnails } from "@/lib/yumi3d/thumbnails";
 import type { DressScanPhase } from "@/lib/yumi3d/dressScan";
 import { metFriends } from "@/lib/shop/family";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
+import { soulWorld } from "@/lib/yumi3d/souls/world";
 
 import OrbitalBackdrop from "./OrbitalBackdrop";
 import StationDock from "./StationDock";
@@ -294,7 +296,7 @@ export default function ShopStage({
       raf = requestAnimationFrame(loop);
     };
 
-    void import("@/lib/yumi3d/scene")
+    void loadYumiScene()
       .then(({ createYumiScene }) => {
         if (cancelled) return;
         /* Downloaded during the way in; built once it is over. */
@@ -323,7 +325,7 @@ export default function ShopStage({
           inspect: true, embedded: true, reducedMotion: reduced,
           dressScan: true, onDressScan: (phase, seconds) => onDressScanRef.current(phase, seconds),
           // A finger on a piece she wears sounds it (Chi, 2026-12-09: 碰到會有聲音).
-          onPieceTouch: sound => interfaceSounds.piece(sound),
+          onPieceTouch: sound => (sound === "egg" ? interfaceSounds.egg(soulWorld().eggVoice) : interfaceSounds.piece(sound)),
           // Two that know each other, on together for the first time (Chi, 2026-12-10: 等你發現).
           onFriends: id => { metFriends(id); },
         });

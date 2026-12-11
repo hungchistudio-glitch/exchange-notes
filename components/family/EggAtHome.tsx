@@ -10,10 +10,11 @@ import { familyForPreview, familyIsPreview, getFamily, tellFamily } from "@/lib/
 import type { EggState, HatchResult } from "@/lib/shop/wallet";
 import { setWornOutfit, wearForPreview } from "@/lib/shop/wornOutfit";
 
+import EggShade from "./EggShade";
 import PiecePicture from "./PiecePicture";
 import styles from "./Family.module.css";
 
-/* 蛋會在首頁告訴你 (Chi, 2026-12-10). Once the egg has had its 33 words it
+/* 蛋會在首頁告訴你 (Chi, 2026-12-10). Once the egg has had all its words it
    stands beside Yumi on either home, rocking and lit from inside, and a tap
    hatches it there. The database counts the words and chooses who comes out
    (hatch_yumi_egg), exactly as in the shop; nothing on the page says who it
@@ -112,7 +113,7 @@ export default function EggAtHome({ egg, shown, outfit, hatchlings }: {
           aria-label={phase === "waiting" ? `${copy.eggReady} · ${copy.eggOpen}` : undefined}
           onClick={() => void hatch()}
         >
-          <span className={styles.eggShell}><PiecePicture id={EGG_ID} /></span>
+          <span className={styles.eggShell}><span className={styles.eggBody}><PiecePicture id={EGG_ID} /><EggShade egg={egg} /></span></span>
           <span className={styles.eggLabel}>{phase === "failed" ? copy.eggFailed : phase === "opening" ? shop.egg.hatching : copy.eggOpen}</span>
         </button>
       )}

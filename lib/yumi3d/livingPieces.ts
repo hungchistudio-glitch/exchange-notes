@@ -59,7 +59,9 @@ type Vec3 = readonly [number, number, number];
 /** What a piece sounds like under a finger (lib/sound/interfaceSounds.ts). */
 export type PieceSound =
   | "chime" | "bell" | "clink" | "glass" | "bubble" | "pop" | "crunch" | "rustle"
-  | "paper" | "felt" | "wood" | "tick" | "whir" | "sizzle";
+  | "paper" | "felt" | "wood" | "tick" | "whir" | "sizzle"
+  /** Whoever is in it, once they can be heard; a knock until then. */
+  | "egg";
 
 /** How a mount marked `userData.lifeHang` swings (true: a hanging piece). */
 export type HangSpec = {

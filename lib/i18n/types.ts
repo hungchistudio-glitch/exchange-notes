@@ -3304,12 +3304,14 @@ export type TranslationDictionary = {
     /**
      * The egg and who hatches from it (Chi, 2026-12-10: 會孵化的蛋).
      * collected: {count} hatched of {total}. progress: {count} words kept of
-     * {needed}. leftOne/leftOther: words still to keep, {count}. revealSeal:
-     * this is the {count}th of {total}.
+     * {needed}. leftOne/leftOther: words still to keep, {count}. clueNone,
+     * clueColour, clueVoice: what the shell has let out with none, one and two
+     * thirds of its words (Chi, 2026-12-11: 維持隨機，加上線索); listen is the
+     * key that plays the voice. revealSeal: this is the {count}th of {total}.
      */
     egg: {
       title: string; note: string; collected: string; locked: string; hint: string; progress: string;
-      leftOne: string; leftOther: string; ready: string; hatch: string; hatching: string; bring: string; limited: string;
+      leftOne: string; leftOther: string; clueNone: string; clueColour: string; clueVoice: string; listen: string; ready: string; hatch: string; hatching: string; bring: string; limited: string;
       revealTitle: string; revealSeal: string; close: string;
     };
     /**

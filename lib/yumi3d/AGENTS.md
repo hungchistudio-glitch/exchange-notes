@@ -105,7 +105,7 @@ Every piece Yumi can wear is built in code. There are no model files.
     with `&hour=21&moon=0.5&rain=1&snow=1&words=12&egg=0.5&cosmic=1&with=…`
     and `&strip=1,4,9.3` for stills side by side, `&grown=1|2` for those who
     grow. Both homes' close-up, notes, egg and album:
-    `/standard-home-review?frame=1&wear=pal-fox,beret&words=120&days=34&egg=33&friends=a+b&grew=1[&mode=cosmic]`.
+    `/standard-home-review?frame=1&wear=pal-fox,beret&words=120&days=34&egg=27&friends=a+b&grew=1[&mode=cosmic]`.
 - **Growing up** (Chi, 2026-12-10: 會長大). `keepsakes.ts`: a builder wraps a
   companion or a hatchling in `grows(object, { keep, size?, hung?, fixed? })`,
   and the rig calls `growUp` before its soul starts, at the stage
@@ -114,13 +114,14 @@ Every piece Yumi can wear is built in code. There are no model files.
   20,000 triangles and rests as built (`tests/yumiSouls.test.ts`). Pictures
   in the shop are of them as they came. `outgrown()` and the scene's
   `dressAgain` put one on again at its new size while she is on the screen.
-- **Friendships** (Chi, 2026-12-10: 專屬友誼 60 組). `souls/friends.ts` is who
+- **Friendships** (Chi, 2026-12-10: 專屬友誼 60 組, and
+  three more with the parrot). `souls/friends.ts` is who
   and what (small, and its ids are permanent); `souls/together.ts` is the
   performance (a `Bond` in her frame between two `Ends`, `souls/ends.ts`),
   fetched the first time a pair is worn and compiled before it is shown. Ten
   kinds of doing, twenty-four travellers. `itself` means the piece's own
   animal goes, so it is not at home meanwhile. `tests/yumiFriends.test.ts`
-  plays all sixty.
+  plays all sixty-three.
 - **Close up** (Chi, 2026-12-10: 首頁靠近看). `scene.lookClosely({ id, x, y, r })`
   flies the camera to a piece she wears and keeps it there while she breathes;
   `null` flies home, and `closeness()` is 0 once it is back. `turnClose`,

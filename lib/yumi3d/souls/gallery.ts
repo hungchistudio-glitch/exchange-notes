@@ -115,7 +115,10 @@ export type Gallery = { dispose(): void };
 export async function openGallery(canvas: HTMLCanvasElement, options: {
   ids: readonly string[]; also?: readonly string[]; columns: number; cell: number; cosmic?: boolean; zoom?: number;
   /** Moments, in seconds, instead of a live picture: one row to a piece. A finger touches it at `pokeAt`. */
-  strip?: readonly number[]; pokeAt?: number; onReady?: () => void;
+  strip?: readonly number[]; pokeAt?: number;
+  /** Told each moment of a strip before it is drawn: what the world does meanwhile. */
+  onMoment?: (seconds: number) => void;
+  onReady?: () => void;
   /** Asked before the canvas is taken: two renderers on one canvas spoil each other's state. */
   cancelled?: () => boolean;
 }): Promise<Gallery | null> {
@@ -153,6 +156,7 @@ export async function openGallery(canvas: HTMLCanvasElement, options: {
         while (t < at) {
           if (options.pokeAt !== undefined && !touched && t >= options.pokeAt) { touched = true; poke(cell); }
           else if (touched) cell.rig.touch(null);
+          options.onMoment?.(t);
           step(cell, 1 / 30, night, null, t);
           t += 1 / 30;
         }
