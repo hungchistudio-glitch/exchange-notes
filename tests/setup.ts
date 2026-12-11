@@ -40,6 +40,14 @@ import { cleanup } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
 
 /*
+ * jsdom lays nothing out, so it has no elementFromPoint: nothing is under any
+ * point. The shop's cards ask a moment after the page opens (LiveCards), which
+ * a slow machine reaches while a test is still running, and the throw was
+ * reported against whichever test that was.
+ */
+if (typeof document !== "undefined") document.elementFromPoint ??= () => null;
+
+/*
  * jsdom implements no audio and no speech, and every screen in the
  * Pronunciation Lab touches both. These are stubs rather than fakes: they
  * exist so a render does not throw, and no test asserts anything about what
