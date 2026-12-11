@@ -3270,7 +3270,7 @@ export type TranslationDictionary = {
       openStory: string; closeStory: string;
       title: string; intro: string; map: string; curator: string; welcome: string; overview: string;
       trying: string; wearing: string; removed: string; saving: string; pieces: string; all: string;
-      stories: { original: string; station33: string; collection03: string; specimen: string };
+      stories: { companion: string; original: string; station33: string; collection03: string; specimen: string };
     };
     browse: {
       all: string; shopView: string; wardrobe: string; filters: string; country: string; collection: string; ownedOnly: string;
@@ -3302,13 +3302,24 @@ export type TranslationDictionary = {
       departments: { eyes: string; eyewear: string; earrings: string; brow: string; necklace: string; head: string; neck: string; pin: string; mouth: string; charm: string; material: string };
     };
     /**
+     * The egg and who hatches from it (Chi, 2026-12-10: 會孵化的蛋).
+     * collected: {count} hatched of {total}. progress: {count} words kept of
+     * {needed}. leftOne/leftOther: words still to keep, {count}. revealSeal:
+     * this is the {count}th of {total}.
+     */
+    egg: {
+      title: string; note: string; collected: string; locked: string; hint: string; progress: string;
+      leftOne: string; leftOther: string; ready: string; hatch: string; hatching: string; bring: string; limited: string;
+      revealTitle: string; revealSeal: string; close: string;
+    };
+    /**
      * The Living Specimens' cards and the side-by-side try-on (Chi,
      * 2026-12-07: 標本卡片, 左右對照試穿). live marks a skin that moves;
      * alive, one of the thirty-nine pieces that move on her (2026-12-08: 活);
      * {a} and {b} in comparing are the two looks' names.
      */
     specimen: {
-      live: string; alive: string; compare: string; compareHint: string; now: string; choose: string; endCompare: string; comparing: string;
+      live: string; alive: string; soul: string; compare: string; compareHint: string; now: string; choose: string; endCompare: string; comparing: string;
     };
     categories: { featured: string; jewelry: string; eyes: string; materials: string; wear: string; small: string; owned: string };
     countries: { all: string; basic: string; tw: string; us: string; fr: string; it: string; es: string };

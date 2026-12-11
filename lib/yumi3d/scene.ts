@@ -9,6 +9,7 @@ import { createYumiGround, type YumiGround } from "./ground";
 import { buildEarmuffsPiece, createOutfitRig } from "./outfit";
 import type { PieceSound } from "./livingPieces";
 import { ROTATION_CRUISE_SPEED, createYumiRotation } from "./rotation";
+import { loadSouls } from "./souls/registry";
 import { createSpinBlur } from "./spinBlur";
 
 /* =========================================================
@@ -511,6 +512,16 @@ export function createYumiScene(
      one on never stalls a frame compiling it (where the browser can compile
      in parallel; elsewhere it costs the same, just not mid-frame). */
   const compiling = new Set<THREE.Object3D>();
+  let disposed = false;
+
+  /* The reader's pointer in the world, a little in front of her: the eyes
+     and small animals among her pieces look at it (souls/). */
+  const pointerPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -2.2);
+  const pointerPoint = new THREE.Vector3();
+  function tellPieces(clientX: number, clientY: number) {
+    raycaster.setFromCamera(toNdc(clientX, clientY), camera);
+    outfit.setLook(raycaster.ray.intersectPlane(pointerPlane, pointerPoint));
+  }
 
   /* Listening and her earmuffs (setListening, setEarmuffs). */
   let listenLevel: number | null = null;
@@ -1103,6 +1114,7 @@ export function createYumiScene(
     resize,
 
     dispose() {
+      disposed = true;
       ground.dispose();
       spinBlur.dispose();
       scan?.dispose();
@@ -1175,6 +1187,20 @@ export function createYumiScene(
       const shell = scan?.shellToCompile();
       if (shell) waits.push(renderer.compileAsync(shell, camera, scene).catch(() => {}).then(() => ground.compile(shell)));
       scan?.arm(Promise.all(waits));
+      /* Their souls come after them (souls/registry.ts): a piece is on at
+         once, and starts to live when its code is here and what its soul
+         brought is compiled. */
+      const soulless = outfit.soulless();
+      if (soulless.length) {
+        void loadSouls(soulless).then(() => {
+          if (disposed) return;
+          for (const soul of outfit.takeSouls()) {
+            void Promise.all(soul.brought.map(object =>
+              renderer.compileAsync(object, camera, scene).catch(() => {}).then(() => ground.compile(object)),
+            )).then(() => soul.begin(), () => {});
+          }
+        });
+      }
     },
     outfitReady() {
       return Promise.all([...compiles.values()]).then(() => undefined);
@@ -1273,6 +1299,7 @@ export function createYumiScene(
       if (dragging || orbiting) {
         raycaster.setFromCamera(toNdc(clientX, clientY), camera);
         outfit.touch(raycaster.ray);
+        tellPieces(clientX, clientY);
         aimLook(clientX, clientY);
       }
 
@@ -1313,9 +1340,11 @@ export function createYumiScene(
     lookAt(clientX, clientY) {
       if (clientX === null || clientY === undefined) {
         if (looking && !lookBackAt) lookBackAt = performance.now() + 700;
+        outfit.setLook(null);
         return;
       }
       measureCanvas();
+      tellPieces(clientX, clientY);
       aimLook(clientX, clientY);
     },
 
@@ -1326,6 +1355,7 @@ export function createYumiScene(
 
     pointerCancel() {
       outfit.touch(null);
+      outfit.setLook(null);
       if (looking) lookBackAt = performance.now() + 700;
       if (dragging || orbiting) rotation?.cancel();
       dragging = false;
@@ -1336,6 +1366,7 @@ export function createYumiScene(
 
     pointerUp() {
       outfit.touch(null);
+      outfit.setLook(null);
       if (looking) lookBackAt = performance.now() + 700;
       if (film || parts) return;
       rotation?.release(performance.now(), orbiting && moved >= 6);

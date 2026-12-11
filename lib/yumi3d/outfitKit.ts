@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 import { EYE_RADIUS, TUBE_FRONT, TUBE_RADIUS, tubeCentre } from "./anatomy";
 import { seeded, type Rand } from "./seeded";
@@ -42,8 +43,16 @@ export type PhysOptions = THREE.MeshPhysicalMaterialParameters;
 export const std = (color: THREE.ColorRepresentation, metalness = 0, roughness = 0.5, extra: StdOptions = {}) =>
   new THREE.MeshStandardMaterial({ color, metalness, roughness, ...extra });
 
-export const phys = (color: THREE.ColorRepresentation, extra: PhysOptions = {}) =>
-  new THREE.MeshPhysicalMaterial({ color, ...extra });
+/* What only the physical material can do. Without any of these it draws exactly
+   what the standard one does, with a program of its own to compile. */
+const PHYSICAL: ReadonlyArray<keyof PhysOptions> = [
+  "clearcoat", "sheen", "iridescence", "transmission", "anisotropy", "dispersion", "ior", "reflectivity", "specularIntensity", "specularColor", "thickness",
+];
+
+export const phys = (color: THREE.ColorRepresentation, extra: PhysOptions = {}): THREE.MeshStandardMaterial =>
+  PHYSICAL.some(key => extra[key] !== undefined)
+    ? new THREE.MeshPhysicalMaterial({ color, ...extra })
+    : new THREE.MeshStandardMaterial({ color, ...extra });
 
 export const brass = () => std(0xc9a55a, 0.92, 0.27, { envMapIntensity: 1.1 });
 export const chrome = () => std(0xc5cacf, 0.95, 0.18, { envMapIntensity: 1.1 });
@@ -58,6 +67,12 @@ export function mesh(
   const m = new THREE.Mesh(geometry, material);
   m.position.set(x, y, z);
   return m;
+}
+
+/** Names a part, so its soul can find it (souls/soul.ts). */
+export function named<T extends THREE.Object3D>(name: string, object: T): T {
+  object.name = name;
+  return object;
 }
 
 export function group(...children: THREE.Object3D[]): THREE.Group {
@@ -94,7 +109,7 @@ export function chain(points: THREE.Vector3[], material: THREE.Material, link = 
     ring.scale.set(1.35, 1, 1);
     g.add(ring);
   }
-  return g;
+  return bake(g);
 }
 
 export function roundedRect(w: number, h: number, r: number) {
@@ -160,7 +175,8 @@ export function taperedTube(
     for (let j = 0; j < radial; j += 1) {
       const a = i * (radial + 1) + j;
       const b = a + radial + 1;
-      indices.push(a, b, a + 1, b, b + 1, a + 1);
+      // Faces out: B is T × N. (Until 2026-12-10 they faced in, and a croissant showed its far side.)
+      indices.push(a, a + 1, b, b, a + 1, b + 1);
     }
   }
   const geometry = new THREE.BufferGeometry();
@@ -289,7 +305,8 @@ export function feltTexture(seed: number, base: string, fleck: string) {
   }, [2, 2]);
 }
 
-export type NeckPiece = { band: THREE.Object3D; front: THREE.Object3D };
+/** `alive`: an animal rather than cloth, so its front moves itself and does not flutter (companions.ts). */
+export type NeckPiece = { band: THREE.Object3D; front: THREE.Object3D; alive?: boolean };
 
 export function stripes(seed: number, base: string, stripe: string, every = 32, width = 9, angle = 1) {
   return paint(256, 256, seed, (ctx, _rand, w, h) => {
@@ -355,3 +372,54 @@ export type ShellFinish = {
 /* The torus' u runs along the C (about 8 units), v around the tube (about
    2.8), so a 2:1 canvas repeated 1.5 times keeps patterns square. */
 export const SHELL_REPEAT: [number, number] = [1.5, 1];
+
+/** Two materials with the same of these are drawn the same. One with a program of its own is like no other. */
+export function lookOf(material: THREE.Material): string {
+  if (Object.hasOwn(material, "onBeforeCompile") || material instanceof THREE.ShaderMaterial) return material.uuid;
+  const parts: string[] = [];
+  for (const [key, value] of Object.entries(material) as Array<[string, unknown]>) {
+    if (key === "uuid" || key === "name" || key === "version" || key === "userData" || value === null || value === undefined) continue;
+    if (value instanceof THREE.Color) parts.push(`${key}:${value.r},${value.g},${value.b}`);
+    else if (value instanceof THREE.Texture) parts.push(`${key}:${value.uuid}`);
+    else if (value instanceof THREE.Vector2) parts.push(`${key}:${value.x},${value.y}`);
+    else if (typeof value !== "object") parts.push(`${key}:${String(value)}`);
+  }
+  return parts.join("|");
+}
+
+/**
+ * One material for all the solid parts under these roots that look alike:
+ * `std(0xffffff)` written three times is three materials to the GPU, each
+ * set up again for the screen and again for her reflection. Only where no
+ * soul changes a material by itself while another part is born its twin.
+ */
+export function shareMaterials(roots: readonly THREE.Object3D[]) {
+  const looks = new Map<string, THREE.Material>();
+  for (const root of roots) root.traverse(child => {
+    if (!(child instanceof THREE.Mesh) || !(child.material instanceof THREE.MeshStandardMaterial) || child.material.transparent) return;
+    const look = lookOf(child.material);
+    const first = looks.get(look);
+    if (first) child.material = first;
+    else looks.set(look, child.material);
+  });
+}
+
+/** Everything still under `root` as one mesh a material: a wreath, a nest, a floor of pebbles. Not for parts that move. */
+export function bake<T extends THREE.Object3D>(root: T): T {
+  shareMaterials([root]);
+  root.updateMatrixWorld(true);
+  const home = root.matrixWorld.clone().invert();
+  const byMaterial = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  const spent: THREE.BufferGeometry[] = [];
+  root.traverse(child => {
+    if (!(child instanceof THREE.Mesh) || Array.isArray(child.material)) return;
+    const geometry = (child.geometry as THREE.BufferGeometry).clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(home, child.matrixWorld));
+    if (!geometry.index) geometry.setIndex(Array.from({ length: geometry.attributes.position.count }, (_, i) => i));
+    byMaterial.set(child.material, [...(byMaterial.get(child.material) ?? []), geometry]);
+    spent.push(child.geometry);
+  });
+  root.clear();
+  for (const geometry of spent) geometry.dispose();
+  for (const [material, parts] of byMaterial) root.add(new THREE.Mesh(parts.length > 1 ? mergeGeometries(parts) : parts[0], material));
+  return root;
+}

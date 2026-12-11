@@ -17,6 +17,7 @@ import {
   toggleInOutfit,
   unownedIn,
 } from "@/lib/shop/catalog";
+import { HATCHLING_ITEMS } from "@/lib/shop/companionCollection";
 import { buildableIds } from "@/lib/yumi3d/outfit";
 
 /* =========================================================
@@ -56,11 +57,11 @@ describe("the catalogue", () => {
     const station = RELEASED_ITEMS.filter(item => item.id.startsWith("s33-"));
     expect(station).toHaveLength(36);
     /* 220 until Collection 04's 113 (tests/yumiCollection04.test.ts); the
-       shelves hold 277 since the 72 skins made way for the 16 Living
-       Specimens. */
+       shelves held 277 once the 72 skins made way for the 16 Living
+       Specimens, and 291 with the 14 companions (2026-12-10). */
     expect(RELEASED_ITEMS).toHaveLength(333);
     expect(RETIRED_ITEMS).toHaveLength(72);
-    expect(SHOP_ITEMS).toHaveLength(277);
+    expect(SHOP_ITEMS).toHaveLength(291);
     for (const slot of SHOP_SLOTS) expect(station.filter(item => item.slot === slot), slot).toHaveLength(3);
     expect(station.every(item => item.country !== "basic")).toBe(true);
   });
@@ -100,7 +101,7 @@ describe("the catalogue", () => {
       }
     }
     expect([...prices.values()].sort((a, b) => a.id.localeCompare(b.id)))
-      .toEqual(KEPT.map(({ id, slot, price }) => ({ id, slot, price })).sort((a, b) => a.id.localeCompare(b.id)));
+      .toEqual([...KEPT, ...HATCHLING_ITEMS].map(({ id, slot, price }) => ({ id, slot, price })).sort((a, b) => a.id.localeCompare(b.id)));
 
     const sql = readFileSync(join(dir, files.find(name => name.endsWith("_yumi_shop.sql"))!), "utf8");
     // One saved word, one cookie (Chi, 2026-10-12) — not the words fed to Yumi.

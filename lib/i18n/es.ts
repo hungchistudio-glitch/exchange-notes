@@ -3430,6 +3430,7 @@ const spanish: TranslationDictionary = {
             "original": "Los colores, sabores y pequeñas maravillas que encontré en la Tierra, convertidos en recuerdos para llevar.",
             "station33": "Entre viajes, el taller de la estación transforma latón, vidrio y un poco de curiosidad en accesorios.",
             "collection03": "Más allá de las órbitas conocidas: tecnología oscura, texturas inesperadas y tesoros para viajeros diferentes.",
+            "companion": "Doce animalitos que viven en Yumi. Tienen sus propios horarios, se conocen entre ellos y saben si fuera llueve. Con ellos, un huevo que tus palabras hacen eclosionar y un collar que compone la palabra que guardaste hoy.",
             "specimen": "Especímenes bajo la mirada de la ciencia: vidrio con un jardín dentro, un cuerpo hecho de puntos, fibras de iris, pelaje al microscopio. Cada uno se mueve como si estuviera vivo."
       }
 },
@@ -3446,7 +3447,7 @@ const spanish: TranslationDictionary = {
       "saving": "Guardando el conjunto…",
       "autoSave": "Los artículos adquiridos se guardan automáticamente. Las pruebas sin comprar se quedan aquí.",
       "newArrivals": "Novedades",
-      "newArrivalsNote": "Especímenes vivos · 16 pieles que se mueven",
+      "newArrivalsNote": "Compañeros vivos · 12 animales, un huevo y la palabra de hoy",
       "search": "Buscar por nombre",
       "searchHint": "En cualquiera de los siete idiomas",
       "clearSearch": "Borrar búsqueda",
@@ -3492,9 +3493,28 @@ const spanish: TranslationDictionary = {
             "material": "Materiales del cuerpo"
       }
 },
+    egg: {
+      title: "Compañeros en el huevo",
+      note: "Lleva un huevo contigo y, 33 palabras después, eclosiona. Cuál de los seis sale lo descubres entonces. Nunca se venden por separado.",
+      collected: "{count} / {total} nacidos",
+      locked: "Aún en el huevo",
+      hint: "Guarda 33 palabras y del huevo saldrá un compañero que aún no conoces.",
+      progress: "{count} / {needed} palabras",
+      leftOne: "1 palabra más y eclosiona",
+      leftOther: "{count} palabras más y eclosiona",
+      ready: "El huevo brilla: ya puede eclosionar",
+      hatch: "Eclosionar",
+      hatching: "Eclosionando…",
+      bring: "Llevarme un huevo",
+      limited: "Nacido del huevo",
+      revealTitle: "¡Ha nacido!",
+      revealSeal: "Compañeros en el huevo · n.º {count} de {total}",
+      close: "Cerrar",
+    },
     specimen: {
       "live": "Vivo",
       "alive": "Animado",
+      "soul": "Alma",
       "compare": "Comparar",
       "compareHint": "Toca otra pieza para ponerla al lado",
       "now": "Ahora",

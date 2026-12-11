@@ -6,8 +6,8 @@
   `RETIRED_ITEMS`: no longer sold, still known by id, worn and shown in the
   wardrobe (`browseShop` with `ownedOnly`). The sixteen Living Specimens
   (`livingSkinCollection.ts`, ids `lv-*`) are the only skins on sale, so
-  `SHOP_ITEMS` is 277 on the shelves: the 261 released pieces that are not
-  skins, and the sixteen. The database half that takes the old skins off
+  `SHOP_ITEMS` was 277 on the shelves: the 261 released pieces that are not
+  skins, and the sixteen (291 since 2026-12-10, below). The database half that takes the old skins off
   sale is applied only after the deploy (see the migration's header). The
   medium chest never draws a Living Specimen. The 33
   Mythic Vault pieces (`mythicCollection.ts`), Starweaver's 17 relics
@@ -32,6 +32,42 @@
   Only those wear 活 (`movesPlainly`); the rest kept their price.
   `tests/yumiLivingPieces.test.ts` holds that a piece with motion of its
   own is priced, and one without is not.
+- **Souls** (Chi, 2026-12-10: 將更多不會動沒有生命的飾品改成有靈魂有生命的飾品).
+  The last 167 still pieces each have a character of their own, so nothing on
+  the shelves is still. Prices in `soulPieces.ts` (`SOUL_PIECE_PRICES`, half
+  as much again, rounded to three), read by `catalog.ts`; `hasSoul(id)` marks
+  the card 靈 (`data-alive="soul"`), where the older living pieces wear 活.
+  `*_yumi_shop_souls.sql` is applied after the deploy, like the living pieces'.
+  What they do is `lib/yumi3d/souls/`.
+- **Companions, the egg, the word locket** (`companionCollection.ts`, the same
+  day: 活體夥伴系列, 會孵化的蛋, 今日單字墜子). Fourteen more on the shelves
+  (`SHOP_ITEMS` is 291): twelve `pal-*`, `word-locket`, `egg-yumi`. Six
+  `hatch-*` come only out of an egg: known by id, never sold, like the games'
+  pieces (`reward_pool = 'egg'`).
+  - **No chest ever draws one**: `yumi_shop_items.in_chest` says what a chest
+    may hold. A new line that should not be won sets it false.
+  - An egg hatches after `EGG_WORDS` (33) words kept since it was bought. The
+    database counts them from the energy ledger's `save` entries and decides
+    (`private.hatch_yumi_egg`); the page only asks. One egg at a time; it
+    leaves the wardrobe when it hatches, until all six have come.
+    `ShopWallet.hatch()` in `wallet.ts`, the shelf and its states in
+    `YumiShop.tsx` (`eggShelf`, `eggCard`), the hatching itself is the games'
+    reveal (`RelicReveal` over `lib/starweaver/hatching.ts`). **Nothing on the
+    page may say who is inside before it opens**: the answer waits in
+    `unopened` until the reveal's `onHatched` (its name stood on the bar behind
+    the egg while the scene loaded, 2026-12-10).
+  - `*_yumi_shop_companions.sql` goes in just **before** the merge (the page
+    would sell what the database does not know); `supabase/tests/companions.sql`
+    checks it and rolls back.
+- **What the pieces are told** (`soulSigns.ts`, written by
+  `components/shop/SoulWorldSync.tsx` on every signed-in page): the words kept
+  today and the last of them (`keptToday.ts`), how far the egg has come, and
+  the weather, only where the reader has already let the shop use it. It
+  reads the outfit this device remembers (`useKeptOutfit`) and asks the server
+  for nothing. In the shop the sky she stands under is hers (`tellSky`), and
+  the real weather read meanwhile waits behind it; the day's words start again
+  at midnight with the app left open. Learning only ever adds life: a day without words is an
+  ordinary day, never a sad one.
 - **Ids are permanent.** Ownership, the worn outfit and the database's price
   list are all stored by id. Names are display text, never keys.
 - **The database charges, not the client.** Prices live in
@@ -62,7 +98,7 @@
 - **Browsing** (Chi, 2026-12-07: 一條導航, 常駐快篩列, 依質感和光澤篩, 名稱搜
   尋, 記住篩選＋即時預覽):
   - One bar: departments with their counts, search, filters. Under it, a
-    quick row: shop or wardrobe, affordable, not owned, new, the four
+    quick row: shop or wardrobe, affordable, not owned, new, the
     collections, the six colours.
   - `filters.ts`: price bands are cut from the prices in view
     (`priceBandsFor`: quartiles, plus a band above a jump in price, so the
@@ -77,6 +113,8 @@
     passes (`lib/yumi3d/dressScan.ts`; Chi, 2026-12-07), and the plinth's
     water rings run over its whole face (`ground.ts`). See
     `lib/yumi3d/AGENTS.md`.
+  - Review: `/yumi-shop-review?entrance=0`, with `&egg=20&hatched=2` for an
+    egg's states and `&wear=pal-fox,bagel` for an outfit already on.
   - A long press on a card, or the compare key, stands two of her side by
     side (`ShopStage`'s `compare`). The stand takes the light of the skin she
     wears (`light`), in CSS only, with the scan line the one thing that

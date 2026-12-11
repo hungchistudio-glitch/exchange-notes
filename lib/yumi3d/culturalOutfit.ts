@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { CULTURAL_ITEMS } from "@/lib/shop/culturalCollection";
 import { life } from "./livingPieces";
+import { bake, named } from "./outfitKit";
 
 /** Small, solid, inspectable souvenirs: shared geometries per piece, no frame loop. */
 const items = new Map(CULTURAL_ITEMS.map(item => [item.id, item]));
@@ -36,22 +37,22 @@ function motif(country: keyof typeof DATES, food: boolean): THREE.Group {
   if(food && country==='tw') {
     g.add(mesh(new THREE.CylinderGeometry(.12,.085,.25,20),enamel('#c8a57f'),0,-.01));
     g.add(mesh(new THREE.CylinderGeometry(.018,.018,.25,8),gold,.04,.16));
-    for(const x of [-.05,.03])for(const y of [-.08,-.02])g.add(orb(.025,enamel('#493735'),x,y,.095));
+    let n=0;for(const x of [-.05,.03])for(const y of [-.08,-.02])g.add(named(`pearl${n++}`,orb(.025,enamel('#493735'),x,y,.095)));
   } else if(food && (country==='us'||country==='es')) {
-    g.add(hoop(.13,country==='us'?.054:.035,enamel('#c68d48')));
-    for(let i=0;i<12;i++){const a=i*Math.PI/6;g.add(orb(.012,cream,Math.cos(a)*.13,Math.sin(a)*.13,.042));}
+    const seeds=named('seeds',new THREE.Group());g.add(hoop(.13,country==='us'?.054:.035,enamel('#c68d48')),seeds);
+    for(let i=0;i<12;i++){const a=i*Math.PI/6;seeds.add(orb(.012,cream,Math.cos(a)*.13,Math.sin(a)*.13,.042));}
   } else if(food && country==='fr') {
-    for(const y of [-.05,.05]) {const half=orb(.145,enamel('#d995b0'),0,y);half.scale.y=.4;g.add(half);}
+    for(const y of [-.05,.05]) {const half=orb(.145,enamel('#d995b0'),0,y);half.scale.y=.4;g.add(named(y<0?'lower':'upper',half));}
     const filling=mesh(new THREE.CylinderGeometry(.135,.135,.034,24),cream); g.add(filling);
   } else if(food && country==='it') {
-    const cone=mesh(new THREE.ConeGeometry(.09,.21,20),enamel('#cd9d62'),0,-.1);cone.rotation.z=Math.PI;g.add(cone,orb(.115,enamel('#a6bd7c'),0,.05));
+    const cone=mesh(new THREE.ConeGeometry(.09,.21,20),enamel('#cd9d62'),0,-.1);cone.rotation.z=Math.PI;g.add(cone,named('scoop',orb(.115,enamel('#a6bd7c'),0,.05)));
   } else if(country==='tw') {
-    g.add(hoop(.14,.049,enamel('#69a28a')),hoop(.19,.012,gold));
-  } else if(country==='us') {g.add(star(metal('#cbd8e6')));
-  } else if(country==='fr') {g.add(hoop(.17,.014,gold),orb(.083,cream,0,-.1));
+    g.add(named('jade',hoop(.14,.049,enamel('#69a28a'))),named('rim',hoop(.19,.012,gold)));
+  } else if(country==='us') {g.add(named('star',star(metal('#cbd8e6'))));
+  } else if(country==='fr') {g.add(named('hoop',hoop(.17,.014,gold)),named('pearl',orb(.083,cream,0,-.1)));
   } else if(country==='it') {
-    g.add(orb(.15,enamel('#599eab')));
-    for(let i=0;i<6;i++){const a=i*Math.PI/3;g.add(orb(.042,enamel('#d58066'),Math.cos(a)*.08,Math.sin(a)*.08,.12));}g.add(orb(.035,cream,0,0,.15));
+    g.add(named('glass',orb(.15,enamel('#599eab'))));
+    for(let i=0;i<6;i++){const a=i*Math.PI/3;g.add(named(`petal${i}`,orb(.042,enamel('#d58066'),Math.cos(a)*.08,Math.sin(a)*.08,.12)));}g.add(named('heart',orb(.035,cream,0,0,.15)));
   } else {
     for(let i=0;i<7;i++) {const a=(i/6-.5)*2;const rib=box(.04,.23,.025,i%2?gold:enamel('#bf4c48'));rib.position.set(Math.sin(a)*.1,Math.cos(a)*.1,0);rib.rotation.z=-a;g.add(rib);}
   }
@@ -69,10 +70,11 @@ function stamp(country: keyof typeof DATES) {
   ctx.font='600 29px monospace';ctx.fillText(DATES[country],128,276);
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
   const g=new THREE.Group();g.add(box(.43,.55,.045,enamel('#e8ddc8')));
-  const face=mesh(new THREE.PlaneGeometry(.41,.52),new THREE.MeshStandardMaterial({map:texture,roughness:.7}),0,0,.025);g.add(face);
-  const edge=enamel('#e8ddc8'), geo=new THREE.CylinderGeometry(.022,.022,.047,8);
-  for(let i=0;i<9;i++)for(const side of [-1,1]){const p=mesh(geo,edge,side*.214,(i-4)*.057);p.rotation.x=Math.PI/2;g.add(p);}
-  for(let i=0;i<7;i++)for(const side of [-1,1]){const p=mesh(geo,edge,(i-3)*.057,side*.274);p.rotation.x=Math.PI/2;g.add(p);}
+  const face=mesh(new THREE.PlaneGeometry(.41,.52),new THREE.MeshStandardMaterial({map:texture,roughness:.7}),0,0,.025);g.add(named('face',face));
+  const edge=enamel('#e8ddc8'), geo=new THREE.CylinderGeometry(.022,.022,.047,8), teeth=new THREE.Group();
+  for(let i=0;i<9;i++)for(const side of [-1,1]){const p=mesh(geo,edge,side*.214,(i-4)*.057);p.rotation.x=Math.PI/2;teeth.add(p);}
+  for(let i=0;i<7;i++)for(const side of [-1,1]){const p=mesh(geo,edge,(i-3)*.057,side*.274);p.rotation.x=Math.PI/2;teeth.add(p);}
+  g.add(bake(teeth));
   return g;
 }
 
@@ -81,37 +83,38 @@ export function buildCulturalPiece(id: string): THREE.Group | null {
   const country=item.country, colors=CULTURAL_PALETTES[country],g=new THREE.Group(),gold=metal();
   if(item.slot==='earrings') {
     g.add(hoop(.055,.015,gold,0,.19));
-    const pendant=motif(country,item.variant===0);
+    const pendant=named('pendant',motif(country,item.variant===0));
     pendant.position.y=-.13;
     // Living (2026-12-08): the solar fan flutters open and shut.
     if(id==='solar-fan-earrings')life(pendant,{ kind: "rock", axis: "y", amp: .38, speed: 1.1 });
     g.add(pendant,wire([[0,.14,0],[0,.06,.01],[0,.01,0]],gold,.013));
   } else if(item.slot==='brow') {
-    const ring=mesh(new THREE.TorusGeometry(.16,.025,10,32,Math.PI*1.52),gold);ring.rotation.z=-.78;g.add(ring);
-    colors.forEach((color,i)=>g.add(orb(.047,enamel(color),Math.cos(i*.65+.35)*.16,Math.sin(i*.65+.35)*.16,.02)));
+    const ring=mesh(new THREE.TorusGeometry(.16,.025,10,32,Math.PI*1.52),gold);ring.rotation.z=-.78;g.add(named('ring',ring));
+    colors.forEach((color,i)=>g.add(named(`bead${i}`,orb(.047,enamel(color),Math.cos(i*.65+.35)*.16,Math.sin(i*.65+.35)*.16,.02))));
   } else if(item.slot==='necklace') {
     g.add(wire([[-.65,.25,0],[-.5,-.03,.03],[0,-.3,.1],[.5,-.03,.03],[.65,.25,0]],gold,.022));
     const pendant=new THREE.Group();
     if(country==='tw') {
-      for(let i=0;i<5;i++){const a=i*Math.PI*2/5;pendant.add(orb(.065,enamel('#c890ad'),Math.cos(a)*.09,Math.sin(a)*.09));}
-      pendant.add(orb(.04,gold,0,0,.05));
+      for(let i=0;i<5;i++){const a=i*Math.PI*2/5;pendant.add(named(`petal${i}`,orb(.065,enamel('#c890ad'),Math.cos(a)*.09,Math.sin(a)*.09)));}
+      pendant.add(named('heart',orb(.04,gold,0,0,.05)));
     } else if(country==='us') {
-      const tag=box(.21,.29,.035,metal('#b8c4d3'));pendant.add(tag);
-      for(let i=0;i<3;i++)pendant.add(box(.12,.009,.005,gold,0,(i-1)*.05,.02));
-    } else if(country==='fr') {pendant.add(hoop(.16,.015,gold),orb(.095,enamel('#f1e6d3')));
+      const tag=box(.21,.29,.035,metal('#b8c4d3'));pendant.add(named('tag',tag));
+      for(let i=0;i<3;i++)pendant.add(named(`line${i}`,box(.12,.009,.005,gold,0,(i-1)*.05,.02)));
+    } else if(country==='fr') {pendant.add(named('hoop',hoop(.16,.015,gold)),named('pearl',orb(.095,enamel('#f1e6d3'))));
     } else if(country==='it') {
-      const disc=mesh(new THREE.CylinderGeometry(.16,.16,.035,32),gold);disc.rotation.x=Math.PI/2;pendant.add(disc,orb(.07,enamel('#ddb467'),0,0,.03));
+      const disc=mesh(new THREE.CylinderGeometry(.16,.16,.035,32),gold);disc.rotation.x=Math.PI/2;pendant.add(named('disc',disc),named('sun',orb(.07,enamel('#ddb467'),0,0,.03)));
     } else {
       pendant.add(box(.26,.26,.04,gold));
-      for(const x of [-1,1])for(const y of [-1,1])pendant.add(box(.104,.104,.015,enamel(x===y?'#4a7da5':'#efe1b7'),x*.058,y*.058,.03));
+      let n=0;for(const x of [-1,1])for(const y of [-1,1])pendant.add(named(`tile${n++}`,box(.104,.104,.015,enamel(x===y?'#4a7da5':'#efe1b7'),x*.058,y*.058,.03)));
       pendant.rotation.z=Math.PI/4;
     }
-    pendant.position.set(0,-.39,.1);g.add(pendant,hoop(.045,.012,gold,0,-.27,.1));
+    pendant.position.set(0,-.39,.1);g.add(named('pendant',pendant),hoop(.045,.012,gold,0,-.27,.1));
   } else if(item.slot==='head') {
+    g.name='hat';
     const fabric=new THREE.MeshStandardMaterial({color:item.tone,roughness:.83});
     if(country==='us') {
       const dome=mesh(new THREE.SphereGeometry(.48,32,16,0,Math.PI*2,0,Math.PI/2),fabric);dome.scale.y=1.08;
-      g.add(dome,mesh(new THREE.CylinderGeometry(.49,.49,.16,32),fabric,0,.04),orb(.11,fabric,0,.56));
+      g.add(dome,mesh(new THREE.CylinderGeometry(.49,.49,.16,32),fabric,0,.04),named('pompom',orb(.11,fabric,0,.56)));
     } else {
       const brim=mesh(new THREE.CylinderGeometry(country==='tw'?.62:.73,country==='tw'?.67:.73,.07,40),fabric);brim.scale.z=.8;g.add(brim);
       const crown=mesh(new THREE.CylinderGeometry(country==='tw'?.35:.43,country==='tw'?.49:.44,country==='it'?.42:.3,32),fabric,0,.19);crown.scale.z=.78;g.add(crown);
@@ -120,12 +123,12 @@ export function buildCulturalPiece(id: string): THREE.Group | null {
     colors.forEach((color,i)=>g.add(box(.06,.065,.035,enamel(color),(i-1)*.064,.11,.39)));
   } else if(item.slot==='pin') {g.add(stamp(country));
   } else if(item.slot==='charm') {
-    g.add(box(.4,.48,.16,metal('#9ca9b2')),box(.31,.32,.025,enamel('#223443'),0,.015,.092));
-    colors.forEach((color,i)=>g.add(box(.08,.23,.02,enamel(color),(i-1)*.09,.035,.111)));
-    g.add(orb(.026,enamel('#d9ecdf'),0,-.18,.1),wire([[.1,.24,0],[.1,.34,0],[.2,.4,0]],gold));
-    if(country==='es')for(const side of [-1,1])g.add(box(.16,.32,.04,enamel('#405978'),side*.31));
-    if(country==='fr')g.add(hoop(.09,.02,gold,0,0,.13));
-    if(country==='it')g.add(orb(.065,enamel('#d5e6d9'),0,.04,.15));
+    g.add(named('case',box(.4,.48,.16,metal('#9ca9b2'))),named('screen',box(.31,.32,.025,enamel('#223443'),0,.015,.092)));
+    colors.forEach((color,i)=>g.add(named(`bar${i}`,box(.08,.23,.02,enamel(color),(i-1)*.09,.035,.111))));
+    g.add(named('lamp',orb(.026,enamel('#d9ecdf'),0,-.18,.1)),named('antenna',wire([[.1,.24,0],[.1,.34,0],[.2,.4,0]],gold)));
+    if(country==='es')for(const side of [-1,1])g.add(named(side<0?'wing0':'wing1',box(.16,.32,.04,enamel('#405978'),side*.31)));
+    if(country==='fr')g.add(named('lens',hoop(.09,.02,gold,0,0,.13)));
+    if(country==='it')g.add(named('lens',orb(.065,enamel('#d5e6d9'),0,.04,.15)));
   }
   return g;
 }

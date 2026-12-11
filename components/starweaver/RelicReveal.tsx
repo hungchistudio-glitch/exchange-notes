@@ -8,6 +8,7 @@ import ShopThumb from "@/components/shop/ShopThumb";
 import useReducedMotion from "@/hooks/useReducedMotion";
 import type { InterfaceLanguage } from "@/lib/appPreferences";
 import type { ShopItem } from "@/lib/shop/catalog";
+import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 import type { RevealPalette } from "@/lib/starweaver/relicShowcase";
 
 import styles from "@/components/hangyumi/Hangyumi.module.css";
@@ -16,9 +17,9 @@ import styles from "@/components/hangyumi/Hangyumi.module.css";
 export type RevealPiece = ShopItem & { intro: ShopItem["names"] };
 
 /** Whose piece: each collection in its own light. */
-export type RevealCollection = "starweaver" | "nightscale" | "mythic" | "chest";
+export type RevealCollection = "starweaver" | "nightscale" | "mythic" | "chest" | "companion";
 
-const PALETTE: Record<RevealCollection, RevealPalette> = { starweaver: "ice", nightscale: "gold", mythic: "gilt", chest: "gilt" };
+const PALETTE: Record<RevealCollection, RevealPalette> = { starweaver: "ice", nightscale: "gold", mythic: "gilt", chest: "gilt", companion: "dawn" };
 
 type Props = {
   item: RevealPiece;
@@ -33,6 +34,8 @@ type Props = {
     wearFailed: string;
     carryOn: string;
     close: string;
+    /** What the dialog is called until the egg has opened. */
+    waiting?: string;
   };
   /** How putting it on is going, for this round. */
   wear: "wearing" | "worn" | "failed" | null;
@@ -41,6 +44,8 @@ type Props = {
   onWear?: () => void;
   onCarryOn: () => void;
   onClose: () => void;
+  /** The egg has opened: from now on the page behind may say who it is. */
+  onHatched?: () => void;
 };
 
 const subscribeNothing = () => () => {};
@@ -57,20 +62,26 @@ const subscribeNothing = () => () => {};
  * wear it or carry on. Its shop picture stands in until the 3D one is
  * drawn, and for good where WebGL cannot be had.
  *
+ * A companion (Chi, 2026-12-10) comes out of the reader's egg here
+ * (lib/starweaver/hatching.ts): its name and the keys wait until it has.
+ *
  * Nothing here awards anything: the server put the relic in the wardrobe
  * before the page heard of it.
  */
-export default function RelicReveal({ item, collection, language, labels, wear, isWorn, onWear, onCarryOn, onClose }: Props) {
+export default function RelicReveal({ item, collection, language, labels, wear, isWorn, onWear, onCarryOn, onClose, onHatched }: Props) {
   const mounted = useSyncExternalStore(subscribeNothing, () => true, () => false);
   const reducedMotion = useReducedMotion();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const firstRef = useRef<HTMLButtonElement>(null);
   const [live, setLive] = useState(false);
+  const hatches = collection === "companion";
+  const [waiting, setWaiting] = useState(hatches);
   const nameId = useId();
   const introId = useId();
   const closeRef = useRef(onClose);
-  useEffect(() => { closeRef.current = onClose; });
+  const hatchedRef = useRef(onHatched);
+  useEffect(() => { closeRef.current = onClose; hatchedRef.current = onHatched; });
 
   /* The 3D relic, loaded only now: three.js is already on its way for the stage. */
   useEffect(() => {
@@ -78,18 +89,35 @@ export default function RelicReveal({ item, collection, language, labels, wear, 
     if (!mounted || !canvas) return;
     let cancelled = false;
     let dispose: (() => void) | null = null;
+    const hatched = () => { if (!cancelled) setWaiting(false); };
+    /* However slow the phone, its name is never kept for long: twelve
+       seconds to bring the egg in, then five for it to open. */
+    let late = window.setTimeout(hatched, 12_000);
     void import("@/lib/starweaver/relicShowcase").then(({ createRelicShowcase }) => {
       if (cancelled) return;
-      const showcase = createRelicShowcase(canvas, item.id, { reducedMotion, palette: PALETTE[collection] });
-      if (!showcase) return;
+      const showcase = createRelicShowcase(canvas, item.id, {
+        reducedMotion,
+        palette: PALETTE[collection],
+        hatch: hatches ? {
+          onKnock: interfaceSounds.knock,
+          onHatched: () => { if (!reducedMotion) interfaceSounds.hatched(); hatched(); },
+        } : undefined,
+      });
+      if (!showcase) { hatched(); return; }
       dispose = () => showcase.dispose();
-      void showcase.ready.then(() => { if (!cancelled) setLive(true); });
-    }, () => undefined);
+      void showcase.ready.then(() => {
+        if (cancelled) return;
+        setLive(true);
+        window.clearTimeout(late);
+        late = window.setTimeout(hatched, 5000);
+      });
+    }, hatched);
     return () => {
+      window.clearTimeout(late);
       cancelled = true;
       dispose?.();
     };
-  }, [mounted, item.id, reducedMotion, collection]);
+  }, [mounted, item.id, reducedMotion, collection, hatches]);
 
   /* Focus comes in, stays in, and goes back where it was. Escape closes. */
   useEffect(() => {
@@ -122,6 +150,13 @@ export default function RelicReveal({ item, collection, language, labels, wear, 
     };
   }, [mounted]);
 
+  /* The way on is there once it has hatched. */
+  useEffect(() => {
+    if (!hatches || waiting) return;
+    hatchedRef.current?.();
+    firstRef.current?.focus({ preventScroll: true });
+  }, [hatches, waiting]);
+
   if (!mounted) return null;
   return createPortal(
     <div
@@ -129,10 +164,12 @@ export default function RelicReveal({ item, collection, language, labels, wear, 
       className={styles.reveal}
       role="dialog"
       aria-modal="true"
-      aria-labelledby={nameId}
-      aria-describedby={introId}
+      aria-label={waiting ? labels.waiting : undefined}
+      aria-labelledby={waiting ? undefined : nameId}
+      aria-describedby={waiting ? undefined : introId}
       data-reduced={reducedMotion ? "true" : "false"}
       data-collection={collection}
+      data-waiting={waiting ? "true" : undefined}
     >
       <div className={styles.revealBurst} aria-hidden="true" />
       <button type="button" className={styles.revealClose} onClick={onClose} aria-label={labels.close} title={labels.close}>
@@ -140,7 +177,8 @@ export default function RelicReveal({ item, collection, language, labels, wear, 
       </button>
       <div className={styles.revealBody}>
         <div className={styles.revealStage} data-live={live ? "true" : "false"}>
-          <ShopThumb item={item} className={styles.revealThumb} />
+          {/* Who is in the egg is not given away while it loads. */}
+          {!waiting && <ShopThumb item={item} className={styles.revealThumb} />}
           <canvas ref={canvasRef} className={styles.revealCanvas} aria-hidden="true" />
         </div>
         <p className={styles.revealTitle}>{labels.title}</p>

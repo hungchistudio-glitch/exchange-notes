@@ -614,6 +614,18 @@ export const interfaceSounds = {
     tone(cosmic ? 2400 : 1500, 0, 0.018, 0.022, cosmic ? "square" : "triangle");
     tone(cosmic ? 1568 : 1046, 0.05, 0.34, 0.016, "sine");
   }),
+  /* Knocking from inside an egg, harder as it opens (lib/starweaver/hatching.ts). */
+  knock: (strength: number) => play(() => {
+    tone(520 + 220 * strength, 0, 0.03, 0.03 * strength, "triangle", 300);
+    tone(2700, 0.02, 0.012, 0.018 * strength, "square");
+  }),
+  /* It hatched: the shell giving, then three small notes up. */
+  hatched: () => play(() => {
+    tone(1900, 0, 0.02, 0.034, "square", 900);
+    tone(1046, 0.08, 0.12, 0.026, "sine");
+    tone(1318, 0.17, 0.12, 0.026, "sine");
+    tone(1760, 0.26, 0.34, 0.026, "sine", 1860);
+  }),
   /* An energy capsule clicking open (EnergyReward): a tick and a small chime. */
   capsule: () => play(() => {
     tone(3400, 0, 0.018, 0.026, "square");

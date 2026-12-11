@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { EYE_RADIUS } from "./anatomy";
 import { ball, block, brow, collar, disc, hanging, hat, necklace, pin, polygon, ring, wire } from "./collection03Outfit";
 import { life } from "./livingPieces";
-import { brass, chrome, ellipseRing, extrude, glaze, group, irisCap, lathe, mesh, paint, phys, std, taperedTube, tintedLens, type NeckPiece } from "./outfitKit";
+import { bake, brass, chrome, ellipseRing, extrude, glaze, group, irisCap, lathe, mesh, named, paint, phys, std, taperedTube, tintedLens, type NeckPiece } from "./outfitKit";
 
 /* =========================================================
    Station 33 · Collection 04 — the 333 expansion's 89 accessories
@@ -114,7 +114,7 @@ export const COLLECTION04_EARRINGS: Record<string, Builder> = {
     const gold = brass();
     const plate = cylinder(0.2, 0.2, 0.045, gold, 0, 0, 0, 8);
     plate.rotation.x = Math.PI / 2;
-    const body = group(plate, ring(0.2, 0.012, gold, 0, 0, 0.012), ball(0.021, gold, 0, 0, 0.06));
+    const body = named("zellige", group(plate, ring(0.2, 0.012, gold, 0, 0, 0.012), named("hub", ball(0.021, gold, 0, 0, 0.06))));
     const tiles: [number, number, number][] = [
       [-0.072, 0.072, PALETTE.turquoise], [0.072, 0.072, PALETTE.saffron],
       [-0.072, -0.072, PALETTE.cobalt], [0.072, -0.072, PALETTE.snow],
@@ -122,7 +122,7 @@ export const COLLECTION04_EARRINGS: Record<string, Builder> = {
     for (const [x, y, color] of tiles) {
       const tile = block(0.125, 0.125, 0.04, enamel(color), x, y, 0.036);
       tile.rotation.z = 0.1;
-      body.add(tile);
+      body.add(named("tile", tile));
     }
     for (let index = 0; index < 8; index += 1) {
       const angle = (index * Math.PI) / 4;
@@ -153,8 +153,8 @@ export const COLLECTION04_EARRINGS: Record<string, Builder> = {
     shell.scale.set(0.85, 1.6, 0.8);
     const face = disc(0.1, 0.03, enamel(PALETTE.cream), 0, 0, 0.1);
     face.scale.set(0.85, 1.6, 1);
-    const body = group(shell, face);
-    for (let index = 0; index < 7; index += 1) body.add(ball(0.016, enamel(PALETTE.tangerine), Math.sin(index * 2.1) * 0.05, -0.12 + index * 0.04, 0.12));
+    const body = named("fruit", group(named("shell", shell), named("face", face)));
+    for (let index = 0; index < 7; index += 1) body.add(named(`seed${index}`, ball(0.016, enamel(PALETTE.tangerine), Math.sin(index * 2.1) * 0.05, -0.12 + index * 0.04, 0.12)));
     for (const y of [-0.12, 0, 0.12]) {
       const band = ellipseRing(0.112 * Math.sqrt(1 - (y / 0.21) ** 2), 0.105 * Math.sqrt(1 - (y / 0.21) ** 2), 0.007, brass());
       band.rotation.x = Math.PI / 2;
@@ -167,13 +167,13 @@ export const COLLECTION04_EARRINGS: Record<string, Builder> = {
   /* A brass hoop holding cut-out red leaves on a branch, in real depth. */
   "s33v4-orbital-papercut": () => {
     const red = enamel(PALETTE.ruby);
-    const body = group(ring(0.19, 0.016, brass()));
+    const body = named("hoop", group(ring(0.19, 0.016, brass())));
     body.add(wire([[-0.15, -0.1, 0], [-0.02, 0, 0], [0.13, 0.08, 0]], 0.014, red));
     for (let index = 0; index < 6; index += 1) {
       const leaf = petal(0.045, 0.1, 0.012, red);
       leaf.position.set(-0.12 + index * 0.05, -0.07 + index * 0.03, 0);
       leaf.rotation.z = index % 2 ? 0.9 : -2.1;
-      body.add(leaf);
+      body.add(named(`leaf${index}`, leaf));
     }
     return dangle(body);
   },
@@ -181,7 +181,7 @@ export const COLLECTION04_EARRINGS: Record<string, Builder> = {
   /* A segmented spiral shell on a stone back. */
   "s33v4-orbital-ammonite": () => {
     const stone = matte(0xd8d2c4, 0.7);
-    const body = group(disc(0.18, 0.05, stone));
+    const body = named("stone", group(disc(0.18, 0.05, stone)));
     const turns: Point[] = [];
     for (let index = 0; index <= 60; index += 1) {
       const t = index / 60;
@@ -189,7 +189,7 @@ export const COLLECTION04_EARRINGS: Record<string, Builder> = {
       const radius = 0.02 + 0.15 * t;
       turns.push([Math.cos(angle) * radius, Math.sin(angle) * radius, 0.035]);
     }
-    body.add(wire(turns, 0.016, enamel(PALETTE.tangerine)));
+    body.add(named("spiral", wire(turns, 0.016, enamel(PALETTE.tangerine))));
     for (let index = 0; index < 10; index += 1) {
       const angle = (index / 10) * Math.PI * 2;
       body.add(block(0.008, 0.05, 0.02, brass(), Math.cos(angle) * 0.13, Math.sin(angle) * 0.13, 0.04));
@@ -240,7 +240,7 @@ export const COLLECTION04_EARRINGS: Record<string, Builder> = {
     const curve = new THREE.CatmullRomCurve3(points);
     /* One tube, fine at the start and full at the turn, like a brush pressed down. */
     const stroke = mesh(taperedTube(curve, (t) => 0.008 + 0.03 * Math.sin(t * Math.PI * 0.85), 48, 10), std(PALETTE.night, 0.1, 0.15));
-    return dangle(group(stroke, ball(0.035, brass(), points[12].x, points[12].y, points[12].z)));
+    return dangle(group(named("stroke", stroke), named("dot", ball(0.035, brass(), points[12].x, points[12].y, points[12].z))));
   },
 
   /* Three bars of different lengths hung from a rail, with their axle. */
@@ -281,7 +281,7 @@ export const COLLECTION04_EARRINGS: Record<string, Builder> = {
     day.rotation.y = -Math.PI / 2;
     const night = mesh(new THREE.SphereGeometry(0.145, 24, 16, 0, Math.PI), std(PALETTE.night, 0.4, 0.4));
     night.rotation.y = Math.PI / 2;
-    return dangle(group(day, night, ring(0.15, 0.008, brass())));
+    return dangle(named("mercury", group(named("day", day), named("night", night), named("rim", ring(0.15, 0.008, brass())))));
   },
 
   /* A red-brown dust spiral round a small sand core. */
@@ -346,9 +346,9 @@ export const COLLECTION04_EARRINGS: Record<string, Builder> = {
     for (const [x, y, tilt] of pillars) {
       const pillar = cylinder(0.025, 0.035, 0.22, violet, x, y, 0, 6);
       pillar.rotation.z = tilt;
-      body.add(pillar);
+      body.add(named("pillar", pillar));
     }
-    return dangle(body);
+    return dangle(named("vesper", body));
   },
 
   /* Thalassa: three blues, clear to opaque, along an arched rib. */
@@ -360,8 +360,8 @@ export const COLLECTION04_EARRINGS: Record<string, Builder> = {
       [0, -0.18, crystal(PALETTE.cobalt, 0.8)],
       [0.16, -0.02, enamel(PALETTE.teal)],
     ];
-    for (const [x, y, material] of beads) body.add(ball(0.055, material, x, y));
-    return dangle(body);
+    for (const [x, y, material] of beads) body.add(named("bead", ball(0.055, material, x, y)));
+    return dangle(named("tide", body));
   },
 };
 
@@ -371,7 +371,7 @@ export const COLLECTION04_BROW: Record<string, Builder> = {
   /* Two towers, a curved main cable and six hangers to the deck. */
   "s33v4-orbital-bridge": () => {
     const red = std(PALETTE.vermilion, 0.6, 0.3);
-    const body = group(block(0.46, 0.035, 0.07, red, 0, -0.045));
+    const body = named("world", group(block(0.46, 0.035, 0.07, red, 0, -0.045)));
     for (const x of [-0.16, 0.16]) body.add(block(0.03, 0.2, 0.055, red, x, 0.035));
     body.add(wire([[-0.23, 0.08, 0.035], [-0.16, 0.13, 0.035], [0, 0.04, 0.035], [0.16, 0.13, 0.035], [0.23, 0.08, 0.035]], 0.011, chrome()));
     for (const x of [-0.11, -0.065, -0.02, 0.02, 0.065, 0.11]) {
@@ -383,7 +383,7 @@ export const COLLECTION04_BROW: Record<string, Builder> = {
   /* Three short bamboo sections with their node rings, brass inside. */
   "s33v4-orbital-bamboo": () => {
     const green = enamel(PALETTE.lime);
-    const body = group();
+    const body = named("world", group());
     for (const x of [-0.15, 0, 0.15]) {
       const stem = cylinder(0.05, 0.05, 0.13, green, x);
       stem.rotation.z = Math.PI / 2;
@@ -398,7 +398,7 @@ export const COLLECTION04_BROW: Record<string, Builder> = {
   /* Three arches, large to small, on a metal beam behind. */
   "s33v4-orbital-aqueduct": () => {
     const stone = enamel(0xf0c27b);
-    const body = group(block(0.5, 0.04, 0.06, brass(), 0, 0.1, -0.02));
+    const body = named("world", group(block(0.5, 0.04, 0.06, brass(), 0, 0.1, -0.02)));
     const arches: [number, number][] = [[-0.15, 0.085], [0.02, 0.07], [0.16, 0.055]];
     for (const [x, radius] of arches) {
       body.add(arc(radius, 0.022, Math.PI, stone, x, 0.02));
@@ -410,16 +410,15 @@ export const COLLECTION04_BROW: Record<string, Builder> = {
   /* Three raised type sorts: circle, triangle, square — no letters. */
   "s33v4-orbital-letterpress": () => {
     const lead = std(0x5c6370, 0.75, 0.35);
-    const body = group();
+    const body = named("world", group());
     const glyphs: [number, THREE.Object3D][] = [
       [-0.15, disc(0.04, 0.03, enamel(PALETTE.ruby))],
       [0, polygon([[-0.045, -0.04], [0.045, -0.04], [0, 0.05]], 0.03, enamel(PALETTE.saffron))],
       [0.15, block(0.08, 0.08, 0.03, enamel(PALETTE.cobalt))],
     ];
-    for (const [x, glyph] of glyphs) {
-      body.add(block(0.12, 0.13, 0.08, lead, x, 0, -0.03));
+    for (const [index, [x, glyph]] of glyphs.entries()) {
       glyph.position.set(x, 0, 0.03);
-      body.add(glyph);
+      body.add(named(`type${index}`, group(block(0.12, 0.13, 0.08, lead, x, 0, -0.03), glyph)));
     }
     return brow(body);
   },
@@ -439,17 +438,17 @@ export const COLLECTION04_BROW: Record<string, Builder> = {
 
   /* A true over-under weave of coloured metal strips. */
   "s33v4-orbital-weft": () => {
-    const body = group();
+    const body = named("world", group());
     const colors = [PALETTE.magenta, PALETTE.saffron, PALETTE.teal];
     colors.forEach((color, row) => {
       const y = -0.07 + row * 0.07;
       const points: Point[] = [];
       for (let index = 0; index <= 8; index += 1) points.push([-0.22 + index * 0.055, y, (index + row) % 2 ? 0.02 : -0.02]);
-      body.add(wire(points, 0.014, std(color, 0.6, 0.3)));
+      body.add(named(`weft${row}`, wire(points, 0.014, std(color, 0.6, 0.3))));
     });
     for (let column = 0; column < 5; column += 1) {
       const x = -0.18 + column * 0.09;
-      body.add(wire([[x, -0.11, column % 2 ? -0.02 : 0.02], [x, 0, column % 2 ? 0.02 : -0.02], [x, 0.11, column % 2 ? -0.02 : 0.02]], 0.011, brass()));
+      body.add(named(`warp${column}`, wire([[x, -0.11, column % 2 ? -0.02 : 0.02], [x, 0, column % 2 ? 0.02 : -0.02], [x, 0.11, column % 2 ? -0.02 : 0.02]], 0.011, brass())));
     }
     return brow(body);
   },
@@ -471,13 +470,13 @@ export const COLLECTION04_BROW: Record<string, Builder> = {
     const rock = matte(0xc4401f, 0.7);
     const left = polygon([[-0.25, -0.07], [-0.04, -0.07], [-0.06, 0.03], [-0.14, 0.09], [-0.25, 0.05]], 0.07, rock);
     const right = polygon([[0.04, -0.07], [0.25, -0.07], [0.25, 0.07], [0.15, 0.1], [0.06, 0.04]], 0.07, rock);
-    return brow(group(left, right, wire([[-0.08, 0.05, 0.08], [0.08, 0.05, 0.08]], 0.01, chrome())));
+    return brow(named("world", group(left, right, wire([[-0.08, 0.05, 0.08], [0.08, 0.05, 0.08]], 0.01, chrome()))));
   },
 
   /* A white ice arc split by one irregular cyan seam. */
   "s33v4-space-europa-seam": () => {
     const ice = enamel(PALETTE.snow);
-    const body = group(block(0.5, 0.12, 0.06, ice));
+    const body = named("world", group(block(0.5, 0.12, 0.06, ice)));
     body.add(wire([[-0.24, 0.02, 0.035], [-0.12, -0.02, 0.04], [-0.04, 0.03, 0.04], [0.06, -0.025, 0.04], [0.15, 0.02, 0.04], [0.24, -0.01, 0.035]], 0.011, lit(PALETTE.turquoise, 0.3)));
     return brow(body);
   },
@@ -496,15 +495,15 @@ export const COLLECTION04_BROW: Record<string, Builder> = {
 
   /* Aurelia: segmented cream-gold arcs and one peach glass leaf. */
   "s33v4-space-aurelia": () => {
-    const body = group();
+    const body = named("world", group());
     for (let index = 0; index < 4; index += 1) {
       const segment = arc(0.22, 0.02, 0.32, brass(), 0, -0.13);
       segment.rotation.z = 0.55 + index * 0.37;
-      body.add(segment);
+      body.add(named(`segment${index}`, segment));
     }
     const glass = petal(0.06, 0.13, 0.014, crystal(PALETTE.rose, 0.75));
     glass.position.set(0, 0.03, 0.04);
-    body.add(glass);
+    body.add(named("glass", glass));
     return brow(body);
   },
 };
@@ -523,9 +522,9 @@ export const COLLECTION04_NECKLACE: Record<string, Builder> = {
       for (const y of [-0.07, -0.035, 0, 0.035, 0.07]) half.add(block(0.12, 0.004, 0.004, gold, 0, y, 0.045));
       half.position.x = side * 0.082;
       half.rotation.y = side * 0.25;
-      body.add(half);
+      body.add(named(side < 0 ? "half0" : "half1", half));
     }
-    return necklace(body, -0.32);
+    return necklace(named("atlas", body), -0.32);
   },
 
   /* Concentric rings with real thickness and a crossing pointer. */
@@ -549,7 +548,7 @@ export const COLLECTION04_NECKLACE: Record<string, Builder> = {
   "s33v4-orbital-terrace": () => {
     const body = group();
     const greens = [0x0b6e3c, 0x0d9b57, 0x2fbf61, 0x6fd64a, 0xb7ea3c];
-    greens.forEach((color, index) => body.add(disc(0.18 - index * 0.03, 0.02, enamel(color), 0, 0, index * 0.018)));
+    greens.forEach((color, index) => body.add(named(`step${index}`, disc(0.18 - index * 0.03, 0.02, enamel(color), 0, 0, index * 0.018))));
     return necklace(group(body, ring(0.18, 0.01, brass())), -0.32);
   },
 
@@ -557,11 +556,11 @@ export const COLLECTION04_NECKLACE: Record<string, Builder> = {
   "s33v4-orbital-cacao": () => {
     const pod = ball(0.12, enamel(PALETTE.tangerine));
     pod.scale.set(0.85, 1.4, 0.8);
-    const body = group(pod);
+    const body = named("cacao", group(named("pod", pod)));
     for (let index = 0; index < 6; index += 1) {
       const ridge = ellipseRing(0.1, 0.165, 0.008, enamel(0xd8641a));
       ridge.rotation.y = (index * Math.PI) / 6;
-      body.add(ridge);
+      body.add(named(`ridge${index}`, ridge));
     }
     body.add(cylinder(0.018, 0.018, 0.06, brass(), 0.095, 0));
     return necklace(body, -0.33);
@@ -630,15 +629,15 @@ export const COLLECTION04_NECKLACE: Record<string, Builder> = {
   "s33v4-space-lunar": () => {
     const body = group(disc(0.18, 0.04, std(0xc9ced6, 0.55, 0.45)), ring(0.18, 0.012, chrome()));
     const craters: [number, number, number][] = [[-0.07, 0.06, 0.045], [0.06, -0.05, 0.06], [0.08, 0.08, 0.025], [-0.06, -0.09, 0.03]];
-    for (const [x, y, radius] of craters) body.add(ring(radius, radius * 0.25, std(0x8a929e, 0.4, 0.5), x, y, 0.022));
-    return necklace(body, -0.32);
+    craters.forEach(([x, y, radius], index) => body.add(named(`crater${index}`, ring(radius, radius * 0.25, std(0x8a929e, 0.4, 0.5), x, y, 0.022))));
+    return necklace(named("moon", body), -0.32);
   },
 
   /* Titan: a hazy orange glass case with dark wave slivers inside. */
   "s33v4-space-titan": () => {
     const body = group(block(0.26, 0.2, 0.08, crystal(PALETTE.tangerine, 0.6)), ellipseRing(0.14, 0.11, 0.012, brass()));
-    for (const y of [-0.04, 0.01, 0.06]) body.add(wire([[-0.09, y, 0], [-0.03, y + 0.02, 0], [0.03, y - 0.015, 0], [0.09, y, 0]], 0.008, std(PALETTE.night, 0.3, 0.4)));
-    return necklace(body, -0.32);
+    for (const [index, y] of [-0.04, 0.01, 0.06].entries()) body.add(named(`wave${index}`, wire([[-0.09, y, 0], [-0.03, y + 0.02, 0], [0.03, y - 0.015, 0], [0.09, y, 0]], 0.008, std(PALETTE.night, 0.3, 0.4))));
+    return necklace(named("titan", body), -0.32);
   },
 
   /* Nyx: a black faceted core in a three-petal silver cage. */
@@ -661,7 +660,7 @@ export const COLLECTION04_NECKLACE: Record<string, Builder> = {
     red.rotation.set(Math.PI / 2, 0, 0.3);
     const milk = mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 40, 1, false, Math.PI, Math.PI), crystal(PALETTE.cream, 0.85));
     milk.rotation.set(Math.PI / 2, 0, 0.3);
-    return necklace(group(red, milk, ring(0.175, 0.012, brass())), -0.32);
+    return necklace(named("meeting", group(named("red", red), named("milk", milk), named("rim", ring(0.175, 0.012, brass())))), -0.32);
   },
 };
 
@@ -671,7 +670,7 @@ export const COLLECTION04_HEAD: Record<string, Builder> = {
   /* A domed canopy of crossing ribs and woven hoops, truly open between. */
   "s33v4-orbital-woven-canopy": () => {
     const cane = std(0xe0a64a, 0.04, 0.5);
-    const body = group(ball(0.045, enamel(PALETTE.vermilion), 0, 0.36, 0));
+    const body = named("hat", group(ball(0.045, enamel(PALETTE.vermilion), 0, 0.36, 0)));
     const brim = ellipseRing(0.62, 0.38, 0.025, cane);
     brim.rotation.x = Math.PI / 2;
     body.add(brim);
@@ -745,7 +744,7 @@ export const COLLECTION04_HEAD: Record<string, Builder> = {
     const brim = cylinder(0.55, 0.55, 0.03, felt, 0, 0.04, 0, 36);
     const under = cylinder(0.5, 0.5, 0.025, matte(PALETTE.tangerine, 0.9), 0, 0.015, 0, 36);
     const band = cylinder(0.33, 0.33, 0.05, enamel(PALETTE.saffron), 0, 0.09);
-    return hat(group(under, brim, crown, band));
+    return hat(named("hat", group(under, brim, crown, band)));
   },
 
   /* Venus: champagne cloud bands spiralling up on a dark inner ring. */
@@ -785,7 +784,7 @@ export const COLLECTION04_HEAD: Record<string, Builder> = {
   "s33v4-space-ceres": () => {
     const cap = ball(0.38, std(0x7d8794, 0.35, 0.55), 0, 0.05);
     cap.scale.set(1, 0.55, 1);
-    const body = group(cap, cylinder(0.4, 0.4, 0.04, enamel(PALETTE.tangerine), 0, 0.05));
+    const body = named("hat", group(cap, cylinder(0.4, 0.4, 0.04, enamel(PALETTE.tangerine), 0, 0.05)));
     for (let index = 0; index < 3; index += 1) {
       const angle = -0.9 + index * 0.9;
       const box = block(0.1, 0.08, 0.08, enamel(PALETTE.snow), Math.sin(angle) * 0.3, 0.2, Math.cos(angle) * 0.18);
@@ -824,7 +823,7 @@ export const COLLECTION04_NECK: Record<string, () => NeckPiece> = {
   "s33v4-orbital-shibori": () => {
     const indigo = matte(PALETTE.indigo, 0.85);
     const front = group(block(0.6, 0.28, 0.07, indigo));
-    for (const [x, y] of [[-0.18, 0.05], [0.02, -0.04], [0.2, 0.06]]) front.add(ring(0.055, 0.012, matte(PALETTE.snow, 0.8), x, y, 0.04));
+    for (const [i, [x, y]] of [[-0.18, 0.05], [0.02, -0.04], [0.2, 0.06]].entries()) front.add(named(`ring${i}`, ring(0.055, 0.012, matte(PALETTE.snow, 0.8), x, y, 0.04)));
     front.add(block(0.14, 0.32, 0.06, indigo, 0.18, -0.26, 0.02));
     return collar(front, indigo);
   },
@@ -833,7 +832,7 @@ export const COLLECTION04_NECK: Record<string, () => NeckPiece> = {
   "s33v4-orbital-andes": () => {
     const front = group();
     const bands = [PALETTE.ruby, PALETTE.tangerine, PALETTE.saffron, PALETTE.magenta, PALETTE.teal];
-    bands.forEach((color, index) => front.add(block(0.62 - index * 0.04, 0.07, 0.06, matte(color, 0.85), 0, 0.12 - index * 0.07)));
+    bands.forEach((color, index) => front.add(named(`step${index}`, block(0.62 - index * 0.04, 0.07, 0.06, matte(color, 0.85), 0, 0.12 - index * 0.07))));
     return collar(front, matte(PALETTE.ruby, 0.85));
   },
 
@@ -844,7 +843,7 @@ export const COLLECTION04_NECK: Record<string, () => NeckPiece> = {
     const stitch = wire([[-0.26, 0.11, 0.04], [0, -0.21, 0.04], [0.26, 0.11, 0.04]], 0.006, enamel(PALETTE.cobalt));
     const toggle = cylinder(0.02, 0.02, 0.1, std(0x9c5b2b, 0.05, 0.5), 0, 0.1, 0.05);
     toggle.rotation.z = Math.PI / 2;
-    return collar(group(tri, stitch, toggle), linen);
+    return collar(group(tri, stitch, named("toggle", toggle)), linen);
   },
 
   /* Paper folds fanning downward from a continuous inner collar. */
@@ -854,7 +853,7 @@ export const COLLECTION04_NECK: Record<string, () => NeckPiece> = {
       const fold = polygon([[-0.045, 0.14], [0.045, 0.14], [0.07, -0.18], [-0.07, -0.18]], 0.02, enamel(index % 2 ? PALETTE.snow : PALETTE.sky));
       fold.position.set(-0.27 + index * 0.09, 0, index % 2 ? 0.02 : -0.01);
       fold.rotation.y = index % 2 ? 0.35 : -0.35;
-      front.add(fold);
+      front.add(named(`fold${index}`, fold));
     }
     return collar(front, enamel(PALETTE.sky));
   },
@@ -906,14 +905,14 @@ export const COLLECTION04_NECK: Record<string, () => NeckPiece> = {
 export const COLLECTION04_PIN: Record<string, Builder> = {
   /* A clear three-cell case, each cell with its own seed shape. */
   "s33v4-orbital-seedbank": () => {
-    const body = group(block(0.42, 0.18, 0.08, crystal(PALETTE.ice, 0.5)));
+    const body = named("case", group(block(0.42, 0.18, 0.08, crystal(PALETTE.ice, 0.5))));
     for (const x of [-0.07, 0.07]) body.add(block(0.012, 0.16, 0.08, brass(), x));
-    body.add(ball(0.035, enamel(PALETTE.tangerine), -0.14, 0, 0.01));
+    body.add(named("seed0", ball(0.035, enamel(PALETTE.tangerine), -0.14, 0, 0.01)));
     const lentil = ball(0.04, enamel(PALETTE.emerald), 0, 0, 0.01);
     lentil.scale.set(1, 0.45, 1);
     const grain = ball(0.03, enamel(PALETTE.saffron), 0.14, 0, 0.01);
     grain.scale.set(0.6, 1.4, 0.6);
-    return pin(group(body, lentil, grain));
+    return pin(group(body, named("seed1", lentil), named("seed2", grain)));
   },
 
   /* A city tram side-on: window panes, axles and a roof pole, all with depth. */
@@ -974,7 +973,7 @@ export const COLLECTION04_PIN: Record<string, Builder> = {
     heart.bezierCurveTo(0, 0.09, -0.02, 0.13, -0.06, 0.13);
     heart.bezierCurveTo(-0.14, 0.13, -0.17, 0, 0, -0.12);
     const plain = mesh(extrude(heart, 0.02, 0.006, 12), enamel(PALETTE.rose), 0.02, -0.01, 0.07);
-    return pin(group(sphere, dome, plain, ring(0.2, 0.014, brass(), 0, 0, 0.02)));
+    return pin(named("pluto", group(sphere, dome, named("heart", plain), ring(0.2, 0.014, brass(), 0, 0, 0.02))));
   },
 
   /* Enceladus: a small ice dome firing three fine silver arcs. */
@@ -992,8 +991,8 @@ export const COLLECTION04_PIN: Record<string, Builder> = {
 
   /* A square instrument window: an off-centre gold sun on dark blue. */
   "s33v4-space-kepler-window": () => {
-    const body = group(block(0.36, 0.36, 0.05, titanium()), block(0.28, 0.28, 0.02, enamel(PALETTE.ink), 0, 0, 0.03));
-    body.add(disc(0.07, 0.02, lit(PALETTE.saffron, 0.4), 0.05, 0.05, 0.045), ring(0.11, 0.006, brass(), 0.05, 0.05, 0.045));
+    const body = named("window", group(block(0.36, 0.36, 0.05, titanium()), block(0.28, 0.28, 0.02, enamel(PALETTE.ink), 0, 0, 0.03)));
+    body.add(named("star", disc(0.07, 0.02, lit(PALETTE.saffron, 0.4), 0.05, 0.05, 0.045)), named("orbit", ring(0.11, 0.006, brass(), 0.05, 0.05, 0.045)));
     for (const [x, y] of [[-0.15, -0.15], [0.15, -0.15], [-0.15, 0.15], [0.15, 0.15]]) body.add(ball(0.015, chrome(), x, y, 0.03));
     return pin(body);
   },
@@ -1026,8 +1025,8 @@ export const COLLECTION04_MOUTH: Record<string, Builder> = {
   "s33v4-orbital-pretzel": () => {
     const dough = enamel(0xb5651d);
     const loop: Point[] = [[-0.16, -0.05, 0], [-0.17, 0.08, 0], [-0.06, 0.12, 0], [0.04, 0.02, 0.02], [0.12, -0.08, 0], [0.16, 0.06, 0], [0.06, 0.12, 0], [-0.04, 0.02, -0.02], [-0.12, -0.08, 0], [-0.02, -0.1, 0], [0.08, -0.1, 0]];
-    const body = group(wire(loop, 0.035, dough));
-    for (let index = 0; index < 10; index += 1) body.add(block(0.016, 0.016, 0.016, enamel(PALETTE.snow), loop[index][0], loop[index][1] + 0.03, 0.03));
+    const body = named("dough", group(wire(loop, 0.035, dough)));
+    for (let index = 0; index < 10; index += 1) body.add(named(`salt${index}`, block(0.016, 0.016, 0.016, enamel(PALETTE.snow), loop[index][0], loop[index][1] + 0.03, 0.03)));
     return carried(body);
   },
 
@@ -1047,7 +1046,7 @@ export const COLLECTION04_MOUTH: Record<string, Builder> = {
     const tray = polygon([[-0.18, 0], [0.18, 0], [0.14, -0.06], [-0.14, -0.06]], 0.16, titanium());
     tray.rotation.x = Math.PI / 2;
     const body = group(tray);
-    for (const x of [-0.09, 0, 0.09]) body.add(ball(0.05, enamel(PALETTE.ruby), x, 0.04, 0));
+    for (const [index, x] of [-0.09, 0, 0.09].entries()) body.add(named(`berry${index}`, ball(0.05, enamel(PALETTE.ruby), x, 0.04, 0)));
     return carried(body);
   },
 
@@ -1157,11 +1156,11 @@ export const COLLECTION04_CHARM: Record<string, Builder> = {
       const angle = (index * Math.PI * 2) / 3;
       body.add(wire([[0, 0.12, 0], [Math.cos(angle) * 0.16, 0.02, Math.sin(angle) * 0.12], [Math.cos(angle) * 0.1, -0.12, Math.sin(angle) * 0.08]], 0.01, titanium()));
     }
-    return dangle(group(body, ball(0.025, lit(PALETTE.coral, 0.5), 0, 0.13)));
+    return dangle(group(named("rock", body), named("beacon", ball(0.025, lit(PALETTE.coral, 0.5), 0, 0.13))));
   },
 
   /* Triton: a long pale-blue hexagonal crystal with a short silver cap. */
-  "s33v4-space-triton": () => dangle(group(cylinder(0.05, 0.05, 0.32, crystal(PALETTE.ice, 0.8), 0, 0, 0, 6), cylinder(0.055, 0.055, 0.05, chrome(), 0, 0.17, 0, 6), cylinder(0.0, 0.05, 0.07, crystal(PALETTE.ice, 0.8), 0, -0.195, 0, 6))),
+  "s33v4-space-triton": () => dangle(named("crystal", group(cylinder(0.05, 0.05, 0.32, crystal(PALETTE.ice, 0.8), 0, 0, 0, 6), cylinder(0.055, 0.055, 0.05, chrome(), 0, 0.17, 0, 6), cylinder(0.0, 0.05, 0.07, crystal(PALETTE.ice, 0.8), 0, -0.195, 0, 6)))),
 
   /* Aether: three hollow chimes of unequal length and a hanging striker. */
   "s33v4-space-aether": () => {
@@ -1207,10 +1206,10 @@ export const COLLECTION04_EYEWEAR: Record<string, Builder> = {
       const pane = mesh(new THREE.RingGeometry(0.3, 0.55, 12, 1, (index * Math.PI) / 3, Math.PI / 3), tintedLens(color, 0.42), 0, 0, 0.71);
       const seam = block(0.012, 0.25, 0.012, lead, Math.cos((index * Math.PI) / 3) * 0.425, Math.sin((index * Math.PI) / 3) * 0.425, 0.715);
       seam.rotation.z = (index * Math.PI) / 3 - Math.PI / 2;
-      body.add(pane, seam);
+      body.add(named(`pane${index}`, pane), seam);
     });
     body.add(ring(0.3, 0.015, lead, 0, 0, 0.71));
-    return body;
+    return named("window", body);
   },
 
   /* A wooden snow goggle with a narrow slit and an inner metal ring. */
@@ -1225,7 +1224,7 @@ export const COLLECTION04_EYEWEAR: Record<string, Builder> = {
     const inner = ellipseRing(0.4, 0.09, 0.012, chrome());
     inner.position.z = 0.76;
     const strap = wire([[-0.62, 0, 0.72], [-0.68, 0, 0.4]], 0.02, enamel(PALETTE.vermilion));
-    return group(mask, inner, strap, wire([[0.62, 0, 0.72], [0.68, 0, 0.4]], 0.02, enamel(PALETTE.vermilion)));
+    return group(named("mask", group(mask, inner)), strap, wire([[0.62, 0, 0.72], [0.68, 0, 0.4]], 0.02, enamel(PALETTE.vermilion)));
   },
 
   /* Mercury: one smoky lens under a small sun visor; the eye stays visible. */
@@ -1234,19 +1233,21 @@ export const COLLECTION04_EYEWEAR: Record<string, Builder> = {
     lens.name = "collection04-mercury-lens";
     const visor = block(0.9, 0.08, 0.3, titanium(), 0, 0.5, 0.66);
     visor.rotation.x = 0.35;
-    return group(ring(0.53, 0.022, chrome(), 0, 0, 0.72), lens, visor, ball(0.03, lit(PALETTE.saffron, 0.5), 0.36, 0.52, 0.8));
+    return group(named("glass", group(ring(0.53, 0.022, chrome(), 0, 0, 0.72), lens)), named("visor", visor), ball(0.03, lit(PALETTE.saffron, 0.5), 0.36, 0.52, 0.8));
   },
 
   /* Neptune: deep-blue double frame, a scale ring and a side sensor. */
   "s33v4-space-neptune-depth": () => {
     const blue = enamel(PALETTE.cobalt);
-    const body = group(ring(0.58, 0.03, blue, 0, 0, 0.7), ring(0.5, 0.018, std(PALETTE.ink, 0.6, 0.3), 0, 0, 0.73));
+    const body = group(ring(0.58, 0.03, blue, 0, 0, 0.7), named("inner", ring(0.5, 0.018, std(PALETTE.ink, 0.6, 0.3), 0, 0, 0.73)));
+    const marks = group();
     for (let index = 0; index < 24; index += 1) {
       const angle = (index * Math.PI) / 12;
       const mark = tick(0.008, index % 6 ? 0.025 : 0.05, 0.01, chrome(), Math.sin(angle) * 0.54, Math.cos(angle) * 0.54, 0.74);
       mark.rotation.z = -angle;
-      body.add(mark);
+      marks.add(mark);
     }
+    body.add(bake(marks));
     // Living (2026-12-09): the sensor's light pulses at night.
     body.add(cylinder(0.05, 0.05, 0.14, titanium(), 0.62, 0.1, 0.62), life(ball(0.03, lit(PALETTE.sky, 0.6), 0.62, 0.18, 0.62), { kind: "glow", at: [0, 0, 0], size: 0.14, colour: 0x9fd8ff, pulse: 1.2 }));
     return body;
@@ -1293,9 +1294,11 @@ function irisPainting(seed: number, draw: (ctx: CanvasRenderingContext2D, rand: 
   });
 }
 
+const paintedIris = (texture: THREE.Texture) => group(named("iris", irisCap(texture)));
+
 export const COLLECTION04_IRISES: Record<string, Builder> = {
   /* Off-centre amber growth rings. */
-  "s33v4-orbital-tree-rings": () => irisCap(irisPainting(33401, (ctx, rand, size) => {
+  "s33v4-orbital-tree-rings": () => paintedIris(irisPainting(33401, (ctx, rand, size) => {
     ctx.fillStyle = "#c9761a";
     ctx.fillRect(0, 0, size, size);
     for (let index = 0; index < 14; index += 1) {
@@ -1308,7 +1311,7 @@ export const COLLECTION04_IRISES: Record<string, Builder> = {
   })),
 
   /* Teal mineral patches parted by fine gold. */
-  "s33v4-orbital-mineral-cut": () => irisCap(irisPainting(33402, (ctx, rand, size) => {
+  "s33v4-orbital-mineral-cut": () => paintedIris(irisPainting(33402, (ctx, rand, size) => {
     ctx.fillStyle = "#c9a55a";
     ctx.fillRect(0, 0, size, size);
     const greens = ["#0fb8a9", "#0d9b57", "#22b2f0", "#5ee0b8"];
@@ -1370,7 +1373,7 @@ export const COLLECTION04_PUPILS: Record<string, Builder> = {
     quill.rotation.z = -0.5;
     const shaft = block(0.012, 0.42, 0.012, brass(), 0, 0, EYE_RADIUS + 0.045);
     shaft.rotation.z = -0.5;
-    return group(quill, shaft);
+    return named("quill", group(quill, shaft));
   },
 
   /* A dark round pupil with a thin crescent bitten from one side. */

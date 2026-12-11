@@ -40,6 +40,12 @@ function fetchWeather(): Promise<ShopWeather | null> {
   return inFlight;
 }
 
+/** The weather now, from this quarter hour's answer where there is one. */
+export function readShopWeather(): Promise<ShopWeather | null> {
+  const cached = readCached();
+  return cached ? Promise.resolve(cached.weather) : fetchWeather();
+}
+
 /** The weather where the reader is, or null until (or unless) it is known. */
 export function useShopWeather(): { weather: ShopWeather | null; settled: boolean } {
   const [state, setState] = useState<{ weather: ShopWeather | null; settled: boolean }>({ weather: null, settled: false });

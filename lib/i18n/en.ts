@@ -3434,6 +3434,7 @@ const english: TranslationDictionary = {
             "original": "The colours, flavours and everyday wonders I found on Earth, collected into little keepsakes.",
             "station33": "Between journeys, the station’s workshop turns brass, glass and a little curiosity into things to wear.",
             "collection03": "Beyond the familiar orbits: dark technology, unexpected textures and treasures for a different kind of traveller.",
+            "companion": "Twelve small animals that live on Yumi. They keep their own hours, know one another, and know whether it is raining. With them, an egg your words hatch, and a necklace that sets the word you kept today.",
             "specimen": "Specimens under a scientist’s eye: glass with a garden inside, a body drawn in points, iris fibres, fur under the microscope. Each one moves as if alive."
       }
 },
@@ -3450,7 +3451,7 @@ const english: TranslationDictionary = {
       "saving": "Saving outfit…",
       "autoSave": "Owned pieces save automatically. Unbought trials stay here.",
       "newArrivals": "New arrivals",
-      "newArrivalsNote": "Living Specimens · 16 skins that move",
+      "newArrivalsNote": "Living Companions · 12 animals, an egg and today’s word",
       "search": "Search by name",
       "searchHint": "Any of seven languages",
       "clearSearch": "Clear search",
@@ -3496,9 +3497,28 @@ const english: TranslationDictionary = {
             "material": "Body finishes"
       }
 },
+    egg: {
+      title: "Companions in an egg",
+      note: "Keep an egg with you and 33 words later it hatches. Which of the six comes out, you find out then. Never sold on their own.",
+      collected: "{count} / {total} hatched",
+      locked: "Still in the egg",
+      hint: "Keep 33 words, and an egg hatches a companion you have not met.",
+      progress: "{count} / {needed} words",
+      leftOne: "1 more word and it hatches",
+      leftOther: "{count} more words and it hatches",
+      ready: "The egg is glowing. It can hatch now",
+      hatch: "Hatch it",
+      hatching: "Hatching…",
+      bring: "Get an egg",
+      limited: "Hatched only",
+      revealTitle: "It hatched!",
+      revealSeal: "Companions in an egg · No. {count} of {total}",
+      close: "Close",
+    },
     specimen: {
       "live": "Live",
       "alive": "Alive",
+      "soul": "Soul",
       "compare": "Compare",
       "compareHint": "Tap another piece to set it beside this one",
       "now": "Now",

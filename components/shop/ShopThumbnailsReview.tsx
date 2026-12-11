@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 
 import { CULTURAL_ITEMS } from "@/lib/shop/culturalCollection";
-import { RELEASED_ITEMS, RETIRED_ITEMS, SHOP_ITEMS } from "@/lib/shop/catalog";
+import { RELEASED_ITEMS, RETIRED_ITEMS, SHOP_ITEMS, shopItem, type ShopItem } from "@/lib/shop/catalog";
+import { COMPANION_ITEMS, HATCHLING_ITEMS, isCompanion } from "@/lib/shop/companionCollection";
 import { isLivingSkinItem, LIVING_SKIN_ITEMS } from "@/lib/shop/livingSkinCollection";
 import { MYTHIC_ITEMS } from "@/lib/shop/mythicCollection";
 import { NIGHTSCALE_ITEMS } from "@/lib/shop/nightscaleCollection";
@@ -24,8 +25,10 @@ export default function ShopThumbnailsReview() {
     let cancelled = false;
     void import("@/lib/yumi3d/thumbnails")
       .then(({ renderThumbnailSet }) => {
-        const collection = new URLSearchParams(window.location.search).get("collection");
-        const items = collection === "earrings" ? CULTURAL_ITEMS.filter(item => item.slot === "earrings")
+        const asked = new URLSearchParams(window.location.search);
+        const collection = asked.get("collection");
+        const some = asked.get("ids")?.split(",").map(shopItem).filter((item): item is ShopItem => !!item);
+        const items = some ?? (collection === "earrings" ? CULTURAL_ITEMS.filter(item => item.slot === "earrings")
           : collection === "cultural" ? CULTURAL_ITEMS
             : collection === "station33" ? RELEASED_ITEMS.filter(item => item.id.startsWith("s33-"))
               : collection === "collection03" ? RELEASED_ITEMS.filter(item => item.id.startsWith("s33v3-"))
@@ -34,11 +37,13 @@ export default function ShopThumbnailsReview() {
                     : collection === "mythic" ? MYTHIC_ITEMS
                       : collection === "starweaver" ? STARWEAVER_ITEMS
                         : collection === "nightscale" ? NIGHTSCALE_ITEMS
-                          : [...SHOP_ITEMS, ...RETIRED_ITEMS, ...MYTHIC_ITEMS, ...STARWEAVER_ITEMS, ...NIGHTSCALE_ITEMS];
-        /* The Living Specimens at 384: their detail is what they are sold for,
+                          : collection === "companions" ? [...COMPANION_ITEMS, ...HATCHLING_ITEMS]
+                            : [...SHOP_ITEMS, ...RETIRED_ITEMS, ...MYTHIC_ITEMS, ...STARWEAVER_ITEMS, ...NIGHTSCALE_ITEMS, ...HATCHLING_ITEMS]);
+        /* The Living Specimens and the companions at 384: their detail is what they are sold for,
            and a phone shows a card at three device pixels a point. */
-        const living = items.filter(item => isLivingSkinItem(item.id)).map(item => item.id);
-        const rest = items.filter(item => !isLivingSkinItem(item.id)).map(item => item.id);
+        const fine = (item: ShopItem) => isLivingSkinItem(item.id) || isCompanion(item.id);
+        const living = items.filter(fine).map(item => item.id);
+        const rest = items.filter(item => !fine(item)).map(item => item.id);
         const progress = (offset: number) => (done: number) => { if (!cancelled) setProgress(`${offset + done} / ${items.length}`); };
         return renderThumbnailSet(rest, 256, "image/webp", .9, () => cancelled, progress(0))
           .then(async pictures => ({ ...pictures, ...await renderThumbnailSet(living, 384, "image/webp", .9, () => cancelled, progress(rest.length)) }));

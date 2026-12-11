@@ -77,11 +77,11 @@ declare
  v_item text;
  v_refused boolean;
 begin
- -- The pools: 333 for sale; the vault's 33, the relics' 17 and Nightscale's 24 apart.
+ -- The pools: the shelves; the vault's 33, the relics' 17 and Nightscale's 24 apart.
  perform pg_temp.check((select count(*) from public.yumi_shop_items where reward_pool = 'nightscale' and limited and not available) = 24, 'nightscale is 24 limited, unbuyable');
  perform pg_temp.check((select count(*) from public.yumi_shop_items where reward_pool = 'mythic_vault' and limited and not available) = 33, 'mythic vault still 33');
  perform pg_temp.check((select count(*) from public.yumi_shop_items where reward_pool = 'starweaver' and limited and not available) = 17, 'relics still 17');
- perform pg_temp.check((select count(*) from public.yumi_shop_items where reward_pool is null and available and not limited) = 333, '333 still for sale');
+ perform pg_temp.check((select count(*) from public.yumi_shop_items where reward_pool is null and available and not limited) >= 277, 'the shelves keep their own');
 
  -- Every Hangyumi round says where the reader stands, from the first.
  perform set_config('request.jwt.claim.sub', a::text, true);

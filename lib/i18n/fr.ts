@@ -3222,6 +3222,7 @@ const french: TranslationDictionary = {
             "original": "Les couleurs, les saveurs et les merveilles du quotidien découvertes sur Terre, devenues de petits souvenirs à emporter.",
             "station33": "Entre deux voyages, l’atelier de la station transforme le laiton, le verre et un peu de curiosité en accessoires.",
             "collection03": "Au-delà des orbites familières : technologies sombres, textures inattendues et trésors pour les voyageurs singuliers.",
+            "companion": "Douze petits animaux qui vivent sur Yumi. Ils ont leurs horaires, se connaissent entre eux et savent s’il pleut dehors. Avec eux, un œuf que vos mots font éclore, et un collier qui compose le mot gardé aujourd’hui.",
             "specimen": "Des spécimens sous l’œil de la science : un verre qui abrite un jardin, un corps tracé en points, des fibres d’iris, une fourrure au microscope. Chacun bouge comme s’il vivait."
       }
 },
@@ -3238,7 +3239,7 @@ const french: TranslationDictionary = {
       "saving": "Enregistrement de la tenue…",
       "autoSave": "Les articles possédés sont enregistrés automatiquement. Les essais non achetés restent ici.",
       "newArrivals": "Nouveautés",
-      "newArrivalsNote": "Spécimens vivants · 16 peaux qui bougent",
+      "newArrivalsNote": "Compagnons vivants · 12 animaux, un œuf et le mot du jour",
       "search": "Rechercher un nom",
       "searchHint": "Dans l’une des sept langues",
       "clearSearch": "Effacer la recherche",
@@ -3284,9 +3285,28 @@ const french: TranslationDictionary = {
             "material": "Matières du corps"
       }
 },
+    egg: {
+      title: "Compagnons dans l’œuf",
+      note: "Gardez un œuf avec vous : 33 mots plus tard, il éclot. Lequel des six en sort, vous le découvrez à ce moment-là. Jamais vendus seuls.",
+      collected: "{count} / {total} éclos",
+      locked: "Encore dans l’œuf",
+      hint: "Gardez 33 mots, et un œuf libère un compagnon que vous ne connaissez pas.",
+      progress: "{count} / {needed} mots",
+      leftOne: "Encore 1 mot et il éclot",
+      leftOther: "Encore {count} mots et il éclot",
+      ready: "L’œuf brille : il peut éclore",
+      hatch: "Faire éclore",
+      hatching: "Éclosion…",
+      bring: "Prendre un œuf",
+      limited: "Né d’un œuf",
+      revealTitle: "Il a éclos !",
+      revealSeal: "Compagnons dans l’œuf · n° {count} sur {total}",
+      close: "Fermer",
+    },
     specimen: {
       "live": "Vivant",
       "alive": "Animé",
+      "soul": "Âme",
       "compare": "Comparer",
       "compareHint": "Touchez une autre pièce pour la placer à côté",
       "now": "Actuel",

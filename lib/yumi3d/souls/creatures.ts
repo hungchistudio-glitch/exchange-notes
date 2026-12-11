@@ -1,0 +1,757 @@
+import * as THREE from "three";
+
+import { bake, group, mesh, phys, std } from "../outfitKit";
+import { clamp01, hash, mix, wander, type Piece, TAU, type SoulFrame } from "./soul";
+
+/* =========================================================
+   Eyes and small animals, shared by the souls
+
+   - `MiniEye`: an eye like Yumi's own, one to a piece, on the things that
+     turn out to be awake: shut it is a curved line, like something asleep;
+     open it is white with a black pupil that finds the reader's pointer.
+   - `animal`: the small heads that live in her hats, and the bodies of the
+     creature line. Built from a few round solids with a soft sheen, at
+     about one unit tall, so each is scaled to where it lives.
+   ========================================================= */
+
+const local = new THREE.Vector3();
+
+/** Which way something looks: at the pointer if there is one, else about. x right, y up, -1..1. */
+export function gaze(f: SoulFrame, from: THREE.Object3D, seed: number, out: { x: number; y: number }) {
+  if (f.look) from.worldToLocal(local.copy(f.look));
+  // Shrunk to nothing it has no frame to look from, and the numbers are not numbers.
+  if (f.look && Number.isFinite(local.x + local.y)) {
+    const d = Math.max(0.001, Math.hypot(local.x, local.y, 0.6));
+    out.x = local.x / d;
+    out.y = local.y / d;
+  } else {
+    // A glance, held, then another: eyes jump, they do not drift.
+    const k = Math.floor(f.c * 0.55 + seed);
+    out.x = (hash(k + seed * 3) - 0.5) * 1.5;
+    out.y = (hash(k * 1.3 + seed) - 0.5) * 0.9;
+  }
+  return out;
+}
+
+/** 0 open .. 1 shut, for a quick blink now and then. */
+export function blink(f: SoulFrame, seed: number) {
+  const every = 3.1 + hash(seed) * 2;
+  const at = (f.t + seed * 1.7) % every;
+  return at < 0.16 ? Math.sin((at / 0.16) * Math.PI) : 0;
+}
+
+const UP = new THREE.Vector3(0, 0, 1);
+
+export class MiniEye {
+  readonly group = new THREE.Group();
+  private readonly ball: THREE.Group;
+  private readonly look: THREE.Group;
+  private readonly line: THREE.Mesh;
+  private openNow = 0;
+  private readonly at = { x: 0, y: 0 };
+  private readonly to = { x: 0, y: 0 };
+
+  constructor(
+    piece: Piece, parent: THREE.Object3D, at: readonly [number, number, number], normal: readonly [number, number, number],
+    size: number, private readonly seed = 1, line: THREE.ColorRepresentation = 0x3a1d0c,
+  ) {
+    const white = mesh(new THREE.SphereGeometry(1, 22, 16), phys(0xfbfaf6, { roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04 }));
+    white.scale.z = 0.62;
+    const pupil = mesh(new THREE.SphereGeometry(1.03, 20, 12, 0, Math.PI * 2, 0, 0.62), std(0x07080a, 0.1, 0.06));
+    pupil.rotation.x = Math.PI / 2;
+    const glint = mesh(new THREE.SphereGeometry(0.13, 8, 6), std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.9 }), -0.2, 0.26, 1);
+    this.look = group(pupil, glint);
+    const squash = group(this.look);
+    squash.scale.z = 0.64;
+    this.ball = group(white, squash);
+    // Asleep: the lid's line, curved down like a smile turned over a pillow.
+    this.line = mesh(new THREE.TorusGeometry(0.86, 0.13, 6, 18, Math.PI * 0.86), std(line, 0, 0.6), 0, 0.28, 0.16);
+    this.line.rotation.z = Math.PI * 1.07;
+    this.group.add(this.ball, this.line);
+    this.group.name = "life-eye";
+    this.group.position.set(...at);
+    this.group.quaternion.setFromUnitVectors(UP, new THREE.Vector3(...normal).normalize());
+    this.group.scale.setScalar(size);
+    piece.bring(parent, this.group);
+  }
+
+  /** `open` 0 asleep .. 1 awake. */
+  update(open: number, f: SoulFrame) {
+    this.group.visible = true;
+    const wide = 1 + f.joy * 0.18 + f.fresh * 0.12;
+    this.openNow += (clamp01(open) - this.openNow) * (1 - Math.exp(-f.dt * 11));
+    const lid = this.openNow * (1 - blink(f, this.seed) * 0.94);
+    this.ball.visible = lid > 0.06;
+    this.ball.scale.set(mix(0.9, 1, lid) * wide, Math.max(0.05, lid) * wide, mix(0.5, 1, lid));
+    this.line.visible = lid < 0.3;
+    gaze(f, this.group, this.seed, this.to);
+    const k = 1 - Math.exp(-f.dt * 12);
+    this.at.x += (this.to.x - this.at.x) * k;
+    this.at.y += (this.to.y - this.at.y) * k;
+    this.look.rotation.set(-this.at.y * 0.55, this.at.x * 0.6, 0);
+  }
+}
+
+// --------------------------------------------------------------- animals
+
+export type Ears = "round" | "point" | "long" | "tuft" | "small" | "none";
+
+export type AnimalLook = {
+  fur: THREE.ColorRepresentation;
+  /** Muzzle, chest. */
+  pale?: THREE.ColorRepresentation;
+  inner?: THREE.ColorRepresentation;
+  ears?: Ears;
+  /** A beak instead of a muzzle. */
+  beak?: THREE.ColorRepresentation;
+  nose?: THREE.ColorRepresentation;
+  muzzle?: number;
+  /** Eyes of one colour with the pupil in it (a frog, an owl); else black beads. */
+  iris?: THREE.ColorRepresentation;
+  eye?: number;
+  /** Eyes stand on top (a frog, a crab). */
+  eyesOnTop?: boolean;
+  /** Smooth and wet rather than furred. */
+  wet?: boolean;
+  paws?: boolean;
+  wide?: number;
+};
+
+export type Animal = {
+  group: THREE.Group;
+  head: THREE.Group;
+  ears: THREE.Object3D[];
+  eyes: THREE.Object3D[];
+  paws: THREE.Object3D[];
+  /** Blinks, looks about and twitches an ear. */
+  live(f: SoulFrame, seed: number, open?: number): void;
+};
+
+export function furred(colour: THREE.ColorRepresentation, wet = false) {
+  return wet
+    ? phys(colour, { roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.15 })
+    : phys(colour, { roughness: 0.86, sheen: 0.7, sheenRoughness: 0.5, sheenColor: new THREE.Color(colour).lerp(new THREE.Color(0xffffff), 0.35) });
+}
+
+/** A small animal's head (and its paws on an edge), about one unit across, facing +Z. */
+export function animal(look: AnimalLook): Animal {
+  const fur = furred(look.fur, look.wet);
+  const pale = furred(look.pale ?? 0xf3ece0, look.wet);
+  const inner = std(look.inner ?? 0xe9a9a0, 0, 0.7);
+  const ink = std(0x08090b, 0.1, 0.08);
+  const shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.8 });
+  const head = group();
+  const wide = look.wide ?? 1.08;
+  const skull = mesh(new THREE.SphereGeometry(0.5, 28, 20), fur);
+  skull.scale.set(wide, 0.94, 0.94);
+  head.add(skull);
+
+  const ears: THREE.Object3D[] = [];
+  const kind = look.ears ?? "round";
+  for (const side of [-1, 1]) {
+    if (kind === "none") break;
+    const ear = group();
+    if (kind === "round" || kind === "small") {
+      const r = kind === "round" ? 0.21 : 0.13;
+      const shell = mesh(new THREE.SphereGeometry(r, 18, 12), fur, 0, r * 0.7, 0);
+      shell.scale.z = 0.42;
+      const hollow = mesh(new THREE.SphereGeometry(r * 0.68, 14, 10), inner, 0, r * 0.7, r * 0.24);
+      hollow.scale.z = 0.36;
+      ear.add(shell, hollow);
+      ear.position.set(side * (kind === "round" ? 0.36 : 0.34) * wide, 0.3, 0);
+      ear.rotation.z = -side * 0.5;
+    } else if (kind === "point" || kind === "tuft") {
+      const shell = mesh(new THREE.ConeGeometry(0.17, kind === "tuft" ? 0.46 : 0.36, 14), fur, 0, 0.16, 0);
+      shell.scale.z = 0.5;
+      const hollow = mesh(new THREE.ConeGeometry(0.1, 0.24, 12), inner, 0, 0.13, 0.05);
+      hollow.scale.z = 0.4;
+      ear.add(shell, hollow);
+      ear.position.set(side * 0.27 * wide, 0.34, 0);
+      ear.rotation.z = -side * 0.28;
+    } else {
+      const shell = mesh(new THREE.CapsuleGeometry(0.11, 0.42, 6, 14), fur, 0, 0.3, 0);
+      shell.scale.z = 0.5;
+      const hollow = mesh(new THREE.CapsuleGeometry(0.06, 0.32, 4, 10), inner, 0, 0.3, 0.05);
+      hollow.scale.z = 0.4;
+      ear.add(shell, hollow);
+      ear.position.set(side * 0.2 * wide, 0.36, -0.02);
+      ear.rotation.z = -side * 0.2;
+    }
+    ears.push(ear);
+    head.add(ear);
+  }
+
+  const eyes: THREE.Object3D[] = [];
+  const size = look.eye ?? (look.iris ? 0.15 : 0.085);
+  for (const side of [-1, 1]) {
+    const eye = group();
+    if (look.iris !== undefined) {
+      const ball = mesh(new THREE.SphereGeometry(size, 18, 14), phys(look.iris, { roughness: 0.15, clearcoat: 1 }));
+      const pupil = mesh(new THREE.SphereGeometry(size * 0.6, 14, 10), ink, 0, 0, size * 0.56);
+      pupil.scale.z = 0.7;
+      pupil.name = "life-pupil";
+      eye.add(ball, pupil);
+    } else eye.add(mesh(new THREE.SphereGeometry(size, 16, 12), ink));
+    eye.add(mesh(new THREE.SphereGeometry(size * 0.24, 8, 6), shine, -size * 0.3, size * 0.36, size * (look.iris !== undefined ? 1 : 0.84)));
+    if (look.eyesOnTop) {
+      const socket = mesh(new THREE.SphereGeometry(size * 1.25, 16, 12), fur, side * 0.27 * wide, 0.4, 0.12);
+      head.add(socket);
+      eye.position.set(side * 0.27 * wide, 0.42, 0.12 + size * 0.72);
+    } else eye.position.set(side * (look.iris !== undefined ? 0.2 : 0.21) * wide, 0.07, 0.5 * 0.94 * Math.sqrt(1 - 0.17 - 0.02) - size * 0.12);
+    eyes.push(eye);
+    head.add(eye);
+  }
+
+  if (look.beak !== undefined) {
+    const beak = mesh(new THREE.ConeGeometry(0.085, 0.22, 12), std(look.beak, 0.1, 0.4), 0, -0.05, 0.54);
+    beak.rotation.x = Math.PI / 2;
+    beak.scale.z = 0.7;
+    head.add(beak);
+  } else if ((look.muzzle ?? 0.2) > 0) {
+    const r = look.muzzle ?? 0.2;
+    const muzzle = mesh(new THREE.SphereGeometry(r, 18, 14), pale, 0, -0.13, 0.4);
+    muzzle.scale.set(1.2, 0.85, 0.85);
+    const nose = mesh(new THREE.SphereGeometry(0.052, 12, 10), std(look.nose ?? 0x2a1512, 0.05, 0.25), 0, -0.06, 0.4 + r * 0.82);
+    nose.scale.set(1.25, 0.8, 0.8);
+    head.add(muzzle, nose);
+  }
+
+  const body = group(head);
+  const paws: THREE.Object3D[] = [];
+  if (look.paws) {
+    for (const side of [-1, 1]) {
+      const paw = mesh(new THREE.SphereGeometry(0.12, 14, 10), pale, side * 0.33, -0.4, 0.42);
+      paw.scale.set(1, 0.72, 1.15);
+      paws.push(paw);
+      body.add(paw);
+    }
+  }
+
+  const want = { x: 0, y: 0 };
+  const now = { x: 0, y: 0 };
+  return {
+    group: body, head, ears, eyes, paws,
+    live(f, seed, open = 1) {
+      gaze(f, body, seed, want);
+      const k = 1 - Math.exp(-f.dt * 9);
+      now.x += (want.x - now.x) * k;
+      now.y += (want.y - now.y) * k;
+      head.rotation.set(-now.y * 0.3, now.x * 0.5, wander(f.t * 0.9, seed) * 0.08);
+      const lid = Math.max(0.08, open * (1 - blink(f, seed) * 0.92));
+      for (const eye of eyes) {
+        eye.scale.y = lid;
+        const pupil = eye.getObjectByName("life-pupil");
+        if (pupil) { pupil.position.x = now.x * size * 0.3; pupil.position.y = now.y * size * 0.3; }
+      }
+      // One ear flicks by itself; both prick up at a touch.
+      ears.forEach((ear, i) => {
+        const side = i ? 1 : -1;
+        const beat = (f.t * 0.7 + seed + i * 1.9) % 3.4;
+        const flick = beat < 0.22 ? Math.sin((beat / 0.22) * Math.PI * 2) * 0.28 : 0;
+        ear.rotation.z = -side * ({ round: 0.5, small: 0.5, point: 0.28, tuft: 0.28, long: 0.2, none: 0 }[kind]) * (1 - f.joy * 0.6) + flick;
+      });
+    },
+  };
+}
+
+// --------------------------------------------------------------- insects
+
+export type Insect = { group: THREE.Group; fly(f: SoulFrame, wingbeat: number): void };
+
+/** A bee, a ladybird or a small moth, about one unit long, its head toward +X. */
+export function insect(kind: "bee" | "ladybird" | "moth"): Insect {
+  const dark = std(0x1b1512, 0.1, 0.4);
+  const g = group();
+  const wings: THREE.Object3D[] = [];
+  const veil = phys(kind === "moth" ? 0xf3d9a4 : 0xeaf6ff, { roughness: 0.2, transparent: kind !== "moth", opacity: kind === "moth" ? 1 : 0.6, side: THREE.DoubleSide, depthWrite: kind === "moth" });
+  if (kind === "ladybird") {
+    const shell = phys(0xd02a22, { roughness: 0.15, clearcoat: 1 });
+    for (const side of [-1, 1]) {
+      const half = group(mesh(new THREE.SphereGeometry(0.4, 20, 12, 0, Math.PI, 0, Math.PI / 2), shell));
+      half.rotation.y = side < 0 ? Math.PI : 0;
+      for (const [a, b] of [[0.6, 0.55], [1.5, 0.9], [2.4, 0.5]]) {
+        half.add(mesh(new THREE.SphereGeometry(0.07, 8, 6), dark, Math.cos(a) * Math.cos(b) * 0.39, Math.sin(b) * 0.39, Math.sin(a) * Math.cos(b) * 0.39));
+      }
+      const wing = bake(group(half));
+      wings.push(wing);
+      g.add(wing);
+    }
+    g.add(mesh(new THREE.SphereGeometry(0.2, 14, 10), dark, 0.36, 0.1, 0));
+  } else {
+    const body = mesh(new THREE.SphereGeometry(0.3, 18, 14), phys(kind === "bee" ? 0xf0b429 : 0xc79a5a, { roughness: 0.6, sheen: 1 }), -0.05, 0, 0);
+    body.scale.set(1.35, 1, 1);
+    g.add(body, mesh(new THREE.SphereGeometry(0.2, 14, 10), dark, 0.38, 0.04, 0));
+    if (kind === "bee") for (const x of [-0.24, 0.0]) {
+      const band = mesh(new THREE.TorusGeometry(Math.sqrt(1 - ((x + 0.05) / 0.405) ** 2) * 0.295, 0.045, 8, 20), dark, x, 0, 0);
+      band.rotation.y = Math.PI / 2;
+      g.add(band);
+    }
+    const shape = new THREE.SphereGeometry(0.3, 14, 10);
+    for (const side of [-1, 1]) {
+      const leaf = mesh(shape, veil, -0.04, 0, side * 0.3);
+      leaf.scale.set(kind === "moth" ? 1.3 : 0.75, 0.06, 1.1);
+      const wing = group(leaf);
+      wing.position.set(0.02, 0.24, side * 0.08);
+      wings.push(wing);
+      g.add(wing);
+    }
+  }
+  for (const side of [-1, 1]) {
+    const feeler = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.26, 5), dark, 0.5, 0.24, side * 0.08);
+    feeler.rotation.z = -0.6;
+    g.add(feeler);
+  }
+  return {
+    group: g,
+    fly(f, wingbeat) {
+      // 0 folded, 1 flying: faster than an eye can follow, so it is drawn as a tremble.
+      const beat = Math.sin(f.t * 48) * 0.7 * wingbeat;
+      wings.forEach((wing, i) => {
+        const side = i ? 1 : -1;
+        wing.rotation.x = kind === "ladybird" ? side * wingbeat * 0.9 + beat * 0.15 * side : -side * (wingbeat * 0.35 + beat);
+      });
+    },
+  };
+}
+
+// --------------------------------------------------------------- tendrils
+
+/** A soft limb: a tentacle, a tail, a stem. It grows along +Y from its root and bends as it is told. */
+export class Tendril {
+  readonly mesh: THREE.Mesh;
+  private readonly position: THREE.BufferAttribute;
+  private readonly normal: THREE.BufferAttribute;
+  constructor(
+    material: THREE.Material, private readonly length: number, private readonly radius: (t: number) => number,
+    private readonly segments = 12, private readonly around = 7,
+  ) {
+    const count = (segments + 1) * (around + 1);
+    const geometry = new THREE.BufferGeometry();
+    this.position = new THREE.BufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    this.normal = new THREE.BufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    geometry.setAttribute("position", this.position);
+    geometry.setAttribute("normal", this.normal);
+    const uv = new Float32Array(count * 2);
+    const index: number[] = [];
+    for (let i = 0; i <= segments; i += 1) for (let j = 0; j <= around; j += 1) {
+      uv[(i * (around + 1) + j) * 2] = j / around;
+      uv[(i * (around + 1) + j) * 2 + 1] = i / segments;
+      if (i < segments && j < around) {
+        const a = i * (around + 1) + j;
+        index.push(a, a + around + 1, a + 1, a + 1, a + around + 1, a + around + 2);
+      }
+    }
+    geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    geometry.setIndex(index);
+    this.mesh = new THREE.Mesh(geometry, material);
+    this.mesh.frustumCulled = false;
+    this.pose(0, 0, 0);
+  }
+
+  /** `bend` in all its length (radians, toward +X), a travelling `wave` of that height, `sway` out of the plane, `reach` its length. */
+  pose(bend: number, wave: number, phase: number, sway = 0, reach = 1, curl = 0) {
+    const p = this.position.array as Float32Array;
+    const n = this.normal.array as Float32Array;
+    const step = (this.length * reach) / this.segments;
+    let x = 0, y = 0, z = 0;
+    for (let i = 0; i <= this.segments; i += 1) {
+      const t = i / this.segments;
+      const a = bend * t + curl * t * t * t + Math.sin(phase - t * 4.6) * wave * t;
+      const s = Math.sin(a), c = Math.cos(a);
+      const out = Math.sin(phase * 0.8 - t * 3.7) * sway * t;
+      const r = this.radius(t) * Math.min(1, reach * 1.6);
+      for (let j = 0; j <= this.around; j += 1) {
+        const b = (j / this.around) * Math.PI * 2;
+        const u = Math.cos(b), v = Math.sin(b);
+        const k = (i * (this.around + 1) + j) * 3;
+        p[k] = x + c * u * r; p[k + 1] = y - s * u * r; p[k + 2] = z + v * r;
+        n[k] = c * u; n[k + 1] = -s * u; n[k + 2] = v;
+      }
+      x += s * step; y += c * step; z += out * step;
+    }
+    this.position.needsUpdate = true;
+    this.normal.needsUpdate = true;
+    return this.tip.set(x, y, z);
+  }
+  readonly tip = new THREE.Vector3();
+
+  /** The middle of it at `t` as it was last posed, and which way it leans there. */
+  along(t: number, out: THREE.Vector3) {
+    const p = this.position.array as Float32Array;
+    const i = Math.min(this.segments - 1, Math.floor(t * this.segments));
+    const row = (this.around + 1) * 3;
+    // Opposite corners of two rings: the first of each is out along +X, half way round is along -X.
+    const a = i * row, b = (i + 1) * row, h = Math.round(this.around / 2) * 3;
+    const ax = (p[a] + p[a + h]) / 2, ay = (p[a + 1] + p[a + h + 1]) / 2;
+    const bx = (p[b] + p[b + h]) / 2, by = (p[b + 1] + p[b + h + 1]) / 2;
+    const k = t * this.segments - i;
+    out.set(ax + (bx - ax) * k, ay + (by - ay) * k, (p[a + 2] + p[a + h + 2]) / 2);
+    return Math.atan2(bx - ax, by - ay);
+  }
+}
+
+/** Turns a part toward the reader's pointer, like a flower to the sun; a little about when there is none. */
+export class Turning {
+  private readonly to = { x: 0, y: 0 };
+  readonly at = { x: 0, y: 0 };
+  step(f: SoulFrame, from: THREE.Object3D, seed: number, speed = 3) {
+    if (f.look) gaze(f, from, seed, this.to);
+    else { this.to.x = wander(f.c * 0.6, seed); this.to.y = wander(f.c * 0.5, seed + 4) * 0.6; }
+    const k = 1 - Math.exp(-f.dt * speed);
+    this.at.x += (this.to.x - this.at.x) * k;
+    this.at.y += (this.to.y - this.at.y) * k;
+    return this.at;
+  }
+}
+
+/** Where a friend's middle is, in this part's parent's space. */
+export function toward(world: THREE.Vector3, part: THREE.Object3D, out: THREE.Vector3) {
+  return part.parent!.worldToLocal(out.copy(world));
+}
+
+// ------------------------------------------------------------ whole bodies
+
+export type Walker = { group: THREE.Group; live(f: SoulFrame, seed: number, open: number, moving: number): void };
+
+/** A small bird, about one unit tall, facing +Z. `moving` 0 perched .. 1 flying. */
+export function bird(look: { back: THREE.ColorRepresentation; breast: THREE.ColorRepresentation; beak: THREE.ColorRepresentation; ring?: THREE.ColorRepresentation }): Walker {
+  const back = furred(look.back), breast = furred(look.breast);
+  const ink = std(0x0a0b0c, 0.1, 0.08);
+  const shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.8 });
+  const body = mesh(new THREE.SphereGeometry(0.32, 22, 16), breast, 0, 0.34, 0);
+  body.scale.set(0.95, 1, 1.15);
+  const mantle = mesh(new THREE.SphereGeometry(0.31, 22, 16), back, 0, 0.39, -0.06);
+  mantle.scale.set(0.98, 0.98, 1.15);
+  const head = group(mesh(new THREE.SphereGeometry(0.22, 20, 14), back));
+  const chin = mesh(new THREE.SphereGeometry(0.17, 16, 12), breast, 0, -0.07, 0.07);
+  const beak = mesh(new THREE.ConeGeometry(0.045, 0.16, 10), std(look.beak, 0.1, 0.4), 0, -0.01, 0.27);
+  beak.rotation.x = Math.PI / 2;
+  head.add(chin, beak);
+  head.position.set(0, 0.76, 0.12);
+  const eyes: THREE.Object3D[] = [];
+  for (const side of [-1, 1]) {
+    const eye = group(mesh(new THREE.SphereGeometry(0.042, 12, 10), ink), mesh(new THREE.SphereGeometry(0.012, 6, 5), shine, side * 0.018, 0.016, 0.034));
+    if (look.ring !== undefined) eye.add(mesh(new THREE.TorusGeometry(0.05, 0.018, 8, 18), std(look.ring, 0, 0.6), 0, 0, 0.008));
+    eye.position.set(side * 0.12, 0.04, 0.17);
+    eye.rotation.y = side * 0.6;
+    eyes.push(eye);
+    head.add(eye);
+  }
+  const wings = [-1, 1].map(side => {
+    const leaf = mesh(new THREE.SphereGeometry(0.24, 16, 10), back, side * 0.05, -0.1, -0.08);
+    leaf.scale.set(0.28, 0.75, 1.25);
+    const wing = group(leaf);
+    wing.position.set(side * 0.27, 0.48, 0);
+    return wing;
+  });
+  const tail = mesh(new THREE.BoxGeometry(0.16, 0.03, 0.36), back, 0, 0.3, -0.46);
+  tail.rotation.x = 0.3;
+  const legs = [-1, 1].map(side => mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.16, 6), std(look.beak, 0.1, 0.5), side * 0.1, 0.04, 0.03));
+  const g = group(body, mantle, head, ...wings, tail, ...legs);
+  const want = { x: 0, y: 0 };
+  const now = { x: 0, y: 0 };
+  return {
+    group: g,
+    live(f, seed, open, moving) {
+      gaze(f, g, seed, want);
+      // A bird's head does not drift: it is here, then there.
+      const k = 1 - Math.exp(-f.dt * 20);
+      now.x += (want.x - now.x) * k;
+      now.y += (want.y - now.y) * k;
+      const tucked = 1 - open;
+      head.rotation.set(-now.y * 0.35 + tucked * 0.5, now.x * 0.9 + tucked * 1.6, Math.sin(Math.floor(f.c * 0.8 + seed)) * 0.22 * open);
+      head.position.y = 0.76 - tucked * 0.1;
+      const lid = Math.max(0.1, open * (1 - blink(f, seed)));
+      for (const eye of eyes) eye.scale.y = lid;
+      const beat = Math.sin(f.t * 34) * moving;
+      wings.forEach((wing, i) => { wing.rotation.z = (i ? 1 : -1) * (moving * 1.2 + beat * 0.75 + f.joy * 0.3); });
+      for (const leg of legs) leg.scale.y = 1 - moving * 0.7;
+      tail.rotation.x = 0.3 + Math.max(0, Math.sin(f.c * 2.3 + seed)) ** 6 * 0.35;
+      const puffed = 1 + tucked * 0.1 + Math.sin(f.t * 1.7) * 0.015;
+      body.scale.set(0.95 * puffed, 1, 1.15 * puffed);
+    },
+  };
+}
+
+/** A gecko or a lizard, lying in the x/y plane with its head toward +Y and its back to +Z, about one unit long. */
+export function lizard(colour: THREE.ColorRepresentation, spots: THREE.ColorRepresentation): Walker & { skin: THREE.MeshStandardMaterial; tail: Tendril } {
+  const skin = furred(colour, true);
+  const body = mesh(new THREE.SphereGeometry(0.1, 18, 14), skin);
+  body.scale.set(0.95, 2, 0.7);
+  const head = group(mesh(new THREE.SphereGeometry(0.1, 18, 14), skin));
+  head.children[0].scale.set(1.05, 1.25, 0.72);
+  head.position.set(0, 0.26, 0.01);
+  const eyes = [-1, 1].map(side => {
+    const eye = group(mesh(new THREE.SphereGeometry(0.038, 14, 10), phys(0xf6d860, { roughness: 0.1, clearcoat: 1 })), mesh(new THREE.SphereGeometry(0.026, 10, 8), std(0x0a0a0a, 0, 0.1), side * 0.008, 0.006, 0.02));
+    eye.position.set(side * 0.072, 0.045, 0.045);
+    head.add(eye);
+    return eye;
+  });
+  const tail = new Tendril(skin, 0.5, t => 0.055 * (1 - t * 0.92) * (1 + Math.sin(t * 9) * 0.04), 16, 8);
+  tail.mesh.position.set(0, -0.16, 0);
+  tail.mesh.rotation.z = Math.PI;
+  const mottle = std(spots, 0, 0.5);
+  const marks = group();
+  const g = group(body, head, tail.mesh, marks);
+  for (let i = 0; i < 6; i += 1) {
+    const spot = mesh(new THREE.SphereGeometry(0.02, 8, 6), mottle, (i % 2 ? 1 : -1) * 0.038, 0.12 - i * 0.05, 0.062);
+    spot.scale.z = 0.4;
+    marks.add(spot);
+  }
+  bake(marks);
+  const legs = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([side, end]) => {
+    const upper = mesh(new THREE.CapsuleGeometry(0.026, 0.1, 4, 8), skin, side * 0.06, 0, 0);
+    upper.rotation.z = Math.PI / 2;
+    const foot = group();
+    for (let t = -1; t <= 1; t += 1) {
+      const toe = mesh(new THREE.CapsuleGeometry(0.01, 0.04, 3, 6), skin, side * 0.135 + side * Math.cos(t * 0.7) * 0.02, Math.sin(t * 0.7) * 0.034, -0.01);
+      toe.rotation.z = -side * (Math.PI / 2 - t * 0.7 * side * side);
+      foot.add(toe, mesh(new THREE.SphereGeometry(0.015, 8, 6), skin, side * 0.135 + side * Math.cos(t * 0.7) * 0.046, Math.sin(t * 0.7) * 0.052, -0.01));
+    }
+    const leg = bake(group(upper, foot));
+    leg.position.set(side * 0.06, end * 0.11, -0.02);
+    leg.userData.side = side; leg.userData.end = end;
+    g.add(leg);
+    return leg;
+  });
+  const want = { x: 0, y: 0 };
+  return {
+    group: g, skin, tail,
+    live(f, seed, open, moving) {
+      const step = f.t * 13 * moving;
+      legs.forEach(leg => {
+        const { side, end } = leg.userData as { side: number; end: number };
+        leg.rotation.z = side * end * 0.35 + (moving > 0.02 ? Math.sin(step + (side * end > 0 ? 0 : Math.PI)) * 0.45 * side : 0);
+      });
+      gaze(f, g, seed, want);
+      head.rotation.z = -want.x * 0.4 * open + Math.sin(step) * 0.16 * moving;
+      tail.pose(Math.sin(f.c * 0.7) * 0.6, 0.35 + moving * 0.5, f.t * (2 + moving * 8), 0.1, 1, Math.sin(f.c * 0.5 + seed) * 1.4);
+      const lid = Math.max(0.12, open * (1 - blink(f, seed)));
+      for (const eye of eyes) eye.scale.set(1, lid, 1);
+    },
+  };
+}
+
+/** A crab, about one unit across, facing +Z and standing on y = 0. It only goes sideways. */
+export function crab(colour: THREE.ColorRepresentation): Walker {
+  const shell = phys(colour, { roughness: 0.3, clearcoat: 0.7 });
+  const ink = std(0x08090b, 0.1, 0.08);
+  const shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.8 });
+  const body = mesh(new THREE.SphereGeometry(0.28, 22, 14), shell, 0, 0.22, 0);
+  body.scale.set(1.25, 0.6, 0.9);
+  const g = group(body);
+  const eyes = [-1, 1].map(side => {
+    const stalk = group(mesh(new THREE.CylinderGeometry(0.02, 0.026, 0.14, 8), shell, 0, 0.07, 0), mesh(new THREE.SphereGeometry(0.062, 14, 10), ink, 0, 0.16, 0), mesh(new THREE.SphereGeometry(0.018, 6, 5), shine, -0.016, 0.186, 0.05));
+    stalk.position.set(side * 0.1, 0.34, 0.14);
+    g.add(stalk);
+    return stalk;
+  });
+  const claws = [-1, 1].map(side => {
+    const arm = mesh(new THREE.CapsuleGeometry(0.035, 0.12, 4, 8), shell, side * 0.07, 0.04, 0.02);
+    arm.rotation.z = -side * 1.1;
+    const palm = mesh(new THREE.SphereGeometry(0.1, 14, 10), shell, side * 0.17, 0.14, 0.05);
+    palm.scale.set(0.8, 1.1, 0.6);
+    const finger = group(mesh(new THREE.ConeGeometry(0.035, 0.14, 8), shell, 0, 0.06, 0));
+    finger.position.set(side * 0.2, 0.22, 0.05);
+    const thumb = mesh(new THREE.ConeGeometry(0.03, 0.12, 8), shell, side * 0.13, 0.27, 0.05);
+    const claw = group(bake(group(arm, palm, thumb)), finger);
+    claw.position.set(side * 0.3, 0.2, 0.12);
+    claw.userData.finger = finger;
+    claw.userData.side = side;
+    g.add(claw);
+    return claw;
+  });
+  const legs = [-1, 1].flatMap(side => [0, 1, 2].map(i => {
+    const leg = group();
+    const shin = mesh(new THREE.CapsuleGeometry(0.02, 0.17, 4, 8), shell, side * 0.09, -0.04, 0);
+    shin.rotation.z = side * 0.95;
+    leg.add(shin);
+    leg.position.set(side * 0.28, 0.18, 0.06 - i * 0.13);
+    leg.rotation.y = side * (i - 1) * 0.4;
+    leg.userData.i = i; leg.userData.side = side;
+    g.add(leg);
+    return leg;
+  }));
+  return {
+    group: g,
+    live(f, seed, open, moving) {
+      const step = f.t * 16 * moving;
+      legs.forEach(leg => { leg.rotation.z = Math.sin(step + leg.userData.i * 2 + (leg.userData.side > 0 ? Math.PI : 0)) * 0.35 * moving; });
+      eyes.forEach((eye, i) => { eye.rotation.set(0.1, 0, (i ? -1 : 1) * 0.12 + wander(f.c * 1.4, seed + i) * 0.22); eye.scale.y = Math.max(0.15, open * (1 - blink(f, seed + i))); });
+      claws.forEach((claw, i) => {
+        const side = claw.userData.side as number;
+        // It waves the big one, as if it knew you.
+        const wave = i ? Math.max(0, Math.sin(f.c * 0.9 + seed)) : Math.max(0, Math.sin(f.c * 0.6 + seed + 2)) * 0.5;
+        claw.rotation.z = side * (0.1 + (wave * Math.sin(f.t * 5) * 0.35 + f.joy * 0.7) * open);
+        (claw.userData.finger as THREE.Object3D).rotation.z = side * (0.15 - Math.max(0, Math.sin(f.t * 6 + i)) * 0.5 * (wave + f.joy));
+      });
+      body.position.y = 0.22 + Math.sin(f.t * 2 + seed) * 0.008 - (1 - open) * 0.06;
+    },
+  };
+}
+
+// --------------------------------------------------------------- swimmers
+
+const finShape = (length: number, spread: number) => {
+  const fin = new THREE.Shape();
+  fin.moveTo(0, 0);
+  fin.bezierCurveTo(-length * 0.3, spread * 0.25, -length * 0.75, spread * 0.95, -length, spread);
+  fin.bezierCurveTo(-length * 0.82, spread * 0.45, -length * 0.74, spread * 0.12, -length * 0.7, 0);
+  fin.bezierCurveTo(-length * 0.74, -spread * 0.12, -length * 0.82, -spread * 0.45, -length, -spread);
+  fin.bezierCurveTo(-length * 0.75, -spread * 0.95, -length * 0.3, -spread * 0.25, 0, 0);
+  return fin;
+};
+
+export type Fish = { group: THREE.Group; swim(f: SoulFrame, seed: number, speed: number, open?: number): void };
+
+/** A fish about one unit long, head toward +X, back toward +Y. `veil` gives a fancy goldfish its long tail. */
+export function fish(look: { body: THREE.ColorRepresentation; belly: THREE.ColorRepresentation; patch?: THREE.ColorRepresentation; veil?: number; round?: number; iris?: THREE.ColorRepresentation }): Fish {
+  const skin = phys(look.body, { roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.1, metalness: 0.1 });
+  const pale = phys(look.belly, { roughness: 0.25, clearcoat: 0.8 });
+  const film = phys(look.body, { roughness: 0.3, clearcoat: 0.5, transparent: true, opacity: 0.78, side: THREE.DoubleSide });
+  const round = look.round ?? 1;
+  const body = mesh(new THREE.SphereGeometry(0.3, 26, 18), skin);
+  body.scale.set(1.15, 0.72 * round, 0.56 * round);
+  const belly = mesh(new THREE.SphereGeometry(0.27, 22, 16), pale, 0.04, -0.07 * round, 0);
+  belly.scale.set(1.05, 0.62 * round, 0.55 * round);
+  const g = group(body, belly);
+  if (look.patch !== undefined) {
+    const ink = phys(look.patch, { roughness: 0.22, clearcoat: 1 });
+    for (const [x, y, z, r] of [[0.06, 0.14, 0.06, 0.13], [-0.14, 0.12, -0.05, 0.1]] as const) {
+      const spot = mesh(new THREE.SphereGeometry(r, 14, 10), ink, x, y * round, z * round);
+      spot.scale.set(1.2, 0.72, 1);
+      g.add(spot);
+    }
+  }
+  const length = 0.42 * (look.veil ?? 1);
+  const tail = group(mesh(new THREE.ShapeGeometry(finShape(length, 0.26 * (look.veil ?? 1)), 10), film));
+  tail.position.x = -0.3;
+  const tail2 = group(mesh(new THREE.ShapeGeometry(finShape(length * 0.9, 0.2 * (look.veil ?? 1)), 10), film));
+  tail2.position.x = -0.3;
+  const dorsalShape = new THREE.Shape();
+  dorsalShape.moveTo(0.12, 0); dorsalShape.bezierCurveTo(0.06, 0.2, -0.08, 0.22, -0.2, 0.14); dorsalShape.lineTo(-0.16, 0);
+  const dorsal = mesh(new THREE.ShapeGeometry(dorsalShape, 8), film, 0, 0.19 * round, 0);
+  const fins = [-1, 1].map(side => {
+    const leaf = mesh(new THREE.ShapeGeometry(finShape(0.2, 0.07), 8), film);
+    const fin = group(leaf);
+    fin.position.set(0.1, -0.06, side * 0.14 * round);
+    fin.rotation.set(side * 1.1, side * 0.5, 0);
+    return fin;
+  });
+  const ink = std(0x07080a, 0.1, 0.08);
+  const eyes = [-1, 1].map(side => {
+    const eye = group(mesh(new THREE.SphereGeometry(0.052, 14, 10), phys(look.iris ?? 0xf4e3b0, { roughness: 0.1, clearcoat: 1 })), mesh(new THREE.SphereGeometry(0.036, 12, 8), ink, 0.004, 0, side * 0.024));
+    eye.position.set(0.21, 0.05, side * 0.135 * round);
+    return eye;
+  });
+  g.add(tail, tail2, dorsal, ...fins, ...eyes);
+  return {
+    group: g,
+    swim(f, seed, speed, open = 1) {
+      const beat = f.t * (3 + speed * 9) + seed * 2;
+      tail.rotation.y = Math.sin(beat) * (0.35 + speed * 0.4);
+      tail2.rotation.y = Math.sin(beat - 0.7) * (0.45 + speed * 0.4) + 0.2;
+      tail2.rotation.x = 0.35;
+      tail.rotation.x = -0.2;
+      dorsal.rotation.x = Math.sin(beat * 0.6) * 0.16;
+      fins.forEach((fin, i) => { fin.rotation.z = Math.sin(f.t * 4 + i * 2 + seed) * 0.4; });
+      body.rotation.y = Math.sin(beat + 1.4) * 0.08 * (0.4 + speed);
+      for (const eye of eyes) eye.scale.y = Math.max(0.2, open);
+    },
+  };
+}
+
+/** A sea turtle about one unit long, head toward +X, back toward +Y. */
+export function turtle(shellColour: THREE.ColorRepresentation, skinColour: THREE.ColorRepresentation): Fish {
+  const shell = phys(shellColour, { roughness: 0.25, clearcoat: 0.9 });
+  const plate = phys(new THREE.Color(shellColour).offsetHSL(0.02, 0.05, 0.12), { roughness: 0.25, clearcoat: 0.9 });
+  const skin = furred(skinColour, true);
+  const dome = mesh(new THREE.SphereGeometry(0.3, 24, 14, 0, TAU, 0, Math.PI / 2), shell);
+  dome.scale.set(1.15, 0.6, 0.95);
+  const under = mesh(new THREE.SphereGeometry(0.29, 20, 12), skin, 0, 0, 0);
+  under.scale.set(1.1, 0.25, 0.9);
+  const plates = group();
+  const g = group(dome, under, plates);
+  for (const [x, z] of [[0, 0], [0.16, 0.09], [0.16, -0.09], [0, 0.17], [0, -0.17], [-0.16, 0.09], [-0.16, -0.09]] as const) {
+    const scute = mesh(new THREE.CylinderGeometry(0.062, 0.075, 0.03, 6), plate, x, 0.17 - (x * x + z * z) * 1.5, z);
+    scute.rotation.set(z * 1.6, 0, -x * 1.3);
+    plates.add(scute);
+  }
+  bake(plates);
+  const head = group(mesh(new THREE.SphereGeometry(0.095, 16, 12), skin));
+  head.children[0].scale.set(1.25, 0.9, 0.9);
+  const ink = std(0x07080a, 0.1, 0.08);
+  for (const side of [-1, 1]) head.add(mesh(new THREE.SphereGeometry(0.02, 10, 8), ink, 0.06, 0.03, side * 0.065));
+  head.position.set(0.42, 0.03, 0);
+  const flippers = [[0.2, 1, 0.34], [0.2, -1, 0.34], [-0.24, 1, 0.18], [-0.24, -1, 0.18]].map(([x, side, long]) => {
+    const blade = mesh(new THREE.SphereGeometry(0.5, 14, 10), skin, -long * 0.2, 0, side * long * 0.5);
+    blade.scale.set(long * 0.42, 0.05, long);
+    blade.rotation.y = side * 0.5;
+    const flipper = group(blade);
+    flipper.position.set(x, 0.01, side * 0.2);
+    flipper.userData.side = side; flipper.userData.front = long > 0.3 ? 1 : 0;
+    return flipper;
+  });
+  g.add(head, ...flippers);
+  return {
+    group: g,
+    swim(f, seed, speed, open = 1) {
+      const beat = f.t * (1.2 + speed * 2.4) + seed;
+      for (const flipper of flippers) {
+        const { side, front } = flipper.userData as { side: number; front: number };
+        const s_ = Math.sin(beat - (front ? 0 : 1.2));
+        flipper.rotation.set(side * s_ * (front ? 0.55 : 0.2), side * (Math.cos(beat) * 0.25 - (front ? 0.1 : 0.4)), 0);
+      }
+      head.rotation.y = Math.sin(f.c * 0.9 + seed) * 0.3 * open;
+      head.position.x = 0.42 - (1 - open) * 0.12;
+    },
+  };
+}
+
+/** A penguin about one unit tall, facing +Z. `moving` is how hard it is trying. */
+export function penguin(): Walker {
+  const coat = furred(0x1d232e), bib = furred(0xfdfcf8);
+  const orange = std(0xf28a2e, 0, 0.5);
+  const ink = std(0x07080a, 0.1, 0.08);
+  const shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.8 });
+  const body = mesh(new THREE.CapsuleGeometry(0.27, 0.26, 10, 24), coat, 0, 0.42, 0);
+  const front = mesh(new THREE.CapsuleGeometry(0.23, 0.24, 8, 22), bib, 0, 0.39, 0.075);
+  const head = group(mesh(new THREE.SphereGeometry(0.22, 22, 16), coat));
+  for (const side of [-1, 1]) {
+    const cheek = mesh(new THREE.SphereGeometry(0.125, 16, 12), bib, side * 0.085, -0.02, 0.115);
+    head.add(cheek);
+  }
+  const beak = mesh(new THREE.ConeGeometry(0.048, 0.13, 10), orange, 0, -0.045, 0.265);
+  beak.rotation.x = Math.PI / 2 + 0.15;
+  beak.scale.set(1.2, 1, 0.8);
+  head.add(beak);
+  const eyes = [-1, 1].map(side => {
+    const eye = group(mesh(new THREE.SphereGeometry(0.037, 12, 10), ink), mesh(new THREE.SphereGeometry(0.011, 6, 5), shine, side * 0.01, 0.014, 0.032));
+    eye.position.set(side * 0.095, 0.03, 0.215);
+    head.add(eye);
+    return eye;
+  });
+  head.position.set(0, 0.82, 0.02);
+  const flippers = [-1, 1].map(side => {
+    const blade = mesh(new THREE.SphereGeometry(0.2, 14, 10), coat, side * 0.02, -0.17, 0);
+    blade.scale.set(0.2, 1, 0.5);
+    const flipper = group(blade);
+    flipper.position.set(side * 0.27, 0.58, 0.01);
+    return flipper;
+  });
+  const feet = [-1, 1].map(side => { const foot = mesh(new THREE.SphereGeometry(0.085, 12, 8), orange, side * 0.12, 0.03, 0.1); foot.scale.set(1, 0.35, 1.5); return foot; });
+  const tail = mesh(new THREE.ConeGeometry(0.06, 0.12, 8), coat, 0, 0.13, -0.27);
+  tail.rotation.x = -2.0;
+  const want = { x: 0, y: 0 };
+  return {
+    group: group(body, front, head, ...flippers, ...feet, tail),
+    live(f, seed, open, moving) {
+      gaze(f, head, seed, want);
+      head.rotation.set(-want.y * 0.3 + (1 - open) * 0.45, want.x * 0.7, Math.sin(f.c * 0.9 + seed) * 0.12 * open);
+      const lid = Math.max(0.1, open * (1 - blink(f, seed)));
+      for (const eye of eyes) eye.scale.y = lid;
+      flippers.forEach((flipper, i) => { flipper.rotation.z = (i ? 1 : -1) * (0.22 + moving * 0.5 + f.joy * (0.7 + Math.sin(f.t * 26) * 0.4) + Math.sin(f.t * 1.7 + i) * 0.05); });
+      feet.forEach((foot, i) => { foot.position.y = 0.03 + Math.max(0, Math.sin(f.t * 11 + i * Math.PI)) * 0.05 * moving; });
+    },
+  };
+}

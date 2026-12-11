@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 
 import type { ShopSlot, YumiOutfit } from "./catalog";
+import { tellEgg } from "./soulSigns";
 
 /* =========================================================
    What Yumi has on, everywhere she appears
@@ -124,6 +125,8 @@ function refreshWornOutfit() {
     .then(state => {
       // A home request started before a shop save must not undress Yumi.
       if (revision === startedAt) setWornOutfit(state.outfit);
+      // The egg she may be wearing shows how far its words have brought it.
+      tellEgg(state.egg ?? null);
     })
     .catch(() => {
       // The shop is not open yet, the network is away, or there is no
@@ -133,6 +136,12 @@ function refreshWornOutfit() {
         notify();
       }
     });
+}
+
+/** What she has on as far as this device knows, for something that draws
+ * nothing (SoulWorldSync, on every page): the server is not asked for it. */
+export function useKeptOutfit(): YumiOutfit {
+  return useSyncExternalStore(subscribe, getWornOutfit, getServerWornOutfit);
 }
 
 function getKnown() {

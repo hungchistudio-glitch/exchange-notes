@@ -3222,6 +3222,7 @@ const italian: TranslationDictionary = {
             "original": "I colori, i sapori e le meraviglie quotidiane scoperti sulla Terra, raccolti in piccoli ricordi da portare con sé.",
             "station33": "Tra un viaggio e l’altro, l’officina della stazione trasforma ottone, vetro e un po’ di curiosità in accessori.",
             "collection03": "Oltre le orbite familiari: tecnologia oscura, texture inaspettate e tesori per viaggiatori fuori dal comune.",
+            "companion": "Dodici piccoli animali che vivono su Yumi. Hanno i loro orari, si conoscono tra loro e sanno se fuori piove. Con loro, un uovo che si schiude con le tue parole e una collana che compone la parola di oggi.",
             "specimen": "Esemplari sotto lo sguardo della scienza: vetro con un giardino dentro, un corpo fatto di punti, fibre d’iride, pelliccia al microscopio. Ognuno si muove come se fosse vivo."
       }
 },
@@ -3238,7 +3239,7 @@ const italian: TranslationDictionary = {
       "saving": "Salvataggio del look…",
       "autoSave": "Gli articoli posseduti si salvano automaticamente. Le prove non acquistate restano qui.",
       "newArrivals": "Novità",
-      "newArrivalsNote": "Esemplari viventi · 16 pelli che si muovono",
+      "newArrivalsNote": "Compagni viventi · 12 animali, un uovo e la parola di oggi",
       "search": "Cerca per nome",
       "searchHint": "In una delle sette lingue",
       "clearSearch": "Cancella la ricerca",
@@ -3284,9 +3285,28 @@ const italian: TranslationDictionary = {
             "material": "Materiali del corpo"
       }
 },
+    egg: {
+      title: "Compagni nell’uovo",
+      note: "Tieni un uovo con te: dopo 33 parole si schiude. Quale dei sei esce, lo scopri allora. Mai venduti da soli.",
+      collected: "{count} / {total} nati",
+      locked: "Ancora nell’uovo",
+      hint: "Conserva 33 parole e dall’uovo esce un compagno che non conosci ancora.",
+      progress: "{count} / {needed} parole",
+      leftOne: "Ancora 1 parola e si schiude",
+      leftOther: "Ancora {count} parole e si schiude",
+      ready: "L’uovo brilla: può schiudersi",
+      hatch: "Fallo schiudere",
+      hatching: "Si sta schiudendo…",
+      bring: "Prendi un uovo",
+      limited: "Nato dall’uovo",
+      revealTitle: "È nato!",
+      revealSeal: "Compagni nell’uovo · n. {count} di {total}",
+      close: "Chiudi",
+    },
     specimen: {
       "live": "Vivo",
       "alive": "Animato",
+      "soul": "Anima",
       "compare": "Confronta",
       "compareHint": "Tocca un altro pezzo per metterlo accanto",
       "now": "Ora",

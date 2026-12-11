@@ -58,9 +58,11 @@
   --shop-on-toast: #f7f9fc;
   /* The collections' colours (Chi, 2026-10-24): Earth Keepsakes' jade,
      Orbital Atelier's brass flame, Deep Space Treasures' violet, and since
-     2026-12-07 the Living Specimens' specimen-glass teal. A piece's card,
+     2026-12-07 the Living Specimens' specimen-glass teal, and the Living
+     Companions' rose (2026-12-10). A piece's card,
      its collection's tile and its story all wear the same one, through --c
      (see [data-collection] below). */
+  --c-companion: #c23f66;
   --c-specimen: #0b7f86;
   --c-original: #13945b;
   --c-station33: #dd7410;
@@ -111,6 +113,7 @@
   --shop-title-font: var(--font-sans, Arial, sans-serif);
   --shop-toast: #f0f3f7;
   --shop-on-toast: #17171c;
+  --c-companion: #ff9db5;
   --c-specimen: #7fe3d6;
   --c-original: #48d892;
   --c-station33: #ffad42;
@@ -1189,6 +1192,7 @@
 }
 
 /* Each collection's colour, wherever a piece or its collection appears. */
+.page [data-collection="companion"] { --c: var(--c-companion); }
 .page [data-collection="specimen"] { --c: var(--c-specimen); }
 .page [data-collection="original"] { --c: var(--c-original); }
 .page [data-collection="station33"] { --c: var(--c-station33); }
@@ -1811,6 +1815,169 @@
     radial-gradient(70% 90% at 0% 0%, color-mix(in srgb, var(--c-station33) 20%, transparent), transparent 70%),
     radial-gradient(70% 90% at 100% 10%, color-mix(in srgb, var(--c-collection03) 22%, transparent), transparent 70%),
     var(--shop-card);
+}
+
+/* The egg's shelf (Chi, 2026-12-10: 會孵化的蛋): the egg with its words, then
+   the six who come out of one, shadows until they have. A nest of warm light
+   in either mode. */
+.shelf[data-egg="true"] {
+  margin: 12px -12px 8px;
+  padding: 14px 12px 4px;
+  border-block: 1px solid color-mix(in srgb, var(--c-companion) 26%, transparent);
+  background:
+    radial-gradient(60% 100% at 8% 100%, color-mix(in srgb, #ffb866 22%, transparent), transparent 70%),
+    radial-gradient(70% 90% at 100% 0%, color-mix(in srgb, var(--c-companion) 16%, transparent), transparent 70%),
+    var(--shop-card);
+}
+
+.shelfRow > .eggCard {
+  grid-column: span 2;
+  display: grid;
+  grid-template-columns: 5.2rem minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, #e08a3c 42%, var(--shop-line));
+  border-radius: 16px;
+  background: linear-gradient(160deg, color-mix(in srgb, #ffb866 16%, var(--shop-card)), var(--shop-card) 70%);
+}
+
+/* Before she has one it explains itself and names its price: a card more. */
+.shelfRow > .eggCard[data-state="none"] {
+  grid-column: span 3;
+}
+
+.eggPicture {
+  position: relative;
+  display: block;
+}
+
+/* The light of who is inside, growing with the words. */
+.eggPicture::before {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffb866 0%, #ffb86600 70%);
+  opacity: calc(0.12 + 0.5 * var(--egg-warm, 0));
+}
+
+.eggCard[data-state="ready"] .eggPicture::before {
+  animation: shop-egg-glow 1.5s ease-in-out infinite;
+}
+
+.eggThumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  /* The egg fills its card more than the picture's own margins let it. */
+  scale: 1.35;
+}
+
+.eggCard[data-state="ready"] .eggThumb {
+  transform-origin: 50% 85%;
+  animation: shop-egg-knock 2.6s ease-in-out infinite;
+}
+
+.eggText {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.eggText strong {
+  font-size: 0.9375rem;
+  line-height: 1.25;
+}
+
+.eggText p {
+  margin: 0;
+  color: var(--shop-muted);
+}
+
+/* Thirty-three splinters, one lit for each word. */
+.eggWords {
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+  gap: 3px;
+  width: 100%;
+  max-width: 10rem;
+}
+
+.eggWords i {
+  aspect-ratio: 1;
+  clip-path: polygon(50% 0, 100% 42%, 72% 100%, 18% 88%, 0 30%);
+  background: color-mix(in srgb, var(--shop-ink) 16%, transparent);
+}
+
+.eggWords i[data-kept] {
+  background: linear-gradient(160deg, #ffd08a, #e0762a);
+}
+
+.eggKey {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 4px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--shop-accent);
+  color: var(--shop-on-accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.eggKey:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.eggCard[data-state="ready"] .eggKey {
+  background: linear-gradient(180deg, #ffd79a, #f0963f);
+  color: #2a1404;
+}
+
+@keyframes shop-egg-glow {
+  0%, 100% { opacity: 0.35; transform: scale(0.94); }
+  50% { opacity: 0.8; transform: scale(1.08); }
+}
+
+@keyframes shop-egg-knock {
+  0%, 60%, 100% { transform: rotate(0); }
+  66%, 78% { transform: rotate(-5deg); }
+  72%, 84% { transform: rotate(5deg); }
+  90% { transform: rotate(-2deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eggCard[data-state="ready"] .eggPicture::before,
+  .eggCard[data-state="ready"] .eggThumb { animation: none; }
+}
+
+/* Who is still in an egg: a soft shadow, nothing of their colour. */
+.sealedHatchling img {
+  filter: brightness(0) opacity(0.22);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .sealedHatchling img {
+  filter: brightness(0) invert(0.9) opacity(0.26);
+}
+
+.card[data-hatchling="sealed"] {
+  border-style: dashed;
+}
+
+.limitedBadge[data-hatchling] {
+  background: linear-gradient(180deg, #ffe3bd, #f4a65a 60%, #d97a2c);
+  color: #2a1404;
 }
 
 /* The Mythic Vault (Chi, 2026-10-26): its own shelf, apart from the 333,
@@ -3306,6 +3473,33 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* With a soul (2026-12-10): the same pill, warm instead of ice. Its word is
+   longer than 活 in most languages, so it takes the width it needs and any
+   other mark stands one line below it. */
+.card[data-alive="soul"] .aliveBadge {
+  max-width: calc(100% - 14px);
+}
+
+.card[data-alive="soul"] .newBadge,
+.card[data-alive="soul"] .tag,
+.card[data-alive="soul"] .limitedBadge {
+  top: 32px;
+}
+
+/* The egg's own shelf says it for all of them. */
+.shelf[data-egg="true"] .limitedBadge {
+  display: none;
+}
+
+.card[data-alive="soul"] .aliveBadge {
+  color: #ffd2a3;
+}
+
+.card[data-alive="soul"] .aliveBadge i {
+  background: #ffb866;
+  box-shadow: 0 0 6px #ffb866;
 }
 
 .aliveBadge i {

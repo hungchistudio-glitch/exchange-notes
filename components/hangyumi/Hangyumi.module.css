@@ -2065,8 +2065,10 @@
   inset: 0;
   z-index: 90;
   display: grid;
+  /* As wide as the screen allows and no wider, so a long name wraps. */
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
-  overflow-y: auto;
+  overflow: hidden auto;
   padding: calc(56px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));
   color: #f4f7f8;
   background: radial-gradient(circle at 50% 36%, #10303af2 0%, #0a1418f5 42%, #06080bf7 72%);
@@ -2185,6 +2187,7 @@
   font-size: 1.75rem;
   font-weight: 600;
   line-height: 1.2;
+  text-wrap: balance;
   color: #ffffff;
   animation-delay: 620ms;
 }
@@ -2319,6 +2322,51 @@
   color: #1c1608;
   background: linear-gradient(180deg, #fff1c8, #d9b45e);
   box-shadow: 0 8px 24px -10px #d9b45ecc;
+}
+
+/* A companion out of its egg (Chi, 2026-12-10): the first light of a morning
+   over navy. Until it has hatched only the egg is there: no burst, no name. */
+.reveal[data-collection="companion"] {
+  color: #f3f7fc;
+  background: radial-gradient(circle at 50% 36%, #24405cf2 0%, #101f33f5 42%, #070d17f7 72%);
+}
+
+.reveal[data-collection="companion"] .revealBurst {
+  background: radial-gradient(circle, #fffaf0d9 0%, #ffceaa66 10%, #96beff2e 24%, #ffceaa00 42%);
+}
+
+.reveal[data-collection="companion"] .revealTitle,
+.reveal[data-collection="companion"] .revealSeal {
+  color: #ffdfc4cc;
+}
+
+.reveal[data-collection="companion"] .revealPrimary {
+  color: #0d1b2e;
+  background: linear-gradient(180deg, #ffffff, #a8dcf5);
+  box-shadow: 0 8px 24px -10px #a8dcf5cc;
+}
+
+/* More room than a relic: its light and the splinters fade out before the
+   picture's edge, so the flash never shows the square it is drawn in. */
+.reveal[data-collection="companion"] .revealStage {
+  flex: none;
+  width: min(94vw, 25rem);
+  margin-block: -1.5rem -0.75rem;
+}
+
+.reveal[data-collection="companion"] .revealCanvas {
+  -webkit-mask-image: radial-gradient(closest-side, #000 74%, #0000 100%);
+  mask-image: radial-gradient(closest-side, #000 74%, #0000 100%);
+}
+
+.reveal[data-waiting="true"] .revealBurst,
+.reveal[data-waiting="true"] .revealTitle,
+.reveal[data-waiting="true"] .revealSeal,
+.reveal[data-waiting="true"] .revealName,
+.reveal[data-waiting="true"] .revealIntro,
+.reveal[data-waiting="true"] .revealActions {
+  visibility: hidden;
+  animation: none;
 }
 
 .reveal[data-reduced="true"] .revealBurst {

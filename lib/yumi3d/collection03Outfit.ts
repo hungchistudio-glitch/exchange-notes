@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { EYE_RADIUS, TUBE_FRONT, TUBE_RADIUS } from "./anatomy";
 import { life } from "./livingPieces";
-import { brass, chrome, ellipseRing, extrude, glaze, group, irisCap, irisTexture, lathe, mesh, phys, roundedRect, std, type NeckPiece } from "./outfitKit";
+import { bake, brass, chrome, ellipseRing, extrude, glaze, group, irisCap, irisTexture, lathe, mesh, named, phys, roundedRect, std, type NeckPiece } from "./outfitKit";
 
 /** Collection 03. Its small parts and attachment frames (block … collar)
  * are exported for Collection 04, which hangs from the same places.
@@ -83,9 +83,9 @@ export const COLLECTION03_EARRINGS: Record<string, Builder> = {
     const diamond = polygon([[0,.17],[.17,0],[0,-.17],[-.17,0]], .034, jade);
     const lines = group();
     for (const v of [-.065, 0, .065]) {
-      lines.add(wire([[-.11,v,.029],[.11,v,.029]], .007, gold), wire([[v,-.11,.029],[v,.11,.029]], .007, gold));
+      lines.add(named("across", wire([[-.11,v,.029],[.11,v,.029]], .007, gold)), named("upright", wire([[v,-.11,.029],[v,.11,.029]], .007, gold)));
     }
-    const body = group(diamond, frame, lines);
+    const body = named("window", group(diamond, frame, lines));
     return hanging(body, .265, gold);
   },
   "s33v3-vinyl-disc": () => {
@@ -101,13 +101,14 @@ export const COLLECTION03_EARRINGS: Record<string, Builder> = {
     const body = group(mesh(lathe([[0,-.15],[.13,-.15],[.14,-.12],[.105,.11],[.07,.14],[0,.14]],32),gold));
     for(let i=0;i<10;i++) {const a=i*Math.PI/5; body.add(wire([[Math.cos(a)*.135,-.12,Math.sin(a)*.135],[Math.cos(a)*.11,.07,Math.sin(a)*.11]],.012,gold));}
     // Living (2026-12-09): it rings like the bell it is shaped as.
-    return hanging(life(body,{ kind: "voice", sound: "bell" }),.235,gold);
+    return hanging(life(named("bell",bake(body)),{ kind: "voice", sound: "bell" }),.235,gold);
   },
   "s33v3-farfalle": () => {
     const gold=brass();
     const body=polygon([[-.19,.12],[-.04,.045],[.04,.045],[.19,.12],[.17,0],[.19,-.12],[.04,-.045],[-.04,-.045],[-.19,-.12],[-.17,0]],.065,gold);
-    const g=group(body,block(.07,.13,.085,gold));
-    for(const sign of [-1,1]) for(const y of [-.06,.06]) g.add(wire([[sign*.04,y*.4,.045],[sign*.16,y,.048]],.008,ivory()));
+    const g=named("bow",group(named("wings",body),named("knot",block(.07,.13,.085,gold))));
+    let n=0;
+    for(const sign of [-1,1]) for(const y of [-.06,.06]) g.add(named(`vein${n++}`,wire([[sign*.04,y*.4,.045],[sign*.16,y,.048]],.008,ivory())));
     return hanging(g,.22,gold);
   },
   "s33v3-castanet": () => {
@@ -139,17 +140,17 @@ export const COLLECTION03_EARRINGS: Record<string, Builder> = {
 export const COLLECTION03_PIN: Record<string, Builder> = {
   "s33v3-rail-ticket": () => {
     const paper=glaze(0xdcc8a3,.55), ink=std(0x3f687e);
-    const body=group(block(.55,.30,.07,paper));
-    body.add(wire([[-.23,-.08,.043],[-.09,.02,.043],[.01,-.01,.043],[.10,.08,.043],[.23,.04,.043]],.012,ink));
+    const body=named("ticket",group(block(.55,.30,.07,paper)));
+    body.add(named("line",wire([[-.23,-.08,.043],[-.09,.02,.043],[.01,-.01,.043],[.10,.08,.043],[.23,.04,.043]],.012,ink)));
     for(const x of [-.23,.23]) for(const y of [-.105,.105]) body.add(ball(.022,brass(),x,y,.048));
     for(const x of [-.16,-.10,-.04,.02]) body.add(block(.033,.016,.015,ink,x,.105,.045));
     return pin(body);
   },
   "s33v3-canyon-post": () => {
     const cream=ivory(), gold=brass();
-    const body=group(block(.43,.52,.045,cream));
+    const body=named("card",group(block(.43,.52,.045,cream)));
     const land=polygon([[-.18,-.20],[-.18,.01],[-.09,.08],[0,-.015],[.07,.08],[.18,-.03],[.18,-.20]],.015,glaze(0xa9684b));land.position.z=.035;
-    body.add(land,disc(.052,.012,gold,.10,.15,.035));
+    body.add(named("land",land),named("sun",disc(.052,.012,gold,.10,.15,.035)));
     for(let i=0;i<7;i++)for(const side of [-1,1])body.add(ball(.012,gold,side*.198,-.21+i*.07,.033));
     return pin(body);
   },
@@ -187,21 +188,21 @@ function bowlFood(kind: "ice" | "shake" | "bread" | "cake" | "pintxo") {
     const top=life(ball(.07,cream,0,.20),{ kind: "breathe", amp: .07, speed: .9 });
     g.add(top,life(wire([[.065,.10,0],[.09,.29,0],[.15,.31,0]],.012,gold),{ kind: "emit", what: "bubbles", at: [.15,.31,0], size: .018, colour: 0xf6d7da, rate: .5 }));
   } else if(kind==="bread") {
-    g.add(mesh(new THREE.CylinderGeometry(.18,.15,.22,24),std(0x956547),0,-.08),ball(.18,glaze(0xbb874c,.5),0,.06));
-    for(let i=0;i<12;i++){const a=i*2.4;g.add(ball(.015,glaze(i%2?0x704936:0xc1743b),Math.sin(a)*.14,.10+Math.cos(i*1.1)*.07,Math.cos(a)*.14));}
+    g.add(mesh(new THREE.CylinderGeometry(.18,.15,.22,24),std(0x956547),0,-.08),named("dome",ball(.18,glaze(0xbb874c,.5),0,.06)));
+    for(let i=0;i<12;i++){const a=i*2.4;g.add(named(`raisin${i}`,ball(.015,glaze(i%2?0x704936:0xc1743b),Math.sin(a)*.14,.10+Math.cos(i*1.1)*.07,Math.cos(a)*.14)));}
   } else if(kind==="cake") {
-    const cake=ball(.19,glaze(0xd1ab6a,.5));cake.scale.set(.8,1,.45);g.add(cake);
-    for(let i=-2;i<=2;i++)g.add(wire([[i*.015,-.14,.04],[i*.045,.02,.09],[i*.035,.14,.04]],.009,glaze(0xb18a50,.5)));
+    const cake=named("shell",ball(.19,glaze(0xd1ab6a,.5)));cake.scale.set(.8,1,.45);g.add(cake);
+    for(let i=-2;i<=2;i++)g.add(named(`rib${i+2}`,wire([[i*.015,-.14,.04],[i*.045,.02,.09],[i*.035,.14,.04]],.009,glaze(0xb18a50,.5))));
     g.add(block(.23,.065,.13,cream,0,-.15));
   } else {
     g.add(block(.36,.10,.18,glaze(0xc49b63,.55),0,-.13));
-    const pepper=wire([[-.12,-.04,.04],[0,.04,.04],[.12,-.02,.04]],.038,glaze(0xa44030));g.add(pepper,ball(.063,glaze(0x687441),0,.08));
+    const pepper=wire([[-.12,-.04,.04],[0,.04,.04],[.12,-.02,.04]],.038,glaze(0xa44030));g.add(named("pepper",pepper),named("olive",ball(.063,glaze(0x687441),0,.08)));
     g.add(wire([[.015,-.16,0],[.015,.24,0]],.009,gold));
   }
   // A discreet carrier loop runs behind the food to the mouth's supplied clip.
   const box=new THREE.Box3().setFromObject(g);const height=box.max.y;
   g.position.y=-height-.10;
-  return group(ring(.035,.009,gold,0,-.044),wire([[0,-.08,-.06],[-.11,-.18,-.08],[0,g.position.y-.14,-.08]],.012,gold),g);
+  return group(ring(.035,.009,gold,0,-.044),wire([[0,-.08,-.06],[-.11,-.18,-.08],[0,g.position.y-.14,-.08]],.012,gold),named("food",g));
 }
 export const COLLECTION03_MOUTH: Record<string, Builder> = {
   "s33v3-snow-ice":()=>bowlFood("ice"), "s33v3-diner-shake":()=>bowlFood("shake"),
@@ -212,16 +213,16 @@ export const COLLECTION03_NECKLACE: Record<string, Builder> = {
   "s33v3-rice-parcel":()=>{
     const leaf=glaze(0x657e53,.43), gold=brass();
     const parcel=mesh(new THREE.TetrahedronGeometry(.21),leaf);parcel.rotation.z=Math.PI/4;
-    return necklace(group(parcel,wire([[-.10,.07,.10],[.11,-.08,.10]],.007,gold),wire([[-.10,-.08,.10],[.10,.08,.10]],.007,gold)),-.30);
+    return necklace(named("parcel",group(named("leaf",parcel),named("string0",wire([[-.10,.07,.10],[.11,-.08,.10]],.007,gold)),named("string1",wire([[-.10,-.08,.10],[.10,.08,.10]],.007,gold)))),-.30);
   },
   "s33v3-skyline-pendant":()=>{
-    const m=chrome();return necklace(group(block(.07,.20,.055,m,-.09,-.01),block(.08,.32,.065,m,0,.05),block(.07,.25,.055,m,.09,.015),block(.27,.035,.07,m,0,-.11)),-.34);
+    const m=chrome();return necklace(named("city",group(block(.07,.20,.055,m,-.09,-.01),block(.08,.32,.065,m,0,.05),block(.07,.25,.055,m,.09,.015),block(.27,.035,.07,m,0,-.11))),-.34);
   },
   "s33v3-orange-blossom":()=>{
-    const flower=group();const mat=ivory();
-    for(let i=0;i<5;i++){const a=i*Math.PI*2/5;const petal=ball(.065,mat,Math.sin(a)*.09,Math.cos(a)*.09);petal.scale.set(.7,1,.35);petal.rotation.z=-a;flower.add(petal);}
-    flower.add(ball(.041,brass(),0,0,.025));
-    for(const sign of [-1,1]){const leaf=ball(.09,glaze(0x6b8060),sign*.13,-.07,-.018);leaf.scale.set(.45,1,.25);leaf.rotation.z=sign*-.8;flower.add(leaf);}
+    const flower=named("flower",group());const mat=ivory();
+    for(let i=0;i<5;i++){const a=i*Math.PI*2/5;const petal=ball(.065,mat,Math.sin(a)*.09,Math.cos(a)*.09);petal.scale.set(.7,1,.35);petal.rotation.z=-a;flower.add(named(`petal${i}`,petal));}
+    flower.add(named("heart",ball(.041,brass(),0,0,.025)));
+    for(const sign of [-1,1]){const leaf=ball(.09,glaze(0x6b8060),sign*.13,-.07,-.018);leaf.scale.set(.45,1,.25);leaf.rotation.z=sign*-.8;flower.add(named(sign<0?"leaf0":"leaf1",leaf));}
     return necklace(flower,-.31);
   },
   "s33v3-checksum":()=>{
@@ -239,20 +240,20 @@ export const COLLECTION03_NECKLACE: Record<string, Builder> = {
 
 export const COLLECTION03_BROW: Record<string, Builder> = {
   "s33v3-metro-arch":()=>{
-    const green=glaze(0x4b6a57);const g=group();
+    const green=glaze(0x4b6a57);const g=named("world",group());
     for(const x of [-.11,.11])g.add(wire([[x-.08,-.05,0],[x-.06,.10,0],[x+.06,.10,0],[x+.08,-.05,0]],.025,green),ball(.025,brass(),x-.08,-.05,.01));
     return brow(g);
   },
   "s33v3-loggia-cuff":()=>{
-    const m=ivory(),g=group(block(.55,.055,.075,m,0,.14),block(.55,.045,.075,m,0,-.10));
+    const m=ivory(),g=named("world",group(block(.55,.055,.075,m,0,.14),block(.55,.045,.075,m,0,-.10)));
     for(let i=0;i<4;i++)g.add(block(.035,.22,.07,m,-.255+i*.17,.01));
     for(let i=0;i<3;i++){const arch=mesh(new THREE.TorusGeometry(.068,.019,8,16,Math.PI),m,-.17+i*.17,.055);g.add(arch);}
     return brow(g);
   },
   "s33v3-memory-cuff":()=>{
-    const m=metal();return brow(group(block(.47,.18,.10,m),motion(block(.32,.014,.014,light(),0,.02,.061),"pulse"),block(.07,.21,.12,chrome(),-.19)));
+    const m=metal();return brow(named("world",group(block(.47,.18,.10,m),named("line",motion(block(.32,.014,.014,light(),0,.02,.061),"pulse")),named("head",block(.07,.21,.12,chrome(),-.19)))));
   },
-  "s33v3-phase-bridge":()=>brow(group(block(.10,.15,.12,metal(),-.22),block(.10,.15,.12,metal(),.22),motion(wire([[-.19,0,.035],[0,.055,.035],[.19,0,.035]],.016,light()),"pulse"))),
+  "s33v3-phase-bridge":()=>brow(named("world",group(named("pylon0",block(.10,.15,.12,metal(),-.22)),named("pylon1",block(.10,.15,.12,metal(),.22)),named("arc",motion(wire([[-.19,0,.035],[0,.055,.035],[.19,0,.035]],.016,light()),"pulse"))))),
 };
 
 export const COLLECTION03_HEAD: Record<string, Builder> = {
@@ -263,7 +264,7 @@ export const COLLECTION03_HEAD: Record<string, Builder> = {
     g.add(wire([[-.40,.08,-.32],[-.40,.01,.32]],.018,brass()),wire([[.40,.08,-.32],[.40,.01,.32]],.018,brass()));return hat(g);
   },
   "s33v3-quilt-hood":()=>{
-    const cloth=std(0xdcd2bf,0,.87),g=group();
+    const cloth=std(0xdcd2bf,0,.87),g=named("hat",group());
     const profile: [number, number][]=[];
     for(let i=0;i<=12;i++){const a=i*Math.PI/24;profile.push([Math.cos(a)*.47,Math.sin(a)*.47]);}
     for(let i=12;i>=0;i--){const a=i*Math.PI/24;profile.push([Math.cos(a)*.44,Math.sin(a)*.44]);}
@@ -273,7 +274,7 @@ export const COLLECTION03_HEAD: Record<string, Builder> = {
     const rim=ellipseRing(.5,.43,.035,cloth);rim.rotation.x=Math.PI/2;rim.position.y=.06;g.add(rim);return hat(g);
   },
   "s33v3-tailored-cap":()=>{
-    const cloth=std(0x687060,.02,.8), seam=std(0x9b9e86,0,.82),g=group();
+    const cloth=std(0x687060,.02,.8), seam=std(0x9b9e86,0,.82),g=named("hat",group());
     const cap=ball(.46,cloth,0,.12);cap.scale.set(1.12,.55,1);g.add(cap);
     const brim=block(.67,.045,.42,cloth,0,.025,.31);g.add(brim,ball(.035,seam,0,.38));
     for(let i=0;i<8;i++){const a=i*Math.PI/4;g.add(wire([[0,.375,0],[Math.sin(a)*.32,.30,Math.cos(a)*.28],[Math.sin(a)*.49,.12,Math.cos(a)*.43]],.006,seam));}return hat(g);
@@ -290,12 +291,12 @@ export const COLLECTION03_HEAD: Record<string, Builder> = {
 export const COLLECTION03_NECK: Record<string,()=>NeckPiece> = {
   "s33v3-atelier-collar":()=>{
     const m=std(0x36393e,0,.82);const g=group(block(.65,.32,.085,m));
-    const slash=block(.075,.37,.018,ivory(),.10,0,.06);slash.rotation.z=-.5;g.add(slash);return collar(g,m);
+    const slash=block(.075,.37,.018,ivory(),.10,0,.06);slash.rotation.z=-.5;g.add(named("slash",slash));return collar(g,m);
   },
   "s33v3-woven-cape":()=>{
     const m=std(0x67465a,0,.92), gold=brass(),g=group();
-    for(let i=-1;i<=1;i++){const fold=polygon([[-.15,.17],[.15,.17],[.20,-.28],[-.20,-.28]],.04,m);fold.position.set(i*.20,0,Math.abs(i)*-.08);fold.rotation.y=i*-.2;g.add(fold);}
-    g.add(wire([[-.39,-.28,-.08],[0,-.28,.04],[.39,-.28,-.08]],.015,gold));return collar(g,m);
+    for(let i=-1;i<=1;i++){const fold=polygon([[-.15,.17],[.15,.17],[.20,-.28],[-.20,-.28]],.04,m);fold.position.set(i*.20,0,Math.abs(i)*-.08);fold.rotation.y=i*-.2;g.add(named(`fold${i+1}`,fold));}
+    g.add(named("hem",wire([[-.39,-.28,-.08],[0,-.28,.04],[.39,-.28,-.08]],.015,gold)));return collar(g,m);
   },
   "s33v3-carbon-collar":()=>{
     const m=metal(),g=group();for(let i=0;i<3;i++)g.add(block(.66-i*.05,.07,.13,m,0,.12-i*.11,.02+i*.035));
@@ -307,9 +308,9 @@ export const COLLECTION03_NECK: Record<string,()=>NeckPiece> = {
 };
 export const COLLECTION03_CHARM: Record<string, Builder> = {
   "s33v3-bookstall":()=>{
-    const green=glaze(0x506d59,.4),g=group(block(.44,.20,.12,green,0,-.09));
-    const lid=block(.44,.22,.04,green,0,.09,-.06);lid.rotation.x=-.55;g.add(lid);
-    for(let i=0;i<3;i++){const book=block(.10,.16,.065,glaze([0xbe9d76,0x9f6655,0xe1d3b1][i]),-.13+i*.13,-.02,.07);book.rotation.z=(i-1)*-.12;g.add(book);}
+    const green=glaze(0x506d59,.4),g=named("stall",group(block(.44,.20,.12,green,0,-.09)));
+    const lid=block(.44,.22,.04,green,0,.09,-.06);lid.rotation.x=-.55;g.add(named("lid",lid));
+    for(let i=0;i<3;i++){const book=block(.10,.16,.065,glaze([0xbe9d76,0x9f6655,0xe1d3b1][i]),-.13+i*.13,-.02,.07);book.rotation.z=(i-1)*-.12;g.add(named(`book${i}`,book));}
     return hanging(g,.30);
   },
   "s33v3-gondola":()=>{
@@ -345,7 +346,7 @@ export const COLLECTION03_PUPILS: Record<string, Builder> = {
   "s33v3-eclipse-cut":()=>{
     const pupil=disc(.25,.045,glaze(0x151a21),0,0,EYE_RADIUS+.016);
     const cut=block(.035,.35,.012,ivory(),0,0,EYE_RADIUS+.043);cut.rotation.z=-.48;
-    return group(pupil,cut);
+    return group(named("pupil",pupil),named("cut",cut));
   },
 };
 export const COLLECTION03_IRISES: Record<string, Builder> = {
