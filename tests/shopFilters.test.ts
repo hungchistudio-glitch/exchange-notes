@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { SHOP_ITEMS } from '@/lib/shop/catalog';
 import { collectionOf, isNewArrival } from '@/lib/shop/browsing';
+import { COMPANION_ITEMS, isCompanion } from '@/lib/shop/companionCollection';
 import {
   COLOUR_FAMILIES,
   FINISHES_IN_ORDER,
@@ -51,11 +52,12 @@ describe('the definitions', () => {
     expect(priceBandsFor([])).toEqual([]);
   });
 
-  it('gives the Living Specimens, far above the rest, a band of their own', () => {
+  it('gives the Living Specimens and the companions, well above the rest, a band of their own', () => {
     const top = priceBandsFor(SHOP_ITEMS).at(-1)!;
     const inTop = SHOP_ITEMS.filter(item => inPriceBand(item.price, top));
     expect(inTop.length).toBeGreaterThan(0);
-    expect(inTop.every(item => isLivingSkinItem(item.id))).toBe(true);
+    expect(inTop.every(item => isLivingSkinItem(item.id) || isCompanion(item.id))).toBe(true);
+    expect(COMPANION_ITEMS.every(item => inPriceBand(item.price, top))).toBe(true);
     expect(LIVING_SKIN_ITEMS.every(item => inPriceBand(item.price, top))).toBe(true);
   });
 
@@ -203,8 +205,8 @@ describe('ordering', () => {
 
   it('puts the newest release first when asked, and deals the collections by default', () => {
     const newest = sortItems(SHOP_ITEMS, 'newest');
-    expect(newest.slice(0, LIVING_SKIN_ITEMS.length).every(isNewArrival)).toBe(true);
-    expect(newest.slice(LIVING_SKIN_ITEMS.length).some(isNewArrival)).toBe(false);
+    expect(newest.slice(0, COMPANION_ITEMS.length).every(isNewArrival)).toBe(true);
+    expect(newest.slice(COMPANION_ITEMS.length).some(isNewArrival)).toBe(false);
     const firstThree = sortItems(earrings, 'recommended').slice(0, 3);
     expect(new Set(firstThree.map(collectionOf)).size).toBe(3);
   });

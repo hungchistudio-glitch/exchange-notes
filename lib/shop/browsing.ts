@@ -1,5 +1,6 @@
 import { RETIRED_ITEMS, SHOP_ITEMS, SHOP_SLOTS, type ShopItem, type ShopSlot, type YumiOutfit } from './catalog';
 import { inShopCollection, type ShopCollection } from './collection03Presentation';
+import { EGG_ID, allHatched, isCompanion } from './companionCollection';
 import { isLivingSkinItem } from './livingSkinCollection';
 
 /** One home for every item, regardless of release date or country. The
@@ -12,14 +13,15 @@ export function departmentFor(slot: ShopSlot): ShopDepartment {
   return slot === 'pupil' || slot === 'iris' ? 'eyes' : slot;
 }
 
-/** The newest release: the Living Specimens (2026-12-07; Collection 04 before them). */
+/** The newest release: the Living Companions (2026-12-10; the Living Specimens before them). */
 export function isNewArrival(item: ShopItem) {
-  return isLivingSkinItem(item.id);
+  return isCompanion(item.id);
 }
 
-/** Which of the four collections a piece belongs to, for its colour. */
-export type ShopCollectionKey = 'specimen' | 'original' | 'station33' | 'collection03';
+/** Which of the five collections a piece belongs to, for its colour. */
+export type ShopCollectionKey = 'companion' | 'specimen' | 'original' | 'station33' | 'collection03';
 export function collectionOf(item: ShopItem): ShopCollectionKey {
+  if (isCompanion(item.id)) return 'companion';
   if (isLivingSkinItem(item.id)) return 'specimen';
   if (inShopCollection(item, 'station33')) return 'station33';
   if (inShopCollection(item, 'collection03')) return 'collection03';
@@ -30,7 +32,8 @@ export function collectionOf(item: ShopItem): ShopCollectionKey {
  * Where the reader is: a department (or all), a collection, the new
  * arrivals, the wardrobe. The filter sheet narrows this further
  * (filters.ts); its counts are counted within it. The wardrobe also holds
- * the retired skins its reader owns (catalog.ts, RETIRED_ITEMS).
+ * the retired skins its reader owns (catalog.ts, RETIRED_ITEMS). An egg is
+ * for sale until all six have hatched.
  */
 const WARDROBE_ITEMS: readonly ShopItem[] = [...SHOP_ITEMS, ...RETIRED_ITEMS];
 
@@ -39,11 +42,13 @@ export function browseShop(filters: {
   collection: ShopCollection; ownedOnly: boolean; owned: ReadonlySet<string>;
   newOnly?: boolean;
 }) {
+  const nothingToHatch = allHatched(filters.owned);
   return SHOP_DEPARTMENTS.filter(key => filters.department === 'all' || key === filters.department)
     .map(key => ({ key, items: (filters.ownedOnly ? WARDROBE_ITEMS : SHOP_ITEMS).filter(item =>
       departmentFor(item.slot) === key &&
       inShopCollection(item, filters.collection) &&
       (!filters.newOnly || isNewArrival(item)) &&
+      (item.id !== EGG_ID || !nothingToHatch || filters.owned.has(EGG_ID)) &&
       (!filters.ownedOnly || filters.owned.has(item.id)),
     ).sort((a, b) => a.price - b.price || a.id.localeCompare(b.id)) }))
     .filter(group => group.items.length > 0);

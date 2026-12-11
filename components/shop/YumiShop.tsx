@@ -2,13 +2,14 @@
 
 import { TitleText } from "@/components/foundation/layout/PageTitle";
 import {
-  ArrowLeft, Badge, BookmarkPlus, Check, ChevronRight, Columns2, Crown, Diamond, Eye, Gem, Glasses, Globe, KeyRound, Layers,
+  ArrowLeft, Badge, BookmarkPlus, Check, ChevronRight, Columns2, Crown, Diamond, Egg, Eye, Gem, Glasses, Globe, KeyRound, Layers,
   LayoutGrid, Lock, Microscope, Moon, Ribbon, Search, SlidersHorizontal, Smile, Sparkle, Sun, X, type LucideIcon,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import RollingNumber from "@/components/foundation/motion/RollingNumber";
 import { useRouter } from "next/navigation";
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 
 import useReducedMotion from "@/hooks/useReducedMotion";
 import BottomSheet from "@/components/foundation/overlays/BottomSheet";
@@ -29,6 +30,7 @@ import {
   type YumiOutfit,
 } from "@/lib/shop/catalog";
 import { COLLECTION03_COPY, type ShopCollection } from "@/lib/shop/collection03Presentation";
+import { EGG_ID, HATCHLING_ITEMS, hatchlingItem, isHatchling } from "@/lib/shop/companionCollection";
 import {
   SHOP_DEPARTMENTS,
   browseShop,
@@ -79,9 +81,11 @@ import { MYTHIC_ITEMS, isMythic } from "@/lib/shop/mythicCollection";
 import { NIGHTSCALE_ITEMS, isNightscale, nightscaleItem } from "@/lib/shop/nightscaleCollection";
 import { STARWEAVER_ITEMS, isStarweaver, starweaverItem } from "@/lib/shop/starweaverCollection";
 import { movesPlainly } from "@/lib/shop/livingPieces";
+import { hasSoul } from "@/lib/shop/soulPieces";
 import { markScrolling } from "@/lib/shop/scrollQuiet";
-import { ShopClosedError, type ShopWallet, type WardrobeState } from "@/lib/shop/wallet";
+import { ShopClosedError, type HatchResult, type ShopWallet, type WardrobeState } from "@/lib/shop/wallet";
 import { setWornOutfit } from "@/lib/shop/wornOutfit";
+import { tellEgg, tellSky } from "@/lib/shop/soulSigns";
 
 import EnergyCookie from "./EnergyCookie";
 import EnergyReward from "./EnergyReward";
@@ -93,6 +97,10 @@ import ShopIntroduction from "./ShopIntroduction";
 import ShopThumb from "./ShopThumb";
 import useShopReveal from "./useShopReveal";
 import styles from "./YumiShop.module.css";
+
+/* Whoever hatches, shown whole: the games' own reveal, fetched when an egg opens. */
+const loadReveal = () => import("@/components/starweaver/RelicReveal");
+const RelicReveal = dynamic(loadReveal, { ssr: false });
 
 /* =========================================================
    The Yumi shop
@@ -122,7 +130,7 @@ const STAND_SMALLEST = 0.6;
 const SHELF_SIZE = 12;
 const NEW_SHELF_SIZE = 16;
 
-const EMPTY_STATE: WardrobeState = { earned: 0, paid: 0, game: 0, spent: 0, balance: 0, owned: [], outfit: {} };
+const EMPTY_STATE: WardrobeState = { earned: 0, paid: 0, game: 0, spent: 0, balance: 0, owned: [], outfit: {}, egg: null };
 
 /** Takes one choice back out of the filters in force. */
 const without = (group: FilterGroup, option: string) => (current: ShopFilters) => choose(current, group, option);
@@ -186,6 +194,19 @@ export default function YumiShop({
   const wardrobeRevision = useRef(0);
   const [confirming, setConfirming] = useState<ShopItem | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Who has just hatched, shown whole; and how putting it on is going. */
+  const [hatchedId, setHatchedId] = useState<string | null>(null);
+  /* What the database answered, kept from the page until the egg has opened:
+     its shelf, its name on the bar and the wardrobe's count would all say who
+     is inside while it is still rocking. */
+  const unopened = useRef<HatchResult | null>(null);
+  /* Left before it opened: the shell comes off Yumi everywhere all the same. */
+  useEffect(() => () => {
+    const left = unopened.current;
+    unopened.current = null;
+    if (left && !preview) setWornOutfit(left.state.outfit);
+  }, [preview]);
+  const [hatchedWear, setHatchedWear] = useState<"wearing" | "worn" | "failed" | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [celebrateKey, setCelebrateKey] = useState(0);
@@ -206,6 +227,11 @@ export default function YumiShop({
     () => (quarter === null ? QUIET_SCENE : sceneFor(sceneChoice, weather, new Date(quarter))),
     [sceneChoice, weather, quarter],
   );
+  /* The pieces know the sky she stands under here, the reader's choice of it
+     too; away from the shop they go back to the real one (soulSigns.ts). */
+  useEffect(() => { tellSky(scene); }, [scene]);
+  useEffect(() => () => tellSky(null), []);
+  useEffect(() => { if (availability === "open") tellEgg(state.egg); }, [state.egg, availability]);
   const pageRef = useRef<HTMLDivElement>(null);
   /* The way in (Chi, 2026-11-12): a soft-light holographic scan, every
      visit (BoutiqueEntrance since 2026-12-03, the scan before). Drawn with the page from the
@@ -329,6 +355,10 @@ export default function YumiShop({
     () => [...nightscaleOwned, ...NIGHTSCALE_ITEMS.filter(item => !owned.has(item.id))],
     [nightscaleOwned, owned],
   );
+  /* Whoever came out of an egg (Chi, 2026-12-10: 會孵化的蛋), and the six
+     places waiting for the rest, with the egg that brings them. */
+  const hatched = useMemo(() => HATCHLING_ITEMS.filter(item => owned.has(item.id)), [owned]);
+  const unhatched = useMemo(() => HATCHLING_ITEMS.filter(item => !owned.has(item.id)), [owned]);
   /* Where the reader is, then what the filter sheet narrows it to. */
   const here = useMemo(() => browseShop({
     department: category, collection, newOnly, ownedOnly: onlyOwned, owned,
@@ -603,6 +633,42 @@ export default function YumiShop({
     });
   }
 
+  /* The words are counted by the database, and it chooses who comes out; the
+     egg's id lets a lost answer be asked for again. */
+  function hatch() {
+    const egg = state.egg;
+    if (!egg || egg.words < egg.needed || !canTrade || pendingWrite.current) return;
+    void runWrite(async () => {
+      const [result, shown] = await Promise.all([wallet.hatch(egg.id), loadReveal().then(() => true, () => false)]);
+      if (!result.item) { setState(result.state); setNotice(copy.egg.hint); return; }
+      unopened.current = result;
+      setHatchedWear(null);
+      if (shown) { setHatchedId(result.item); return; }
+      // No signal for the scene it opens in: said in words.
+      tellHatched();
+      setNotice(`${copy.egg.revealTitle} ${shopItem(result.item)?.names[language] ?? ""}`);
+    });
+  }
+  function tellHatched() {
+    const result = unopened.current;
+    if (!result) return;
+    unopened.current = null;
+    setState(result.state);
+    setDraft(current => Object.fromEntries(Object.entries(current).filter(([, id]) => id !== EGG_ID)));
+    if (!preview) setWornOutfit(result.state.outfit);
+    if (result.item) setSelectedId(result.item);
+  }
+  function wearHatched() {
+    const item = shopItem(hatchedId);
+    if (!item || pendingWrite.current) return;
+    setHatchedWear("wearing");
+    const withItem = { ...state.outfit, [item.slot]: item.id };
+    void runWrite(async () => {
+      await save(withItem, state, copy.saved);
+      setDraft(withItem);
+    }).then(done => setHatchedWear(done ? "worn" : "failed"));
+  }
+
   /* The display language is one setting with Settings' (Chi, 2026-10-12):
      this key opens the very sheet Settings opens. */
   function openLanguages() {
@@ -619,7 +685,8 @@ export default function YumiShop({
   }
 
   // -------------------------------------------------------- bottom bar
-  let primary: { label: string; action?: "buy" | "save"; disabled: boolean; done?: boolean };
+  let primary: { label: string; action?: "buy" | "save" | "hatch"; disabled: boolean; done?: boolean };
+  const eggReady = !!state.egg && state.egg.words >= state.egg.needed;
   let shortBy = 0;
   if (selected && !owned.has(selected.id) && draft[selected.slot] === selected.id) {
     shortBy = Math.max(0, selected.price - state.balance);
@@ -628,6 +695,8 @@ export default function YumiShop({
       action: "buy",
       disabled: !canTrade || shortBy > 0,
     };
+  } else if (selected?.id === EGG_ID && eggReady) {
+    primary = { label: copy.egg.hatch, action: "hatch", disabled: !canTrade };
   } else if (!sameOutfit(outfitToKeep(draft, worn, owned), worn)) {
     primary = { label: copy.putOn, action: "save", disabled: !canTrade || sameOutfit(outfitToKeep(draft, worn, owned), worn) };
   } else {
@@ -646,6 +715,8 @@ export default function YumiShop({
         : !online ? copy.offline
           : null;
 
+  const eggProgress = state.egg ? fill(copy.egg.progress, { count: state.egg.words.toLocaleString(locale), needed: state.egg.needed.toLocaleString(locale) }) : "";
+
   /** One piece: its picture on its collection's light, the new mark, what
    * it costs or that it is owned. Tapping tries it on, or takes it off. */
   function card(item: ShopItem) {
@@ -662,7 +733,8 @@ export default function YumiShop({
         data-relic={isStarweaver(item.id) ? "owned" : undefined}
         data-nightscale={isNightscale(item.id) ? "owned" : undefined}
         data-specimen={family}
-        data-alive={movesPlainly(item.id) ? "true" : undefined}
+        data-hatchling={isHatchling(item.id) ? "true" : undefined}
+        data-alive={hasSoul(item.id) ? "soul" : movesPlainly(item.id) ? "true" : undefined}
         data-compared={comparePick?.right.id === item.id || comparePick?.left?.id === item.id ? "true" : undefined}
         data-coach-target="shop-item"
         aria-pressed={trying}
@@ -684,9 +756,13 @@ export default function YumiShop({
             <span className={styles.specimenLive}><i />{copy.specimen.live}</span>
           </span>
         ) : <ShopThumb item={item} className={styles.thumb} />}
-        {/* One of the thirty-nine that move on her (Chi, 2026-12-08: 活). */}
-        {movesPlainly(item.id) && <span className={styles.aliveBadge}><i aria-hidden="true" />{copy.specimen.alive}</span>}
-        {isNewArrival(item) && !trying && !wearing && <span className={styles.newBadge}>{collectionCopy.newItem}</span>}
+        {/* One that moves on her (Chi, 2026-12-08: 活), or that has a soul: it keeps
+            its own hours and knows who it is worn with (2026-12-10: 有靈魂). */}
+        {(hasSoul(item.id) || movesPlainly(item.id)) && (
+          <span className={styles.aliveBadge}><i aria-hidden="true" />{hasSoul(item.id) ? copy.specimen.soul : copy.specimen.alive}</span>
+        )}
+        {isHatchling(item.id) && !trying && !wearing && <span className={styles.limitedBadge} data-hatchling="true">{copy.egg.limited}</span>}
+        {isNewArrival(item) && !isHatchling(item.id) && !trying && !wearing && <span className={styles.newBadge}>{collectionCopy.newItem}</span>}
         {isMythic(item.id) && !trying && !wearing && <span className={styles.limitedBadge}>{copy.vault.limited}</span>}
         {isStarweaver(item.id) && !trying && !wearing && <span className={styles.limitedBadge} data-relic="true">{copy.relics.limited}</span>}
         {isNightscale(item.id) && !trying && !wearing && <span className={styles.limitedBadge} data-nightscale="true">{copy.nightscale.limited}</span>}
@@ -703,7 +779,9 @@ export default function YumiShop({
           </span>
         )}
         <span className={styles.price}>
-          {owned.has(item.id)
+          {item.id === EGG_ID && state.egg
+            ? <><Egg size={13} strokeWidth={2} aria-hidden="true" />{eggProgress}</>
+            : owned.has(item.id)
             ? <><Check size={13} strokeWidth={2.2} aria-hidden="true" />{copy.ownedBadge}</>
             : <><EnergyCookie className={styles.priceCookie} />{item.price}</>}
         </span>
@@ -727,6 +805,87 @@ export default function YumiShop({
         <span className={styles.cardName} aria-hidden="true">? ? ?</span>
         <span className={styles.price}><Lock size={12} strokeWidth={2.2} aria-hidden="true" />{copy.vault.locked}</span>
       </button>
+    );
+  }
+
+  /** Who is still in an egg: a shadow of them, never a name or a try-on. */
+  function unhatchedCard(item: ShopItem) {
+    return (
+      <button
+        type="button"
+        className={styles.card}
+        data-holo-frame=""
+        data-hatchling="sealed"
+        aria-label={`${copy.egg.locked} · ${copy.egg.title}`}
+        onClick={() => setNotice(copy.egg.hint)}
+      >
+        <ShopThumb item={item} className={`${styles.thumb} ${styles.sealedHatchling}`} />
+        <span className={styles.cardName} aria-hidden="true">? ? ?</span>
+        <span className={styles.price}><Egg size={12} strokeWidth={2.2} aria-hidden="true" />{copy.egg.locked}</span>
+      </button>
+    );
+  }
+
+  /** The egg itself: how many words it has had, a crack for each, and the
+   * key that gets one or opens it. Nothing left to hatch, no egg. */
+  function eggCard() {
+    const item = shopItem(EGG_ID);
+    if (!item || (!state.egg && !unhatched.length)) return null;
+    const egg = state.egg;
+    const left = egg ? egg.needed - egg.words : 0;
+    const needed = egg?.needed ?? 33;
+    const words = egg?.words ?? 0;
+    return (
+      <li className={styles.eggCard} data-state={!egg ? "none" : eggReady ? "ready" : "waiting"}>
+        <span className={styles.eggPicture} style={{ "--egg-warm": Math.min(1, words / needed) } as CSSProperties}><ShopThumb item={item} className={styles.eggThumb} /></span>
+        <div className={styles.eggText}>
+          <strong>{name(item)}</strong>
+          {egg && (
+            <span
+              className={styles.eggWords} role="progressbar" aria-label={name(item)}
+              aria-valuemin={0} aria-valuemax={needed} aria-valuenow={words} aria-valuetext={eggProgress}
+            >
+              {Array.from({ length: needed }, (_, i) => <i key={i} data-kept={i < words ? "true" : undefined} />)}
+            </span>
+          )}
+          <p>{!egg ? copy.egg.hint : eggReady ? copy.egg.ready : plural(left, locale, copy.egg.leftOne, copy.egg.leftOther, { count: left })}</p>
+          {!egg ? (
+            <button type="button" className={styles.eggKey} disabled={!canTrade} onClick={() => {
+              if (state.balance < item.price) {
+                setNotice(plural(item.price - state.balance, locale, copy.shortOne, copy.shortOther, { count: item.price - state.balance }));
+              } else setConfirming(item);
+            }}>
+              {copy.egg.bring}<EnergyCookie className={styles.priceCookie} />{item.price}
+            </button>
+          ) : eggReady ? (
+            <button type="button" className={styles.eggKey} disabled={!canTrade} aria-busy={busy} onClick={hatch}>
+              {busy ? copy.egg.hatching : copy.egg.hatch}
+            </button>
+          ) : null}
+        </div>
+      </li>
+    );
+  }
+
+  /** The egg's shelf: the egg and all six in the showcase, only the hatched in the wardrobe. */
+  function eggShelf(onlyHatched: boolean) {
+    const egg = onlyHatched && !state.egg ? null : eggCard();
+    if (onlyHatched && !hatched.length && !egg) return null;
+    return (
+      <section aria-labelledby="shop-shelf-egg" className={styles.shelf} data-egg="true">
+        <header className={styles.shelfHeading}>
+          <h3 id="shop-shelf-egg">
+            {copy.egg.title}{" "}
+            <span>{fill(copy.egg.collected, { count: hatched.length.toLocaleString(locale), total: HATCHLING_ITEMS.length })}</span>
+            <small>{copy.egg.note}</small>
+          </h3>
+        </header>
+        <ul className={styles.shelfRow}>
+          {egg}
+          {hatched.map(item => <li key={item.id}>{card(item)}</li>)}
+          {!onlyHatched && unhatched.map(item => <li key={item.id}>{unhatchedCard(item)}</li>)}
+        </ul>
+      </section>
     );
   }
 
@@ -1129,7 +1288,7 @@ export default function YumiShop({
             </p>
           )}
 
-          {shownCount === 0 && !(onlyOwned && (vaultOwned.length || relicsOwned.length)) ? (
+          {shownCount === 0 && !(onlyOwned && (vaultOwned.length || relicsOwned.length || nightscaleOwned.length || hatched.length)) ? (
             filters.query || filterCount > 0 ? (
               /* Nothing left under a search or the filters: say so, and the
                  one key that takes them off. */
@@ -1147,7 +1306,7 @@ export default function YumiShop({
           ) : showcase ? (
             <>
               {newShelf.length > 0 && (
-                <section aria-labelledby="shop-shelf-new" className={styles.shelf} data-new="true" data-specimens={newShelf.every(item => isLivingSkinItem(item.id)) ? "true" : undefined}>
+                <section aria-labelledby="shop-shelf-new" className={styles.shelf} data-new="true">
                   <header className={styles.shelfHeading}>
                     <h3 id="shop-shelf-new">
                       {copy.browse.newArrivals} <span>{newCount}</span>
@@ -1161,12 +1320,13 @@ export default function YumiShop({
                   <ul className={styles.shelfRow}>{newShelf.map(item => <li key={item.id}>{card(item)}</li>)}</ul>
                 </section>
               )}
+              {eggShelf(false)}
               {vaultShelf(false)}
               {relicsShelf(false)}
               {nightscaleShelf(false)}
               {/* A department that is only the new arrivals (the skins) is the shelf above already. */}
               {groups.filter(group => !(newShelf.length > 0 && group.items.every(isNewArrival))).map(group => (
-                <section key={group.key} aria-labelledby={`shop-department-${group.key}`} className={styles.shelf}>
+                <section key={group.key} aria-labelledby={`shop-department-${group.key}`} className={styles.shelf} data-specimens={group.items.every(item => isLivingSkinItem(item.id)) ? "true" : undefined}>
                   <header className={styles.shelfHeading}>
                     <h3 id={`shop-department-${group.key}`}>{copy.browse.departments[group.key]} <span>{group.items.length}</span></h3>
                     {group.items.length > SHELF_SIZE && (
@@ -1184,6 +1344,7 @@ export default function YumiShop({
             </>
           ) : (
             <>
+            {onlyOwned && eggShelf(true)}
             {onlyOwned && vaultShelf(true)}
             {onlyOwned && relicsShelf(true)}
             {onlyOwned && nightscaleShelf(true)}
@@ -1210,7 +1371,9 @@ export default function YumiShop({
               <span className={styles.barText}>
                 <span className={styles.barName}>{name(selected)}</span>
                 <span className={styles.barPrice}>
-                  {owned.has(selected.id)
+                  {selected.id === EGG_ID && state.egg
+                    ? eggProgress
+                    : owned.has(selected.id)
                     ? copy.ownedBadge
                     : shortBy > 0
                       ? plural(shortBy, locale, copy.shortOne, copy.shortOther, { count: shortBy })
@@ -1240,7 +1403,7 @@ export default function YumiShop({
               className={styles.primary}
               data-done={primary.done ? "true" : "false"}
               disabled={primary.disabled}
-              onClick={() => { if (primary.action === "buy" && selected) setConfirming(selected); else if (primary.action === "save") putOn(); }}
+              onClick={() => { if (primary.action === "buy" && selected) setConfirming(selected); else if (primary.action === "hatch") hatch(); else if (primary.action === "save") putOn(); }}
               aria-busy={busy}
             >
               {primary.done && <Check size={16} strokeWidth={2.2} aria-hidden="true" />}
@@ -1376,6 +1539,32 @@ export default function YumiShop({
           </div>
         )}
       </BottomSheet>
+
+      {hatchedId && (() => {
+        const item = hatchlingItem(hatchedId);
+        if (!item) return null;
+        const words = t.hangyumi.nightscale;
+        return (
+          <RelicReveal
+            item={item}
+            collection="companion"
+            language={language}
+            labels={{
+              waiting: copy.egg.hatching,
+              title: copy.egg.revealTitle,
+              seal: fill(copy.egg.revealSeal, { count: (hatched.length + (owned.has(item.id) ? 0 : 1)).toLocaleString(locale), total: HATCHLING_ITEMS.length }),
+              wear: words.wear, wearing: words.wearing, worn: words.worn, wearFailed: words.wearFailed, carryOn: words.carryOn,
+              close: copy.egg.close,
+            }}
+            wear={hatchedWear}
+            isWorn={hatchedWear === "worn" || worn[item.slot] === item.id}
+            onWear={wearHatched}
+            onHatched={tellHatched}
+            onCarryOn={() => setHatchedId(null)}
+            onClose={() => { tellHatched(); setHatchedId(null); }}
+          />
+        );
+      })()}
 
       <p className={styles.toast} role="status" aria-live="polite" data-shown={notice ? "true" : "false"}>
         {notice}

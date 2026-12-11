@@ -2,6 +2,7 @@ import { toTraditional } from '@/lib/chinese/toTraditional';
 
 import { SHOP_COUNTRIES, type ShopCountry, type ShopItem } from './catalog';
 import { shelfPicks } from './browsing';
+import { isCompanion } from './companionCollection';
 import { FINISH_KINDS, finishOf, type Finish } from './finishes';
 import { LIVING_FAMILIES, LIVING_FAMILY_NAMES, isLivingSkinItem, livingSkinFamily, type LivingFamilyKey } from './livingSkinCollection';
 
@@ -58,9 +59,10 @@ export function priceBandsFor(items: readonly { price: number }[], most = 4): Pr
     const at = prices[Math.min(prices.length - 1, Math.round((prices.length * q) / most))];
     if (at > starts[starts.length - 1]) starts.push(at);
   }
-  /* A few pieces far above the rest (the Living Specimens, at five times a
-     piece's price) would only widen the last quarter to "39+": where the
-     prices jump by half again or more, they are a band of their own. */
+  /* A few pieces well above the rest (the companions and the Living
+     Specimens, from 99 up) would only widen the last quarter to "57+":
+     where the prices jump by a quarter or more, they are a band of their
+     own. It was half again until 2026-12-10, when the rest rose. */
   const last = starts[starts.length - 1];
   const above = distinct.filter(price => price >= last);
   let jump = 0;
@@ -68,7 +70,7 @@ export function priceBandsFor(items: readonly { price: number }[], most = 4): Pr
   for (let i = 1; i < above.length; i += 1) {
     if (above[i] / above[i - 1] > jump) { jump = above[i] / above[i - 1]; jumpAt = above[i]; }
   }
-  if (jump >= 1.5) starts.push(jumpAt);
+  if (jump >= 1.25) starts.push(jumpAt);
   return starts.map((start, i) => {
     const next = starts[i + 1];
     const highest = next === undefined ? Infinity : Math.max(...prices.filter(price => price < next));
@@ -197,8 +199,9 @@ export function applyFilters(items: readonly ShopItem[], filters: ShopFilters, w
   return sortItems(items.filter(item => passes(item, filters, wallet)), filters.sort);
 }
 
-/** Which release a piece came in, the latest highest: the 2026-12-07 skins, Collection 04, 03, Station 33, the first. */
+/** Which release a piece came in, the latest highest: the 2026-12-10 companions, the 2026-12-07 skins, Collection 04, 03, Station 33, the first. */
 function releaseRank(item: ShopItem) {
+  if (isCompanion(item.id)) return 5;
   if (isLivingSkinItem(item.id)) return 4;
   if (item.id.startsWith('s33v4-')) return 3;
   if (item.id.startsWith('s33v3-')) return 2;

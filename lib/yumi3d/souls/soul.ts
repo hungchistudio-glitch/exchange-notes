@@ -1,0 +1,402 @@
+import * as THREE from "three";
+
+import { shareMaterials } from "../outfitKit";
+import { spread, weld } from "../weld";
+
+import type { SoulWorld } from "./world";
+
+/* =========================================================
+   Souls: what gives a piece a character (Chi, 2026-12-10: 將更多不會動沒有
+   生命的飾品改成有靈魂有生命的飾品)
+
+   livingPieces.ts gives every piece its physics: it swings, trails, glints
+   and sounds. A soul is what it does of its own accord. The one hundred and
+   sixty-seven pieces that had no motion of their own each have one, in eight
+   groups (Chi chose them all), and they share four habits she chose too:
+
+   - 有自己的作息: a piece naps. It wakes when it is put on or touched,
+     stirs by itself now and then (later at night), and drifts off again.
+     `awake` is that, and the soul's own clock `c` runs slow while it naps,
+     so a train still creeps and water still trickles in its sleep.
+   - 彼此認識: pieces worn together know each other. One that is touched
+     wakes the rest a moment later (outfit.ts), and some have something to do
+     with a certain other one (`friend`).
+   - 跟著真實世界: the hour, the moon and the weather (`world`).
+   - 跟著你學習: the words kept today make them livelier (`world.study`),
+     never the other way.
+
+   A soul is written over a piece that is already built: it finds the parts
+   its builder named (outfitKit.ts, `named`), moves them from where they
+   rest, and may bring things of its own (`bring`), which are never in the
+   shop's picture. Every part goes back to where it was built when the
+   reader asks for less motion, and what a soul brought is hidden.
+
+   Smooth: nothing is allocated per frame, vertices are moved only on small
+   meshes, and a soul's code is fetched only when a piece that has it is
+   worn (registry.ts).
+   ========================================================= */
+
+export const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+export const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+export const smooth = (x: number) => { const k = clamp01(x); return k * k * (3 - 2 * k); };
+/** Up and back down over 0..1. */
+export const bump = (x: number) => (x <= 0 || x >= 1 ? 0 : Math.sin(Math.PI * x));
+/** In over the first `a` of 0..1, held, and out over the last `a`. */
+export const hold = (x: number, a = 0.25) => (x <= 0 || x >= 1 ? 0 : smooth(Math.min(x / a, (1 - x) / a)));
+export const TAU = Math.PI * 2;
+
+export function hash(n: number) {
+  const s = Math.sin(n * 127.1 + 0.37) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+/** A slow wander between -1 and 1, different for every seed. */
+export function wander(t: number, seed: number) {
+  return (Math.sin(t * 0.83 + seed * 2.4) + Math.sin(t * 1.37 + seed * 5.1) * 0.6 + Math.sin(t * 0.31 + seed) * 0.8) / 2.4;
+}
+
+/** A value that follows its target with weight: it overshoots and settles. */
+export class Spring {
+  v = 0;
+  constructor(public x = 0, private readonly hz = 2, private readonly damp = 0.45) {}
+  to(target: number, dt: number) {
+    // Stepped finely: a long frame must not blow a stiff spring up.
+    const steps = Math.max(1, Math.ceil(dt / 0.012));
+    const h = dt / steps;
+    const w = this.hz * TAU;
+    for (let i = 0; i < steps; i += 1) {
+      this.v += (w * w * (target - this.x) - 2 * this.damp * w * this.v) * h;
+      this.x += this.v * h;
+    }
+    return this.x;
+  }
+}
+
+/** What a soul is told each frame. */
+export type SoulFrame = {
+  /** Her clock, in seconds. */
+  t: number;
+  dt: number;
+  /** The soul's own clock: it runs slow while it naps, fast when it is glad. */
+  c: number;
+  /** 0 asleep .. 1 awake. */
+  awake: number;
+  /** A finger or the scan ring, just now: 1, gone in about a second. */
+  joy: number;
+  /** Just put on: 1, gone in about three seconds (it looks about). */
+  fresh: number;
+  /** 0 Standard .. 1 Yumi Cosmic. */
+  night: number;
+  world: Readonly<SoulWorld>;
+  /** Where the reader's pointer is, in the world, or null. */
+  look: THREE.Vector3 | null;
+  /** Another piece she wears, by id: where its middle is in the world. */
+  friend(id: string): THREE.Vector3 | null;
+  /** Any of these worn with it: the first one's id. */
+  friendOf(ids: readonly string[]): string | null;
+  /** The scarf's ends, if the piece is one (livingPieces.ts, Cloth). */
+  cloth: ClothGesture | null;
+  /** Her own pupil while she wears an iris: 1 as it rests, less in bright light, more when she is moved. */
+  eye: { pupil: number };
+  /** The colours of the other pieces she has on (a chameleon looks at them). */
+  tones: readonly THREE.Color[];
+  /** How far through something it does now and then: 0..1, or -1 while it is not. */
+  act(seed: number, every: number, lasts: number): number;
+};
+
+/** What a soul may ask of a scarf's cloth. */
+export type ClothGesture = {
+  /** Each end lifted towards the reader and out, radians: as a hand is. */
+  left: number;
+  right: number;
+  /** Drawn in close to her. */
+  hug: number;
+  /** A wave sent down the ends, its height. */
+  surge: number;
+  /** Where the two ends are now, in the scarf's own frame (`front`). */
+  readonly ends: readonly [THREE.Vector3, THREE.Vector3];
+};
+
+export type SoulUpdate = (f: SoulFrame) => void;
+export type SoulBuilder = (piece: Piece) => SoulUpdate;
+
+type Rest = { p: THREE.Vector3; r: THREE.Euler; s: THREE.Vector3; visible: boolean };
+
+/** The built piece, as a soul sees it. */
+export class Piece {
+  private readonly rests = new Map<THREE.Object3D, Rest>();
+  private readonly brought: THREE.Object3D[] = [];
+  private readonly softs: Soft[] = [];
+  private readonly kept: Array<{ attribute: THREE.BufferAttribute; was: Float32Array }> = [];
+  private readonly stills: Array<() => void> = [];
+  /** Something has moved since it was last put back. */
+  stirred = false;
+  constructor(readonly id: string, readonly roots: readonly THREE.Object3D[]) {}
+
+  /** The part its builder gave this name. */
+  part<T extends THREE.Object3D = THREE.Object3D>(name: string): T {
+    for (const root of this.roots) {
+      const found = root.getObjectByName(name);
+      if (found) return found as T;
+    }
+    throw new Error(`${this.id} has no part named ${name}`);
+  }
+
+  /** `name0`, `name1`, … in order. */
+  all(name: string): THREE.Object3D[] {
+    const found: THREE.Object3D[] = [];
+    for (let i = 0; ; i += 1) {
+      const next = this.roots.map(root => root.getObjectByName(`${name}${i}`)).find(Boolean);
+      if (!next) break;
+      found.push(next);
+    }
+    if (!found.length) throw new Error(`${this.id} has no parts named ${name}0…`);
+    return found;
+  }
+
+  /** Something of the soul's own, hidden until it says otherwise. */
+  bring<T extends THREE.Object3D>(parent: THREE.Object3D, object: T): T {
+    object.name ||= "life-soul";
+    if (!object.name.startsWith("life-")) object.name = `life-${object.name}`;
+    object.visible = false;
+    parent.add(object);
+    this.brought.push(object);
+    return object;
+  }
+
+  /** Puts parts in a group that turns about `at` (in the first part's parent), where they are. */
+  pivot(parts: readonly THREE.Object3D[], at: readonly [number, number, number]): THREE.Group {
+    const group = new THREE.Group();
+    group.name = "soul-pivot";
+    group.position.set(...at);
+    parts[0].parent!.add(group);
+    for (const part of parts) {
+      group.add(part);
+      part.position.x -= at[0];
+      part.position.y -= at[1];
+      part.position.z -= at[2];
+    }
+    return group;
+  }
+
+  /** Where a part rests (as built, read the first time it is asked for). */
+  rest(object: THREE.Object3D): Rest {
+    let rest = this.rests.get(object);
+    if (!rest) {
+      rest = { p: object.position.clone(), r: object.rotation.clone(), s: object.scale.clone(), visible: object.visible };
+      this.rests.set(object, rest);
+    }
+    return rest;
+  }
+
+  move(object: THREE.Object3D, x: number, y = 0, z = 0) {
+    const { p } = this.rest(object);
+    object.position.set(p.x + x, p.y + y, p.z + z);
+  }
+
+  turn(object: THREE.Object3D, x: number, y = 0, z = 0) {
+    const { r } = this.rest(object);
+    object.rotation.set(r.x + x, r.y + y, r.z + z);
+  }
+
+  size(object: THREE.Object3D, x: number, y = x, z = x) {
+    const { s } = this.rest(object);
+    object.scale.set(s.x * x, s.y * y, s.z * z);
+  }
+
+  /** A mesh whose vertices the soul moves. */
+  soft(mesh: THREE.Object3D): Soft {
+    const soft = new Soft(mesh as THREE.Mesh);
+    this.softs.push(soft);
+    return soft;
+  }
+
+  /** A body that is alive as it is built (companions.ts): all of it goes back to how it was made, its moved vertices and its motes too. */
+  hold(root: THREE.Object3D) {
+    root.traverse(object => {
+      this.rest(object);
+      const held: Array<THREE.BufferAttribute | undefined> = [];
+      if (object instanceof THREE.InstancedMesh) held.push(object.instanceMatrix);
+      const attributes = (object as THREE.Mesh).geometry?.attributes as Record<string, THREE.BufferAttribute> | undefined;
+      if (attributes?.position?.usage === THREE.DynamicDrawUsage) held.push(attributes.position, attributes.normal);
+      for (const attribute of held) if (attribute) this.kept.push({ attribute, was: Float32Array.from(attribute.array as ArrayLike<number>) });
+    });
+  }
+
+  /** What else has to be put back when it stops: a colour of its own. */
+  whenStill(put: () => void) { this.stills.push(put); }
+
+  /** Everything as it was built. */
+  restAll() {
+    if (!this.stirred) return;
+    this.stirred = false;
+    for (const { attribute, was } of this.kept) { (attribute.array as Float32Array).set(was); attribute.needsUpdate = true; }
+    for (const put of this.stills) put();
+    for (const [object, { p, r, s, visible }] of this.rests) {
+      object.position.copy(p);
+      object.rotation.copy(r);
+      object.scale.copy(s);
+      object.visible = visible;
+    }
+    for (const object of this.brought) object.visible = false;
+    for (const soft of this.softs) soft.reset();
+  }
+
+  get extras(): readonly THREE.Object3D[] { return this.brought; }
+}
+
+const answer = { r: 0, a: 0 };
+
+/**
+ * A mesh moved point by point: its own copy of the geometry (each corner kept
+ * once, weld.ts), its rest kept. `count` and `base` are its points, not its
+ * vertices: a writer answers where a point goes from where it was.
+ */
+export class Soft {
+  readonly base: Float32Array;
+  readonly count: number;
+  private readonly at: Uint32Array;
+  private readonly moved: Float32Array;
+  private readonly position: THREE.BufferAttribute;
+  private readonly uv: THREE.BufferAttribute;
+  private uvBase: Float32Array | null = null;
+  /** Where each vertex's picture is, from the middle: how far (0..1) and round. */
+  private polar: Float32Array | null = null;
+  private still = true;
+  constructor(mesh: THREE.Mesh) {
+    const { geometry, points, at } = weld(mesh.geometry);
+    mesh.geometry = geometry;
+    this.position = mesh.geometry.attributes.position as THREE.BufferAttribute;
+    this.position.setUsage(THREE.DynamicDrawUsage);
+    this.uv = mesh.geometry.attributes.uv as THREE.BufferAttribute;
+    this.base = points;
+    this.moved = points.slice();
+    this.at = at;
+    this.count = points.length / 3;
+  }
+
+  /** `write` is given the array to fill and the rest to fill it from. */
+  apply(write: (out: Float32Array, base: Float32Array) => void) {
+    write(this.moved, this.base);
+    spread(this.moved, this.at, this.position.array as Float32Array);
+    this.position.needsUpdate = true;
+    this.still = false;
+  }
+
+  /** The picture on it, moved instead: `at` is given how far from the middle (0..1) and round, and answers in the same. */
+  redraw(at: (r: number, a: number, out: { r: number; a: number }) => void) {
+    if (!this.polar) {
+      this.uvBase = Float32Array.from(this.uv.array as ArrayLike<number>);
+      this.polar = this.uvBase.slice();
+      for (let i = 0; i < this.polar.length; i += 2) {
+        const x = this.uvBase[i] - 0.5, y = this.uvBase[i + 1] - 0.5;
+        this.polar[i] = Math.hypot(x, y) * 2;
+        this.polar[i + 1] = Math.atan2(y, x);
+      }
+    }
+    const { polar } = this;
+    const to = this.uv.array as Float32Array;
+    for (let i = 0; i < this.uv.count; i += 1) {
+      answer.r = polar[i * 2];
+      answer.a = polar[i * 2 + 1];
+      at(answer.r, answer.a, answer);
+      const r = clamp01(answer.r) * 0.5;
+      to[i * 2] = 0.5 + Math.cos(answer.a) * r;
+      to[i * 2 + 1] = 0.5 + Math.sin(answer.a) * r;
+    }
+    this.uv.needsUpdate = true;
+    this.still = false;
+  }
+
+  reset() {
+    if (this.still) return;
+    if (this.uvBase) { (this.uv.array as Float32Array).set(this.uvBase); this.uv.needsUpdate = true; }
+    this.moved.set(this.base);
+    spread(this.base, this.at, this.position.array as Float32Array);
+    this.position.needsUpdate = true;
+    this.still = true;
+  }
+}
+
+/** How far into Yumi Cosmic the piece being drawn is. Lights are for the night: by day they would only bleach the page (props.ts, Glow). */
+export const ambient = { night: 0 };
+
+// ------------------------------------------------------------------- mood
+
+/** How long it stays up after it is woken, and how long it sleeps. */
+const UP_SECONDS = 9;
+const NAP_SECONDS: readonly [number, number] = [5, 12];
+
+/** A soul at work: the piece, its mood, and what it does. */
+export class Soul {
+  private readonly update_: SoulUpdate;
+  private readonly frame: SoulFrame;
+  private upUntil = -1;
+  private napUntil = 0;
+  private naps = 0;
+  private awake = 0;
+  private joy = 0;
+  private fresh = 1;
+  private clock: number;
+  private readonly seed: number;
+  /** False until its own parts are compiled (scene.ts). */
+  live = true;
+
+  constructor(readonly piece: Piece, build: SoulBuilder) {
+    let seed = 7;
+    for (const ch of piece.id) seed = (seed * 31 + ch.charCodeAt(0)) % 9973;
+    this.seed = seed;
+    this.clock = (seed % 40) + 1;
+    this.update_ = build(piece);
+    shareMaterials(piece.extras);
+    this.frame = {
+      t: 0, dt: 0, c: this.clock, awake: 0, joy: 0, fresh: 1, night: 0,
+      world: { rain: 0, snow: 0, moon: 0, hour: 12, study: 0, word: null, egg: 0 },
+      look: null, cloth: null, eye: { pupil: 1 }, tones: [],
+      friend: () => null,
+      friendOf: () => null,
+      act: (id, every, lasts) => {
+        const n = this.clock / every + hash(id + seed) * 1.0;
+        const k = Math.floor(n);
+        const at = (n - k) * every - hash(k * 1.7 + id) * Math.max(0, every - lasts);
+        return at >= 0 && at < lasts ? at / lasts : -1;
+      },
+    };
+  }
+
+  /** Woken: put on, touched, or by a friend. */
+  stir(strength: number) {
+    this.joy = Math.min(1, this.joy + strength);
+    this.upUntil = this.frame.t + UP_SECONDS * (0.6 + strength * 0.6);
+  }
+
+  update(seconds: number, dt: number, night: number, around: Pick<SoulFrame, "world" | "look" | "friend" | "friendOf" | "cloth" | "eye" | "tones"> & { glance?(id: string, n: number): THREE.Vector3 | null }) {
+    if (!this.live) return;
+    const f = this.frame;
+    const { study } = around.world;
+    if (this.upUntil < 0) { this.upUntil = seconds + UP_SECONDS; this.napUntil = 0; }
+    // Up, then a nap, then up again of its own accord: shorter naps on a day of study, longer at night.
+    if (seconds > this.upUntil && this.napUntil < this.upUntil) {
+      this.naps += 1;
+      const nap = mix(NAP_SECONDS[0], NAP_SECONDS[1], hash(this.naps + this.seed));
+      this.napUntil = seconds + nap * (1 + night * 0.5) * (1 - study * 0.45);
+    }
+    if (this.napUntil > this.upUntil && seconds > this.napUntil) this.upUntil = seconds + UP_SECONDS * (0.7 + 0.6 * hash(this.naps * 3 + this.seed));
+    const wanted = seconds <= this.upUntil ? 1 : 0;
+    // It wakes quickly and nods off slowly.
+    this.awake += (wanted - this.awake) * (1 - Math.exp(-dt * (wanted ? 3.2 : 0.9)));
+    this.joy = Math.max(0, this.joy - dt * 0.9);
+    this.fresh = Math.max(0, this.fresh - dt / 3);
+    this.clock += dt * mix(0.28, 1, this.awake) * (1 + this.joy * 1.4) * (1 + study * 0.35);
+    f.t = seconds; f.dt = dt; f.c = this.clock;
+    f.awake = this.awake; f.joy = this.joy; f.fresh = this.fresh; f.night = night;
+    f.world = around.world; f.cloth = around.cloth;
+    f.friend = around.friend; f.friendOf = around.friendOf; f.eye = around.eye; f.tones = around.tones;
+    // Worn together they notice each other (Chi: 彼此認識): now and then a look, at one of them or up at her.
+    const turn = around.look || this.awake < 0.5 ? -1 : f.act(71, 9, 2.6);
+    f.look = around.look ?? (turn >= 0 ? around.glance?.(this.piece.id, Math.floor(this.clock / 9) + this.seed) ?? null : null);
+    this.piece.stirred = true;
+    ambient.night = night;
+    this.update_(f);
+  }
+}

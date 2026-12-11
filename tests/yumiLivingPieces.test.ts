@@ -1,10 +1,12 @@
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { RELEASED_ITEMS, SHOP_ITEMS, onSale, type ShopItem, type ShopSlot } from "@/lib/shop/catalog";
+import { RELEASED_ITEMS, SHOP_ITEMS, onSale, shopItem, type ShopItem, type ShopSlot } from "@/lib/shop/catalog";
+import { HATCHLING_ITEMS, isCompanion } from "@/lib/shop/companionCollection";
 import { MYTHIC_ITEMS } from "@/lib/shop/mythicCollection";
 import { NIGHTSCALE_ITEMS } from "@/lib/shop/nightscaleCollection";
 import { STARWEAVER_ITEMS } from "@/lib/shop/starweaverCollection";
+import { SOUL_PIECE_PRICES, hasSoul } from "@/lib/shop/soulPieces";
 import {
   bringPieceToLife, life, movesPlainly, LIVING_PIECE_IDS, LIVING_PIECE_PRICES, type LifeMark, type PieceSound,
 } from "@/lib/yumi3d/livingPieces";
@@ -14,6 +16,9 @@ import { buildThumbnailObject, createOutfitRig, disposeObject } from "@/lib/yumi
    Living pieces
    - 2026-12-08 (Chi: 至少 29 樣有生命感的飾品): thirty-nine move, priced
      half as much again.
+   - 2026-12-10 (Chi: 有靈魂有生命的飾品): every piece left got a soul
+     (lib/yumi3d/souls; tests/yumiSouls.test.ts), and the companions came
+     with theirs.
    - 2026-12-09 (Chi: 把商店裡更多商品改成有生命的; every group, the game
      rewards too; 跟著 Yumi 的動作, 眼睛跟著你看, 碰到會有聲音, 夜間模式會發光;
      只漲動得明顯的): every piece has life on her, fifty-five more move
@@ -64,11 +69,14 @@ function pose(object: THREE.Object3D) {
 /** Where each part rests: positions, scales and moved vertices (the engine's own sprites left out). */
 function rest(object: THREE.Object3D) {
   const values: number[] = [];
-  object.traverse(child => {
+  const walk = (child: THREE.Object3D) => {
+    // What the engine or a soul brought with it is left out whole.
     if (child instanceof THREE.Sprite || child.name.startsWith("life-")) return;
-    values.push(...child.position.toArray().map(v => Math.round(v * 1e5)), ...child.scale.toArray().map(v => Math.round(v * 1e5)));
-    if (child instanceof THREE.Mesh) values.push(...Array.from(child.geometry.attributes.position.array as Float32Array, v => Math.round(v * 1e5)));
-  });
+    values.push(...child.position.toArray().map(v => Math.round(v * 1e5) + 0), ...child.scale.toArray().map(v => Math.round(v * 1e5) + 0));
+    if (child instanceof THREE.Mesh) values.push(...Array.from(child.geometry.attributes.position.array as Float32Array, v => Math.round(v * 1e5) + 0));
+    child.children.forEach(walk);
+  };
+  walk(object);
   return values;
 }
 
@@ -93,7 +101,7 @@ function stand() {
 /** Everything she can wear but a skin: the shelves' pieces and the games' rewards. */
 const WEARABLE: readonly ShopItem[] = [
   ...SHOP_ITEMS, ...(MYTHIC_ITEMS as readonly ShopItem[]), ...(STARWEAVER_ITEMS as readonly ShopItem[]),
-  ...(NIGHTSCALE_ITEMS as readonly ShopItem[]),
+  ...(NIGHTSCALE_ITEMS as readonly ShopItem[]), ...HATCHLING_ITEMS,
 ].filter(item => item.slot !== "material");
 
 const SLOTS = [...new Set(WEARABLE.map(item => item.slot))] as ShopSlot[];
@@ -114,10 +122,16 @@ describe("Living pieces: what costs more", () => {
     }
   }, 60_000);
 
-  it("leaves every other piece on sale without motion of its own (a sound or a light at most)", () => {
+  it("and every other piece has a soul instead: its own hours, not a mark", () => {
     canvas();
+    for (const id of Object.keys(SOUL_PIECE_PRICES)) {
+      expect(movesPlainly(id), id).toBe(false);
+      expect(onSale(id) && shopItem(id)!.price === SOUL_PIECE_PRICES[id], id).toBe(true);
+    }
     for (const item of SHOP_ITEMS) {
       if (item.slot === "material" || movesPlainly(item.id)) continue;
+      expect(hasSoul(item.id), item.id).toBe(true);
+      if (isCompanion(item.id)) continue;
       const object = buildThumbnailObject(item.id);
       if (!object) continue;
       expect(marksOf(object).filter(MOVES), item.id).toEqual([]);

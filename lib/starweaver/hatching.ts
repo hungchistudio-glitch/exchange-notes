@@ -1,0 +1,167 @@
+import * as THREE from "three";
+
+import { EGG_ID } from "@/lib/shop/companionCollection";
+import { TUBE_RADIUS } from "@/lib/yumi3d/anatomy";
+import { bringPieceToLife } from "@/lib/yumi3d/livingPieces";
+import { buildThumbnailObject, disposeObject } from "@/lib/yumi3d/outfit";
+import { Spring, TAU, bump, clamp01, hash, smooth } from "@/lib/yumi3d/souls/soul";
+import { tellSouls } from "@/lib/yumi3d/souls/world";
+
+/* =========================================================
+   An egg hatching, inside the reveal (Chi, 2026-12-10: 會孵化的蛋)
+
+   The reader's own egg comes in with its cracks lit, rocks harder and
+   harder, and opens: a flash, the lid thrown off spinning, splinters of
+   shell falling, and whoever was inside springs up and is alive at once
+   (their souls are lib/yumi3d/hatchlings.ts's, the same as on Yumi).
+
+   lib/starweaver/relicShowcase.ts owns the renderer, the light and the
+   slow turn; this is what stands in it. Under reduced motion there is no
+   egg: only who came out.
+   ========================================================= */
+
+/** When it opens, in seconds from the first frame. */
+export const HATCHES_AT = 2.5;
+const KNOCKS = [0.75, 1.2, 1.55, 1.85, 2.05, 2.2, 2.33];
+const SHARDS = 26;
+
+/** What to look at, where the piece is mostly the clasp or the chain it hangs by. */
+const FOCUS: Readonly<Record<string, readonly [x: number, y: number, z: number, r: number]>> = {
+  "hatch-dragon": [0.05, -0.36, 0.02, 0.38],
+  "hatch-phoenix": [-0.02, 0.42, 0, 0.62],
+  "hatch-star-whale": [0.04, -0.33, 0.02, 0.38],
+  "hatch-forest-fawn": [0, -0.35, 0.09, 0.39],
+  "hatch-axolotl": [0.02, 0.45, 0.2, 0.48],
+};
+
+/** A shop picture shows a brow piece on a length of Yumi; here only who hatched is wanted. */
+function withoutYumi(piece: THREE.Object3D) {
+  const tubes: THREE.Mesh[] = [];
+  piece.traverse(part => {
+    const { geometry } = part as THREE.Mesh;
+    if (geometry instanceof THREE.CapsuleGeometry && Math.abs(geometry.parameters.radius - TUBE_RADIUS) < 1e-6) tubes.push(part as THREE.Mesh);
+  });
+  for (const tube of tubes) { tube.removeFromParent(); disposeObject(tube); }
+  return piece;
+}
+
+export type Hatching = {
+  object: THREE.Group;
+  /** Once everything is compiled: from here only the egg is drawn. */
+  begin(): void;
+  update(seconds: number, dt: number): void;
+  /** 0 .. 1 .. 0 round the moment it opens, for the light behind. */
+  flash: number;
+  onKnock?: (strength: number) => void;
+  onHatched?: () => void;
+  dispose(): void;
+};
+
+/** A piece centred, and the same size whatever it is. */
+function framed(piece: THREE.Object3D, focus?: readonly [number, number, number, number]) {
+  const sphere = new THREE.Box3().setFromObject(piece).getBoundingSphere(new THREE.Sphere());
+  if (focus) { sphere.center.set(focus[0], focus[1], focus[2]); sphere.radius = focus[3]; }
+  piece.position.sub(sphere.center);
+  const holder = new THREE.Group();
+  holder.add(piece);
+  holder.scale.setScalar(1 / Math.max(0.05, sphere.radius));
+  return holder;
+}
+
+export function createHatching(itemId: string, reducedMotion: boolean): Hatching | null {
+  const young = buildThumbnailObject(itemId);
+  const egg = reducedMotion ? null : buildThumbnailObject(EGG_ID);
+  if (!young) return null;
+  withoutYumi(young);
+  const object = new THREE.Group();
+  const nest = framed(young, FOCUS[itemId]);
+  const size = nest.scale.x;
+  object.add(nest);
+  const youngLife = bringPieceToLife(itemId, [young]);
+
+  /* Splinters of the shell, thrown when it opens. */
+  const shardMaterial = new THREE.MeshPhysicalMaterial({ color: 0xeaf4fb, roughness: 0.25, clearcoat: 1, side: THREE.DoubleSide });
+  const shards = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.075, 0), shardMaterial, SHARDS);
+  shards.frustumCulled = false;
+  const still = new THREE.Object3D();
+  const place = (t: number) => {
+    for (let i = 0; i < SHARDS; i += 1) {
+      const a = hash(i) * TAU, out = 0.9 + hash(i + 31) * 1.5, up = 1.6 + hash(i + 57) * 2.2;
+      still.position.set(Math.cos(a) * (0.3 + out * t), 0.15 + up * t - 3.6 * t * t, Math.sin(a) * (0.3 + out * t));
+      still.rotation.set(t * (4 + i), t * 6 + i, i);
+      still.scale.setScalar(Math.max(0.0001, (0.5 + hash(i + 9) * 0.8) * (1 - smooth(clamp01((t - 0.5) / 0.6)))));
+      still.updateMatrix();
+      shards.setMatrixAt(i, still.matrix);
+    }
+    shards.instanceMatrix.needsUpdate = true;
+  };
+  place(0);
+
+  const shell = egg ? framed(egg) : null;
+  const shellSize = shell?.scale.x ?? 1;
+  const eggLife = egg ? bringPieceToLife(EGG_ID, [egg]) : null;
+  if (egg && shell) {
+    tellSouls({ egg: 1 });
+    object.add(shell, shards);
+  }
+  const lid = egg?.getObjectByName("egg-lid") ?? null;
+
+  const spring = new Spring(egg ? 0 : 1, 2.1, 0.42);
+  let knocks = 0, hatched = !egg, greeted = !egg;
+  const hatching: Hatching = {
+    object,
+    flash: 0,
+    begin() {
+      if (!egg) return;
+      nest.visible = false;
+      shards.visible = false;
+    },
+    update(seconds, dt) {
+      object.updateWorldMatrix(true, true);
+      if (!hatched && eggLife && shell) {
+        const near = clamp01((seconds - 0.6) / (HATCHES_AT - 0.6));
+        if (knocks < KNOCKS.length && seconds >= KNOCKS[knocks]) {
+          const strength = 0.4 + 0.6 * (knocks / KNOCKS.length);
+          knocks += 1;
+          eggLife.nudge(strength);
+          hatching.onKnock?.(strength);
+        }
+        eggLife.update(seconds, dt, false, 0.35 + near * 0.65);
+        const shiver = near * near;
+        shell.rotation.z = Math.sin(seconds * 34) * 0.05 * shiver;
+        shell.position.x = Math.sin(seconds * 47) * 0.025 * shiver;
+        hatching.flash = shiver * 0.25;
+        if (seconds >= HATCHES_AT) {
+          hatched = true;
+          shell.rotation.z = shell.position.x = 0;
+          nest.visible = shards.visible = true;
+          tellSouls({ egg: 0 });
+          hatching.onHatched?.();
+        }
+        return;
+      }
+      const t = egg ? seconds - HATCHES_AT : 10;
+      if (shell) {
+        // The lid goes up and over; what is left sinks away under whoever stood up in it.
+        if (lid) { lid.position.set(0.14 * t, 0.8 * t - 1.5 * t * t, -0.1 * t); lid.rotation.set(-t * 4, 0, -t * 6); }
+        shell.scale.setScalar(shellSize * Math.max(0.0001, 1 - smooth(clamp01(t / 0.42))));
+        shell.visible = t < 0.42;
+        shards.visible = t < 1.15;
+        if (shards.visible) place(t);
+        hatching.flash = t < 0.7 ? Math.max(bump(clamp01(t / 0.7)), 1 - t / 0.3) : 0;
+      }
+      nest.scale.setScalar(size * Math.max(0.0001, spring.to(1, dt)));
+      if (!greeted && t > 0.7) { greeted = true; youngLife?.nudge(1); }
+      youngLife?.update(seconds, dt, reducedMotion, 0.35);
+    },
+    dispose() {
+      if (!hatched) tellSouls({ egg: 0 });
+      disposeObject(nest);
+      if (shell) disposeObject(shell);
+      shards.geometry.dispose();
+      shardMaterial.dispose();
+      shards.dispose();
+    },
+  };
+  return hatching;
+}

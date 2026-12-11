@@ -3390,6 +3390,7 @@ const traditionalChinese: TranslationDictionary = {
             "original": "把地球上的色彩、滋味與日常驚喜，收進一件件能隨身帶走的小紀念。",
             "station33": "旅程之間，太空站的工坊把黃銅、琉璃與一點好奇心，做成陪你出發的裝備。",
             "collection03": "越過熟悉的軌道，發現暗黑科技、意想不到的質感，以及屬於異想旅人的珍藏。",
+            "companion": "十二隻住在 Yumi 身上的小動物，有自己的作息、彼此認識，也知道外面是晴是雨。還有一顆要靠你的字孵化的蛋，和一條把今天的字排出來的項鍊。",
             "specimen": "科學之眼下的活體標本：藏著花園的透視玻璃、由點描出的身體、虹膜纖維、顯微鏡下的絨毛。每一款都會動，像活著一樣。"
       }
 },
@@ -3406,7 +3407,7 @@ const traditionalChinese: TranslationDictionary = {
       "saving": "正在儲存造型…",
       "autoSave": "已購商品自動儲存穿戴；未購商品僅在此試穿。",
       "newArrivals": "新到貨",
-      "newArrivalsNote": "活體標本 · 16 款會動的皮膚",
+      "newArrivalsNote": "活體夥伴 · 12 隻小動物、一顆蛋，和今天的字",
       "search": "搜尋名稱",
       "searchHint": "七種語言的名稱都找得到",
       "clearSearch": "清除搜尋",
@@ -3452,9 +3453,28 @@ const traditionalChinese: TranslationDictionary = {
             "material": "身體材質"
       }
 },
+    egg: {
+      title: "蛋裡的夥伴",
+      note: "買一顆蛋帶在身邊，收藏 33 個字就會孵化。六隻裡孵出哪一隻，孵了才知道；不另外販售。",
+      collected: "已孵出 {count} / {total}",
+      locked: "還在蛋裡",
+      hint: "收藏 33 個字，就能孵出一隻還沒見過的夥伴。",
+      progress: "{count} / {needed} 個字",
+      leftOne: "再收藏 1 個字就會孵化",
+      leftOther: "再收藏 {count} 個字就會孵化",
+      ready: "蛋在發亮，可以孵化了",
+      hatch: "孵化",
+      hatching: "孵化中…",
+      bring: "買一顆蛋",
+      limited: "孵化限定",
+      revealTitle: "孵出來了！",
+      revealSeal: "蛋裡的夥伴 · 第 {count} 隻，共 {total} 隻",
+      close: "關閉",
+    },
     specimen: {
       "live": "活體",
       "alive": "活",
+      "soul": "靈",
       "compare": "對照",
       "compareHint": "再點一件，和它並排對照",
       "now": "現在",

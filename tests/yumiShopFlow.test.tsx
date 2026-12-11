@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toTraditional } from "@/lib/chinese/toTraditional";
 import type { TranslationLanguage } from "@/lib/i18n/types";
 import type { YumiOutfit } from "@/lib/shop/catalog";
+import { EGG_ID } from "@/lib/shop/companionCollection";
 import { forgetShopView } from "@/lib/shop/rememberedView";
 import { createPreviewWallet, type ShopWallet, type WardrobeState } from "@/lib/shop/wallet";
 
@@ -119,7 +120,7 @@ describe("the Yumi shop", () => {
 
     fireEvent.click(within(sheet).getByRole("button", { name: "Buy" }));
     await waitFor(() => expect(screen.getByText("Yumi is wearing Brass monocle")).toBeInTheDocument(), { timeout: 5000 });
-    expect(capsules(20)).not.toBeNull();
+    expect(capsules(5)).not.toBeNull();
     expect(card("Brass monocle")).toHaveTextContent("Owned");
 
     // The skin she never bought stays on the stand only; reset takes it off.
@@ -143,11 +144,12 @@ describe("the Yumi shop", () => {
 });
 
 function wardrobeWallet(outfit: YumiOutfit, owned: string[]) {
-  let state: WardrobeState = { earned: 500, paid: 0, game: 0, spent: 0, balance: 500, owned, outfit };
+  let state: WardrobeState = { earned: 500, paid: 0, game: 0, spent: 0, balance: 500, owned, outfit, egg: null };
   const wallet: ShopWallet = {
     load: vi.fn(async () => state),
     buy: vi.fn(async id => { state = { ...state, owned: [...state.owned, id] }; return { status: "bought" as const, state }; }),
     wear: vi.fn(async next => { state = { ...state, outfit: next }; return state; }),
+    hatch: vi.fn(async () => ({ item: null, state })),
   };
   return wallet;
 }
@@ -250,10 +252,10 @@ it("filters by collection from chips always in view, without losing the departme
   department("Earrings");
   const filtered = shown().length;
   expect(filtered).toBeGreaterThan(12);
-  expect(filtered).toBeLessThan(37);
+  expect(filtered).toBeLessThan(39);
   fireEvent.click(screen.getByRole("button", { name: /Explore all collections/ }));
   expect(tab("Earrings")).toHaveAttribute("aria-pressed", "true");
-  expect(shown()).toHaveLength(37);
+  expect(shown()).toHaveLength(39);
 }, 15_000);
 
 it("opens on the shop window: the new arrivals, then a shelf of each department", () => {
@@ -261,13 +263,13 @@ it("opens on the shop window: the new arrivals, then a shelf of each department"
   render(<YumiShop wallet={createPreviewWallet(50)} isCosmic={false} onToggleMode={() => {}} preview />);
   const windowShelf = screen.getByRole("region", { name: /New arrivals/ });
   const newCards = within(windowShelf).getAllByRole("button", { pressed: false }).filter(button => button.hasAttribute("data-coach-target"));
-  expect(newCards).toHaveLength(16);
-  // The Living Specimens, each on its plate; a shelf of each department follows.
-  expect(newCards.every(card => card.hasAttribute("data-specimen"))).toBe(true);
+  expect(newCards).toHaveLength(14);
+  // The companions, each with a soul; a shelf of each department follows.
+  expect(newCards.every(card => card.dataset.collection === "companion" && card.dataset.alive === "soul")).toBe(true);
   expect(screen.getByRole("region", { name: /^Earrings/ })).toBeInTheDocument();
 
-  fireEvent.click(within(windowShelf).getByRole("button", { name: "See all 16" }));
-  expect(document.querySelectorAll('[data-coach-target="shop-item"]')).toHaveLength(16);
+  fireEvent.click(within(windowShelf).getByRole("button", { name: "See all 14" }));
+  expect(document.querySelectorAll('[data-coach-target="shop-item"]')).toHaveLength(14);
   fireEvent.click(screen.getByRole("button", { name: /Close/ }));
   expect(screen.getByRole("region", { name: /New arrivals/ })).toBeInTheDocument();
 
@@ -303,7 +305,7 @@ it("filters from the sheet: nothing changes until its key is pressed, and each c
   // The bands are cut from the earrings' own prices: the specimens' is not among them.
   fireEvent.click(screen.getByRole("button", { name: "Filters" }));
   const bands = within(await screen.findByRole("dialog", {}, { timeout: 5000 }));
-  expect(bands.getByRole("button", { name: /^≤ 30/ })).toBeEnabled();
+  expect(bands.getByRole("button", { name: /^≤ 45/ })).toBeEnabled();
   expect(bands.queryByRole("button", { name: /^150\+/ })).toBeNull();
   fireEvent.click(within(screen.getByRole("dialog")).getAllByRole("button", { name: "Close" })[0]);
   await waitFor(() => expect(openSheet()).toBeNull());
@@ -313,7 +315,7 @@ it("filters from the sheet: nothing changes until its key is pressed, and each c
   // Chosen but not applied: closing the sheet leaves the catalogue alone.
   fireEvent.click(screen.getByRole("button", { name: "Filters" }));
   let sheet = await screen.findByRole("dialog", {}, { timeout: 5000 });
-  fireEvent.click(within(sheet).getByRole("button", { name: /^36 \d/ }));
+  fireEvent.click(within(sheet).getByRole("button", { name: /^54 \d/ }));
   fireEvent.click(within(sheet).getAllByRole("button", { name: "Close" })[0]);
   await waitFor(() => expect(openSheet()).toBeNull());
   expect(prices()).toHaveLength(before);
@@ -321,7 +323,7 @@ it("filters from the sheet: nothing changes until its key is pressed, and each c
   // Applied: the key says how many, and the catalogue shows exactly those.
   fireEvent.click(screen.getByRole("button", { name: "Filters" }));
   sheet = await screen.findByRole("dialog", {}, { timeout: 5000 });
-  const middle = within(sheet).getByRole("button", { name: /^36 \d/ });
+  const middle = within(sheet).getByRole("button", { name: /^54 \d/ });
   expect(middle).toHaveAttribute("aria-pressed", "false");
   fireEvent.click(middle);
   // Colour is folded until opened.
@@ -341,9 +343,54 @@ it("filters from the sheet: nothing changes until its key is pressed, and each c
   // Each applied choice is a chip that takes itself off.
   fireEvent.click(screen.getByRole("button", { name: "Remove Gold & amber" }));
   expect(prices().length).toBeGreaterThanOrEqual(promised);
-  fireEvent.click(screen.getByRole("button", { name: "Remove 36" }));
+  fireEvent.click(screen.getByRole("button", { name: "Remove 54" }));
   expect(prices()).toHaveLength(before);
 }, 20_000);
+
+describe("an egg (Chi, 2026-12-10)", () => {
+  const eggShelf = () => document.querySelector<HTMLElement>('[data-egg="true"]')!;
+
+  it("is bought from its own shelf, after asking, and then counts its words", async () => {
+    reader.language = "english";
+    render(<YumiShop wallet={createPreviewWallet(200, [], 20)} isCosmic={false} onToggleMode={() => {}} preview />);
+    await waitFor(() => expect(capsules(200)).not.toBeNull(), { timeout: 5000 });
+    // Six places, none with a name or a try-on until someone has hatched.
+    expect(eggShelf().querySelectorAll('[data-hatchling="sealed"]')).toHaveLength(6);
+    expect(eggShelf().textContent).not.toContain("dragonling");
+
+    fireEvent.click(within(eggShelf()).getByRole("button", { name: /^Get an egg/ }));
+    const sheet = await screen.findByRole("dialog", {}, { timeout: 5000 });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Buy" }));
+    await waitFor(() => expect(capsules(101)).not.toBeNull(), { timeout: 5000 });
+    expect(within(eggShelf()).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "20");
+    expect(eggShelf()).toHaveTextContent("13");
+    expect(within(eggShelf()).queryByRole("button", { name: "Hatch it" })).toBeNull();
+  });
+
+  it("hatches into someone new, shown whole, who can be worn at once", async () => {
+    reader.language = "english";
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const wallet = createPreviewWallet(50, [EGG_ID], 33);
+    const wear = vi.spyOn(wallet, "wear");
+    render(<YumiShop wallet={wallet} isCosmic={false} onToggleMode={() => {}} preview />);
+    await waitFor(() => expect(eggShelf().querySelector('[data-state="ready"]')).not.toBeNull(), { timeout: 10_000 });
+    fireEvent.click(within(eggShelf()).getByRole("button", { name: "Hatch it" }));
+    // Until the egg opens, nothing on the page behind it or its own name says who is inside.
+    const reveal = await screen.findByRole("dialog", { name: "Hatching…" }, { timeout: 5000 });
+    expect(screen.getByRole("button", { name: "Hatch it" })).toBeInTheDocument();
+    expect(eggShelf().querySelectorAll('[data-hatchling="sealed"]')).toHaveLength(6);
+    expect(eggShelf().textContent).not.toContain("dragonling");
+    await screen.findByRole("dialog", { name: "Smoke-ring dragonling" }, { timeout: 8000 });
+    fireEvent.click(await within(reveal).findByRole("button", { name: "Wear it" }, { timeout: 8000 }));
+    await waitFor(() => expect(wear).toHaveBeenCalledWith({ charm: "hatch-dragon" }));
+    await waitFor(() => expect(stand()).toEqual({ charm: "hatch-dragon" }));
+    // The shell is gone, one place is filled, and the next egg can be bought.
+    fireEvent.click(within(reveal).getByRole("button", { name: /Close/ }));
+    expect(eggShelf().querySelectorAll('[data-hatchling="sealed"]')).toHaveLength(5);
+    expect(within(eggShelf()).getByRole("button", { name: /^Get an egg/ })).toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+});
 
 it("says no piece matches only when a choice was made", async () => {
   reader.language = "english";

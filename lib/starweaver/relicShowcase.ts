@@ -3,6 +3,8 @@ import * as THREE from "three";
 import { buildThumbnailObject, disposeObject } from "@/lib/yumi3d/outfit";
 import { makeStudioEnvironment } from "@/lib/yumi3d/scene";
 
+import { createHatching, type Hatching } from "./hatching";
+
 /* =========================================================
    A relic shown whole (Chi, 2026-11-11: "答對七題後的獎品，應該要有個動畫
    跑出顯示得到的神秘物品"; chose the gate sending it out and a full-screen
@@ -17,13 +19,14 @@ import { makeStudioEnvironment } from "@/lib/yumi3d/scene";
    ========================================================= */
 
 /** The light it turns in: Starweaver's ice, Nightscale's gold over ink,
-    the Mythic Vault's warm gilt. */
-export type RevealPalette = "ice" | "gold" | "gilt";
+    the Mythic Vault's warm gilt, and the first morning of what hatches. */
+export type RevealPalette = "ice" | "gold" | "gilt" | "dawn";
 
 const LIGHT: Record<RevealPalette, { stops: [string, string, string, string]; rim: number; fill: number }> = {
   ice: { stops: ["rgba(236,250,252,0.95)", "rgba(150,214,226,0.45)", "rgba(140,130,230,0.12)", "rgba(124,196,209,0)"], rim: 0x9fe3ee, fill: 0xc4ccff },
   gold: { stops: ["rgba(255,244,214,0.95)", "rgba(224,189,106,0.45)", "rgba(110,70,160,0.14)", "rgba(224,189,106,0)"], rim: 0xe9c77a, fill: 0xb9a3e0 },
   gilt: { stops: ["rgba(255,248,226,0.95)", "rgba(240,200,120,0.45)", "rgba(220,150,90,0.12)", "rgba(240,200,120,0)"], rim: 0xffe0a0, fill: 0xffd8c4 },
+  dawn: { stops: ["rgba(255,250,240,0.9)", "rgba(255,206,170,0.36)", "rgba(150,190,255,0.14)", "rgba(255,206,170,0)"], rim: 0xffd9b8, fill: 0xbcd6ff },
 };
 
 export type RelicShowcase = {
@@ -53,7 +56,11 @@ function glowTexture(stops: readonly string[]): THREE.CanvasTexture {
 export function createRelicShowcase(
   canvas: HTMLCanvasElement,
   itemId: string,
-  { reducedMotion = false, palette = "ice" }: { reducedMotion?: boolean; palette?: RevealPalette } = {},
+  { reducedMotion = false, palette = "ice", hatch }: {
+    reducedMotion?: boolean; palette?: RevealPalette;
+    /** It comes out of the reader's egg (hatching.ts), and is alive here as it is on Yumi. */
+    hatch?: { onKnock(strength: number): void; onHatched(): void };
+  } = {},
 ): RelicShowcase | null {
   let renderer: THREE.WebGLRenderer;
   try {
@@ -62,8 +69,10 @@ export function createRelicShowcase(
     return null;
   }
   let piece: THREE.Object3D | null = null;
+  let hatching: Hatching | null = null;
   try {
-    piece = buildThumbnailObject(itemId);
+    if (hatch) hatching = createHatching(itemId, reducedMotion);
+    piece = hatching?.object ?? buildThumbnailObject(itemId);
   } catch {
     piece = null;
   }
@@ -95,11 +104,14 @@ export function createRelicShowcase(
   scene.add(fill);
 
   /* The piece, centred and made the same size whatever it is. */
-  const sphere = new THREE.Box3().setFromObject(piece).getBoundingSphere(new THREE.Sphere());
-  piece.position.sub(sphere.center);
   const holder = new THREE.Group();
   holder.add(piece);
-  holder.scale.setScalar(1 / Math.max(0.05, sphere.radius));
+  if (!hatching) {
+    const sphere = new THREE.Box3().setFromObject(piece).getBoundingSphere(new THREE.Sphere());
+    piece.position.sub(sphere.center);
+    holder.scale.setScalar(1 / Math.max(0.05, sphere.radius));
+  }
+  if (hatching && hatch) { hatching.onKnock = hatch.onKnock; hatching.onHatched = hatch.onHatched; }
   const spinner = new THREE.Group();
   spinner.add(holder);
   scene.add(spinner);
@@ -148,7 +160,19 @@ export function createRelicShowcase(
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     const s = (now - started) / 1000;
-    if (reducedMotion) {
+    if (hatching) {
+      /* It looks at who brought it up: a slow sway, never its back. */
+      const arrive = reducedMotion ? 1 : easeOut(Math.min(1, s / 0.6));
+      spinner.scale.setScalar(0.5 + 0.5 * arrive);
+      spinner.rotation.y = reducedMotion ? -0.15 : -0.1 + Math.sin(s * 0.5) * 0.35;
+      spinner.position.y = reducedMotion ? 0 : Math.sin(s * 1.2) * 0.03;
+      hatching.update(s, dt);
+      if (!reducedMotion) {
+        orbit.rotation.z += dt * 0.35;
+        halo.scale.setScalar(3.4 + hatching.flash * 3.2);
+        (halo.material as THREE.SpriteMaterial).opacity = Math.min(1, 0.5 + 0.1 * Math.sin(s * 1.6) + hatching.flash * 0.6);
+      }
+    } else if (reducedMotion) {
       spinner.rotation.y = 0.6;
     } else {
       /* In small and spinning; then a slow turn and a breath. */
@@ -175,6 +199,8 @@ export function createRelicShowcase(
 
   const ready = renderer.compileAsync(scene, camera).catch(() => undefined).then(() => {
     if (disposed) return;
+    hatching?.begin();
+    if (hatching && reducedMotion) hatch?.onHatched();
     renderer.render(scene, camera);
     frame = requestAnimationFrame(draw);
   });
@@ -188,7 +214,8 @@ export function createRelicShowcase(
       document.removeEventListener("visibilitychange", onVisibility);
       /* Nothing goes while its compile is in flight (lib/yumi3d/AGENTS.md). */
       void ready.finally(() => {
-        disposeObject(holder);
+        if (hatching) hatching.dispose();
+        else disposeObject(holder);
         (halo.material as THREE.Material).dispose();
         moteMaterial.dispose();
         glow.dispose();

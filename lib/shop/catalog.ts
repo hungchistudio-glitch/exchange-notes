@@ -1,4 +1,6 @@
+import { COMPANION_ITEMS, HATCHLING_ITEMS } from "./companionCollection";
 import { LIVING_PIECE_PRICES } from "./livingPieces";
+import { SOUL_PIECE_PRICES } from "./soulPieces";
 import { COLLECTION03_ITEMS } from "./collection03";
 import { sevenNames } from "./jaKoNames";
 import { COLLECTION04_ITEMS } from "./collection04";
@@ -228,14 +230,15 @@ const ROWS: Record<ShopCountry, Row[]> = {
 };
 
 /** Everything the shelves have ever held, before the Living Specimens: the 333.
- *  Since 2026-12-08 the thirty-nine living pieces cost more (livingPieces.ts). */
+ *  Since 2026-12-08 the living pieces cost more (livingPieces.ts), and since
+ *  2026-12-10 the rest, each given a soul (soulPieces.ts). */
 export const RELEASED_ITEMS: readonly ShopItem[] = [...SHOP_COUNTRIES.flatMap(country =>
   ROWS[country].map(([id, slot, price, tone, zh, en, fr, it, es]) => ({
     id, country, slot, price, tone,
     names: sevenNames(id, { "traditional-chinese": zh, english: en, french: fr, italian: it, spanish: es }),
   })),
 ), ...CULTURAL_ITEMS, ...COLLECTION03_ITEMS, ...COLLECTION04_ITEMS].map(item =>
-  LIVING_PIECE_PRICES[item.id] ? { ...item, price: LIVING_PIECE_PRICES[item.id] } : item);
+  ({ ...item, price: LIVING_PIECE_PRICES[item.id] ?? SOUL_PIECE_PRICES[item.id] ?? item.price }));
 
 /* Since 2026-12-07 the shop's only skins are the sixteen Living Specimens
    (livingSkinCollection.ts): Chi replaced the 72 before them. Those are
@@ -243,16 +246,17 @@ export const RELEASED_ITEMS: readonly ShopItem[] = [...SHOP_COUNTRIES.flatMap(co
    owns one keeps it in the wardrobe and wears it. */
 export const RETIRED_ITEMS: readonly ShopItem[] = RELEASED_ITEMS.filter(item => item.slot === "material");
 
-/** What is on the shelves and for sale: the 333 less the 72 retired skins, and the 16 Living Specimens (277). */
+/** What is on the shelves and for sale: the 333 less the 72 retired skins, the 16 Living Specimens and the 14 companions (291). */
 export const SHOP_ITEMS: readonly ShopItem[] = [
   ...RELEASED_ITEMS.filter(item => item.slot !== "material"),
   ...LIVING_SKIN_ITEMS,
+  ...COMPANION_ITEMS,
 ];
 
 /* The limited pieces are not on the shelves (they are not in SHOP_ITEMS): the Mythic Vault's 33, Starweaver's 17 relics and
-   Hangyumi's 24 Nightscale pieces. Once
+   Hangyumi's 24 Nightscale pieces, and the six that hatch from an egg. Once
    owned they are worn like any other: every lookup by id knows them. */
-const LIMITED_ITEMS: readonly ShopItem[] = [...MYTHIC_ITEMS, ...STARWEAVER_ITEMS, ...NIGHTSCALE_ITEMS];
+const LIMITED_ITEMS: readonly ShopItem[] = [...MYTHIC_ITEMS, ...STARWEAVER_ITEMS, ...NIGHTSCALE_ITEMS, ...HATCHLING_ITEMS];
 const BY_ID = new Map([...SHOP_ITEMS, ...RETIRED_ITEMS, ...LIMITED_ITEMS].map(item => [item.id, item]));
 const ON_SALE = new Set(SHOP_ITEMS.map(item => item.id));
 

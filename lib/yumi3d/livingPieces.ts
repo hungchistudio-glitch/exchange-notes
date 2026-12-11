@@ -1,5 +1,9 @@
 import * as THREE from "three";
 
+import { hasSoul, soulFor } from "./souls/registry";
+import { Piece, Soul, type ClothGesture, type SoulBuilder, type SoulFrame } from "./souls/soul";
+import { soulWorld } from "./souls/world";
+import { spread, weld } from "./weld";
 
 /* =========================================================
    Living pieces: shop pieces that move on Yumi (Chi, 2026-12-08)
@@ -38,6 +42,9 @@ import * as THREE from "three";
    when the piece is put on, adds the emitters' sprites (so the scan ring's
    clipping plane is adopted with the rest, dressScan.ts) and returns a
    handle the outfit rig ticks every frame.
+
+   Since 2026-12-10 the pieces that had only those have a character too
+   (souls/soul.ts): what they do of their own accord, over all of this.
 
    Smooth: transforms only, never a material a builder may share; emitters
    are small pools of sprites made once; nothing is allocated per frame.
@@ -109,11 +116,24 @@ export function life<T extends THREE.Object3D>(object: T, ...marks: LifeMark[]):
   return object;
 }
 
+/** Who a piece is worn with, and where the reader points. */
+export type Company = Pick<SoulFrame, "look" | "friend" | "friendOf" | "eye" | "tones"> & {
+  /** Somebody to look at when no finger is about: another living piece she wears, or her own eye. */
+  glance(id: string, n: number): THREE.Vector3 | null;
+};
+const ALONE: Company = { look: null, friend: () => null, friendOf: () => null, eye: { pupil: 1 }, tones: [], glance: () => null };
+
 export type PieceLife = {
-  /** Per frame: `seconds` on her clock, `dt` since the last frame, `night` 0 (Standard) .. 1 (Cosmic). */
-  update(seconds: number, dt: number, reducedMotion: boolean, night?: number): void;
+  /** Per frame: `seconds` on her clock, `dt` since the last frame, `night` 0 (Standard) .. 1 (Cosmic), and who it is worn with. */
+  update(seconds: number, dt: number, reducedMotion: boolean, night?: number, company?: Company): void;
   /** A finger or the scan ring: 0..1. */
   nudge(strength: number): void;
+  /** Woken by another piece she wears: its soul only. */
+  rouse(strength: number): void;
+  /** True while it has a soul whose code has not come yet (souls/registry.ts). */
+  readonly wantsSoul: boolean;
+  /** Gives it its soul, once that is here. What the soul brought, for the scene to compile, then `begin`. */
+  takeSoul(): { brought: readonly THREE.Object3D[]; begin(): void } | null;
   /** What it sounds like under a finger. */
   readonly voice: PieceSound;
   /** Its middle in world space, for a finger's ray (refreshed each update). */
@@ -313,19 +333,26 @@ class Emitter {
 
 /* Cloth and water ripple on the CPU: these meshes are small (a few hundred
    vertices), and a shader would mean a program of their own. The base
-   positions are kept once; the geometry is the piece's own (each piece is
-   built afresh, never shared between two). */
+   positions are kept once, each point worked out once (weld.ts); the
+   geometry is the piece's own (each piece is built afresh, never shared
+   between two). */
 class Ripple {
   private readonly base: Float32Array;
+  private readonly moved: Float32Array;
+  private readonly at: Uint32Array;
   private readonly position: THREE.BufferAttribute;
   private readonly min: number;
   private readonly span: number;
   private readonly alongIndex: number;
   private readonly acrossIndex: number;
   constructor(mesh: THREE.Mesh, private readonly mark: Extract<LifeMark, { kind: "ripple" }>) {
-    const geometry = mesh.geometry;
+    const { geometry, points, at } = weld(mesh.geometry);
+    mesh.geometry.dispose();
+    mesh.geometry = geometry;
     this.position = geometry.attributes.position as THREE.BufferAttribute;
-    this.base = Float32Array.from(this.position.array as ArrayLike<number>);
+    this.base = points;
+    this.moved = points.slice();
+    this.at = at;
     this.alongIndex = "xyz".indexOf(mark.along);
     this.acrossIndex = "xyz".indexOf(mark.across);
     let lo = Infinity, hi = -Infinity;
@@ -337,9 +364,9 @@ class Ripple {
 
   update(seconds: number, push: number, reduced: boolean) {
     const { amp, waves, speed } = this.mark;
-    const array = this.position.array as Float32Array;
+    const array = this.moved;
     if (reduced) {
-      array.set(this.base);
+      spread(this.base, this.at, this.position.array as Float32Array);
       this.position.needsUpdate = true;
       return;
     }
@@ -355,6 +382,7 @@ class Ripple {
       array[i + 2] = this.base[i + 2];
       array[i + this.acrossIndex] += w;
     }
+    spread(array, this.at, this.position.array as Float32Array);
     this.position.needsUpdate = true;
   }
 }
@@ -467,12 +495,20 @@ const CLOTH_DAMP = 3.2;
 
 class Cloth {
   private readonly parts: Array<{
-    position: THREE.BufferAttribute; base: Float32Array; depth: Float32Array; side: Float32Array; toLocal: THREE.Matrix3;
+    position: THREE.BufferAttribute;
+    /** Its points (weld.ts): which each vertex stands on, where they rest, where they are now, how far below the knot and how far to the side. */
+    at: Uint32Array; base: Float32Array; moved: Float32Array; depth: Float32Array; side: Float32Array;
+    toLocal: THREE.Matrix3;
+    /** Which hand it is: -1 left, 1 right, 0 the middle of the scarf, which is never lifted. */
+    hand: number;
   }> = [];
   private readonly reach: number;
   private lagX = 0; private lagZ = 0; private vx = 0; private vz = 0;
   private readonly felt = new Felt();
   private readonly d = new THREE.Vector3();
+  /** What its soul asks of it (souls/scarves.ts): an end lifted, drawn close, a wave sent down. */
+  readonly gesture: ClothGesture = { left: 0, right: 0, hug: 0, surge: 0, ends: [new THREE.Vector3(), new THREE.Vector3()] };
+  private readonly tips: Array<{ part: number; at: number; depth: number; toFront: THREE.Matrix4 } | null> = [null, null];
 
   constructor(private readonly root: THREE.Object3D, skip: ReadonlySet<THREE.Object3D>) {
     root.updateWorldMatrix(true, true);
@@ -485,20 +521,28 @@ class Cloth {
       if (!mesh.isMesh || (mesh as THREE.InstancedMesh).isInstancedMesh || skip.has(mesh)) return;
       const source = mesh.geometry.attributes.position;
       if (!source || source.itemSize !== 3 || !(source instanceof THREE.BufferAttribute)) return;
-      mesh.geometry = mesh.geometry.clone();
-      const position = mesh.geometry.attributes.position as THREE.BufferAttribute;
+      const { geometry, points, at } = weld(mesh.geometry);
+      mesh.geometry = geometry;
+      const position = geometry.attributes.position as THREE.BufferAttribute;
       position.setUsage(THREE.DynamicDrawUsage);
       relative.multiplyMatrices(inverse, mesh.matrixWorld);
       const toLocal = new THREE.Matrix3().setFromMatrix4(relative).invert();
-      const depth = new Float32Array(position.count);
-      const side = new Float32Array(position.count);
-      for (let i = 0; i < position.count; i += 1) {
-        p.fromBufferAttribute(position, i).applyMatrix4(relative);
+      const depth = new Float32Array(points.length / 3);
+      const side = new Float32Array(points.length / 3);
+      for (let i = 0; i < depth.length; i += 1) {
+        p.fromArray(points, i * 3).applyMatrix4(relative);
         depth[i] = Math.max(0, -p.y);
         side[i] = p.x;
+        const end = p.x < 0 ? 0 : 1;
+        if (depth[i] > (this.tips[end]?.depth ?? 0)) this.tips[end] = { part: this.parts.length, at: i, depth: depth[i], toFront: relative.clone() };
         reach = Math.max(reach, depth[i]);
       }
-      this.parts.push({ position, base: Float32Array.from(position.array as ArrayLike<number>), depth, side, toLocal });
+      let lean = 0, weight = 0, low = 0;
+      for (let i = 0; i < depth.length; i += 1) { lean += side[i] * depth[i]; weight += depth[i]; low = Math.max(low, depth[i]); }
+      lean = weight > 0 ? lean / weight : 0;
+      // A whole end is a hand. What hangs in the middle, or hardly hangs, is not.
+      const hand = low > 0.2 && Math.abs(lean) > 0.035 ? Math.sign(lean) : 0;
+      this.parts.push({ position, at, base: points, moved: points.slice(), depth, side, toLocal, hand });
     });
     this.reach = Math.max(reach, 1e-3);
   }
@@ -506,7 +550,8 @@ class Cloth {
   update(seconds: number, dt: number, push: number, reduced: boolean) {
     if (reduced) {
       for (const part of this.parts) {
-        (part.position.array as Float32Array).set(part.base);
+        part.moved.set(part.base);
+        spread(part.base, part.at, part.position.array as Float32Array);
         part.position.needsUpdate = true;
       }
       return;
@@ -523,9 +568,11 @@ class Cloth {
       this.lagZ = THREE.MathUtils.clamp(this.lagZ + this.vz * step, -0.12, 0.7);
     }
     const flutter = 0.016 * (1 + push * 2);
+    const { left, right, hug, surge } = this.gesture;
+    const posed = left !== 0 || right !== 0 || hug !== 0 || surge !== 0;
     for (const part of this.parts) {
-      const array = part.position.array as Float32Array;
-      const { base, depth, side, toLocal } = part;
+      const { moved: array, base, depth, side, toLocal, hand } = part;
+      const raised = hand < 0 ? left : hand > 0 ? right : 0;
       for (let i = 0, j = 0; i < depth.length; i += 1, j += 3) {
         const h = depth[i];
         if (h <= 0) {
@@ -536,13 +583,34 @@ class Cloth {
         const w = t * Math.sqrt(t);
         const wave = Math.sin(h * 16 - seconds * 3.4 + side[i] * 7) * flutter * w
           + Math.sin(seconds * 1.3 + side[i] * 3) * flutter * 0.45 * w;
-        this.d.set(this.lagX * h * w + wave * 0.35, 0, this.lagZ * h * w + wave).applyMatrix3(toLocal);
+        this.d.set(this.lagX * h * w + wave * 0.35, 0, this.lagZ * h * w + wave);
+        if (posed) {
+          /* An end is lifted about the knot, out to its own side and toward
+             the reader (her shell is behind it), the far end furthest. */
+          const x = side[i];
+          const lift = raised * Math.min(1, Math.sqrt(t) * 1.15);
+          if (lift !== 0) {
+            const turn = lift * hand;
+            const c = Math.cos(turn), n = Math.sin(turn);
+            this.d.x += x * c + h * n - x;
+            this.d.y += x * n - h * c + h;
+            this.d.z += Math.abs(Math.sin(lift)) * h * 0.35;
+          }
+          this.d.x -= x * hug * t * 0.55;
+          this.d.z += Math.sin(t * 9 - seconds * 9) * surge * w;
+          this.d.x += Math.cos(t * 9 - seconds * 9) * surge * w * 0.5;
+        }
+        this.d.applyMatrix3(toLocal);
         array[j] = base[j] + this.d.x;
         array[j + 1] = base[j + 1] + this.d.y;
         array[j + 2] = base[j + 2] + this.d.z;
       }
+      spread(array, part.at, part.position.array as Float32Array);
       part.position.needsUpdate = true;
     }
+    this.tips.forEach((tip, i) => {
+      if (tip) this.gesture.ends[i].fromArray(this.parts[tip.part].moved, tip.at * 3).applyMatrix4(tip.toFront);
+    });
   }
 }
 
@@ -765,11 +833,16 @@ export function bringPieceToLife(id: string, objects: THREE.Object3D[]): PieceLi
   glowFromEmissive(objects, glow);
   const slot = objects[0]?.userData.shopSlot as string | undefined;
   const moves = (mark: LifeMark) => mark.kind !== "voice" && mark.kind !== "glow";
-  if (!marked.some(({ mark }) => moves(mark)) && slot && SLOT_LIFE[slot]) {
+  /* A companion is alive as it is built, and brings its own soul with it
+     (companions.ts); the rest have theirs by id, fetched when worn. */
+  let own: SoulBuilder | null = null;
+  for (const root of objects) root.traverse(object => { own ??= (object.userData.soul as SoulBuilder | undefined) ?? null; });
+  const souled = hasSoul(id) || !!own;
+  if (!souled && !marked.some(({ mark }) => moves(mark)) && slot && SLOT_LIFE[slot]) {
     for (const root of objects) for (const part of root.children) for (const mark of SLOT_LIFE[slot]!) marked.push({ object: part, mark });
   }
   // Nothing of its own that moves: it glints (and swings too, if it hangs).
-  const glint = !marked.some(({ mark }) => moves(mark)) ? new Glint(objects, id.length * 3.7 + id.charCodeAt(0)) : null;
+  const glint = !souled && !marked.some(({ mark }) => moves(mark)) ? new Glint(objects, id.length * 3.7 + id.charCodeAt(0)) : null;
   const rippled = new Set<THREE.Object3D>();
   for (const { object, mark } of marked) {
     seed += 1;
@@ -794,11 +867,36 @@ export function bringPieceToLife(id: string, objects: THREE.Object3D[]): PieceLi
   let nudges = 0;
   let kicked = false;
 
+  let soul: Soul | null = null;
+  const around = { ...ALONE, world: soulWorld(), cloth: cloths[0]?.gesture ?? null };
+  const piece = souled ? new Piece(id, objects) : null;
+  const build = own ?? (souled ? soulFor(id) : null);
+  if (piece && build) soul = new Soul(piece, build);
+
   return {
     centre,
     voice,
     get probe() { return probe; },
+    get wantsSoul() { return !!piece && !soul; },
+    takeSoul() {
+      const late = piece && !soul ? soulFor(id) : null;
+      if (!piece || !late) return null;
+      const taken = new Soul(piece, late);
+      taken.live = false;
+      soul = taken;
+      /* Cut by the scan ring with the rest of the piece: the same planes
+         (dressScan.ts), before the compile. */
+      for (const object of piece.extras) {
+        object.traverse(child => {
+          const own = (child as THREE.Mesh).material;
+          for (const material of Array.isArray(own) ? own : own ? [own] : []) material.clippingPlanes = probe?.clippingPlanes ?? null;
+        });
+      }
+      return { brought: piece.extras, begin() { taken.live = true; } };
+    },
+    rouse(strength) { soul?.stir(strength); },
     nudge(strength) {
+      soul?.stir(strength);
       nudges += 1;
       push = Math.min(1.5, push + strength);
       spinBoost = Math.min(6, spinBoost + strength * 5);
@@ -806,7 +904,7 @@ export function bringPieceToLife(id: string, objects: THREE.Object3D[]): PieceLi
       for (const e of emitters) e.puff(strength);
       kicked = true;
     },
-    update(seconds, dt, reduced, night = 0) {
+    update(seconds, dt, reduced, night = 0, company = ALONE) {
       /* Its middle, measured once in the first object's own frame (bounds
          are dear to walk every frame), then carried by that frame. */
       const first = objects[0];
@@ -894,6 +992,15 @@ export function bringPieceToLife(id: string, objects: THREE.Object3D[]): PieceLi
           }
         }
       }
+      if (!soul) return;
+      if (reduced) { soul.piece.restAll(); return; }
+      around.look = company.look;
+      around.friend = company.friend;
+      around.friendOf = company.friendOf;
+      around.eye = company.eye;
+      around.tones = company.tones;
+      around.world = soulWorld();
+      soul.update(seconds, dt, night, around);
     },
   };
 }

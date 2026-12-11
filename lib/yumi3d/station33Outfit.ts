@@ -3,8 +3,8 @@ import * as THREE from "three";
 import { EYE_RADIUS, TUBE_FRONT, TUBE_RADIUS } from "./anatomy";
 import { life } from "./livingPieces";
 import {
-  SHELL_REPEAT, bendToEye, brass, chain, clothBand, ellipseRing, extrude, glaze, group, irisCap, lathe,
-  mesh, paint, phys, radialShape, roundedRect, std, stripes, tail, taperedTube, tintedLens,
+  SHELL_REPEAT, bake, bendToEye, brass, chain, clothBand, ellipseRing, extrude, glaze, group, irisCap, lathe,
+  mesh, named, paint, phys, radialShape, roundedRect, std, stripes, tail, taperedTube, tintedLens,
   type NeckPiece, type ShellFinish,
 } from "./outfitKit";
 
@@ -258,7 +258,7 @@ function buildSixBlade(): THREE.Object3D {
 
 function buildEightPetal(): THREE.Object3D {
   const s = radialShape(256, (_i, a) => 0.2 + 0.09 * Math.pow(Math.abs(Math.cos(4 * (a - Math.PI / 2))), 0.75));
-  return group(onEye(s, std(0x29354b, 0, 0.38, { envMapIntensity: 0.6 }), 0.06, 0.018));
+  return group(named("pupil", onEye(s, std(0x29354b, 0, 0.38, { envMapIntensity: 0.6 }), 0.06, 0.018)));
 }
 
 export const STATION33_PUPILS: Record<string, () => THREE.Object3D> = {
@@ -349,10 +349,10 @@ const lagoonIris = () => irisCanvas(3313, (ctx, _rand, R) => {
 });
 
 export const STATION33_IRISES: Record<string, () => THREE.Object3D> = {
-  "s33-tea-radial": () => group(irisCap(teaIris(), 1.006, std(0xffffff, 0, 0.38, { envMapIntensity: 0.8 }))),
-  "s33-champagne-sunray": () => group(irisCap(sunrayIris(), 1.006, std(0xffffff, 0.15, 0.3, { envMapIntensity: 0.9 }))),
-  "s33-lagoon-rings": () => group(irisCap(lagoonIris(), 1.006,
-    phys(0xffffff, { roughness: 0.23, clearcoat: 0.4, clearcoatRoughness: 0.1, envMapIntensity: 0.8 }))),
+  "s33-tea-radial": () => group(named("iris", irisCap(teaIris(), 1.006, std(0xffffff, 0, 0.38, { envMapIntensity: 0.8 })))),
+  "s33-champagne-sunray": () => group(named("iris", irisCap(sunrayIris(), 1.006, std(0xffffff, 0.15, 0.3, { envMapIntensity: 0.9 })))),
+  "s33-lagoon-rings": () => group(named("iris", irisCap(lagoonIris(), 1.006,
+    phys(0xffffff, { roughness: 0.23, clearcoat: 0.4, clearcoatRoughness: 0.1, envMapIntensity: 0.8 })))),
 };
 
 // ----------------------------------------------------------------- eyewear
@@ -395,7 +395,7 @@ function buildTitaniumVisor(): THREE.Object3D {
   const visor = mesh(bendToEye(new THREE.ShapeGeometry(visorShape, 64), k, 0.12),
     phys(0x1d2c44, { metalness: 0.35, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.2 }),
     0, 0, 0.762);
-  const g = group(frame, visor);
+  const g = named("glasses", group(frame, named("visor", visor)));
   for (const side of [-1, 1]) {
     const x = side * 0.66;
     const z = frameZ(0.76, k, x);
@@ -414,9 +414,9 @@ function buildDecoLens(): THREE.Object3D {
   // the setbacks of a Paris façade.
   const steps = [[0.54, 0.47, 0.035, 0.74], [0.49, 0.44, 0.05, 0.755], [0.45, 0.415, 0.065, 0.77]] as const;
   const g = group();
-  for (const [outer, inner, depth, z] of steps) {
-    g.add(mesh(bendToEye(extrude(octagonRing(outer, inner), depth, 0.008, 8), k, 0.1), metal, 0, 0, z));
-  }
+  steps.forEach(([outer, inner, depth, z], i) => {
+    g.add(named(`step${i}`, mesh(bendToEye(extrude(octagonRing(outer, inner), depth, 0.008, 8), k, 0.1), metal, 0, 0, z)));
+  });
   const lens = mesh(bendToEye(new THREE.ShapeGeometry(octagon(0.425) as THREE.Shape, 8), k, 0.1), tintedLens(0xc9ccd0, 0.2), 0, 0, 0.785);
   // A clasp on one side, the way a monocle's cord is held; a stud on the other.
   const xl = -0.55;
@@ -435,7 +435,7 @@ function buildRacingLens(): THREE.Object3D {
   const lensShape = new THREE.Shape();
   lensShape.absellipse(0, 0, 0.51, 0.24, 0, Math.PI * 2, false, 0);
   const lens = mesh(bendToEye(new THREE.ShapeGeometry(lensShape, 48), k, 0.1), tintedLens(0x1a222b, 0.72), 0, 0, 0.775);
-  const g = group(frame, lens);
+  const g = named("glasses", group(frame, lens));
   for (const side of [-1, 1]) {
     const x = side * 0.62;
     const z = frameZ(0.77, k, x);
@@ -503,7 +503,7 @@ function buildTeaCone(): THREE.Object3D {
   const contact = 0.29;
   const band = mesh(new THREE.TorusGeometry(contact, 0.026, 10, 48), std(0x8a6a36, 0, 0.7), 0, underside(contact) - 0.02, 0);
   band.rotation.x = Math.PI / 2;
-  const hat = group(cone, finial, band);
+  const hat = named("hat", group(cone, named("finial", finial), band));
   hat.position.y = -drop;
   return group(hat);
 }
@@ -642,7 +642,7 @@ function buildPleatedRibbon(): NeckPiece {
   right.rotation.z = -0.14;
   const clasp = brassClasp(0.06);
   clasp.position.z = 0.04;
-  return { band, front: group(left, right, clasp) };
+  return { band, front: group(named("pleat0", left), named("pleat1", right), named("clasp", clasp)) };
 }
 
 function buildRibbedLoop(): NeckPiece {
@@ -652,7 +652,7 @@ function buildRibbedLoop(): NeckPiece {
   drop.rotation.set(-0.15, 0, 0.12);
   const button = mesh(new THREE.SphereGeometry(0.055, 16, 12), gold(), 0, 0, 0.04);
   button.scale.z = 0.6;
-  return { band, front: group(drop, button) };
+  return { band, front: group(named("drop", drop), named("button", button)) };
 }
 
 function buildFringedBand(): NeckPiece {
@@ -668,8 +668,8 @@ function buildFringedBand(): NeckPiece {
   flapR.position.x = 0.07;
   flapR.rotation.z = -0.1;
   const fringe = group();
-  for (const [x, length] of [[-0.09, 0.2], [0, 0.22], [0.09, 0.18]] as const) {
-    fringe.add(rod([[x, -0.24, 0.012], [x * 1.05, -0.24 - length, 0.012]], 0.022, cream));
+  for (const [i, [x, length]] of ([[-0.09, 0.2], [0, 0.22], [0.09, 0.18]] as const).entries()) {
+    fringe.add(named(`fringe${i}`, rod([[x, -0.24, 0.012], [x * 1.05, -0.24 - length, 0.012]], 0.022, cream)));
   }
   const clasp = mesh(extrude(roundedRect(0.14, 0.1, 0.03), 0.04, 0.01), std(0xb08a4c, 0.7, 0.35), 0, 0.01, 0.035);
   return { band, front: group(flapL, flapR, fringe, clasp) };
@@ -707,7 +707,7 @@ function perforatedPlate(w: number, h: number, colour: THREE.ColorRepresentation
   for (let y = -h / 2 + step; y < h / 2 - 1e-6; y += step) {
     beads.add(mesh(bead, edge, w / 2, y, 0.02), mesh(bead, edge, -w / 2, y, 0.02));
   }
-  return group(plate, beads);
+  return group(plate, bake(beads));
 }
 
 function buildMountainStamp(): THREE.Object3D {
@@ -723,7 +723,7 @@ function buildMountainStamp(): THREE.Object3D {
   const mountain = mesh(extrude(ridge, 0.025, 0.006, 8), enamel(0xe7e1d2, 0.4, 0.3), 0, 0, 0.05);
   const sun = mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 24), edge, 0.11, 0.17, 0.05);
   sun.rotation.x = Math.PI / 2;
-  return group(base, mountain, sun, backPins());
+  return group(named("plate", base), named("mountain", mountain), named("sun", sun), backPins());
 }
 
 function buildBoardingTag(): THREE.Object3D {
@@ -751,7 +751,7 @@ function buildBoardingTag(): THREE.Object3D {
   });
   const face = mesh(new THREE.PlaneGeometry(w * 0.9, h * 0.9), std(0xffffff, 0, 0.6, { map: print, transparent: true }), 0, -0.01, 0.047);
   const eyelet = mesh(new THREE.TorusGeometry(0.045, 0.014, 10, 28), gold(), 0, h / 2 - 0.1, 0.045);
-  return group(plate, face, eyelet, backPins());
+  return group(named("plate", plate), face, eyelet, backPins());
 }
 
 function buildRosetteStamp(): THREE.Object3D {
@@ -763,12 +763,12 @@ function buildRosetteStamp(): THREE.Object3D {
     const a = (i / 8) * Math.PI * 2;
     const petal = mesh(new THREE.SphereGeometry(0.05, 16, 12), wine, Math.cos(a) * 0.085, Math.sin(a) * 0.085, 0.05);
     petal.scale.z = 0.45;
-    rosette.add(petal);
+    rosette.add(named(`petal${i}`, petal));
   }
   const heart = mesh(new THREE.SphereGeometry(0.035, 14, 10), enamel(0xd9c8b8, 0.3, 0.6), 0, 0, 0.06);
   heart.scale.z = 0.5;
   const frame = mesh(new THREE.TorusGeometry(0.155, 0.014, 8, 48), edge, 0, 0, 0.045);
-  return group(base, rosette, heart, frame, backPins());
+  return group(named("plate", base), rosette, named("heart", heart), named("rim", frame), backPins());
 }
 
 export const STATION33_PIN: Record<string, () => THREE.Object3D> = {
@@ -791,10 +791,10 @@ function buildHawSkewer(): THREE.Object3D {
   const stick = mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.74, 10), bamboo, 0, -0.5, 0);
   const g = group(top, ferrule, stick);
   // Three fruit, each touching the next, threaded on the stick.
-  for (const y of [-0.27, -0.48, -0.69]) {
+  for (const [i, y] of [-0.27, -0.48, -0.69].entries()) {
     const fruit = mesh(new THREE.SphereGeometry(0.12, 28, 20), sugar, 0, y, 0);
     fruit.scale.set(1, 0.9, 1);
-    g.add(fruit);
+    g.add(named(`fruit${i}`, fruit));
   }
   // The sugar crackles under a finger.
   return life(g, { kind: "voice", sound: "crunch" });
@@ -832,7 +832,7 @@ function buildCannoli(): THREE.Object3D {
     for (let i = 0; i < 7; i += 1) {
       const a = (i / 6) * Math.PI * 2;
       const r = i === 6 ? 0 : 0.07;
-      roll.add(mesh(puff, cream, Math.cos(a) * r, Math.sin(a) * r, end * (0.22 + (i === 6 ? 0.05 : 0.02))));
+      roll.add(named(`puff${end < 0 ? i : i + 7}`, mesh(puff, cream, Math.cos(a) * r, Math.sin(a) * r, end * (0.22 + (i === 6 ? 0.05 : 0.02)))));
     }
     for (let i = 0; i < 5; i += 1) {
       const a = (i / 5) * Math.PI * 2 + 0.4;
@@ -844,7 +844,7 @@ function buildCannoli(): THREE.Object3D {
   // Held by a brass hook from the ring down to the top of the shell.
   const top = jumpRing(0.05, 0.013, metal);
   const hook = rod([[0, -0.1, 0], [0, -0.2, 0], [0, -0.25, 0]], 0.014, metal);
-  return group(top, hook, roll);
+  return group(top, hook, named("roll", roll));
 }
 
 function buildTurron(): THREE.Object3D {
@@ -853,11 +853,12 @@ function buildTurron(): THREE.Object3D {
   const almond = std(0xa8794a, 0, 0.68);
   const block = mesh(extrude(roundedRect(0.36, 0.3, 0.035), 0.2, 0.02), nougat, 0, -0.44, 0);
   const g = group(block);
+  let n = 0;
   for (const [x, y, z, a] of [[-0.1, -0.36, 0.11, 0.6], [0.08, -0.48, 0.11, -0.4], [0.11, -0.36, 0.11, 0.2], [-0.07, -0.5, -0.11, 0.9], [0.06, -0.38, -0.11, -0.7]] as const) {
     const nut = mesh(new THREE.SphereGeometry(0.045, 14, 10), almond, x, y, z);
     nut.scale.set(0.7, 1.15, 0.4);
     nut.rotation.z = a;
-    g.add(nut);
+    g.add(named(`nut${n++}`, nut));
   }
   // A brass cradle under it, and the rod up the back to the ring.
   const tray = mesh(new THREE.BoxGeometry(0.3, 0.02, 0.16), metal, 0, -0.6, 0);
@@ -865,7 +866,7 @@ function buildTurron(): THREE.Object3D {
   const spine = rod([[0, -0.1, -0.12], [0, -0.35, -0.13], [0, -0.6, -0.12]], 0.013, metal);
   const top = jumpRing(0.05, 0.013, metal);
   const arm = rod([[0, -0.1, 0], [0, -0.1, -0.12]], 0.013, metal);
-  return group(g, tray, ...lips, spine, top, arm);
+  return group(named("nougat", g), tray, ...lips, spine, top, arm);
 }
 
 export const STATION33_MOUTH: Record<string, () => THREE.Object3D> = {
@@ -923,7 +924,7 @@ function buildScooterToken(): THREE.Object3D {
     const wheel = mesh(new THREE.TorusGeometry(0.085, 0.034, 12, 28), tyre, x, -0.6, 0);
     const hub = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.05, 16), std(0xc5cacf, 0.9, 0.2), x, -0.6, 0);
     hub.rotation.x = Math.PI / 2;
-    g.add(wheel, hub);
+    g.add(named(x < 0 ? "wheel0" : "wheel1", wheel), hub);
   }
   const deck = mesh(extrude(roundedRect(0.34, 0.06, 0.025), 0.08, 0.012), mint, -0.01, -0.53, 0);
   const column = rod([[0.18, -0.53, 0], [0.13, -0.3, 0]], 0.024, mint);
@@ -939,7 +940,7 @@ function buildScooterToken(): THREE.Object3D {
   // The ring at the top, joined to the handlebar by a short stem.
   const top = jumpRing(0.045, 0.012, metal);
   const stem = rod([[0, -0.09, 0], [0.13, -0.29, 0]], 0.012, metal);
-  return group(g, deck, column, cowl, bar, lamp, seat, post, top, stem);
+  return group(named("scooter", group(g, deck, column, cowl, bar, named("lamp", lamp), seat, post)), top, stem);
 }
 
 function buildAmphora(): THREE.Object3D {
@@ -960,7 +961,7 @@ function buildAmphora(): THREE.Object3D {
   // A bail from handle to handle, and the ring above it.
   const bail = rod([[-0.1, -0.19, 0], [-0.06, -0.1, 0], [0, -0.09, 0], [0.06, -0.1, 0], [0.1, -0.19, 0]], 0.012, metal);
   const top = jumpRing(0.045, 0.012, metal);
-  return group(body, band, handles, bail, top);
+  return group(named("jar", body), band, handles, bail, top);
 }
 
 export const STATION33_CHARM: Record<string, () => THREE.Object3D> = {
@@ -1016,7 +1017,7 @@ function buildCrescentPastry(): THREE.Object3D {
   crescentGroup.position.y = -0.33;
   const top = jumpRing(0.055, 0.012, metal);
   const link = jumpRing(0.025, 0.009, metal, -0.11);
-  return group(top, link, crescentGroup);
+  return group(top, link, named("crescent", crescentGroup));
 }
 
 function buildGlassDrop(): THREE.Object3D {
@@ -1080,7 +1081,7 @@ function buildJadeHinge(): THREE.Object3D {
   }
   const spine = rod(points, 0.017, metal);
   const beads = [points[0], points[points.length - 1]].map(p => mesh(new THREE.SphereGeometry(0.068, 20, 16), jade, ...p));
-  return group(spine, ...beads, browPost(metal, 0.09));
+  return group(spine, ...beads.map((bead, i) => named(`bead${i}`, bead)), browPost(metal, 0.09));
 }
 
 function buildMachinedLock(): THREE.Object3D {
@@ -1103,7 +1104,7 @@ function buildMachinedLock(): THREE.Object3D {
     const nut = mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.08, 6), std(0xaab4be, 0.9, 0.3), ...onBrow(side * 0.24, 0.09));
     return nut;
   });
-  return group(box, groove, ...nuts, browPost(steel, 0.05));
+  return group(named("box", box), named("groove", groove), ...nuts.map((nut, i) => named(`nut${i}`, nut)), browPost(steel, 0.05));
 }
 
 function buildPearlArch(): THREE.Object3D {
@@ -1121,7 +1122,7 @@ function buildPearlArch(): THREE.Object3D {
     const [x, y, z] = points[i];
     return mesh(new THREE.SphereGeometry(0.068, 20, 16), pearl, x, y + 0.074, z);
   });
-  return group(arch, ...pearls, browPost(metal, 0.1));
+  return group(arch, ...pearls.map((one, i) => named(`pearl${i}`, one)), browPost(metal, 0.1));
 }
 
 export const STATION33_BROW: Record<string, () => THREE.Object3D> = {
@@ -1158,11 +1159,11 @@ function buildRiceChain(): THREE.Object3D {
   ]);
   const g = group(necklaceChain(metal));
   // Three grains of rice threaded on it, hanging from it.
-  for (const t of [0.38, 0.5, 0.62]) {
+  for (const [i, t] of [0.38, 0.5, 0.62].entries()) {
     const p = curve.getPointAt(t);
     const grain = mesh(new THREE.SphereGeometry(0.05, 18, 14), porcelain, p.x, p.y - 0.085, p.z + 0.01);
     grain.scale.set(0.8, 1.7, 0.8);
-    g.add(grain, jumpRing(0.016, 0.006, metal, p.y));
+    g.add(named(`grain${i}`, grain), jumpRing(0.016, 0.006, metal, p.y));
     g.children[g.children.length - 1].position.x = p.x;
     g.children[g.children.length - 1].position.z = p.z;
   }
@@ -1181,7 +1182,7 @@ function buildMosaicMedal(): THREE.Object3D {
   tiles.forEach((colour, i) => {
     const x = (i % 2 ? 1 : -1) * 0.058;
     const y = (i < 2 ? 1 : -1) * 0.058;
-    medal.add(mesh(extrude(roundedRect(0.1, 0.1, 0.012), 0.025, 0.006), enamel(colour, 0.3, 0.6), x, y, 0.028));
+    medal.add(named(`tile${i}`, mesh(extrude(roundedRect(0.1, 0.1, 0.012), 0.025, 0.006), enamel(colour, 0.3, 0.6), x, y, 0.028)));
   });
   medal.position.set(0, -0.32, 0.08);
   const bail = jumpRing(0.03, 0.01, metal, -0.1);

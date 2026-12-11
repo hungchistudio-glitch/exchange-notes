@@ -1,6 +1,6 @@
 "use client";
 
-import { Globe2, Microscope, Orbit, Sparkles, X } from "lucide-react";
+import { Egg, Globe2, Microscope, Orbit, Sparkles, X } from "lucide-react";
 
 import type { TranslationDictionary } from "@/lib/i18n/types";
 import type { ShopCollectionKey } from "@/lib/shop/browsing";
@@ -9,6 +9,7 @@ import type { ShopCollection } from "@/lib/shop/collection03Presentation";
 import styles from "./YumiShop.module.css";
 
 export const SHOP_COLLECTION_TILES = [
+  { id: "companion", Icon: Egg },
   { id: "specimen", Icon: Microscope },
   { id: "original", Icon: Globe2 },
   { id: "station33", Icon: Orbit },

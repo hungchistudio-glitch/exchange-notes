@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { EGG_ID, HATCHLING_ITEMS } from "@/lib/shop/companionCollection";
 import { ShopClosedError, createPreviewWallet, createSupabaseWallet } from "@/lib/shop/wallet";
 
 /* =========================================================
@@ -22,14 +23,33 @@ describe("the preview wallet", () => {
 
     const bought = await wallet.buy("monocle");
     expect(bought.status).toBe("bought");
-    expect(bought.state.balance).toBe(20);
+    expect(bought.state.balance).toBe(5);
 
     const again = await wallet.buy("monocle");
     expect(again.status).toBe("owned");
-    expect(again.state.balance).toBe(20);
+    expect(again.state.balance).toBe(5);
 
     const worn = await wallet.wear({ eyewear: "monocle", material: "jade" });
     expect(worn.outfit).toEqual({ eyewear: "monocle" });
+  });
+});
+
+describe("an egg in the preview wallet", () => {
+  it("hatches once its words are in, into one she has not met, and leaves with its shell", async () => {
+    const early = createPreviewWallet(200, [], 32);
+    const bought = await early.buy(EGG_ID);
+    expect(bought.state.egg).toMatchObject({ words: 32, needed: 33 });
+    expect((await early.hatch(bought.state.egg!.id)).item).toBeNull();
+
+    const wallet = createPreviewWallet(200, HATCHLING_ITEMS.slice(1).map(item => item.id), 33);
+    const ready = (await wallet.buy(EGG_ID)).state;
+    await wallet.wear({ charm: EGG_ID, eyewear: "monocle" });
+    const hatched = await wallet.hatch(ready.egg!.id);
+    expect(hatched.item).toBe(HATCHLING_ITEMS[0].id);
+    expect(hatched.state.egg).toBeNull();
+    expect(hatched.state.owned).not.toContain(EGG_ID);
+    expect(hatched.state.owned).toContain(HATCHLING_ITEMS[0].id);
+    expect(Object.values(hatched.state.outfit)).not.toContain(EGG_ID);
   });
 });
 
@@ -54,7 +74,7 @@ describe("the database wallet", () => {
     const result = await createSupabaseWallet(client(rpc)).buy("beret");
     expect(rpc).toHaveBeenCalledWith("buy_yumi_item", { p_item_id: "beret" });
     expect(result.status).toBe("bought");
-    expect(result.state).toEqual({ earned: 12, paid: 0, game: 0, spent: 3, balance: 0, owned: ["beret"], outfit: { head: "beret" } });
+    expect(result.state).toEqual({ earned: 12, paid: 0, game: 0, spent: 3, balance: 0, owned: ["beret"], outfit: { head: "beret" }, egg: null });
   });
 
   it("keeps paid supply apart from what was earned by learning", async () => {
@@ -64,6 +84,18 @@ describe("the database wallet", () => {
     });
     const state = await createSupabaseWallet(client(rpc)).load();
     expect(state).toMatchObject({ earned: 40, paid: 33, balance: 63 });
+  });
+
+  it("reads the egg and asks for it to be opened by its own id", async () => {
+    const egg = { id: "6f1c7c1e-7a0e-4f3a-9d0e-2b1a5a8f3c11", words: 33, needed: 33 };
+    const rpc = vi.fn()
+      .mockResolvedValueOnce({ data: { earned: 99, balance: 0, owned: [EGG_ID], outfit: {}, egg }, error: null })
+      .mockResolvedValueOnce({ data: { status: "hatched", item: "hatch-dragon", state: { earned: 99, balance: 0, owned: ["hatch-dragon"], outfit: {}, egg: null } }, error: null });
+    const wallet = createSupabaseWallet(client(rpc));
+    expect((await wallet.load()).egg).toEqual(egg);
+    const result = await wallet.hatch(egg.id);
+    expect(rpc).toHaveBeenLastCalledWith("hatch_yumi_egg", { p_egg_id: egg.id });
+    expect(result).toMatchObject({ item: "hatch-dragon", state: { owned: ["hatch-dragon"], egg: null } });
   });
 
   it("refuses a purchase answer it does not understand", async () => {

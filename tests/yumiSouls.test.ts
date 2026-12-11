@@ -1,0 +1,191 @@
+import * as THREE from "three";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { shopItem, onSale, type ShopSlot } from "@/lib/shop/catalog";
+import { COMPANION_ITEMS, HATCHLING_ITEMS } from "@/lib/shop/companionCollection";
+import { createOutfitRig } from "@/lib/yumi3d/outfit";
+import { bringPieceToLife } from "@/lib/yumi3d/livingPieces";
+import { hasSoul, loadAllSouls, SOUL_GROUPS, soulFor, type SoulGroup } from "@/lib/yumi3d/souls/registry";
+import { moonLit, moonPhase, pretendSkies, tellSouls } from "@/lib/yumi3d/souls/world";
+
+/* =========================================================
+   Souls (Chi, 2026-12-10: 將更多不會動沒有生命的飾品改成有靈魂有生命的飾品)
+
+   Every piece in SOUL_GROUPS has a character of its own. Held here, for
+   each: it is on sale and its soul is written; it runs through a day of
+   rain, snow, every moon, naps and touches without a NaN; it stays well
+   under the triangles a phone can carry, what it brought included; and
+   under reduced motion it is exactly the piece the shop's picture shows.
+   ========================================================= */
+
+afterEach(() => { vi.restoreAllMocks(); pretendSkies(null); tellSouls({ rain: 0, snow: 0, wordsToday: 0, word: null, egg: 0 }); });
+beforeAll(() => loadAllSouls());
+
+/** jsdom has no 2D canvas: every call is accepted and nothing is drawn. */
+function canvas() {
+  const gradient = { addColorStop() {} };
+  const context: Record<string | symbol, unknown> = new Proxy({}, {
+    get: (_target, name) =>
+      name === "createRadialGradient" || name === "createLinearGradient" ? () => gradient
+        : name === "getImageData" || name === "createImageData" ? () => ({ data: new Uint8ClampedArray(4) })
+          : name === "measureText" ? () => ({ width: 10, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2 })
+            : () => {},
+    set: () => true,
+  });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as unknown as CanvasRenderingContext2D);
+}
+
+function stand() {
+  const parts = {
+    model: new THREE.Group(), eyeGroup: new THREE.Group(), lookGroup: new THREE.Group(),
+    pupil: new THREE.Mesh(), shellMaterial: new THREE.MeshPhysicalMaterial(),
+  };
+  const her = new THREE.Group();
+  parts.eyeGroup.add(parts.lookGroup);
+  her.add(parts.model, parts.eyeGroup);
+  return { parts, her, rig: createOutfitRig(parts) };
+}
+
+/** Every part, without what a soul or the engine brought. */
+function built(object: THREE.Object3D, visit: (child: THREE.Object3D) => void) {
+  if (object instanceof THREE.Sprite || object.name.startsWith("life-")) return;
+  visit(object);
+  for (const child of object.children) built(child, visit);
+}
+
+/** Where each part is in the world, and every vertex: what a picture of it would show. */
+function picture(her: THREE.Object3D) {
+  her.updateMatrixWorld(true);
+  const values: number[] = [];
+  built(her, child => {
+    if (!(child instanceof THREE.Mesh)) return;
+    values.push(...child.matrixWorld.elements.map(v => Math.round(v * 1e4)), child.visible ? 1 : 0);
+    const { position, uv } = child.geometry.attributes;
+    for (const attribute of [position, uv]) if (attribute) values.push(...Array.from(attribute.array as Float32Array, v => Math.round(v * 1e4)));
+  });
+  return values;
+}
+
+function finite(her: THREE.Object3D, id: string) {
+  her.updateMatrixWorld(true);
+  her.traverse(child => {
+    let on: THREE.Object3D | null = child;
+    while (on) { if (!on.visible) return; on = on.parent; }
+    if (!child.matrixWorld.elements.every(Number.isFinite)) throw new Error(`${id}: ${child.name || child.type} is nowhere`);
+    if (child instanceof THREE.InstancedMesh && !(child.instanceMatrix.array as Float32Array).every(Number.isFinite)) throw new Error(`${id}: a mote is nowhere`);
+    if (child instanceof THREE.Mesh && child.geometry.attributes.position.usage === THREE.DynamicDrawUsage
+      && !(child.geometry.attributes.position.array as Float32Array).every(Number.isFinite)) throw new Error(`${id}: ${child.name || "a mesh"} has come apart`);
+  });
+}
+
+/** What a soul or the engine brought that can be seen. */
+function brought(object: THREE.Object3D): string[] {
+  if (!object.visible) return [];
+  if (object.name.startsWith("life-")) return [object.name];
+  return object.children.flatMap(brought);
+}
+
+function triangles(her: THREE.Object3D) {
+  let count = 0;
+  her.traverse(child => {
+    if (!(child instanceof THREE.Mesh)) return;
+    const { index, attributes } = child.geometry;
+    count += ((index ? index.count : attributes.position.count) / 3) * (child instanceof THREE.InstancedMesh ? child.count : 1);
+  });
+  return count;
+}
+
+const GROUPS = Object.entries(SOUL_GROUPS) as Array<[SoulGroup, readonly string[]]>;
+
+describe("Souls: who has one", () => {
+  it("is every piece in the table, once, each on sale and written", () => {
+    const ids = GROUPS.flatMap(([, list]) => [...list]);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) {
+      expect(hasSoul(id), id).toBe(true);
+      expect(soulFor(id), id).toBeTypeOf("function");
+      expect(shopItem(id), id).toBeTruthy();
+      expect(onSale(id), id).toBe(true);
+    }
+  });
+});
+
+/** The companions, the egg, what hatches from it and the locket: alive as they are built (companions.ts). */
+const DAYS: Array<readonly [string, readonly string[]]> = [...GROUPS, ["companions", COMPANION_ITEMS.map(item => item.id)], ["hatchlings", HATCHLING_ITEMS.map(item => item.id)]];
+
+describe("Souls: a day of each", () => {
+  for (const [group, ids] of DAYS) {
+    it(`${group}: lives through every weather and rests as built`, () => {
+      canvas();
+      for (const id of ids) {
+        const slot = shopItem(id)!.slot as ShopSlot;
+        const { parts, her, rig } = stand();
+        rig.apply({ [slot]: id });
+        rig.sync(1 / 60, true);
+        const before = picture(her);
+        // A companion's own pupils carry the engine's name; they were there from the start.
+        const born = brought(her);
+
+        let moved = false;
+        let t = 0;
+        const run = (seconds: number, step = 1 / 30) => {
+          for (let n = 0; n < seconds / step; n += 1) {
+            t += step;
+            her.position.y = Math.sin(t * 2) * 0.05;
+            her.rotation.y = Math.sin(t * 1.3) * 0.4;
+            her.updateMatrixWorld(true);
+            rig.sync(step, false);
+          }
+          finite(her, id);
+        };
+        run(6);
+        pretendSkies({ hour: 21, moon: 0.5 });
+        tellSouls({ rain: 1, wordsToday: 12, word: "dolphin", egg: 0.5 });
+        rig.setNight(1);
+        run(5);
+        pretendSkies({ hour: 3.2, moon: 0.97 });
+        tellSouls({ rain: 0, snow: 1, egg: 1, word: "a word longer than its tray" });
+        rig.setLook(new THREE.Vector3(0.6, 0.4, 3));
+        run(5);
+        // A finger on it, and what it does about that.
+        her.updateMatrixWorld(true);
+        const middle = new THREE.Box3().setFromObject(slot === "pupil" || slot === "iris" ? parts.eyeGroup : parts.model).getCenter(new THREE.Vector3());
+        rig.touch(new THREE.Ray(middle.clone().setZ(10), new THREE.Vector3(0, 0, -1)));
+        run(4);
+        rig.setLook(null);
+        pretendSkies({ hour: 12, moon: 0 });
+        tellSouls({ snow: 0, wordsToday: 0, word: null, egg: 0 });
+        rig.setNight(0);
+        // Long enough for a nap.
+        run(24, 1 / 15);
+        moved = picture(her).some((v, i) => v !== before[i]);
+        expect(moved, `${id} never moved`).toBe(true);
+        expect(triangles(her), `${id}'s triangles`).toBeLessThan(20_000);
+
+        her.position.set(0, 0, 0);
+        her.rotation.set(0, 0, 0);
+        her.updateMatrixWorld(true);
+        rig.sync(1 / 60, true);
+        const after = picture(her);
+        expect(after.length, id).toBe(before.length);
+        expect(after.findIndex((v, i) => Math.abs(v - before[i]) > 1), `${id} did not go back as built`).toBe(-1);
+        expect(brought(her), `${id} still shows`).toEqual(born);
+        rig.dispose();
+        parts.shellMaterial.dispose();
+      }
+    }, 240_000);
+  }
+});
+
+describe("Souls: what they know", () => {
+  it("know the moon", () => {
+    // Full on 2026-11-24, new on 2026-12-09 (UTC).
+    expect(moonLit(moonPhase(Date.UTC(2026, 10, 24, 15)))).toBeGreaterThan(0.97);
+    expect(moonLit(moonPhase(Date.UTC(2026, 11, 9, 1)))).toBeLessThan(0.03);
+  });
+
+  it("leave a piece without one as it was", () => {
+    expect(soulFor("bubble-tea")).toBeNull();
+    expect(bringPieceToLife("round-glasses", [])).toBeNull();
+  });
+});

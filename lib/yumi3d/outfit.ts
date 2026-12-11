@@ -10,6 +10,7 @@ import { COLLECTION04_BROW, COLLECTION04_CHARM, COLLECTION04_EARRINGS, COLLECTIO
 import { COLLECTION04_FINISHES } from "./collection04Finishes";
 import { collectCollection03Motion, updateCollection03Motion } from "./collection03Motion";
 import { bringPieceToLife, life, type HangSpec, type LifeMark, type PieceLife, type PieceSound } from "./livingPieces";
+import { hasSoul } from "./souls/registry";
 import { buildLivingSkin, isLivingSkin, LIVING_SKIN_IDS, type LivingSkin } from "./livingSkins";
 import {
   MYTHIC_BROW, MYTHIC_BUILDABLE, MYTHIC_CHARM, MYTHIC_EARRINGS, MYTHIC_EYEWEAR, MYTHIC_FINISHES, MYTHIC_HEAD, MYTHIC_IRISES,
@@ -19,6 +20,12 @@ import {
   STARWEAVER_BROW, STARWEAVER_BUILDABLE, STARWEAVER_EARRINGS, STARWEAVER_FINISHES, STARWEAVER_HEAD, STARWEAVER_NECKLACE,
 } from "./starweaverOutfit";
 import {
+  COMPANION_BROW, COMPANION_BUILDABLE, COMPANION_CHARM, COMPANION_EARRINGS, COMPANION_HEAD, COMPANION_MOUTH, COMPANION_NECK, COMPANION_NECKLACE,
+  COMPANION_PIN,
+} from "./companions";
+import { HATCH_BROW, HATCH_BUILDABLE, HATCH_CHARM, HATCH_EARRINGS, HATCH_HEAD, HATCH_NECKLACE, HATCH_PIN } from "./hatchlings";
+import { LOCKET_NECKLACE } from "./wordLocket";
+import {
   NIGHTSCALE_BROW, NIGHTSCALE_BUILDABLE, NIGHTSCALE_CHARM, NIGHTSCALE_EARRINGS, NIGHTSCALE_EYEWEAR, NIGHTSCALE_FINISHES, NIGHTSCALE_HEAD,
   NIGHTSCALE_IRISES, NIGHTSCALE_MOUTH, NIGHTSCALE_NECK, NIGHTSCALE_NECKLACE, NIGHTSCALE_PIN, NIGHTSCALE_PUPILS,
 } from "./nightscaleOutfit";
@@ -27,7 +34,7 @@ import { CULTURAL_ITEMS } from "@/lib/shop/culturalCollection";
 import { cleanOutfit, shopItem, type ShopSlot, type YumiOutfit } from "@/lib/shop/catalog";
 
 import {
-  bendToEye, brass, chain, chrome, clothBand, ellipseRing, extrude, feltTexture, glaze, group, heartPath, irisCap, irisTexture, lathe, mesh, paint, phys, radialShape, ringFrame, roundedRect, seeded, std, stripes, tail, taperedTube, tintedLens,
+  bake, bendToEye, brass, chain, chrome, clothBand, ellipseRing, extrude, feltTexture, glaze, group, heartPath, irisCap, irisTexture, lathe, mesh, named, paint, phys, radialShape, ringFrame, roundedRect, seeded, std, stripes, tail, taperedTube, tintedLens,
   SHELL_REPEAT, type NeckPiece, type Rand, type ShellFinish,
 } from "./outfitKit";
 import {
@@ -35,16 +42,16 @@ import {
   tubeCentre,
 } from "./anatomy";
 
-const STATION33_BROW = { ...BASE_BROW, ...COLLECTION03_BROW, ...COLLECTION04_BROW, ...MYTHIC_BROW, ...STARWEAVER_BROW, ...NIGHTSCALE_BROW };
-const STATION33_CHARM = { ...BASE_CHARM, ...COLLECTION03_CHARM, ...COLLECTION04_CHARM, ...MYTHIC_CHARM, ...NIGHTSCALE_CHARM };
-const STATION33_EARRINGS = { ...BASE_EARRINGS, ...COLLECTION03_EARRINGS, ...COLLECTION04_EARRINGS, ...MYTHIC_EARRINGS, ...STARWEAVER_EARRINGS, ...NIGHTSCALE_EARRINGS };
+const STATION33_BROW = { ...BASE_BROW, ...COLLECTION03_BROW, ...COLLECTION04_BROW, ...MYTHIC_BROW, ...STARWEAVER_BROW, ...NIGHTSCALE_BROW, ...COMPANION_BROW, ...HATCH_BROW };
+const STATION33_CHARM = { ...BASE_CHARM, ...COLLECTION03_CHARM, ...COLLECTION04_CHARM, ...MYTHIC_CHARM, ...NIGHTSCALE_CHARM, ...COMPANION_CHARM, ...HATCH_CHARM };
+const STATION33_EARRINGS = { ...BASE_EARRINGS, ...COLLECTION03_EARRINGS, ...COLLECTION04_EARRINGS, ...MYTHIC_EARRINGS, ...STARWEAVER_EARRINGS, ...NIGHTSCALE_EARRINGS, ...COMPANION_EARRINGS, ...HATCH_EARRINGS };
 const STATION33_EYEWEAR = { ...BASE_EYEWEAR, ...COLLECTION03_EYEWEAR, ...COLLECTION04_EYEWEAR, ...MYTHIC_EYEWEAR, ...NIGHTSCALE_EYEWEAR };
-const STATION33_HEAD = { ...BASE_HEAD, ...COLLECTION03_HEAD, ...COLLECTION04_HEAD, ...MYTHIC_HEAD, ...STARWEAVER_HEAD, ...NIGHTSCALE_HEAD };
+const STATION33_HEAD = { ...BASE_HEAD, ...COLLECTION03_HEAD, ...COLLECTION04_HEAD, ...MYTHIC_HEAD, ...STARWEAVER_HEAD, ...NIGHTSCALE_HEAD, ...COMPANION_HEAD, ...HATCH_HEAD };
 const STATION33_IRISES = { ...BASE_IRISES, ...COLLECTION03_IRISES, ...COLLECTION04_IRISES, ...MYTHIC_IRISES, ...NIGHTSCALE_IRISES };
-const STATION33_MOUTH = { ...BASE_MOUTH, ...COLLECTION03_MOUTH, ...COLLECTION04_MOUTH, ...MYTHIC_MOUTH, ...NIGHTSCALE_MOUTH };
-const STATION33_NECK = { ...BASE_NECK, ...COLLECTION03_NECK, ...COLLECTION04_NECK, ...MYTHIC_NECK, ...NIGHTSCALE_NECK };
-const STATION33_NECKLACE = { ...BASE_NECKLACE, ...COLLECTION03_NECKLACE, ...COLLECTION04_NECKLACE, ...MYTHIC_NECKLACE, ...STARWEAVER_NECKLACE, ...NIGHTSCALE_NECKLACE };
-const STATION33_PIN = { ...BASE_PIN, ...COLLECTION03_PIN, ...COLLECTION04_PIN, ...MYTHIC_PIN, ...NIGHTSCALE_PIN };
+const STATION33_MOUTH = { ...BASE_MOUTH, ...COLLECTION03_MOUTH, ...COLLECTION04_MOUTH, ...MYTHIC_MOUTH, ...NIGHTSCALE_MOUTH, ...COMPANION_MOUTH };
+const STATION33_NECK = { ...BASE_NECK, ...COLLECTION03_NECK, ...COLLECTION04_NECK, ...MYTHIC_NECK, ...NIGHTSCALE_NECK, ...COMPANION_NECK };
+const STATION33_NECKLACE = { ...BASE_NECKLACE, ...COLLECTION03_NECKLACE, ...COLLECTION04_NECKLACE, ...MYTHIC_NECKLACE, ...STARWEAVER_NECKLACE, ...NIGHTSCALE_NECKLACE, ...COMPANION_NECKLACE, ...HATCH_NECKLACE, ...LOCKET_NECKLACE };
+const STATION33_PIN = { ...BASE_PIN, ...COLLECTION03_PIN, ...COLLECTION04_PIN, ...MYTHIC_PIN, ...NIGHTSCALE_PIN, ...COMPANION_PIN, ...HATCH_PIN };
 const STATION33_PUPILS = { ...BASE_PUPILS, ...COLLECTION03_PUPILS, ...COLLECTION04_PUPILS, ...MYTHIC_PUPILS, ...NIGHTSCALE_PUPILS };
 const STATION33_FINISHES = { ...BASE_FINISHES, ...COLLECTION03_FINISHES, ...COLLECTION04_FINISHES, ...MYTHIC_FINISHES, ...STARWEAVER_FINISHES, ...NIGHTSCALE_FINISHES };
 
@@ -485,7 +492,7 @@ const IRISES: Record<string, () => THREE.Texture> = {
 };
 
 function buildIris(id: string): THREE.Object3D {
-  return group(irisCap(IRISES[id]()));
+  return group(named("iris", irisCap(IRISES[id]())));
 }
 
 function star4Shape(outer: number, inner: number) {
@@ -524,7 +531,7 @@ function buildPupil(id: string): THREE.Object3D {
     const top = mesh(crown, gem, 0, 0, EYE_RADIUS * 1.06);
     const bottom = mesh(pavilion, gem, 0, 0, EYE_RADIUS * 0.98);
     top.rotation.z = bottom.rotation.z = Math.PI / 8;
-    g.add(backing, top, bottom);
+    g.add(backing, named("gem", group(top, bottom)));
     return g;
   }
 
@@ -535,7 +542,7 @@ function buildPupil(id: string): THREE.Object3D {
       const heart = heartPath(new THREE.Shape(), 0.52, 0, 0.27 * 0.52) as THREE.Shape;
       const m = mesh(extrude(heart, 0.05, 0.012, 24), leaf, 0, 0, EYE_RADIUS * 0.98);
       m.rotation.z = (k / 4) * Math.PI * 2 + Math.PI / 4;
-      g.add(m);
+      g.add(named(`leaf${k}`, m));
     }
     g.add(mesh(new THREE.SphereGeometry(0.035, 12, 10), leaf, 0, 0, EYE_RADIUS * 1.04));
     return g;
@@ -557,14 +564,14 @@ function buildPupil(id: string): THREE.Object3D {
   }
 
   const geometry = extrude(pupilShape(id), 0.07, 0.018, 32);
-  g.add(mesh(geometry, ink, 0, 0, EYE_RADIUS * 0.97));
+  g.add(named("pupil", mesh(geometry, ink, 0, 0, EYE_RADIUS * 0.97)));
   if (id === "plum-pupil") {
     // The stamen: a bead of brass in the middle of the blossom.
-    g.add(mesh(new THREE.SphereGeometry(0.05, 16, 12), brass(), 0, 0, EYE_RADIUS * 1.04));
+    g.add(named("stamen", mesh(new THREE.SphereGeometry(0.05, 16, 12), brass(), 0, 0, EYE_RADIUS * 1.04)));
   }
   if (id === "cat-pupil") {
     // A cat's eye brings its own yellow-green iris, laid just above any other.
-    g.add(irisCap(irisTexture(157, "#b6c43a", "#4d5a10", "#eef3a0"), 1.009));
+    g.add(named("iris", irisCap(irisTexture(157, "#b6c43a", "#4d5a10", "#eef3a0"), 1.009)));
   }
   return g;
 }
@@ -586,7 +593,7 @@ function buildMonocle(): THREE.Object3D {
     new THREE.Vector3(-0.62, -1.05, 0.42),
     new THREE.Vector3(-0.78, -1.2, 0.3),
   ], metal, 0.03);
-  return group(rim, lens, hinge, links);
+  return group(named("glass", group(rim, lens)), hinge, links);
 }
 
 function buildVenetianMask(): THREE.Object3D {
@@ -647,7 +654,7 @@ function buildRoundGlasses(): THREE.Object3D {
     new THREE.Vector3(-0.56, 0.06, 0.7), new THREE.Vector3(-0.8, 0.08, 0.45), new THREE.Vector3(-0.92, 0.04, 0.1),
   ]), 24, 0.025, 8), acetate);
   const pins = [-0.38, 0.38].map(x => mesh(new THREE.SphereGeometry(0.022, 10, 8), brass(), x, 0.3, 0.77));
-  return group(rim, lens, hinge, temple, ...pins);
+  return named("glasses", group(rim, lens, hinge, temple, ...pins));
 }
 
 function buildCatEyeGlasses(): THREE.Object3D {
@@ -667,7 +674,7 @@ function buildCatEyeGlasses(): THREE.Object3D {
   for (const [x, y] of [[0.84, 0.44], [0.74, 0.36], [0.64, 0.3]] as const) {
     stones.add(mesh(new THREE.SphereGeometry(0.03, 12, 8), brass(), x, y, 0.75 - 0.22 * x * x + 0.04));
   }
-  return group(frame, lens, stones);
+  return named("glasses", group(named("frame", frame), lens, named("stones", stones)));
 }
 
 function buildAviatorShades(): THREE.Object3D {
@@ -686,7 +693,7 @@ function buildAviatorShades(): THREE.Object3D {
   const temple = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
     new THREE.Vector3(-0.56, 0.28, 0.76), new THREE.Vector3(-0.82, 0.3, 0.5), new THREE.Vector3(-0.92, 0.22, 0.12),
   ]), 24, 0.016, 6), gold);
-  return group(lens, wire, bar, temple);
+  return named("glasses", group(lens, wire, bar, temple));
 }
 
 function buildHeartShades(): THREE.Object3D {
@@ -696,7 +703,7 @@ function buildHeartShades(): THREE.Object3D {
   const frame = mesh(bendToEye(extrude(outline, 0.05, 0.014, 48), 0.2, 0.08), glaze(0xc1272d, 0.15), 0, 0, 0.76);
   const lensShape = heartPath(new THREE.Shape(), 1.9, 0, 0.06) as THREE.Shape;
   const lens = mesh(new THREE.ShapeGeometry(lensShape, 32), tintedLens(0xe2627a, 0.42), 0, 0, 0.78);
-  return group(frame, lens);
+  return named("glasses", group(named("frame", frame), named("lens", lens)));
 }
 
 function buildPiratePatch(): THREE.Object3D {
@@ -716,7 +723,7 @@ function buildPiratePatch(): THREE.Object3D {
     strap.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
     straps.add(strap);
   }
-  return group(patch, stitch, straps);
+  return group(named("patch", group(patch, stitch)), straps);
 }
 
 function buildLongLashes(): THREE.Object3D {
@@ -735,7 +742,7 @@ function buildLongLashes(): THREE.Object3D {
       root.clone().addScaledVector(out, length * 0.6).add(new THREE.Vector3(0, 0, 0.12)),
       root.clone().addScaledVector(out, length).add(new THREE.Vector3(0, length * 0.45, 0.08)),
     );
-    g.add(mesh(taperedTube(curve, u => 0.02 * (1 - u * 0.75), 16, 8), ink));
+    g.add(named(`lash${i}`, mesh(taperedTube(curve, u => 0.02 * (1 - u * 0.75), 16, 8), ink)));
   }
   return g;
 }
@@ -750,7 +757,7 @@ function buildBeret(): THREE.Object3D {
   const band = mesh(new THREE.TorusGeometry(0.5, 0.07, 12, 56), std(0x2b2a2b, 0, 0.9), 0, -0.02, 0);
   band.rotation.x = Math.PI / 2;
   const stalk = mesh(new THREE.CylinderGeometry(0.025, 0.04, 0.13, 12), felt, 0, 0.43, 0);
-  const g = group(crown, band, stalk);
+  const g = named("hat", group(crown, band, named("stalk", stalk)));
   g.rotation.set(0.06, 0, -0.2);
   return g;
 }
@@ -773,7 +780,7 @@ function buildBaseballCap(): THREE.Object3D {
   const brim = mesh(extrude(brimShape, 0.03, 0.012), std(0x1f2b42, 0, 0.8), 0, 0.03, 0.46);
   brim.rotation.x = Math.PI / 2 + 0.12;
   brim.scale.set(1, 1, 1);
-  const g = group(crown, seams, button, brim);
+  const g = named("hat", group(crown, seams, named("button", button), brim));
   g.rotation.y = 0.25;
   return g;
 }
@@ -935,7 +942,7 @@ function buildHairComb(): THREE.Object3D {
   for (let i = 0; i < 9; i += 1) {
     teeth.add(mesh(new THREE.BoxGeometry(0.035, 0.26, 0.03), tortoise, -0.4 + i * 0.1, -0.12, 0));
   }
-  const g = group(plate, teeth);
+  const g = named("hat", group(plate, teeth));
   g.position.set(0.05, 0, -0.18);
   g.rotation.x = -0.18;
   return g;
@@ -978,7 +985,7 @@ function buildLeatherStrap(): NeckPiece {
   const prong = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.24, 8), metal, 0, 0, 0.05);
   prong.rotation.z = Math.PI / 2;
   const bandGroup = group(band, stitches);
-  return { band: bandGroup, front: group(buckle, prong) };
+  return { band: bandGroup, front: group(buckle, named("prong", prong)) };
 }
 
 function buildSilkKnot(): NeckPiece {
@@ -992,7 +999,7 @@ function buildSilkKnot(): NeckPiece {
     const loop = mesh(new THREE.TorusGeometry(0.12, 0.045, 10, 28), silk, 0.14 * side, 0.02, 0);
     loop.scale.set(1.25, 0.75, 0.5);
     loop.rotation.z = 0.35 * side;
-    loops.add(loop);
+    loops.add(named(`loop${side < 0 ? 0 : 1}`, loop));
   }
   const centre = mesh(new THREE.SphereGeometry(0.075, 16, 12), silk, 0, 0, 0.03);
   const left = tail(0.34, 0.12, silk);
@@ -1011,11 +1018,11 @@ function buildOrchidClip(): THREE.Object3D {
   for (const side of [-1, 1]) {
     const p = mesh(new THREE.SphereGeometry(0.16, 24, 16), petal, 0.15 * side, 0.03, 0.02);
     p.scale.set(1, 0.92, 0.18);
-    parts.push(p);
+    parts.push(named(side < 0 ? "petal0" : "petal1", p));
     const s = mesh(new THREE.SphereGeometry(0.12, 20, 14), sepal, 0.1 * side, -0.14, 0);
     s.scale.set(0.55, 1.1, 0.16);
     s.rotation.z = 0.7 * side;
-    parts.push(s);
+    parts.push(named(side < 0 ? "sepal0" : "sepal1", s));
   }
   const top = mesh(new THREE.SphereGeometry(0.12, 20, 14), sepal, 0, 0.17, 0);
   top.scale.set(0.6, 1.1, 0.16);
@@ -1024,7 +1031,7 @@ function buildOrchidClip(): THREE.Object3D {
   const column = mesh(new THREE.SphereGeometry(0.035, 12, 10), std(0xf6eed8, 0, 0.4), 0, 0.03, 0.07);
   const pollen = mesh(new THREE.SphereGeometry(0.02, 10, 8), std(0xf2c230, 0, 0.4), 0, 0.0, 0.09);
   const clip = mesh(new THREE.BoxGeometry(0.42, 0.06, 0.03), brass(), 0, 0, -0.04);
-  return group(...parts, top, lip, column, pollen, clip);
+  return group(...parts, named("top", top), named("lip", lip), named("column", column), named("pollen", pollen), clip);
 }
 
 function buildLavenderBrooch(): THREE.Object3D {
@@ -1078,7 +1085,7 @@ function buildLemonBrooch(): THREE.Object3D {
   }
   blossom.add(mesh(new THREE.SphereGeometry(0.015, 8, 6), std(0xe8b923, 0, 0.5), 0, 0, 0.012));
   blossom.position.set(0.06, 0.17, 0.06);
-  return group(lemon, ...tips, leaf, blossom);
+  return group(named("lemon", lemon), named("tip0", tips[0]), named("tip1", tips[1]), named("leaf", leaf), named("blossom", blossom));
 }
 
 function buildSunBrooch(): THREE.Object3D {
@@ -1167,7 +1174,7 @@ function buildPineappleCake(): THREE.Object3D {
   const cake = mesh(extrude(roundedRect(0.44, 0.44, 0.07), 0.16, 0.035, 12), [face, crust], 0.08, -0.36, 0);
   cake.rotation.set(0.25, -0.35, 0.12);
   const loop = mesh(new THREE.TorusGeometry(0.07, 0.018, 8, 20), brass(), -0.14, -0.12, 0);
-  return life(group(cake, loop), CRUNCH);
+  return life(group(named("cake", cake), loop), CRUNCH);
 }
 
 function buildSoupDumpling(): THREE.Object3D {
@@ -1204,13 +1211,15 @@ function sesame(target: THREE.Object3D, count: number, place: (rand: Rand) => TH
   const hull = std(0xf5ecd2, 0, 0.6);
   const geometry = new THREE.SphereGeometry(0.012, 6, 4);
   const rand = seeded(seed);
+  const seeds = new THREE.Group();
   for (let i = 0; i < count; i += 1) {
     const m = mesh(geometry, hull);
     m.position.copy(place(rand));
     m.scale.set(1, 1.8, 0.6);
     m.rotation.z = rand() * Math.PI;
-    target.add(m);
+    seeds.add(m);
   }
+  target.add(bake(seeds));
 }
 
 function buildBagel(): THREE.Object3D {
@@ -1227,7 +1236,7 @@ function buildBagel(): THREE.Object3D {
     );
   }, 5);
   const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), 0.12, -0.04, 0);
-  return life(group(ring, loop), CRUNCH);
+  return life(group(named("bagel", ring), loop), CRUNCH);
 }
 
 function buildPretzel(): THREE.Object3D {
@@ -1250,7 +1259,7 @@ function buildPretzel(): THREE.Object3D {
     pretzel.add(grain);
   }
   const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), 0.06, -0.06, 0);
-  return life(group(pretzel, loop), CRUNCH);
+  return life(group(named("dough", pretzel), loop), CRUNCH);
 }
 
 function buildPancakes(): THREE.Object3D {
@@ -1291,7 +1300,7 @@ function buildCroissant(): THREE.Object3D {
   const croissant = mesh(geometry, glaze(0xc77f36, 0.42), 0.2, -0.36, 0);
   croissant.rotation.z = 0.25;
   const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), 0.0, -0.06, 0);
-  return life(group(croissant, loop), CRUNCH);
+  return life(group(named("croissant", croissant), loop), CRUNCH);
 }
 
 function buildBaguette(): THREE.Object3D {
@@ -1312,7 +1321,7 @@ function buildBaguette(): THREE.Object3D {
     ctx.fillStyle = "#c2263a"; ctx.fillRect(0, h * 0.55 + 12, w, 6);
   });
   const sleeve = mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.36, 24, 1, true), std(0xffffff, 0, 0.85, { map: sleeveTex, side: THREE.DoubleSide }), 0, -0.2, 0);
-  const g = group(bread, scores, sleeve);
+  const g = group(named("bread", group(bread, scores)), sleeve);
   g.position.set(0.22, -0.42, 0.02);
   g.rotation.z = 0.5;
   const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), 0.0, -0.06, 0);
@@ -1335,7 +1344,7 @@ function buildMacarons(): THREE.Object3D {
       m.add(foot);
     }
     m.add(mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.05, 28), std(0xfaf3e6, 0, 0.6)));
-    m.position.set(0.06 * i, -0.17 * i, 0.03 * i);
+    named(`macaron${i}`, m).position.set(0.06 * i, -0.17 * i, 0.03 * i);
     m.rotation.set(0.38, 0, 0.12 - i * 0.12);
     g.add(m);
   });
@@ -1512,19 +1521,22 @@ function buildChurros(): THREE.Object3D {
     // A star nozzle's ridges, and a rounded end.
     const geometry = taperedTube(curve, (t, a) =>
       0.046 * (0.78 + 0.22 * Math.cos(a * 6)) * Math.min(1, (1 - t) * 14 + 0.02), 48, 36);
-    g.add(mesh(geometry, dough));
+    const churro = named(`churro${i}`, group(mesh(geometry, dough)));
+    g.add(churro);
+    const grains = new THREE.Group();
     for (let k = 0; k < 14; k += 1) {
       const p = curve.getPointAt(0.35 + rand() * 0.6);
       const grain = mesh(sugarGeometry, sugar, p.x + (rand() - 0.5) * 0.06, p.y, p.z + 0.04);
       grain.rotation.set(rand() * 3, rand() * 3, rand() * 3);
-      g.add(grain);
+      grains.add(grain);
     }
+    churro.add(bake(grains));
   });
   const cup = mesh(lathe([[0.001, 0], [0.12, 0], [0.15, 0.2], [0.14, 0.2], [0.11, 0.02], [0.001, 0.02]]), glaze(0x6b3b22, 0.2), 0.02, -0.75, 0);
   (cup.material as THREE.Material).side = THREE.DoubleSide;
   const chocolate = mesh(new THREE.CircleGeometry(0.14, 24), glaze(0x2e140a, 0.1), 0.02, -0.57, 0);
   chocolate.rotation.x = -Math.PI / 2;
-  g.add(cup, chocolate);
+  g.add(named("cup", cup), named("chocolate", chocolate));
   g.position.x = 0.16;
   g.scale.setScalar(0.9);
   const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), 0.14, -0.08, 0);
@@ -1542,12 +1554,13 @@ function buildOliveTapas(): THREE.Object3D {
     const o = mesh(new THREE.SphereGeometry(0.06, 16, 12), olive, x, 0.07 + (i === 0 ? 0.04 : 0), z);
     o.scale.set(1, 0.8, 0.8);
     o.rotation.y = i;
-    g.add(o);
-    if (i % 3 === 0) g.add(mesh(new THREE.SphereGeometry(0.022, 10, 8), pimento, x + 0.05, 0.08 + (i === 0 ? 0.04 : 0), z));
+    const whole = named(`olive${i}`, group(o));
+    if (i % 3 === 0) whole.add(mesh(new THREE.SphereGeometry(0.022, 10, 8), pimento, x + 0.05, 0.08 + (i === 0 ? 0.04 : 0), z));
+    g.add(whole);
   });
   const pick = mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.26, 6), std(0xe8d3a8, 0, 0.7), 0, 0.2, 0);
   pick.rotation.z = 0.3;
-  g.add(pick);
+  g.add(named("pick", pick));
   g.position.set(0.2, -0.4, 0);
   g.rotation.set(0.85, 0, 0.12);
   const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), -0.04, -0.1, 0);
@@ -1631,7 +1644,7 @@ function buildMarketBag(): THREE.Object3D {
     const h = mesh(new THREE.TorusGeometry(0.16, 0.018, 8, 32, Math.PI), red, 0, -0.18, z);
     handles.add(h);
   }
-  return group(bag, handles);
+  return group(named("bag", bag), named("handles", handles));
 }
 
 function buildTeapotCharm(): THREE.Object3D {
@@ -1765,7 +1778,7 @@ function buildRoadSign(): THREE.Object3D {
   const shield = mesh(extrude(s, 0.03, 0.012), [std(0xffffff, 0, 0.5, { map: face }), std(0x151515, 0, 0.5)], 0, -0.38, 0);
   const border = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(s.getSpacedPoints(60).map(p => new THREE.Vector3(p.x, p.y, 0.028)), true), 120, 0.012, 6, true),
     std(0x151515, 0, 0.5), 0, -0.38, 0);
-  return group(shield, border);
+  return group(named("shield", shield), named("border", border));
 }
 
 function buildPerfume(): THREE.Object3D {
@@ -1831,10 +1844,10 @@ function buildArtBook(): THREE.Object3D {
     block.rotation.y = 0.25 * side;
     g.add(board, block);
   }
-  g.add(spread);
+  g.add(named("spread", spread));
   g.position.set(0, -0.36, 0);
   g.rotation.x = 0.2;
-  return group(g);
+  return group(named("book", g));
 }
 
 function buildGuitarCharm(): THREE.Object3D {
@@ -1889,10 +1902,10 @@ function buildEspadrille(): THREE.Object3D {
   (heel.material as THREE.Material).side = THREE.DoubleSide;
   const ribbon = mesh(new THREE.TorusGeometry(0.11, 0.008, 6, 32), std(0x26344f, 0, 0.6), 0, 0.1, -0.12);
   ribbon.rotation.x = Math.PI / 2;
-  const shoe = group(sole, toe, heel, ribbon);
+  const shoe = group(sole, named("toe", toe), heel, named("ribbon", ribbon));
   shoe.position.set(0, -0.36, 0);
   shoe.rotation.set(0.45, 1.2, 0.1);
-  return group(shoe);
+  return group(named("shoe", shoe));
 }
 
 // ------------------------------------------------------------- registry
@@ -1983,6 +1996,7 @@ export function buildableIds(): string[] {
     ...MYTHIC_BUILDABLE,
     ...STARWEAVER_BUILDABLE,
     ...NIGHTSCALE_BUILDABLE,
+    ...COMPANION_BUILDABLE, ...HATCH_BUILDABLE, ...Object.keys(LOCKET_NECKLACE),
     ...[ COLLECTION03_BROW, COLLECTION03_CHARM, COLLECTION03_EARRINGS, COLLECTION03_EYEWEAR, COLLECTION03_HEAD, COLLECTION03_IRISES, COLLECTION03_MOUTH, COLLECTION03_NECK, COLLECTION03_NECKLACE, COLLECTION03_PIN, COLLECTION03_PUPILS].flatMap(record => Object.keys(record)),
     ...[ COLLECTION04_BROW, COLLECTION04_CHARM, COLLECTION04_EARRINGS, COLLECTION04_EYEWEAR, COLLECTION04_HEAD, COLLECTION04_IRISES, COLLECTION04_MOUTH, COLLECTION04_NECK, COLLECTION04_NECKLACE, COLLECTION04_PIN, COLLECTION04_PUPILS].flatMap(record => Object.keys(record)),
     ...Object.keys(SHELL_FINISHES), ...LIVING_SKIN_IDS, ...PUPILS, ...Object.keys(IRISES), ...Object.keys(EYEWEAR), ...Object.keys(HEAD),
@@ -2091,6 +2105,12 @@ export type OutfitRig = {
   setNight(level: number): void;
   /** True while she wears a pupil or an iris: her gaze may follow the pointer (scene.ts, lookAt). */
   wantsLook(): boolean;
+  /** Where the reader's pointer is, in the world: what is awake looks at it (souls/). */
+  setLook(point: THREE.Vector3 | null): void;
+  /** Pieces whose souls are still to be fetched (souls/registry.ts). */
+  soulless(): string[];
+  /** Gives those their souls. What each brought, to compile, and its start. */
+  takeSouls(): Array<{ brought: readonly THREE.Object3D[]; begin(): void }>;
   dispose(): void;
 };
 
@@ -2186,7 +2206,8 @@ function buildStation33(slot: ShopSlot, id: string): { model?: THREE.Object3D; e
     piece.front.position.copy(tubeCentre(NECK_ANGLE));
     piece.front.position.z = TUBE_FRONT + 0.07;
     // Its ends trail and flutter (livingPieces.ts, Cloth).
-    piece.front.userData.lifeCloth = true;
+    if (!piece.alive) piece.front.userData.lifeCloth = true;
+    piece.front.name = "front";
     return { model: group(frame, piece.front) };
   }
   if (slot === "pin" && STATION33_PIN[id]) {
@@ -2278,6 +2299,7 @@ function buildForSlot(slot: ShopSlot, id: string): { model?: THREE.Object3D; eye
     front.position.copy(tubeCentre(NECK_ANGLE));
     front.position.z = TUBE_FRONT + 0.07;
     front.userData.lifeCloth = true;
+    front.name = "front";
     return { model: group(frame, front) };
   }
   if (slot === "pin" && PIN[id]) {
@@ -2317,8 +2339,37 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
   type Worn = {
     id: string; objects: THREE.Object3D[]; motion: ReturnType<typeof collectCollection03Motion>;
     life: PieceLife | null; scanSide: number; near: boolean;
+    /** When a piece beside it was touched and this one hears of it. */
+    rouseAt: number;
   };
   const worn = new Map<ShopSlot, Worn>();
+  /* Pieces worn together know each other (Chi, 2026-12-10: 彼此認識). */
+  const lookPoint = new THREE.Vector3();
+  const company: { look: THREE.Vector3 | null; friend(id: string): THREE.Vector3 | null; friendOf(ids: readonly string[]): string | null; eye: { pupil: number }; tones: THREE.Color[]; glance(id: string, n: number): THREE.Vector3 | null } = {
+    look: null,
+    // A living iris opens and narrows her own pupil (souls/eyes.ts).
+    eye: { pupil: 1 },
+    tones: [],
+    friend(id) {
+      for (const piece of worn.values()) if (piece.id === id) return piece.life?.centre ?? null;
+      return null;
+    },
+    friendOf(ids) {
+      for (const piece of worn.values()) if (ids.includes(piece.id)) return piece.id;
+      return null;
+    },
+    glance(id, n) {
+      let others = 0;
+      for (const piece of worn.values()) if (piece.id !== id && piece.life) others += 1;
+      // One turn in so many is for her: they look up at who is wearing them.
+      const pick = n % (others + 1);
+      if (pick === others) return eyeGroup.getWorldPosition(herEye);
+      let k = 0;
+      for (const piece of worn.values()) if (piece.id !== id && piece.life && k++ === pick) return piece.life.centre;
+      return null;
+    },
+  };
+  const herEye = new THREE.Vector3();
   const touchRay = new THREE.Ray();
   let touchHeld = false;
   let motionTime = 0;
@@ -2363,7 +2414,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
   let restingPupil = 1;
   /* A worn pupil keeps its own scale; dilation multiplies it, across only. */
   const dilate = () => {
-    pupil.scale.setScalar(restingPupil * dilation);
+    pupil.scale.setScalar(restingPupil * dilation * company.eye.pupil);
     for (const object of worn.get("pupil")?.objects ?? []) {
       const base = (object.userData.restingScale as THREE.Vector3 | undefined) ?? object.scale.clone();
       object.userData.restingScale = base;
@@ -2425,12 +2476,15 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
         if (built.look) { lookGroup.add(built.look); objects.push(built.look); }
         if (slot === "pupil") pupil.visible = false;
         for (const object of objects) object.userData.shopSlot = slot;
-        worn.set(slot, { id, objects, motion: collectCollection03Motion(objects), life: bringPieceToLife(id, objects), scanSide: 0, near: false });
+        worn.set(slot, { id, objects, motion: hasSoul(id) ? [] : collectCollection03Motion(objects), life: bringPieceToLife(id, objects), scanSide: 0, near: false, rouseAt: 0 });
         added.push(...objects);
       }
 
       /* A coloured iris needs room to be seen: her own round pupil narrows
          while one is on, the way a pupil does in light. */
+      company.tones = [...worn].filter(([slot, piece]) => slot !== "pupil" && piece.id !== "pal-chameleon")
+        .map(([, piece]) => new THREE.Color(shopItem(piece.id)!.tone));
+      if (outfit.material) company.tones.push(new THREE.Color(shopItem(outfit.material)?.tone ?? "#ffffff"));
       restingPupil = worn.has("iris") && !worn.has("pupil") ? 0.72 : 1;
       dilate();
       return added;
@@ -2442,11 +2496,17 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
 
     sync(dt = 0, reducedMotion = false, shellPx?: number) {
       motionTime += Math.max(0, Math.min(dt, 1 / 30));
+      const openBefore = company.eye.pupil;
+      company.eye.pupil = 1;
       for (const piece of worn.values()) {
         updateCollection03Motion(piece.motion, motionTime, reducedMotion);
         const alive = piece.life;
         if (!alive) continue;
-        alive.update(motionTime, Math.max(0, Math.min(dt, 1 / 30)), reducedMotion, night);
+        alive.update(motionTime, Math.max(0, Math.min(dt, 1 / 30)), reducedMotion, night, company);
+        if (piece.rouseAt && motionTime >= piece.rouseAt) {
+          piece.rouseAt = 0;
+          alive.rouse(0.4);
+        }
         /* The shop's scan ring cuts a piece going on with one plane; the
            moment its middle comes onto the shown side, the ring is passing. */
         const plane = alive.probe?.clippingPlanes?.[0];
@@ -2459,10 +2519,15 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
           if (near && !piece.near) {
             alive.nudge(0.8);
             parts.onPieceTouch?.(alive.voice);
+            // The others hear of it, the nearest first.
+            for (const other of worn.values()) {
+              if (other !== piece && other.life) other.rouseAt = motionTime + 0.18 + alive.centre.distanceTo(other.life.centre) * 0.22;
+            }
           }
           piece.near = near;
         } else piece.near = false;
       }
+      if (Math.abs(company.eye.pupil - openBefore) > 1e-4) dilate();
       for (const leaving of going) leaving.skin.update(2.4 + motionTime - leaving.since, 1, shellPx);
       if (living) {
         /* Still under reduced motion, at a moment where every part shows. */
@@ -2505,6 +2570,25 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
 
     wantsLook() {
       return worn.has("pupil") || worn.has("iris");
+    },
+
+    setLook(point) {
+      company.look = point ? lookPoint.copy(point) : null;
+    },
+
+    soulless() {
+      const ids: string[] = [];
+      for (const piece of worn.values()) if (piece.life?.wantsSoul) ids.push(piece.id);
+      return ids;
+    },
+
+    takeSouls() {
+      const taken: Array<{ brought: readonly THREE.Object3D[]; begin(): void }> = [];
+      for (const piece of worn.values()) {
+        const soul = piece.life?.takeSoul();
+        if (soul) taken.push(soul);
+      }
+      return taken;
     },
 
     dispose() {

@@ -77,6 +77,54 @@ Every piece Yumi can wear is built in code. There are no model files.
   `lib/shop/livingPieces.ts`; `tests/yumiLivingPieces.test.ts` holds that
   every piece moves on her and rests as built, and that a piece with motion
   of its own is priced and one without is not.
+- **Souls** (Chi, 2026-12-10: 有靈魂有生命的飾品; all eight groups, all four
+  kinds of depth: 有自己的作息, 彼此認識, 跟著真實世界, 跟著你學習).
+  `livingPieces.ts` is a piece's physics; `souls/` is what it does of its own
+  accord. 167 pieces, in `SOUL_GROUPS` (`souls/registry.ts`, each group loaded
+  on demand the first time one of its pieces goes on).
+  - A soul is `piece => f => {…}`: the builder finds its parts by name
+    (`piece.part("crust")`, named in the outfit builder with `named`) and
+    brings what is its own (`piece.bring`, hidden at rest); the function runs
+    every frame with `f` (`SoulFrame`): `awake` (it naps and wakes), `joy`
+    (touched), `act(id, every, lasts)` (a habit, every so often), `friend(id)`
+    (who else she is wearing), `look` (the pointer), `world` (`souls/world.ts`:
+    hour, moon, rain, snow, study, word, egg).
+  - Move parts only through `piece.move/turn/size/soft`, which remember the
+    rest, and change a material only with `piece.whenStill` to put it back.
+    Reduced motion, the shop's pictures and `tests/yumiSouls.test.ts` all want
+    the piece exactly as it was built.
+  - Allocate nothing per frame. Lights (`Glow`) stay weak by day: on the pale
+    Standard page an additive light is a white blob.
+  - `souls/creatures.ts` (animals, birds, fish, insects, `MiniEye`,
+    `Tendril`), `souls/props.ts` (`Motes`, `Ripple`, `Puffs`, `Glow`) and
+    `souls/toys.ts` are shared: look there first.
+  - The companions (`companions.ts`), the egg and the hatchlings
+    (`hatchlings.ts`) and the word locket (`wordLocket.ts`) are built alive:
+    `alive(object, soul)`.
+  - Watch them: `/yumi-souls-review?group=lodgers` or `?ids=bagel,pal-fox`,
+    with `&hour=21&moon=0.5&rain=1&snow=1&words=12&egg=0.5&cosmic=1&with=…`
+    and `&strip=1,4,9.3` for stills side by side.
+- **Many pieces on at once must stay smooth** (measured 2026-12-10, a phone's
+  speed). What made it so:
+  - A vertex is worked out once (`weld.ts`). Extruded and lathed geometry
+    keeps three corners a triangle; `Soft`, `Cloth` and `Ripple` move its
+    points instead, a sixth to a tenth of the work.
+  - Still parts are one mesh a material: `bake(group(…))`. Every chain,
+    seed, perforation and gauge mark is. Never bake what a soul moves.
+  - Alike solid materials are shared (`shareMaterials`; companions and what a
+    soul brings): each material is set up twice a frame, for the screen and
+    for her reflection. A soul that changes a material's colour or light must
+    not leave a twin of it that should stay as it was.
+  - Fewer kinds of material: each kind is a program to compile, twice, the
+    first time it is drawn (a phone's first try-on waits for it). `phys` without
+    a physical option gives the standard material, which draws the same.
+  - WebKit is slower than Chrome here. Time it there too, twice: the first run
+    compiles, the second reads the system's cache.
+  - A texture painted as it goes (the caterpillar's leaf) works out what never
+    changes once, and only the rest when it does.
+- **`taperedTube` was inside out** until 2026-12-10 (its triangles wound the
+  wrong way): nine older pieces had been showing their far side. A new tube
+  needs no `DoubleSide`.
 - **The plinth's reflection is a mirror of its whole face** (Chi,
   2026-12-08: 真實鏡面, then 整個台面當鏡子). Her reflection is drawn by
   a camera mirrored about the floor and orbited about the point below her
@@ -162,8 +210,9 @@ Every piece Yumi can wear is built in code. There are no model files.
   - `thumbnails.ts` renders on the device only as a fallback. Bump
     `THUMBNAIL_VERSION` whenever a builder or the thumbnail pose changes
     (not for new ids alone: the Living Specimens left it where it was).
-  - The Living Specimens are rendered at 384, the rest at 256:
-    `--collection living`.
+  - The Living Specimens and the companions are rendered at 384, the rest at
+    256: `--collection living`, `--collection companions`. `--ids a,b,c`
+    redoes only those.
   - `tests/shopFinishes.test.ts` reads each piece's finish (metal, glass,
     gloss, matte) from its builder's materials, by surface area, and checks
     `lib/shop/finishes.ts` against it. A builder that changes a finish fails

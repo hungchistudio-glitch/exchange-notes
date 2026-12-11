@@ -17,8 +17,9 @@
  *
  * Options: --base http://localhost:3000 --port 9222 --out public/shop-thumbs
  *          --collection station33   (or cultural, earrings, collection03,
- *                                   collection04, living, mythic, starweaver, nightscale: only those
- *                                   pieces, so the other pictures are not rewritten)
+ *                                   collection04, living, mythic, starweaver, nightscale, companions:
+ *                                   only those pieces, so the other pictures are not rewritten)
+ *          --ids a,b,c              only these pieces
  *
  * No dependencies: Node's global WebSocket speaks the DevTools protocol
  * directly (see scripts/capture-opening-frames.mjs).
@@ -34,6 +35,7 @@ const base = args.get("base") ?? "http://localhost:3000";
 const port = args.get("port") ?? "9222";
 const outDir = args.get("out") ?? "public/shop-thumbs";
 const collection = args.get("collection");
+const ids = args.get("ids");
 
 const version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
 const ws = new WebSocket(version.webSocketDebuggerUrl);
@@ -58,7 +60,7 @@ const { result: { targetId } } = await send("Target.createTarget", { url: "about
 const { result: { sessionId } } = await send("Target.attachToTarget", { targetId, flatten: true });
 await send("Page.enable", {}, sessionId);
 await send("Page.navigate", {
-  url: `${base}/yumi-shop-thumbnails-review${collection ? `?collection=${encodeURIComponent(collection)}` : ""}`,
+  url: `${base}/yumi-shop-thumbnails-review${ids ? `?ids=${encodeURIComponent(ids)}` : collection ? `?collection=${encodeURIComponent(collection)}` : ""}`,
 }, sessionId);
 
 let pictures = null;

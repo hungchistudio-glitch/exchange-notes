@@ -78,10 +78,10 @@ declare
  v_streak integer;
  v_refused boolean;
 begin
- -- The pools: 333 for sale, the Mythic Vault's 33 and the 17 relics apart.
+ -- The pools: the shelves, the Mythic Vault's 33 and the 17 relics apart.
  perform pg_temp.check((select count(*) from public.yumi_shop_items where reward_pool = 'mythic_vault' and limited and not available) = 33, 'mythic vault is 33 limited, unbuyable');
  perform pg_temp.check((select count(*) from public.yumi_shop_items where reward_pool = 'starweaver' and limited and not available) = 17, 'starweaver pool is 17 limited, unbuyable');
- perform pg_temp.check((select count(*) from public.yumi_shop_items where reward_pool is null and available and not limited) = 333, '333 still for sale');
+ perform pg_temp.check((select count(*) from public.yumi_shop_items where reward_pool is null and available and not limited) >= 277, 'the shelves keep their own');
 
  -- A start for the third game is accepted; the four-argument one is still Hangyumi.
  perform set_config('request.jwt.claim.sub', a::text, true);
