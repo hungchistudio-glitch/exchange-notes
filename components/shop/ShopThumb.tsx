@@ -53,7 +53,7 @@ export default function ShopThumb({ item, className }: { item: ShopItem; classNa
   }, [item.id, shippedMissing, rendered]);
 
   return (
-    <span ref={ref} className={className} aria-hidden="true">
+    <span ref={ref} className={className} data-card-picture="" aria-hidden="true">
       {url
         ? (
           // eslint-disable-next-line @next/next/no-img-element -- a small static picture, or a blob URL rendered on this device

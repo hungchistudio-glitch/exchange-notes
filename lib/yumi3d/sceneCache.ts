@@ -25,7 +25,7 @@ import type { YumiSceneHandle, YumiSceneOptions } from "@/lib/yumi3d/scene";
    ========================================================= */
 
 export type YumiSceneRelay = {
-  current: Pick<YumiSceneOptions, "onPullOpen" | "onTap" | "onLungeArrive" | "onLungeEnd">;
+  current: Pick<YumiSceneOptions, "onPullOpen" | "onTap" | "onLungeArrive" | "onLungeEnd" | "onPieceTouch" | "onFriends">;
 };
 
 export type ParkedYumiScene = {
@@ -48,9 +48,11 @@ export function relayedOptions(
     reducedMotion,
     continuousRotation: true,
     onPullOpen: () => relay.current.onPullOpen?.(),
-    onTap: () => relay.current.onTap?.(),
+    onTap: piece => relay.current.onTap?.(piece),
     onLungeArrive: () => relay.current.onLungeArrive?.(),
     onLungeEnd: () => relay.current.onLungeEnd?.(),
+    onPieceTouch: sound => relay.current.onPieceTouch?.(sound),
+    onFriends: id => relay.current.onFriends?.(id),
   };
 }
 

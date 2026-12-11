@@ -85,7 +85,8 @@ import { hasSoul } from "@/lib/shop/soulPieces";
 import { markScrolling } from "@/lib/shop/scrollQuiet";
 import { ShopClosedError, type HatchResult, type ShopWallet, type WardrobeState } from "@/lib/shop/wallet";
 import { setWornOutfit } from "@/lib/shop/wornOutfit";
-import { tellEgg, tellSky } from "@/lib/shop/soulSigns";
+import { familyForPreview, FRIENDSHIPS_IN_ALL, getFamily, tellFamily, useFamily } from "@/lib/shop/family";
+import { tellSky } from "@/lib/shop/soulSigns";
 
 import EnergyCookie from "./EnergyCookie";
 import EnergyReward from "./EnergyReward";
@@ -101,6 +102,11 @@ import styles from "./YumiShop.module.css";
 /* Whoever hatches, shown whole: the games' own reveal, fetched when an egg opens. */
 const loadReveal = () => import("@/components/starweaver/RelicReveal");
 const RelicReveal = dynamic(loadReveal, { ssr: false });
+/* The friendships between pieces (Chi, 2026-12-10): said as one is found on the stand, and all of them in an album. */
+const FamilyNotes = dynamic(() => import("@/components/family/FamilyNotes"), { ssr: false });
+const FriendsAlbum = dynamic(() => import("@/components/family/FriendsAlbum"), { ssr: false });
+/* The card in the middle plays what its piece does (商品卡自己動). */
+const LiveCards = dynamic(() => import("./LiveCards"), { ssr: false });
 
 /* =========================================================
    The Yumi shop
@@ -130,7 +136,7 @@ const STAND_SMALLEST = 0.6;
 const SHELF_SIZE = 12;
 const NEW_SHELF_SIZE = 16;
 
-const EMPTY_STATE: WardrobeState = { earned: 0, paid: 0, game: 0, spent: 0, balance: 0, owned: [], outfit: {}, egg: null };
+const EMPTY_STATE: WardrobeState = { earned: 0, paid: 0, game: 0, spent: 0, balance: 0, owned: [], outfit: {}, egg: null, companions: {}, friends: [] };
 
 /** Takes one choice back out of the filters in force. */
 const without = (group: FilterGroup, option: string) => (current: ShopFilters) => choose(current, group, option);
@@ -231,7 +237,13 @@ export default function YumiShop({
      too; away from the shop they go back to the real one (soulSigns.ts). */
   useEffect(() => { tellSky(scene); }, [scene]);
   useEffect(() => () => tellSky(null), []);
-  useEffect(() => { if (availability === "open") tellEgg(state.egg); }, [state.egg, availability]);
+  useEffect(() => {
+    if (availability !== "open") return;
+    if (preview) familyForPreview({ companions: state.companions, friends: getFamily().friends, egg: state.egg });
+    else tellFamily(state);
+  }, [state, availability, preview]);
+  const friendsFound = useFamily().friends.length;
+  const [albumOpen, setAlbumOpen] = useState(false);
   const pageRef = useRef<HTMLDivElement>(null);
   /* The way in (Chi, 2026-11-12): a soft-light holographic scan, every
      visit (BoutiqueEntrance since 2026-12-03, the scan before). Drawn with the page from the
@@ -735,6 +747,7 @@ export default function YumiShop({
         data-specimen={family}
         data-hatchling={isHatchling(item.id) ? "true" : undefined}
         data-alive={hasSoul(item.id) ? "soul" : movesPlainly(item.id) ? "true" : undefined}
+        data-live-card={family || hasSoul(item.id) || movesPlainly(item.id) ? item.id : undefined}
         data-compared={comparePick?.right.id === item.id || comparePick?.left?.id === item.id ? "true" : undefined}
         data-coach-target="shop-item"
         aria-pressed={trying}
@@ -885,6 +898,26 @@ export default function YumiShop({
           {hatched.map(item => <li key={item.id}>{card(item)}</li>)}
           {!onlyHatched && unhatched.map(item => <li key={item.id}>{unhatchedCard(item)}</li>)}
         </ul>
+      </section>
+    );
+  }
+
+  /** The way into the album of friendships, with how many have been found. */
+  function friendsShelf() {
+    const words = t.family;
+    return (
+      <section className={styles.shelf} aria-labelledby="shop-shelf-friends">
+        <button type="button" className={styles.friendsKey} onClick={() => setAlbumOpen(true)}>
+          <span className={styles.friendsPair} aria-hidden="true">
+            <ShopThumb item={shopItem("pal-fox")!} className={styles.friendsThumb} />
+            <ShopThumb item={shopItem("pal-red-panda")!} className={styles.friendsThumb} />
+          </span>
+          <span className={styles.friendsText}>
+            <strong id="shop-shelf-friends">{words.album} <span>{fill(words.count, { count: friendsFound.toLocaleString(locale), total: FRIENDSHIPS_IN_ALL.toLocaleString(locale) })}</span></strong>
+            <small>{words.albumNote}</small>
+          </span>
+          <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
+        </button>
       </section>
     );
   }
@@ -1321,6 +1354,7 @@ export default function YumiShop({
                 </section>
               )}
               {eggShelf(false)}
+              {friendsShelf()}
               {vaultShelf(false)}
               {relicsShelf(false)}
               {nightscaleShelf(false)}
@@ -1345,6 +1379,7 @@ export default function YumiShop({
           ) : (
             <>
             {onlyOwned && eggShelf(true)}
+            {onlyOwned && friendsShelf()}
             {onlyOwned && vaultShelf(true)}
             {onlyOwned && relicsShelf(true)}
             {onlyOwned && nightscaleShelf(true)}
@@ -1565,6 +1600,10 @@ export default function YumiShop({
           />
         );
       })()}
+
+      {availability === "open" && !scanning && !reducedMotion && <LiveCards />}
+      {availability === "open" && <FamilyNotes onAlbum={() => setAlbumOpen(true)} />}
+      {albumOpen && <FriendsAlbum onClose={() => setAlbumOpen(false)} />}
 
       <p className={styles.toast} role="status" aria-live="polite" data-shown={notice ? "true" : "false"}>
         {notice}

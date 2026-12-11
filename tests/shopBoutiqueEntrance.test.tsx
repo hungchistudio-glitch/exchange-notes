@@ -28,6 +28,7 @@ vi.mock("@/lib/yumi3d/thumbnails", () => ({
   subscribeToThumbnails: () => () => {},
   shippedThumbnail: (id: string) => `/shop-thumbs/${id}.webp`,
   pauseThumbnails: () => {},
+  thumbnailsPaused: () => false,
 }));
 
 const { default: YumiShop } = await import("@/components/shop/YumiShop");

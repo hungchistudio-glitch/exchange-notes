@@ -5,7 +5,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useOptionalVocabulary } from "@/contexts/VocabularyContext";
 import useDisplayLanguages from "@/hooks/useDisplayLanguages";
 import { ENERGY_LANDED_EVENT } from "@/lib/shop/energy";
-import { eggIsWaiting, tellEgg, tellWeather } from "@/lib/shop/soulSigns";
+import { familyIsGrowing, tellFamily } from "@/lib/shop/family";
+import { eggIsWaiting, tellWeather } from "@/lib/shop/soulSigns";
 import { readShopWeather } from "@/lib/shop/useShopWeather";
 import { useKeptOutfit } from "@/lib/shop/wornOutfit";
 import { keptToday } from "@/lib/shop/keptToday";
@@ -20,7 +21,8 @@ const AFTER_MS = 4_000;
  * today, the last of them for the word locket, the weather outside, and how
  * far an egg has come. Draws nothing. The weather is asked for only while
  * she wears something, at most once a quarter hour (useShopWeather.ts), and
- * an egg's count only after a word lands while one is waiting.
+ * the family's words (the egg's, and the companions still growing) only after
+ * one lands.
  */
 export default function SoulWorldSync() {
   const items = useOptionalVocabulary()?.items;
@@ -66,13 +68,13 @@ export default function SoulWorldSync() {
     let timer = 0;
     let cancelled = false;
     const landed = () => {
-      if (!eggIsWaiting()) return;
+      if (!eggIsWaiting() && !familyIsGrowing()) return;
       window.clearTimeout(timer);
       // Several words close together are asked about once.
       timer = window.setTimeout(() => {
         void Promise.all([import("@/lib/shop/wallet"), import("@/lib/supabase/client")])
           .then(([{ createSupabaseWallet }, { createClient }]) => createSupabaseWallet(createClient()).load())
-          .then(state => { if (!cancelled) tellEgg(state.egg); })
+          .then(state => { if (!cancelled) tellFamily(state); })
           .catch(() => undefined);
       }, 1_500);
     };

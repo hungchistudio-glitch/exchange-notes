@@ -18,7 +18,7 @@ import { moonLit, moonPhase, pretendSkies, tellSouls } from "@/lib/yumi3d/souls/
    under reduced motion it is exactly the piece the shop's picture shows.
    ========================================================= */
 
-afterEach(() => { vi.restoreAllMocks(); pretendSkies(null); tellSouls({ rain: 0, snow: 0, wordsToday: 0, word: null, egg: 0 }); });
+afterEach(() => { vi.restoreAllMocks(); pretendSkies(null); tellSouls({ rain: 0, snow: 0, wordsToday: 0, word: null, egg: 0, grown: {} }); });
 beforeAll(() => loadAllSouls());
 
 /** jsdom has no 2D canvas: every call is accepted and nothing is drawn. */
@@ -111,15 +111,22 @@ describe("Souls: who has one", () => {
 });
 
 /** The companions, the egg, what hatches from it and the locket: alive as they are built (companions.ts). */
-const DAYS: Array<readonly [string, readonly string[]]> = [...GROUPS, ["companions", COMPANION_ITEMS.map(item => item.id)], ["hatchlings", HATCHLING_ITEMS.map(item => item.id)]];
+const LITTLE = [["companions", COMPANION_ITEMS.map(item => item.id)], ["hatchlings", HATCHLING_ITEMS.map(item => item.id)]] as const;
+const DAYS: Array<readonly [string, readonly string[], number]> = [
+  ...GROUPS.map(([group, ids]) => [group, ids, 0] as const),
+  ...LITTLE.map(([group, ids]) => [group, ids, 0] as const),
+  // And as they are once they have grown up (keepsakes.ts; Chi, 2026-12-10: 會長大).
+  ...LITTLE.map(([group, ids]) => [`${group}, grown up`, ids, 2] as const),
+];
 
 describe("Souls: a day of each", () => {
-  for (const [group, ids] of DAYS) {
+  for (const [group, ids, grown] of DAYS) {
     it(`${group}: lives through every weather and rests as built`, () => {
       canvas();
       for (const id of ids) {
         const slot = shopItem(id)!.slot as ShopSlot;
         const { parts, her, rig } = stand();
+        tellSouls({ grown: { [id]: grown } });
         rig.apply({ [slot]: id });
         rig.sync(1 / 60, true);
         const before = picture(her);
@@ -175,6 +182,47 @@ describe("Souls: a day of each", () => {
       }
     }, 240_000);
   }
+});
+
+describe("Souls: growing up (Chi, 2026-12-10: 會長大)", () => {
+  const size = (her: THREE.Object3D) => {
+    her.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    built(her, child => { if (child instanceof THREE.Mesh) box.expandByObject(child); });
+    return box.getSize(new THREE.Vector3()).length();
+  };
+  it("each little one is bigger at thirty-three words and at ninety-nine, and has something new each time", () => {
+    canvas();
+    for (const { id, slot } of [...COMPANION_ITEMS, ...HATCHLING_ITEMS].filter(item => item.id.startsWith("pal-") || item.id.startsWith("hatch-"))) {
+      const was = { size: 0, parts: 0 };
+      for (const stage of [0, 1, 2] as const) {
+        const { her, rig } = stand();
+        tellSouls({ grown: { [id]: stage } });
+        rig.apply({ [slot]: id });
+        rig.sync(1 / 60, true);
+        let count = 0;
+        built(her, child => { if (child instanceof THREE.Mesh) count += 1; });
+        const now = size(her);
+        expect(now, `${id} at ${stage}`).toBeGreaterThan(was.size);
+        expect(count, `${id} at ${stage}`).toBeGreaterThan(was.parts);
+        was.size = now; was.parts = count;
+        rig.dispose();
+      }
+    }
+  }, 120_000);
+
+  it("is put on again at its new size the moment it grows, and nobody else is", () => {
+    canvas();
+    const { rig } = stand();
+    const outfit = { neck: "pal-fox", head: "beret" };
+    expect(rig.apply(outfit).map(object => object.userData.shopSlot).sort()).toEqual(["head", "neck"]);
+    expect(rig.outgrown()).toBe(false);
+    tellSouls({ grown: { "pal-fox": 1 } });
+    expect(rig.outgrown()).toBe(true);
+    expect(rig.apply(outfit).map(object => object.userData.shopSlot)).toEqual(["neck"]);
+    expect(rig.outgrown()).toBe(false);
+    rig.dispose();
+  });
 });
 
 describe("Souls: what they know", () => {

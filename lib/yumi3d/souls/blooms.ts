@@ -54,6 +54,7 @@ export const BLOOM_SOULS: Record<string, SoulBuilder> = {
       if (cool <= 0 && flown > 8) { flown = 0; cool = 9 + hash(Math.floor(f.t)) * 8; }
       flown += f.dt;
       const visiting = f.friendOf(FLOWERS);
+      piece.size(bow, Math.max(0.001, 1 - f.away));
       const long = visiting ? 8 : 4.6;
       const k = flown / long;
       const up = air.to(k < 1 ? 1 : 0, f.dt);

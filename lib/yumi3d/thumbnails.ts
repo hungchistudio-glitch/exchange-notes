@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { shopItem } from "@/lib/shop/catalog";
+import { shippedThumbnail, THUMBNAIL_VERSION } from "@/lib/shop/pictures";
 
 import { buildThumbnailObject, disposeObject } from "./outfit";
 import { makeStudioEnvironment } from "./scene";
@@ -29,15 +30,10 @@ import { makeStudioEnvironment } from "./scene";
 
 const SIZE = 160;
 
-/** Bump when any piece's builder or the thumbnail pose changes. */
-export const THUMBNAIL_VERSION = 10;
 /* Prefixed so the service worker's clean-up on a new release keeps it. */
 const CACHE_NAME = "exchange-notes-shop-thumbnails";
 
-/** The shipped picture of a piece. */
-export function shippedThumbnail(id: string): string {
-  return `/shop-thumbs/${id}.webp?v=${THUMBNAIL_VERSION}`;
-}
+export { shippedThumbnail };
 const cacheKey = (id: string) => `/__yumi-shop-thumbnail/v${THUMBNAIL_VERSION}/${id}.png`;
 
 const urls = new Map<string, string>();
@@ -56,6 +52,8 @@ export function subscribeToThumbnails(listener: () => void) {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
 }
+
+export const thumbnailsPaused = () => paused;
 
 /** Held while the reader is turning Yumi: her frames come first. */
 export function pauseThumbnails(pause: boolean) {
@@ -108,9 +106,10 @@ async function openCache(): Promise<Cache | null> {
   }
 }
 
-type Studio = { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; canvas: HTMLCanvasElement };
+/** The little room every picture is taken in; a living card plays in one of its own (liveCard.ts). */
+export type Studio = { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; canvas: HTMLCanvasElement };
 
-function openStudio(size = SIZE): Studio | null {
+export function openStudio(size = SIZE): Studio | null {
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
@@ -139,7 +138,7 @@ function openStudio(size = SIZE): Studio | null {
   return { renderer, scene, camera: new THREE.PerspectiveCamera(28, 1, 0.05, 100), canvas };
 }
 
-function closeStudio(studio: Studio) {
+export function closeStudio(studio: Studio) {
   studio.scene.environment?.dispose();
   studio.renderer.dispose();
   studio.renderer.forceContextLoss();
@@ -151,7 +150,14 @@ async function drawThumbnail(studio: Studio, id: string): Promise<THREE.Group | 
   /* A piece still painting a texture elsewhere (an X-ray skin's veins,
      livingSkins.ts) is drawn once it has. */
   await (object.userData.ready as Promise<unknown> | undefined)?.catch(() => {});
-  const { renderer, scene, camera } = studio;
+  const pivot = frameInStudio(studio, id, object);
+  studio.renderer.render(studio.scene, studio.camera);
+  return pivot;
+}
+
+/** Stands the piece in the studio and puts the camera where every picture of it is taken from. */
+export function frameInStudio(studio: Studio, id: string, object: THREE.Object3D): THREE.Group {
+  const { scene, camera } = studio;
 
   const pivot = new THREE.Group();
   pivot.add(object);
@@ -174,8 +180,6 @@ async function drawThumbnail(studio: Studio, id: string): Promise<THREE.Group | 
   camera.far = distance * 4;
   camera.updateProjectionMatrix();
   camera.lookAt(0, 0, 0);
-
-  renderer.render(scene, camera);
   return pivot;
 }
 

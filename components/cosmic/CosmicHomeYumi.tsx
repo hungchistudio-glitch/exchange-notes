@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useOptionalInterfaceMode } from "@/contexts/InterfaceModeContext";
+import { metFriends } from "@/lib/shop/family";
 import { useWornOutfit } from "@/lib/shop/wornOutfit";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { parkYumiScene, relayedOptions, takeParkedYumiScene, type YumiSceneRelay } from "@/lib/yumi3d/sceneCache";
@@ -12,6 +13,10 @@ import { createFloorFloat, YUMI_FLOOR_RIPPLE, type FloorRippleDetail } from "@/l
 const CALM: YumiFeeling = { gaze: null, lean: 0, dizzy: false };
 import YumiLoading from "@/components/yumi3d/YumiLoading";
 import styles from "./CosmicHomeYumi.module.css";
+
+/* Up close, the notes of her little ones, and the egg (Chi, 2026-12-10):
+   after the deck is drawn, never with it. */
+const HomeFamily = lazy(() => import("@/components/family/HomeFamily"));
 
 /** How far she draws in while the orbit of six is open around her. */
 const SHRUNK = 0.92;
@@ -107,6 +112,12 @@ export default function CosmicHomeYumi({
   const stateRef = useRef({ paused, mode, outfit, shrink, fit, attention, holdRest, glowRef });
   const [live, setLive] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
+  /* The camera close to one piece she wears (components/family/PieceCloseUp.tsx):
+     her canvas is that layer's meanwhile, as big as the window, and she
+     stands in it where the stage stands on the screen. */
+  const [closePiece, setClosePiece] = useState<string | null>(null);
+  const lendRef = useRef<((slot: HTMLElement) => { handle: YumiSceneHandle; giveBack: () => void } | null) | null>(null);
+  const lendCanvas = useCallback((slot: HTMLElement) => lendRef.current?.(slot) ?? null, []);
   useEffect(() => {
     stateRef.current = { paused, mode, outfit, shrink, fit, attention, holdRest, glowRef };
   }, [paused, mode, outfit, shrink, fit, attention, holdRest, glowRef]);
@@ -126,7 +137,16 @@ export default function CosmicHomeYumi({
     const relay: YumiSceneRelay = parked?.relay ?? { current: {} };
     /* A tap on her in her earmuffs is the way to turn the microphone on
        (Chi, 2026-11-27); otherwise a tap is only her eye's pull. */
-    relay.current = { onTap: () => { if (voiceStage.deaf) openMicGuide(); } };
+    relay.current = {
+      onFriends: id => { metFriends(id); },
+      onTap: piece => {
+        if (voiceStage.deaf) { openMicGuide(); return; }
+        /* On something she wears, the camera goes up to it (Chi,
+           2026-12-10: 首頁靠近看); the old square core has no room for it. */
+        const state = stateRef.current;
+        if (piece && state.fit === "stage" && state.attention === "idle" && !state.shrink && handle?.lookClosely) setClosePiece(piece);
+      },
+    };
     let handle: YumiSceneHandle | null = parked?.handle ?? null;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -173,12 +193,15 @@ export default function CosmicHomeYumi({
 
     /* Measured on resize only, never in the frame. */
     let box = { width: 0, height: 0 };
+    /* Where the stage's corner is in her canvas: the window's, while it is lent. */
+    let lent: HTMLElement | null = null;
+    let corner = { x: 0, y: 0 };
     let scale = stateRef.current.shrink ? SHRUNK : 1;
     let floatY = 0;
     const place = () => {
       if (!handle || !box.width) return;
       const anchor = anchorFor(stateRef.current.fit, box.width, box.height);
-      handle.setScreenAnchor(anchor.x, anchor.y + floatY, anchor.r * scale);
+      handle.setScreenAnchor(corner.x + anchor.x, corner.y + anchor.y + floatY, anchor.r * scale);
     };
     let floorTold: number | null = null;
     const resize = () => {
@@ -192,17 +215,20 @@ export default function CosmicHomeYumi({
         const anchor = anchorFor("stage", width, height);
         const floor = Math.round(cosmicFloorFor(width, height) * 2) / 2;
         const below = Math.max(0, Math.ceil(floor + anchor.r * REFLECTION_ROOM - height));
-        canvas.style.height = below ? `${height + below}px` : "";
+        canvas.style.height = below && !lent ? `${height + below}px` : "";
         stateRef.current.glowRef?.current?.style.setProperty("--yumi-floor", `${floor}px`);
-        if (floor !== floorTold) {
-          floorTold = floor;
+        const figure = host.parentElement;
+        figure?.style.setProperty("--her-floor", `${floor}px`);
+        figure?.style.setProperty("--her-radius", `${anchor.r.toFixed(1)}px`);
+        if (floor + corner.y !== floorTold) {
+          floorTold = floor + corner.y;
           /* Its rings run on across the whole obsidian, back to a horizon at
              her eye and off the screen, ice on their crests (Chi,
              2026-12-07: 透視無邊地面; lib/yumi3d/floorWater.ts). */
           handle.setGround?.({
             kind: "reflection",
-            floorY: floor,
-            endless: { horizon: anchor.y, crest: 0xd8fbff, trough: 0x010407, light: 0.75, shade: 0.4 },
+            floorY: floor + corner.y,
+            endless: { horizon: anchor.y + corner.y, crest: 0xd8fbff, trough: 0x010407, light: 0.75, shade: 0.4 },
             breathing: !reduced,
           });
         }
@@ -212,6 +238,35 @@ export default function CosmicHomeYumi({
     };
     const sizeObserver = new ResizeObserver(resize);
     sizeObserver.observe(host);
+    /* From one canvas box to the other she does not move on the screen: the
+       new place is taken at once, not flown to, and drawn before the paint. */
+    const settle = () => {
+      if (!handle) return;
+      handle.resetScreenAnchor?.();
+      resize();
+      handle.frame(performance.now());
+    };
+    lendRef.current = slot => {
+      if (!handle?.lookClosely || cancelled) return null;
+      cancel();
+      const stage = host.getBoundingClientRect(), there = slot.getBoundingClientRect();
+      lent = slot;
+      corner = { x: stage.left - there.left, y: stage.top - there.top };
+      slot.appendChild(canvas);
+      settle();
+      return {
+        handle,
+        giveBack: () => {
+          if (lent !== slot) return;
+          lent = null;
+          corner = { x: 0, y: 0 };
+          // The screen has gone meanwhile: the canvas is parked or gone with it.
+          if (cancelled) return;
+          host.appendChild(canvas);
+          settle();
+        },
+      };
+    };
 
     /*
      * One loop, and only while she can be seen: it stops scheduling itself
@@ -360,6 +415,7 @@ export default function CosmicHomeYumi({
     });
     return () => {
       cancelled = true;
+      lendRef.current = null;
       cancelAnimationFrame(frameId);
       frameId = 0;
       sizeObserver.disconnect();
@@ -402,5 +458,16 @@ export default function CosmicHomeYumi({
   return <div className={styles.figure} data-fit={fit} data-cosmic-yumi-live={live ? "true" : "false"}>
     <YumiLoading state={live ? "done" : unavailable ? "unavailable" : "loading"} />
     <div ref={hostRef} className={styles.host} />
+    {live && fit === "stage" && (
+      <Suspense fallback={null}>
+        <HomeFamily
+          outfit={outfit}
+          piece={closePiece}
+          onPiece={setClosePiece}
+          lend={lendCanvas}
+          calm={!paused && !shrink && attention === "idle" && !holdRest && !mode?.modeTransition}
+        />
+      </Suspense>
+    )}
   </div>;
 }

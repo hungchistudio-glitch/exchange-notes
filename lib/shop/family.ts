@@ -1,0 +1,202 @@
+import { useSyncExternalStore } from "react";
+
+import { tellSouls } from "@/lib/yumi3d/souls/world";
+
+import { daysTogether, isAnniversary, stageOf, type Companionship, type GrowthStage } from "./growth";
+import { tellEgg } from "./soulSigns";
+import type { EggState, WardrobeState } from "./wallet";
+
+/* =========================================================
+   What Yumi's little ones remember (Chi, 2026-12-10)
+
+   Who lives with her and since when, the friendships the reader has seen
+   happen, and the egg: told by every answer the shop's database gives
+   (`tellFamily`), kept on the device so that the first frame already shows
+   them as big as they are, and read by both homes, the shop and her pieces
+   (souls/world.ts).
+
+   A friendship is found by seeing it (`metFriends`): kept here at once, and
+   sent to the account as soon as it can be. Nothing found is ever lost to
+   an older answer: what the device knows and what the account knows are put
+   together.
+
+   No database client here and no three.js: it is on the homes' first render.
+   ========================================================= */
+
+const KEY = "exchange-notes:yumi-family";
+
+/** How many pairs of pieces know each other (souls/friends.ts, which is only fetched with her scene). */
+export const FRIENDSHIPS_IN_ALL = 60;
+
+type Seen = { stage: GrowthStage; day: number };
+type Family = {
+  companions: Readonly<Record<string, Companionship>>;
+  friends: readonly string[];
+  /** Found here and not yet told to the account. */
+  unsent: readonly string[];
+  egg: EggState | null;
+  /** What has been said about each already: the size it had, and the day last kept. */
+  seen: Readonly<Record<string, Seen>>;
+};
+
+const NONE: Family = { companions: {}, friends: [], unsent: [], egg: null, seen: {} };
+let family: Family = NONE;
+let hydrated = false;
+let keeping = true;
+const listeners = new Set<() => void>();
+/* The sixty themselves are souls/friends.ts, which comes with her scene: here a pair is only known by its shape. */
+const isPair = (id: string) => /^[a-z0-9-]+\+[a-z0-9-]+$/.test(id);
+
+const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
+const pairs = (value: unknown) => (Array.isArray(value) ? [...new Set(value.filter((id): id is string => typeof id === "string" && isPair(id)))] : []);
+
+function tellPieces() {
+  const grown: Record<string, GrowthStage> = {};
+  for (const [id, one] of Object.entries(family.companions)) grown[id] = stageOf(one.words);
+  tellSouls({ grown });
+}
+
+function hydrate() {
+  if (hydrated || typeof window === "undefined") return;
+  hydrated = true;
+  try {
+    const kept: unknown = JSON.parse(window.localStorage.getItem(KEY) ?? "null");
+    if (!isRecord(kept)) return;
+    const companions: Record<string, Companionship> = {};
+    for (const [id, one] of Object.entries(isRecord(kept.companions) ? kept.companions : {})) {
+      if (isRecord(one) && Number.isFinite(one.since) && Number.isFinite(one.words)) companions[id] = { since: one.since as number, words: one.words as number };
+    }
+    const seen: Record<string, Seen> = {};
+    for (const [id, one] of Object.entries(isRecord(kept.seen) ? kept.seen : {})) {
+      if (isRecord(one) && Number.isFinite(one.stage) && Number.isFinite(one.day)) seen[id] = { stage: one.stage as GrowthStage, day: one.day as number };
+    }
+    family = { companions, friends: pairs(kept.friends), unsent: pairs(kept.unsent), egg: null, seen };
+    tellPieces();
+  } catch {
+    // Nothing kept, or something else's: the account will say.
+  }
+}
+
+function become(next: Partial<Family>) {
+  family = { ...family, ...next };
+  if (keeping) {
+    try {
+      window.localStorage.setItem(KEY, JSON.stringify({ companions: family.companions, friends: family.friends, unsent: family.unsent, seen: family.seen }));
+    } catch {
+      // Private browsing or a full disk: the account still knows.
+    }
+  }
+  for (const listener of listeners) listener();
+}
+
+/** What the database says, whenever it has been asked. */
+export function tellFamily(state: Pick<WardrobeState, "companions" | "friends" | "egg">) {
+  hydrate();
+  const friends = [...new Set([...state.friends.filter(id => isPair(id)), ...family.friends])];
+  const unsent = friends.filter(id => !state.friends.includes(id));
+  const seen: Record<string, Seen> = {};
+  // Someone new to this device starts as they are: nothing is announced that happened before.
+  for (const [id, one] of Object.entries(state.companions)) seen[id] = family.seen[id] ?? { stage: stageOf(one.words), day: daysTogether(one.since) };
+  become({ companions: state.companions, friends, unsent, egg: state.egg, seen });
+  tellPieces();
+  tellEgg(state.egg);
+  if (unsent.length) sendFriends();
+}
+
+/** A review screen's family: in memory only, and nobody is asked. */
+export function familyForPreview(next: Partial<Pick<Family, "companions" | "friends" | "egg" | "seen">>) {
+  hydrated = true;
+  keeping = false;
+  become({ ...NONE, ...next });
+  tellPieces();
+  tellEgg(family.egg);
+}
+
+/** True on a review screen: nothing here is anyone's, and nothing is saved. */
+export const familyIsPreview = () => !keeping;
+
+// ------------------------------------------------------------ friendships
+
+let sending = 0;
+function sendFriends() {
+  if (!keeping || typeof window === "undefined") return;
+  window.clearTimeout(sending);
+  // Found in a row, they are told together; and not in the middle of what they do.
+  sending = window.setTimeout(() => {
+    const asked = family.unsent;
+    if (!asked.length || !navigator.onLine) return;
+    void Promise.all([import("./wallet"), import("@/lib/supabase/client")])
+      .then(([{ createSupabaseWallet }, { createClient }]) => createSupabaseWallet(createClient()).meet(asked))
+      .then(known => become({ unsent: family.unsent.filter(id => !known.includes(id)) }))
+      // Signed out, no signal, or a database that does not know them yet: the next answer tries again.
+      .catch(() => undefined);
+  }, 2_500);
+}
+
+const found = new Set<(id: string) => void>();
+/** Hears each friendship the first time the reader sees it. */
+export function onFriendsFound(listener: (id: string) => void) {
+  found.add(listener);
+  return () => { found.delete(listener); };
+}
+
+/** Two pieces have begun what they do together, in front of the reader. True the first time. */
+export function metFriends(id: string): boolean {
+  hydrate();
+  if (!isPair(id) || family.friends.includes(id)) return false;
+  become({ friends: [...family.friends, id], unsent: [...family.unsent, id] });
+  sendFriends();
+  for (const listener of found) listener(id);
+  return true;
+}
+
+// ------------------------------------------------------------ growing up
+
+export type FamilyNews =
+  | { kind: "grew"; id: string; stage: GrowthStage; words: number }
+  | { kind: "day"; id: string; day: number };
+
+/** What has happened to them that has not been said yet, whoever is worn first. */
+export function familyNews(worn: readonly string[], now = Date.now()): FamilyNews | null {
+  hydrate();
+  const ids = Object.keys(family.companions).sort((a, b) => Number(worn.includes(b)) - Number(worn.includes(a)));
+  for (const id of ids) {
+    const one = family.companions[id], stage = stageOf(one.words);
+    if (stage > (family.seen[id]?.stage ?? stage)) return { kind: "grew", id, stage, words: one.words };
+  }
+  for (const id of ids) {
+    const day = daysTogether(family.companions[id].since, now);
+    if (isAnniversary(day) && family.seen[id]?.day !== day) return { kind: "day", id, day };
+  }
+  return null;
+}
+
+/** It has been said. */
+export function heardNews(news: FamilyNews, now = Date.now()) {
+  const one = family.companions[news.id];
+  if (!one) return;
+  const before = family.seen[news.id];
+  become({ seen: { ...family.seen, [news.id]: {
+    stage: news.kind === "grew" ? news.stage : before?.stage ?? stageOf(one.words),
+    day: news.kind === "day" ? daysTogether(one.since, now) : before?.day ?? 0,
+  } } });
+}
+
+/** Whether another word kept would bring someone on. */
+export const familyIsGrowing = () => Object.values(family.companions).some(one => stageOf(one.words) < 2);
+
+// ------------------------------------------------------------ for React
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+const read = () => { hydrate(); return family; };
+/* The server knows nobody, and the first client render agrees with it. */
+export const useFamily = () => useSyncExternalStore(subscribe, read, () => NONE);
+export const getFamily = read;
+
+/** The egg, once it has had all its words. */
+export function readyEgg(egg: EggState | null): EggState | null {
+  return egg && egg.words >= egg.needed ? egg : null;
+}

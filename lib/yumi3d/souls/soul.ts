@@ -100,6 +100,8 @@ export type SoulFrame = {
   eye: { pupil: number };
   /** The colours of the other pieces she has on (a chameleon looks at them). */
   tones: readonly THREE.Color[];
+  /** 0 at home .. 1 its own animal has gone to see a friend (together.ts), and is not here. */
+  away: number;
   /** How far through something it does now and then: 0..1, or -1 while it is not. */
   act(seed: number, every: number, lasts: number): number;
 };
@@ -326,6 +328,8 @@ export const ambient = { night: 0 };
 /** How long it stays up after it is woken, and how long it sleeps. */
 const UP_SECONDS = 9;
 const NAP_SECONDS: readonly [number, number] = [5, 12];
+/** The habit all of them have: a look at who they are worn with. */
+const GLANCE = 71;
 
 /** A soul at work: the piece, its mood, and what it does. */
 export class Soul {
@@ -341,6 +345,9 @@ export class Soul {
   private readonly seed: number;
   /** False until its own parts are compiled (scene.ts). */
   live = true;
+  /** Its animal is out with a friend. */
+  out = false;
+  private away = 0;
 
   constructor(readonly piece: Piece, build: SoulBuilder) {
     let seed = 7;
@@ -350,12 +357,13 @@ export class Soul {
     this.update_ = build(piece);
     shareMaterials(piece.extras);
     this.frame = {
-      t: 0, dt: 0, c: this.clock, awake: 0, joy: 0, fresh: 1, night: 0,
-      world: { rain: 0, snow: 0, moon: 0, hour: 12, study: 0, word: null, egg: 0 },
+      t: 0, dt: 0, c: this.clock, awake: 0, joy: 0, fresh: 1, night: 0, away: 0,
+      world: { rain: 0, snow: 0, moon: 0, hour: 12, study: 0, word: null, egg: 0, grown: {} },
       look: null, cloth: null, eye: { pupil: 1 }, tones: [],
       friend: () => null,
       friendOf: () => null,
       act: (id, every, lasts) => {
+        if (this.showing) return this.shown(id, lasts);
         const n = this.clock / every + hash(id + seed) * 1.0;
         const k = Math.floor(n);
         const at = (n - k) * every - hash(k * 1.7 + id) * Math.max(0, every - lasts);
@@ -364,10 +372,39 @@ export class Soul {
     };
   }
 
+  /* On a shop card (lib/yumi3d/liveCard.ts): wide awake, and its habits one
+     after the other from the moment it is asked, instead of now and then. */
+  private showing = false;
+  private showSince = 0;
+  private readonly habits = new Map<number, number>();
+  private habitsUntil = 0;
+  show() {
+    this.showing = true;
+    this.awake = 1;
+    this.fresh = 0;
+    this.showSince = this.clock;
+    this.habits.clear();
+    this.habitsUntil = 0.5;
+  }
+  private shown(id: number, lasts: number) {
+    if (id === GLANCE) return -1;
+    let from = this.habits.get(id);
+    if (from === undefined) { this.habits.set(id, from = this.habitsUntil); this.habitsUntil = from + lasts * 0.85; }
+    const at = this.clock - this.showSince - from;
+    return at >= 0 && at < lasts ? at / lasts : -1;
+  }
+
   /** Woken: put on, touched, or by a friend. */
   stir(strength: number) {
     this.joy = Math.min(1, this.joy + strength);
     this.upUntil = this.frame.t + UP_SECONDS * (0.6 + strength * 0.6);
+  }
+
+  /** Put to sleep for a while (two friends nodding off together). */
+  hush(seconds: number) {
+    this.joy = 0;
+    this.upUntil = this.frame.t;
+    this.napUntil = this.frame.t + seconds;
   }
 
   update(seconds: number, dt: number, night: number, around: Pick<SoulFrame, "world" | "look" | "friend" | "friendOf" | "cloth" | "eye" | "tones"> & { glance?(id: string, n: number): THREE.Vector3 | null }) {
@@ -382,18 +419,20 @@ export class Soul {
       this.napUntil = seconds + nap * (1 + night * 0.5) * (1 - study * 0.45);
     }
     if (this.napUntil > this.upUntil && seconds > this.napUntil) this.upUntil = seconds + UP_SECONDS * (0.7 + 0.6 * hash(this.naps * 3 + this.seed));
-    const wanted = seconds <= this.upUntil ? 1 : 0;
+    const wanted = this.showing || seconds <= this.upUntil ? 1 : 0;
     // It wakes quickly and nods off slowly.
     this.awake += (wanted - this.awake) * (1 - Math.exp(-dt * (wanted ? 3.2 : 0.9)));
     this.joy = Math.max(0, this.joy - dt * 0.9);
     this.fresh = Math.max(0, this.fresh - dt / 3);
     this.clock += dt * mix(0.28, 1, this.awake) * (1 + this.joy * 1.4) * (1 + study * 0.35);
     f.t = seconds; f.dt = dt; f.c = this.clock;
-    f.awake = this.awake; f.joy = this.joy; f.fresh = this.fresh; f.night = night;
+    this.away += ((this.out ? 1 : 0) - this.away) * (1 - Math.exp(-dt * 11));
+    if (this.away < 0.01 && !this.out) this.away = 0;
+    f.awake = this.awake; f.joy = this.joy; f.fresh = this.fresh; f.night = night; f.away = this.away;
     f.world = around.world; f.cloth = around.cloth;
     f.friend = around.friend; f.friendOf = around.friendOf; f.eye = around.eye; f.tones = around.tones;
     // Worn together they notice each other (Chi: 彼此認識): now and then a look, at one of them or up at her.
-    const turn = around.look || this.awake < 0.5 ? -1 : f.act(71, 9, 2.6);
+    const turn = around.look || this.awake < 0.5 ? -1 : f.act(GLANCE, 9, 2.6);
     f.look = around.look ?? (turn >= 0 ? around.glance?.(this.piece.id, Math.floor(this.clock / 9) + this.seed) ?? null : null);
     this.piece.stirred = true;
     ambient.night = night;

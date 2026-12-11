@@ -9,7 +9,7 @@ import { createYumiGround, type YumiGround } from "./ground";
 import { buildEarmuffsPiece, createOutfitRig } from "./outfit";
 import type { PieceSound } from "./livingPieces";
 import { ROTATION_CRUISE_SPEED, createYumiRotation } from "./rotation";
-import { loadSouls } from "./souls/registry";
+import { loadSouls, loadTogether } from "./souls/registry";
 import { createSpinBlur } from "./spinBlur";
 
 /* =========================================================
@@ -67,10 +67,12 @@ export type YumiFilmFrame = {
 export type YumiSceneOptions = {
   /** Called once the eye has been pulled past the opening threshold. */
   onPullOpen?: () => void;
-  /** Called on a tap that was not a drag. */
-  onTap?: () => void;
+  /** Called on a tap that was not a drag, with the piece of hers under it: null for her shell, her eye, what her eye wears, or beside her. */
+  onTap?: (piece?: string | null) => void;
   /** A finger has come onto a piece she wears: the sound it makes (livingPieces.ts). */
   onPieceTouch?: (sound: PieceSound) => void;
+  /** Two of her pieces that know each other have begun what they do together (souls/friends.ts). Without this they never do: it is for where she is drawn large. */
+  onFriends?: (id: string) => void;
   /**
    * Called at the far end of a lunge, when the eye has reached the cookie.
    * This is the moment the bite happens; the snap back is the follow through.
@@ -291,6 +293,23 @@ export type YumiSceneHandle = {
   /** The eye's centre in CSS pixels within the canvas, for the ring. */
   eyeScreenPosition(): { x: number; y: number };
 
+  /**
+   * Come up close to one piece she wears (Chi, 2026-12-10: 首頁點一下飾品，
+   * 鏡頭推近到牠面前), or back to all of her (null). `x`, `y` and `r` say
+   * where the piece goes and how big half of it is, in canvas CSS px. The
+   * anchor still says where she rests, and is where she returns to. False if
+   * she does not wear it.
+   */
+  lookClosely?(piece: { id: string; x: number; y: number; r: number } | null, immediate?: boolean): boolean;
+  /** The piece under a point of the window, or just beside it; null on her body, her eye or nothing. */
+  pieceUnder?(clientX: number, clientY: number): string | null;
+  /** How close the camera is: 0 all of her .. 1 in front of the piece. */
+  closeness?(): number;
+  /** Turns the piece under a drag while the camera is close to it. */
+  turnClose?(dxPx: number, dyPx: number): void;
+  /** A piece touched by name: it wakes, and is glad of it. */
+  stirPiece?(id: string, strength?: number): void;
+
   getState(): {
     blink: number;
     stretch: number;
@@ -503,10 +522,16 @@ export function createYumiScene(
   }
   const outfit = createOutfitRig({
     model, eyeGroup, lookGroup, pupil, shellMaterial,
-    settling: piece => compiles.get(piece),
+    // Its own compile, and those of what its soul has brought to it.
+    settling: piece => {
+      const waits: Promise<unknown>[] = [];
+      for (const [object, compile] of compiles) for (let up: THREE.Object3D | null = object; up; up = up.parent) if (up === piece) { waits.push(compile); break; }
+      return waits.length ? Promise.all(waits) : undefined;
+    },
     leaving: scan ? object => scan.leave(object) : undefined,
     shellChanging: scan ? (shell, before) => scan.shellChanging(shell, before) : undefined,
     onPieceTouch: sound => options.onPieceTouch?.(sound),
+    onFriends: options.onFriends ? id => options.onFriends?.(id) : undefined,
   });
   /* Pieces just put on, hidden until their shaders are compiled, so trying
      one on never stalls a frame compiling it (where the browser can compile
@@ -680,6 +705,28 @@ export function createYumiScene(
       screen: [rect.left <= 0.5, rect.top <= 0.5, rect.right >= viewW - 0.5, rect.bottom >= viewH - 0.5] as [boolean, boolean, boolean, boolean],
     };
   };
+
+  /* A tap on a piece is for that piece (lookClosely), but most are no bigger
+     than a fingertip: just beside one, with nothing of hers nearer, counts.
+     Her eye comes before what hangs near it. */
+  const herBody: THREE.Object3D[] = [];
+  function pieceUnder(clientX: number, clientY: number): string | null {
+    herBody.length = 0;
+    model.traverse(object => { if (object.visible && (object as THREE.Mesh).isMesh && ((object as THREE.Mesh).material === shellMaterial || (object as THREE.Mesh).material === eyeMaterial)) herBody.push(object); });
+    const at = (dx: number, dy: number) => {
+      raycaster.setFromCamera(toNdc(clientX + dx, clientY + dy), camera);
+      const piece = outfit.pieceAt(raycaster);
+      const body = raycaster.intersectObjects(herBody, false)[0];
+      return { piece: piece && (!body || piece.distance < body.distance) ? piece.id : null, eye: (body?.object as THREE.Mesh | undefined)?.material === eyeMaterial };
+    };
+    const there = at(0, 0);
+    if (there.piece || there.eye) return there.piece;
+    for (const r of [6, 12]) for (let i = 0; i < 8; i += 1) {
+      const { piece } = at(Math.cos((i / 8) * Math.PI * 2) * r, Math.sin((i / 8) * Math.PI * 2) * r);
+      if (piece) return piece;
+    }
+    return null;
+  }
 
   function toNdc(clientX: number, clientY: number) {
     const rect = canvasRect();
@@ -883,7 +930,66 @@ export function createYumiScene(
     const upp = unitsPerPixel();
     model.position.x = (anchorNow.x - rect.width / 2) * upp;
     model.position.y = -(anchorNow.y - rect.height / 2) * upp;
-    return (anchorNow.r * upp) / SHELL_OUTER;
+    const scale = (anchorNow.r * upp) / SHELL_OUTER;
+    if (closeNow <= 0 || !closeTo) return scale;
+
+    /* Coming up to a piece: from where it is on screen as she rests, to where
+       it is wanted, growing evenly as it comes (by the ratio, not the
+       difference, or the last of the way would seem to crawl). What is nearer
+       the camera looks bigger and further out, so both are reckoned at the
+       piece's own depth. */
+    const away = camera.position.z;
+    closeAt.copy(closeMiddle).applyQuaternion(model.quaternion);
+    const depth = (s: number) => away / Math.max(1, away - closeAt.z * s);
+    const e = closeNow * closeNow * (3 - 2 * closeNow);
+    const wanted = closeWanted.r * upp / closeHalf;
+    const full = wanted / depth(wanted);
+    const s = scale * (full / scale) ** e;
+    const restX = model.position.x * depth(scale) + closeAt.x * scale * depth(scale);
+    const restY = model.position.y * depth(scale) + closeAt.y * scale * depth(scale);
+    const toX = (closeWanted.x - rect.width / 2) * upp, toY = -(closeWanted.y - rect.height / 2) * upp;
+    // The middle of the picture is reached a little before the size is.
+    const m = 1 - (1 - e) * (1 - e);
+    model.position.x = (restX + (toX - restX) * m) / depth(s) - closeAt.x * s;
+    model.position.y = (restY + (toY - restY) * m) / depth(s) - closeAt.y * s;
+    return s;
+  }
+
+  /* Puts on again what she has on, for a companion that has grown meanwhile
+     (Chi, 2026-12-10: 會長大). */
+  let dressAgain: (() => void) | null = null;
+
+  /* The camera close to one piece (lookClosely). */
+  let closeTo: NonNullable<ReturnType<typeof outfit.closeOn>> | null = null;
+  let closeId: string | null = null;
+  let closeWanted = { x: 0, y: 0, r: 60 };
+  let closeNow = 0;
+  let closeHalf = 1;
+  let leavingClose = false;
+  const closeMiddle = new THREE.Vector3();
+  const closeAt = new THREE.Vector3();
+  const closeTurn = { yaw: 0, pitch: 0 };
+  const closeEuler = new THREE.Euler(0, 0, 0, "YXZ");
+  const closeQuat = new THREE.Quaternion();
+  function stepClose(dt: number) {
+    if (!closeTo) return;
+    if (!outfit.wears(closeId!)) leavingClose = true;
+    const speed = options.reducedMotion ? 99 : leavingClose ? 1.9 : 1.35;
+    closeNow = Math.max(0, Math.min(1, closeNow + (leavingClose ? -dt : dt) * speed));
+    if (leavingClose && closeNow <= 0) {
+      closeTo = null; closeId = null; leavingClose = false;
+      idleSince = lastTouchedAt = performance.now();
+      return;
+    }
+    /* Its own swing and steps stay in the picture: only where it has really gone is followed. */
+    closeTo.read(closeAt);
+    const follow = options.reducedMotion ? 1 : Math.min(1, dt * 2.6);
+    closeMiddle.lerp(closeAt, follow);
+    closeHalf *= (closeTo.half / closeHalf) ** Math.min(1, follow * 1.4);
+    if (!leavingClose) {
+      closeEuler.set(0.07 + closeTurn.pitch, -0.2 + closeTurn.yaw, 0);
+      model.quaternion.slerp(closeQuat.setFromEuler(closeEuler), options.reducedMotion ? 1 : Math.min(1, dt * 5.5));
+    }
   }
 
   /* The still stand: start the way back once she has been left alone long
@@ -958,6 +1064,8 @@ export function createYumiScene(
           if (!film && !parts) ground.landed(anchorNow);
         }
       }
+      if (dressAgain && !film && !parts && !compiling.size && outfit.outgrown()) dressAgain();
+      stepClose(dt);
       const anchorScale = applyAnchor();
 
       /* A glass finish is see-through on its own account; the film's fade
@@ -1011,7 +1119,10 @@ export function createYumiScene(
         ambient.intensity = LIGHT_REST.ambient;
         eyeMaterial.emissiveIntensity = 0;
 
-        if (viewTarget) {
+        if (closeTo) {
+          // Turned to the piece by stepClose, and held for it.
+          viewTarget = null;
+        } else if (viewTarget) {
           const k = options.reducedMotion ? 1 : Math.min(1, dt * 9);
           model.quaternion.slerp(viewTarget, k);
           if (model.quaternion.angleTo(viewTarget) < 0.002) {
@@ -1071,10 +1182,11 @@ export function createYumiScene(
       if (film || parts) ground.skip();
       else {
         const size = canvasSize();
-        ground.render({ width: size.width, height: size.height, anchor: anchorNow, unitsPerPixel: unitsPerPixel(), view: onScreen(size) });
+        if (closeNow >= 0.5) ground.skip();
+        else ground.render({ width: size.width, height: size.height, anchor: anchorNow, unitsPerPixel: unitsPerPixel(), view: onScreen(size) }, 1 - closeNow * 2);
       }
 
-      const blurred = !options.reducedMotion && !film && spinBlur.render(scene, camera, model, lastTurn);
+      const blurred = !options.reducedMotion && !film && !closeTo && spinBlur.render(scene, camera, model, lastTurn);
       lastTurn.copy(model.quaternion);
       if (!blurred) renderer.render(scene, camera);
       drawnOnce = true;
@@ -1163,8 +1275,10 @@ export function createYumiScene(
       }
     },
     setOutfit(next) {
+      dressAgain = () => { this.setOutfit?.(next); };
       scan?.begin(drawnOnce);
       const added = outfit.apply(next);
+      if (closeId) closeTo = outfit.closeOn(closeId) ?? closeTo;
       scan?.adopt(added);
       const waits: Promise<unknown>[] = [];
       for (const piece of added) {
@@ -1190,15 +1304,26 @@ export function createYumiScene(
       /* Their souls come after them (souls/registry.ts): a piece is on at
          once, and starts to live when its code is here and what its soul
          brought is compiled. */
+      const compileFor = ({ brought, begin }: { brought: readonly THREE.Object3D[]; begin(): void }) => {
+        void Promise.all(brought.map(object => {
+          const compile = renderer.compileAsync(object, camera, scene).catch(() => {}).then(() => ground.compile(object))
+            .finally(() => { compiles.delete(object); });
+          compiles.set(object, compile);
+          return compile;
+        })).then(begin, () => {});
+      };
       const soulless = outfit.soulless();
       if (soulless.length) {
         void loadSouls(soulless).then(() => {
           if (disposed) return;
-          for (const soul of outfit.takeSouls()) {
-            void Promise.all(soul.brought.map(object =>
-              renderer.compileAsync(object, camera, scene).catch(() => {}).then(() => ground.compile(object)),
-            )).then(() => soul.begin(), () => {});
-          }
+          for (const soul of outfit.takeSouls()) compileFor(soul);
+        });
+      }
+      /* And what two of them do together, after that. */
+      if (outfit.friendless()) {
+        void loadTogether().then(made => {
+          if (disposed || !made) return;
+          for (const friends of outfit.takeFriends(made)) compileFor(friends);
         });
       }
     },
@@ -1375,9 +1500,9 @@ export function createYumiScene(
         dragging = false;
         eyeVelocity.set(0, 0, 0);
         if (progress > OPEN_THRESHOLD) options.onPullOpen?.();
-        else if (moved < 6) options.onTap?.();
+        else if (moved < 6) options.onTap?.(null);
       } else if (orbiting && moved < 6) {
-        options.onTap?.();
+        options.onTap?.(options.inspect ? null : pieceUnder(lastPointer.x, lastPointer.y));
       }
       orbiting = false;
       idleSince = performance.now();
@@ -1420,6 +1545,46 @@ export function createYumiScene(
 
     eyeScreenPosition() {
       return project(eyeGroup.position);
+    },
+
+    lookClosely(piece, immediate = false) {
+      if (!piece) {
+        if (!closeTo) return true;
+        leavingClose = true;
+        if (immediate) closeNow = 0;
+        return true;
+      }
+      closeWanted = { x: piece.x, y: piece.y, r: piece.r };
+      if (piece.id === closeId && closeTo) { leavingClose = false; return true; }
+      const next = outfit.closeOn(piece.id);
+      if (!next) return false;
+      // From one piece to the next the camera glides across; from afar it starts on the piece.
+      const near = closeNow > 0.2;
+      closeTo = next; closeId = piece.id; leavingClose = false;
+      if (!near) { next.read(closeMiddle); closeHalf = next.half; }
+      closeTurn.yaw = closeTurn.pitch = 0;
+      rotation?.stop();
+      restFrom = null;
+      if (immediate) { closeNow = 1; next.read(closeMiddle); closeHalf = next.half; }
+      return true;
+    },
+
+    closeness() {
+      return closeNow;
+    },
+
+    pieceUnder(clientX, clientY) {
+      if (embedded) measureCanvas();
+      return pieceUnder(clientX, clientY);
+    },
+
+    turnClose(dxPx, dyPx) {
+      closeTurn.yaw = THREE.MathUtils.clamp(closeTurn.yaw + dxPx * 0.009, -1.5, 1.5);
+      closeTurn.pitch = THREE.MathUtils.clamp(closeTurn.pitch + dyPx * 0.007, -0.6, 0.6);
+    },
+
+    stirPiece(id, strength = 1) {
+      outfit.stir(id, strength);
     },
 
     getState() {

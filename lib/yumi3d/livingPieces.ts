@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { bake } from "./outfitKit";
 import { hasSoul, soulFor } from "./souls/registry";
 import { Piece, Soul, type ClothGesture, type SoulBuilder, type SoulFrame } from "./souls/soul";
 import { soulWorld } from "./souls/world";
@@ -130,6 +131,12 @@ export type PieceLife = {
   nudge(strength: number): void;
   /** Woken by another piece she wears: its soul only. */
   rouse(strength: number): void;
+  /** On a shop card: awake, and its habits one after the other from now. */
+  show(): void;
+  /** Two friends nodding off together: asleep for so many seconds. */
+  hush(seconds: number): void;
+  /** Its own animal is out to see a friend (souls/together.ts), and not at home. */
+  out(away: boolean): void;
   /** True while it has a soul whose code has not come yet (souls/registry.ts). */
   readonly wantsSoul: boolean;
   /** Gives it its soul, once that is here. What the soul brought, for the scene to compile, then `begin`. */
@@ -847,9 +854,12 @@ export function bringPieceToLife(id: string, objects: THREE.Object3D[]): PieceLi
   for (const { object, mark } of marked) {
     seed += 1;
     if (mark.kind === "emit") emitters.push(new Emitter(object, mark));
-    else if (mark.kind === "ripple" && (object as THREE.Mesh).isMesh) {
-      ripples.push(new Ripple(object as THREE.Mesh, mark));
-      rippled.add(object);
+    else if (mark.kind === "ripple") {
+      /* A wire and its two round ends are one thing (2026-12-11: marked on
+         their group, the crest and the tide under the ice never moved). */
+      const whole = (object as THREE.Mesh).isMesh ? [object] : [...bake(object).children];
+      for (const part of whole) ripples.push(new Ripple(part as THREE.Mesh, mark));
+      for (const part of whole) rippled.add(part);
     } else if (mark.kind === "glow") glow.add(object, new THREE.Vector3(...mark.at), mark.size, mark.colour, 0.7, mark.pulse ?? 0.5);
     else if (mark.kind === "voice") voice = mark.sound;
     else driven.push({
@@ -895,6 +905,9 @@ export function bringPieceToLife(id: string, objects: THREE.Object3D[]): PieceLi
       return { brought: piece.extras, begin() { taken.live = true; } };
     },
     rouse(strength) { soul?.stir(strength); },
+    show() { soul?.show(); },
+    hush(seconds) { soul?.hush(seconds); },
+    out(away) { if (soul) soul.out = away; },
     nudge(strength) {
       soul?.stir(strength);
       nudges += 1;

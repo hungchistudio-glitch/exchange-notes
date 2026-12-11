@@ -3,7 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 
 import type { ShopSlot, YumiOutfit } from "./catalog";
-import { tellEgg } from "./soulSigns";
+import { tellFamily } from "./family";
 
 /* =========================================================
    What Yumi has on, everywhere she appears
@@ -125,8 +125,8 @@ function refreshWornOutfit() {
     .then(state => {
       // A home request started before a shop save must not undress Yumi.
       if (revision === startedAt) setWornOutfit(state.outfit);
-      // The egg she may be wearing shows how far its words have brought it.
-      tellEgg(state.egg ?? null);
+      // Who lives with her, how far they have grown, and the egg.
+      tellFamily(state);
     })
     .catch(() => {
       // The shop is not open yet, the network is away, or there is no

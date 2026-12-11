@@ -54,6 +54,7 @@ const ACCOUNT_STORAGE_KEYS = [
   "exchange-notes-device-connections",
   /** lib/shop/wornOutfit — what this account's Yumi is wearing. */
   "exchange-notes:yumi-outfit",
+  "exchange-notes:yumi-family",
 ] as const;
 
 function forgetAccountStorage(): void {

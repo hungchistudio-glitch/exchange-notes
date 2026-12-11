@@ -737,15 +737,15 @@ export function createYumiGround(
       return floorLineWave(floorView, alive, x);
     },
 
-    /** Call after she is posed for the frame and before the main render. */
-    render(frame: GroundFrame) {
+    /** Call after she is posed for the frame and before the main render. `shown`: 0..1, fading it out as the reader comes close to a piece. */
+    render(frame: GroundFrame, shown = 1) {
       quad.visible = false;
       waterQuad.visible = false;
       floorQuad.visible = false;
       floorRipples.length = 0;
       const g = ground;
       if (!g || !frame.width || !frame.height) { floorView = null; return; }
-      const strength = g.strength ?? 1;
+      const strength = (g.strength ?? 1) * shown;
       if (strength <= 0) { floorView = null; return; }
       const { x, y, r } = frame.anchor;
       if (r < 2) return;
@@ -813,8 +813,8 @@ export function createYumiGround(
           floorUniforms.uScreenEdge.value.set(left ? 1 : 0, top ? 1 : 0, right ? 1 : 0, bottom ? 1 : 0);
           floorUniforms.uCrest.value.setHex(endless.crest);
           floorUniforms.uTrough.value.setHex(endless.trough);
-          floorUniforms.uLight.value = endless.light;
-          floorUniforms.uShadeOf.value = endless.shade;
+          floorUniforms.uLight.value = endless.light * shown;
+          floorUniforms.uShadeOf.value = endless.shade * shown;
           floorQuad.visible = true;
         }
       } else {

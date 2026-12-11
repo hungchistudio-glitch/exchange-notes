@@ -68,6 +68,28 @@
   the real weather read meanwhile waits behind it; the day's words start again
   at midnight with the app left open. Learning only ever adds life: a day without words is an
   ordinary day, never a sad one.
+- **What Yumi's little ones remember** (Chi, 2026-12-10: 會長大、記得你 ·
+  專屬友誼). `family.ts` holds who lives with her and since when, the
+  friendships found, the egg, and what has been said already; every answer of
+  the shop's database goes through `tellFamily`, and the device keeps a copy
+  (`exchange-notes:yumi-family`, forgotten on sign-out) so that the first
+  frame shows them as big as they are.
+  - **They only ever grow.** Three sizes at 33 and 99 words (`growth.ts`),
+    counted by the database from the ledger's `save` entries since each came:
+    deleting a word makes nobody smaller, and a day away costs nothing.
+  - A friendship is found by seeing it (`metFriends`, in the shop's trials
+    too), kept here at once and sent when it can be (`meet_yumi_friends`).
+    What the device knows and what the account knows are put together, never
+    one over the other. It is worth no cookies.
+  - News (`familyNews`: it grew, day 7, 33, 100, a year) is told once a
+    device, one at a time, and nothing that happened before this device knew
+    them is news.
+  - The word a companion says is `companionWords.ts`: one that is due, saved
+    as an ordinary review. Forgotten, it is never sad.
+  - `*_yumi_growing_companions.sql` goes in just **before** the merge;
+    `supabase/tests/growing_companions.sql` checks it and rolls back.
+  - `family.ts`, `growth.ts` and `pictures.ts` are on the homes' first
+    render: no three.js and no database client in them.
 - **Ids are permanent.** Ownership, the worn outfit and the database's price
   list are all stored by id. Names are display text, never keys.
 - **The database charges, not the client.** Prices live in
@@ -113,6 +135,16 @@
     passes (`lib/yumi3d/dressScan.ts`; Chi, 2026-12-07), and the plinth's
     water rings run over its whole face (`ground.ts`). See
     `lib/yumi3d/AGENTS.md`.
+  - **The cards play** (Chi, 2026-12-10: 商品卡自己動): once the page has come
+    to rest, the whole card nearest the middle does what its piece does for
+    three seconds, then a few round it, one at a time; a mouse over a card
+    plays that one (`components/shop/LiveCards.tsx` chooses,
+    `lib/yumi3d/liveCard.ts` draws). Nothing plays while the reader scrolls,
+    turns Yumi, has just tapped a card or has a sheet open, nor under reduced
+    motion; a phone that draws it slowly is left alone for the visit. A card
+    needs `data-live-card`, and its picture `data-card-picture`.
+  - The friends' key under the egg's shelf opens the album
+    (`components/family/FriendsAlbum.tsx`): shadows until they are found.
   - Review: `/yumi-shop-review?entrance=0`, with `&egg=20&hatched=2` for an
     egg's states and `&wear=pal-fox,bagel` for an outfit already on.
   - A long press on a card, or the compare key, stands two of her side by

@@ -56,6 +56,7 @@ vi.mock("@/lib/yumi3d/thumbnails", () => ({
   subscribeToThumbnails: () => () => {},
   shippedThumbnail: (id: string) => `/shop-thumbs/${id}.webp`,
   pauseThumbnails: () => {},
+  thumbnailsPaused: () => false,
 }));
 
 const { default: YumiShop } = await import("@/components/shop/YumiShop");
@@ -144,12 +145,13 @@ describe("the Yumi shop", () => {
 });
 
 function wardrobeWallet(outfit: YumiOutfit, owned: string[]) {
-  let state: WardrobeState = { earned: 500, paid: 0, game: 0, spent: 0, balance: 500, owned, outfit, egg: null };
+  let state: WardrobeState = { earned: 500, paid: 0, game: 0, spent: 0, balance: 500, owned, outfit, egg: null, companions: {}, friends: [] };
   const wallet: ShopWallet = {
     load: vi.fn(async () => state),
     buy: vi.fn(async id => { state = { ...state, owned: [...state.owned, id] }; return { status: "bought" as const, state }; }),
     wear: vi.fn(async next => { state = { ...state, outfit: next }; return state; }),
     hatch: vi.fn(async () => ({ item: null, state })),
+    meet: vi.fn(async () => []),
   };
   return wallet;
 }

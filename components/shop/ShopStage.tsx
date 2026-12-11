@@ -11,6 +11,7 @@ import type { YumiSceneHandle, YumiView } from "@/lib/yumi3d/scene";
 import { isScrolling } from "@/lib/shop/scrollQuiet";
 import { pauseThumbnails } from "@/lib/yumi3d/thumbnails";
 import type { DressScanPhase } from "@/lib/yumi3d/dressScan";
+import { metFriends } from "@/lib/shop/family";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 
 import OrbitalBackdrop from "./OrbitalBackdrop";
@@ -323,6 +324,8 @@ export default function ShopStage({
           dressScan: true, onDressScan: (phase, seconds) => onDressScanRef.current(phase, seconds),
           // A finger on a piece she wears sounds it (Chi, 2026-12-09: 碰到會有聲音).
           onPieceTouch: sound => interfaceSounds.piece(sound),
+          // Two that know each other, on together for the first time (Chi, 2026-12-10: 等你發現).
+          onFriends: id => { metFriends(id); },
         });
         if (!handle) {
           setFailed(true);

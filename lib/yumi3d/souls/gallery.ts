@@ -5,7 +5,7 @@ import { shopItem } from "@/lib/shop/catalog";
 import { EYE_REST, buildYumiActor } from "../actor";
 import { createOutfitRig } from "../outfit";
 import { makeStudioEnvironment } from "../scene";
-import { loadSouls } from "./registry";
+import { loadSouls, loadTogether } from "./registry";
 
 /* =========================================================
    Every soul at once, each piece on a Yumi of its own, close up
@@ -29,6 +29,29 @@ const VIEW: Partial<Record<string, readonly [number, number, number]>> = {
   head: [0.35, 0.28, 1], neck: [-0.2, 0.05, 1], earrings: [-0.4, 0, 1], brow: [0.25, 0.1, 1],
   pupil: [0.1, 0.05, 1], iris: [0.1, 0.05, 1], eyewear: [0.3, 0.1, 1],
 };
+
+/** Two friends (friends.ts), on the whole of her: `id` is the pair's. */
+function makePair(id: string, environment: THREE.Texture, zoom: number): Cell | null {
+  const pair = id.split("+").map(one => shopItem(one));
+  if (pair.length !== 2 || !pair[0] || !pair[1]) return null;
+  const actor = buildYumiActor();
+  const her = new THREE.Group();
+  her.add(actor.model);
+  actor.eyeGroup.position.copy(EYE_REST);
+  const rig = createOutfitRig({ ...actor, onFriends: () => {} });
+  rig.apply({ [pair[0].slot]: pair[0].id, [pair[1].slot]: pair[1].id });
+  const scene = new THREE.Scene();
+  scene.environment = environment;
+  const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(3.4, 4.2, 5);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.45); fill.position.set(-4, -1.4, 2.6);
+  const rim = new THREE.DirectionalLight(0xffffff, 0.9); rim.position.set(-2.4, 2, -4.5);
+  scene.add(key, fill, rim, new THREE.HemisphereLight(0xffffff, 0x6b6a64, 0.5), her);
+  her.updateMatrixWorld(true);
+  const camera = new THREE.PerspectiveCamera(24, 1, 0.05, 60);
+  camera.position.set(-1.2, 0.7, 14.5 / zoom);
+  camera.lookAt(0, 0.1, 0);
+  return { id, scene, camera, rig, her, target: new THREE.Vector3(0, 0, 0.6) };
+}
 
 function makeCell(id: string, also: readonly string[], environment: THREE.Texture, zoom: number): Cell | null {
   const item = shopItem(id);
@@ -97,7 +120,8 @@ export async function openGallery(canvas: HTMLCanvasElement, options: {
   cancelled?: () => boolean;
 }): Promise<Gallery | null> {
   const { ids, also = [], cell: px, cosmic = false, strip, zoom = 1 } = options;
-  await loadSouls([...ids, ...also]);
+  await loadSouls([...ids.flatMap(id => id.split("+")), ...also]);
+  const together = ids.some(id => id.includes("+")) ? await loadTogether() : null;
   if (options.cancelled?.()) return null;
   const columns = strip ? strip.length : options.columns;
   const rows = strip ? ids.length : Math.ceil(ids.length / columns);
@@ -110,7 +134,8 @@ export async function openGallery(canvas: HTMLCanvasElement, options: {
   renderer.setClearColor(cosmic ? 0x0b1219 : 0xe9eef4, 1);
   renderer.setScissorTest(true);
   const environment = makeStudioEnvironment(renderer, { softboxes: true });
-  const cells = ids.map(id => makeCell(id, also, environment, zoom)).filter((cell): cell is Cell => !!cell);
+  const cells = ids.map(id => (id.includes("+") ? makePair(id, environment, zoom) : makeCell(id, also, environment, zoom))).filter((cell): cell is Cell => !!cell);
+  if (together) for (const cell of cells) for (const friends of cell.rig.takeFriends(together)) friends.begin();
   const draw = (cell: Cell, column: number, row: number) => {
     const y = (rows - 1 - row) * px;
     renderer.setViewport(column * px, y, px, px);

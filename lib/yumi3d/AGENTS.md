@@ -103,7 +103,37 @@ Every piece Yumi can wear is built in code. There are no model files.
     `alive(object, soul)`.
   - Watch them: `/yumi-souls-review?group=lodgers` or `?ids=bagel,pal-fox`,
     with `&hour=21&moon=0.5&rain=1&snow=1&words=12&egg=0.5&cosmic=1&with=…`
-    and `&strip=1,4,9.3` for stills side by side.
+    and `&strip=1,4,9.3` for stills side by side, `&grown=1|2` for those who
+    grow. Both homes' close-up, notes, egg and album:
+    `/standard-home-review?frame=1&wear=pal-fox,beret&words=120&days=34&egg=33&friends=a+b&grew=1[&mode=cosmic]`.
+- **Growing up** (Chi, 2026-12-10: 會長大). `keepsakes.ts`: a builder wraps a
+  companion or a hatchling in `grows(object, { keep, size?, hung?, fixed? })`,
+  and the rig calls `growUp` before its soul starts, at the stage
+  `soulWorld().grown` says. `keep(stage)` adds what is new (a bell, a hat, a
+  friend) and may return what it does each frame. Grown up it is still under
+  20,000 triangles and rests as built (`tests/yumiSouls.test.ts`). Pictures
+  in the shop are of them as they came. `outgrown()` and the scene's
+  `dressAgain` put one on again at its new size while she is on the screen.
+- **Friendships** (Chi, 2026-12-10: 專屬友誼 60 組). `souls/friends.ts` is who
+  and what (small, and its ids are permanent); `souls/together.ts` is the
+  performance (a `Bond` in her frame between two `Ends`, `souls/ends.ts`),
+  fetched the first time a pair is worn and compiled before it is shown. Ten
+  kinds of doing, twenty-four travellers. `itself` means the piece's own
+  animal goes, so it is not at home meanwhile. `tests/yumiFriends.test.ts`
+  plays all sixty.
+- **Close up** (Chi, 2026-12-10: 首頁靠近看). `scene.lookClosely({ id, x, y, r })`
+  flies the camera to a piece she wears and keeps it there while she breathes;
+  `null` flies home, and `closeness()` is 0 once it is back. `turnClose`,
+  `stirPiece`. The home lends her own canvas to
+  `components/family/PieceCloseUp.tsx`, so it is the same animal, mid-nap. A
+  necklace is framed by its pendant.
+- **A piece on its shop card** (Chi, 2026-12-10: 商品卡自己動). `liveCard.ts`
+  plays three seconds over the card's picture, in the pictures' own studio
+  (`openStudio`, `frameInStudio` in `thumbnails.ts`), so the still and the
+  moving piece are the same view. A soul is told it is being shown (`show()`,
+  `f.act` then does its habit at once). `tests/yumiLiveCards.test.ts` holds
+  that every piece on sale is seen to move there: a new piece needs something
+  that happens within three seconds.
 - **Many pieces on at once must stay smooth** (measured 2026-12-10, a phone's
   speed). What made it so:
   - A vertex is worked out once (`weld.ts`). Extruded and lathed geometry
@@ -208,7 +238,7 @@ Every piece Yumi can wear is built in code. There are no model files.
     `--collection <name>` to redo only one collection, and check the results
     at `/yumi-shop-thumbnails-review`.
   - `thumbnails.ts` renders on the device only as a fallback. Bump
-    `THUMBNAIL_VERSION` whenever a builder or the thumbnail pose changes
+    `THUMBNAIL_VERSION` (`lib/shop/pictures.ts`) whenever a builder or the thumbnail pose changes
     (not for new ids alone: the Living Specimens left it where it was).
   - The Living Specimens and the companions are rendered at 384, the rest at
     256: `--collection living`, `--collection companions`. `--ids a,b,c`

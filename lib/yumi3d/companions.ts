@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { TUBE_FRONT, TUBE_RADIUS } from "./anatomy";
 import { bake, brass, clothBand, glaze, group, mesh, named, phys, shareMaterials, std, taperedTube, type NeckPiece } from "./outfitKit";
+import { bell, bow, chimney, flower, grows, ladybird, leaf as leafOf, moonAndStar, pearls, pennant, porthole, put, sailorCap, sprout, tinyJelly, toadstool, twigNest, wreath } from "./keepsakes";
 import { jumpRing, rod, tubeClamp } from "./station33Outfit";
 import { animal, blink, crab, fish, furred, gaze, insect, Tendril, type Animal } from "./souls/creatures";
 import { Glow, Motes, Puffs, Ripple } from "./souls/props";
@@ -180,7 +181,7 @@ function buildRedPanda(): THREE.Object3D {
   for (const j of bamboo.children.slice(1)) j.rotation.x = Math.PI / 2;
   for (const [y, a] of [[0.14, 0.9], [0.17, -0.7], [0.1, -1.3]] as const) { const leaf = mesh(new THREE.SphereGeometry(0.06, 10, 8), joint, Math.sin(a) * 0.055, y + 0.03, 0); leaf.scale.set(0.2, 1, 0.08); leaf.rotation.z = -a; bamboo.add(leaf); }
 
-  return alive(group(body, haunch, chest, ...paws, hind, held, face), piece => {
+  return grows(alive(group(body, haunch, chest, ...paws, hind, held, face), piece => {
     piece.bring(face, bamboo);
     const snore = new Snore(piece, face, [0.42, 0.75, 0.35], 0.2);
     const wag = new Spring(-0.25, 0.9, 0.35);
@@ -207,6 +208,11 @@ function buildRedPanda(): THREE.Object3D {
       tail.pose(bend, 0.08 + f.awake * 0.07 + f.joy * 0.15, f.t * (1 + f.awake * 1.4), 0.05, 1, Math.sin(f.c * 0.53) * 0.6 * f.awake);
       piece.turn(hind, Math.sin(f.c * 1.1) * 0.12 * f.awake, 0, 0);
     };
+  }), {
+    keep(stage) {
+      look.head.add(put(sprout(), 0.34, 0.4, 0.16, 0.72, 0.2, 0, -0.5));
+      if (stage > 1) face.add(put(wreath(0.46, [0xffffff, 0xff9fb8, 0xffd25a], 0.2, 11), 0, 0.28, 0.14, 1, 0.5));
+    },
   });
 }
 
@@ -297,7 +303,8 @@ function buildChameleon(): THREE.Object3D {
   const twig = rod([[-0.62, 0.09, 0.02], [-0.3, 0.115, 0.03], [0.1, 0.1, 0.02], [0.48, 0.12, 0.03]], 0.028, bark);
   const buds = [[-0.56, 0.13, 0.5], [0.43, 0.15, -0.6]].map(([x, y, a]) => { const leaf = mesh(new THREE.SphereGeometry(0.07, 12, 10), phys(0x7cc35a, { roughness: 0.5 }), x, y + 0.04, 0.04); leaf.scale.set(0.35, 1, 0.12); leaf.rotation.z = a; return leaf; });
 
-  return alive(group(tubeClamp(std(0x8a6a45, 0.1, 0.7), 0.02), twig, ...buds, body, ...crest, head, ...legs, root), piece => {
+  const clamp = tubeClamp(std(0x8a6a45, 0.1, 0.7), 0.02);
+  return grows(alive(group(clamp, twig, ...buds, body, ...crest, head, ...legs, root), piece => {
     const tongue = new Tendril(phys(0xf07a86, { roughness: 0.25, clearcoat: 0.8 }), 1, t => (t > 0.9 ? 0.03 : 0.013), 10, 8);
     const lash = piece.bring(head, group(tongue.mesh));
     lash.position.set(-0.22, -0.05, 0);
@@ -373,6 +380,12 @@ function buildChameleon(): THREE.Object3D {
       sparkle.show(f.joy > 0.02);
       for (let i = 0; i < 8; i += 1) { const a = (i / 8) * TAU, r = 0.2 + (1 - f.joy) * 0.35; sparkle.set(i, 0.3 + Math.cos(a) * r, 0.05 + Math.sin(a) * r, 0.2, f.joy, f.t * 3, i); }
     };
+  }), {
+    fixed: [clamp],
+    keep(stage) {
+      head.add(put(leafOf(0x7cc35a), 0.07, 0.15, 0, 0.3, 0, Math.PI / 2, -1.1), put(leafOf(0x5dab4e), 0.02, 0.145, 0, 0.24, 0, Math.PI / 2, 0.7));
+      if (stage > 1) twig.parent!.add(put(flower(0xffa3c2), -0.5, 0.155, 0.06, 0.2), put(flower(0xffffff), -0.6, 0.12, 0.08, 0.15), put(flower(0xffa3c2), 0.46, 0.17, 0.06, 0.18, 0, 0.3));
+    },
   });
 }
 
@@ -416,7 +429,7 @@ function buildHermitCrab(): THREE.Object3D {
   const all = group(house, guest);
   all.scale.setScalar(1.12);
 
-  return alive(group(all), piece => {
+  return grows(alive(group(all), piece => {
     const out = new Spring(1, 1.6, 0.6);
     const drop = new Spring(0, 2.4, 0.3);
     const bubbles = new Motes(piece, all, 10, new THREE.SphereGeometry(0.02, 12, 9), phys(0xe6f8ff, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.6 }));
@@ -428,7 +441,9 @@ function buildHermitCrab(): THREE.Object3D {
       hidden = Math.max(0, hidden - f.dt);
       // In at once, and out again an eye at a time.
       const k = clamp01(out.to(hidden > 0.9 ? 0 : hidden > 0 ? 0.4 : mix(0.45, 1, f.awake), f.dt));
-      piece.size(guest, mix(0.42, 1, k), mix(0.4, 1, k), mix(0.5, 1, k));
+      // Gone to look at another house: this one is empty.
+      const home = Math.max(0.001, 1 - f.away);
+      piece.size(guest, mix(0.42, 1, k) * home, mix(0.4, 1, k) * home, mix(0.5, 1, k) * home);
       wait -= f.dt * f.awake;
       if (wait < 0) { goal = (hash(f.t) - 0.5) * 0.36; wait = 2.6 + hash(f.t + 1) * 3; }
       const step = k > 0.8 ? Math.sign(goal - x) * Math.min(Math.abs(goal - x), f.dt * 0.12) : 0;
@@ -446,6 +461,11 @@ function buildHermitCrab(): THREE.Object3D {
       for (let i = 0; i < 10; i += 1) { const u = (f.t * 0.35 + i / 10) % 1; bubbles.set(i, 0.04 + Math.sin(u * 9 + i) * 0.04 + (hash(i) - 0.5) * 0.1, 0.17 + u * 0.3, 0.42, bump(u) * (0.4 + hash(i + 2) * 0.7) * f.awake * k); }
       for (let i = 0; i < 4; i += 1) dust.set(i, hidden > 1.5 ? (2.1 - hidden) / 0.6 : -1, (i - 1.5) * 0.2, 0.05, 0.3, 0.45, 1.4);
     };
+  }), {
+    keep(stage) {
+      shell.add(put(pennant(0x2f7fd6), 0.02, 0.46, 0, 0.26, 0, 0.3, -0.12));
+      if (stage > 1) shell.add(put(porthole(), 0.14, 0.21, 0.11, 0.1, -0.15, 0.85), put(chimney(), -0.1, 0.33, -0.02, 0.17, 0, 0, 0.3));
+    },
   });
 }
 
@@ -481,7 +501,7 @@ function buildFoxScarf(): NeckPiece {
   held.rotation.z = Math.PI - 0.12;
   tail.pose(-0.35, 0.06, 0.4);
   const front = group(held, ...paws, face);
-  alive(front, piece => {
+  grows(alive(front, piece => {
     const snore = new Snore(piece, face, [0.45, 0.4, 0.5], 0.2);
     const wag = new Spring(-0.35, 1, 0.35);
     const flakes = new Motes(piece, face, 6, new THREE.OctahedronGeometry(0.028, 0), phys(0xffffff, { roughness: 0.5 }));
@@ -507,6 +527,25 @@ function buildFoxScarf(): NeckPiece {
       flakes.show(f.world.snow > 0.1);
       for (let i = 0; i < 6; i += 1) { const u = (f.t * 0.22 + i / 6) % 1; flakes.set(i, (hash(i) - 0.5) * 0.8, 0.85 - u * 0.5, 0.35, u < 0.85 ? f.world.snow : 0, u * 4, i); }
     };
+  }), {
+    keep(stage) {
+      look.head.add(put(bell(), 0, -0.5, 0.34, 0.62));
+      if (stage < 2) return;
+      // An old fox grows another tail, and then another.
+      const more = [-0.52, 0.46].map((turn, i) => {
+        const one = new Tendril(tail.mesh.material as THREE.Material, 0.72 - i * 0.04, brush(0.112, 0.72), 14, 12);
+        const root = group(one.mesh);
+        root.position.set(0.19, 0.02, 0.05 - i * 0.02);
+        root.rotation.z = held.rotation.z + turn;
+        one.pose(-0.2, 0.06, i + 1);
+        front.add(root);
+        return one;
+      });
+      return f => more.forEach((one, i) => {
+        one.pose(-0.2 + Math.sin(f.c * 0.9 - 0.5 - i * 0.6) * 0.3 * (0.25 + f.awake) + f.joy * Math.sin(f.t * 13 - 0.8 - i) * 0.5,
+          0.07 + f.awake * 0.07 + f.joy * 0.1, f.t * (1 + f.awake * 1.4) + i + 1, 0.06);
+      });
+    },
   });
   return { band: group(wrap, back), front, alive: true };
 }
@@ -541,7 +580,7 @@ function buildGoldfishBowl(): THREE.Object3D {
   const bail = mesh(new THREE.TorusGeometry(0.03, 0.009, 8, 22), gold, 0, R + 0.055, 0);
   pendant.add(floor, ...weed.map(w => w.mesh), swimmer, water, glass, collar, cork, bail);
 
-  return alive(group(fineChain(gold), pendant), piece => {
+  return grows(alive(group(fineChain(gold), pendant), piece => {
     const bubbles = new Motes(piece, pendant, 12, new THREE.SphereGeometry(0.0075, 7, 5), phys(0xf2fcff, { roughness: 0.05, clearcoat: 1 }));
     const drops = new Motes(piece, pendant, 10, new THREE.SphereGeometry(0.009, 7, 5), phys(0xbdeeff, { roughness: 0.05, clearcoat: 1 }));
     const ring = new Ripple(piece, water, 0xffffff, 0.02, 0.13, [0, LEVEL + 0.002, 0], true);
@@ -585,6 +624,24 @@ function buildGoldfishBowl(): THREE.Object3D {
       for (let i = 0; i < 4; i += 1) { const u = clamp01(meal * 1.6 - i * 0.12); crumbs.set(i, swimmer.position.x * 0.5 + (i - 1.5) * 0.02, mix(0.15, LEVEL, smooth(u * 2)) - Math.max(0, u - 0.5) * 0.05, 0.06, u > 0 && u < 0.9 ? 1 : 0); }
       shine.set(0.55 + Math.sin(f.t * 0.9) * 0.1);
     };
+  }), {
+    size: [pendant], hung: R + 0.055,
+    keep(stage) {
+      pendant.add(put(toadstool(), 0.07, -0.15, 0.035, 0.085), put(pearls(0.052, 10, 0.0085), 0, R * 0.9, 0));
+      if (stage < 2) return;
+      const young = fish({ body: 0xffc24a, belly: 0xfff1cf, patch: 0xffffff, veil: 1.2, round: 1.2 });
+      const small = put(group(young.group), -0.07, -0.015, 0.07, 0.078, 0, -0.35);
+      pendant.add(small);
+      return f => {
+        // Wherever the big one has just been.
+        const k = 1 - Math.exp(-f.dt * 1.7);
+        small.position.x += (swimmer.position.x * 0.75 - 0.02 - small.position.x) * k;
+        small.position.y += (Math.min(0.02, swimmer.position.y + 0.035) - small.position.y) * k;
+        small.position.z += (swimmer.position.z * 0.8 + 0.012 - small.position.z) * k;
+        small.rotation.y += Math.atan2(Math.sin(swimmer.rotation.y - small.rotation.y), Math.cos(swimmer.rotation.y - small.rotation.y)) * k;
+        young.swim(f, 5, 0.7, 1);
+      };
+    },
   });
 }
 
@@ -609,8 +666,8 @@ function buildJellyfish(): THREE.Object3D {
   body.position.y = -0.3;
   const line = mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.13, 6), silver, 0, -0.11, 0);
 
-  return alive(group(jumpRing(0.028, 0.009, silver), line, body), piece => {
-    const glow = new Glow(piece, dome, 0x8fd0ff, 0.55, [0, 0.02, 0]);
+  return grows(alive(group(jumpRing(0.028, 0.009, silver), line, body), piece => {
+    const glow = new Glow(piece, dome, 0x8fd0ff, 0.8, [0, 0.02, 0]);
     const spots = new Motes(piece, dome, 18, new THREE.SphereGeometry(0.006, 8, 6), std(0xe8fbff, 0, 0.3, { emissive: 0xbff0ff, emissiveIntensity: 1 }));
     const bubbles = new Motes(piece, body, 8, new THREE.SphereGeometry(0.008, 8, 6), phys(0xeafaff, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.7 }));
     const rise = new Spring(0, 0.8, 0.5);
@@ -643,11 +700,25 @@ function buildJellyfish(): THREE.Object3D {
         const on = f.joy > 0.02 ? bump(clamp01((alarm * 2.2 - ring * 0.35) / 0.8)) * 1.7 : 0;
         spots.set(i, Math.cos(a) * Math.sin(t) * 0.151, Math.cos(t) * 0.132, Math.sin(a) * Math.sin(t) * 0.151, 0.45 + 0.4 * Math.sin(f.t * 2 + i) + on);
       }
-      // Brightest at the full moon, as the sea is.
-      glow.set(0.2 + f.night * 0.35 + moonLit(f.world.moon) * 0.2 + squeeze * 0.25 + f.joy * 0.6);
+      /* Brightest at the full moon, as the sea is; never so bright that the
+         bell in front of it goes white (2026-12-11, seen close up at night). */
+      glow.set(0.1 + f.night * 0.1 + moonLit(f.world.moon) * 0.1 + squeeze * 0.12 + f.joy * 0.35);
       bubbles.show();
       for (let i = 0; i < 8; i += 1) { const u = (f.t * 0.3 + i / 8) % 1; bubbles.set(i, Math.sin(u * 8 + i * 2) * 0.05 + (hash(i) - 0.5) * 0.2, -0.3 + u * 0.55, 0.12, bump(u) * (0.5 + hash(i + 1) * 0.7) * f.awake); }
     };
+  }), {
+    keep(stage) {
+      dome.add(put(pearls(0.128, 12, 0.012), 0, 0.052, 0));
+      if (stage < 2) return;
+      const young = [-1, 1].map(side => put(tinyJelly(), side * 0.2, -0.02 + side * 0.07, 0.05, side > 0 ? 0.16 : 0.13));
+      body.add(...young);
+      return f => young.forEach((one, i) => {
+        const side = i ? 1 : -1;
+        one.position.y = -0.02 + side * 0.07 + Math.sin(f.t * 1.3 + i * 2.4) * 0.025;
+        one.position.x = side * (0.2 + Math.sin(f.t * 0.7 + i) * 0.015);
+        one.rotation.z = Math.sin(f.t * 0.9 + i * 1.7) * 0.22;
+      });
+    },
   });
 }
 
@@ -719,7 +790,7 @@ function buildBat(): THREE.Object3D {
   const perch = group(jumpRing(0.03, 0.009, iron), mesh(new THREE.CylinderGeometry(0.0095, 0.0095, 0.15, 10), iron, 0, -0.072, 0));
   perch.children[1].rotation.z = Math.PI / 2;
 
-  return alive(group(perch, flip), piece => {
+  return grows(alive(group(perch, flip), piece => {
     const open = new Spring(0, 1.1, 0.5);
     const calls = [0, 1, 2].map(() => new Ripple(piece, flip, 0xd8c4ff, 0.03, 0.26, [0, 0.36, 0.14]));
     const moonGlow = new Glow(piece, flip, 0xffd27a, 0.14, [0, 0.365, 0.14]);
@@ -741,6 +812,8 @@ function buildBat(): THREE.Object3D {
       // Upright it hangs from nothing, so what was under the bar would stand on it.
       piece.move(flip, home.x, home.y - away * 0.5 + Math.abs(beat) * 0.03 * away, home.z);
       piece.turn(flip, 0, Math.cos(a) * 0.5 * away, Math.sin(f.t * 1.2) * 0.07 * (1 - away) + away * Math.PI);
+      // Out to see somebody: there is only the bar.
+      piece.size(flip, Math.max(0.001, 1 - f.away));
       look.live(f, 8, Math.max(0, up - 0.1) * 1.1);
       piece.size(trunk, 1 + Math.sin(f.t * 1.4) * 0.03);
       feet.forEach(foot => { foot.visible = away < 0.4; });
@@ -748,6 +821,14 @@ function buildBat(): THREE.Object3D {
       calls.forEach((call, i) => call.set(cry >= 0 && up > 0.3 ? clamp01(cry * 1.5 - i * 0.2) || -1 : -1, 0.6));
       moonGlow.set(f.night * up * 0.5);
     };
+  }), {
+    keep(stage) {
+      creature.add(put(bow(0xd8364a), 0, 0.272, 0.1, 0.15));
+      if (stage < 2) return;
+      const charm = group(mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.07, 5), iron, 0, -0.035, 0), put(moonAndStar(), 0, -0.1, 0, 0.085));
+      perch.add(put(charm, 0.066, -0.076, 0.005));
+      return f => { charm.rotation.z = Math.sin(f.t * 1.4) * 0.14 + f.joy * Math.sin(f.t * 9) * 0.3; };
+    },
   });
 }
 
@@ -793,7 +874,7 @@ function buildHummingbird(): THREE.Object3D {
   const AT = new THREE.Vector3(0.27, 0.1, 0.16);
   bird.position.copy(AT);
 
-  return alive(group(stemPin, stem, ...leafy, bloom, bird), piece => {
+  return grows(alive(group(stemPin, stem, ...leafy, bloom, bird), piece => {
     const blur = [-1, 1].map(() => piece.bring(bird, mesh(new THREE.CircleGeometry(0.21, 20, 0.25, 2.2), phys(0xcdf5e4, { roughness: 0.4, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }))));
     const nectar = new Motes(piece, bloom, 6, new THREE.SphereGeometry(0.008, 8, 6), phys(0xffd66b, { roughness: 0.05, clearcoat: 1 }));
     const flash = new Glow(piece, bird, 0xff5a8c, 0.16, [-0.12, 0.04, 0.06]);
@@ -816,6 +897,7 @@ function buildHummingbird(): THREE.Object3D {
       tilt += (THREE.MathUtils.clamp(-speed * 0.35, -0.7, 0.7) - tilt) * (1 - Math.exp(-f.dt * 10));
       const hover = 1 - perched;
       piece.move(bird, at.x - AT.x + (drinking ? Math.sin(f.t * 7) * 0.006 : 0), at.y - AT.y + Math.sin(f.t * 5.3) * 0.007 * hover, at.z - AT.z);
+      piece.size(bird, Math.max(0.001, 1 - f.away));
       piece.turn(bird, 0, place % 2 ? Math.sin(f.t * 2) * 0.5 + (f.look ? 0.7 : 0) : 0, tilt - perched * 0.2);
       piece.size(body, 1, 1 + perched * (0.2 + Math.sin(f.t * 1.4) * 0.04), 1 + perched * 0.2);
       const beat = Math.sin(f.t * 61);
@@ -831,6 +913,13 @@ function buildHummingbird(): THREE.Object3D {
       for (let i = 0; i < 6; i += 1) { const u = (f.t * 0.7 + i / 6) % 1; nectar.set(i, Math.sin(u * 9 + i) * 0.012, 0.2 + u * 0.12, Math.cos(u * 7 + i) * 0.012, drinking ? bump(u) : 0); }
       flash.set(Math.max(0, Math.sin(f.t * 2.1)) ** 5 * 0.8 * hover);
     };
+  }), {
+    keep(stage) {
+      const second = bloom.clone(true);
+      put(second, -0.185, -0.12, 0.07, 0.72, 0, 0, 0.75);
+      stem.parent!.add(second);
+      if (stage > 1) stem.parent!.add(put(twigNest(), -0.2, -0.31, 0.06, 0.24, 0.25));
+    },
   });
 }
 const resting = new THREE.Vector3(-0.12, 0.0, 0.12);
@@ -899,7 +988,7 @@ function buildOctopus(): THREE.Object3D {
   const creature = group(body, ...arms.map(({ one }) => one.mesh), suckers);
   creature.position.set(0, -0.42, 0.02);
 
-  return alive(group(jumpRing(0.045, 0.011, silver), creature), piece => {
+  return grows(alive(group(jumpRing(0.045, 0.011, silver), creature), piece => {
     const ink = new Puffs(piece, creature, 7, 0x1d2233, 0.2);
     const pearl = piece.bring(creature, mesh(new THREE.SphereGeometry(0.024, 18, 14), phys(0xfff6ee, { roughness: 0.12, clearcoat: 1, iridescence: 0.9 })));
     const COLOURS = [CORAL, 0xe88a3c, 0xc65ac0, 0x4f86d8, 0x35a898].map(c => new THREE.Color(c));
@@ -935,6 +1024,11 @@ function buildOctopus(): THREE.Object3D {
       pearl.position.set(at.x, at.y, at.z + 0.03);
       for (let i = 0; i < 7; i += 1) { const a = hash(i) * TAU; ink.set(i, flee >= 0 ? clamp01(flee * 1.25 - i * 0.03) || -1 : -1, Math.cos(a) * (0.06 + flee * 0.12), -0.2 + Math.sin(a) * 0.1 - flee * 0.05, 0.08, 0.62, 1.3); }
     };
+  }), {
+    keep(stage) {
+      mantle.parent!.add(put(sailorCap(), 0.03, 0.215, 0.005, 0.2, -0.12, 0, -0.16));
+      if (stage > 1) mantle.parent!.add(put(pearls(0.125, 18, 0.0115), 0, -0.098, 0.022, 1, 0.2));
+    },
   });
 }
 const fright = new THREE.Color(0xfbe9e0);
@@ -977,7 +1071,7 @@ function buildFireflyJar(): THREE.Object3D {
   const jar = group(wall, bake(group(...stars)), moss, stone, ...blades.map(b => b.mesh), ...flies, glass, lipRing, cork, ...twine, eyelet);
   jar.position.y = -0.31;
 
-  return alive(group(jumpRing(0.032, 0.01, gold), jar), piece => {
+  return grows(alive(group(jumpRing(0.032, 0.01, gold), jar), piece => {
     const lamps = flies.map(() => new Glow(piece, jar, 0xc9f542, 0.14));
     const pool = new Glow(piece, jar, 0xd8f56a, 0.5, [0, -0.02, 0.02]);
     const at = flies.map(fly => fly.position.clone()), goal = new THREE.Vector3();
@@ -1016,6 +1110,11 @@ function buildFireflyJar(): THREE.Object3D {
       blades.forEach((blade, i) => blade.pose((hash(i + 6) - 0.5) * 0.9 + Math.sin(f.t * 0.8 + i) * 0.1, 0.08, f.t + i));
       piece.turn(cork, 0, 0, f.joy * Math.sin(f.t * 22) * 0.04);
     };
+  }), {
+    keep(stage) {
+      jar.add(put(toadstool(), -0.055, -0.115, 0.07, 0.11, 0, 0, 0.12), put(toadstool(), -0.02, -0.12, 0.092, 0.075, 0, 0, -0.1));
+      if (stage > 1) jar.add(put(wreath(0.118, [0xffffff, 0xffd25a, 0xa9d8ff], 0.062, 12), 0, 0.142, 0));
+    },
   });
 }
 const low = new THREE.Vector3();
@@ -1065,7 +1164,7 @@ function buildSnail(): THREE.Object3D {
   path.position.set(Math.cos(lean) * (TUBE_RADIUS + 0.034), Math.sin(lean) * (TUBE_FRONT + 0.034), 0);
   snail.scale.setScalar(1.45);
 
-  return alive(track, piece => {
+  return grows(alive(track, piece => {
     const slime = new Motes(piece, path, 26, new THREE.CircleGeometry(0.02, 10), phys(0xeafbff, { roughness: 0.02, clearcoat: 1, transparent: true, opacity: 0.5, iridescence: 1, depthWrite: false, side: THREE.DoubleSide }));
     const drops = new Motes(piece, path, 5, new THREE.SphereGeometry(0.012, 10, 8), phys(0xaee4ff, { roughness: 0.03, clearcoat: 1 }));
     const glow = new Glow(piece, house, 0xffb48a, 0.28, [0, 0, 0.08]);
@@ -1102,6 +1201,12 @@ function buildSnail(): THREE.Object3D {
       for (let i = 0; i < 5; i += 1) { const u = (f.t * 0.9 + hash(i)) % 1; drops.set(i, (hash(i + 2) - 0.5) * 0.5, 0.45 - u * 0.4, 0.02, bump(u) * f.world.rain, 0, 0, 0, bump(u) * 1.4 * f.world.rain, 1); }
       glow.set(f.night * 0.4 * (0.7 + 0.3 * Math.sin(f.t)));
     };
+  }), {
+    size: [snail],
+    keep(stage) {
+      house.add(put(sprout(), 0.0, 0.13, 0.01, 0.15, 0, 0, -0.1));
+      if (stage > 1) house.add(put(flower(0xffffff), 0.0, 0.205, 0.025, 0.1, -0.2), put(flower(0xff9fb8), -0.075, 0.1, 0.045, 0.07, 0, -0.2), put(flower(0xffd25a, 0xf2953a), 0.08, 0.09, 0.045, 0.065, 0, 0.2));
+    },
   });
 }
 
@@ -1188,7 +1293,7 @@ function buildCaterpillar(): THREE.Object3D {
   };
   crawl(0.06, 1, 0.4);
 
-  return alive(group(jumpRing(0.03, 0.009, brass()), stemRod, leaf, worm), piece => {
+  return grows(alive(group(jumpRing(0.03, 0.009, brass()), stemRod, leaf, worm), piece => {
     const root = worm.parent!;
     // What it turns into first: a green lamp with gold dots, hung under the leaf.
     const pupa = piece.bring(root, group(mesh(new THREE.LatheGeometry(new THREE.SplineCurve([[0.0001, 0], [0.018, -0.018], [0.042, -0.07], [0.047, -0.11], [0.032, -0.17], [0.0001, -0.215]].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(22), 24), phys(0x9edb7a, { roughness: 0.14, clearcoat: 1, transparent: true, opacity: 0.94 })), ...Array.from({ length: 8 }, (_, i) => mesh(new THREE.SphereGeometry(0.0045, 8, 6), std(0xf2c445, 0.9, 0.2), Math.cos((i / 8) * TAU) * 0.043, -0.066, Math.sin((i / 8) * TAU) * 0.043))));
@@ -1241,6 +1346,14 @@ function buildCaterpillar(): THREE.Object3D {
       dust.show(spark > 0.02);
       for (let i = 0; i < 14; i += 1) { const u = (f.t * 0.6 + hash(i)) % 1, b = hash(i + 2) * TAU; dust.set(i, fly.position.x + Math.cos(b) * u * 0.12, fly.position.y + Math.sin(b) * u * 0.1 - u * 0.06, fly.position.z, bump(u) * spark, u * 5, i); }
     };
+  }), {
+    keep(stage) {
+      grub[0].add(put(sailorCap(), -0.004, 0.034, 0, 0.056, 0, Math.PI / 2));
+      if (stage < 2) return;
+      const friend = put(ladybird(), -0.055, -0.3, 0.03, 0.052, Math.PI / 2, 0, 1.1);
+      leaf.parent!.add(friend);
+      return f => { friend.position.y = -0.3 + Math.sin(f.c * 0.35) * 0.06; friend.position.x = -0.055 + Math.sin(f.c * 0.35) * 0.012; friend.rotation.y = Math.cos(f.c * 0.35) > 0 ? 0 : Math.PI; };
+    },
   });
 }
 
