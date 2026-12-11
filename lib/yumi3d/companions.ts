@@ -667,7 +667,7 @@ function buildJellyfish(): THREE.Object3D {
   const line = mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.13, 6), silver, 0, -0.11, 0);
 
   return grows(alive(group(jumpRing(0.028, 0.009, silver), line, body), piece => {
-    const glow = new Glow(piece, dome, 0x8fd0ff, 0.55, [0, 0.02, 0]);
+    const glow = new Glow(piece, dome, 0x8fd0ff, 0.8, [0, 0.02, 0]);
     const spots = new Motes(piece, dome, 18, new THREE.SphereGeometry(0.006, 8, 6), std(0xe8fbff, 0, 0.3, { emissive: 0xbff0ff, emissiveIntensity: 1 }));
     const bubbles = new Motes(piece, body, 8, new THREE.SphereGeometry(0.008, 8, 6), phys(0xeafaff, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.7 }));
     const rise = new Spring(0, 0.8, 0.5);
@@ -700,8 +700,9 @@ function buildJellyfish(): THREE.Object3D {
         const on = f.joy > 0.02 ? bump(clamp01((alarm * 2.2 - ring * 0.35) / 0.8)) * 1.7 : 0;
         spots.set(i, Math.cos(a) * Math.sin(t) * 0.151, Math.cos(t) * 0.132, Math.sin(a) * Math.sin(t) * 0.151, 0.45 + 0.4 * Math.sin(f.t * 2 + i) + on);
       }
-      // Brightest at the full moon, as the sea is.
-      glow.set(0.2 + f.night * 0.35 + moonLit(f.world.moon) * 0.2 + squeeze * 0.25 + f.joy * 0.6);
+      /* Brightest at the full moon, as the sea is; never so bright that the
+         bell in front of it goes white (2026-12-11, seen close up at night). */
+      glow.set(0.1 + f.night * 0.1 + moonLit(f.world.moon) * 0.1 + squeeze * 0.12 + f.joy * 0.35);
       bubbles.show();
       for (let i = 0; i < 8; i += 1) { const u = (f.t * 0.3 + i / 8) % 1; bubbles.set(i, Math.sin(u * 8 + i * 2) * 0.05 + (hash(i) - 0.5) * 0.2, -0.3 + u * 0.55, 0.12, bump(u) * (0.5 + hash(i + 1) * 0.7) * f.awake); }
     };
