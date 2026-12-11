@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { cleanOutfit, shopItem, type YumiOutfit } from "./catalog";
-import { EGG_ID, EGG_WORDS, HATCHLING_ITEMS, allHatched, isHatchling } from "./companionCollection";
+import { EGG_ID, EGG_WORDS, HATCHLING_ITEMS, allHatched, isHatchling, isLittleOne } from "./companionCollection";
+import type { Companionship } from "./growth";
 import { isMythic } from "./mythicCollection";
 import { isNightscale } from "./nightscaleCollection";
 import { isStarweaver } from "./starweaverCollection";
@@ -38,6 +39,10 @@ export type WardrobeState = {
   outfit: YumiOutfit;
   /** Null without one (and on a database that does not know eggs yet). */
   egg: EggState | null;
+  /** The companions and hatchlings owned: since when, and the words kept in that time (growth.ts). */
+  companions: Record<string, Companionship>;
+  /** The friendships seen (lib/yumi3d/souls/friends.ts), in the order they were met. */
+  friends: string[];
 };
 
 export type BuyStatus = "bought" | "owned" | "insufficient";
@@ -53,6 +58,8 @@ export type ShopWallet = {
   wear(outfit: YumiOutfit): Promise<WardrobeState>;
   /** Opens an egg that has had its words. Asked twice, it answers the same. */
   hatch(eggId: string): Promise<HatchResult>;
+  /** Keeps friendships seen; answers with every one met so far. */
+  meet(pairs: readonly string[]): Promise<string[]>;
 };
 
 /** The database functions are not there yet: try-on works, buying waits. */
@@ -68,6 +75,18 @@ function readEgg(value: unknown): EggState | null {
   if (!row || typeof row.id !== "string") return null;
   const needed = Math.max(1, Math.floor(Number(row.needed)) || EGG_WORDS);
   return { id: row.id, needed, words: Math.min(needed, Math.max(0, Math.floor(Number(row.words)) || 0)) };
+}
+
+const readFriends = (value: unknown) => (Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : []);
+
+function readCompanions(value: unknown): Record<string, Companionship> {
+  const companions: Record<string, Companionship> = {};
+  if (!value || typeof value !== "object" || Array.isArray(value)) return companions;
+  for (const [id, one] of Object.entries(value as Record<string, { since?: unknown; words?: unknown } | null>)) {
+    const since = Date.parse(String(one?.since ?? ""));
+    if (isLittleOne(id) && Number.isFinite(since)) companions[id] = { since, words: Math.max(0, Math.floor(Number(one?.words)) || 0) };
+  }
+  return companions;
 }
 
 function readState(value: unknown): WardrobeState {
@@ -88,6 +107,9 @@ function readState(value: unknown): WardrobeState {
     owned,
     outfit: cleanOutfit(row.outfit),
     egg: readEgg(row.egg),
+    // Absent on a database that does not know them yet.
+    companions: readCompanions(row.companions),
+    friends: readFriends(row.friends),
   };
 }
 
@@ -129,6 +151,9 @@ export function createSupabaseWallet(supabase: SupabaseClient): ShopWallet {
       if (data.status === "hatched" && !item) throw new Error("Invalid hatching result.");
       return { item, state: readState(data.state) };
     },
+    async meet(pairs) {
+      return readFriends(await call("meet_yumi_friends", { p_pairs: pairs }));
+    },
   };
 }
 
@@ -140,6 +165,8 @@ export function createPreviewWallet(startingBalance = 240, startOwned: readonly 
   let state: WardrobeState = {
     earned: startingBalance, paid: 0, game: 0, spent: 0, balance: startingBalance, owned: [...startOwned], outfit: startOutfit,
     egg: startOwned.includes(EGG_ID) ? { id: "preview", words: Math.min(EGG_WORDS, eggWords), needed: EGG_WORDS } : null,
+    companions: Object.fromEntries(startOwned.filter(isLittleOne).map(id => [id, { since: Date.now(), words: 0 }])),
+    friends: [],
   };
   const settle = () => new Promise(resolve => setTimeout(resolve, 260));
 
@@ -161,6 +188,7 @@ export function createPreviewWallet(startingBalance = 240, startOwned: readonly 
         spent: state.spent + item.price,
         balance: state.balance - item.price,
         owned: [...state.owned, itemId],
+        companions: isLittleOne(itemId) ? { ...state.companions, [itemId]: { since: Date.now(), words: 0 } } : state.companions,
         egg: itemId === EGG_ID ? { id: "preview", words: Math.min(EGG_WORDS, eggWords), needed: EGG_WORDS } : state.egg,
       };
       return { status: "bought", state };
@@ -181,8 +209,13 @@ export function createPreviewWallet(startingBalance = 240, startOwned: readonly 
       const left = HATCHLING_ITEMS.filter(piece => !state.owned.includes(piece.id));
       const item = left[Math.floor(Math.random() * left.length)].id;
       const outfit = Object.fromEntries(Object.entries(state.outfit).filter(([, id]) => id !== EGG_ID)) as YumiOutfit;
-      state = { ...state, egg: null, outfit, owned: [...state.owned.filter(id => id !== EGG_ID), item] };
+      state = { ...state, egg: null, outfit, companions: { ...state.companions, [item]: { since: Date.now(), words: 0 } }, owned: [...state.owned.filter(id => id !== EGG_ID), item] };
       return { item, state };
+    },
+    async meet(pairs) {
+      await settle();
+      state = { ...state, friends: [...new Set([...state.friends, ...pairs])] };
+      return state.friends;
     },
   };
 }

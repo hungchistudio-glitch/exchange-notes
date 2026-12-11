@@ -300,10 +300,17 @@ describe("what the heaviest tabs drag in with them", () => {
    * (Chi: 透視無邊地面). A key tapped starts a ring and the keys float on the
    * rings, so the Cosmic deck and its Yumi import lib/home/floorRipple.ts,
    * which imports nothing; the water itself is in the scene, behind import().
+   *
+   * Raised home 207 → 208 (2026-12-11): what Yumi's little ones remember
+   * (Chi: 會長大、記得你). The homes draw them as big as they are from the
+   * first frame, so lib/shop/wornOutfit.ts reads lib/shop/family.ts and
+   * growth.ts with her outfit: small, and neither imports three.js or the
+   * database client. Their close-up, their notes, the egg and the album
+   * (components/family) are behind lazy().
    */
   it.each([
     ["vocabulary", TABS.vocabulary, 194],
-    ["home", TABS.home, 207],
+    ["home", TABS.home, 208],
   ] as const)(
     "keeps %s's static graph inside its ceiling",
     (_tab, entry, ceiling) => {

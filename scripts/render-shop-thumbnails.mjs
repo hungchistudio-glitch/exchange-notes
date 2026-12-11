@@ -5,7 +5,7 @@
  * reader's phone (Chi, 2026-10-12: "動畫很卡"). They are made by the same
  * builders the stand uses (lib/yumi3d/outfit.ts), through
  * app/yumi-shop-thumbnails-review, so rerun this whenever a piece changes —
- * and bump THUMBNAIL_VERSION in lib/yumi3d/thumbnails.ts so phones fetch
+ * and bump THUMBNAIL_VERSION in lib/shop/pictures.ts so phones fetch
  * the new ones.
  *
  * Usage, with `npm run dev` already running:

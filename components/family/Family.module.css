@@ -1,0 +1,595 @@
+/*
+  Yumi's little ones on both homes (Chi, 2026-12-10): the close-up of a
+  piece, the note at the top, the album of friendships, the egg beside her.
+  Navy and ice by day, obsidian and ice in Yumi Cosmic.
+*/
+
+.closeUp,
+.note,
+.album,
+.egg,
+.lookKey {
+  --f-ink: #0d1b2e;
+  --f-muted: #55606f;
+  --f-card: #f7f9fc;
+  --f-line: #d5dde8;
+  --f-well: #e9eef4;
+  --f-accent: #2a57c2;
+  --f-on-accent: #f7f9fc;
+  --f-glow: #5aa7e6;
+  --f-shadow: 0 18px 40px -24px #0d1b2e73;
+  --f-ground: radial-gradient(90% 56% at 50% 34%, #fdfeff 0%, #eaf1f8 58%, #dbe5f0 100%);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) :is(.closeUp, .note, .album, .egg, .lookKey) {
+  --f-ink: var(--cosmic-ink, #e4ecee);
+  --f-muted: var(--cosmic-muted, #a9b7bd);
+  --f-card: #101820;
+  --f-line: var(--cosmic-hairline, #34444e);
+  --f-well: #18232c;
+  --f-accent: #b8e8e5;
+  --f-on-accent: #0b1418;
+  --f-glow: #b8e8e5;
+  --f-shadow: 0 22px 44px -26px #000;
+  --f-ground: radial-gradient(80% 52% at 50% 34%, #1a2832 0%, #0d141a 56%, #07090b 100%);
+}
+
+/* ------------------------------------------------------------ up close */
+
+.closeUp {
+  /* Where the piece is and how big half of it is: `place` in PieceCloseUp.tsx. */
+  --piece-r: min(27vw, 15.5dvh, 190px);
+  --piece-y: max(calc(var(--piece-r) + 92px), 35dvh);
+
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  overflow: hidden;
+  overscroll-behavior: none;
+  color: var(--f-ink);
+}
+
+.ground {
+  position: absolute;
+  inset: 0;
+  background: var(--f-ground);
+  animation: family-in 420ms ease-out both;
+}
+
+.canvasSlot,
+.surface {
+  position: absolute;
+  inset: 0;
+}
+
+.canvasSlot canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 1;
+  transition: none;
+  pointer-events: none;
+}
+
+.surface {
+  touch-action: none;
+  cursor: grab;
+}
+.surface:active { cursor: grabbing; }
+
+.leave {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--f-line);
+  border-radius: 50%;
+  background: var(--f-card);
+  color: var(--f-ink);
+  animation: family-in 300ms 240ms ease-out both;
+}
+
+.panel {
+  position: absolute;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: min(27rem, calc(100% - 28px));
+  max-height: calc(100dvh - var(--piece-y) - var(--piece-r) - 20px);
+  padding: 18px 16px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--f-line);
+  border-radius: 26px;
+  background: var(--f-card);
+  box-shadow: var(--f-shadow);
+  text-align: center;
+  translate: -50% 0;
+  animation: family-rise 460ms 160ms var(--spring-soft, cubic-bezier(0.2, 0.9, 0.3, 1)) both;
+}
+
+.name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.hint,
+.days,
+.growth,
+.wordLine {
+  margin: 0;
+  color: var(--f-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 14px;
+}
+
+.growth {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+/* Two bars: thirty-three words, and ninety-nine. */
+.growthBar {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 5px;
+  width: 168px;
+}
+.growthBar i {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--f-well);
+  box-shadow: inset 0 0 0 1px var(--f-line);
+}
+.growthBar i::before {
+  content: "";
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--f-glow);
+  transform: scaleX(var(--full, 0));
+  transform-origin: left;
+  transition: transform 500ms ease-out;
+}
+
+.word {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: var(--f-well);
+}
+/* As tall asking as when it has been answered: the card does not jump. */
+.word:not([data-empty="true"]) {
+  align-content: center;
+  min-height: 10.4rem;
+}
+.word[data-empty="true"] {
+  padding: 0;
+  background: none;
+}
+/* On a short screen the word has the room. */
+@media (max-height: 700px) {
+  .panel:has(.word:not([data-empty="true"])) :is(.days, .growth) { display: none; }
+}
+
+.said {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.sayAgain {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -6px -8px -6px 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--f-accent);
+}
+
+.meaning {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.45;
+  animation: family-in 240ms ease-out both;
+}
+
+.wordLine:empty { display: none; }
+
+.wordKeys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.wordKey {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 22px;
+  background: var(--f-accent);
+  color: var(--f-on-accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.wordKey[data-quiet="true"] {
+  border-color: var(--f-line);
+  background: var(--f-card);
+  color: var(--f-ink);
+}
+.wordKey:disabled { opacity: 0.55; }
+
+.pieces {
+  display: flex;
+  gap: 6px;
+  max-width: 100%;
+  margin: 0;
+  padding: 2px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+.pieces::-webkit-scrollbar { display: none; }
+.pieces li { flex: none; }
+.pieces button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid var(--f-line);
+  border-radius: 14px;
+  background: var(--f-well);
+}
+.pieces button[aria-pressed="true"] {
+  border-color: var(--f-accent);
+  box-shadow: inset 0 0 0 1px var(--f-accent);
+}
+.pieces img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+
+.closeUp :is(button):focus-visible,
+.note button:focus-visible,
+.egg:focus-visible {
+  outline: 2px solid var(--f-accent);
+  outline-offset: 2px;
+}
+
+/* Remembered: a few sparks from where it is. */
+.joy {
+  position: absolute;
+  left: 50%;
+  top: var(--piece-y);
+  pointer-events: none;
+}
+.joy i {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  margin: -6px;
+  border-radius: 50% 50% 50% 0;
+  background: var(--f-glow);
+  opacity: 0;
+  rotate: calc(var(--i) * 40deg);
+  animation: family-joy 900ms calc(var(--i) * 22ms) ease-out both;
+}
+.joy i:nth-child(3n) { background: #ee7c9d; }
+.joy i:nth-child(3n + 1) { background: #f6b93b; }
+
+.closeUp[data-leaving="true"] .ground { animation: family-out 460ms 90ms ease-in-out both; }
+.closeUp[data-leaving="true"] .panel { animation: family-sink 220ms ease-in both; }
+.closeUp[data-leaving="true"] .leave { animation: family-out 160ms ease-in both; }
+
+/* ------------------------------------------------------------ the note */
+
+.note {
+  position: fixed;
+  left: 50%;
+  top: max(12px, calc(env(safe-area-inset-top) + 6px));
+  z-index: 94;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(26rem, calc(100% - 24px));
+  padding: 10px 6px 10px 12px;
+  border: 1px solid var(--f-line);
+  border-radius: 20px;
+  background: var(--f-card);
+  box-shadow: var(--f-shadow);
+  color: var(--f-ink);
+  translate: -50% 0;
+  animation: family-drop 480ms var(--spring-soft, cubic-bezier(0.2, 0.9, 0.3, 1)) both;
+}
+.note[data-leaving="true"] { animation: family-lift 240ms ease-in both; }
+
+.notePictures {
+  display: flex;
+  flex: none;
+}
+.notePictures img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+.notePictures img + img { margin-left: -10px; }
+
+.noteText {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--f-muted);
+}
+.noteText strong {
+  color: var(--f-ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.noteGo {
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--f-line);
+  border-radius: 22px;
+  background: var(--f-well);
+  color: var(--f-accent);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.noteClose {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--f-muted);
+}
+
+/* ------------------------------------------------------------ the album */
+
+.albumCount {
+  color: var(--ink-faint, #55606f);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+:global(html[data-interface-mode="yumi-cosmic"]) .albumCount { color: var(--cosmic-muted, #a9b7bd); }
+
+.album { color: var(--f-ink); }
+.album > p {
+  margin: 0 0 14px;
+  color: var(--f-muted);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.album ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 148px), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.album li {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 8px;
+  border: 1px solid var(--f-line);
+  border-radius: 18px;
+  background: var(--f-well);
+  text-align: center;
+  /* Sixty pairs of pictures: only the ones near the screen are laid out. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 148px auto 128px;
+}
+.album li[data-met="true"] { background: var(--f-card); }
+
+.pair {
+  display: flex;
+  align-items: center;
+}
+.pair img {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+}
+.pair i {
+  width: 12px;
+  height: 2px;
+  margin: 0 -2px;
+  border-radius: 1px;
+  background: var(--f-line);
+}
+.album li[data-met="true"] .pair i { background: var(--f-glow); }
+.album li:not([data-met]) .pair img { filter: brightness(0) opacity(0.2); }
+:global(html[data-interface-mode="yumi-cosmic"]) .album li:not([data-met]) .pair img { filter: brightness(0) invert(1) opacity(0.16); }
+
+.pairText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+}
+.pairText strong {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.pairText small {
+  color: var(--f-muted);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+/* ------------------------------------------------------------ the egg beside her */
+
+/* Standard's origin is her eye and her floor 75px under it; Cosmic's is the
+   stage, and CosmicHomeYumi says where her floor is and how big she is. */
+.egg {
+  position: absolute;
+  left: var(--egg-x, 82px);
+  top: calc(var(--her-floor, 76px) - 62px);
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 68px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--f-ink);
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 220ms ease;
+  animation: family-egg-in 620ms var(--spring-soft, cubic-bezier(0.2, 0.9, 0.3, 1)) both;
+}
+.egg[data-shown="false"] {
+  opacity: 0;
+  pointer-events: none;
+}
+.eggShell {
+  position: relative;
+  display: block;
+}
+.eggShell::before {
+  content: "";
+  position: absolute;
+  inset: -10%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffb866 0%, #ffb86600 68%);
+  animation: family-egg-glow 1.5s ease-in-out infinite;
+}
+.eggShell img {
+  position: relative;
+  display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  scale: 1.3;
+  transform-origin: 50% 85%;
+  animation: family-egg-knock 2.6s ease-in-out infinite;
+}
+.egg[data-opening="true"] .eggShell img { animation-duration: 0.7s; }
+.egg[data-shown="false"] :is(.eggShell img, .eggShell::before) { animation-play-state: paused; }
+.eggLabel {
+  min-width: max-content;
+  max-width: 132px;
+  padding: 2px 10px;
+  border: 1px solid var(--f-line);
+  border-radius: 12px;
+  background: var(--f-card);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* The keyboard's way to the close-up: there only while it has the focus. */
+.lookKey {
+  position: absolute;
+  left: var(--look-x, 0);
+  top: var(--look-y, -150px);
+  z-index: 4;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--f-line);
+  border-radius: 22px;
+  background: var(--f-card);
+  color: var(--f-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  translate: -50% 0;
+}
+.lookKey:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+  outline: 2px solid var(--f-accent);
+  outline-offset: 2px;
+}
+
+@keyframes family-in { from { opacity: 0; } }
+@keyframes family-out { to { opacity: 0; } }
+@keyframes family-rise { from { opacity: 0; transform: translateY(34px); } }
+@keyframes family-sink { to { opacity: 0; transform: translateY(24px); } }
+@keyframes family-drop { from { opacity: 0; transform: translateY(-120%); } }
+@keyframes family-lift { to { opacity: 0; transform: translateY(-60%); } }
+@keyframes family-joy {
+  0% { opacity: 0; transform: translateY(calc(var(--piece-r) * -0.5)) scale(0.3); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(calc(var(--piece-r) * -1.35)) scale(1); }
+}
+@keyframes family-egg-in { from { opacity: 0; transform: translateY(-18px) scale(0.7); } }
+@keyframes family-egg-glow { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.85; } }
+@keyframes family-egg-knock {
+  0%, 46%, 100% { transform: rotate(0); }
+  52% { transform: rotate(-7deg); }
+  58% { transform: rotate(8deg); }
+  64% { transform: rotate(-6deg); }
+  70% { transform: rotate(4deg); }
+  76% { transform: rotate(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ground, .leave, .panel, .note, .egg, .meaning,
+  .closeUp[data-leaving="true"] :is(.ground, .panel, .leave),
+  .note[data-leaving="true"] { animation: none; }
+  .closeUp[data-leaving="true"] :is(.panel, .leave) { opacity: 0; }
+  .eggShell img, .eggShell::before { animation: none; }
+  .growthBar i::before { transition: none; }
+}
+
+@media (forced-colors: active) {
+  .growthBar i::before { background: Highlight; }
+  .pieces button[aria-pressed="true"] { outline: 2px solid Highlight; }
+}

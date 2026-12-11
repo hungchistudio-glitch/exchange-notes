@@ -32,7 +32,7 @@ function under(piece: Piece, look: AnimalLook, options: {
   return (f: SoulFrame) => {
     // It looks out, thinks about it, and goes back; a touch fetches it at once.
     const turn = (f.c * 0.085 + hash(options.seed)) % 1;
-    const want = clamp01(hold(clamp01(turn * 1.45), 0.1) * (0.35 + f.awake * 0.75) + f.joy + f.fresh);
+    const want = clamp01(hold(clamp01(turn * 1.45), 0.1) * (0.35 + f.awake * 0.75) + f.joy + f.fresh) * (1 - f.away);
     const out = Math.max(0, open.to(want > 0.45 ? 1 : want * 0.5, f.dt));
     piece.turn(lid, -options.lift * out, 0, Math.sin(f.t * 1.6) * 0.012 + (out > 0.05 && out < 0.9 ? Math.sin(f.t * 22) * 0.012 : 0));
     piece.move(lid, 0, (options.raise ?? 0) * out + Math.sin(f.t * 1.5) * 0.004, 0);
@@ -110,7 +110,7 @@ export const LODGER_SOULS: Record<string, SoulBuilder> = {
       });
     return f => {
       peek(f);
-      tail.mesh.visible = true;
+      tail.mesh.visible = f.away < 0.5;
       tail.pose(-0.5 + Math.sin(f.c * 1.1) * 0.5, 0.35, f.t * 1.6, 0.25, 1 - f.joy * 0.4, 1.6 + Math.sin(f.c * 0.6) * 0.8);
     };
   },

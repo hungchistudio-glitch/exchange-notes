@@ -24,6 +24,10 @@ import homeStyles from "./StandardHome.module.css";
 import { HomeOrbits } from "./StandardHome";
 import { onHomeSearchDismiss } from "@/lib/home/homeMoments";
 import TutorialCoach from "@/components/tutorial/TutorialCoach";
+import { familyFromAddress } from "@/components/family/familyReview";
+
+/* Yumi's little ones, from the address (components/family/familyReview.ts). */
+familyFromAddress();
 
 function ReviewSearch({ onAnswerChange }: { onAnswerChange: (value: boolean) => void }) {
   const [query, setQuery] = useState("");

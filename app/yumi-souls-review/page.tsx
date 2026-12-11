@@ -3,7 +3,9 @@ import { reviewRouteOnly } from "@/lib/reviewRoutes";
 
 /* Every piece with a soul, alive, a group at a time (Chi, 2026-12-10).
    ?group=snacks · ?ids=a,b · ?with=ids worn beside them · ?cosmic=1 ·
-   ?strip=2,4,6&poke=5 (one row to a piece, drawn at those seconds) */
+   ?strip=2,4,6&poke=5 (one row to a piece, drawn at those seconds) ·
+   ?pairs=0,6 (friends, from the first of those for so many) ·
+   ?grown=1 or 2 (companions as they are after 33 and 99 words) */
 export const metadata = {
   title: "Living pieces review",
   robots: { index: false, follow: false },
@@ -33,6 +35,8 @@ export default async function YumiSoulsReviewPage({ searchParams }: {
       snow={Number(params.snow) || 0}
       word={params.word}
       egg={Number(params.egg) || 0}
+      pairs={params.pairs ? numbers(params.pairs) : undefined}
+      grown={Number(params.grown) || 0}
     />
   );
 }

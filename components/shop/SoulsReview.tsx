@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { shopItem } from "@/lib/shop/catalog";
+import { FRIENDSHIPS } from "@/lib/yumi3d/souls/friends";
 import { SOUL_GROUPS, type SoulGroup } from "@/lib/yumi3d/souls/registry";
 import type { Gallery } from "@/lib/yumi3d/souls/gallery";
 import { pretendSkies, tellSouls } from "@/lib/yumi3d/souls/world";
@@ -11,21 +12,21 @@ import { pretendSkies, tellSouls } from "@/lib/yumi3d/souls/world";
 /* The workshop's window onto the living pieces (app/yumi-souls-review). */
 export default function SoulsReview(props: {
   group: string; ids: string[]; also: string[]; cosmic: boolean; strip: number[]; pokeAt?: number; cell: number; zoom: number;
-  words?: number; moon?: number; hour?: number; rain: number; snow: number; word?: string; egg: number;
+  words?: number; moon?: number; hour?: number; rain: number; snow: number; word?: string; egg: number; pairs?: number[]; grown: number;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [columns, setColumns] = useState(0);
   const [ready, setReady] = useState(false);
   const ids = useMemo(
-    () => (props.ids.length ? props.ids : [...(SOUL_GROUPS[props.group as SoulGroup] ?? [])]),
-    [props.ids, props.group],
+    () => (props.pairs ? FRIENDSHIPS.slice(props.pairs[0], props.pairs[0] + (props.pairs[1] ?? 6)).map(({ id }) => id) : props.ids.length ? props.ids : [...(SOUL_GROUPS[props.group as SoulGroup] ?? [])]),
+    [props.ids, props.group, props.pairs],
   );
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const fit = Math.max(1, Math.floor(document.documentElement.clientWidth / props.cell));
     pretendSkies(props.moon !== undefined || props.hour !== undefined ? { moon: props.moon, hour: props.hour } : null);
-    tellSouls({ rain: props.rain, snow: props.snow, wordsToday: props.words ?? 0, word: props.word ?? null, egg: props.egg });
+    tellSouls({ rain: props.rain, snow: props.snow, wordsToday: props.words ?? 0, word: props.word ?? null, egg: props.egg, grown: Object.fromEntries(ids.map(id => [id, props.grown])) });
     let gallery: Gallery | null = null;
     let gone = false;
     void import("@/lib/yumi3d/souls/gallery").then(({ openGallery }) => openGallery(canvas, {

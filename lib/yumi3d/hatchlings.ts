@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { TUBE_FRONT, TUBE_RADIUS } from "./anatomy";
 import { alive, along, fineChain, mapped, Membrane, Mouth, Snore } from "./companions";
 import { bake, brass, group, mesh, named, phys, std, taperedTube } from "./outfitKit";
+import { bell, bow, crown, flower as blossom, grows, pearls, put, starRing, wreath } from "./keepsakes";
 import { jumpRing, rod, tubeClamp } from "./station33Outfit";
 import { animal, blink, furred, gaze, Tendril } from "./souls/creatures";
 import { Glow, Motes, Puffs, Ripple } from "./souls/props";
@@ -208,7 +209,7 @@ function buildDragon(): THREE.Object3D {
   face.position.set(...UP);
   const dragon = group(body, belly, ...wings.map(w => w.mesh), tailAt, ...paws, face);
   dragon.position.y = Y;
-  return alive(group(jumpRing(0.032, 0.01, brass()), nest(Y - 0.09, 0.128, -0.03), cup, dragon), piece => {
+  return grows(alive(group(jumpRing(0.032, 0.01, brass()), nest(Y - 0.09, 0.128, -0.03), cup, dragon), piece => {
     const snore = new Snore(piece, face, [0.45, 0.4, 0.4], 0.24);
     const rings = [0, 1, 2].map(() => piece.bring(dragon, mesh(new THREE.TorusGeometry(1, 0.17, 6, 24), phys(0xffffff, { roughness: 1, transparent: true, opacity: 0.6, depthWrite: false }))));
     const flame = new Motes(piece, dragon, 14, new THREE.SphereGeometry(0.02, 8, 6), std(0xff8a2c, 0, 0.5, { emissive: 0xff7a1c, emissiveIntensity: 0.95 }));
@@ -247,6 +248,11 @@ function buildDragon(): THREE.Object3D {
       piece.size(body, 1 + Math.sin(f.t * 1.8) * 0.03);
       snore.update(f);
     };
+  }), {
+    keep(stage) {
+      look.head.add(put(bell(0x3d6fd6), 0, -0.5, 0.36, 0.62));
+      if (stage > 1) look.head.add(put(crown(0xe0405a), 0, 0.42, 0.06, 0.52, 0.12));
+    },
   });
 }
 
@@ -278,7 +284,7 @@ function buildPhoenix(): THREE.Object3D {
   const roost = group(cup, coals, chick);
   roost.scale.setScalar(1.3);
   roost.position.y = -0.03;
-  return alive(group(tubeClamp(brass(), 0.02), roost), piece => {
+  return grows(alive(group(tubeClamp(brass(), 0.02), roost), piece => {
     const embers = new Motes(piece, chick, 18, new THREE.OctahedronGeometry(0.009, 0), std(0xffb23c, 0, 0.4, { emissive: 0xff8a1c, emissiveIntensity: 1 }));
     const smoke = new Puffs(piece, cup.parent!, 7, 0x6f6a78, 0.3);
     const glow = new Glow(piece, chick, 0xff8a2c, 0.95, [0, 0.02, 0]);
@@ -315,6 +321,12 @@ function buildPhoenix(): THREE.Object3D {
       glow.set(0.2 + f.night * 0.35 + Math.sin(f.t * 7) * 0.04 + burn * 0.8);
       flash.set(burn * 1.2 + (life > 0.55 && life < 0.75 ? bump((life - 0.55) / 0.2) * 0.9 : 0));
     };
+  }), {
+    size: [roost],
+    keep(stage) {
+      chick.add(put(bow(0x2a5bd7), 0, -0.085, 0.215, 0.2, -0.15));
+      if (stage > 1) chick.add(put(crown(0x53c7f0), 0, 0.165, 0.045, 0.23, 0.2));
+    },
   });
 }
 /** Back with a bounce. */
@@ -355,7 +367,7 @@ function buildStarWhale(): THREE.Object3D {
   const sickle = new THREE.Shape(); sickle.absarc(0, 0, 0.034, 0.75, TAU - 0.75, false); sickle.absarc(0.0178, 0, 0.0242, TAU - 1.27, 1.27, true);
   const moon = mesh(new THREE.ExtrudeGeometry(sickle, { depth: 0.007, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 2, curveSegments: 24 }), std(0xffe3a0, 0.3, 0.3, { emissive: 0xffd98a, emissiveIntensity: 0.35 }), 0.004, -0.068, 0.006);
   const line = mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.16, 6), silver, 0, -0.18, 0.012);
-  return alive(group(jumpRing(0.028, 0.009, silver), moon, line, whale), piece => {
+  return grows(alive(group(jumpRing(0.028, 0.009, silver), moon, line, whale), piece => {
     const spout = new Motes(piece, whale, 20, new THREE.OctahedronGeometry(0.0095, 0), std(0xfff2c0, 0, 0.4, { emissive: 0xffe9a8, emissiveIntensity: 0.95 }));
     const twinkle = new Motes(piece, whale, 10, new THREE.OctahedronGeometry(0.011, 0), lit);
     const glow = new Glow(piece, whale, 0x7fa8ff, 0.7);
@@ -388,6 +400,14 @@ function buildStarWhale(): THREE.Object3D {
       glow.set(0.12 + f.night * 0.4 + f.world.study * 0.12 + f.joy * 0.4);
       moon.rotation.z = Math.sin(f.t * 0.6) * 0.12;
     };
+  }), {
+    keep(stage) {
+      flukes.add(put(bow(0xff8fb3), -0.05, 0.02, 0, 0.13, 0, Math.PI / 2, 0));
+      if (stage < 2) return;
+      const ring = put(starRing(0.2, 16, 0.0105), -0.01, 0, 0, 1, 0.35, 0, 0.12);
+      whale.add(ring);
+      return f => { ring.rotation.y = f.t * 0.5; };
+    },
   });
 }
 
@@ -403,15 +423,15 @@ function buildCloudLamb(): THREE.Object3D {
   }
   look.head.add(bake(group(...[[0, 0.42, 0.12, 0.24], [-0.22, 0.38, 0.06, 0.19], [0.22, 0.38, 0.06, 0.19], [0, 0.36, 0.3, 0.17], [0, 0.56, 0.02, 0.17]].map(([x, y, z, r]) => mesh(new THREE.SphereGeometry(r, 16, 12), wool, x, y, z)))));
   const face = group(look.group); face.scale.setScalar(0.27); face.position.set(-0.13, 0.12, 0.2);
-  const fleece = group(...([[0.04, 0.06, 0.06, 0.15], [0.16, 0.08, 0.05, 0.13], [0.1, 0.17, 0.03, 0.12], [-0.04, 0.12, 0.05, 0.11], [0.22, 0.0, 0.05, 0.1], [0.02, -0.02, 0.1, 0.11], [0.14, -0.02, 0.12, 0.11], [0.2, 0.15, 0.02, 0.09]] as const).map(([x, y, z, r]) => mesh(new THREE.SphereGeometry(r, 18, 12), wool, x, y, z)));
+  const fleece = group(...([[0.04, 0.06, 0.06, 0.15], [0.16, 0.08, 0.05, 0.13], [0.1, 0.17, 0.03, 0.12], [-0.04, 0.12, 0.05, 0.11], [0.22, 0.0, 0.05, 0.1], [0.02, -0.02, 0.1, 0.11], [0.14, -0.02, 0.12, 0.11], [0.2, 0.15, 0.02, 0.09]] as const).map(([x, y, z, r]) => mesh(new THREE.SphereGeometry(r, 16, 11), wool, x, y, z)));
   const tail = mesh(new THREE.SphereGeometry(0.055, 14, 10), wool, 0.315, 0.06, 0.05);
   const legs = [[-0.04, 0.17], [0.05, 0.19], [0.14, 0.17], [0.21, 0.13]].map(([x, z]) => { const leg = group(mesh(new THREE.CapsuleGeometry(0.021, 0.07, 5, 10), furred(0x4b4660), 0, -0.05, 0)); leg.position.set(x, -0.07, z); return leg; });
   const lamb = group(fleece, tail, ...legs, face);
   // What it stands on, of the same stuff.
   const cloudStuff = phys(0xffffff, { roughness: 0.95, sheen: 0.6, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xdfeaff) });
-  const cloud = group(...([[-0.22, -0.22, 0.09, 0.1], [-0.1, -0.2, 0.12, 0.13], [0.04, -0.21, 0.13, 0.135], [0.17, -0.2, 0.11, 0.125], [0.28, -0.22, 0.08, 0.095], [-0.02, -0.27, 0.11, 0.11], [0.12, -0.27, 0.1, 0.11]] as const).map(([x, y, z, r], i) => { const puff = mesh(new THREE.SphereGeometry(r, 18, 12), i > 4 ? shade : cloudStuff, x, y, z); puff.scale.y = 0.72; return puff; }));
+  const cloud = group(...([[-0.22, -0.22, 0.09, 0.1], [-0.1, -0.2, 0.12, 0.13], [0.04, -0.21, 0.13, 0.135], [0.17, -0.2, 0.11, 0.125], [0.28, -0.22, 0.08, 0.095], [-0.02, -0.27, 0.11, 0.11], [0.12, -0.27, 0.1, 0.11]] as const).map(([x, y, z, r], i) => { const puff = mesh(new THREE.SphereGeometry(r, 16, 11), i > 4 ? shade : cloudStuff, x, y, z); puff.scale.y = 0.72; return puff; }));
   const cup = group(eggShell("cup", 0.62), freckles("cup", 0.62)); cup.position.set(0.27, -0.12, 0.2); cup.rotation.set(0.35, 0, -0.5);
-  return alive(group(cloud, lamb, cup), piece => {
+  return grows(alive(group(cloud, lamb, cup), piece => {
     const root = cloud.parent!;
     const rain = new Motes(piece, root, 16, new THREE.SphereGeometry(0.008, 8, 6), phys(0x7fc4f2, { roughness: 0.05, clearcoat: 1 }));
     const snow = new Motes(piece, root, 14, new THREE.OctahedronGeometry(0.0105, 0), phys(0xffffff, { roughness: 0.4 }));
@@ -453,6 +473,11 @@ function buildCloudLamb(): THREE.Object3D {
       for (let i = 0; i < 10; i += 1) { const a = hash(i) * TAU, u = 1 - f.joy; tufts.set(i, 0.08 + Math.cos(a) * (0.16 + u * 0.22), 0.08 + Math.sin(a) * (0.14 + u * 0.16) + u * 0.1, 0.16, f.joy * (0.5 + hash(i + 3))); }
       snore.update(f);
     };
+  }), {
+    keep(stage) {
+      look.head.add(put(bell(0xf2b33d), 0, -0.47, 0.36, 0.58));
+      if (stage > 1) look.head.add(put(wreath(0.36, [0xff9fb8, 0xffd25a, 0xa9d8ff], 0.2, 9), 0, 0.5, 0.1, 1, 0.22));
+    },
   });
 }
 
@@ -462,8 +487,8 @@ function buildForestFawn(): THREE.Object3D {
   const green = phys(0x4f9a56, { roughness: 0.45, clearcoat: 0.35 }), pale = phys(0x86c274, { roughness: 0.45, clearcoat: 0.35 }), bark = std(0x8a6038, 0, 0.75);
   const R = 0.2, pendant = group();
   pendant.position.set(0, -0.36, 0.09);
-  const hoop = mesh(new THREE.TorusGeometry(R, 0.0105, 8, 44), bark);
-  const twig = mesh(new THREE.TorusGeometry(R * 1.015, 0.006, 6, 44), gold); twig.rotation.x = 0.07;
+  const hoop = mesh(new THREE.TorusGeometry(R, 0.0105, 6, 44), bark);
+  const twig = mesh(new THREE.TorusGeometry(R * 1.015, 0.006, 5, 44), gold); twig.rotation.x = 0.07;
   const leaves = Array.from({ length: 18 }, (_, i) => { const a = (i / 18) * TAU + 0.1, side = i % 2 ? 1 : -1; const one = mesh(new THREE.SphereGeometry(0.034 + hash(i) * 0.008, 8, 6), i % 3 ? green : pale, 0, 0.03, 0); one.scale.set(0.42, 1, 0.16); const held = group(one); held.position.set(Math.cos(a) * (R + side * 0.012), Math.sin(a) * (R + side * 0.012), 0.012); held.rotation.set(0.35 * side, 0.3, a - Math.PI / 2 - side * 0.75 + (side < 0 ? 0 : Math.PI * 0.12)); return held; });
   const look = animal({ fur: 0xb9713a, pale: 0xfff0da, ears: "none", inner: 0xf2b9a4, muzzle: 0.19, nose: 0x2a1712, eye: 0.1, wide: 0.92 });
   for (const side of [-1, 1]) {
@@ -477,7 +502,7 @@ function buildForestFawn(): THREE.Object3D {
   const tips: Array<[number, number, number]> = [];
   for (const side of [-1, 1]) {
     const main: Array<[number, number, number]> = [[side * 0.14, 0.42, -0.02], [side * 0.24, 0.6, -0.05], [side * 0.42, 0.74, -0.04], [side * 0.46, 0.93, 0]];
-    const branch = (points: Array<[number, number, number]>, r: number) => mesh(taperedTube(new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z))), t => r * (1.1 - t * 0.45), 12, 8), bark);
+    const branch = (points: Array<[number, number, number]>, r: number) => mesh(taperedTube(new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z))), t => r * (1.1 - t * 0.45), 12, 7), bark);
     antlers.add(branch(main, 0.027), branch([[side * 0.24, 0.6, -0.05], [side * 0.18, 0.74, -0.02], [side * 0.15, 0.86, 0.02]], 0.021), branch([[side * 0.42, 0.74, -0.04], [side * 0.56, 0.77, 0], [side * 0.65, 0.85, 0.03]], 0.02));
     tips.push([side * 0.46, 0.95, 0], [side * 0.15, 0.88, 0.02], [side * 0.66, 0.87, 0.03], [side * 0.33, 0.68, 0.0]);
   }
@@ -492,9 +517,9 @@ function buildForestFawn(): THREE.Object3D {
   const cup = group(eggShell("cup", 0.5), freckles("cup", 0.5)); cup.position.set(0.145, -0.15, 0.035); cup.rotation.z = -0.55;
   const bail = mesh(new THREE.TorusGeometry(0.026, 0.008, 8, 20), gold, 0, R + 0.028, 0);
   pendant.add(hoop, twig, ...leaves, chest, bib, ...hooves, face, cup, bail);
-  return alive(group(fineChain(gold), pendant), piece => {
+  return grows(alive(group(fineChain(gold), pendant), piece => {
     const pink = phys(0xff9fc0, { roughness: 0.5, side: THREE.DoubleSide }), white = phys(0xfff3f7, { roughness: 0.5, side: THREE.DoubleSide }), eye = std(0xffd25a, 0, 0.5);
-    const flower = (material: THREE.Material) => bake(group(...Array.from({ length: 5 }, (_, i) => { const a = (i / 5) * TAU; const petal = mesh(new THREE.SphereGeometry(0.045, 7, 5), material, Math.cos(a) * 0.052, Math.sin(a) * 0.052, 0); petal.scale.set(1, 0.72, 0.28); petal.rotation.z = a; return petal; }), mesh(new THREE.SphereGeometry(0.026, 8, 6), eye, 0, 0, 0.014)));
+    const flower = (material: THREE.Material) => bake(group(...Array.from({ length: 5 }, (_, i) => { const a = (i / 5) * TAU; const petal = mesh(new THREE.SphereGeometry(0.045, 6, 4), material, Math.cos(a) * 0.052, Math.sin(a) * 0.052, 0); petal.scale.set(1, 0.72, 0.28); petal.rotation.z = a; return petal; }), mesh(new THREE.SphereGeometry(0.026, 8, 6), eye, 0, 0, 0.014)));
     const blooms = tips.map(([x, y, z], i) => { const one = piece.bring(antlers, flower(i % 2 ? white : pink)); one.position.set(x, y, z + 0.04); return { one, spring: new Spring(0, 1.6, 0.42) }; });
     const petals = new Motes(piece, pendant, 10, new THREE.CircleGeometry(0.0095, 8), pink);
     const snore = new Snore(piece, face, [0.5, 0.4, 0.5], 0.24);
@@ -522,6 +547,12 @@ function buildForestFawn(): THREE.Object3D {
       breeze.set(0.06 + f.night * 0.16 + f.joy * 0.25);
       snore.update(f);
     };
+  }), {
+    size: [pendant], hung: R + 0.028,
+    keep(stage) {
+      look.head.add(put(blossom(0xffffff), 0.36, 0.42, 0.16, 0.3, 0, 0.3), put(blossom(0xff9fb8), 0.5, 0.32, 0.12, 0.22, 0, 0.4));
+      if (stage > 1) look.head.add(put(wreath(0.42, [0xffd25a, 0xffffff, 0xa9d8ff], 0.22, 8), 0, -0.42, 0.06, 1, 0.3));
+    },
   });
 }
 
@@ -576,7 +607,7 @@ function buildAxolotl(): THREE.Object3D {
   const perch = named("perch", group(all));
   perch.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)));
   perch.position.set(TUBE_RADIUS * 0.82, TUBE_FRONT * 0.42, 0);
-  return alive(group(perch), piece => {
+  return grows(alive(group(perch), piece => {
     const bubbles = new Motes(piece, all, 12, new THREE.SphereGeometry(0.018, 11, 8), phys(0xeafaff, { roughness: 0.04, clearcoat: 1, transparent: true, opacity: 0.55, iridescence: 1 }));
     const drops = new Motes(piece, all, 8, new THREE.SphereGeometry(0.009, 8, 6), phys(0x8fd2f6, { roughness: 0.05, clearcoat: 1 }));
     const hearts = new Ripple(piece, all, 0xff9fc0, 0.05, 0.32, [0, 0.13, 0.2]);
@@ -608,6 +639,12 @@ function buildAxolotl(): THREE.Object3D {
       hearts.set(f.joy > 0.02 ? 1 - f.joy : -1, 0.8);
       snore.update(f);
     };
+  }), {
+    size: [all],
+    keep(stage) {
+      head.add(put(pearls(0.118, 15, 0.0125), 0, -0.098, 0.012, 1, 0.25));
+      if (stage > 1) head.add(put(crown(0x53c7f0), -0.085, 0.1, 0.03, 0.15, 0.1, 0, 0.35));
+    },
   });
 }
 

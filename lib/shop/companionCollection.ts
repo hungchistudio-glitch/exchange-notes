@@ -72,6 +72,40 @@ const HATCHLING_IDS = new Set(HATCHLING_ITEMS.map(piece => piece.id));
 
 export const isCompanion = (id: string) => COMPANION_IDS.has(id) || HATCHLING_IDS.has(id);
 export const isHatchling = (id: string) => HATCHLING_IDS.has(id);
+/** Somebody, who grows up and remembers (growth.ts): not the locket, and not the egg. */
+export const isLittleOne = (id: string) => HATCHLING_IDS.has(id) || (COMPANION_IDS.has(id) && id !== LOCKET_ID && id !== EGG_ID);
+
+/**
+ * What each is called when it is spoken of (Chi, 2026-12-10: 會長大、記得你),
+ * rather than what it is sold as: a fox, not a fox scarf. With its article
+ * where the language has one, in the middle of a sentence; `littleName`
+ * gives it a capital at the start of one.
+ */
+const LITTLE_NAMES: Readonly<Record<string, ShopItem["names"]>> = {
+  "pal-fox": n("小狐狸", "the fox", "le renard", "la volpe", "el zorro", "キツネ", "여우"),
+  "pal-chameleon": n("變色龍", "the chameleon", "le caméléon", "il camaleonte", "el camaleón", "カメレオン", "카멜레온"),
+  "pal-red-panda": n("小貓熊", "the red panda", "le panda roux", "il panda rosso", "el panda rojo", "レッサーパンダ", "레서판다"),
+  "pal-hermit-crab": n("寄居蟹", "the hermit crab", "le bernard-l’ermite", "il paguro", "el ermitaño", "ヤドカリ", "소라게"),
+  "pal-goldfish": n("金魚", "the goldfish", "le poisson rouge", "il pesciolino", "el pez dorado", "金魚", "금붕어"),
+  "pal-jellyfish": n("水母", "the jellyfish", "la méduse", "la medusa", "la medusa", "クラゲ", "해파리"),
+  "pal-bat": n("小蝙蝠", "the bat", "la chauve-souris", "il pipistrello", "el murciélago", "コウモリ", "박쥐"),
+  "pal-hummingbird": n("蜂鳥", "the hummingbird", "le colibri", "il colibrì", "el colibrí", "ハチドリ", "벌새"),
+  "pal-octopus": n("章魚", "the octopus", "la pieuvre", "il polpo", "el pulpo", "タコ", "문어"),
+  "pal-firefly-jar": n("螢火蟲", "the fireflies", "la compagnie de lucioles", "lo sciame di lucciole", "el enjambre de luciérnagas", "ホタルたち", "반딧불이들"),
+  "pal-snail": n("蝸牛", "the snail", "l’escargot", "la lumaca", "el caracol", "カタツムリ", "달팽이"),
+  "pal-caterpillar": n("毛毛蟲", "the caterpillar", "la chenille", "il bruco", "la oruga", "イモムシ", "애벌레"),
+  "hatch-dragon": n("小龍", "the dragonling", "le dragonnet", "il draghetto", "el dragoncito", "子ドラゴン", "아기 용"),
+  "hatch-phoenix": n("小鳳凰", "the phoenix chick", "le poussin phénix", "il pulcino di fenice", "el polluelo de fénix", "ひなフェニックス", "아기 불사조"),
+  "hatch-star-whale": n("小鯨魚", "the whale calf", "le baleineau", "il balenottero", "el ballenato", "子クジラ", "아기 고래"),
+  "hatch-cloud-lamb": n("小羊", "the lamb", "l’agneau", "l’agnellino", "el corderito", "子ヒツジ", "아기 양"),
+  "hatch-forest-fawn": n("小鹿", "the fawn", "le faon", "il cerbiatto", "el cervatillo", "子ジカ", "아기 사슴"),
+  "hatch-axolotl": n("六角恐龍", "the axolotl", "l’axolotl", "l’axolotl", "el ajolote", "ウーパールーパー", "우파루파"),
+};
+
+/** What one is called in a sentence: `fill` with it, then `sentence`. Its shop name for anything else. */
+export const littleName = (item: ShopItem, language: InterfaceLanguage) => LITTLE_NAMES[item.id]?.[language] ?? item.names[language];
+/** The first letter of a filled sentence, past an opening ¡ or «, made a capital. */
+export const sentence = (text: string) => text.replace(/^([\s¡¿«“]*)(\p{Ll})/u, (_, before: string, letter: string) => before + letter.toLocaleUpperCase());
 
 /** A line about each, said as it hatches (components/starweaver/RelicReveal.tsx). */
 const HATCHLING_INTROS: Readonly<Record<string, ShopItem["names"]>> = {

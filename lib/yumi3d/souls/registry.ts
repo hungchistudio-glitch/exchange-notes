@@ -128,6 +128,11 @@ export async function loadSouls(ids: Iterable<string>): Promise<void> {
   await Promise.all(waits);
 }
 
+/** What friends do together (together.ts), fetched the first time two of them are worn. Null with no signal. */
+export async function loadTogether(): Promise<typeof import("./together") | null> {
+  try { return await import("./together"); } catch { return null; }
+}
+
 export function loadAllSouls(): Promise<void> {
   return loadSouls(GROUP_OF.keys());
 }

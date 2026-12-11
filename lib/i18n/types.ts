@@ -3331,6 +3331,49 @@ export type TranslationDictionary = {
    * {earned} and {cap}: today's cookies and the daily 333. {language}: a
    * learning language's name in the interface language. {char}: one letter.
    */
+  /** Yumi's little ones up close, what they remember, and the friendships (Chi, 2026-12-10). */
+  family: {
+    look: string;
+    lookHint: string;
+    pieces: string;
+    back: string;
+    dayOne: string;
+    day: string;
+    wordsOne: string;
+    wordsOther: string;
+    growOne: string;
+    growOther: string;
+    grown: string;
+    listen: string;
+    recall: string;
+    reveal: string;
+    remembered: string;
+    forgot: string;
+    glad: string;
+    kind: string;
+    another: string;
+    none: string;
+    saveFailed: string;
+    grew: string;
+    grewOne: string;
+    grewOther: string;
+    anniversary: string;
+    anniversaryLine: string;
+    visitKey: string;
+    found: string;
+    count: string;
+    album: string;
+    albumNote: string;
+    unmet: string;
+    metAll: string;
+    dismiss: string;
+    eggReady: string;
+    eggOpen: string;
+    eggFailed: string;
+    /** What two friends do, under their names in the list. */
+    does: Record<"visit" | "gifts" | "pour" | "nap" | "duet" | "orbit" | "chase" | "thread" | "relay" | "eclipse", string>;
+  };
+
   hangyumi: {
     title: string;
     /** Its name in the reader's language, under the title on the games hub (Chi, 2026-11-12: "夜鱗之繩"). */

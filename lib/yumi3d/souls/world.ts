@@ -27,6 +27,8 @@ export type SoulWorld = {
   word: string | null;
   /** How far the reader's egg has come, 0 .. 1 ready to hatch (hatchlings.ts). */
   egg: number;
+  /** How big each companion has grown: 0 as it came, 1, 2 (lib/shop/growth.ts). */
+  grown: Readonly<Record<string, number>>;
 };
 
 const SYNODIC_DAYS = 29.530588853;
@@ -44,7 +46,7 @@ export function moonLit(phase: number): number {
   return (1 - Math.cos(phase * Math.PI * 2)) / 2;
 }
 
-const world: SoulWorld = { rain: 0, snow: 0, moon: 0.2, hour: 14, study: 0, word: null, egg: 0 };
+const world: SoulWorld = { rain: 0, snow: 0, moon: 0.2, hour: 14, study: 0, word: null, egg: 0, grown: {} };
 let clockReadAt = -Infinity;
 let pretending = false;
 
@@ -63,11 +65,12 @@ export function soulWorld(): Readonly<SoulWorld> {
 /** A full day's words, for `study` (the daily plan is about this many). */
 const FULL_DAY = 9;
 
-export function tellSouls(next: { rain?: number; snow?: number; wordsToday?: number; word?: string | null; egg?: number }) {
+export function tellSouls(next: { rain?: number; snow?: number; wordsToday?: number; word?: string | null; egg?: number; grown?: Readonly<Record<string, number>> }) {
   if (next.rain !== undefined) world.rain = Math.max(0, Math.min(1, next.rain));
   if (next.snow !== undefined) world.snow = Math.max(0, Math.min(1, next.snow));
   if (next.wordsToday !== undefined) world.study = Math.max(0, Math.min(1, next.wordsToday / FULL_DAY));
   if (next.word !== undefined) world.word = next.word;
+  if (next.grown !== undefined) world.grown = next.grown;
   if (next.egg !== undefined) world.egg = Math.max(0, Math.min(1, next.egg));
 }
 

@@ -9,3 +9,6 @@
 .figure[data-cosmic-yumi-live="true"] .canvas { opacity: 1; }
 .figure[data-cosmic-yumi-live="true"] .host { pointer-events: auto; cursor: grab; }
 .figure[data-cosmic-yumi-live="true"] .host:active { cursor: grabbing; }
+/* The egg stands on her floor beside her, and the close-up's key is over her
+   head (components/family/Family.module.css). */
+.figure[data-fit="stage"] { --egg-x: calc(50% + var(--her-radius, 96px) * 0.86); --look-x: 50%; --look-y: 8px; }

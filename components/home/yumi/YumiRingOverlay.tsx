@@ -13,6 +13,7 @@ import {
 } from "react";
 
 import useTranslation from "@/hooks/i18n/useTranslation";
+import { metFriends } from "@/lib/shop/family";
 import { useWornOutfit } from "@/lib/shop/wornOutfit";
 import { useLexiconSearchSheet } from "@/contexts/LexiconSearchContext";
 import { useOptionalInterfaceMode } from "@/contexts/InterfaceModeContext";
@@ -44,6 +45,10 @@ import {
 } from "@/lib/yumi3d/sceneCache";
 
 import styles from "./YumiRingOverlay.module.css";
+
+/* Up close, the notes of her little ones, and the egg (Chi, 2026-12-10):
+   after the home is drawn, never with it. */
+const HomeFamily = lazy(() => import("@/components/family/HomeFamily"));
 
 /* =========================================================
    Yumi, and the ring she opens
@@ -410,6 +415,8 @@ function somethingElseIsUp() {
  * it and her reflection lies under the floor line, so three of her.
  */
 const AWAY_MARGIN = REST_RADIUS * 3;
+/** How far from her eye, in px, something she wears can be at rest. */
+const PIECE_REACH = REST_RADIUS * 3;
 
 /*
  * Whether a sheet hides all of her (2026-12-04). Points round her, as far
@@ -606,6 +613,25 @@ export default function YumiRingOverlay({
   const outfitRef = useRef(outfit);
   useEffect(() => { outfitRef.current = outfit; }, [outfit]);
   const cancelCanvasGestureRef = useRef<(() => void) | null>(null);
+  /* The camera close to one piece she wears (components/family/PieceCloseUp.tsx):
+     her canvas is that layer's meanwhile, and the same size there. */
+  const [closePiece, setClosePiece] = useState<string | null>(null);
+  const lentRef = useRef(false);
+  const lendCanvas = useCallback((slot: HTMLElement) => {
+    const canvas = canvasRef.current, handle = sceneRef.current;
+    if (!canvas || !handle?.lookClosely) return null;
+    cancelCanvasGestureRef.current?.();
+    lentRef.current = true;
+    slot.appendChild(canvas);
+    return {
+      handle,
+      giveBack: () => {
+        lentRef.current = false;
+        // Unmounted meanwhile: the canvas is parked or gone with the screen.
+        if (canvasRef.current === canvas) canvasHostRef.current?.appendChild(canvas);
+      },
+    };
+  }, []);
   /* Already live when she was parked a moment ago: no fade-in from nothing
      for a scene that is already built. Client-only — a parked scene only
      exists after a client-side navigation, never during hydration. */
@@ -895,7 +921,11 @@ export default function YumiRingOverlay({
       if (rootRef.current?.querySelector("[data-dial][data-dragging]")) return;
       const eye = sceneRef.current?.eyeScreenPosition();
       if (!eye) return;
-      const blank = Math.hypot(event.clientX - eye.x, event.clientY - eye.y) > 100;
+      const far = Math.hypot(event.clientX - eye.x, event.clientY - eye.y);
+      /* A hat or a charm stands further out than that: a press on the piece
+         itself is on her too (Chi, 2026-12-10: 首頁靠近看). */
+      const blank = far > 100 &&
+        !(!openRef.current && !answeringRef.current && far < PIECE_REACH && sceneRef.current?.pieceUnder?.(event.clientX, event.clientY));
       if (blank && !openRef.current) return;
       pointer = { id: event.pointerId, blank, x: event.clientX, y: event.clientY, started: performance.now(), moved: false, answering: answeringRef.current };
       if (!blank) sceneRef.current?.pointerDown(event.clientX, event.clientY);
@@ -1046,7 +1076,8 @@ export default function YumiRingOverlay({
             setOpen(true);
             retireHint();
           },
-          onTap: () => {
+          onFriends: id => { metFriends(id); },
+          onTap: piece => {
             if (returningHomeRef.current) return;
             /* In her earmuffs, the first tap is the way to turn the
                microphone on; after that she is the ring again. */
@@ -1056,6 +1087,11 @@ export default function YumiRingOverlay({
             }
             if (!openRef.current && answeringRef.current) {
               returnHome();
+              return;
+            }
+            /* On something she wears, the camera goes up to it. */
+            if (piece && !openRef.current && handle?.lookClosely) {
+              setClosePiece(piece);
               return;
             }
             /* At rest a tap opens the ring, and once it is out it is the
@@ -1187,7 +1223,7 @@ export default function YumiRingOverlay({
         afterFrame.port1.onmessage = () => {
           if (cancelled || !handle) return;
           drawn = readPlaces();
-          covered = somethingElseIsUp() && hiddenUnderSheet(handle.eyeScreenPosition(), drawn);
+          covered = !lentRef.current && somethingElseIsUp() && hiddenUnderSheet(handle.eyeScreenPosition(), drawn);
         };
         void import("@/lib/home/yumiFeel").then(module => {
           if (cancelled) return;
@@ -1398,7 +1434,7 @@ export default function YumiRingOverlay({
             !openRef.current && !answeringRef.current && !returningHomeRef.current && !reaching;
           const eyeNow = handle.eyeScreenPosition();
           const away =
-            still &&
+            still && !lentRef.current &&
             restPosition !== null &&
             Math.max(restPosition.y, eyeNow.y, floorY ?? Number.NEGATIVE_INFINITY) + AWAY_MARGIN < 0;
           handle.frame(now, !(away || (covered && !reaching)));
@@ -2049,6 +2085,17 @@ export default function YumiRingOverlay({
           className={styles.ring}
           data-yumi-ring=""
         >
+          {live ? (
+            <Suspense fallback={null}>
+              <HomeFamily
+                outfit={outfit}
+                piece={closePiece}
+                onPiece={setClosePiece}
+                lend={lendCanvas}
+                calm={!open && !answering && !returningHome && !crossing}
+              />
+            </Suspense>
+          ) : null}
           {/* Lit while a mouse is over her (see onCanvasHover). */}
           <span className={styles.hoverGlow} aria-hidden="true" />
           <span className={styles.hoverTag} aria-hidden="true">

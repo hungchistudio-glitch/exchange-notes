@@ -9,7 +9,11 @@ import { COLLECTION03_FINISHES } from "./collection03Finishes";
 import { COLLECTION04_BROW, COLLECTION04_CHARM, COLLECTION04_EARRINGS, COLLECTION04_EYEWEAR, COLLECTION04_HEAD, COLLECTION04_IRISES, COLLECTION04_MOUTH, COLLECTION04_NECK, COLLECTION04_NECKLACE, COLLECTION04_PIN, COLLECTION04_PUPILS } from "./collection04Outfit";
 import { COLLECTION04_FINISHES } from "./collection04Finishes";
 import { collectCollection03Motion, updateCollection03Motion } from "./collection03Motion";
+import { soulWorld } from "./souls/world";
+import { growUp } from "./keepsakes";
 import { bringPieceToLife, life, type HangSpec, type LifeMark, type PieceLife, type PieceSound } from "./livingPieces";
+import { End } from "./souls/ends";
+import { friendsAmong, hasFriend, type Friendship } from "./souls/friends";
 import { hasSoul } from "./souls/registry";
 import { buildLivingSkin, isLivingSkin, LIVING_SKIN_IDS, type LivingSkin } from "./livingSkins";
 import {
@@ -2085,6 +2089,11 @@ export type OutfitRigParts = {
   shellChanging?: (shell: THREE.Mesh | null, before: (() => THREE.MeshPhysicalMaterial) | null) => void;
   /** A finger has come onto a piece: its sound (livingPieces.ts; the shop's stand plays it). */
   onPieceTouch?: (sound: PieceSound) => void;
+  /**
+   * Two pieces that know each other (souls/friends.ts) have begun what they
+   * do together. Given, they do; a small Yumi on a key has no room for it.
+   */
+  onFriends?: (id: string) => void;
 };
 
 export type OutfitRig = {
@@ -2101,6 +2110,15 @@ export type OutfitRig = {
   setDilation(scale: number): void;
   /** A finger on her, a ray in world space (null: let go): a furred skin parts under it (livingSkins.ts). */
   touch(ray: THREE.Ray | null): void;
+  /** The piece a ray lands on first, and how far off; her eye's own are not asked. */
+  pieceAt(raycaster: THREE.Raycaster): { id: string; distance: number } | null;
+  /** One piece she wears, for a camera coming up to it: how big it is, and its middle in her frame as it is now. */
+  closeOn(id: string): { half: number; read(out: THREE.Vector3): void } | null;
+  wears(id: string): boolean;
+  /** Someone she wears has grown since they were put on: `apply` puts them on again. */
+  outgrown(): boolean;
+  /** One piece touched, and only that one. */
+  stir(id: string, strength: number): void;
   /** How far into Yumi Cosmic the scene is, 0..1: a piece's lights glow at night. */
   setNight(level: number): void;
   /** True while she wears a pupil or an iris: her gaze may follow the pointer (scene.ts, lookAt). */
@@ -2111,6 +2129,10 @@ export type OutfitRig = {
   soulless(): string[];
   /** Gives those their souls. What each brought, to compile, and its start. */
   takeSouls(): Array<{ brought: readonly THREE.Object3D[]; begin(): void }>;
+  /** True while two friends are on whose performance is still to be fetched (souls/together.ts). */
+  friendless(): boolean;
+  /** Gives them it: what each brought, to compile, and its start. */
+  takeFriends(made: typeof import("./souls/together")): Array<{ brought: readonly THREE.Object3D[]; begin(): void }>;
   dispose(): void;
 };
 
@@ -2325,6 +2347,18 @@ function buildForSlot(slot: ShopSlot, id: string): { model?: THREE.Object3D; eye
   return null;
 }
 
+/** What a finger may land on: what a piece is made of, not its light, its sparks or what drifts off it. */
+function solids(objects: readonly THREE.Object3D[], into: THREE.Object3D[]) {
+  const take = (object: THREE.Object3D) => {
+    if (!object.visible) return;
+    const material = (object as THREE.Mesh).material;
+    const one = Array.isArray(material) ? material[0] : material;
+    if ((object as THREE.Mesh).isMesh && one && one.blending !== THREE.AdditiveBlending && one.opacity > 0.15) into.push(object);
+    for (const child of object.children) take(child);
+  };
+  for (const object of objects) take(object);
+}
+
 export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
   const { model, eyeGroup, lookGroup, pupil, shellMaterial } = parts;
 
@@ -2341,6 +2375,10 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
     life: PieceLife | null; scanSide: number; near: boolean;
     /** When a piece beside it was touched and this one hears of it. */
     rouseAt: number;
+    /** Where it is in her frame, for a piece that has a friend. */
+    end: End | null;
+    /** How far it had grown when it was put on (keepsakes.ts). */
+    grown: number;
   };
   const worn = new Map<ShopSlot, Worn>();
   /* Pieces worn together know each other (Chi, 2026-12-10: 彼此認識). */
@@ -2368,6 +2406,72 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       for (const piece of worn.values()) if (piece.id !== id && piece.life && k++ === pick) return piece.life.centre;
       return null;
     },
+  };
+  /* Sixty pairs have something to do together (souls/friends.ts). One at a
+     time, a moment after both are on, again when either is touched, and then
+     every so often. */
+  type Tie = {
+    friendship: Friendship; a: Worn; b: Worn;
+    bond: import("./souls/together").Bond | null;
+    live: boolean; next: number;
+  };
+  let ties: Tie[] = [];
+  const herInverse = new THREE.Matrix4();
+  const ends = { a: new THREE.Vector3(), b: new THREE.Vector3(), aTop: new THREE.Vector3(), bTop: new THREE.Vector3(), aMiddle: new THREE.Vector3(), bMiddle: new THREE.Vector3() };
+  const pieceOf = (id: string) => [...worn.values()].find(piece => piece.id === id)!;
+  const untie = (tie: Tie) => {
+    tie.a.life?.out(false);
+    if (!tie.bond) return;
+    const root = tie.bond.root;
+    tie.bond.stop();
+    root.parent?.remove(root);
+    // Like a piece: nothing is disposed under a compile (remove(), below).
+    const pending = parts.settling?.(root);
+    if (pending) void pending.then(() => disposeObject(root), () => disposeObject(root));
+    else disposeObject(root);
+  };
+  const tieFriends = () => {
+    if (!parts.onFriends) return;
+    const ids = [...worn.values()].map(piece => piece.id);
+    const now = friendsAmong(ids);
+    ties = ties.filter(tie => {
+      const still = now.includes(tie.friendship) && worn.get(shopItem(tie.a.id)!.slot) === tie.a && worn.get(shopItem(tie.b.id)!.slot) === tie.b;
+      if (!still) untie(tie);
+      return still;
+    });
+    for (const friendship of now) {
+      if (ties.some(tie => tie.friendship === friendship)) continue;
+      ties.push({ friendship, a: pieceOf(friendship.a), b: pieceOf(friendship.b), bond: null, live: false, next: 0 });
+    }
+  };
+  /* Being cut by the shop's scan, or waiting for it: not yet really on. */
+  const beingScanned = (piece: Worn) => Math.abs(piece.life?.probe?.clippingPlanes?.[0]?.constant ?? 1e5) < 1e3 || (piece.life?.probe?.clippingPlanes?.[0]?.constant ?? 0) < -1e3;
+  const syncFriends = (dt: number, reducedMotion: boolean) => {
+    if (!ties.length) return;
+    let playing = ties.find(tie => tie.bond?.playing) ?? null;
+    const fit = (tie: Tie) => !reducedMotion && tie.live && [tie.a, tie.b].every(piece => piece.objects[0]?.visible && !beingScanned(piece));
+    if (playing && !fit(playing)) { playing.bond!.stop(); playing.a.life?.out(false); playing = null; }
+    if (!playing) {
+      for (const tie of ties) {
+        if (!fit(tie)) { tie.next = Math.max(tie.next, motionTime + 1.6); continue; }
+        if (motionTime < tie.next || playing) continue;
+        playing = tie;
+        tie.bond!.begin(motionTime);
+        if ((tie.friendship.does === "visit" || tie.friendship.does === "orbit") && tie.friendship.itself) tie.a.life?.out(true);
+        tie.a.life?.rouse(0.3);
+        parts.onFriends?.(tie.friendship.id);
+      }
+    }
+    if (!playing) return;
+    herInverse.copy(model.matrixWorld).invert();
+    playing.a.end!.read(herInverse, ends.a, ends.aTop, ends.aMiddle);
+    playing.b.end!.read(herInverse, ends.b, ends.bTop, ends.bMiddle);
+    if (!playing.bond!.update(motionTime, dt, night, ends)) {
+      playing.a.life?.out(false);
+      // Others first; then these two again, in their own time.
+      playing.next = motionTime + 15 + Math.random() * 11;
+      for (const tie of ties) if (tie !== playing) tie.next = Math.max(tie.next, motionTime + 2.5);
+    }
   };
   const herEye = new THREE.Vector3();
   const touchRay = new THREE.Ray();
@@ -2465,7 +2569,9 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
 
       for (const slot of ["pupil", "iris", "eyewear", "head", "neck", "pin", "mouth", "charm", "earrings", "brow", "necklace"] as const) {
         const id = outfit[slot];
-        if (worn.get(slot)?.id === id) continue;
+        const grown = (id && soulWorld().grown[id]) || 0;
+        const now = worn.get(slot);
+        if (now?.id === id && (now?.grown ?? 0) === grown) continue;
         remove(slot);
         if (!id || !shopItem(id)) continue;
         const built = buildForSlot(slot, id);
@@ -2476,7 +2582,13 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
         if (built.look) { lookGroup.add(built.look); objects.push(built.look); }
         if (slot === "pupil") pupil.visible = false;
         for (const object of objects) object.userData.shopSlot = slot;
-        worn.set(slot, { id, objects, motion: hasSoul(id) ? [] : collectCollection03Motion(objects), life: bringPieceToLife(id, objects), scanSide: 0, near: false, rouseAt: 0 });
+        growUp(objects, grown);
+        let end: End | null = null;
+        if (parts.onFriends && hasFriend(id)) {
+          model.updateWorldMatrix(true, false);
+          end = new End(objects, herInverse.copy(model.matrixWorld).invert());
+        }
+        worn.set(slot, { id, objects, motion: hasSoul(id) ? [] : collectCollection03Motion(objects), life: bringPieceToLife(id, objects), scanSide: 0, near: false, rouseAt: 0, end, grown });
         added.push(...objects);
       }
 
@@ -2487,6 +2599,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       if (outfit.material) company.tones.push(new THREE.Color(shopItem(outfit.material)?.tone ?? "#ffffff"));
       restingPupil = worn.has("iris") && !worn.has("pupil") ? 0.72 : 1;
       dilate();
+      tieFriends();
       return added;
     },
 
@@ -2518,6 +2631,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
           const near = touchRay.distanceSqToPoint(alive.centre) < 0.5 * 0.5;
           if (near && !piece.near) {
             alive.nudge(0.8);
+            for (const tie of ties) if (tie.a === piece || tie.b === piece) tie.next = Math.min(tie.next, motionTime + 0.9);
             parts.onPieceTouch?.(alive.voice);
             // The others hear of it, the nearest first.
             for (const other of worn.values()) {
@@ -2527,6 +2641,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
           piece.near = near;
         } else piece.near = false;
       }
+      syncFriends(Math.max(0, Math.min(dt, 1 / 30)), reducedMotion);
       if (Math.abs(company.eye.pupil - openBefore) > 1e-4) dilate();
       for (const leaving of going) leaving.skin.update(2.4 + motionTime - leaving.since, 1, shellPx);
       if (living) {
@@ -2556,6 +2671,54 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       if (Math.abs(scale - dilation) < 0.0005) return;
       dilation = scale;
       dilate();
+    },
+
+    pieceAt(raycaster) {
+      let nearest = Infinity, id: string | null = null;
+      const body: THREE.Object3D[] = [];
+      for (const [slot, piece] of worn) {
+        // Her eye is hers: pulled and tapped for the ring, whatever it wears.
+        if (slot === "pupil" || slot === "iris" || slot === "eyewear") continue;
+        body.length = 0;
+        solids(piece.objects, body);
+        for (const hit of raycaster.intersectObjects(body, false)) if (hit.distance < nearest) { nearest = hit.distance; id = piece.id; }
+      }
+      return id ? { id, distance: nearest } : null;
+    },
+
+    closeOn(id) {
+      const [slot, piece] = [...worn].find(([, one]) => one.id === id) ?? [];
+      if (!piece) return null;
+      model.updateMatrixWorld(true);
+      const end = new End(piece.objects, herInverse.copy(model.matrixWorld).invert(), slot === "necklace");
+      const front = new THREE.Vector3(), top = new THREE.Vector3();
+      return {
+        half: end.half,
+        read(out) {
+          herInverse.copy(model.matrixWorld).invert();
+          end.read(herInverse, front, top, out);
+        },
+      };
+    },
+
+    outgrown() {
+      const { grown } = soulWorld();
+      for (const piece of worn.values()) if ((grown[piece.id] ?? 0) !== piece.grown) return true;
+      return false;
+    },
+
+    wears(id) {
+      for (const piece of worn.values()) if (piece.id === id) return true;
+      return false;
+    },
+
+    stir(id, strength) {
+      const piece = [...worn.values()].find(one => one.id === id);
+      if (!piece?.life) return;
+      piece.life.nudge(strength);
+      piece.life.rouse(strength);
+      parts.onPieceTouch?.(piece.life.voice);
+      for (const tie of ties) if (tie.a === piece || tie.b === piece) tie.next = Math.min(tie.next, motionTime + 0.9);
     },
 
     touch(ray) {
@@ -2591,7 +2754,29 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       return taken;
     },
 
+    friendless() {
+      return ties.some(tie => !tie.bond);
+    },
+
+    takeFriends(made) {
+      const taken: Array<{ brought: readonly THREE.Object3D[]; begin(): void }> = [];
+      for (const tie of ties) {
+        if (tie.bond) continue;
+        const tone = (id: string) => new THREE.Color(shopItem(id)?.tone ?? "#ffffff");
+        const bond = new made.Bond(tie.friendship, [tone(tie.a.id), tone(tie.b.id)], {
+          arrive: (end, strength) => (end === "a" ? tie.a : tie.b).life?.nudge(strength),
+          hush: seconds => { tie.a.life?.hush(seconds); tie.b.life?.hush(seconds); },
+        });
+        model.add(bond.root);
+        tie.bond = bond;
+        taken.push({ brought: bond.brought, begin() { tie.live = true; tie.next = Math.max(tie.next, motionTime + 1.8); } });
+      }
+      return taken;
+    },
+
     dispose() {
+      for (const tie of ties) untie(tie);
+      ties = [];
       for (const slot of [...worn.keys()]) remove(slot);
       takeOffLiving();
       eyeGroup.remove(eyewear);
@@ -2641,14 +2826,16 @@ export function buildThumbnailObject(id: string): THREE.Object3D | null {
     const arm = mesh(new THREE.CylinderGeometry(ARM_RADIUS, ARM_RADIUS, 0.9, 24), std(0x8d9399, 0.95, 0.23), -0.9, 0, 0);
     arm.rotation.z = Math.PI / 2;
     eye.add(arm);
-    if (item.slot === "pupil") eye.add(STATION33_PUPILS[id]?.() ?? buildPupil(id));
+    // `shopSlot` marks the piece itself, for a card that brings it to life (liveCard.ts).
+    const own = (piece: THREE.Object3D) => { piece.userData.shopSlot = item.slot; return piece; };
+    if (item.slot === "pupil") eye.add(own(STATION33_PUPILS[id]?.() ?? buildPupil(id)));
     else {
       const round = mesh(new THREE.SphereGeometry(0.3, 28, 18), std(0x000000, 0.15, 0.07), 0, 0, EYE_RADIUS * 0.74);
       if (item.slot === "iris") {
         round.scale.setScalar(0.72);
-        eye.add(STATION33_IRISES[id]?.() ?? buildIris(id));
+        eye.add(own(STATION33_IRISES[id]?.() ?? buildIris(id)));
       } else {
-        eye.add(EYEWEAR[id]());
+        eye.add(own(EYEWEAR[id]()));
       }
       eye.add(round);
     }
@@ -2663,6 +2850,9 @@ export function buildThumbnailObject(id: string): THREE.Object3D | null {
     band.rotation.x = Math.PI / 2;
     const front = piece.front;
     front.position.z = TUBE_FRONT + 0.07;
+    // As on her, for a card that brings it to life (liveCard.ts).
+    if (!piece.alive) front.userData.lifeCloth = true;
+    front.name = "front";
     const g = group(tube, band, front);
     g.rotation.z = 0.9;
     return g;
