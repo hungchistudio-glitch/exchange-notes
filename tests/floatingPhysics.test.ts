@@ -23,4 +23,19 @@ describe("floating cookie boundaries", () => {
     expect(Number.isFinite(cookie.vx + cookie.vy)).toBe(true);
     expect(cookie.vy).toBeCloseTo(145);
   });
+  it("leaves something by the screen's side through a side it has room beyond", () => {
+    /* The egg beside Yumi, 267–331 of a 375-wide phone (2026-12-11): the
+       nearest way out is right, where there is no room for a capsule. */
+    const egg = { left: 267, right: 331, top: 330, bottom: 416 };
+    const cookie = body(343, 384);
+    avoid(cookie, egg, 375, 812);
+    bound(cookie, 375, 812);
+    const r = cookie.radius;
+    const clear = cookie.x + r <= egg.left || cookie.x - r >= egg.right || cookie.y + r <= egg.top || cookie.y - r >= egg.bottom;
+    expect(clear).toBe(true);
+    /* With no size given it still goes the nearest way, as before. */
+    const old = body(343, 384);
+    avoid(old, egg);
+    expect(old.x).toBeGreaterThan(egg.right);
+  });
 });

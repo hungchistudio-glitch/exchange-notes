@@ -25,11 +25,23 @@ export function collide(a: Body, b: Body, aFixed = false, bFixed = false) {
     b.vx += nx * speed * 1.35 * bf; b.vy += ny * speed * 1.35 * bf;
   }
 }
-/** Push the disc out through the nearest rectangle edge; text remains readable. */
-export function avoid(body: Body, rect: Rect) {
+/**
+ * Push the disc out through the nearest rectangle edge; text remains readable.
+ * Given the field's size, only through an edge it has room beyond: the egg
+ * standing beside Yumi (2026-12-11) is close to the screen's side, and a
+ * capsule pushed out that way was pushed straight back by `bound`, and sat on
+ * the egg for good.
+ */
+export function avoid(body: Body, rect: Rect, width?: number, height?: number) {
   const r = body.radius + 9;
   if (body.x < rect.left - r || body.x > rect.right + r || body.y < rect.top - r || body.y > rect.bottom + r) return;
   const distances = [body.x - rect.left + r, rect.right + r - body.x, body.y - rect.top + r, rect.bottom + r - body.y];
+  if (width !== undefined && height !== undefined) {
+    /* bound()'s own limits, for where each way out would leave it. */
+    const room = body.radius + 8;
+    const fits = [rect.left - r >= room, rect.right + r <= width - room, rect.top - r >= room + 45, rect.bottom + r <= height - room - 28];
+    if (fits.some(Boolean)) fits.forEach((fit, side) => { if (!fit) distances[side] = Infinity; });
+  }
   const edge = distances.indexOf(Math.min(...distances));
   if (edge === 0) { body.x = rect.left - r; body.vx = -Math.abs(body.vx) * 0.6; }
   if (edge === 1) { body.x = rect.right + r; body.vx = Math.abs(body.vx) * 0.6; }

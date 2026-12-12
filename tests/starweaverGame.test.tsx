@@ -193,6 +193,11 @@ describe("the screen", () => {
     fireEvent.click(within(reveal).getByRole("button", { name: "Wear it" }));
     expect(wearPiece).toHaveBeenCalledWith("sw-orbit-drop");
     expect(await within(reveal).findByRole("button", { name: "Wearing it" })).toBeDisabled();
+    /* Then it goes by itself, back to this round's result and its relic
+       card, not on to the next word (Chi, 2026-12-11: 回到這一題的結果卡). */
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), { timeout: 2_000 });
+    expect(screen.getByText("Brought back from the voyage")).toBeInTheDocument();
+    expect(screen.queryByText("honest and direct")).toBeNull();
   });
 
   it("carries on to the next word from the reveal", async () => {

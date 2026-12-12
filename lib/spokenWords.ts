@@ -3,8 +3,10 @@ import {
   onSpeechStop,
   speak,
   stopSpeech,
+  unlockSpeech,
   type SpeechCallbacks,
   type SpeechLanguage,
+  type SpeechTone,
 } from "@/lib/speech";
 
 /* =========================================================
@@ -235,6 +237,14 @@ export type PlaySpokenOptions = {
   from?: { key: string; segment: number };
   /** The rate, if not the reader's own; per language, if a function. */
   rate?: number | ((lang: SpeechLanguage) => number);
+  /** A voice of its own: higher or lower, softer (a little one's, lib/shop/petVoices.ts). */
+  tone?: SpeechTone;
+  /**
+   * Played first, in the tap: a little one's call before its word. Returns
+   * how long it lasts, ms; the words wait for it (their light shows the
+   * first word meanwhile), and a run stopped meanwhile never speaks.
+   */
+  prelude?: () => number;
   onStart?: () => void;
   onEnd?: () => void;
   onError?: () => void;
@@ -328,11 +338,15 @@ function startRun(options: PlaySpokenOptions, resume: boolean): void {
     const rate = typeof options.rate === "function" ? options.rate(lang) : options.rate;
     return rate ?? (getSpeechSettings().rate || 1);
   };
-  /* The reader's own rate is speak()'s default: only another is passed. */
-  const say = (text: string, lang: SpeechLanguage, callbacks: SpeechCallbacks, rate?: number) =>
-    rate === undefined && options.rate === undefined
-      ? speak(text, lang, callbacks)
-      : speak(text, lang, callbacks, rate ?? rateFor(lang));
+  /* The reader's own rate and voice are speak()'s defaults: only another is
+     passed, and nothing at all where neither is (every speaker's call reads
+     as it always did). */
+  const say = (text: string, lang: SpeechLanguage, callbacks: SpeechCallbacks, rate?: number) => {
+    const own = rate === undefined && options.rate === undefined ? undefined : rate ?? rateFor(lang);
+    if (options.tone) speak(text, lang, callbacks, own, options.tone);
+    else if (own !== undefined) speak(text, lang, callbacks, own);
+    else speak(text, lang, callbacks);
+  };
 
   const light = (partIndex: number, position: number) => {
     const part = plan[partIndex];
@@ -485,6 +499,17 @@ function startRun(options: PlaySpokenOptions, resume: boolean): void {
     }
   };
 
+  /* Something first (a call): speech is unlocked inside the tap, and the
+     words wait for it to end. clearTimers() stops it with the run. */
+  const lead = !resume && options.prelude ? Math.max(0, options.prelude()) : 0;
+  if (lead > 0) {
+    unlockSpeech();
+    estimateTimer = window.setTimeout(() => {
+      estimateTimer = null;
+      sayPart(firstPart, firstWord);
+    }, lead);
+    return;
+  }
   sayPart(firstPart, firstWord);
 }
 

@@ -4,6 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 
 import useTranslation from "@/hooks/i18n/useTranslation";
 import type { YumiOutfit } from "@/lib/shop/catalog";
+import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { COACH_FINISHED, getCoachStep } from "@/lib/home/tutorialCoach";
 import { familyNews, readyEgg, useFamily, type FamilyNews } from "@/lib/shop/family";
 import { hatchlingItem } from "@/lib/shop/companionCollection";
@@ -23,11 +24,13 @@ const FriendsAlbum = lazy(() => import("./FriendsAlbum"));
 /** Once the home has settled, not as it arrives. */
 const NEWS_AFTER = 2_200;
 
-export default function HomeFamily({ outfit, piece, onPiece, lend, calm }: {
+export default function HomeFamily({ outfit, piece, onPiece, lend, scene, calm }: {
   outfit: YumiOutfit;
   piece: string | null;
   onPiece: (id: string | null) => void;
   lend: (slot: HTMLElement) => Lent | null;
+  /** Her scene now, where the egg stands beside her (EggAtHome); null before she is drawn. */
+  scene?: () => YumiSceneHandle | null;
   /** The home is at rest: no orbit, no answer, no crossing. */
   calm: boolean;
 }) {
@@ -58,7 +61,7 @@ export default function HomeFamily({ outfit, piece, onPiece, lend, calm }: {
       {calm && !piece && worn.length > 0 && (
         <button type="button" className={styles.lookKey} onClick={() => onPiece(worn[0])}>{t.family.look}</button>
       )}
-      <EggAtHome egg={egg} shown={calm && !piece} outfit={outfit} hatchlings={Object.keys(family.companions).filter(id => hatchlingItem(id)).length} />
+      <EggAtHome egg={egg} shown={calm && !piece} scene={scene} outfit={outfit} hatchlings={Object.keys(family.companions).filter(id => hatchlingItem(id)).length} />
       {piece && <PieceCloseUp piece={piece} outfit={outfit} lend={lend} onGone={() => onPiece(null)} />}
       <FamilyNotes
         news={calm && !piece ? news : null}

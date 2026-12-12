@@ -312,6 +312,32 @@ export type YumiSceneHandle = {
   turnClose?(dxPx: number, dyPx: number): void;
   /** A piece touched by name: it wakes, and is glad of it. */
   stirPiece?(id: string, strength?: number): void;
+  /** A syllable said by a piece she wears (lib/shop/petSpeech.ts): its body bounces, in silence. */
+  speakPiece?(id: string, strength: number): void;
+  /** The piece waiting for the reader's answer to its word: awake, no nap, until null. */
+  attendPiece?(id: string | null): void;
+
+  /**
+   * A piece standing beside her on her floor (Chi, 2026-12-11: 3D 蛋站在 Yumi
+   * 旁): the egg, once it has had its words. `x` is where its middle is, to
+   * her right, and `size` how tall it is, both in her radii; it stands on the
+   * floor line (setGround), upright however she is turned, in her light and
+   * in her mirror. `shown` false keeps it built and hides it. null takes it
+   * away.
+   */
+  setBeside?(beside: { id: string; x: number; size: number; shown: boolean } | null): void;
+  /**
+   * A finger on it: it is squashed and springs back, rings run out across
+   * the floor from it, and it answers. Lighter than 0.8, a knock from
+   * inside: squashed a little, in silence.
+   */
+  pressBeside?(strength?: number): void;
+  /**
+   * Where it is drawn now, in CSS px from her canvas's top left corner, and
+   * the canvas (its tap target is laid over it, beside the canvas: the homes'
+   * layers keep a fixed key from lining up); null while it is not drawn.
+   */
+  besideBox?(): { canvas: HTMLCanvasElement; left: number; top: number; width: number; height: number } | null;
 
   getState(): {
     blink: number;
@@ -541,6 +567,22 @@ export function createYumiScene(
      in parallel; elsewhere it costs the same, just not mid-frame). */
   const compiling = new Set<THREE.Object3D>();
   let disposed = false;
+
+  /* What stands beside her (setBeside): in a holder of its own, outside her,
+     so it never turns with her. The inner group stands it on its foot. */
+  const besideHolder = new THREE.Group();
+  const besideInner = new THREE.Group();
+  besideHolder.add(besideInner);
+  besideHolder.visible = false;
+  scene.add(besideHolder);
+  let besideId: string | null = null;
+  let besideWanted: { id: string; x: number; size: number; shown: boolean } | null = null;
+  /* Its height in its own units, and its width over its height. */
+  let besideHeight = 0, besideAspect = 0.7;
+  /* Squashed by a finger: a spring, 0 at rest. */
+  let besideSquash = 0, besideSquashV = 0;
+  let besideNow: { cx: number; floor: number; w: number; h: number } | null = null;
+  let groundNow: YumiGround | null = null;
   /* While she is being dressed, a piece at a time (setOutfit): resolved when
      the last is on, and how to leave off. */
   let dressing: Promise<void> | null = null;
@@ -995,6 +1037,29 @@ export function createYumiScene(
     return s;
   }
 
+  /* The piece beside her, on her floor this frame (setBeside). */
+  function placeBeside(dt: number, shown: boolean) {
+    const want = besideWanted;
+    if (!want || besideHeight <= 0) { besideHolder.visible = false; besideNow = null; return; }
+    // A stiff, half-damped spring, stepped semi-implicitly (stable at 30 Hz).
+    besideSquashV += (-besideSquash * 260 - besideSquashV * 16) * dt;
+    besideSquash += besideSquashV * dt;
+    const rect = canvasSize(), upp = unitsPerPixel(), r = anchorNow.r;
+    /* Where it is asked to stand, unless the canvas ends first: then it
+       comes in toward her, and is made smaller once it would touch her. */
+    const herRight = anchorNow.x + r * 1.08, edge = rect.width - 6;
+    const fits = Math.min(1, Math.max(0.6, (edge - herRight) / (want.size * r * besideAspect)));
+    const tall = want.size * r * fits, wide = tall * besideAspect;
+    const cx = Math.max(herRight + wide / 2, Math.min(anchorNow.x + want.x * r, edge - wide / 2));
+    // On the floor she is mirrored in; without one, where her own foot would be.
+    const floor = groundNow?.floorY ?? anchorNow.y + r * 1.05;
+    const k = (tall * upp) / besideHeight, q = besideSquash;
+    besideHolder.position.set((cx - rect.width / 2) * upp, -(floor - rect.height / 2) * upp, 0);
+    besideHolder.scale.set(k * (1 + 0.08 * q), k * (1 - 0.14 * q), k * (1 + 0.08 * q));
+    besideHolder.visible = shown && want.shown && closeNow < 0.02;
+    besideNow = besideHolder.visible ? { cx, floor, w: wide, h: tall } : null;
+  }
+
   /* Puts on again what she has on, for a companion that has grown meanwhile
      (Chi, 2026-12-10: 會長大). */
   let dressAgain: (() => void) | null = null;
@@ -1119,6 +1184,7 @@ export function createYumiScene(
       outfit.setDilation(dilationNow);
       stepEarmuffs(dt, dressedShown);
       outfit.setVisible(dressedShown);
+      placeBeside(dt, dressedShown);
       for (const piece of compiling) piece.visible = false;
       outfit.lendPupil();
 
@@ -1225,7 +1291,11 @@ export function createYumiScene(
       else {
         const size = canvasSize();
         if (closeNow >= 0.5) ground.skip();
-        else ground.render({ width: size.width, height: size.height, anchor: anchorNow, unitsPerPixel: unitsPerPixel(), view: onScreen(size) }, 1 - closeNow * 2);
+        else ground.render({
+          width: size.width, height: size.height, anchor: anchorNow, unitsPerPixel: unitsPerPixel(), view: onScreen(size),
+          // Its mirror too, fading out a little past its far side.
+          reachRight: besideNow ? ((besideNow.cx + besideNow.w / 2 - anchorNow.x) / anchorNow.r) * 1.33 : undefined,
+        }, 1 - closeNow * 2);
       }
 
       const blurred = !options.reducedMotion && !film && !closeTo && spinBlur.render(scene, camera, model, lastTurn);
@@ -1296,6 +1366,7 @@ export function createYumiScene(
     },
 
     setGround(next) {
+      groundNow = next;
       ground.set(next);
     },
 
@@ -1632,6 +1703,55 @@ export function createYumiScene(
       return closeNow;
     },
 
+    setBeside(next) {
+      const id = next?.id ?? null;
+      if (id !== besideId) {
+        besideId = id;
+        besideHeight = 0;
+        besideSquash = besideSquashV = 0;
+        const built = outfit.setBeside(id, besideInner);
+        if (built.length) {
+          /* Measured as built, then stood on its foot, its middle over the point. */
+          besideHolder.position.set(0, 0, 0);
+          besideHolder.scale.setScalar(1);
+          besideInner.position.set(0, 0, 0);
+          besideHolder.updateMatrixWorld(true);
+          // The piece's own size, without the halo its life adds (outfit.ts).
+          const box = (built[0].userData.besideBox as THREE.Box3 | undefined) ?? new THREE.Box3().setFromObject(besideInner);
+          besideInner.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
+          besideHeight = Math.max(1e-3, box.max.y - box.min.y);
+          besideAspect = (box.max.x - box.min.x) / besideHeight;
+          /* Compiled before it is seen, as a piece she puts on is. */
+          const was = besideHolder.visible;
+          besideHolder.visible = true;
+          for (const piece of built) {
+            compiling.add(piece);
+            const compile = renderer.compileAsync(piece, camera, scene).catch(() => {}).then(() => ground.compile(piece))
+              .finally(() => { compiling.delete(piece); compiles.delete(piece); piece.visible = true; });
+            compiles.set(piece, compile);
+            piece.visible = false;
+          }
+          besideHolder.visible = was;
+          giveSouls();
+        }
+      }
+      besideWanted = next && besideHeight > 0 ? { ...next } : null;
+    },
+
+    pressBeside(strength = 1) {
+      if (!besideWanted) return;
+      besideSquashV += 9 * strength;
+      if (strength >= 0.8) {
+        outfit.pressBeside();
+        if (besideNow) ground.ripple(besideNow.cx, 0.45);
+      }
+    },
+
+    besideBox() {
+      if (!besideNow) return null;
+      return { canvas, left: besideNow.cx - besideNow.w / 2, top: besideNow.floor - besideNow.h, width: besideNow.w, height: besideNow.h };
+    },
+
     pieceUnder(clientX, clientY) {
       if (embedded) measureCanvas();
       return pieceUnder(clientX, clientY);
@@ -1644,6 +1764,14 @@ export function createYumiScene(
 
     stirPiece(id, strength = 1) {
       outfit.stir(id, strength);
+    },
+
+    speakPiece(id, strength) {
+      outfit.speak(id, strength);
+    },
+
+    attendPiece(id) {
+      outfit.attend(id);
     },
 
     getState() {

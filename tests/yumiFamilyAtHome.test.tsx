@@ -65,7 +65,7 @@ describe("the word it says", () => {
     services.items = [word("a"), word("b")];
     services.grade.mockResolvedValueOnce({ status: "learning" }).mockRejectedValueOnce(new Error("no signal")).mockResolvedValueOnce({ status: "learning" });
     const glad = vi.fn(), kind = vi.fn(), awake = vi.fn();
-    render(<CompanionWord name="the fox" onSay={awake} onGlad={glad} onKind={kind} />);
+    render(<CompanionWord pet="pal-fox" name="the fox" onSay={awake} onGlad={glad} onKind={kind} />);
     fireEvent.click(screen.getByRole("button", { name: /Hear a word/ }));
     expect(services.spoken).toHaveBeenCalledTimes(1);
     expect(awake).toHaveBeenCalledTimes(1);

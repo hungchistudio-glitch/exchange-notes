@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import { bake, brass, glaze, group, mesh, phys, std } from "./outfitKit";
-import type { SoulBuilder, SoulFrame } from "./souls/soul";
+import type { SoulBuilder, SoulFrame, Talks } from "./souls/soul";
 import { TAU } from "./souls/soul";
 
 /* =========================================================
@@ -35,6 +35,9 @@ type Growing = {
 
 export function grows<T extends THREE.Object3D>(object: T, growing: Growing): T {
   object.userData.grows = growing;
+  /* What grows is its body: that is also what moves as it talks, and what
+     holds it to her does not (souls/soul.ts, speak). Kept once it has grown. */
+  object.userData.talks = { size: growing.size, hung: growing.hung, fixed: growing.fixed } satisfies Talks;
   return object;
 }
 

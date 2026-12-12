@@ -139,8 +139,12 @@ const LITTLE_NAMES: Readonly<Record<string, ShopItem["names"]>> = {
 
 /** What one is called in a sentence: `fill` with it, then `sentence`. Its shop name for anything else. */
 export const littleName = (item: ShopItem, language: InterfaceLanguage) => LITTLE_NAMES[item.id]?.[language] ?? item.names[language];
-/** The first letter of a filled sentence, past an opening ¡ or «, made a capital. */
-export const sentence = (text: string) => text.replace(/^([\s¡¿«“]*)(\p{Ll})/u, (_, before: string, letter: string) => before + letter.toLocaleUpperCase());
+/**
+ * The first letter of each filled sentence, past an opening ¡ or «, made a
+ * capital: "That’s all right. the fox…" was what a name after a full stop
+ * gave (2026-12-11).
+ */
+export const sentence = (text: string) => text.replace(/(^|[.!?…]\s+)([¡¿«“]*\s*)(\p{Ll})/gu, (_, end: string, before: string, letter: string) => end + before + letter.toLocaleUpperCase());
 
 /** A line about each, said as it hatches (components/starweaver/RelicReveal.tsx). */
 const HATCHLING_INTROS: Readonly<Record<string, ShopItem["names"]>> = {

@@ -7,9 +7,9 @@ export const metadata = {
 };
 
 export default async function Page({ searchParams }: {
-  searchParams: Promise<{ frame?: string; opening?: string; mode?: string }>;
+  searchParams: Promise<{ frame?: string; opening?: string; mode?: string; notice?: string }>;
 }) {
   reviewRouteOnly();
   const params = await searchParams;
-  return <StandardHomeReview frame={params.frame === "1"} opening={params.opening === "1"} cosmic={params.mode === "cosmic"} />;
+  return <StandardHomeReview frame={params.frame === "1"} opening={params.opening === "1"} cosmic={params.mode === "cosmic"} notice={params.notice === "1"} />;
 }

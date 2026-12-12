@@ -137,7 +137,8 @@ function drowse(f: SoulFrame, look: Animal, mouth: Mouth | null, seed: number, u
   // The yawn is on the way up: eyes half shut.
   const yawn = f.awake > 0.2 && f.awake < 0.86 ? bump((f.awake - 0.2) / 0.66) : 0;
   const again = f.act(seed + 9, 17, 1.6);
-  mouth?.set(Math.max(yawn * 0.9, again > 0 ? bump(again) * f.awake : 0));
+  // Its mouth opens on each syllable it says (f.say), and to yawn.
+  mouth?.set(Math.max(yawn * 0.9, again > 0 ? bump(again) * f.awake : 0, clamp01(f.say * 2)));
 }
 
 // -------------------------------------------------------------------- head

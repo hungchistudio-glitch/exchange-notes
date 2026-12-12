@@ -83,6 +83,12 @@ export type SoulFrame = {
   awake: number;
   /** A finger or the scan ring, just now: 1, gone in about a second. */
   joy: number;
+  /**
+   * Saying a word (Chi, 2026-12-11: 身體跟著音節動): a spring kicked on each
+   * syllable, about 0. Above it the body is drawn up, below it squashed; a
+   * mouth opens with it. 0 whenever it is not talking.
+   */
+  say: number;
   /** Just put on: 1, gone in about three seconds (it looks about). */
   fresh: number;
   /** 0 Standard .. 1 Yumi Cosmic. */
@@ -123,6 +129,12 @@ export type SoulUpdate = (f: SoulFrame) => void;
 export type SoulBuilder = (piece: Piece) => SoulUpdate;
 
 type Rest = { p: THREE.Vector3; r: THREE.Euler; s: THREE.Vector3; visible: boolean };
+/** What of a piece moves as it talks (keepsakes.ts, grows). */
+export type Talks = { size?: readonly THREE.Object3D[]; hung?: number; fixed?: readonly THREE.Object3D[] };
+type Talker = { part: THREE.Object3D; hung: number; fixed: readonly THREE.Object3D[] };
+/* What was done to one object this frame: scaled by x, y, z, and moved by dy,
+   or with its place scaled as well (`through`). */
+type Said = { object: THREE.Object3D; x: number; y: number; z: number; dy: number; through: boolean };
 
 /** The built piece, as a soul sees it. */
 export class Piece {
@@ -228,10 +240,14 @@ export class Piece {
   /** What else has to be put back when it stops: a colour of its own. */
   whenStill(put: () => void) { this.stills.push(put); }
 
+  /** How many times it has been put back as built (restAll). */
+  rested = 0;
+
   /** Everything as it was built. */
   restAll() {
     if (!this.stirred) return;
     this.stirred = false;
+    this.rested += 1;
     for (const { attribute, was } of this.kept) { (attribute.array as Float32Array).set(was); attribute.needsUpdate = true; }
     for (const put of this.stills) put();
     for (const [object, { p, r, s, visible }] of this.rests) {
@@ -347,7 +363,16 @@ export class Soul {
   live = true;
   /** Its animal is out with a friend. */
   out = false;
+  /** Kept awake while it waits for the reader's answer to the word it said
+      (Chi, 2026-12-11: 說字時牠會醒來看著你): no nap, no snoring, meanwhile. */
+  attending = false;
   private away = 0;
+  /* Saying a word (speak): its spring, what of it moves, and what was done
+     to that last frame, taken off again before the soul moves it anew. */
+  private readonly saying = new Spring(0, 5.2, 0.3);
+  private talkers: Talker[] | null = null;
+  private said: Said[] = [];
+  private saidRest = 0;
 
   constructor(readonly piece: Piece, build: SoulBuilder) {
     let seed = 7;
@@ -357,7 +382,7 @@ export class Soul {
     this.update_ = build(piece);
     shareMaterials(piece.extras);
     this.frame = {
-      t: 0, dt: 0, c: this.clock, awake: 0, joy: 0, fresh: 1, night: 0, away: 0,
+      t: 0, dt: 0, c: this.clock, awake: 0, joy: 0, say: 0, fresh: 1, night: 0, away: 0,
       world: { rain: 0, snow: 0, moon: 0, hour: 12, study: 0, word: null, tongues: {}, egg: 0, eggTone: null, eggVoice: null, grown: {} },
       look: null, cloth: null, eye: { pupil: 1 }, tones: [],
       friend: () => null,
@@ -394,6 +419,63 @@ export class Soul {
     return at >= 0 && at < lasts ? at / lasts : -1;
   }
 
+  /**
+   * A syllable said (lib/shop/petSpeech.ts): its body is drawn up and comes
+   * back down past where it was, and its mouth opens; awake while it talks.
+   * `strength` 0..1, its own bounce.
+   */
+  speak(strength: number) {
+    // About `strength` at the top of the first bounce (5 Hz, light damping).
+    this.saying.v += strength * 40;
+    this.joy = Math.min(1, this.joy + strength * 0.12);
+    this.upUntil = Math.max(this.upUntil, this.frame.t + 2.5);
+  }
+
+  /* What of it moves as it talks: what grows as it grows up, without what
+     holds it to her (keepsakes.ts, grows). Nothing of a piece that does not. */
+  private findTalkers(): Talker[] {
+    const found: Talker[] = [];
+    for (const root of this.piece.roots) root.traverse(object => {
+      const talks = object.userData.talks as Talks | undefined;
+      if (!talks) return;
+      for (const part of talks.size ?? [object]) found.push({ part, hung: talks.hung ?? 0, fixed: talks.size ? [] : talks.fixed ?? [] });
+    });
+    return found;
+  }
+
+  private unsay() {
+    // Put back as built meanwhile (restAll): nothing of it is left to take off.
+    if (this.piece.rested === this.saidRest) {
+      for (const { object, x, y, z, dy, through } of this.said) {
+        object.scale.x /= x; object.scale.y /= y; object.scale.z /= z;
+        if (through) { object.position.x /= x; object.position.y /= y; object.position.z /= z; }
+        else object.position.y -= dy;
+      }
+    }
+    this.said.length = 0;
+  }
+
+  private sayNow(k: number) {
+    this.talkers ??= this.findTalkers();
+    if (Math.abs(k) < 0.002 || !this.talkers.length) return;
+    const up = 1 + 0.12 * k, wide = 1 - 0.06 * k;
+    for (const { part, hung, fixed } of this.talkers) {
+      // Hung from a point over its middle: it stretches down from there.
+      const dy = -hung * (up - 1);
+      part.scale.x *= wide; part.scale.y *= up; part.scale.z *= wide;
+      part.position.y += dy;
+      this.said.push({ object: part, x: wide, y: up, z: wide, dy, through: false });
+      // What holds it to her stays as it is.
+      for (const still of fixed) {
+        const x = 1 / wide, y = 1 / up;
+        still.scale.x *= x; still.scale.y *= y; still.scale.z *= x;
+        still.position.x *= x; still.position.y *= y; still.position.z *= x;
+        this.said.push({ object: still, x, y, z: x, dy: 0, through: true });
+      }
+    }
+    this.saidRest = this.piece.rested;
+  }
+
   /** Woken: put on, touched, or by a friend. */
   stir(strength: number) {
     this.joy = Math.min(1, this.joy + strength);
@@ -419,7 +501,7 @@ export class Soul {
       this.napUntil = seconds + nap * (1 + night * 0.5) * (1 - study * 0.45);
     }
     if (this.napUntil > this.upUntil && seconds > this.napUntil) this.upUntil = seconds + UP_SECONDS * (0.7 + 0.6 * hash(this.naps * 3 + this.seed));
-    const wanted = this.showing || seconds <= this.upUntil ? 1 : 0;
+    const wanted = this.showing || this.attending || seconds <= this.upUntil ? 1 : 0;
     // It wakes quickly and nods off slowly.
     this.awake += (wanted - this.awake) * (1 - Math.exp(-dt * (wanted ? 3.2 : 0.9)));
     this.joy = Math.max(0, this.joy - dt * 0.9);
@@ -436,6 +518,10 @@ export class Soul {
     f.look = around.look ?? (turn >= 0 ? around.glance?.(this.piece.id, Math.floor(this.clock / 9) + this.seed) ?? null : null);
     this.piece.stirred = true;
     ambient.night = night;
+    this.unsay();
+    f.say = this.saying.to(0, dt);
+    if (Math.abs(f.say) < 1e-4 && Math.abs(this.saying.v) < 1e-3) { f.say = 0; this.saying.x = 0; this.saying.v = 0; }
     this.update_(f);
+    this.sayNow(f.say);
   }
 }

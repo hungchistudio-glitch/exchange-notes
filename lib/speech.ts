@@ -685,12 +685,22 @@ export type SpeechCallbacks = {
 let speakSequence = 0;
 
 /** One utterance with the reader's voice, rate and the language rules below. */
-function makeUtterance(text: string, lang: SpeechLanguage, rate?: number) {
+/**
+ * A voice of its own on top of the reader's (Chi, 2026-12-11: each little
+ * one has its own pitch and pace, components/family/CompanionWord.tsx):
+ * `pitch` 0.5–2 and `volume` 0–1, both 1 by default. The reader's chosen
+ * voice is still the one used; only how high and how loud it is changes.
+ */
+export type SpeechTone = { pitch?: number; volume?: number };
+
+function makeUtterance(text: string, lang: SpeechLanguage, rate?: number, tone?: SpeechTone) {
   const settings = getSpeechSettings();
 
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = lang;
   utterance.rate = rate ?? settings.rate;
+  if (tone?.pitch !== undefined) utterance.pitch = Math.min(2, Math.max(0.5, tone.pitch));
+  if (tone?.volume !== undefined) utterance.volume = Math.min(1, Math.max(0, tone.volume));
 
   const voice = selectVoice(lang, settings.voiceGender, settings.voiceURIs[lang]);
   if (voice) {
@@ -800,6 +810,7 @@ export function speak(
   lang: SpeechLanguage,
   callbacks?: SpeechCallbacks,
   rate?: number,
+  tone?: SpeechTone,
 ) {
   if (typeof window === "undefined") return;
   if (!("speechSynthesis" in window)) {
@@ -808,7 +819,7 @@ export function speak(
   }
 
   enqueue(() => {
-    const utterance = makeUtterance(text, lang, rate);
+    const utterance = makeUtterance(text, lang, rate, tone);
 
     if (callbacks?.onStart) utterance.onstart = () => callbacks.onStart?.();
     if (callbacks?.onEnd) utterance.onend = () => callbacks.onEnd?.();
@@ -823,6 +834,26 @@ export function speak(
 
     return [utterance];
   });
+}
+
+let unlocked = false;
+
+/**
+ * For speech that starts a moment after the tap (a little one's call comes
+ * first, lib/spokenWords.ts `prelude`): WebKit says nothing at all unless
+ * the session's first speak() is in the tap's own task (enqueue, below), so
+ * a silent one is spoken there now. Once per session; nothing anywhere a
+ * tap is not needed.
+ */
+export function unlockSpeech(): void {
+  if (unlocked || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  unlocked = true;
+  preferPlaybackAudio();
+  if (window.speechSynthesis.speaking || window.speechSynthesis.pending) return;
+  const hush = new SpeechSynthesisUtterance(" ");
+  hush.volume = 0;
+  held.utterances = [hush];
+  window.speechSynthesis.speak(hush);
 }
 
 export function speechSupported(): boolean {

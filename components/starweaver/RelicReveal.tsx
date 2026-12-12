@@ -67,6 +67,12 @@ const subscribeNothing = () => () => {};
  *
  * Nothing here awards anything: the server put the relic in the wardrobe
  * before the page heard of it.
+ *
+ * Put on from here, it is shown worn for a moment and then the reveal goes
+ * as Close does, back to the page it came up over (Chi, 2026-12-11: 按下
+ * 穿上後就應該返回原先頁面，而不是停在跳出的商品頁): in a game that is the
+ * round's result and its relic card, not the next word, which Carry on
+ * would deal (Chi chose 回到這一題的結果卡).
  */
 export default function RelicReveal({ item, collection, language, labels, wear, isWorn, onWear, onCarryOn, onClose, onHatched }: Props) {
   const mounted = useSyncExternalStore(subscribeNothing, () => true, () => false);
@@ -82,6 +88,16 @@ export default function RelicReveal({ item, collection, language, labels, wear, 
   const closeRef = useRef(onClose);
   const hatchedRef = useRef(onHatched);
   useEffect(() => { closeRef.current = onClose; hatchedRef.current = onHatched; });
+
+  /* Worn because the key here was pressed (not worn already when it came
+     up): a beat to see it say so, then back to the page. */
+  const woreHere = useRef(false);
+  useEffect(() => {
+    if (wear !== "worn" || !woreHere.current) return;
+    woreHere.current = false;
+    const back = window.setTimeout(() => closeRef.current(), reducedMotion ? 350 : 700);
+    return () => window.clearTimeout(back);
+  }, [wear, reducedMotion]);
 
   /* The 3D relic, loaded only now: three.js is already on its way for the stage. */
   useEffect(() => {
@@ -192,7 +208,8 @@ export default function RelicReveal({ item, collection, language, labels, wear, 
               type="button"
               className={styles.revealPrimary}
               disabled={isWorn || wear === "wearing"}
-              onClick={onWear}
+              data-worn={isWorn ? "true" : undefined}
+              onClick={() => { woreHere.current = true; onWear(); }}
             >
               {isWorn ? labels.worn : wear === "wearing" ? labels.wearing : labels.wear}
             </button>

@@ -4,6 +4,8 @@ import { X } from "lucide-react";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 
+import type { LanguageCode } from "@/lib/languages";
+
 import useTranslation from "@/hooks/i18n/useTranslation";
 import useReducedMotion from "@/hooks/useReducedMotion";
 import { fill, plural } from "@/lib/i18n/format";
@@ -15,6 +17,7 @@ import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 
 import CompanionWord, { type CompanionWordHandle } from "./CompanionWord";
 import PiecePicture from "./PiecePicture";
+import { DiaryKey, PetHandbook, PetWish } from "./PetWords";
 import styles from "./Family.module.css";
 
 /* =========================================================
@@ -29,7 +32,17 @@ import styles from "./Family.module.css";
 
    A drag turns it, a tap on it wakes it. A companion or a hatchling also
    says how long it has been here, how it is growing, and, touched, a word
-   that is due (CompanionWord).
+   that is due or one it brought (CompanionWord); the word it wants to
+   learn today and its diary are around it (PetWords, 2026-12-11). The diary
+   opens as a book over all of this (`book`): while it is open the rest is
+   inert, the focus stays in the book, and Escape closes the book first.
+
+   It says its words in its own voice (B, Chi approved the voices the same
+   day): its call before a word said anew and its body on every syllable
+   (petSpeech.ts, `speakPiece`); awake and looking at the reader while the
+   word waits (`attendPiece`, `lookAt` its own middle); a hop when a word
+   comes back or is kept; and a word not remembered flies into it, kept
+   (`tuck`).
    ========================================================= */
 
 export type Lent = {
@@ -43,10 +56,17 @@ const SLOTS = ["head", "brow", "eyewear", "iris", "pupil", "earrings", "mouth", 
 /** Pieces that can be come up to, from her head down: not her skin, which is all of her. */
 export const piecesToSee = (outfit: YumiOutfit): string[] => SLOTS.map(slot => outfit[slot]).filter((id): id is string => !!id && !!shopItem(id));
 
-/** Where the piece goes on the screen, and how big half of it is. */
-function place(width: number, height: number) {
-  const r = Math.min(width * 0.27, height * 0.155, 190);
-  return { x: width / 2, y: Math.max(r + 92, height * 0.35), r };
+/**
+ * Where the piece goes on the screen, and how big half of it is: what the
+ * stylesheet says (Family.module.css, `--piece-y`, `--piece-r`), read from
+ * its probe, so the camera and the panel always agree. Without one (or a
+ * page that lays nothing out), the same sum at the type's usual size.
+ */
+function place(width: number, height: number, probe?: HTMLElement | null) {
+  const box = probe?.getBoundingClientRect();
+  if (box && box.width > 0 && box.height > 0) return { x: width / 2, y: box.height, r: box.width };
+  const room = Math.max(96, height - Math.min(28 * 16, height * 0.66) - 80);
+  return { x: width / 2, y: 64 + room / 2, r: Math.min(width * 0.3, room * 0.46, 190) };
 }
 
 export default function PieceCloseUp({ piece, outfit, lend, onGone }: {
@@ -64,8 +84,18 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone }: {
   const [shown, setShown] = useState(piece);
   const [leaving, setLeaving] = useState(false);
   const [joy, setJoy] = useState(0);
+  const [book, setBook] = useState(false);
+  /* Words kept here, before the database's count has come back: the bar
+     and "N more words" move with the key (Chi, 2026-12-11: 也連到成長). */
+  const [keptHere, setKeptHere] = useState<{ id: string; base: number; count: number } | null>(null);
+  const diaryKeyRef = useRef<HTMLButtonElement>(null);
+  /* A word not remembered, flying from the card into it (忘記的字牠幫你收著). */
+  const [tuck, setTuck] = useState<{ text: string; lang: LanguageCode; from: DOMRect; to: { x: number; y: number }; n: number } | null>(null);
+  /* Its word waits for an answer: its eyes rest on the reader, not on nothing. */
+  const attending = useRef(false);
   const pieces = useMemo(() => piecesToSee(outfit), [outfit]);
   const slotRef = useRef<HTMLDivElement>(null);
+  const probeRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const lentRef = useRef<Lent | null>(null);
@@ -75,10 +105,22 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone }: {
   const latest = useRef({ lend, onGone });
   useEffect(() => { latest.current = { lend, onGone }; });
 
+  /** Its own middle on the screen: what it looks at to look at the reader. */
+  const middle = useCallback(() => {
+    const slot = slotRef.current;
+    if (!slot) return null;
+    const box = slot.getBoundingClientRect(), at = place(slot.clientWidth, slot.clientHeight, probeRef.current);
+    return { x: box.left + at.x, y: box.top + at.y };
+  }, []);
+  const restLook = useCallback(() => {
+    const at = attending.current ? middle() : null;
+    lentRef.current?.handle.lookAt?.(at ? at.x : null, at?.y);
+  }, [middle]);
+
   const look = useCallback((id: string) => {
     const slot = slotRef.current;
     if (!slot) return false;
-    return lentRef.current?.handle.lookClosely?.({ id, ...place(slot.clientWidth, slot.clientHeight) }) ?? false;
+    return lentRef.current?.handle.lookClosely?.({ id, ...place(slot.clientWidth, slot.clientHeight, probeRef.current) }) ?? false;
   }, []);
 
   /* Her canvas comes here before the first paint, so she is never in two
@@ -96,6 +138,13 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone }: {
       lent.giveBack();
     };
   }, []);
+
+  // The book closed: back to the key that opened it, once the panel is no longer inert.
+  const hadBook = useRef(false);
+  useEffect(() => {
+    if (hadBook.current && !book) diaryKeyRef.current?.focus({ preventScroll: true });
+    hadBook.current = book;
+  }, [book]);
 
   // Its picture in the row, where it can be seen.
   useEffect(() => { shownKeyRef.current?.scrollIntoView?.({ block: "nearest", inline: "center", behavior: reducedMotion ? "auto" : "smooth" }); }, [shown, reducedMotion]);
@@ -129,12 +178,15 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone }: {
     const before = document.activeElement as HTMLElement | null;
     closeRef.current?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
+      // The diary's book took it first.
+      if (event.defaultPrevented) return;
       if (event.key === "Escape") { event.preventDefault(); setLeaving(true); return; }
       if (event.key !== "Tab" || !dialogRef.current) return;
-      const stops = [...dialogRef.current.querySelectorAll<HTMLElement>("button:not(:disabled), a[href]")];
+      const within = dialogRef.current.querySelector<HTMLElement>("[data-book]") ?? dialogRef.current;
+      const stops = [...within.querySelectorAll<HTMLElement>("button:not(:disabled), a[href]")];
       if (!stops.length) return;
       const first = stops[0], last = stops[stops.length - 1];
-      const inside = dialogRef.current.contains(document.activeElement);
+      const inside = within.contains(document.activeElement);
       if (event.shiftKey ? !inside || document.activeElement === first : !inside || document.activeElement === last) {
         event.preventDefault();
         (event.shiftKey ? last : first).focus();
@@ -170,25 +222,59 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone }: {
     const held = drag.current;
     if (!held || held.id !== event.pointerId) return;
     drag.current = null;
-    lentRef.current?.handle.lookAt?.(null);
+    restLook();
     if (event.type !== "pointerup" || held.moved > 8 || leaving) return;
     const box = event.currentTarget.getBoundingClientRect();
-    const at = place(box.width, box.height);
+    const at = place(box.width, box.height, probeRef.current);
     // Beside it is the way out, as beside any sheet.
     if (Math.hypot(event.clientX - box.left - at.x, event.clientY - box.top - at.y) > at.r * 1.75) { setLeaving(true); return; }
-    lentRef.current?.handle.stirPiece?.(shown, 1);
-    wordRef.current?.say();
+    // A little one answers with a word, its call first; anything else is stirred.
+    if (wordRef.current) wordRef.current.say();
+    else lentRef.current?.handle.stirPiece?.(shown, 1);
   };
 
   const item = shopItem(shown);
   if (!item) return null;
   const one = isLittleOne(item.id) ? family.companions[item.id] : undefined;
   const days = one ? daysTogether(one.since) : 0;
-  const left = one ? wordsToGrow(one.words) : null;
+  // Its size is the database's; the count may run ahead of it by what was kept here.
   const stage = one ? stageOf(one.words) : 0;
-  const from = stage === 0 ? 0 : GROWS_AT[0];
+  const words = one ? Math.max(one.words, keptHere?.id === item.id ? keptHere.base + keptHere.count : 0) : 0;
+  const left = one ? wordsToGrow(words) : null;
+  const shownStage = stageOf(words);
+  const from = shownStage === 0 ? 0 : GROWS_AT[0];
   const number = (value: number) => value.toLocaleString(locale);
   const called = littleName(item, language);
+  const growLine = left === null ? null : plural(left, locale, copy.growOne, copy.growOther, { count: number(left) });
+  const glad = () => {
+    const handle = lentRef.current?.handle;
+    handle?.stirPiece?.(item.id, 1);
+    // A hop, and a smaller one after it.
+    handle?.speakPiece?.(item.id, 1);
+    window.setTimeout(() => lentRef.current?.handle.speakPiece?.(item.id, 0.6), 240);
+    setJoy(count => count + 1);
+  };
+  const kind = (word?: { text: string; lang: LanguageCode; from: DOMRect }) => {
+    const to = middle();
+    if (!word || !to || reducedMotion) { tucked(); return; }
+    setTuck(now => ({ ...word, to, n: (now?.n ?? 0) + 1 }));
+  };
+  // The word is in: a gulp, and the touch it makes.
+  const tucked = () => {
+    setTuck(null);
+    lentRef.current?.handle.stirPiece?.(item.id, 0.3);
+    lentRef.current?.handle.speakPiece?.(item.id, 0.35);
+  };
+  const attend = (waiting: boolean) => {
+    attending.current = waiting;
+    lentRef.current?.handle.attendPiece?.(waiting ? item.id : null);
+    restLook();
+  };
+  const kept = () => {
+    if (!one) return;
+    setKeptHere(now => now?.id === item.id ? { ...now, count: now.count + 1 } : { id: item.id, base: one.words, count: 1 });
+  };
+  const closeBook = () => setBook(false);
 
   return createPortal(
     <div
@@ -198,21 +284,23 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone }: {
       aria-modal="true"
       aria-labelledby={nameId}
       data-leaving={leaving ? "true" : undefined}
+      data-book-open={book ? "true" : undefined}
       data-piece-close-up={item.id}
     >
       <div className={styles.ground} aria-hidden="true" />
       <div ref={slotRef} className={styles.canvasSlot} aria-hidden="true" />
-      <div className={styles.surface} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => { if (!drag.current) lentRef.current?.handle.lookAt?.(null); }} />
+      <div ref={probeRef} className={styles.probe} aria-hidden="true" />
+      <div className={styles.surface} inert={book} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => { if (!drag.current) restLook(); }} />
       {joy > 0 && !reducedMotion && (
         <span key={joy} className={styles.joy} aria-hidden="true">
           {Array.from({ length: 9 }, (_, i) => <i key={i} style={{ "--i": i } as CSSProperties} />)}
         </span>
       )}
-      <button ref={closeRef} type="button" className={styles.leave} aria-label={copy.back} onClick={() => setLeaving(true)}>
+      <button ref={closeRef} type="button" className={styles.leave} inert={book} aria-label={copy.back} onClick={() => setLeaving(true)}>
         <X size={20} strokeWidth={2} aria-hidden="true" />
       </button>
 
-      <div className={styles.panel}>
+      <div className={styles.panel} inert={book}>
         <h2 id={nameId} className={styles.name} key={item.id}>{item.names[language]}</h2>
         {one ? (
           <>
@@ -223,19 +311,29 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone }: {
             <div className={styles.growth}>
               <span className={styles.growthBar} aria-hidden="true">
                 {GROWS_AT.map((at, i) => (
-                  <i key={at} style={{ "--full": stage > i ? 1 : stage === i ? (one.words - from) / (at - from) : 0 } as CSSProperties} />
+                  <i key={at} style={{ "--full": shownStage > i ? 1 : shownStage === i ? (words - from) / (at - from) : 0 } as CSSProperties} />
                 ))}
               </span>
-              <span>{left === null ? copy.grown : plural(left, locale, copy.growOne, copy.growOther, { count: number(left) })}</span>
+              <span>{growLine ?? copy.grown}</span>
             </div>
+            {/* The word it is asking first, under it the wish in one row and the
+                way into its diary (Chi, 2026-12-11: A). */}
             <CompanionWord
               key={item.id}
               ref={wordRef}
+              pet={item.id}
+              stage={stage}
               name={called}
-              onSay={() => lentRef.current?.handle.stirPiece?.(item.id, 0.5)}
-              onGlad={() => { lentRef.current?.handle.stirPiece?.(item.id, 1); setJoy(count => count + 1); }}
-              onKind={() => lentRef.current?.handle.stirPiece?.(item.id, 0.3)}
+              growth={growLine}
+              onSay={() => lentRef.current?.handle.attendPiece?.(item.id)}
+              onSyllable={strength => lentRef.current?.handle.speakPiece?.(item.id, strength)}
+              onAttend={attend}
+              onGlad={glad}
+              onKind={kind}
+              onKept={kept}
             />
+            <PetWish key={`wish:${item.id}`} pet={item.id} stage={stage} name={called} growth={growLine} onSyllable={strength => lentRef.current?.handle.speakPiece?.(item.id, strength)} onGlad={glad} onKept={kept} />
+            <DiaryKey ref={diaryKeyRef} key={`diary:${item.id}`} pet={item.id} open={book} onOpen={() => setBook(true)} />
           </>
         ) : <p className={styles.hint}>{sentence(copy.lookHint)}</p>}
         {pieces.length > 1 && (
@@ -250,7 +348,45 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone }: {
           </ul>
         )}
       </div>
+      {tuck && <TuckedWord key={tuck.n} {...tuck} onDone={tucked} />}
+      {book && one && (
+        <PetHandbook
+          key={`book:${item.id}`}
+          pet={item.id}
+          name={called}
+          onClose={closeBook}
+          onSyllable={strength => lentRef.current?.handle.speakPiece?.(item.id, strength)}
+          onAsk={line => {
+            lentRef.current?.handle.stirPiece?.(item.id, 1);
+            return wordRef.current?.ask(line) ?? false;
+          }}
+        />
+      )}
     </div>,
     document.body,
+  );
+}
+
+/** A word not remembered, flying from the card in a small arc into the one keeping it. */
+function TuckedWord({ text, lang, from, to, onDone }: { text: string; lang: LanguageCode; from: DOMRect; to: { x: number; y: number }; onDone: () => void }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const done = useRef(onDone);
+  useEffect(() => { done.current = onDone; });
+  useLayoutEffect(() => {
+    const word = ref.current;
+    if (!word?.animate) { done.current(); return; }
+    const dx = to.x - (from.left + from.width / 2), dy = to.y - (from.top + from.height / 2);
+    const flight = word.animate([
+      { transform: "translate(0, 0) scale(1)", opacity: 1 },
+      { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 46}px) scale(0.74)`, opacity: 1, offset: 0.5 },
+      { transform: `translate(${dx}px, ${dy}px) scale(0.16)`, opacity: 0 },
+    ], { duration: 660, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "both" });
+    flight.onfinish = () => done.current();
+    return () => flight.cancel();
+  }, [from, to]);
+  return (
+    <span ref={ref} className={styles.tucked} lang={lang} aria-hidden="true" style={{ left: from.left, top: from.top, minWidth: from.width, height: from.height }}>
+      {text}
+    </span>
   );
 }

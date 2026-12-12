@@ -2115,6 +2115,16 @@ export type OutfitRig = {
   setVisible(visible: boolean): void;
   /** Her own pupil stands in until the one she has on can be drawn: an eye is never blank. */
   lendPupil(): void;
+  /**
+   * A piece standing beside her on the floor rather than worn: the egg, once
+   * it has had its words (Chi, 2026-12-11: 3D 蛋站在 Yumi 旁). Built whole, as
+   * on a card, into `holder`, which the scene stands on her floor; alive as a
+   * worn piece is (its soul, its sound), and the one she wears of the same id,
+   * if any, is not shown meanwhile. Returns what it built; null takes it away.
+   */
+  setBeside(id: string | null, holder: THREE.Object3D): THREE.Object3D[];
+  /** A finger on the piece beside her: it wakes, is glad of it, and is heard. */
+  pressBeside(strength?: number): void;
   /** Hide what she wears on her head (the earmuffs go on over it). */
   setHeadHidden(hidden: boolean): void;
   /** Her pupil, opened wider than it rests: 1 is at rest. */
@@ -2130,6 +2140,10 @@ export type OutfitRig = {
   outgrown(): boolean;
   /** One piece touched, and only that one. */
   stir(id: string, strength: number): void;
+  /** A syllable said by a piece she wears (or the one beside her): its body bounces, quietly. */
+  speak(id: string, strength: number): void;
+  /** The one piece waiting for the reader's answer, awake meanwhile; null for none. */
+  attend(id: string | null): void;
   /** How far into Yumi Cosmic the scene is, 0..1: a piece's lights glow at night. */
   setNight(level: number): void;
   /** True while she wears a pupil or an iris: her gaze may follow the pointer (scene.ts, lookAt). */
@@ -2392,6 +2406,9 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
     grown: number;
   };
   const worn = new Map<ShopSlot, Worn>();
+  /* The piece standing beside her (setBeside), and whether she is shown. */
+  let beside: Worn | null = null;
+  let shownNow = true;
   /* Pieces worn together know each other (Chi, 2026-12-10: 彼此認識). */
   const lookPoint = new THREE.Vector3();
   const company: { look: THREE.Vector3 | null; friend(id: string): THREE.Vector3 | null; friendOf(ids: readonly string[]): string | null; eye: { pupil: number }; tones: THREE.Color[]; glance(id: string, n: number): THREE.Vector3 | null } = {
@@ -2659,6 +2676,10 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
           piece.near = near;
         } else piece.near = false;
       }
+      if (beside?.life) {
+        beside.life.update(motionTime, Math.max(0, Math.min(dt, 1 / 30)), reducedMotion, night, company);
+        if (beside.rouseAt && motionTime >= beside.rouseAt) { beside.rouseAt = 0; beside.life.rouse(0.4); }
+      }
       syncFriends(Math.max(0, Math.min(dt, 1 / 30)), reducedMotion);
       if (Math.abs(company.eye.pupil - openBefore) > 1e-4) dilate();
       for (const leaving of going) leaving.skin.update(2.4 + motionTime - leaving.since, 1, shellPx);
@@ -2675,10 +2696,51 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       /* The skin is her body, not something she wears: it shows whenever she does. */
       if (living) living.skin.object.visible = true;
       eyewear.visible = visible;
-      for (const [slot, { objects }] of worn) {
-        const shown = visible && !(slot === "head" && headHidden);
+      shownNow = visible;
+      for (const [slot, { id, objects }] of worn) {
+        // The egg she wears has climbed down beside her: one egg, not two.
+        const shown = visible && !(slot === "head" && headHidden) && id !== beside?.id;
         for (const o of objects) o.visible = shown;
       }
+    },
+
+    setBeside(id, holder) {
+      if ((beside?.id ?? null) === id) return [];
+      if (beside) {
+        for (const object of beside.objects) {
+          object.parent?.remove(object);
+          const pending = parts.settling?.(object);
+          if (pending) void pending.then(() => disposeObject(object), () => disposeObject(object));
+          else disposeObject(object);
+        }
+        beside = null;
+      }
+      const built = id && shopItem(id) ? buildThumbnailObject(id) : null;
+      if (built) {
+        built.userData.shopSlot = shopItem(id!)!.slot;
+        /* Standing, not hanging: the ring and cage that hang it from her go. */
+        const hangs: THREE.Object3D[] = [];
+        built.traverse(object => { if (object.userData.hangsOnly) hangs.push(object); });
+        for (const object of hangs) { object.parent?.remove(object); disposeObject(object); }
+        /* Its own size, measured before its life adds a halo and motes
+           round it: what the scene stands on the floor (setBeside). */
+        built.updateMatrixWorld(true);
+        built.userData.besideBox = new THREE.Box3().setFromObject(built);
+        built.userData.standing = true;
+        holder.add(built);
+        beside = { id: id!, objects: [built], motion: [], life: bringPieceToLife(id!, [built]), scanSide: 0, near: false, rouseAt: 0, end: null, grown: 0 };
+      }
+      this.setVisible(shownNow);
+      return built ? [built] : [];
+    },
+
+    pressBeside(strength = 1) {
+      if (!beside?.life) return;
+      beside.life.nudge(strength);
+      beside.life.rouse(strength);
+      parts.onPieceTouch?.(beside.life.voice);
+      // What she wears hears of it, as it would of one of its own.
+      for (const other of worn.values()) if (other.life) other.rouseAt = motionTime + 0.3;
     },
 
     lendPupil() {
@@ -2735,6 +2797,15 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       return false;
     },
 
+    speak(id, strength) {
+      const piece = beside?.id === id ? beside : [...worn.values()].find(one => one.id === id);
+      piece?.life?.speak(strength);
+    },
+
+    attend(id) {
+      for (const piece of worn.values()) piece.life?.attend(piece.id === id);
+    },
+
     stir(id, strength) {
       const piece = [...worn.values()].find(one => one.id === id);
       if (!piece?.life) return;
@@ -2765,12 +2836,13 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
     soulless() {
       const ids: string[] = [];
       for (const piece of worn.values()) if (piece.life?.wantsSoul) ids.push(piece.id);
+      if (beside?.life?.wantsSoul) ids.push(beside.id);
       return ids;
     },
 
     takeSouls(most = Infinity) {
       const taken: Array<{ brought: readonly THREE.Object3D[]; begin(): void }> = [];
-      for (const piece of worn.values()) {
+      for (const piece of beside ? [...worn.values(), beside] : worn.values()) {
         if (taken.length >= most) break;
         const soul = piece.life?.takeSoul();
         if (soul) taken.push(soul);
@@ -2803,6 +2875,8 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       for (const tie of ties) untie(tie);
       ties = [];
       for (const slot of [...worn.keys()]) remove(slot);
+      if (beside) for (const object of beside.objects) { object.parent?.remove(object); disposeObject(object); }
+      beside = null;
       takeOffLiving();
       eyeGroup.remove(eyewear);
       shellMaterial.map?.dispose();

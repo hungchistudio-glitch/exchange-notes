@@ -96,6 +96,41 @@
     them is news.
   - The word a companion says is `companionWords.ts`: one that is due, saved
     as an ordinary review. Forgotten, it is never sad.
+  - **Its words grow with it** (Chi, 2026-12-11: 成長後說的單字越來越難，但一
+    開始就要有些難度). The reader's own words are ranked by their own trouble
+    with them (`hardness`: lapses, share got wrong, length) and a companion
+    passes over the easiest quarter small, half grown, three quarters at its
+    biggest (`PASSED_OVER`). Every third word, and whenever none of the
+    reader's own is waiting, it brings one from the built-in dictionary,
+    every line of which was marked A1–C1 by hand
+    (`lib/vocabulary/coreLexiconLevels.ts`, server-only; a new dictionary
+    line needs its digit): A2–B1 small, B1–B2 grown, B2 at its biggest
+    (`petWordLevels.ts`), through `/api/companion-words`
+    (`companionNewWords.ts`). Kept with one key, through createEntry like
+    any save, so it counts toward its growing.
+  - **What each keeps** (`petWords.ts`, on the device, forgotten on
+    sign-out, no database): words not remembered, asked first the next
+    visit (`HOLD_MS`); today's wish, one word a day seeded by the day and
+    its id (the same on every phone); and its diary. Shown by
+    `components/family/PetWords.tsx` on the close-up: the word it is asking
+    first and never pushed out of sight, the wish one row under it, the
+    diary a book over the close-up (a page a day, paws and stars stamped, a
+    line from it, a word heard or asked again), levels said in plain words
+    (`LevelLabel`), and a word kept moving the growth count at once (Chi,
+    2026-12-11: A · C · D).
+  - **Everything said on the close-up is in its own voice** (Chi approved
+    the audition the same day): `sayAsPet`/`petSpoken` in `petSpeech.ts`,
+    its call only before a word said anew, its body on every syllable
+    (`speakPiece`), awake and looking at the reader while a word waits
+    (`attendPiece` → the soul's `attending`), a hop when a word comes back,
+    and a word not remembered flying into it (`TuckedWord`).
+  - **The close-up's proportions are the stylesheet's** (Chi: 把 UI 比例做
+    好): `--panel-need` (in rem, so the font-size preference counts) gives
+    the panel its room first, the creature is centred in what is left
+    (`--piece-y`, `--piece-r`), and the camera reads those through a probe,
+    never a second sum in TypeScript. What hides on a short screen is a
+    container query in rem on the close-up, which sees the reader's size of
+    type where a media query cannot.
   - `*_yumi_growing_companions.sql` goes in just **before** the merge;
     `supabase/tests/growing_companions.sql` checks it and rolls back.
   - `family.ts`, `growth.ts` and `pictures.ts` are on the homes' first

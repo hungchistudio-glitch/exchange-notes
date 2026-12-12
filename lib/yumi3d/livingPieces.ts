@@ -133,6 +133,10 @@ export type PieceLife = {
   nudge(strength: number): void;
   /** Woken by another piece she wears: its soul only. */
   rouse(strength: number): void;
+  /** A syllable it says (lib/shop/petSpeech.ts): its body bounces, its mouth opens. 0..1. */
+  speak(strength: number): void;
+  /** Awake for as long as it waits for an answer to its word (souls/soul.ts, attending). */
+  attend(on: boolean): void;
   /** On a shop card: awake, and its habits one after the other from now. */
   show(): void;
   /** Two friends nodding off together: asleep for so many seconds. */
@@ -878,6 +882,7 @@ export function bringPieceToLife(id: string, objects: THREE.Object3D[]): PieceLi
   let spinBoost = 0;
   let nudges = 0;
   let kicked = false;
+  let attending = false;
 
   let soul: Soul | null = null;
   const around = { ...ALONE, world: soulWorld(), cloth: cloths[0]?.gesture ?? null };
@@ -895,6 +900,7 @@ export function bringPieceToLife(id: string, objects: THREE.Object3D[]): PieceLi
       if (!piece || !late) return null;
       const taken = new Soul(piece, late);
       taken.live = false;
+      taken.attending = attending;
       soul = taken;
       /* Cut by the scan ring with the rest of the piece: the same planes
          (dressScan.ts), before the compile. */
@@ -907,6 +913,14 @@ export function bringPieceToLife(id: string, objects: THREE.Object3D[]): PieceLi
       return { brought: piece.extras, begin() { taken.live = true; } };
     },
     rouse(strength) { soul?.stir(strength); },
+    speak(strength) { soul?.speak(strength); },
+    attend(on) {
+      attending = on;
+      if (!soul) return;
+      soul.attending = on;
+      // Answered: still up a few seconds, not off to sleep at once.
+      if (!on) soul.stir(0.15);
+    },
     show() { soul?.show(); },
     hush(seconds) { soul?.hush(seconds); },
     out(away) { if (soul) soul.out = away; },
