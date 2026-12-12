@@ -119,6 +119,9 @@ export default function CosmicHomeYumi({
   const [closePiece, setClosePiece] = useState<string | null>(null);
   const lendRef = useRef<((slot: HTMLElement) => { handle: YumiSceneHandle; giveBack: () => void } | null) | null>(null);
   const lendCanvas = useCallback((slot: HTMLElement) => lendRef.current?.(slot) ?? null, []);
+  /* Her scene, for the egg that stands beside her (components/family/EggAtHome.tsx). */
+  const sceneRef = useRef<YumiSceneHandle | null>(null);
+  const sceneNow = useCallback(() => sceneRef.current, []);
   useEffect(() => {
     stateRef.current = { paused, mode, outfit, shrink, fit, attention, holdRest, glowRef };
   }, [paused, mode, outfit, shrink, fit, attention, holdRest, glowRef]);
@@ -149,6 +152,7 @@ export default function CosmicHomeYumi({
       },
     };
     let handle: YumiSceneHandle | null = parked?.handle ?? null;
+    sceneRef.current = handle;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     /* A sheet over her, from what the page does rather than a query every
@@ -389,6 +393,7 @@ export default function CosmicHomeYumi({
     void ready.then(created => {
       if (cancelled) { if (created && !parked) created.dispose(); return; }
       handle = created;
+      sceneRef.current = created;
       if (!handle) {
         // No WebGL: the deck around her is drawn, so the crossing may lift.
         setUnavailable(true);
@@ -417,6 +422,8 @@ export default function CosmicHomeYumi({
     return () => {
       cancelled = true;
       lendRef.current = null;
+      sceneRef.current?.setBeside?.(null);
+      sceneRef.current = null;
       cancelAnimationFrame(frameId);
       frameId = 0;
       sizeObserver.disconnect();
@@ -466,6 +473,7 @@ export default function CosmicHomeYumi({
           piece={closePiece}
           onPiece={setClosePiece}
           lend={lendCanvas}
+          scene={sceneNow}
           calm={!paused && !shrink && attention === "idle" && !holdRest && !mode?.modeTransition}
         />
       </Suspense>

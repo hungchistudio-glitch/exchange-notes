@@ -197,6 +197,7 @@ const fragmentShader = /* glsl */ `
   uniform float uFloorY;
   uniform float uMirrorY;  // the line the reflection is mirrored about (her foot, on a plinth)
   uniform vec3 uAnchor;    // x, y, r in CSS px
+  uniform float uReachRight; // how far right of her the mirror fades out, in her radii
   uniform float uStrength;
   uniform float uLift;     // 0 on the floor .. 1 well above it
   uniform float uContact;
@@ -303,7 +304,7 @@ ${floorWaterChunk(RIPPLES)}
       vec4 seen = melt(uv, mix(0.8, 5.0, depth));
       /* Faded at the sides too, round, so the reflection never shows the
          square it is drawn in (Chi, 2026-12-01: 高質感). */
-      float side = abs(px.x - uAnchor.x) / (1.7 * r);
+      float side = abs(px.x - uAnchor.x) / ((px.x > uAnchor.x ? uReachRight : 1.7) * r);
       float rounded = 1.0 - smoothstep(0.42, 0.98, side + depth * 0.35);
       /* On a plinth the whole of her is mirrored down to its front rim, so it
          thins only a little toward the rim rather than fading out half way. */
@@ -450,6 +451,12 @@ export type GroundFrame = {
    * canvas ending first. Without it: all of the canvas, every side an edge.
    */
   view?: { x0: number; y0: number; x1: number; y1: number; screen: [boolean, boolean, boolean, boolean] };
+  /**
+   * How far to her right, in her radii, her mirror reaches before it has
+   * faded away (1.7 on her left, and without this): further when something
+   * stands on her floor beside her (the egg, scene.ts setBeside).
+   */
+  reachRight?: number;
 };
 
 export function createYumiGround(
@@ -485,6 +492,7 @@ export function createYumiGround(
     uFloorY: { value: 0 },
     uMirrorY: { value: 0 },
     uAnchor: { value: new THREE.Vector3() },
+    uReachRight: { value: 1.7 },
     uStrength: { value: 1 },
     uLift: { value: 0 },
     uContact: { value: 1 },
@@ -887,7 +895,9 @@ export function createYumiGround(
            Elsewhere, her mirror image as it falls, fading. */
         const herSpan = plinth ? mirrorY - (y - 1.75 * r) : 0;
         const reach = plinth ? (faceBottom - faceTop) / r : g.reach ?? REFLECTION_REACH;
-        const fresh = clampRegion(frame, x - 1.7 * r, faceTop, x + 1.7 * r, faceTop + reach * r);
+        const right = Math.max(1.7, frame.reachRight ?? 0);
+        uniforms.uReachRight.value = right;
+        const fresh = clampRegion(frame, x - 1.7 * r, faceTop, x + right * r, faceTop + reach * r);
         if (!fresh) return;
         passFrame += 1;
         const reuse = lastRegion !== null && passFrame % 2 === 0

@@ -3356,6 +3356,35 @@ export type TranslationDictionary = {
     another: string;
     none: string;
     saveFailed: string;
+    newWord: string;
+    heldBack: string;
+    keep: string;
+    keptNew: string;
+    wishTitle: string;
+    wishKeep: string;
+    wishDone: string;
+    diary: string;
+    diaryEmpty: string;
+    heldOne: string;
+    heldOther: string;
+    diaryRemembered: string;
+    diaryForgot: string;
+    diaryKept: string;
+    diaryWish: string;
+    /** A word’s level in plain words (LevelLabel). */
+    levels: { A2: string; B1: string; B2: string };
+    bookClose: string;
+    older: string;
+    newer: string;
+    hearAgain: string;
+    askAgain: string;
+    pageRememberedOne: string;
+    pageRememberedOther: string;
+    pageKeptOne: string;
+    pageKeptOther: string;
+    pageHeldOne: string;
+    pageHeldOther: string;
+    pageSign: string;
     grew: string;
     grewOne: string;
     grewOther: string;
@@ -3372,6 +3401,10 @@ export type TranslationDictionary = {
     eggReady: string;
     eggOpen: string;
     eggFailed: string;
+    /** Away from home, the egg has had all its words: a note that says so, and the way home. */
+    eggCall: string;
+    eggCallLine: string;
+    eggGoHome: string;
     /** What two friends do, under their names in the list. */
     does: Record<"visit" | "gifts" | "pour" | "nap" | "duet" | "orbit" | "chase" | "thread" | "relay" | "eclipse", string>;
   };

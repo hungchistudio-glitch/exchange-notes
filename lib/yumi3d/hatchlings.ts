@@ -54,7 +54,12 @@ function buildEgg(): THREE.Object3D {
   const cup = group(eggShell("cup", 1, shell), freckles("cup"));
   const egg = life(group(cup, lid), { kind: "voice", sound: "egg" });
   egg.position.y = Y;
-  return alive(group(jumpRing(0.032, 0.01, brass()), nest(Y - 0.09, 0.128, -0.03), egg), piece => {
+  /* What only hangs it from her: off when it stands on her floor instead
+     (userData.hangsOnly, outfit.ts setBeside). */
+  const ring = jumpRing(0.032, 0.01, brass()), cage = nest(Y - 0.09, 0.128, -0.03);
+  ring.userData.hangsOnly = cage.userData.hangsOnly = true;
+  const root = group(ring, cage, egg);
+  return alive(root, piece => {
     // Inside: the dark, and two eyes in it.
     const within = piece.bring(egg, mesh(new THREE.SphereGeometry(1, 24, 16), std(0x2a1c2e, 0, 0.9)));
     const eyes = piece.bring(egg, group(...[0, 1].map(() => group(
@@ -80,7 +85,10 @@ function buildEgg(): THREE.Object3D {
     });
     const seam = piece.bring(cup, mesh(taperedTube(new THREE.CatmullRomCurve3(Array.from({ length: 109 }, (_, i) => eggPoint(breakAt(i === 108 ? 0 : (i / 108) * TAU), (i / 108) * TAU, 1.003, p).clone())), () => 0.004, 162, 4), ember));
     const seamCount = seam.geometry.index!.count;
-    const glow = new Glow(piece, egg, 0xffb866, 0.62, [0, 0, 0.02]);
+    /* Standing on her floor (userData.standing), it has no halo: its light
+       is the cracks' own, and a flat glow behind it looked unfinished there
+       (Chi, 2026-12-11: 不應該有沒做好質感的漸層陰影). */
+    const glow = root.userData.standing ? null : new Glow(piece, egg, 0xffb866, 0.62, [0, 0, 0.02]);
     const bits = new Motes(piece, egg, 12, new THREE.TetrahedronGeometry(0.011, 0), phys(0xdcecf8, { roughness: 0.2, clearcoat: 1 }));
     const rays = new Motes(piece, egg, 10, new THREE.OctahedronGeometry(0.008, 0), std(0xffe2a0, 0, 0.4, { emissive: 0xffd480, emissiveIntensity: 0.9 }));
     const peek = new Spring(0, 1.3, 0.5), knock = new Spring(0, 5, 0.12);
@@ -116,7 +124,7 @@ function buildEgg(): THREE.Object3D {
       seam.visible = round > 0.01;
       seam.geometry.setDrawRange(0, Math.floor((seamCount * round) / 24) * 24);
       ember.emissiveIntensity = 0.16 + beat * 0.4 + f.night * 0.7;
-      glow.set(((0.12 + k * 0.4) * (0.35 + beat * 0.65) + f.joy * 0.4) * (0.35 + f.night * 0.65));
+      glow?.set(((0.12 + k * 0.4) * (0.35 + beat * 0.65) + f.joy * 0.4) * (0.35 + f.night * 0.65));
       // Nobody home until the last word; then the lid goes up a finger's width.
       const look = ready ? f.act(2, 5.5, 3.4) : -1;
       const open = peek.to(ready ? (look >= 0 ? hold(look, 0.18) : 0.12) + f.joy * 0.4 : 0, f.dt);
@@ -184,7 +192,7 @@ function buildDragon(): THREE.Object3D {
       look.head.rotation.x += -back * 0.45 + out * 0.35 + (1 - k) * 0.25;
       // Three rings, each a little larger than the last. The middle one is the good one.
       const smoke = sneeze < 0 && f.awake > 0.6 ? f.act(2, 7.5, 4.2) : -1;
-      mouth.set(Math.max(out, smoke >= 0 && smoke < 0.4 ? 0.35 + Math.sin(f.t * 9) * 0.1 : 0));
+      mouth.set(Math.max(out, smoke >= 0 && smoke < 0.4 ? 0.35 + Math.sin(f.t * 9) * 0.1 : 0, clamp01(f.say * 2)));
       rings.forEach((ring, i) => {
         const u = smoke >= 0 ? clamp01(smoke * 1.7 - i * 0.2) : 0, on = u > 0 && u < 1;
         ring.visible = on;

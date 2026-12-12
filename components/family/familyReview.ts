@@ -4,13 +4,45 @@ import { shopItem, type YumiOutfit } from "@/lib/shop/catalog";
 import { wordsForPreview } from "@/lib/shop/companionWords";
 import { familyForPreview } from "@/lib/shop/family";
 import { stageOf, type Companionship, type GrowthStage } from "@/lib/shop/growth";
+import { broughtForPreview, petWordsForPreview, type DiaryLine } from "@/lib/shop/petWords";
+import type { BroughtWord, WordLevel } from "@/lib/shop/petWordLevels";
 import { wearForPreview } from "@/lib/shop/wornOutfit";
+import type { LanguageCode } from "@/lib/languages";
 
 /* A family for the review screens, from the address, so that none of this has
    to be tried on anyone's account:
    ?wear=pal-fox,hatch-dragon · &words=120 (with each of them) · &days=34 ·
    &egg=27 (of &needed=27, with &who=hatch-parrot in it) · &friends=a+b,c+d · &grew=1 (it has just grown, and
-   nobody has said so) */
+   nobody has said so) · &diary=1 (a few days of its diary, and a word it is keeping) */
+
+/* The words a companion brings on a review screen, in each language it may be
+   learning (no server is asked): two of each level, meanings in Chinese. */
+const BROUGHT: readonly [WordLevel, Record<LanguageCode, string>][] = [
+  ["A2", { en: "rainbow", es: "arcoíris", fr: "arc-en-ciel", it: "arcobaleno", ja: "虹", ko: "무지개", "zh-TW": "彩虹" }],
+  ["A2", { en: "neighbor", es: "vecino", fr: "voisin", it: "vicino", ja: "隣人", ko: "이웃", "zh-TW": "鄰居" }],
+  ["B1", { en: "recipe", es: "receta", fr: "recette", it: "ricetta", ja: "レシピ", ko: "레시피", "zh-TW": "食譜" }],
+  ["B1", { en: "habit", es: "hábito", fr: "habitude", it: "abitudine", ja: "習慣", ko: "습관", "zh-TW": "習慣" }],
+  ["B2", { en: "itinerary", es: "itinerario", fr: "itinéraire", it: "itinerario", ja: "旅程", ko: "여행 일정", "zh-TW": "行程" }],
+  ["B2", { en: "courage", es: "valentía", fr: "courage", it: "coraggio", ja: "勇気", ko: "용기", "zh-TW": "勇氣" }],
+];
+const reviewBrought = (): BroughtWord[] => BROUGHT.flatMap(([level, forms]) => (Object.keys(forms) as LanguageCode[]).map(language => ({
+  term: forms[language],
+  translation: language === "zh-TW" ? forms.en : forms["zh-TW"],
+  termLanguage: language,
+  translationLanguage: language === "zh-TW" ? "en" : "zh-TW",
+  partOfSpeech: "noun" as const,
+  category: "other" as const,
+  level,
+})));
+
+function reviewDiary(): DiaryLine[] {
+  const day = 86_400_000, now = Date.now();
+  const line = (ago: number, kind: DiaryLine["kind"], index: number, level?: WordLevel): DiaryLine => {
+    const item = reviewWords[index];
+    return { at: now - ago, kind, text: item.word, meaning: item.translation, lang: item.word_language, meaningLang: item.translation_language, ...(level ? { level } : {}) };
+  };
+  return [line(60_000, "remembered", 4), line(2 * 60_000, "kept", 9, "B1"), line(day, "forgot", 1), line(day + 60_000, "wish", 6, "A2"), line(2 * day, "remembered", 0)];
+}
 export function familyFromAddress() {
   if (typeof window === "undefined") return;
   const params = new URLSearchParams(window.location.search);
@@ -30,6 +62,10 @@ export function familyFromAddress() {
   const kept = Number(params.get("egg")) || 0, needed = Number(params.get("needed")) || 27;
   wearForPreview(outfit as YumiOutfit);
   wordsForPreview(reviewWords);
+  broughtForPreview(reviewBrought());
+  if (params.get("diary") === "1") {
+    petWordsForPreview(Object.fromEntries(Object.keys(companions).map(id => [id, { diary: reviewDiary(), held: [{ id: reviewWords[1].id, at: 0 }] }])));
+  }
   familyForPreview({
     companions, seen,
     friends: (params.get("friends") ?? "").replace(/ /g, "+").split(",").filter(Boolean),

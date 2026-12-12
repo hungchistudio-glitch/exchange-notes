@@ -149,6 +149,9 @@ const INDEXES: readonly Index[] = (() => {
 /** How many entries the dictionary holds. */
 export const CORE_LEXICON_SIZE = WORDS.length;
 
+/** Every entry, in the data's order: the order coreLexiconLevels.ts marks them in. */
+export const coreWords = (): readonly CoreWord[] => WORDS;
+
 function lookUp(typed: string, language: LanguageCode): CoreWord | null {
   const stripped = withoutArticle(typed, language);
   const keys = [

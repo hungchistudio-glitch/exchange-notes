@@ -25,6 +25,7 @@ import { HomeOrbits } from "./StandardHome";
 import { onHomeSearchDismiss } from "@/lib/home/homeMoments";
 import TutorialCoach from "@/components/tutorial/TutorialCoach";
 import { familyFromAddress } from "@/components/family/familyReview";
+import EggReadyNotice from "@/components/family/EggReadyNotice";
 
 /* Yumi's little ones, from the address (components/family/familyReview.ts). */
 familyFromAddress();
@@ -101,18 +102,19 @@ function PreviewShell({ opening }: { opening: boolean }) {
   </>;
 }
 
-function Frame({ opening, cosmic }: { opening: boolean; cosmic: boolean }) {
+function Frame({ opening, cosmic, notice }: { opening: boolean; cosmic: boolean; notice: boolean }) {
   return <InterfaceModeProvider initialMode={cosmic ? "yumi-cosmic" : "standard"} preview>
     <LearningLanguageProvider initialLearningLanguage="es" initialNativeLanguage="zh-TW">
-      <VocabularyProvider><LexiconSearchProvider><PreviewShell opening={opening} /></LexiconSearchProvider></VocabularyProvider>
+      <VocabularyProvider><LexiconSearchProvider><PreviewShell opening={opening} />{notice && <EggReadyNotice />}</LexiconSearchProvider></VocabularyProvider>
     </LearningLanguageProvider>
   </InterfaceModeProvider>;
 }
 
-/** `opening`: Home's arrival after the opening plays (window.__homeOpening() again). */
-export default function StandardHomeReview({ frame, opening = false, cosmic = false }: { frame: boolean; opening?: boolean; cosmic?: boolean }) {
+/** `opening`: Home's arrival after the opening plays (window.__homeOpening() again). `notice`: the note an
+    egg that has had its words shows away from home (`&egg=3&needed=3`). */
+export default function StandardHomeReview({ frame, opening = false, cosmic = false, notice = false }: { frame: boolean; opening?: boolean; cosmic?: boolean; notice?: boolean }) {
   const [size, setSize] = useState([390, 844]);
-  if (frame) return <Frame opening={opening} cosmic={cosmic} />;
+  if (frame) return <Frame opening={opening} cosmic={cosmic} notice={notice} />;
   return <main style={{ padding: 16, background: "#dbdee2", minHeight: "100vh" }}>
     <h1>Precision dial · 刻度環選單預覽</h1>
     <p>拖曳功能旋轉刻度環，放手吸附，再點功能進入。點空白收起。此預覽會顯示選取結果，方便反覆試用。</p>

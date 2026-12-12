@@ -459,7 +459,7 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
             body.x += body.vx * dt; body.y += body.vy * dt;
           }
           if (!held && idle) {
-            for (const obstacle of obstacles) avoid(body, obstacle);
+            for (const obstacle of obstacles) avoid(body, obstacle, width, height);
             bound(body, width, height);
           }
         });

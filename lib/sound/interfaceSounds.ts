@@ -31,6 +31,7 @@
 import type { InterfaceMode } from "@/lib/appPreferences";
 import { preferAudioSession } from "@/lib/audio/session";
 import type { EggVoice } from "@/lib/shop/companionCollection";
+import type { CompanionCall, PetCall } from "@/lib/shop/petVoices";
 import type { PieceSound } from "@/lib/yumi3d/livingPieces";
 
 export const INTERFACE_SOUNDS_KEY = "interface-sounds";
@@ -534,6 +535,62 @@ const EGG_SOUNDS: Record<EggVoice, () => void> = {
   // The parrot: seven quick syllables, each pitched as another language might.
   chatter: () => { [1180, 1480, 1020, 1660, 1320, 1120, 1780].forEach((pitch, i) => tone(pitch, i * 0.105 + (i > 2 ? 0.07 : 0), 0.085, 0.018, "triangle", pitch * (i % 2 ? 0.82 : 1.24))); },
 };
+/* Each companion's own call, made before it says a word (lib/shop/petVoices.ts;
+   Chi, 2026-12-11: 說字前先發出招牌叫聲): cute, short, and soft enough to sit
+   under the word that follows. */
+const COMPANION_SOUNDS: Record<CompanionCall, () => void> = {
+  // The sleepy fox: a yawn that falls away.
+  yawn: () => { tone(720, 0, 0.42, 0.024, "triangle", 430); sweep(900, 2200, 0.3, 0.008, 0.06); },
+  // The chameleon: a blip, the same blip again, and its tongue.
+  copy: () => { tone(880, 0, 0.07, 0.024, "sine", 1180); tone(880, 0.15, 0.07, 0.024, "sine", 1180); sweep(1800, 4200, 0.05, 0.014, 0.3); },
+  // The red panda: a little snore and a sleepy "mm".
+  snore: () => { for (let i = 0; i < 5; i += 1) tone(190 + i * 6, i * 0.045, 0.05, 0.026, "triangle", 230); tone(620, 0.3, 0.16, 0.014, "sine", 540); },
+  // The hermit crab: two clicks of a claw and a knock on its house.
+  clack: () => { tone(2700, 0, 0.025, 0.02, "triangle"); tone(2500, 0.07, 0.025, 0.02, "triangle"); tone(520, 0.16, 0.08, 0.026, "triangle", 420); },
+  // The goldfish: two bubbles.
+  blub: () => { tone(300, 0, 0.1, 0.03, "sine", 720); tone(420, 0.13, 0.09, 0.024, "sine", 980); },
+  // The jellyfish: a shimmer that drifts up.
+  drift: () => { tone(1300, 0, 0.5, 0.012, "sine", 1620); tone(1950, 0.08, 0.42, 0.006, "sine", 2400); },
+  // The bat: two squeaks, very high.
+  squeak: () => { tone(3200, 0, 0.06, 0.014, "sine", 3700); tone(3500, 0.1, 0.06, 0.012, "sine", 3000); },
+  // The hummingbird: its wings, then a peep.
+  whirr: () => { for (let i = 0; i < 9; i += 1) tone(230 + (i % 2) * 40, i * 0.028, 0.026, 0.016, "triangle"); tone(2600, 0.3, 0.07, 0.014, "sine", 3000); },
+  // The octopus: a squishy boop, twice: a hug.
+  hug: () => { tone(330, 0, 0.16, 0.03, "sine", 240); tone(500, 0.14, 0.14, 0.02, "sine", 380); },
+  // The firefly jar: three tiny bells, like lights coming on.
+  twinkle: () => { [2093, 2637, 3136].forEach((pitch, i) => tone(pitch, i * 0.08, 0.3, 0.009)); },
+  // The snail: one long, unhurried rise.
+  slow: () => tone(400, 0, 0.6, 0.018, "sine", 560),
+  // The caterpillar: three nibbles of its leaf.
+  munch: () => { [0, 0.1, 0.2].forEach(at => sweep(1800, 4200, 0.05, 0.022, at)); },
+};
+/** How long each call lasts, seconds: the word waits for it. */
+const CALL_LENGTH: Record<PetCall, number> = {
+  yawn: 0.46, copy: 0.36, snore: 0.46, clack: 0.26, blub: 0.24, drift: 0.52, squeak: 0.18, whirr: 0.38,
+  hug: 0.3, twinkle: 0.4, slow: 0.6, munch: 0.26,
+  puff: 0.46, cheep: 0.46, song: 1.2, bleat: 0.5, leaves: 0.74, bubbles: 0.56, chatter: 0.88,
+};
+
+/**
+ * A little one's call, before its word (components/family/CompanionWord.tsx).
+ * Asked for by touching it, like its word: it plays whether or not the
+ * interface's sounds are on, as the word does. Returns how long it lasts,
+ * ms; 0 where nothing can be heard, and the word is said at once.
+ */
+export function petCall(call: PetCall): number {
+  wakeAudio();
+  const audio = context;
+  if (!audio) return 0;
+  const score = () => {
+    try { (call in COMPANION_SOUNDS ? COMPANION_SOUNDS[call as CompanionCall] : EGG_SOUNDS[call as EggVoice])(); }
+    catch { /* A sound is never worth an error. */ }
+  };
+  if (audio.state === "running") score();
+  else void audio.resume().then(score).catch(() => undefined);
+  // The whale's song is long: only its first call is waited for.
+  return Math.round(Math.min(0.7, CALL_LENGTH[call]) * 1000);
+}
+
 /** Nobody to be heard yet: a knuckle on a shell. */
 const knockOnShell = () => { tone(620, 0, 0.05, 0.03, "triangle", 420); tone(1240, 0.004, 0.03, 0.01, "triangle"); };
 

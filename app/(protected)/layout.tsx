@@ -20,6 +20,7 @@ import SplashGate from "@/components/ui/SplashGate";
 import SignInRelay from "@/components/home/SignInRelay";
 import EnergyRewardObserver from "@/components/shop/EnergyRewardObserver";
 import SoulWorldSync from "@/components/shop/SoulWorldSync";
+import EggReadyNotice from "@/components/family/EggReadyNotice";
 import { AppTutorialCoach } from "@/components/tutorial/TutorialCoach";
 import OnDeviceVisionWarmup from "@/components/foundation/OnDeviceVisionWarmup";
 import FontWarmup from "@/components/foundation/FontWarmup";
@@ -206,6 +207,8 @@ export default async function ProtectedLayout({
           <EnergyRewardObserver key={user.id} userId={user.id} />
           {/* What Yumi's living pieces know of the reader's day (lib/yumi3d/souls). */}
           <SoulWorldSync />
+          {/* The egg has had its words: away from home, a note says so (components/family). */}
+          <EggReadyNotice />
           <LexiconSearchProvider>
             {/*
               One physical viewport, with one deliberately scrollable layer.

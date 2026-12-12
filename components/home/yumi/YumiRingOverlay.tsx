@@ -618,6 +618,8 @@ export default function YumiRingOverlay({
      her canvas is that layer's meanwhile, and the same size there. */
   const [closePiece, setClosePiece] = useState<string | null>(null);
   const lentRef = useRef(false);
+  /* Her scene, for the egg that stands beside her (components/family/EggAtHome.tsx). */
+  const sceneNow = useCallback(() => sceneRef.current, []);
   const lendCanvas = useCallback((slot: HTMLElement) => {
     const canvas = canvasRef.current, handle = sceneRef.current;
     if (!canvas || !handle?.lookClosely) return null;
@@ -2091,6 +2093,7 @@ export default function YumiRingOverlay({
                 piece={closePiece}
                 onPiece={setClosePiece}
                 lend={lendCanvas}
+                scene={sceneNow}
                 calm={!open && !answering && !returningHome && !crossing}
               />
             </Suspense>

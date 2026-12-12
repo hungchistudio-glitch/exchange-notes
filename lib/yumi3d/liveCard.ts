@@ -36,23 +36,29 @@ const TOO_SLOW = 1 / 18;
 const HANGS = new Set(["charm", "mouth", "earrings"]);
 
 export type LiveCardStage = {
-  /** Plays a piece over `host`, the card's picture. Settles when it is over, true if it was seen. */
-  play(host: HTMLElement, id: string): Promise<boolean>;
+  /**
+   * Plays a piece over `host`, the card's picture. Settles when it is over,
+   * true if it was seen. `seconds`: for longer than a card plays (the pets'
+   * audition, app/pet-voices-review), with no touch of its own to begin.
+   */
+  play(host: HTMLElement, id: string, options?: { seconds?: number }): Promise<boolean>;
+  /** A syllable said by the piece playing now: its body bounces (souls/soul.ts, speak). */
+  speak(strength: number): void;
   /** Still again, now: the reader has something else to look at. */
   stop(): void;
   readonly slow: boolean;
   dispose(): void;
 };
 
-type Act = { update(t: number, dt: number): void; objects: THREE.Object3D[] };
+type Act = { update(t: number, dt: number): void; speak(strength: number): void; objects: THREE.Object3D[] };
 
 /** What one piece does on its card. Tested for every piece on sale (tests/yumiLiveCards.test.ts). */
-export function actFor(id: string): Act | null {
+export function actFor(id: string, touch = true): Act | null {
   const item = shopItem(id);
   if (!item) return null;
   if (item.slot === "material") {
     const skin: LivingSkin | null = isLivingSkinItem(id) ? buildLivingSkin(id) : null;
-    return skin && { objects: [skin.object], update: t => skin.update(2.4 + t, 1, 120) };
+    return skin && { objects: [skin.object], update: t => skin.update(2.4 + t, 1, 120), speak: () => {} };
   }
   const object = buildThumbnailObject(id);
   if (!object) return null;
@@ -73,10 +79,11 @@ export function actFor(id: string): Act | null {
     update(t, dt) {
       // Framed as the picture was, before anything of its life is added.
       if (!life) { life = bringPieceToLife(id, [piece]); life?.show(); }
-      if (!touched && t >= TOUCH_AT) { touched = true; life?.nudge(0.85); }
+      if (touch && !touched && t >= TOUCH_AT) { touched = true; life?.nudge(0.85); }
       updateCollection03Motion(motion, t * 1.6, false);
       life?.update(t, dt, false, 0);
     },
+    speak(strength) { life?.speak(strength); },
   };
 }
 
@@ -87,6 +94,7 @@ export function createLiveCardStage(): LiveCardStage | null {
   let disposed = false;
   let slow = false;
   let finish: (() => void) | null = null;
+  let playing: Act | null = null;
 
   const room = (size: number) => {
     studio ??= openStudio(size);
@@ -98,7 +106,8 @@ export function createLiveCardStage(): LiveCardStage | null {
     return studio;
   };
 
-  async function play(host: HTMLElement, id: string): Promise<boolean> {
+  async function play(host: HTMLElement, id: string, options?: { seconds?: number }): Promise<boolean> {
+    const seconds = options?.seconds ?? SHOW_SECONDS;
     finish?.();
     const mine = run += 1;
     const current = () => !disposed && run === mine && host.isConnected;
@@ -107,7 +116,7 @@ export function createLiveCardStage(): LiveCardStage | null {
     const side = Math.round(Math.min(320, host.clientWidth * 0.94 * Math.min(2, window.devicePixelRatio || 1)));
     const made = side > 40 ? room(side) : null;
     if (!made) return false;
-    const act = actFor(id);
+    const act = actFor(id, options?.seconds === undefined);
     if (!act) return false;
     await (act.objects[0].userData.ready as Promise<unknown> | undefined)?.catch(() => undefined);
     const pivot = frameInStudio(made, id, act.objects[0]);
@@ -128,6 +137,7 @@ export function createLiveCardStage(): LiveCardStage | null {
       const end = () => {
         cancelAnimationFrame(frame);
         finish = null;
+        if (playing === act) playing = null;
         delete host.dataset.playing;
         canvas.remove();
         clear();
@@ -135,6 +145,7 @@ export function createLiveCardStage(): LiveCardStage | null {
         resolve(shown >= 1);
       };
       finish = end;
+      playing = act;
       const tick = (now: number) => {
         if (!current() && !stopping) { end(); return; }
         frame = requestAnimationFrame(tick);
@@ -146,9 +157,9 @@ export function createLiveCardStage(): LiveCardStage | null {
         if (frames) spent += Math.min(since, 0.25);
         frames += 1;
         t += dt;
-        const going = stopping || t > SHOW_SECONDS - FADE;
+        const going = stopping || t > seconds - FADE;
         shown = Math.max(0, Math.min(1.2, shown + (going ? -dt : dt) / FADE));
-        if (going && shown <= 0) { shown = t > SHOW_SECONDS - FADE ? 1 : 0; end(); return; }
+        if (going && shown <= 0) { shown = t > seconds - FADE ? 1 : 0; end(); return; }
         act.update(t, dt);
         renderer.render(scene, camera);
         canvas.style.opacity = String(Math.min(1, shown));
@@ -162,6 +173,7 @@ export function createLiveCardStage(): LiveCardStage | null {
 
   return {
     play,
+    speak(strength) { playing?.speak(strength); },
     stop() {
       if (finish) stopping = true;
       else run += 1;
