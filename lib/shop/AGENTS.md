@@ -84,9 +84,18 @@
   the shop's database goes through `tellFamily`, and the device keeps a copy
   (`exchange-notes:yumi-family`, forgotten on sign-out) so that the first
   frame shows them as big as they are.
-  - **They only ever grow.** Three sizes at 33 and 99 words (`growth.ts`),
-    counted by the database from the ledger's `save` entries since each came:
-    deleting a word makes nobody smaller, and a day away costs nothing.
+  - **They only ever grow.** Five forms at 9, 33, 99 and 333 words
+    (`growth.ts`; Chi, 2026-12-12: 寶寶 → 少年 → 成年 → 完全體 → 究極體,
+    each a new look like a Digimon's, one path each), counted by the
+    database from the ledger's `save` entries since each came: deleting a
+    word makes nobody smaller, and a day away costs nothing. The stages are
+    the page's arithmetic; the database only counts words. What each form
+    looks like is `lib/yumi3d/forms/`. What each form is called is
+    `formNames.ts` (the preview sheet's names, in seven languages; the first
+    form is the shop's piece): the close-up is titled by it, shows the five
+    forms as steps with the next as a shadow, and the bubble its words come
+    out in has its form's shape (`components/family/PetBubble.tsx`, fed by
+    `watchPetSaying` in `petSpeech.ts`). `tests/petFormsCloseUp.test.tsx`.
   - A friendship is found by seeing it (`metFriends`, in the shop's trials
     too), kept here at once and sent when it can be (`meet_yumi_friends`).
     What the device knows and what the account knows are put together, never

@@ -63,9 +63,18 @@ export class End {
   readonly half: number;
   constructor(objects: readonly THREE.Object3D[], herInverse: THREE.Matrix4, pendant = false) {
     let hung: THREE.Object3D | null = null;
-    for (const object of objects) object.traverse(child => { if (child.userData.lifeHang) hung ??= child; });
-    const roots: readonly THREE.Object3D[] = hung ? [hung] : objects;
+    let face: THREE.Object3D | null = null;
+    for (const object of objects) object.traverse(child => {
+      if (child.userData.lifeHang) hung ??= child;
+      // What a form says to look at when it is come up to (forms/kit.ts, formLife).
+      if (typeof child.userData.closeLook === "number") face ??= child;
+    });
+    const roots: readonly THREE.Object3D[] = face ? [face] : hung ? [hung] : objects;
     this.carrier = roots[0];
+    if (face) {
+      this.half = this.portrait(face, herInverse);
+      return;
+    }
     const parts: Array<{ box: THREE.Box3; size: number }> = [];
     for (const object of roots) {
       object.updateWorldMatrix(true, true);
@@ -84,6 +93,29 @@ export class End {
     if (low) bounds.copy(low);
     bounds.getSize(scratch2);
     this.half = Math.max(0.1, scratch2.x / 2, scratch2.y / 2);
+    this.settle(herInverse);
+  }
+
+  /**
+   * A face and the chest under it, the portrait a form asks for (Chi,
+   * 2026-12-12: 點到寵物時應該要 zoom in): measured from its head's own
+   * size, `closeLook` being its skull's radius, never from what the head
+   * wears. A guardian's crown, crest or mane measured with it framed as much
+   * as the whole of her, and the camera went back rather than forward.
+   */
+  private portrait(face: THREE.Object3D, herInverse: THREE.Matrix4): number {
+    face.updateWorldMatrix(true, false);
+    toHer.multiplyMatrices(herInverse, face.matrixWorld);
+    const r = (face.userData.closeLook as number) * toHer.getMaxScaleOnAxis();
+    scratch.setFromMatrixPosition(toHer);
+    // From the tips of its ears to the middle of its chest.
+    bounds.setFromCenterAndSize(scratch2.set(scratch.x, scratch.y - r * 0.45, scratch.z), scratch.set(r * 2.5, r * 2.5, r * 2));
+    this.settle(herInverse);
+    return r * 1.25;
+  }
+
+  /** Its front, top and middle in its carrier's own frame, from `bounds` in hers. */
+  private settle(herInverse: THREE.Matrix4) {
     bounds.getCenter(this.middle);
     this.front.set(this.middle.x, this.middle.y, bounds.max.z + 0.08);
     this.top.set(this.middle.x, bounds.max.y - 0.02, this.middle.z * 0.45 + bounds.max.z * 0.55);

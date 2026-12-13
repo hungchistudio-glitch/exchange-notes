@@ -28,7 +28,7 @@ export type CompanionWord = { item: VocabularyItem; sides: VocabularyCardSides }
 const AMONG = 7;
 
 /** The easiest share of the reader's words a companion of this size passes over. */
-export const PASSED_OVER: Readonly<Record<GrowthStage, number>> = { 0: 0.25, 1: 0.5, 2: 0.75 };
+export const PASSED_OVER: Readonly<Record<GrowthStage, number>> = { 0: 0.25, 1: 0.375, 2: 0.5, 3: 0.625, 4: 0.75 };
 
 /* Kanji, kana and hanzi carry about two letters' worth each; Hangul a little less. */
 const WIDE = /[぀-ヿ㐀-鿿豈-﫿]/;

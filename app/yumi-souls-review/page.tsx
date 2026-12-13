@@ -4,9 +4,11 @@ import { reviewRouteOnly } from "@/lib/reviewRoutes";
 /* Every piece with a soul, alive, a group at a time (Chi, 2026-12-10).
    ?group=snacks · ?ids=a,b · ?with=ids worn beside them · ?cosmic=1 ·
    ?strip=2,4,6&poke=5 (one row to a piece, drawn at those seconds) ·
+   &greet=3 (each greets the reader then, as before a word: 3.2,3.4,3.6 …) ·
    ?pairs=0,6 (friends, from the first of those for so many) ·
    ?kept=ja@3,en@6 (words kept along a strip) ·
-   ?grown=1 or 2 (companions as they are after 33 and 99 words) */
+   ?grown=1 to 4 (companions in their forms after 9, 33, 99 and 333 words) ·
+   ?forms=pal-fox,hatch-parrot (each one's five forms, a row where it fits) */
 export const metadata = {
   title: "Living pieces review",
   robots: { index: false, follow: false },
@@ -27,6 +29,7 @@ export default async function YumiSoulsReviewPage({ searchParams }: {
       cosmic={params.cosmic === "1"}
       strip={numbers(params.strip)}
       pokeAt={params.poke ? Number(params.poke) : undefined}
+      greetAt={params.greet ? Number(params.greet) : undefined}
       cell={Math.max(90, Math.min(520, Number(params.cell) || 220))}
       zoom={Math.max(0.2, Math.min(4, Number(params.zoom) || 1))}
       words={params.words ? Number(params.words) : undefined}
@@ -39,6 +42,7 @@ export default async function YumiSoulsReviewPage({ searchParams }: {
       egg={Number(params.egg) || 0}
       pairs={params.pairs ? numbers(params.pairs) : undefined}
       grown={Number(params.grown) || 0}
+      forms={list(params.forms)}
     />
   );
 }

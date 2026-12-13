@@ -74,8 +74,8 @@ export default function CompanionWord({ pet, stage = 0, name, growth, onSay, onS
   name: string;
   /** How many words it still needs to grow, said once a word is kept; null when grown. */
   growth?: string | null;
-  /** It is saying a word: nobody talks in their sleep. */
-  onSay?: () => void;
+  /** It is saying a word: nobody talks in their sleep. `call`: a new one, its call first (and its greeting). */
+  onSay?: (call: boolean) => void;
   /** A syllable of it said (or its call): how much its body moves, 0..1. */
   onSyllable?: (strength: number) => void;
   /** True while a word waits for the reader's answer. */
@@ -132,7 +132,7 @@ export default function CompanionWord({ pet, stage = 0, name, growth, onSay, onS
   /* In its voice, and its call first only for a word said anew (Chi: 說新字前叫，
      重聽同一字不叫). */
   const speak = (next: Said, call: boolean) => {
-    onSay?.();
+    onSay?.(call);
     const { primary } = sidesOf(next);
     sayAsPet(pet, primary.text, getLanguage(primary.language).speechTag, { call, onSyllable });
   };

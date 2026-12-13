@@ -5,12 +5,13 @@ import { eggShade } from "@/lib/shop/companionCollection";
 
 import { breakAt, EGG_A as A, EGG_B as B, eggPoint, eggShell, freckles, shellMaterial } from "./eggShell";
 import { life } from "./livingPieces";
-import { alive, along, fineChain, mapped, Membrane, Mouth, Snore } from "./companions";
+import { alive, along, fineChain, mapped, Membrane, Mouth, Snore, type Young } from "./companions";
 import { bake, brass, group, mesh, named, phys, std, taperedTube } from "./outfitKit";
+import { real } from "./realism";
 import { bell, bow, crown, flower as blossom, grows, pearls, put, starRing, wreath } from "./keepsakes";
 import { HATCH_NECK } from "./parrot";
 import { jumpRing, rod, tubeClamp } from "./station33Outfit";
-import { animal, blink, furred, gaze, Tendril } from "./souls/creatures";
+import { animal, blink, furred, gaze, Tendril, type Animal } from "./souls/creatures";
 import { Glow, Motes, Puffs, Ripple } from "./souls/props";
 import { bump, clamp01, hash, hold, mix, smooth, Spring, TAU } from "./souls/soul";
 
@@ -145,18 +146,23 @@ function buildEgg(): THREE.Object3D {
 }
 
 /* 噴煙圈小龍: it has been practising. */
-function buildDragon(): THREE.Object3D {
+export function buildDragon(young?: Young<{ look: Animal; hornTips: THREE.Mesh[]; spade: THREE.Mesh; dragon: THREE.Group }>): THREE.Object3D {
   const JADE = 0x2a9a80;
-  const scale = phys(JADE, { roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.2 }), cream = phys(0xffe7b0, { roughness: 0.45 }), horn = phys(0xe9b04a, { roughness: 0.3, clearcoat: 0.6 });
+  // Real scales on its back, soft skin on its belly, keratin horns (realism/).
+  const scale = real(phys(JADE, { roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.2 }), { skin: { kind: "scales" } });
+  const cream = real(phys(0xffe7b0, { roughness: 0.45 }), { skin: { kind: "skin", scale: 0.06 } });
+  const horn = real(phys(0xe9b04a, { roughness: 0.3, clearcoat: 0.6 }), { skin: { kind: "shell", flow: [0, 1, 0] } });
   const Y = -0.47;
   const cup = group(eggShell("cup"), freckles("cup"));
   cup.position.y = Y;
   const look = animal({ fur: JADE, pale: 0xffe7b0, ears: "none", muzzle: 0.25, nose: JADE, eye: 0.098, wet: true, wide: 1.04 });
+  const hornTips: THREE.Mesh[] = [];
   for (const side of [-1, 1]) {
     const h = mesh(taperedTube(new THREE.CatmullRomCurve3([[0, 0, 0], [side * 0.05, 0.13, -0.04], [side * 0.02, 0.25, -0.13]].map(([x, y, z]) => new THREE.Vector3(x, y, z))), t => 0.056 * (1 - t) + 0.006, 16, 10), horn, side * 0.23, 0.34, -0.05);
     const frill = mesh(new THREE.ConeGeometry(0.1, 0.26, 4), scale, side * 0.5, 0.04, -0.08); frill.rotation.z = -side * 1.35; frill.scale.z = 0.3;
     const nostril = mesh(new THREE.SphereGeometry(0.026, 8, 6), std(0x1d4a40, 0, 0.6), side * 0.075, -0.06, 0.665);
     look.head.add(h, frill, nostril);
+    hornTips.push(h);
   }
   for (let i = 0; i < 3; i += 1) { const spine = mesh(new THREE.ConeGeometry(0.052 - i * 0.008, 0.12, 4), cream, 0, 0.46 - i * 0.11, -0.12 - i * 0.14); spine.rotation.x = -0.5 - i * 0.45; look.head.add(spine); }
   const mouth = new Mouth(look.head, [0, -0.25, 0.55], 0.1);
@@ -175,6 +181,7 @@ function buildDragon(): THREE.Object3D {
   face.position.set(...UP);
   const dragon = group(body, belly, ...wings.map(w => w.mesh), tailAt, ...paws, face);
   dragon.position.y = Y;
+  young?.({ look, hornTips, spade, dragon });
   return grows(alive(group(jumpRing(0.032, 0.01, brass()), nest(Y - 0.09, 0.128, -0.03), cup, dragon), piece => {
     const snore = new Snore(piece, face, [0.45, 0.4, 0.4], 0.24);
     const rings = [0, 1, 2].map(() => piece.bring(dragon, mesh(new THREE.TorusGeometry(1, 0.17, 6, 24), phys(0xffffff, { roughness: 1, transparent: true, opacity: 0.6, depthWrite: false }))));
@@ -223,8 +230,9 @@ function buildDragon(): THREE.Object3D {
 }
 
 /* 餘燼小鳳凰: frighten it and it goes up in smoke. It does not mind in the least. */
-function buildPhoenix(): THREE.Object3D {
-  const red = furred(0xe24a1c), gold = furred(0xffb32e), ink = std(0x0a0b0c, 0.1, 0.08), beakGold = phys(0xf59a1c, { roughness: 0.25, clearcoat: 0.8 });
+export function buildPhoenix(young?: Young<{ chick: THREE.Group; crest: Tendril[]; tail: Tendril[]; wings: THREE.Group[]; eyes: THREE.Group[]; flames: THREE.Material }>): THREE.Object3D {
+  // Feathers of barbs on vanes; dark eyes under a cornea (realism/).
+  const red = real(furred(0xe24a1c), { skin: { kind: "feather", flow: [0, -1, -0.3] } }), gold = real(furred(0xffb32e), { skin: { kind: "feather", flow: [0, -1, -0.3] } }), ink = real(phys(0x0a0b0c, { roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.03 }), { skin: { kind: "eye" } }), beakGold = phys(0xf59a1c, { roughness: 0.25, clearcoat: 0.8 });
   const shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.85 });
   const fire = (hot = 0.55) => { const m = mapped(phys(0xffffff, { roughness: 0.5 }), along([[0, 0xc9280e], [0.45, 0xff6a1a], [0.8, 0xffb52e], [1, 0xffe98a]])); m.emissiveMap = m.map; m.emissive.set(0xffffff); m.emissiveIntensity = hot; return m; };
   const flames = fire();
@@ -250,6 +258,7 @@ function buildPhoenix(): THREE.Object3D {
   const roost = group(cup, coals, chick);
   roost.scale.setScalar(1.3);
   roost.position.y = -0.03;
+  young?.({ chick, crest, tail, wings, eyes, flames });
   return grows(alive(group(tubeClamp(brass(), 0.02), roost), piece => {
     const embers = new Motes(piece, chick, 18, new THREE.OctahedronGeometry(0.009, 0), std(0xffb23c, 0, 0.4, { emissive: 0xff8a1c, emissiveIntensity: 1 }));
     const smoke = new Puffs(piece, cup.parent!, 7, 0x6f6a78, 0.3);
@@ -299,10 +308,11 @@ function buildPhoenix(): THREE.Object3D {
 const reborn = (k: number) => k <= 0 ? 0 : 1 + Math.exp(-k * 5) * -Math.cos(k * 14);
 
 /* 星空小鯨魚: the sky is in it; it only came up for air. */
-function buildStarWhale(): THREE.Object3D {
+export function buildStarWhale(young?: Young<{ whale: THREE.Group; flukes: THREE.Group; fins: THREE.Group[]; onHide: (k: number, a: number) => [number, number, number] }>): THREE.Object3D {
   const silver = std(0xdfe6ee, 0.9, 0.2);
-  const hide = mapped(phys(0xffffff, { roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.15 }), along([[0, 0x13236b], [0.4, 0x22418f], [0.62, 0x3b6fc4], [0.7, 0xdfeaff], [1, 0xf6f9ff]]));
-  const navy = phys(0x1c357f, { roughness: 0.22, clearcoat: 1 });
+  // A whale's wet, smooth hide (realism/).
+  const hide = real(mapped(phys(0xffffff, { roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.15 }), along([[0, 0x13236b], [0.4, 0x22418f], [0.62, 0x3b6fc4], [0.7, 0xdfeaff], [1, 0xf6f9ff]])), { skin: { kind: "wet", scale: 0.12 } });
+  const navy = real(phys(0x1c357f, { roughness: 0.22, clearcoat: 1 }), { skin: { kind: "wet", scale: 0.12 } });
   // Nose toward -X; its back is dark and its belly pale, by how high each point is.
   const trunk = mesh(taperedTube(new THREE.CatmullRomCurve3([[-0.2, 0, 0], [-0.1, 0.006, 0], [0.04, 0.0, 0], [0.16, 0.03, 0], [0.25, 0.085, 0]].map(([x, y, z]) => new THREE.Vector3(x, y, z))), t => 0.118 * Math.sqrt(Math.max(0.0005, 1 - Math.max(0, (0.3 - t) / 0.3) ** 2.4)) * (1 - smooth((t - 0.34) / 0.66) * 0.83), 60, 28), hide);
   const at = trunk.geometry.attributes.position, uv = trunk.geometry.attributes.uv, nor = trunk.geometry.attributes.normal;
@@ -330,6 +340,7 @@ function buildStarWhale(): THREE.Object3D {
   const hat = group(eggShell("lid", 0.5), freckles("lid", 0.5)); hat.position.set(-0.112, 0.067, 0); hat.rotation.z = 0.2;
   const whale = group(trunk, flukes, ...fins, ...eyes, ...smile, ...cheeks, stars, hat);
   whale.position.set(0, -0.36, 0.03); whale.rotation.y = 0.3; whale.scale.setScalar(1.12);
+  young?.({ whale, flukes, fins, onHide });
   const sickle = new THREE.Shape(); sickle.absarc(0, 0, 0.034, 0.75, TAU - 0.75, false); sickle.absarc(0.0178, 0, 0.0242, TAU - 1.27, 1.27, true);
   const moon = mesh(new THREE.ExtrudeGeometry(sickle, { depth: 0.007, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 2, curveSegments: 24 }), std(0xffe3a0, 0.3, 0.3, { emissive: 0xffd98a, emissiveIntensity: 0.35 }), 0.004, -0.068, 0.006);
   const line = mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.16, 6), silver, 0, -0.18, 0.012);
@@ -378,13 +389,16 @@ function buildStarWhale(): THREE.Object3D {
 }
 
 /* 雲朵小羊: it makes its own weather, which is whatever yours is. */
-function buildCloudLamb(): THREE.Object3D {
-  const wool = furred(0xf4f8ff), shade = furred(0xd3e0f2);
+export function buildCloudLamb(young?: Young<{ look: Animal; horns: THREE.Mesh[]; fleece: THREE.Group; lamb: THREE.Group }>): THREE.Object3D {
+  // Fleece, not fur: short, curled and thick, darker deep down (realism/).
+  const fleece_ = { fur: { length: 0.07, spacing: 0.3, thickness: 0.8, curl: 1, clump: 0.35, lean: 0.4, root: 0.5 } };
+  const wool = real(furred(0xf4f8ff), fleece_), shade = real(furred(0xd3e0f2), fleece_);
   const look = animal({ fur: 0x4b4660, pale: 0x6b6482, ears: "none", muzzle: 0.17, nose: 0xf0a6b6, eye: 0.09, iris: undefined });
   look.head.scale.set(0.86, 1.02, 0.9);
+  const horns: THREE.Mesh[] = [];
   for (const side of [-1, 1]) {
     const ear = mesh(new THREE.SphereGeometry(0.16, 14, 10), furred(0x4b4660), side * 0.56, 0.06, -0.05); ear.scale.set(1.15, 0.5, 0.35); ear.rotation.z = side * -0.35; look.head.add(ear); look.ears.push(ear);
-    const horn = mesh(taperedTube(new THREE.CatmullRomCurve3(Array.from({ length: 12 }, (_, i) => { const a = i * 0.5; const r = 0.13 * (1 - i * 0.05); return new THREE.Vector3(side * (0.36 + Math.sin(a) * r + i * 0.004), 0.32 + Math.cos(a) * r, 0.02 + i * 0.014); })), t => 0.056 * (1 - t) + 0.01, 30, 10), phys(0xf6dfb4, { roughness: 0.4 })); look.head.add(horn);
+    const horn = mesh(taperedTube(new THREE.CatmullRomCurve3(Array.from({ length: 12 }, (_, i) => { const a = i * 0.5; const r = 0.13 * (1 - i * 0.05); return new THREE.Vector3(side * (0.36 + Math.sin(a) * r + i * 0.004), 0.32 + Math.cos(a) * r, 0.02 + i * 0.014); })), t => 0.056 * (1 - t) + 0.01, 30, 10), phys(0xf6dfb4, { roughness: 0.4 })); look.head.add(horn); horns.push(horn);
     
   }
   look.head.add(bake(group(...[[0, 0.42, 0.12, 0.24], [-0.22, 0.38, 0.06, 0.19], [0.22, 0.38, 0.06, 0.19], [0, 0.36, 0.3, 0.17], [0, 0.56, 0.02, 0.17]].map(([x, y, z, r]) => mesh(new THREE.SphereGeometry(r, 16, 12), wool, x, y, z)))));
@@ -393,6 +407,7 @@ function buildCloudLamb(): THREE.Object3D {
   const tail = mesh(new THREE.SphereGeometry(0.055, 14, 10), wool, 0.315, 0.06, 0.05);
   const legs = [[-0.04, 0.17], [0.05, 0.19], [0.14, 0.17], [0.21, 0.13]].map(([x, z]) => { const leg = group(mesh(new THREE.CapsuleGeometry(0.021, 0.07, 5, 10), furred(0x4b4660), 0, -0.05, 0)); leg.position.set(x, -0.07, z); return leg; });
   const lamb = group(fleece, tail, ...legs, face);
+  young?.({ look, horns, fleece, lamb });
   // What it stands on, of the same stuff.
   const cloudStuff = phys(0xffffff, { roughness: 0.95, sheen: 0.6, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xdfeaff) });
   const cloud = group(...([[-0.22, -0.22, 0.09, 0.1], [-0.1, -0.2, 0.12, 0.13], [0.04, -0.21, 0.13, 0.135], [0.17, -0.2, 0.11, 0.125], [0.28, -0.22, 0.08, 0.095], [-0.02, -0.27, 0.11, 0.11], [0.12, -0.27, 0.1, 0.11]] as const).map(([x, y, z, r], i) => { const puff = mesh(new THREE.SphereGeometry(r, 16, 11), i > 4 ? shade : cloudStuff, x, y, z); puff.scale.y = 0.72; return puff; }));
@@ -448,7 +463,7 @@ function buildCloudLamb(): THREE.Object3D {
 }
 
 /* 開花小鹿: a word for every blossom. */
-function buildForestFawn(): THREE.Object3D {
+export function buildForestFawn(young?: Young<{ look: Animal; antlers: THREE.Group; tips: Array<[number, number, number]>; spots: THREE.Mesh[]; pendant: THREE.Group }>): THREE.Object3D {
   const gold = brass();
   const green = phys(0x4f9a56, { roughness: 0.45, clearcoat: 0.35 }), pale = phys(0x86c274, { roughness: 0.45, clearcoat: 0.35 }), bark = std(0x8a6038, 0, 0.75);
   const R = 0.2, pendant = group();
@@ -463,7 +478,8 @@ function buildForestFawn(): THREE.Object3D {
     const ear = group(group(shell, inner)); ear.children[0].position.x = side * 0.19; ear.position.set(side * 0.38, 0.2, -0.04); ear.rotation.z = side * 0.22; look.head.add(ear); look.ears.push(ear);
     const brow = mesh(new THREE.SphereGeometry(0.045, 10, 8), furred(0xfff0da), side * 0.16, 0.25, 0.4); brow.scale.set(1.2, 0.7, 0.5); look.head.add(brow);
   }
-  for (const [x, y] of [[0, 0.36], [-0.1, 0.42], [0.11, 0.43], [0, 0.48]]) { const spot = mesh(new THREE.SphereGeometry(0.027, 8, 6), furred(0xfff0da), x, y, 0.36 - (y - 0.36) * 1.5); spot.scale.z = 0.4; look.head.add(spot); }
+  const spots: THREE.Mesh[] = [];
+  for (const [x, y] of [[0, 0.36], [-0.1, 0.42], [0.11, 0.43], [0, 0.48]]) { const spot = mesh(new THREE.SphereGeometry(0.027, 8, 6), furred(0xfff0da), x, y, 0.36 - (y - 0.36) * 1.5); spot.scale.z = 0.4; look.head.add(spot); spots.push(spot); }
   const antlers = group();
   const tips: Array<[number, number, number]> = [];
   for (const side of [-1, 1]) {
@@ -483,6 +499,7 @@ function buildForestFawn(): THREE.Object3D {
   const cup = group(eggShell("cup", 0.5), freckles("cup", 0.5)); cup.position.set(0.145, -0.15, 0.035); cup.rotation.z = -0.55;
   const bail = mesh(new THREE.TorusGeometry(0.026, 0.008, 8, 20), gold, 0, R + 0.028, 0);
   pendant.add(hoop, twig, ...leaves, chest, bib, ...hooves, face, cup, bail);
+  young?.({ look, antlers, tips, spots, pendant });
   return grows(alive(group(fineChain(gold), pendant), piece => {
     const pink = phys(0xff9fc0, { roughness: 0.5, side: THREE.DoubleSide }), white = phys(0xfff3f7, { roughness: 0.5, side: THREE.DoubleSide }), eye = std(0xffd25a, 0, 0.5);
     const flower = (material: THREE.Material) => bake(group(...Array.from({ length: 5 }, (_, i) => { const a = (i / 5) * TAU; const petal = mesh(new THREE.SphereGeometry(0.045, 6, 4), material, Math.cos(a) * 0.052, Math.sin(a) * 0.052, 0); petal.scale.set(1, 0.72, 0.28); petal.rotation.z = a; return petal; }), mesh(new THREE.SphereGeometry(0.026, 8, 6), eye, 0, 0, 0.014)));
@@ -523,10 +540,13 @@ function buildForestFawn(): THREE.Object3D {
 }
 
 /* 羽鰓六角恐龍: it has never once stopped smiling. */
-function buildAxolotl(): THREE.Object3D {
+export function buildAxolotl(young?: Young<{ head: THREE.Group; eyes: THREE.Group[]; frill: THREE.Material; gills: Array<{ stalk: Tendril; barbs: THREE.InstancedMesh }>; tail: Tendril; keel: Tendril; all: THREE.Group }>): THREE.Object3D {
   const PINK = 0xf59ab4;
-  const skin = phys(PINK, { roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.2 }), belly = phys(0xffe0e6, { roughness: 0.35, clearcoat: 0.7 }), frill = phys(0xe23e74, { roughness: 0.4, clearcoat: 0.5 });
-  const ink = std(0x0b0b10, 0.1, 0.08), shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.9 });
+  // Wet skin all over, under a film of water; dark eyes under a cornea (realism/).
+  const skin = real(phys(PINK, { roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.2 }), { skin: { kind: "wet" } });
+  const belly = real(phys(0xffe0e6, { roughness: 0.35, clearcoat: 0.7 }), { skin: { kind: "wet" } });
+  const frill = real(phys(0xe23e74, { roughness: 0.4, clearcoat: 0.5 }), { skin: { kind: "wet", scale: 0.03 } });
+  const ink = real(phys(0x0b0b10, { roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.03 }), { skin: { kind: "eye" } }), shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.9 });
   const head = group();
   const skull = mesh(new THREE.SphereGeometry(0.15, 28, 20), skin); skull.scale.set(1.28, 0.82, 0.92);
   const chin = mesh(new THREE.SphereGeometry(0.13, 22, 16), belly, 0, -0.035, 0.025); chin.scale.set(1.28, 0.68, 0.88);
@@ -569,6 +589,7 @@ function buildAxolotl(): THREE.Object3D {
   tail.pose(-0.5, 0.1, 0); keel.pose(-0.5, 0.1, 0);
   const all = group(body, tailAt, head, ...hands);
   all.scale.setScalar(1.18);
+  young?.({ head, eyes, frill, gills, tail, keel, all });
   // Out from the tube is up, toward the reader is forward.
   const perch = named("perch", group(all));
   perch.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)));

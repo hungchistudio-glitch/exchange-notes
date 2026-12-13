@@ -103,9 +103,77 @@ Every piece Yumi can wear is built in code. There are no model files.
     `alive(object, soul)`.
   - Watch them: `/yumi-souls-review?group=lodgers` or `?ids=bagel,pal-fox`,
     with `&hour=21&moon=0.5&rain=1&snow=1&words=12&egg=0.5&cosmic=1&with=…`
-    and `&strip=1,4,9.3` for stills side by side, `&grown=1|2` for those who
+    and `&strip=1,4,9.3` for stills side by side, `&grown=1` to `4` for those who
     grow. Both homes' close-up, notes, egg and album:
     `/standard-home-review?frame=1&wear=pal-fox,beret&words=120&days=34&egg=27&friends=a+b&grew=1[&mode=cosmic]`.
+- **Forms** (Chi, 2026-12-12: 5 個形態, 像數碼寶貝一樣大變身, 不分支).
+  `forms/`: one builder for each form after the first (stages 1–4 of
+  `lib/shop/growth.ts`), worn in the same slot; `buildStation33` takes the
+  stage and builds the form where one is made (`formFor`, any slot), and the rig then
+  skips `growUp`. A form not made yet is the first, grown as before (old
+  stages 1 and 2 are now 2 and 3). Each form keeps the piece's colours and
+  what it is known by, stays out of her eye, is bigger than the one before
+  and under 20,000 triangles even with its soul's lights out, and rests as
+  built (`tests/yumiSouls.test.ts` plays every made form through a day).
+  The fox is the first (`forms/fox.ts`); since 2026-12-13 all nineteen
+  have their four forms, one file each, registered in `forms/index.ts`.
+  A form's first stage is its baby's own builder with a `young` hook
+  (`Young<parts>` in `companions.ts`, also on the hatchlings and the
+  parrot), so stage 1 keeps every habit of the piece it grew from. Stages 2,
+  3 and 4 are on her ring (`ringForm`), beside her (`besideForm`,
+  `warrior()`) and behind her (`behindForm`, `guardian()`), made from the
+  shared kit (`forms/kit.ts`: `head`, `helm`, `wings`, `weapon`, `shield`,
+  `crown`, `addTail`, `formLife`). `wings()`'s `spread` is how far apart a
+  pair stand: a lower pair is turned down by its roll, never by a negative
+  spread, which crossed them over. A soul that changes a material (a
+  phoenix's fire) puts it back with `piece.whenStill`. Count a form's
+  triangles before showing it: Tendrils and lathes add up fast. See them at
+  `/yumi-souls-review?ids=pal-fox&grown=1` … `&grown=4`, or on Home with
+  `/standard-home-review?frame=1&wear=<id>&words=12|40|120|400&days=34`
+  (the review strip frames a necklace's spot, so stage 2+ is hard to see
+  there).
+- **A form close up** (Chi, 2026-12-12: 點到寵物時應該要 zoom in; 2026-12-13:
+  the guardian over her shoulder, and a tap on a pet before a capsule).
+  `formLife` marks the form's head with its skull's radius
+  (`userData.closeLook = SKULL`); `souls/ends.ts` (`portrait`) frames from
+  that alone, the face and a little below it, the chest. Never measure what
+  the head wears: a guardian's crown, crest or mane framed with it came out
+  bigger than all of her, and the camera went back instead of forward. A
+  piece whose framed middle is behind her (a guardian) is seen over her
+  shoulder: `stepClose` turns her aside, away from its face, and looks a
+  little down past her (`OVER_YAW`, `OVER_PITCH` in `scene.ts`). On the
+  Standard home a capsule tapped over one of her little ones asks the stage
+  first (`yumi-piece-tap`, answered by `YumiRingOverlay` with the scene's
+  `petUnder`, the exact point only, which asks the collection behind the
+  scene's import so Home's first load stays inside its ceiling); a drag
+  still takes the capsule, and a key on it still opens its word.
+- **It greets, speaks from its mouth, and shows what it becomes** (Chi,
+  2026-12-13: 三個都做).
+  - **A greeting before it speaks**: `scene.greetPiece(id)` → `soul.greet()`
+    sets `SoulFrame.greet` (0..1 over `GREET_SECONDS`, else -1) and hops;
+    `greeting(f.greet)` is its envelope. `formLife` turns it into each form's
+    gesture: a knight's salute (`SALUTE`: the arm up and the weapon turned
+    upright in the hand, never levelled at the reader), a guardian's wings
+    raised and opened, lights and jets flaring, orbits widening. The fox has
+    its own life and does the same in `forms/fox.ts`. The close-up greets a
+    little one once the camera has come, and again before a word said anew.
+    `tests/yumiSouls.test.ts` greets every piece in its day: it must still
+    rest as built.
+  - **Its mouth**: `Mouth` marks its group `userData.speaksFrom`;
+    `OutfitRig.mouthOf` gives the mouth, the head's middle and its radius in
+    her frame (its top, middle and half size for one without a mouth), and
+    `scene.mouthOf` the same in the window's px, for
+    `components/family/PetBubble.tsx`.
+  - **The next form's shadow**: `scene.formShadow(id, stage)` draws a form
+    in one flat colour with the scene's own renderer into a small target,
+    between frames, once a visit (`formShadow.ts`), never a second WebGL
+    context, and never disposing a geometry the scene is drawing.
+- **Cosmic: her canvas reaches up behind the readings** (Chi, 2026-12-13:
+  不會被上面的 UI 擋到). `CosmicHomeYumi` makes her canvas `SKY_ROOM` of her
+  radii taller above the stage, fading in at the top (a mask), so a
+  guardian's head and crown are not cut flat at the stage's top edge;
+  `corner.y` says how far down the stage starts in it. The readings over it
+  are thin glass (`CommandDeck.module.css`), their words haloed.
 - **Growing up** (Chi, 2026-12-10: 會長大). `keepsakes.ts`: a builder wraps a
   companion or a hatchling in `grows(object, { keep, size?, hung?, fixed? })`,
   and the rig calls `growUp` before its soul starts, at the stage

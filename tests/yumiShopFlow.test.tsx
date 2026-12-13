@@ -391,7 +391,10 @@ describe("an egg (Chi, 2026-12-10)", () => {
     expect(screen.getByRole("button", { name: "Hatch it" })).toBeInTheDocument();
     expect(eggShelf().querySelectorAll('[data-hatchling="sealed"]')).toHaveLength(7);
     expect(eggShelf().textContent).not.toContain("dragonling");
-    await screen.findByRole("dialog", { name: "Smoke-ring dragonling" }, { timeout: 8000 });
+    /* The reveal names it once its 3D egg is in, or after twelve seconds whatever happens
+       (RelicReveal's `late`). Here three.js and every builder load on the first hatch, and with
+       nineteen pets' forms that alone took eleven seconds (2026-12-13), so wait as long as it would. */
+    await screen.findByRole("dialog", { name: "Smoke-ring dragonling" }, { timeout: 15_000 });
     fireEvent.click(await within(reveal).findByRole("button", { name: "Wear it" }, { timeout: 8000 }));
     await waitFor(() => expect(wear).toHaveBeenCalledWith({ charm: "hatch-dragon" }));
     await waitFor(() => expect(stand()).toEqual({ charm: "hatch-dragon" }));
@@ -400,7 +403,7 @@ describe("an egg (Chi, 2026-12-10)", () => {
     expect(eggShelf().querySelectorAll('[data-hatchling="sealed"]')).toHaveLength(6);
     expect(within(eggShelf()).getByRole("button", { name: /^Get an egg/ })).toBeInTheDocument();
     vi.restoreAllMocks();
-  });
+  }, 45_000);
 });
 
 it("says no piece matches only when a choice was made", async () => {

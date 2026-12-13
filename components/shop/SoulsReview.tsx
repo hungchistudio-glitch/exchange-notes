@@ -4,29 +4,39 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { shopItem } from "@/lib/shop/catalog";
+import { stageFrom } from "@/lib/shop/growth";
 import { FRIENDSHIPS } from "@/lib/yumi3d/souls/friends";
 import { SOUL_GROUPS, type SoulGroup } from "@/lib/yumi3d/souls/registry";
 import type { Gallery } from "@/lib/yumi3d/souls/gallery";
 import { pretendSkies, tellSouls } from "@/lib/yumi3d/souls/world";
 
+/** Each of a little one's five forms, side by side (?forms=pal-fox; Chi, 2026-12-12). */
+const STAGES = [0, 1, 2, 3, 4] as const;
+const STAGE_NAMES = ["寶寶", "少年", "成年", "完全體", "究極體"];
+const GROWS_FROM = STAGES.map(stage => stageFrom(stage));
+
 /* The workshop's window onto the living pieces (app/yumi-souls-review). */
 export default function SoulsReview(props: {
-  group: string; ids: string[]; also: string[]; cosmic: boolean; strip: number[]; pokeAt?: number; cell: number; zoom: number;
+  group: string; ids: string[]; also: string[]; cosmic: boolean; strip: number[]; pokeAt?: number; greetAt?: number; cell: number; zoom: number;
   words?: number; moon?: number; hour?: number; rain: number; snow: number; word?: string; kept: string[]; egg: number; pairs?: number[]; grown: number;
+  forms: string[];
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [columns, setColumns] = useState(0);
   const [ready, setReady] = useState(false);
   const ids = useMemo(
-    () => (props.pairs ? FRIENDSHIPS.slice(props.pairs[0], props.pairs[0] + (props.pairs[1] ?? 6)).map(({ id }) => id) : props.ids.length ? props.ids : [...(SOUL_GROUPS[props.group as SoulGroup] ?? [])]),
-    [props.ids, props.group, props.pairs],
+    () => (props.forms.length ? props.forms.flatMap(id => STAGES.map(stage => `${id}@${stage}`))
+      : props.pairs ? FRIENDSHIPS.slice(props.pairs[0], props.pairs[0] + (props.pairs[1] ?? 6)).map(({ id }) => id)
+      : props.ids.length ? props.ids : [...(SOUL_GROUPS[props.group as SoulGroup] ?? [])]),
+    [props.ids, props.group, props.pairs, props.forms],
   );
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const fit = Math.max(1, Math.floor(document.documentElement.clientWidth / props.cell));
+    // Five forms make a row of their own where the screen is wide enough.
+    const fit = Math.max(1, Math.min(props.forms.length ? STAGES.length : Infinity, Math.floor(document.documentElement.clientWidth / props.cell)));
     pretendSkies(props.moon !== undefined || props.hour !== undefined ? { moon: props.moon, hour: props.hour } : null);
-    tellSouls({ rain: props.rain, snow: props.snow, wordsToday: props.words ?? 0, word: props.word ?? null, tongues: {}, egg: props.egg, grown: Object.fromEntries(ids.map(id => [id, props.grown])) });
+    tellSouls({ rain: props.rain, snow: props.snow, wordsToday: props.words ?? 0, word: props.word ?? null, tongues: {}, egg: props.egg, grown: Object.fromEntries(ids.map(id => [id.split("@")[0], props.grown])) });
     // Words kept along a strip: "ja@3" is a Japanese one at its third second.
     const kept = props.kept.map(one => one.split("@")).map(([code, at]) => ({ code, at: Number(at) || 0 }));
     const keep = kept.length ? (t: number) => {
@@ -38,7 +48,7 @@ export default function SoulsReview(props: {
     let gone = false;
     void import("@/lib/yumi3d/souls/gallery").then(({ openGallery }) => openGallery(canvas, {
       ids, also: props.also, columns: fit, cell: props.cell, cosmic: props.cosmic, zoom: props.zoom,
-      strip: props.strip.length ? props.strip : undefined, pokeAt: props.pokeAt, onMoment: keep, cancelled: () => gone,
+      strip: props.strip.length ? props.strip : undefined, pokeAt: props.pokeAt, greetAt: props.greetAt, onMoment: keep, cancelled: () => gone,
       onReady: () => { if (!gone) { setColumns(props.strip.length || fit); setReady(true); } },
     })).then(opened => { if (gone) opened?.dispose(); else gallery = opened; });
     return () => { gone = true; gallery?.dispose(); pretendSkies(null); };
@@ -64,7 +74,7 @@ export default function SoulsReview(props: {
             left: props.strip.length ? 0 : (i % columns) * props.cell,
             top: (props.strip.length ? i : Math.floor(i / columns)) * props.cell,
           }}>
-            {shopItem(id)?.names["traditional-chinese"]} {id}
+            {id.includes("@") ? `${STAGE_NAMES[Number(id.split("@")[1])]} · ${GROWS_FROM[Number(id.split("@")[1])]} 字` : `${shopItem(id)?.names["traditional-chinese"]} ${id}`}
           </span>
         ))}
       </div>

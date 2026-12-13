@@ -3,10 +3,11 @@ import * as THREE from "three";
 import { cjkSansFor } from "@/lib/fonts/cjkFaces";
 import type { LanguageCode } from "@/lib/languages";
 
-import { alive, Snore } from "./companions";
+import { alive, Snore, type Young } from "./companions";
 import { eggShell, freckles } from "./eggShell";
 import { bow, crown, grows, put } from "./keepsakes";
 import { bake, brass, clothBand, group, mesh, named, phys, std, taperedTube, type NeckPiece } from "./outfitKit";
+import { real } from "./realism";
 import { rod } from "./station33Outfit";
 import { blink, furred, gaze, Tendril } from "./souls/creatures";
 import { Glow, Motes, Ripple } from "./souls/props";
@@ -141,21 +142,23 @@ function bubble(word: string, colour: number): Uint8ClampedArray | null {
 
 const FAN = 0.145;
 
-function buildParrot(): NeckPiece {
-  const coat = furred(VIOLET), cream = furred(0xfffaf0);
-  const ink = std(0x0a0a10, 0.1, 0.08), shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.9 });
+export function buildParrot(young?: Young<{ head: THREE.Group; bird: THREE.Group }>): NeckPiece {
+  // Feathers of barbs on vanes; dark eyes under a cornea (realism/).
+  const plumage = { skin: { kind: "feather" as const, flow: [0, -1, -0.3] as const } };
+  const coat = real(furred(VIOLET), plumage), cream = real(furred(0xfffaf0), plumage);
+  const ink = real(phys(0x0a0a10, { roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.03 }), { skin: { kind: "eye" } }), shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.9 });
   const honey = phys(0xf3b65c, { roughness: 0.28, clearcoat: 0.9 }), rosy = phys(0xc99aa8, { roughness: 0.55 });
 
   // Its body: one round shape from the neck to where the tail comes out.
   const outline = new THREE.CatmullRomCurve3([[0.004, -0.262], [0.078, -0.24], [0.142, -0.172], [0.176, -0.07], [0.168, 0.03], [0.134, 0.11], [0.09, 0.16], [0.004, 0.185]].map(([x, y]) => new THREE.Vector3(x, y, 0)));
-  const body = mesh(new THREE.LatheGeometry(outline.getPoints(22).map(p => new THREE.Vector2(Math.max(0.0001, p.x), p.y)), 32), phys(0xffffff, { map: down(), roughness: 0.86, sheen: 0.6, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xcfc5ff) }));
+  const body = mesh(new THREE.LatheGeometry(outline.getPoints(22).map(p => new THREE.Vector2(Math.max(0.0001, p.x), p.y)), 32), real(phys(0xffffff, { map: down(), roughness: 0.86, sheen: 0.6, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xcfc5ff) }), plumage));
   body.scale.z = 0.94;
 // Its breast paler, as if the light came up through the down.
 
   // Wings: pale-edged scales over long dark feathers.
-  const feathered = phys(0xffffff, { map: down(true), roughness: 0.8, sheen: 0.5, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xa795f5) });
+  const feathered = real(phys(0xffffff, { map: down(true), roughness: 0.8, sheen: 0.5, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xa795f5) }), plumage);
   const wings = [-1, 1].map(side => {
-    const long = furred(0x3b2c86);
+    const long = real(furred(0x3b2c86), plumage);
     const shoulder = mesh(new THREE.SphereGeometry(0.1, 22, 16), feathered, side * 0.012, -0.05, 0); shoulder.scale.set(0.3, 1.05, 0.95);
     const quills = [0, 1, 2].map(i => { const q = mesh(new THREE.SphereGeometry(0.06, 14, 10), long, side * (0.006 - i * 0.005), -0.17 - i * 0.026, -0.032 - i * 0.018); q.scale.set(0.2, 1.7 - i * 0.12, 0.52); q.rotation.x = 0.28; return q; });
     const wing = named(side < 0 ? "wing0" : "wing1", group(bake(group(shoulder, ...quills))));
@@ -217,6 +220,13 @@ function buildParrot(): NeckPiece {
   const band = clothBand(phys(0xffffff, { map: weave, roughness: 0.5, sheen: 0.8, sheenColor: new THREE.Color(0xdcd4ff) }), 0.17, 0.052);
 
   let reach = 1, speaks = false;
+  // Grown into its first form (forms/parrot.ts): its tail as long as it grew, and all seven to say.
+  if (young) {
+    young({ head, bird });
+    reach = 1.13;
+    speaks = true;
+    feathers.forEach(({ one }, i) => one.pose((i - 3) * 0.05, 0.03, i * 0.7, 0.02, reach));
+  }
   grows(alive(front, piece => {
     const rise = new Motes(piece, bird, 21, new THREE.OctahedronGeometry(0.0125, 0), std(0xffffff, 0, 0.4, { emissive: 0xfff4d6, emissiveIntensity: 1 }));
     const glows = feathers.map(f => new Glow(piece, f.root, f.colour, 0.34, [0, f.far * 0.88, 0]));

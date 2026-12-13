@@ -89,6 +89,13 @@ export type SoulFrame = {
    * mouth opens with it. 0 whenever it is not talking.
    */
   say: number;
+  /**
+   * Greeting the reader before it talks (Chi, 2026-12-13: 說話前先有反應): how
+   * far through it, 0..1 over GREET_SECONDS, or -1 while it is not. Each form
+   * makes its own of it (forms/kit.ts, formLife: wings opened, a salute, its
+   * lights up); `greeting(f.greet)` is how much, 0..1.
+   */
+  greet: number;
   /** Just put on: 1, gone in about three seconds (it looks about). */
   fresh: number;
   /** 0 Standard .. 1 Yumi Cosmic. */
@@ -342,6 +349,11 @@ export const ambient = { night: 0 };
 // ------------------------------------------------------------------- mood
 
 /** How long it stays up after it is woken, and how long it sleeps. */
+/** How long a greeting lasts: up in a third, held, and down by the end. */
+export const GREET_SECONDS = 1.1;
+/** How much of its greeting it is doing now, 0..1, from `f.greet`. */
+export const greeting = (greet: number) => (greet < 0 ? 0 : hold(greet, 0.3));
+
 const UP_SECONDS = 9;
 const NAP_SECONDS: readonly [number, number] = [5, 12];
 /** The habit all of them have: a look at who they are worn with. */
@@ -382,7 +394,7 @@ export class Soul {
     this.update_ = build(piece);
     shareMaterials(piece.extras);
     this.frame = {
-      t: 0, dt: 0, c: this.clock, awake: 0, joy: 0, say: 0, fresh: 1, night: 0, away: 0,
+      t: 0, dt: 0, c: this.clock, awake: 0, joy: 0, say: 0, greet: -1, fresh: 1, night: 0, away: 0,
       world: { rain: 0, snow: 0, moon: 0, hour: 12, study: 0, word: null, tongues: {}, egg: 0, eggTone: null, eggVoice: null, grown: {} },
       look: null, cloth: null, eye: { pupil: 1 }, tones: [],
       friend: () => null,
@@ -476,6 +488,19 @@ export class Soul {
     this.saidRest = this.piece.rested;
   }
 
+  /**
+   * Greets the reader: awake, glad, a hop, and its own gesture over the next
+   * GREET_SECONDS (f.greet). Asked again meanwhile, it does not start over.
+   */
+  greet() {
+    const t = this.frame.t;
+    if (t - this.greetAt < GREET_SECONDS) return;
+    this.greetAt = t;
+    this.stir(0.8);
+    this.speak(0.7);
+  }
+  private greetAt = -Infinity;
+
   /** Woken: put on, touched, or by a friend. */
   stir(strength: number) {
     this.joy = Math.min(1, this.joy + strength);
@@ -511,6 +536,8 @@ export class Soul {
     this.away += ((this.out ? 1 : 0) - this.away) * (1 - Math.exp(-dt * 11));
     if (this.away < 0.01 && !this.out) this.away = 0;
     f.awake = this.awake; f.joy = this.joy; f.fresh = this.fresh; f.night = night; f.away = this.away;
+    const greeted = (seconds - this.greetAt) / GREET_SECONDS;
+    f.greet = greeted >= 0 && greeted < 1 ? greeted : -1;
     f.world = around.world; f.cloth = around.cloth;
     f.friend = around.friend; f.friendOf = around.friendOf; f.eye = around.eye; f.tones = around.tones;
     // Worn together they notice each other (Chi: 彼此認識): now and then a look, at one of them or up at her.

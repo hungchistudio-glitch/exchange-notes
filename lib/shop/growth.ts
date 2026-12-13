@@ -1,8 +1,12 @@
 /* =========================================================
    會長大、記得你 (Chi, 2026-12-10)
 
-   A companion or a hatchling grows up with the words kept since it came:
-   three sizes, and it only ever grows. How many words and since when are the
+   A companion or a hatchling grows up with the words kept since it came,
+   and it only ever grows. Since 2026-12-12 (Chi: 外型要有所變化, after how
+   a Digimon evolves) that is five forms, each a new look of its own that
+   keeps only its colours and what it is known by: baby, young, grown,
+   perfect, ultimate, at 9, 33, 99 and 333 words, one path each. The forms
+   are lib/yumi3d/forms/. How many words and since when are the
    database's to say (`*_yumi_growing_companions.sql`, from the energy
    ledger); here they become a size, a count of days, and the day worth
    saying something about. No three.js: what each size looks like is
@@ -12,11 +16,15 @@
 /** Since when one has been the reader's (ms), and the words kept in that time. */
 export type Companionship = { since: number; words: number };
 
-/** Words that make it grow: to its second size, and to its third. */
-export const GROWS_AT = [33, 99] as const;
-export type GrowthStage = 0 | 1 | 2;
+/** Words that make it grow into each form after the first. */
+export const GROWS_AT = [9, 33, 99, 333] as const;
+export type GrowthStage = 0 | 1 | 2 | 3 | 4;
+export const LAST_STAGE: GrowthStage = 4;
 
-export const stageOf = (words: number): GrowthStage => (words >= GROWS_AT[1] ? 2 : words >= GROWS_AT[0] ? 1 : 0);
+export const stageOf = (words: number): GrowthStage => GROWS_AT.filter(at => words >= at).length as GrowthStage;
+
+/** Where the stage it is in began, in words. */
+export const stageFrom = (stage: GrowthStage): number => (stage === 0 ? 0 : GROWS_AT[stage - 1]);
 
 /** Words still to keep before it grows; null once it is as big as it gets. */
 export function wordsToGrow(words: number): number | null {

@@ -68,6 +68,16 @@ function anchorFor(fit: "square" | "stage", width: number, height: number) {
  */
 const FLOOR_BELOW = 1.14;
 const REFLECTION_ROOM = 1.6;
+/*
+ * And above the stage, behind the readings, in her radii: a little one grown
+ * into a guardian stands behind her, and its crown and wings rise past the
+ * stage's top. They were cut flat along it (Chi, 2026-12-13: 寵物不應該被上面的
+ * UI 擋到); now they show through the readings' frosted glass
+ * (CommandDeck.module.css) and fade out into the night above it.
+ */
+const SKY_ROOM = 1.5;
+/** How much of that room, from its top, the fade takes. */
+const SKY_FADE = 0.5;
 
 /** The floor line under her stand, in the stage's px. */
 export function cosmicFloorFor(width: number, height: number) {
@@ -220,7 +230,14 @@ export default function CosmicHomeYumi({
         const anchor = anchorFor("stage", width, height);
         const floor = Math.round(cosmicFloorFor(width, height) * 2) / 2;
         const below = Math.max(0, Math.ceil(floor + anchor.r * REFLECTION_ROOM - height));
-        canvas.style.height = below && !lent ? `${height + below}px` : "";
+        const above = lent ? 0 : Math.ceil(anchor.r * SKY_ROOM);
+        canvas.style.height = (below || above) && !lent ? `${height + below + above}px` : "";
+        canvas.style.marginTop = above ? `${-above}px` : "";
+        const fade = above ? `linear-gradient(to bottom, transparent, #000 ${Math.round(above * SKY_FADE)}px)` : "";
+        canvas.style.maskImage = fade;
+        canvas.style.setProperty("-webkit-mask-image", fade);
+        // The stage's corner, in her canvas: as far down it as the canvas reaches above.
+        if (!lent) corner = { x: 0, y: above };
         stateRef.current.glowRef?.current?.style.setProperty("--yumi-floor", `${floor}px`);
         const figure = host.parentElement;
         figure?.style.setProperty("--her-floor", `${floor}px`);
@@ -443,6 +460,9 @@ export default function CosmicHomeYumi({
       stateRef.current.glowRef?.current?.style.setProperty("--voice-level", "0");
       /* The scene is shared: no reflection, and its own height, for the next. */
       canvas.style.height = "";
+      canvas.style.marginTop = "";
+      canvas.style.maskImage = "";
+      canvas.style.removeProperty("-webkit-mask-image");
       if (handle) {
         handle.setGround?.(null);
         handle.pointerCancel?.();

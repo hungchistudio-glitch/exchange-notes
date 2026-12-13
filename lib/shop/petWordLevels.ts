@@ -16,8 +16,10 @@ export type WordLevel = "A2" | "B1" | "B2";
 
 export const LEVELS_FOR_STAGE: Readonly<Record<GrowthStage, readonly WordLevel[]>> = {
   0: ["A2", "B1"],
-  1: ["B1", "B2"],
-  2: ["B2"],
+  1: ["B1"],
+  2: ["B1", "B2"],
+  3: ["B2"],
+  4: ["B2"],
 };
 
 /** A word a companion brings: not in the library yet. */

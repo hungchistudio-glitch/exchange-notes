@@ -999,6 +999,20 @@ export default function YumiRingOverlay({
     const onGaze = (event: Event) => { gazePoint = (event as CustomEvent).detail; };
     const stage = stageRef.current;
     stage?.addEventListener("yumi-cookie-gaze", onGaze);
+    /* A capsule floating over one of her little ones gives way to it (Chi,
+       2026-12-13: 點寵物時優先算點到寵物): a tap where the pet itself is
+       under the finger brings the camera to it, not the capsule's word.
+       The capsule asks (FloatingCookieField) and a drag still takes it. */
+    const onPieceTap = (event: Event) => {
+      if (openRef.current || answeringRef.current || returningHomeRef.current) return;
+      const { x, y } = (event as CustomEvent<{ x: number; y: number }>).detail;
+      const scene = sceneRef.current;
+      const piece = scene?.lookClosely ? scene.petUnder?.(x, y) : null;
+      if (!piece) return;
+      event.preventDefault();
+      setClosePiece(piece);
+    };
+    stage?.addEventListener("yumi-piece-tap", onPieceTap);
     /* A capsule crossing her floor line ripples it (lib/home/floorRipple.ts). */
     const onFloorRipple = (event: Event) => {
       const detail = (event as CustomEvent<FloorRippleDetail>).detail;
@@ -1621,6 +1635,7 @@ export default function YumiRingOverlay({
       cancelCanvasGestureRef.current = null;
       sceneRef.current = null;
       stage?.removeEventListener("yumi-cookie-gaze", onGaze);
+      stage?.removeEventListener("yumi-piece-tap", onPieceTap);
       if (feelModuleRef.current) window.removeEventListener(feelModuleRef.current.YUMI_FLOOR_RIPPLE, onFloorRipple);
       feelRef.current?.dispose();
       feelRef.current = null;

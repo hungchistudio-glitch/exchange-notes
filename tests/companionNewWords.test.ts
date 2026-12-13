@@ -25,12 +25,14 @@ describe("the dictionary's levels", () => {
 });
 
 describe("the words it brings", () => {
-  it("are of its size: A2–B1 small, B1–B2 grown, B2 at its biggest", async () => {
+  it("are of its form: A2–B1 a baby, B1 young, B1–B2 grown, B2 from then on", async () => {
     const { wordsToBring } = await import("@/lib/shop/companionNewWords");
-    const levels = (stage: 0 | 1 | 2) => new Set(wordsToBring({ learning: "es", support: "zh-TW", stage, count: 24, seed: `s${stage}` }).map(word => word.level));
+    const levels = (stage: 0 | 1 | 2 | 3 | 4) => new Set(wordsToBring({ learning: "es", support: "zh-TW", stage, count: 24, seed: `s${stage}` }).map(word => word.level));
     for (const level of levels(0)) expect(["A2", "B1"]).toContain(level);
-    for (const level of levels(1)) expect(["B1", "B2"]).toContain(level);
-    expect([...levels(2)]).toEqual(["B2"]);
+    expect([...levels(1)]).toEqual(["B1"]);
+    for (const level of levels(2)) expect(["B1", "B2"]).toContain(level);
+    expect([...levels(3)]).toEqual(["B2"]);
+    expect([...levels(4)]).toEqual(["B2"]);
   });
 
   it("are in the language learned, with its meaning, and never written the same in both", async () => {
@@ -61,8 +63,8 @@ describe("the words it brings", () => {
     expect((await ask("learning=es&support=en&stage=0")).status).toBe(401);
     auth.user = { id: "me" };
     expect((await ask("learning=xx&support=en&stage=0")).status).toBe(400);
-    expect((await ask("learning=es&support=en&stage=3")).status).toBe(400);
-    const response = await ask("learning=es&support=en&stage=2&count=99");
+    expect((await ask("learning=es&support=en&stage=5")).status).toBe(400);
+    const response = await ask("learning=es&support=en&stage=4&count=99");
     expect(response.status).toBe(200);
     const { words } = await response.json() as { words: { level: string }[] };
     expect(words).toHaveLength(24);

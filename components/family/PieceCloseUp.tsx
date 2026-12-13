@@ -12,10 +12,12 @@ import { fill, plural } from "@/lib/i18n/format";
 import { shopItem, type YumiOutfit } from "@/lib/shop/catalog";
 import { isLittleOne, littleName, sentence } from "@/lib/shop/companionCollection";
 import { useFamily } from "@/lib/shop/family";
-import { daysTogether, GROWS_AT, stageOf, wordsToGrow } from "@/lib/shop/growth";
+import { formName } from "@/lib/shop/formNames";
+import { daysTogether, GROWS_AT, LAST_STAGE, stageFrom, stageOf, wordsToGrow } from "@/lib/shop/growth";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 
 import CompanionWord, { type CompanionWordHandle } from "./CompanionWord";
+import { PetBubble } from "./PetBubble";
 import PiecePicture from "./PiecePicture";
 import { DiaryKey, PetHandbook, PetWish } from "./PetWords";
 import styles from "./Family.module.css";
@@ -157,6 +159,23 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone }: {
     return () => window.removeEventListener("resize", resized);
   }, [shown, leaving, look]);
 
+  /* Come up to, a little one greets the reader once the camera is there
+     (Chi, 2026-12-13: 說話前先有反應): a hop and its form's own gesture, a
+     knight's salute, a guardian's wings (scene.ts, greetPiece). */
+  useEffect(() => {
+    if (leaving || !isLittleOne(shown)) return;
+    let frame = 0;
+    const started = performance.now();
+    const wait = () => {
+      const handle = lentRef.current?.handle;
+      if (!handle) return;
+      if ((handle.closeness?.() ?? 1) >= 0.85) { handle.greetPiece?.(shown); return; }
+      if (performance.now() - started < 2_000) frame = requestAnimationFrame(wait);
+    };
+    frame = requestAnimationFrame(wait);
+    return () => cancelAnimationFrame(frame);
+  }, [shown, leaving]);
+
   useEffect(() => {
     if (!leaving) return;
     lentRef.current?.handle.lookAt?.(null);
@@ -233,16 +252,39 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone }: {
     else lentRef.current?.handle.stirPiece?.(shown, 1);
   };
 
+  /* The shadow of what it grows into next (Chi, 2026-12-13: 下一形態剪影),
+     drawn by her scene once the camera has come and its greeting is under
+     way, in a quiet moment, and kept for the visit (formShadow.ts). */
+  const keptCount = (id: string, base: number) => Math.max(base, keptHere?.id === id ? keptHere.base + keptHere.count : 0);
+  const ahead = isLittleOne(shown) && family.companions[shown] ? stageOf(keptCount(shown, family.companions[shown].words)) : LAST_STAGE;
+  const nextKey = ahead < LAST_STAGE ? `${shown}@${ahead + 1}` : null;
+  const [shadow, setShadow] = useState<{ key: string; url: string | null } | null>(null);
+  useEffect(() => {
+    if (!nextKey || leaving) return;
+    const [id, at] = nextKey.split("@");
+    let idle = 0;
+    const draw = () => setShadow({ key: nextKey, url: lentRef.current?.handle.formShadow?.(id, Number(at)) ?? null });
+    const timer = window.setTimeout(() => {
+      idle = typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(draw, { timeout: 1500 }) : window.setTimeout(draw, 0);
+    }, 1600);
+    return () => {
+      window.clearTimeout(timer);
+      if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idle);
+      window.clearTimeout(idle);
+    };
+  }, [nextKey, leaving]);
+  const shadowUrl = shadow?.key === nextKey ? shadow.url : null;
+
   const item = shopItem(shown);
   if (!item) return null;
   const one = isLittleOne(item.id) ? family.companions[item.id] : undefined;
   const days = one ? daysTogether(one.since) : 0;
   // Its size is the database's; the count may run ahead of it by what was kept here.
   const stage = one ? stageOf(one.words) : 0;
-  const words = one ? Math.max(one.words, keptHere?.id === item.id ? keptHere.base + keptHere.count : 0) : 0;
+  const words = one ? keptCount(item.id, one.words) : 0;
   const left = one ? wordsToGrow(words) : null;
   const shownStage = stageOf(words);
-  const from = shownStage === 0 ? 0 : GROWS_AT[0];
+  const from = stageFrom(shownStage);
   const number = (value: number) => value.toLocaleString(locale);
   const called = littleName(item, language);
   const growLine = left === null ? null : plural(left, locale, copy.growOne, copy.growOther, { count: number(left) });
@@ -301,19 +343,32 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone }: {
       </button>
 
       <div className={styles.panel} inert={book}>
-        <h2 id={nameId} className={styles.name} key={item.id}>{item.names[language]}</h2>
+        {/* A little one is called what its form is (Chi, 2026-12-13: 形態名稱). */}
+        <h2 id={nameId} className={styles.name} key={`${item.id}@${one ? shownStage : 0}`}>{one ? formName(item.id, shownStage, language) : item.names[language]}</h2>
         {one ? (
           <>
             <p className={styles.days}>
               <span>{days === 1 ? copy.dayOne : fill(copy.day, { count: number(days) })}</span>
               <span>{plural(one.words, locale, copy.wordsOne, copy.wordsOther, { count: number(one.words) })}</span>
             </p>
+            {/* Its five forms, the way to the next filling as it grows, and
+                the next one a shadow of what it becomes (Chi, 2026-12-13). */}
             <div className={styles.growth}>
-              <span className={styles.growthBar} aria-hidden="true">
-                {GROWS_AT.map((at, i) => (
-                  <i key={at} style={{ "--full": shownStage > i ? 1 : shownStage === i ? (words - from) / (at - from) : 0 } as CSSProperties} />
-                ))}
-              </span>
+              <ol className={styles.ladder} aria-label={copy.formsLabel}>
+                {copy.stages.map((label, i) => {
+                  const step = i < shownStage ? "past" : i === shownStage ? "now" : i === shownStage + 1 ? "next" : "later";
+                  const reach = i <= shownStage ? 1 : step === "next" ? (words - from) / (GROWS_AT[shownStage as 0 | 1 | 2 | 3] - from) : 0;
+                  return (
+                    <li key={label} data-step={step} aria-current={step === "now" ? "step" : undefined} style={{ "--reach": reach } as CSSProperties}>
+                      <span className={styles.rung} aria-hidden="true">
+                        {step === "next" && shadowUrl && <i className={styles.shadow} style={{ maskImage: `url(${shadowUrl})`, WebkitMaskImage: `url(${shadowUrl})` }} />}
+                      </span>
+                      <span className={styles.rungName}>{label}</span>
+                      {step === "next" && <span className="sr-only">{copy.nextForm}</span>}
+                    </li>
+                  );
+                })}
+              </ol>
               <span>{growLine ?? copy.grown}</span>
             </div>
             {/* The word it is asking first, under it the wish in one row and the
@@ -325,7 +380,11 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone }: {
               stage={stage}
               name={called}
               growth={growLine}
-              onSay={() => lentRef.current?.handle.attendPiece?.(item.id)}
+              onSay={call => {
+                lentRef.current?.handle.attendPiece?.(item.id);
+                // A new word: it greets the reader first, as its call plays.
+                if (call) lentRef.current?.handle.greetPiece?.(item.id);
+              }}
               onSyllable={strength => lentRef.current?.handle.speakPiece?.(item.id, strength)}
               onAttend={attend}
               onGlad={glad}
@@ -348,6 +407,14 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone }: {
           </ul>
         )}
       </div>
+      {one && (
+        <PetBubble
+          id={item.id}
+          stage={shownStage}
+          mouthOf={id => lentRef.current?.handle.mouthOf?.(id) ?? null}
+          hidden={book || leaving}
+        />
+      )}
       {tuck && <TuckedWord key={tuck.n} {...tuck} onDone={tucked} />}
       {book && one && (
         <PetHandbook
