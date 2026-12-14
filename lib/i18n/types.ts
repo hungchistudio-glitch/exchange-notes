@@ -3352,6 +3352,12 @@ export type TranslationDictionary = {
     formsLabel: string;
     /** The next form's shadow, for a screen reader. */
     nextForm: string;
+    /** The evolution studio (Chi, 2026-12-13): said as it starts, the key that skips it, and its new name's line. */
+    evolving: string;
+    skipEvolution: string;
+    evolved: string;
+    /** Its element, by the elements' ids (lib/shop/elements.ts). */
+    elements: { fire: string; water: string; grass: string; wood: string; stone: string; divine: string };
     listen: string;
     recall: string;
     reveal: string;

@@ -7,7 +7,7 @@ import {
   type WordOverlay,
 } from "./heroMaterial";
 import { startTitleRipple } from "./heroRipple";
-import { TITLE_WORDS } from "./heroWords";
+import { TITLE_WORDS, type TitleWords } from "./heroWords";
 
 /* =========================================================
    The first screen, alive after it arrives (Chi, 2026-12-01: 更有生命感)
@@ -38,6 +38,10 @@ import { TITLE_WORDS } from "./heroWords";
 
    The breathing mist and the scroll's parallax are the stylesheet's own
    (LandingPage.module.css), under [data-hero-life].
+
+   The word's turns are `startWordLife`, which every section's title below
+   plays too, with its own word (sections/titleLife.ts; Chi, 2026-12-13:
+   跟最上面一模一樣).
    ========================================================= */
 
 const OWN_WORD_MS = 3_600;
@@ -72,7 +76,8 @@ export function startHeroLife(stage: HTMLElement): () => void {
   }
 
   cleanups.push(eyeLife(stage, awake));
-  cleanups.push(titleLife(stage, awake));
+  const word = stage.querySelector<HTMLElement>("[data-title-word]");
+  if (word) cleanups.push(startWordLife({ word, colours: stage, words: TITLE_WORDS, awake }));
   cleanups.push(lineLife(stage));
   cleanups.push(cardLife(stage, awake));
   cleanups.push(startTitleRipple(stage));
@@ -139,15 +144,33 @@ function eyeLife(stage: HTMLElement, awake: () => boolean) {
   };
 }
 
-function titleLife(stage: HTMLElement, awake: () => boolean) {
-  const word = stage.querySelector<HTMLElement>("[data-title-word]");
-  const own = word?.dataset.ownWord;
-  if (!word || !own || typeof word.animate !== "function") return () => {};
+/** A title's word, its own turns and the table of it in every language. */
+export type WordLife = {
+  /** The word's own unit ([data-title-word], its text the reader's word, `data-own-word`). */
+  word: HTMLElement;
+  /** Where the materials' colours are read from (the --mark-* tokens). */
+  colours: Element;
+  words: TitleWords;
+  awake: () => boolean;
+  /** Let the materials' canvas go while asleep (a section's title off the screen): one WebGL context fewer. */
+  release?: boolean;
+};
+
+/**
+ * A title's word turning into the same word in another of the app's
+ * languages and back: the first screen's (see the header) and every
+ * section's below it.
+ */
+export function startWordLife({ word, colours, words, awake, release = false }: WordLife): () => void {
+  const own = word.dataset.ownWord;
+  if (!own || typeof word.animate !== "function") return () => {};
   const ownLang = word.lang;
   // Each word once ("frase" is Spanish and Italian alike), never the reader's own.
-  const others = Object.values(TITLE_WORDS).filter(
-    (entry, i, all) => entry.word !== own && all.findIndex((other) => other.word === entry.word) === i,
-  );
+  const shown = (entry: TitleWords[keyof TitleWords]) => entry.guest ?? entry.word;
+  const others = Object.values(words)
+    .filter((entry, i, all) => entry.word !== own && shown(entry) !== own && all.findIndex((other) => shown(other) === shown(entry)) === i)
+    .map((entry) => ({ word: shown(entry), lang: entry.lang }));
+  if (!others.length) return () => {};
   // A different order each visit, each word once before any comes back.
   for (let i = others.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -186,10 +209,10 @@ function titleLife(stage: HTMLElement, awake: () => boolean) {
 
   // What follows the word on its line, which slides as the word's width changes.
   const followers = () => {
-    const title = word.closest("h1");
+    const title = word.closest("h1, h2");
     if (!title) return [];
     const top = word.getBoundingClientRect().top;
-    const units = Array.from(title.querySelectorAll<HTMLElement>("[data-journey-unit]"));
+    const units = Array.from(title.querySelectorAll<HTMLElement>(TITLE_UNITS));
     const after = units.slice(units.indexOf(word) + 1);
     return after.filter((unit) => Math.abs(unit.getBoundingClientRect().top - top) < 4);
   };
@@ -246,8 +269,8 @@ function titleLife(stage: HTMLElement, awake: () => boolean) {
 
   const turnTo = async (text: string, lang: string) => {
     if (material === undefined) {
-      const colours = heroMarkColours(stage);
-      material = colours ? createWordOverlay(word, colours) : null;
+      const marks = heroMarkColours(colours);
+      material = marks ? createWordOverlay(word, marks) : null;
     }
     // The old word stays in ink until the new one's font is here.
     busy = true;
@@ -277,6 +300,11 @@ function titleLife(stage: HTMLElement, awake: () => boolean) {
   };
 
   const tick = () => {
+    // Asleep and home again, its canvas may go, and come back at the next turn.
+    if (release && material && showingOwn && !stopFilm && !busy && !awake()) {
+      material.dispose();
+      material = undefined;
+    }
     if (awake() && !busy) {
       if (showingOwn) {
         const other = others[next % others.length];
@@ -383,14 +411,17 @@ function cardLife(stage: HTMLElement, awake: () => boolean) {
   };
 }
 
+/** A title's units: the first screen's, and a section's (FocusWords). */
+const TITLE_UNITS = "[data-journey-unit], [data-focus-unit]";
+
 /** How many px are free at the end of the title's line that `word` is on. */
 export function lineRoom(word: HTMLElement): number {
-  const title = word.closest("h1");
+  const title = word.closest("h1, h2");
   if (!title) return 0;
   const box = title.getBoundingClientRect();
   const right = box.right - (parseFloat(getComputedStyle(title).paddingRight) || 0);
   const top = word.getBoundingClientRect().top;
-  const line = Array.from(title.querySelectorAll<HTMLElement>("[data-journey-unit]")).filter(
+  const line = Array.from(title.querySelectorAll<HTMLElement>(TITLE_UNITS)).filter(
     (unit) => Math.abs(unit.getBoundingClientRect().top - top) < 4,
   );
   const lineRight = Math.max(...line.map((unit) => unit.getBoundingClientRect().right));

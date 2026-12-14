@@ -294,6 +294,8 @@
 .sectionTitle,
 .moodHeading h2,
 .closing h2 {
+  /* The materials' canvas lies over its turning word (sections/titleLife.ts). */
+  position: relative;
   font-family: var(--font-display);
   font-weight: 500;
   letter-spacing: -0.045em;

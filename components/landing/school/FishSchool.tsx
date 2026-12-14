@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { HERO_PRINT_MS } from "../heroPrintClock";
 import { createCausticLight } from "./causticLight";
 import { calfOf, dolphinBodyPoints, dolphinJoin, dolphinMoving, leapEnds, leapMoments, type Leap } from "./dolphin";
+import { LENS_OBJECTS, lensObjectPoints } from "./lensObjects";
 import { createFishSchool, type Formation, type SchoolFrame } from "./schoolSim";
 import { createSplash } from "./splash";
 import { createTextMask } from "./textMask";
@@ -94,6 +95,14 @@ import { createTilt } from "./tilt";
      the far against it, the Earth turning, the light the other way, the
      words floating over it.
 
+   Since 2026-12-13 (Chi: 魚群拼出寫實物品 · 茶杯 → 筆記本 → 盆栽), in the
+   Lens's "Focus on one thing" the school is the picture in the viewfinder:
+   LensShowcase's frames ask for a thing (`landing-lens-form`), the whole
+   school leaps into that frame as one dolphin and bursts into the thing
+   (lensObjects.ts; formation 6 + k in schoolSim.ts), and says so
+   (`landing-lens-formed`) for the frame's scan to begin. The next frame
+   asks, and it leaps there. `landing-lens-off` when the viewfinder goes.
+
    Still while the tab is hidden. Reduced motion: the school swims to the
    Earth out of sight, and that one picture is drawn, once. No WebGL 2: the
    page as it was, and the word inks without the dolphin.
@@ -128,6 +137,8 @@ type Flight = {
   dived: number;
   moments: ReturnType<typeof leapMoments>[];
   thrown: Set<string>;
+  /** Into a frame of the Lens's viewfinder (its slot): no lane home after it. */
+  lens?: number;
 };
 
 /** A mother's leap and her calf's beside it, and when each leaves the water and goes in. */
@@ -267,11 +278,12 @@ export default function FishSchool() {
       }
     }
 
+    const fishSide = wide ? 80 : 56;
     let school;
     try {
-      school = createFishSchool(canvas, wide ? 80 : 56, view, {
+      school = createFishSchool(canvas, fishSide, view, {
         caustics: !!light,
-        shape: dolphinBodyPoints((wide ? 80 : 56) ** 2),
+        shape: dolphinBodyPoints(fishSide ** 2),
         enter: arrival
           ? beside
             ? { x: arrival.from.x + 260, y: arrival.from.y + 40, spreadX: 280, spreadY: 260, vx: -520, vy: -30 }
@@ -417,10 +429,23 @@ export default function FishSchool() {
     window.addEventListener("resize", measure);
     if (frameEl) host.addEventListener("resize", measure);
 
-    const formationAt = (anchor: Anchor, scrollY: number): Formation => ({
-      type: anchor.type,
-      rect: [anchor.left + offset.x, anchor.top - scrollY + offset.y, anchor.width, anchor.height],
-    });
+    // The thing in the Lens's viewfinder, once one is asked for: which
+    // frame and which thing, and when to say it is made.
+    let lens: { slot: number; kind: number; el: HTMLElement } | null = null;
+    let lensDue: { slot: number; at: number } | null = null;
+    let objectsMade = false;
+    const lensIndex = anchors.findIndex((anchor) => anchor.type === 4);
+    // Which two formations the school was between last frame.
+    const where = { i: 0, mix: 0 };
+
+    const formationAt = (anchor: Anchor, scrollY: number): Formation => {
+      if (anchor.type === 4 && lens?.el.isConnected) {
+        // The frame moves with the page: read where it is now.
+        const box = lens.el.getBoundingClientRect();
+        return { type: 6 + lens.kind, rect: [box.left + offset.x, box.top + offset.y, box.width, box.height] };
+      }
+      return { type: anchor.type, rect: [anchor.left + offset.x, anchor.top - scrollY + offset.y, anchor.width, anchor.height] };
+    };
 
     // The finger, in the sea's coordinates.
     const pointer = { x: -9999, y: -9999, vx: 0, vy: 0, on: false, idle: false, at: 0, last: 0 };
@@ -506,7 +531,8 @@ export default function FishSchool() {
     const dive = (going: Flight, now: number) => {
       if (going.dived) return;
       going.dived = now;
-      homeward = { share: going.share, until: Infinity };
+      // Into a frame of the Lens, it bursts into the thing where it is.
+      homeward = going.lens === undefined ? { share: going.share, until: Infinity } : null;
       const mother = going.leaps[0];
       wave(mother.to.x, mother.to.y, 1.5);
       if (!going.opening) return;
@@ -517,6 +543,8 @@ export default function FishSchool() {
       flight = null;
       lastFlight = now;
       if (homeward) homeward.until = now + HOMEWARD_MS;
+      // Its fish are at their places a moment after the burst.
+      if (going.lens !== undefined && lens?.slot === going.lens) lensDue = { slot: going.lens, at: now + 450 };
       if (going.opening) page.setAttribute("data-dolphin", "done");
     };
 
@@ -581,6 +609,50 @@ export default function FishSchool() {
     const onWordTap = () => call("word");
     window.addEventListener("landing-word-tap", onWordTap);
 
+    // A frame of the Lens's viewfinder asks for its thing.
+    const centreOf = (el: Element) => {
+      const box = el.getBoundingClientRect();
+      return { x: box.left + box.width / 2 + offset.x, y: box.top + box.height / 2 + offset.y, width: box.width };
+    };
+    const onLensForm = (event: Event) => {
+      const detail = (event as CustomEvent<{ slot: number; kind: number }>).detail;
+      const finder = page.querySelector<HTMLElement>("[data-lens-viewfinder]");
+      const el = finder?.querySelector<HTMLElement>(`[data-slot="${detail?.slot}"]`);
+      if (!detail || !finder || !el || detail.kind < 0 || detail.kind >= LENS_OBJECTS.length) return;
+      if (!objectsMade) {
+        objectsMade = true;
+        fish.setObjects(LENS_OBJECTS.map((_, kind) => lensObjectPoints(kind, fishSide * fishSide)));
+      }
+      const before = lens;
+      lens = { slot: detail.slot, kind: detail.kind, el };
+      const now = performance.now();
+      // Is the school here, in the Lens, to leap?
+      const here = lensIndex >= 0 && ((where.i === lensIndex && where.mix < 0.5) || (where.i + 1 === lensIndex && where.mix > 0.5));
+      if (!here || flight || before?.slot === detail.slot) {
+        // It streams there instead, or is there already.
+        if (before?.slot === detail.slot) {
+          const at = centreOf(el);
+          wave(at.x, at.y, 0.8);
+        }
+        lensDue = { slot: detail.slot, at: now + (before?.slot === detail.slot ? 700 : 1800) };
+        return;
+      }
+      const to = centreOf(el);
+      // From the frame it was in, or from the viewfinder's lower left, where the sweep came in.
+      const box = finder.getBoundingClientRect();
+      const from = before?.el.isConnected ? centreOf(before.el) : { x: box.left + offset.x + 24, y: box.top + box.height * 0.8 + offset.y, width: 0 };
+      const leap: Leap = { from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y }, rise: 64, length: Math.max(72, Math.min(130, to.width * 1.05)), gather: 650, leap: 850, approach: 36 };
+      flight = { ...flightOf(leap, now, { share: 1, joinMs: 300, opening: false, outOfSea: false }), lens: detail.slot };
+      homeward = null;
+      lensDue = null;
+    };
+    const onLensOff = () => {
+      lens = null;
+      lensDue = null;
+    };
+    window.addEventListener("landing-lens-form", onLensForm);
+    window.addEventListener("landing-lens-off", onLensOff);
+
     // The layers over and under the school, parted by the tilt: the light
     // underneath the other way, the words a little over it all, the card
     // (the surface, nearest) most. The words only once the first screen
@@ -616,6 +688,8 @@ export default function FishSchool() {
       const to = anchors[Math.min(i + 1, anchors.length - 1)].top + anchors[Math.min(i + 1, anchors.length - 1)].height / 2;
       const raw = i === Math.min(i + 1, anchors.length - 1) ? 0 : Math.max(0, Math.min(1, (middle - from) / Math.max(1, to - from)));
       const mix = raw * raw * (3 - 2 * raw);
+      where.i = i;
+      where.mix = mix;
       // The finger at rest for a moment: curiosity.
       const now = performance.now();
       pointer.idle = pointer.on && now - pointer.last > 900;
@@ -647,6 +721,11 @@ export default function FishSchool() {
         else pose = { share: going.share, join, calf: CALF_SHARE, bodies: moving.map((m) => ({ ...m.pose, ...m.motion })) };
       }
       if (homeward && now > homeward.until) homeward = null;
+      if (lensDue && now >= lensDue.at) {
+        const slot = lensDue.slot;
+        lensDue = null;
+        window.dispatchEvent(new CustomEvent("landing-lens-formed", { detail: { slot } }));
+      }
       // The sea's surface: the card's top edge, while it is on the screen.
       const edgeNow = card && scrollY < view.height * 1.5 ? card.getBoundingClientRect() : null;
       const seaY = edgeNow ? edgeNow.top + offset.y : null;
@@ -692,6 +771,9 @@ export default function FishSchool() {
       window.removeEventListener("landing-start", onStart);
       window.removeEventListener("landing-sonar", onSonar);
       window.removeEventListener("landing-word-tap", onWordTap);
+      window.removeEventListener("landing-lens-form", onLensForm);
+      window.removeEventListener("landing-lens-off", onLensOff);
+      page.removeAttribute("data-lens-school");
       water?.clear();
       tilt?.dispose();
       lightCanvas.style.transform = "";
@@ -732,6 +814,8 @@ export default function FishSchool() {
       return teardown;
     }
 
+    // The Lens's frames may ask the school for their things.
+    page.setAttribute("data-lens-school", "");
     let last = performance.now();
     let visible = document.visibilityState !== "hidden";
     let first = true;

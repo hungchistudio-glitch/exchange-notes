@@ -168,7 +168,7 @@ describe("the pre-login product tour", () => {
 
     expect(target).toHaveAttribute("aria-pressed", "true");
     expect(menu).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByText("teapot")).toBeInTheDocument();
+    expect(screen.getByText("teacup")).toBeInTheDocument();
     expect(
       screen.queryByText("Sliced pork with garlic sauce"),
     ).not.toBeInTheDocument();

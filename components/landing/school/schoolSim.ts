@@ -5,6 +5,7 @@ import { isLand } from "@/components/landing/globe/landMask";
 
 import { CAUSTIC_GLSL } from "./causticLight";
 import type { DolphinMotion, DolphinPose } from "./dolphin";
+import { LENS_LIGHT, LENS_OBJECTS, LENS_VIEW, type LensPoints } from "./lensObjects";
 
 /* =========================================================
    A school of fish of light (Chi, 2026-12-01: 魚群 — after a sardine run
@@ -43,6 +44,11 @@ import type { DolphinMotion, DolphinPose } from "./dolphin";
    the screen's right edge, up it, and only then to their places (Chi,
    2026-12-06: 沿右邊緣浮上去; went straight, they piled up at the end of
    the plain line, on "share").
+   In the Lens's viewfinder the school is a thing (Chi, 2026-12-13: 魚群拼出
+   寫實物品): each fish keeps a point of a teacup, a notebook or a plant
+   (lensObjects.ts), turned and lit as the thing is, and takes that
+   point's colour, a small round fish held close to its place; the near
+   side covers the far because the fish are drawn far to near as it rests.
    Drawn as one streak each, longer the faster it swims, in a single draw.
    Behind the first screen's words a fish is faint and soft, as though it
    had gone deeper (the text mask, textMask.ts); under the sea's surface
@@ -52,7 +58,7 @@ import type { DolphinMotion, DolphinPose } from "./dolphin";
    ========================================================= */
 
 export type Formation = {
-  /** 0 Earth, 1 ring round a card, 2 a stream across a card, 3 a mill round a point, 4 a sweep across, 5 a ball. (The dolphin is `SchoolFrame.dolphin`, over any of them.) */
+  /** 0 Earth, 1 ring round a card, 2 a stream across a card, 3 a mill round a point, 4 a sweep across, 5 a ball, 6 + k the Lens's thing k in a frame (LENS_OBJECTS; once `setObjects` has been given them). (The dolphin is `SchoolFrame.dolphin`, over any of them.) */
   type: number;
   /** In CSS px of the viewport: x, y, width, height. */
   rect: [number, number, number, number];
@@ -124,6 +130,8 @@ export type SchoolOptions = {
 };
 
 export type FishSchool = {
+  /** The Lens's things, a point for each fish (lensObjectPoints, in LENS_OBJECTS' order), made when first wanted. */
+  setObjects(objects: LensPoints[]): void;
   resize(width: number, height: number, pixelRatio: number): void;
   frame(frame: SchoolFrame): void;
   dispose(): void;
@@ -131,6 +139,68 @@ export type FishSchool = {
 
 const WAVES = 4;
 const KEEP = 12;
+
+const f = (n: number) => n.toFixed(5);
+const KINDS = LENS_OBJECTS.length;
+/* The Lens's things, as lensObjects.ts has them: a fish's point of thing
+   `kind`, turned and tipped as it is seen now, in px of the view; its
+   colour as lit there. One texture holds all three, a band each. */
+const LENS = /* glsl */ `
+  uniform sampler2D tObject;
+  uniform sampler2D tObjectSurface;
+  vec2 objectUv(vec2 uv, float kind) { return vec2(uv.x, (uv.y + kind) / ${f(KINDS)}); }
+  float lensYaw(float kind, float t) {
+    ${LENS_VIEW.map((v, k) => `if (kind < ${f(k + 0.5)}) return ${f(v.yaw)} + sin(t * ${f(v.rate)}) * ${f(v.sway)} + t * ${f(v.spin)};`).join("\n    ")}
+    return 0.0;
+  }
+  float lensPitch(float kind) {
+    ${LENS_VIEW.map((v, k) => `if (kind < ${f(k + 0.5)}) return ${f(v.pitch)};`).join("\n    ")}
+    return 0.0;
+  }
+  float lensSize(float kind) {
+    ${LENS_VIEW.map((v, k) => `if (kind < ${f(k + 0.5)}) return ${f(v.size)};`).join("\n    ")}
+    return 1.0;
+  }
+  vec3 lensTurn(vec3 p, float yaw, float pitch) {
+    float cy = cos(yaw), sy = sin(yaw);
+    vec3 q = vec3(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy);
+    float cp = cos(pitch), sp = sin(pitch);
+    return vec3(q.x, q.y * cp - q.z * sp, q.y * sp + q.z * cp);
+  }
+  // Where the fish's point is: px of the view, and its depth (px, toward us).
+  vec3 lensPlace(vec4 rect, float kind, vec2 uv, float t) {
+    vec4 P = texture2D(tObject, objectUv(uv, kind));
+    vec4 S = texture2D(tObjectSurface, objectUv(uv, kind));
+    // What it stands on is tipped with it, never turned.
+    vec3 q = lensTurn(P.xyz, S.w >= 2.0 ? 0.0 : lensYaw(kind, t), lensPitch(kind));
+    vec2 c = rect.xy + rect.zw * 0.5;
+    float s = min(rect.z, rect.w) * lensSize(kind) * 0.9;
+    return vec3(c.x + q.x * s, c.y - q.y * s, q.z * s);
+  }
+  vec3 unpackColour(float w) {
+    float r = floor(w / 65536.0);
+    float g = floor((w - r * 65536.0) / 256.0);
+    float b = w - r * 65536.0 - g * 256.0;
+    return vec3(r, g, b) / 255.0;
+  }
+  // Its colour as lit, and how much of it shows (its far side none): the light of lensObjects.ts litColour.
+  vec4 lensColour(float kind, vec2 uv, float t) {
+    vec4 P = texture2D(tObject, objectUv(uv, kind));
+    vec4 S = texture2D(tObjectSurface, objectUv(uv, kind));
+    vec3 albedo = unpackColour(P.w);
+    if (S.w >= 2.0) return vec4(albedo, S.w - 2.0);
+    vec3 n = normalize(lensTurn(S.xyz, lensYaw(kind, t), lensPitch(kind)));
+    bool both = S.w >= 1.0;
+    float shown = both ? 1.0 : smoothstep(-0.14, 0.06, n.z);
+    if (both && n.z < 0.0) n = -n;
+    float shine = both ? S.w - 1.0 : S.w;
+    vec3 L = vec3(${f(LENS_LIGHT[0])}, ${f(LENS_LIGHT[1])}, ${f(LENS_LIGHT[2])});
+    float diffuse = max(dot(n, L), 0.0);
+    float k = 0.5 + 0.1 * n.y + 0.62 * diffuse;
+    float spec = pow(max(dot(n, normalize(L + vec3(0.0, 0.0, 1.0))), 0.0), 40.0) * shine;
+    return vec4(albedo * k + spec * 0.85, shown);
+  }
+`;
 
 const TARGETS = /* glsl */ `
   uniform float uTime;
@@ -150,6 +220,8 @@ const TARGETS = /* glsl */ `
   uniform float uDolphinShare;
   uniform float uDolphinJoin;
   const float TAU = 6.2831853;
+  // This fish's texel, for the Lens's things (set first thing in main).
+  vec2 fishUv;
 
   // The Earth: each fish keeps to a place on it, over land mostly; land
   // fish circle their place closely, sea fish roam the parallels.
@@ -234,6 +306,7 @@ const TARGETS = /* glsl */ `
   }
 
   vec3 targetOf(float type, vec4 rect, vec4 home, float seed, float band) {
+    if (type > 5.5) return lensPlace(rect, type - 6.0, fishUv, uTime);
     if (type < 0.5) return earth(rect, home, seed);
     if (type < 1.5) return ring(rect, seed, band);
     if (type < 2.5) return mill(rect, seed, band, 1.0);
@@ -244,6 +317,7 @@ const TARGETS = /* glsl */ `
 `;
 
 const VELOCITY = /* glsl */ `
+  ${LENS}
   ${TARGETS}
   uniform float uDt;
   uniform float uMix;
@@ -262,6 +336,7 @@ const VELOCITY = /* glsl */ `
 
   void main() {
     vec2 uv = gl_FragCoord.xy / resolution.xy;
+    fishUv = uv;
     vec4 P = texture2D(tPos, uv);
     vec4 V = texture2D(tVel, uv);
     vec4 H = texture2D(tHome, uv);
@@ -303,7 +378,9 @@ const VELOCITY = /* glsl */ `
     // it turns, together: a school milling round the world. In the dolphin
     // closer still, so its outline reads.
     bool onEarth = !inDolphin && type < 0.5;
-    bool held = onEarth || inDolphin;
+    // In a thing in the Lens, held closest of all: it is a picture.
+    bool onThing = !inDolphin && !onLane && type > 5.5;
+    bool held = onEarth || inDolphin || onThing;
 
     vec3 pos = P.xyz;
     vec3 vel = V.xyz;
@@ -321,12 +398,12 @@ const VELOCITY = /* glsl */ `
       float fast = length(lead);
       if (fast > 2400.0) lead *= 2400.0 / fast;
     }
-    vec3 desired = lead + to / max(dist, 1e-3) * min(reach, dist * (inDolphin ? 9.0 : onEarth ? 4.0 : 2.4));
-    vec3 acc = (desired - vel) * (inDolphin ? 16.0 : onEarth ? 4.5 : 2.6);
+    vec3 desired = lead + to / max(dist, 1e-3) * min(reach * (onThing ? 1.4 : 1.0), dist * (inDolphin ? 9.0 : onThing ? 7.0 : onEarth ? 4.0 : 2.4));
+    vec3 acc = (desired - vel) * (inDolphin ? 16.0 : onThing ? 11.0 : onEarth ? 4.5 : 2.6);
 
     // The current: slow, and the same for neighbours, so they turn together.
     vec2 q = pos.xy * 0.0035 + uTime * 0.06;
-    acc.xy += vec2(sin(q.y * 3.1 + q.x * 0.7), cos(q.x * 2.7 - q.y * 0.9)) * (inDolphin ? 3.0 : onEarth ? 6.0 : 70.0);
+    acc.xy += vec2(sin(q.y * 3.1 + q.x * 0.7), cos(q.x * 2.7 - q.y * 0.9)) * (inDolphin ? 3.0 : onThing ? 1.5 : onEarth ? 6.0 : 70.0);
 
     // Crossing the screen, the fish go round the first screen's words
     // rather than through them (Chi, 2026-12-05); near their places they
@@ -361,8 +438,9 @@ const VELOCITY = /* glsl */ `
       vec2 d = pos.xy - uPointer;
       float r = length(d);
       // The predator: away, and to the side it is not swimming toward —
-      // the school parts round it and closes behind (the fountain).
-      float reach = 150.0;
+      // the school parts round it and closes behind (the fountain). A
+      // thing in the Lens only ripples round it, and closes again.
+      float reach = onThing ? 46.0 : 150.0;
       if (r < reach) {
         float f = 1.0 - r / reach;
         f *= f;
@@ -373,11 +451,11 @@ const VELOCITY = /* glsl */ `
           vec2 perp = vec2(-uPointerVel.y, uPointerVel.x) / sp;
           side = perp * sign(dot(perp, d) + 1e-4);
         }
-        acc.xy += (away * 0.55 + side * 0.9) * f * (2200.0 + sp * 2.5);
+        acc.xy += (away * 0.55 + side * 0.9) * f * (2200.0 + sp * 2.5) * (onThing ? 0.45 : 1.0);
         flash = max(flash, f * min(1.0, sp / 900.0));
       }
       // Curiosity: a finger at rest gathers the fish near it to circle it.
-      if (uIdle > 0.5 && r < 280.0) {
+      if (uIdle > 0.5 && r < 280.0 && !onThing) {
         float a = atan(d.y, d.x) + 0.9;
         vec2 round = uPointer + vec2(cos(a), sin(a)) * (64.0 + 70.0 * band);
         acc.xy += ((round - pos.xy) * 3.0 - vel.xy * 0.6) * (1.0 - r / 280.0) * 1.4;
@@ -404,7 +482,7 @@ const VELOCITY = /* glsl */ `
     vec3 next = vel + acc * uDt;
     float speed = length(next);
     // Never still: a schooling fish swims on and circles back.
-    float least = held ? 10.0 : 46.0 + 40.0 * band;
+    float least = onThing ? 4.0 : held ? 10.0 : 46.0 + 40.0 * band;
     if (speed < least) next = (speed > 1e-3 ? next / speed : vec3(cos(seed * 40.0), sin(seed * 40.0), 0.0)) * least;
     if (speed > 1400.0) next = next / speed * 1400.0;
     // A sharp turn catches the light too.
@@ -434,6 +512,12 @@ const POSITION = /* glsl */ `
    light, longer the faster it swims: a fish that is also a fibre. */
 const FISH_VERTEX = /* glsl */ `
   ${CAUSTIC_GLSL}
+  ${LENS}
+  uniform float uMix;
+  uniform float uTypeA;
+  uniform float uTypeB;
+  uniform vec4 uRectA;
+  uniform vec4 uRectB;
   uniform sampler2D tPos;
   uniform sampler2D tVel;
   uniform vec2 uView;
@@ -464,6 +548,8 @@ const FISH_VERTEX = /* glsl */ `
   varying float vLit;      // the light from above where it swims
   varying float vDim;      // the rest of the school, dimmed while part of it is a dolphin
   varying float vCounter;  // in a dolphin, toward its back (1) or its belly (-1)
+  varying float vThing;    // at its place in a thing in the Lens (0..1)
+  varying vec4 vThingColour; // that place's colour as lit, and how much shows
 
   void main() {
     vec4 P = texture2D(tPos, aRef);
@@ -481,6 +567,22 @@ const FISH_VERTEX = /* glsl */ `
     // A fish swimming through a line of light catches it.
     vLit = uLight > 0.0 ? causticWeb(P.xy, uTime) * uLight * (1.0 - 0.6 * clamp(P.y / uView.y, 0.0, 1.0)) : 0.0;
     vec4 V = texture2D(tVel, aRef);
+    // In a thing in the Lens (its formation chosen as in the velocity
+    // pass): how near its place it is, and that place's colour.
+    float leave = fract(aTone * 13.7);
+    float typeNow = uMix > leave ? uTypeB : uTypeA;
+    vThing = 0.0;
+    vThingColour = vec4(0.0);
+    float thingSize = 0.0;
+    if (typeNow > 5.5 && !mine) {
+      vec4 rect = uMix > leave ? uRectB : uRectA;
+      float kind = typeNow - 6.0;
+      vec3 goal = lensPlace(rect, kind, aRef, uTime);
+      vThing = 1.0 - smoothstep(4.0, 70.0, length(goal.xy - P.xy));
+      vThingColour = lensColour(kind, aRef, uTime);
+      // Round fish, small enough for the thing's detail to read.
+      thingSize = clamp(min(rect.z, rect.w) / 430.0, 0.18, 0.46);
+    }
     float speed = length(V.xy);
     vec2 dir = speed > 1e-3 ? V.xy / speed : vec2(1.0, 0.0);
     vec2 side = vec2(-dir.y, dir.x);
@@ -492,11 +594,12 @@ const FISH_VERTEX = /* glsl */ `
     // Under the sea's surface (the card's top edge), and how far.
     vUnder = uSurface.y * smoothstep(-2.0, 30.0, P.y - uSurface.x);
     float size = mix(0.62, 1.15, near) * (0.85 + 0.3 * aTone) * (mine ? 1.0 + 0.14 * partial : 1.0) * (1.0 - 0.18 * vWords);
+    size = mix(size, thingSize, vThing);
     float body = 12.0 * size;
     // A dolphin's fish swim with it, still against its body: no streak
     // behind them, or the whole dolphin smears along its leap.
-    float trail = clamp(speed * 0.05, 0.0, 34.0) * size * (mine ? 1.0 - 0.9 * uDolphinJoin : 1.0);
-    float halfW = body * 0.36 + V.w * 4.0;
+    float trail = clamp(speed * 0.05, 0.0, 34.0) * size * (mine ? 1.0 - 0.9 * uDolphinJoin : 1.0) * (1.0 - vThing);
+    float halfW = mix(body * 0.36 + V.w * 4.0, body * 0.5, vThing);
     // The quad runs from the trail's end (x = -1) to the head (x = 1).
     float total = body + trail;
     vec2 head = P.xy + dir * body * 0.45;
@@ -539,6 +642,8 @@ const FISH_FRAGMENT = /* glsl */ `
   varying float vLit;
   varying float vWords;
   varying float vUnder;
+  varying float vThing;
+  varying vec4 vThingColour;
 
   void main() {
     float s = vLocal.x;            // px back from the head
@@ -584,6 +689,12 @@ const FISH_FRAGMENT = /* glsl */ `
       fin = smoothstep(outer + 0.6, outer - 0.4, abs(y)) * smoothstep(notch - 0.4, notch + 0.6, abs(y));
     }
     float shape = max(bodyIn, fin);
+    // In a thing in the Lens, a round fish of its place's colour.
+    if (vThing > 0.0) {
+      float r = vBody * 0.45;
+      float roundFish = smoothstep(r + 0.6, r - 0.6, length(vec2(s - vBody * 0.45, across)));
+      shape = mix(shape, roundFish, vThing);
+    }
     if (shape <= 0.0) discard;
 
     // Dark along the back, silver along the belly; silver all over in a flash.
@@ -605,7 +716,12 @@ const FISH_FRAGMENT = /* glsl */ `
     // A rim of light, so the fish still reads as light.
     float rim = smoothstep(w - 1.2, w, abs(y)) * bodyIn;
     c = mix(c, ice, rim * 0.35);
-    gl_FragColor = vec4(c, shape * depthAlpha * uAlpha * vDim);
+    float alpha = shape * depthAlpha * uAlpha * vDim;
+    if (vThing > 0.0) {
+      c = mix(c, mix(vThingColour.rgb, silver, vFlash * 0.4), vThing);
+      alpha = mix(alpha, shape * vThingColour.a * uAlpha, vThing);
+    }
+    gl_FragColor = vec4(c, alpha);
   }
 `;
 
@@ -702,6 +818,12 @@ export function createFishSchool(
   const shapeTexture = new THREE.DataTexture(shapeData, side, side, THREE.RGBAFormat, THREE.FloatType);
   shapeTexture.needsUpdate = true;
 
+  // The Lens's things, a band of the texture each; empty until they are wanted (setObjects).
+  const objectTexture = new THREE.DataTexture(new Float32Array(count * 4 * KINDS), side, side * KINDS, THREE.RGBAFormat, THREE.FloatType);
+  const objectSurfaceTexture = new THREE.DataTexture(new Float32Array(count * 4 * KINDS), side, side * KINDS, THREE.RGBAFormat, THREE.FloatType);
+  objectTexture.needsUpdate = true;
+  objectSurfaceTexture.needsUpdate = true;
+
   const velocity: Variable = gpu.addVariable("tVel", VELOCITY, vel0);
   const position: Variable = gpu.addVariable("tPos", POSITION, pos0);
   gpu.setVariableDependencies(velocity, [position, velocity]);
@@ -719,6 +841,8 @@ export function createFishSchool(
     uPitch: { value: 0.42 },
     tHome: { value: homeTexture },
     tShape: { value: shapeTexture },
+    tObject: { value: objectTexture },
+    tObjectSurface: { value: objectSurfaceTexture },
     uBody: { value: [new THREE.Vector4(), new THREE.Vector4()] },
     uMotion: { value: [new THREE.Vector4(), new THREE.Vector4()] },
     uBodyBefore: { value: [new THREE.Vector4(), new THREE.Vector4()] },
@@ -745,6 +869,8 @@ export function createFishSchool(
     gpu.dispose();
     homeTexture.dispose();
     shapeTexture.dispose();
+    objectTexture.dispose();
+    objectSurfaceTexture.dispose();
     renderer.dispose();
     return null;
   }
@@ -779,6 +905,13 @@ export function createFishSchool(
       uMaskOn: { value: 0 },
       uSurface: { value: new THREE.Vector2() },
       uTilt: { value: new THREE.Vector2() },
+      tObject: { value: objectTexture },
+      tObjectSurface: { value: objectSurfaceTexture },
+      uMix: { value: 0 },
+      uTypeA: { value: 0 },
+      uTypeB: { value: 0 },
+      uRectA: { value: new THREE.Vector4() },
+      uRectB: { value: new THREE.Vector4() },
     },
     vertexShader: FISH_VERTEX,
     fragmentShader: FISH_FRAGMENT,
@@ -800,6 +933,16 @@ export function createFishSchool(
   let maskTexture: THREE.CanvasTexture | null = null;
   let maskVersion = -1;
   return {
+    setObjects(objects) {
+      const place = objectTexture.image.data as Float32Array;
+      const surface = objectSurfaceTexture.image.data as Float32Array;
+      objects.slice(0, KINDS).forEach((points, k) => {
+        place.set(points.place.subarray(0, count * 4), k * count * 4);
+        surface.set(points.surface.subarray(0, count * 4), k * count * 4);
+      });
+      objectTexture.needsUpdate = true;
+      objectSurfaceTexture.needsUpdate = true;
+    },
     resize(width, height, pixelRatio) {
       renderer.setPixelRatio(pixelRatio);
       renderer.setSize(width, height, false);
@@ -890,6 +1033,11 @@ export function createFishSchool(
       material.uniforms.uDolphinShare.value = vu.uDolphinShare.value;
       material.uniforms.uDolphinJoin.value = vu.uDolphinJoin.value;
       material.uniforms.uTime.value = frame.time;
+      material.uniforms.uMix.value = frame.mix;
+      material.uniforms.uTypeA.value = frame.a.type;
+      material.uniforms.uTypeB.value = frame.b.type;
+      (material.uniforms.uRectA.value as THREE.Vector4).set(...frame.a.rect);
+      (material.uniforms.uRectB.value as THREE.Vector4).set(...frame.b.rect);
       renderer.setRenderTarget(null);
       renderer.render(scene, camera);
     },
@@ -898,6 +1046,8 @@ export function createFishSchool(
       maskTexture?.dispose();
       homeTexture.dispose();
       shapeTexture.dispose();
+      objectTexture.dispose();
+      objectSurfaceTexture.dispose();
       geometry.dispose();
       material.dispose();
       renderer.dispose();

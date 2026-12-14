@@ -54,7 +54,7 @@ describe("growing up", () => {
     expect(familyNews(["pal-fox"])).toBeNull();
     tellFamily(told({ companions: { "pal-fox": { since, words: 99 }, "pal-bat": { since, words: 501 } } }));
     const news = familyNews([])!;
-    expect(news).toEqual({ kind: "grew", id: "pal-fox", stage: 3, words: 99 });
+    expect(news).toEqual({ kind: "grew", id: "pal-fox", stage: 3, words: 99, from: 2 });
     heardNews(news);
     expect(familyNews([])).toBeNull();
     // Day seven, told on day seven.

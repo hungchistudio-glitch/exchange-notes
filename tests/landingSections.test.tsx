@@ -181,16 +181,21 @@ describe("Lens: what the camera does", () => {
     expect(lastSpoken().lang).toBe("zh-TW");
   });
 
-  it("reads only the frame the reader chooses", () => {
+  it("reads only the frame the reader chooses", async () => {
+    // jsdom's frames keep a clock of their own; these keep the page's.
+    vi.stubGlobal("requestAnimationFrame", (draw: FrameRequestCallback) => window.setTimeout(() => draw(performance.now()), 16));
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => window.clearTimeout(id));
     render(<LensShowcase copy={en.lens} />);
     fireEvent.click(screen.getByRole("button", { name: /Focus on one thing/ }));
-    expect(screen.getByText("teapot")).toBeInTheDocument();
+    expect(screen.getByText("teacup")).toBeInTheDocument();
 
     const plant = screen.getByRole("button", { name: `${en.lens.target.demoCandidate}: plant` });
     fireEvent.click(plant);
     expect(plant).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText("plant", { selector: "p" })).toBeInTheDocument();
-    expect(screen.queryByText("teapot")).not.toBeInTheDocument();
+    // Said at once to a screen reader; on the screen, once the frame is scanned, locked and its name decoded.
+    expect(screen.getByText("plant", { selector: "p .sr-only" })).toBeInTheDocument();
+    expect(await screen.findByText("plant", { selector: "p" }, { timeout: 4_000 })).toBeInTheDocument();
+    expect(screen.queryByText("teacup")).not.toBeInTheDocument();
   });
 });
 

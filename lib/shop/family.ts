@@ -153,7 +153,8 @@ export function metFriends(id: string): boolean {
 // ------------------------------------------------------------ growing up
 
 export type FamilyNews =
-  | { kind: "grew"; id: string; stage: GrowthStage; words: number }
+  /** `from`: the form it was last seen in, where the evolution starts (components/family/EvolutionStage.tsx). */
+  | { kind: "grew"; id: string; stage: GrowthStage; words: number; from?: GrowthStage }
   | { kind: "day"; id: string; day: number };
 
 /** What has happened to them that has not been said yet, whoever is worn first. */
@@ -162,7 +163,8 @@ export function familyNews(worn: readonly string[], now = Date.now()): FamilyNew
   const ids = Object.keys(family.companions).sort((a, b) => Number(worn.includes(b)) - Number(worn.includes(a)));
   for (const id of ids) {
     const one = family.companions[id], stage = stageOf(one.words);
-    if (stage > (family.seen[id]?.stage ?? stage)) return { kind: "grew", id, stage, words: one.words };
+    const seen = family.seen[id]?.stage ?? stage;
+    if (stage > seen) return { kind: "grew", id, stage, words: one.words, from: seen };
   }
   for (const id of ids) {
     const day = daysTogether(family.companions[id].since, now);
