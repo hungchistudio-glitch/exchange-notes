@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 import { mayBreakBetween, titleUnits } from "@/components/landing/HeroJourney";
 import { startWatermarks } from "@/components/landing/sections/watermark";
+import { NOISE_STEP_MS } from "@/lib/motion/scramble";
 
 /* =========================================================
    The landing's sections, alive (Chi, 2026-12-01: 這幾頁應該也要充滿互動
@@ -87,7 +88,34 @@ export function FocusWords({ text, second, secondClassName, word }: {
   );
 }
 
-export { scramble } from "@/lib/motion/scramble";
+export { scramble, scrambleAt } from "@/lib/motion/scramble";
+
+/**
+ * The time (ms) for `scrambleAt`, moving on every half noise step while
+ * `running` and `ref`'s element is on the screen, so the noise keeps running
+ * until it is read (Chi, 2026-12-13). Still under reduced motion, off the
+ * screen and in a hidden tab.
+ */
+export function useNoiseClock(running: boolean, ref: RefObject<Element | null>): number {
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!running || !el || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    let seen = typeof IntersectionObserver !== "function";
+    const watch = seen ? null : new IntersectionObserver(([entry]) => {
+      seen = entry.isIntersecting;
+    });
+    watch?.observe(el);
+    const id = window.setInterval(() => {
+      if (seen && document.visibilityState !== "hidden") setNow(performance.now());
+    }, NOISE_STEP_MS / 2);
+    return () => {
+      window.clearInterval(id);
+      watch?.disconnect();
+    };
+  }, [running, ref]);
+  return now;
+}
 
 /** 0 → 1 over `ms` each time `key` changes (and starts), or 1 at once under reduced motion or while `off`. */
 export function useDecode(key: unknown, ms = 560, off = false): number {

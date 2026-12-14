@@ -181,6 +181,25 @@ describe("Lens: what the camera does", () => {
     expect(lastSpoken().lang).toBe("zh-TW");
   });
 
+  it("runs the name's noise while the thing is made, and reads it as the scan ends", async () => {
+    vi.stubGlobal("requestAnimationFrame", (draw: FrameRequestCallback) => window.setTimeout(() => draw(performance.now()), 16));
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => window.clearTimeout(id));
+    render(<LensShowcase copy={en.lens} />);
+    fireEvent.click(screen.getByRole("button", { name: /Focus on one thing/ }));
+    const noise = () => document.querySelector("[data-lens-viewfinder] p [aria-hidden]")?.textContent;
+    await vi.waitFor(() => expect(noise()).toBeTruthy());
+    const seen = new Set<string>();
+    for (let i = 0; i < 4; i += 1) {
+      seen.add(noise()!);
+      await new Promise((resolve) => setTimeout(resolve, 70));
+    }
+    // Not one string of noise held: it keeps running.
+    expect(seen.size).toBeGreaterThan(2);
+    // Then only the name, the noise gone.
+    const line = document.querySelector("[data-lens-viewfinder] p")!;
+    await vi.waitFor(() => expect(line.textContent).toBe("teacup"), { timeout: 4_000 });
+  });
+
   it("reads only the frame the reader chooses", async () => {
     // jsdom's frames keep a clock of their own; these keep the page's.
     vi.stubGlobal("requestAnimationFrame", (draw: FrameRequestCallback) => window.setTimeout(() => draw(performance.now()), 16));
@@ -194,7 +213,8 @@ describe("Lens: what the camera does", () => {
     expect(plant).toHaveAttribute("aria-pressed", "true");
     // Said at once to a screen reader; on the screen, once the frame is scanned, locked and its name decoded.
     expect(screen.getByText("plant", { selector: "p .sr-only" })).toBeInTheDocument();
-    expect(await screen.findByText("plant", { selector: "p" }, { timeout: 4_000 })).toBeInTheDocument();
+    const line = document.querySelector("[data-lens-viewfinder] p")!;
+    await vi.waitFor(() => expect(line.textContent).toBe("plant"), { timeout: 4_000 });
     expect(screen.queryByText("teacup")).not.toBeInTheDocument();
   });
 });

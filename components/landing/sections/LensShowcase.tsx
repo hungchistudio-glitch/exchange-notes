@@ -6,7 +6,7 @@ import { ListenButton, Said, useSpeaker } from "@/components/landing/listen";
 import type { TranslationDictionary } from "@/lib/i18n/types";
 
 import styles from "./LandingSections.module.css";
-import { scramble, useDecode } from "./sectionLife";
+import { scrambleAt, useDecode, useNoiseClock } from "./sectionLife";
 
 type LensCopy = TranslationDictionary["landing"]["lens"];
 type LensFeature = "menu" | "target";
@@ -184,15 +184,20 @@ function MenuScan({ copy }: { copy: LensCopy }) {
   );
 }
 
-/** A dish's name: noise until the scan reads it, then decoding into place. */
+/**
+ * A dish's name: running noise until the scan line reaches its row, then
+ * decoding into place from the left as the line passes (Chi, 2026-12-13).
+ */
 function DishName({ name, read }: { name: string; read: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
   const p = useDecode(read, 480);
-  if (read && p >= 1) return <span className={styles.menuName}>{name}</span>;
-  const text = !read ? scramble(name, 0) : scramble(name, p);
+  const progress = read ? p : 0;
+  const now = useNoiseClock(progress < 1, ref);
+  if (progress >= 1) return <span ref={ref} className={styles.menuName}>{name}</span>;
   return (
-    <span className={styles.menuName}>
+    <span ref={ref} className={styles.menuName}>
       <span className="sr-only">{name}</span>
-      <span aria-hidden="true">{text}</span>
+      <span aria-hidden="true">{scrambleAt(name, progress, now)}</span>
     </span>
   );
 }
@@ -210,8 +215,9 @@ function DishName({ name, read }: { name: string; read: boolean }) {
  * the sea behind the page, a frame asks the school for its thing
  * (`landing-lens-form`), the school leaps into it as a dolphin and bursts
  * into a teacup, a notebook or a plant (school/lensObjects.ts), and once it
- * says it is made (`landing-lens-formed`) a line scans the frame, the
- * corners lock on and the name decodes. Left alone, it moves on to the
+ * says it is made (`landing-lens-formed`) a line scans the frame while the
+ * name, running noise till then, is held letter by letter from the left,
+ * and the corners lock on as it is whole. Left alone, it moves on to the
  * next frame; a tap sends it to that one. Where the school is not swimming
  * (reduced motion, no WebGL 2) each frame holds its thing as a still, and
  * reduced motion moves nothing.
@@ -362,21 +368,28 @@ function TargetFocus({ copy }: { copy: LensCopy["target"] }) {
         </button>
       ))}
       <p className={styles.targetResult} aria-live="polite">
-        <TargetName key={active} name={name} read={phase === "locked"} />
+        <TargetName key={active} name={name} read={phase !== "forming"} />
       </p>
       <p className={styles.targetHint}>{copy.hint}</p>
     </div>
   );
 }
 
-/** The framed thing's name: noise while the school makes it and the line scans it, then decoding into place. */
+/**
+ * The framed thing's name: running noise while the school makes it (Chi,
+ * 2026-12-13: 不斷跑亂碼), then held letter by letter from the left as the
+ * line scans the frame, whole as the corners lock on.
+ */
 function TargetName({ name, read }: { name: string; read: boolean }) {
-  const p = useDecode(read, 520);
-  if (read && p >= 1) return <>{name}</>;
+  const ref = useRef<HTMLSpanElement>(null);
+  const p = useDecode(read, SCAN_MS);
+  const progress = read ? p : 0;
+  const now = useNoiseClock(progress < 1, ref);
+  if (progress >= 1) return <span ref={ref}>{name}</span>;
   return (
-    <>
+    <span ref={ref}>
       <span className="sr-only">{name}</span>
-      <span aria-hidden="true">{scramble(name, read ? p : 0)}</span>
-    </>
+      <span aria-hidden="true">{scrambleAt(name, progress, now)}</span>
+    </span>
   );
 }
