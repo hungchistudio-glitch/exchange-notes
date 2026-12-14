@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from "lucide-react";
 
+import InlineScript from "@/components/foundation/InlineScript";
 import Yumi3DFigure from "@/components/yumi3d/Yumi3DFigure";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { formatEffective } from "@/lib/legal";
@@ -86,7 +87,8 @@ export default function InfoPage({ page, publicView = false, legal }: InfoPagePr
       data-own-arrival={page === "about" ? "" : undefined}
       suppressHydrationWarning
     >
-      {page === "about" ? <script dangerouslySetInnerHTML={{ __html: aboutLifeScript }} /> : null}
+      {/* InlineScript: a link here builds the page in the browser, where a script never runs and React warns. */}
+      {page === "about" ? <InlineScript html={aboutLifeScript} /> : null}
       <div className={styles.shell}>
         <header className={styles.toolbar}>
           <Link href={back.href} className={styles.back}>

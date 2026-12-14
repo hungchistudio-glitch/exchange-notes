@@ -6,6 +6,7 @@ import { ChevronDown, Languages } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ExchangeNotesLogo from "@/components/brand/ExchangeNotesLogo";
+import InlineScript from "@/components/foundation/InlineScript";
 import YumiOriginStory from "@/components/landing/story/YumiOriginStory";
 import { playLoginExit } from "@/components/landing/loginTransition";
 import HeroQuickCard from "@/components/landing/trial/HeroQuickCard";
@@ -279,7 +280,8 @@ export default function LandingPage() {
     /* The wind's attributes are written onto <main> by the script below
        before the first paint, so the server's HTML cannot match them. */
     <main id="top" ref={pageRef} className={styles.page} data-landing-page="" suppressHydrationWarning>
-      <script dangerouslySetInnerHTML={{ __html: heroJourneyScript }} />
+      {/* InlineScript: About's link home builds this page in the browser, where a script never runs and React warns. */}
+      <InlineScript html={heroJourneyScript} />
       {/* The first screen's print: the ground over what is not yet inked, and the head (heroPrintClock.ts). */}
       <div className={styles.printCover} data-hero-cover="" aria-hidden="true" />
       <i className={styles.printHead} data-hero-head="" aria-hidden="true" />
