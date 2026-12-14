@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { TUBE_FRONT, TUBE_RADIUS } from "./anatomy";
 import { bake, brass, clothBand, glaze, group, mesh, named, phys, shareMaterials, std, taperedTube, type NeckPiece } from "./outfitKit";
 import { real, realisable } from "./realism";
+import { coatMaterial } from "./skin/field";
 import { bell, bow, chimney, flower, grows, ladybird, leaf as leafOf, moonAndStar, pearls, pennant, porthole, put, sailorCap, sprout, tinyJelly, toadstool, twigNest, wreath } from "./keepsakes";
 import { jumpRing, rod, tubeClamp } from "./station33Outfit";
 import { animal, blink, crab, fish, furred, gaze, insect, Tendril, type Animal } from "./souls/creatures";
@@ -1248,7 +1249,8 @@ export function buildSnail(young?: Young<{ house: THREE.Group; coil: THREE.Mesh;
 /* 毛毛蟲: it eats, it sleeps, and it is never the same again. */
 export function buildCaterpillar(young?: Young<{ grub: THREE.Object3D[]; worm: THREE.Group }>): THREE.Object3D {
   // Soft skin, finely creased (realism/).
-  const green = real(phys(0x8ed04b, { roughness: 0.35, clearcoat: 0.6 }), { skin: { kind: "skin", scale: 0.05 } });
+  // One soft body, its segments flowing into each other (skin/).
+  const green = coatMaterial(real(phys(0x8ed04b, { roughness: 0.35, clearcoat: 0.6 }), { skin: { kind: "skin", scale: 0.05 } }));
   const SIZE = 96;
   const data = new Uint8Array(SIZE * SIZE * 4);
   const picture = new THREE.DataTexture(data, SIZE, SIZE);
@@ -1296,7 +1298,7 @@ export function buildCaterpillar(young?: Young<{ grub: THREE.Object3D[]; worm: T
   const SEG = 9;
   const grub = Array.from({ length: SEG }, (_, i) => {
     const r = 0.034 * (i === 0 ? 1.15 : 1 - Math.abs(i - 4) * 0.018);
-    const ball = mesh(new THREE.SphereGeometry(r, 16, 12), real(phys(i % 2 ? 0xd9ee72 : 0x7cc93f, { roughness: 0.3, clearcoat: 0.8 }), { skin: { kind: "skin", scale: 0.05 } }));
+    const ball = mesh(new THREE.SphereGeometry(r, 16, 12), coatMaterial(real(phys(i % 2 ? 0xd9ee72 : 0x7cc93f, { roughness: 0.3, clearcoat: 0.8 }), { skin: { kind: "skin", scale: 0.05 } })));
     const one = group(ball);
     // Its feet to the leaf: turned over about the way it is going.
     one.rotation.order = "ZYX";

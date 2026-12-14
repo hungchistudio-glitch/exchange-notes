@@ -147,5 +147,3 @@ export function buildYumiActor() {
     highlightMaterial, accentMaterial, fadeMaterials,
   };
 }
-
-export type YumiActor = ReturnType<typeof buildYumiActor>;

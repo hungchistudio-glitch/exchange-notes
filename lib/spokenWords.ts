@@ -85,10 +85,6 @@ export function getSpoken(): SpokenState {
   return state;
 }
 
-export function getServerSpoken(): SpokenState {
-  return null;
-}
-
 /** What a text is called, by the key that says it and the text that shows it. */
 /**
  * A text's key inside a scope of its own (2026-12-01): the same words in

@@ -37,11 +37,6 @@ const CHIP_DECODE_MS = 380;
 
 let played = false;
 
-/** Tests only. */
-export function resetGreetingForTests() {
-  played = false;
-}
-
 /** The order the question is asked in: the others, then the reader's own. */
 export function greetingOrder(own: LanguageCode, all: readonly LanguageCode[]): LanguageCode[] {
   return [...all.filter((code) => code !== own), own];

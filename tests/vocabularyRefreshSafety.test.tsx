@@ -6,7 +6,7 @@ import type { PendingMutation } from "@/lib/offline/vocabulary";
 import { applyLanguageFill } from "@/lib/vocabulary/applyLanguageFill";
 
 const state = vi.hoisted(() => ({
-  fetch: vi.fn(), sweep: vi.fn(), mirror: vi.fn(),
+  fetch: vi.fn(), mirror: vi.fn(),
   pending: [] as PendingMutation[], local: [] as VocabularyItem[],
   auth: null as null | ((event: string, session?: { user: { id: string } }) => void),
 }));
@@ -25,7 +25,6 @@ vi.mock("@/lib/offline/vocabulary", async original => ({
 }));
 vi.mock("@/lib/offline/sync", () => ({ flushOutbox: async () => ({ sent: 0, remaining: state.pending.length }) }));
 vi.mock("@/lib/offline/forgetDevice", () => ({ forgetDeviceCopies: vi.fn() }));
-vi.mock("@/lib/media/orphanSweep", () => ({ sweepOrphans: state.sweep }));
 vi.mock("@/hooks/useVocabularyLanguageFill", () => ({ useVocabularyLanguageFill: () => ({ filling: false }) }));
 import { VocabularyProvider, useVocabulary } from "@/contexts/VocabularyContext";
 let library: ReturnType<typeof useVocabulary>;
@@ -48,7 +47,6 @@ describe("library refresh safety", () => {
     render(<VocabularyProvider><View /></VocabularyProvider>);
     await waitFor(() => expect(library.loading).toBe(false));
     expect(library.items.map(item => item.word).sort()).toEqual(["banana", "edited"]);
-    expect(state.sweep).not.toHaveBeenCalled();
   });
   it("does not reload the library for a token refresh or same-account sign-in", async () => {
     render(<VocabularyProvider><View /></VocabularyProvider>);

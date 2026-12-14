@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { alive, along, drowse, mapped, Mouth, Snore } from "../companions";
 import { bake, group, mesh, phys, std } from "../outfitKit";
 import { real } from "../realism";
+import { coatMaterial } from "../skin/field";
 import { animal, furred, Tendril, type Animal, type AnimalLook } from "../souls/creatures";
 import { Glow, Motes } from "../souls/props";
 import { greeting, hash, mix, smooth, Spring, TAU, type SoulFrame } from "../souls/soul";
@@ -284,7 +285,8 @@ export function tailMaterial(stops: ReadonlyArray<readonly [number, THREE.ColorR
   const map = along(stops, hard);
   const material = mapped(std(0xffffff, 0, 0.8, emissive === undefined ? {} : { emissive, emissiveIntensity: 0.22 }), map);
   if (emissive !== undefined) material.emissiveMap = map;
-  return material;
+  // Part of the one skin, grown out of the body it is on (skin/).
+  return coatMaterial(material);
 }
 
 /** A full brush of a tail: thin at the root, round in the middle, a soft point. */
@@ -1195,7 +1197,10 @@ export function limb(joints: readonly Joint[], coats: ReadonlyArray<readonly [TH
       }
     }
     piece.setIndex(local);
-    meshes.push(new THREE.Mesh(piece, material));
+    const part = new THREE.Mesh(piece, material);
+    // Its rings, for the one skin (skin/): round cones through them make the same tube.
+    part.userData.sweep = rings.slice(from, to + 1).filter(ring => ring.cap === 0).map(ring => [ring.at.x, ring.at.y, ring.at.z, ring.r * mix(1, ring.depth, 0.5)]);
+    meshes.push(part);
     from = to;
   });
   whole.dispose();

@@ -154,19 +154,6 @@ export function readCapabilities(
   };
 }
 
-/** The zoom the track is at now, or the range's base. */
-export function currentZoom(
-  stream: MediaStream | null,
-  capabilities: CameraCapabilities,
-): number {
-  const track = stream?.getVideoTracks()[0] as ExtendedTrack | undefined;
-  const settings = track?.getSettings?.();
-
-  return (
-    settings?.zoom ?? capabilities.zoom?.min ?? 1
-  );
-}
-
 /**
  * Move the lens. Returns what it actually went to.
  *

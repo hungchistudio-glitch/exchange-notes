@@ -5,7 +5,6 @@ import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Yumi3DFigure from "@/components/yumi3d/Yumi3DFigure";
-import YumiPrismLaunch from "@/components/launch/YumiPrismLaunch";
 
 const create = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/yumi3d/scene", () => ({ createYumiScene: create }));
@@ -78,15 +77,6 @@ describe("one Yumi: the loader holds her place, never the old flat mark", () => 
     await settle();
     expect(loader(container)).toHaveAttribute("data-yumi-loading", "done");
   });
-
-  it("opens on empty pearl glass rather than a flat Yumi before the model draws", () => {
-    create.mockReturnValue(null);
-    const { container } = render(<YumiPrismLaunch launchId="no-flat-lens" reviewMode />);
-
-    expect(container.querySelector('[data-track="actor"] svg')).toBeNull();
-    expect(container.querySelector('[data-track="pupil"]')).toBeNull();
-    expect(container.textContent).toContain("Exchange Notes");
-  });
 });
 
 /*
@@ -97,7 +87,6 @@ describe("one Yumi: the loader holds her place, never the old flat mark", () => 
 const THREE_D_ONLY = [
   "components/landing/LandingPage.tsx",
   "components/info/InfoPage.tsx",
-  "components/launch/YumiPrismLaunch.tsx",
   "components/launch/YumiMaterialLaunch.tsx",
   "components/home/yumi/YumiHomeStage.tsx",
   "components/cosmic/CommandDeck.tsx",

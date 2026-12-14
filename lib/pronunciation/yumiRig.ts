@@ -203,16 +203,6 @@ const AIRFLOW_STATES: readonly YumiAnimationState[] = [
   "speaking",
 ];
 
-/** States that report a judgement rather than a demonstration. */
-const VERDICT_STATES: readonly YumiAnimationState[] = [
-  "correct",
-  "almost",
-  "incorrect",
-  "celebrating",
-  "encouraging",
-  "error",
-];
-
 export function isArticulatingState(state: YumiAnimationState): boolean {
   return ARTICULATING_STATES.includes(state);
 }
@@ -223,10 +213,6 @@ export function isContactState(state: YumiAnimationState): boolean {
 
 export function isAirflowState(state: YumiAnimationState): boolean {
   return AIRFLOW_STATES.includes(state);
-}
-
-export function isVerdictState(state: YumiAnimationState): boolean {
-  return VERDICT_STATES.includes(state);
 }
 
 /**

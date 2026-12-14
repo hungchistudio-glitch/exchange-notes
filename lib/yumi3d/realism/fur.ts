@@ -53,7 +53,20 @@ const DEFAULTS: Required<Omit<FurOptions, "tip">> & { tip: THREE.ColorRepresenta
   length: 0.055, spacing: 0.26, thickness: 0.7, lean: 1, flow: [0, -1, -0.4], root: 0.58, tip: null, tipMix: 0.3, curl: 0, clump: 0.6,
 };
 
+/** The longest fur a part may have, as a share of its own radius. */
+const SIZE_SHARE = 0.24;
+
 const VERTEX_HEAD = /* glsl */ `
+#ifdef FUR_KEEP
+attribute float furKeep;
+varying float vFurKeep;
+#endif
+#ifdef FUR_FLOW
+attribute vec3 furFlow;
+attribute float furSize;
+varying vec3 vFurFlow;
+varying float vFurScale;
+#endif
 uniform float uFurLength;
 attribute vec3 realRest;
 varying vec3 vFurRest;
@@ -64,15 +77,33 @@ varying vec3 vFurCam;
 
 const VERTEX_BODY = /* glsl */ `
 #include <begin_vertex>
-vFurNormal = objectNormal;
+// The normal as built (a skin's bones bend it after, with the point itself: skin/).
+vFurNormal = normal;
 // Where this point was as built: a tail its soul bends keeps each strand where it grew.
 vFurRest = realRest - position;
-transformed += normalize(objectNormal) * uFurLength;
+#ifdef FUR_KEEP
+vFurKeep = furKeep;
+#endif
+#ifdef FUR_FLOW
+vFurFlow = furFlow;
+// As short over an ear or a paw as it was on the part (furLength's cap by size).
+vFurScale = clamp(furSize * ${SIZE_SHARE.toFixed(3)} / uFurLength, 0.2, 1.0);
+transformed += normalize(normal) * uFurLength * vFurScale;
+#else
+transformed += normalize(normal) * uFurLength;
+#endif
 vFurPos = transformed;
 vFurCam = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
 `;
 
 const FRAGMENT_HEAD = /* glsl */ `
+#ifdef FUR_KEEP
+varying float vFurKeep;
+#endif
+#ifdef FUR_FLOW
+varying vec3 vFurFlow;
+varying float vFurScale;
+#endif
 uniform float uFurLength;
 uniform float uFurCell;
 uniform float uFurRadius;
@@ -110,29 +141,44 @@ export const KEEP = 12;
 const FRAGMENT_BODY = /* glsl */ `
 #include <color_fragment>
 {
+#ifdef FUR_FLOW
+  float furL = uFurLength * vFurScale;
+#else
+  float furL = uFurLength;
+#endif
   vec3 n = normalize(vFurNormal);
   vec3 rd = normalize(vFurPos - vFurCam);
   float facing = -dot(rd, n);
   // Where a strand is finer than about two pixels, the walk becomes the coat's average.
   float pixel = length(fwidth(vFurPos));
   float fine = clamp((pixel * 4.0 - uFurCell) / uFurCell, 0.0, 1.0);
-  float reach = uFurLength / max(facing, 0.22);
+  float reach = furL / max(facing, 0.22);
   float dt = reach / float(${STEPS});
-  vec3 flow = uFurFlow - n * dot(uFurFlow, n);
+#ifdef FUR_FLOW
+  // A whole skin's fur lies as each part's did, written into its points (skin/).
+  vec3 flowWay = normalize(vFurFlow);
+#else
+  vec3 flowWay = uFurFlow;
+#endif
+  vec3 flow = flowWay - n * dot(flowWay, n);
   // Short by an eye, a nose, a patch of another colour: whatever sits on the part is not furred over.
-  vec3 skin = vFurPos - n * uFurLength + vFurRest;
+  vec3 skin = vFurPos - n * furL + vFurRest;
   float keep = 1.0;
   for (int k = 0; k < KEEP; k++) {
     if (k >= uFurKeepCount) break;
     keep = min(keep, smoothstep(1.0, 1.5, length((skin - uFurKeepAt[k]) * uFurKeepInv[k])));
   }
+#ifdef FUR_KEEP
+  // A whole skin says in its points where something sits on it (realism/, bareUnder).
+  keep = min(keep, vFurKeep);
+#endif
   if (keep < 0.04) discard;
   float found = -1.0;
   float shade = 0.5;
   furHit = vFurPos;
   for (int i = 0; i < ${STEPS}; i++) {
     vec3 p = vFurPos + rd * (dt * (float(i) + 0.5));
-    float h = 1.0 + dot(p - vFurPos, n) / uFurLength;
+    float h = 1.0 + dot(p - vFurPos, n) / furL;
     if (h <= 0.0) {
       // Down to the skin between the strands; at a grazing look, past the edge of the part.
       if (facing > 0.28) { found = 0.0; furHit = p; }
@@ -140,7 +186,7 @@ const FRAGMENT_BODY = /* glsl */ `
     }
     if (h > 1.0) continue;
     // Back down the strand to where it grows from, leaning along its flow (and curling, for wool).
-    vec3 q = p - n * (h * uFurLength) - flow * (h * uFurLength * uFurLean) + vFurRest;
+    vec3 q = p - n * (h * furL) - flow * (h * furL * uFurLean) + vFurRest;
     if (uFurCurl > 0.0) q += cross(n, flow) * sin(h * 9.0) * uFurCurl * uFurCell * 0.35;
     // Strands gather into locks toward their tips, as fur does: undo the gathering to find the root.
     vec3 lc = q / (uFurCell * 5.0);
@@ -155,7 +201,8 @@ const FRAGMENT_BODY = /* glsl */ `
     d -= n * dot(d, n);
     float tall = mix(0.55, 1.0, r.z) * keep;
     if (h < tall) {
-      float rad = mix(uFurRadius * (1.0 - h / tall), 0.75, fine);
+      // Tapering, but never to nothing: a strand's tip a single pixel was a speck of glass in the air.
+      float rad = mix(uFurRadius * (1.0 - 0.6 * h / tall), 0.75, fine);
       if (dot(d, d) < rad * rad) { found = h / tall; shade = r.x; furHit = p; furTilt = (r.xy - 0.5) * (1.0 - fine); break; }
     }
   }
@@ -210,14 +257,19 @@ export function furMaterial(coat: THREE.MeshStandardMaterial, unit: number, size
     shader.fragmentShader = `#define KEEP ${KEEP}\n` + FRAGMENT_HEAD + shader.fragmentShader
       .replace("#include <color_fragment>", FRAGMENT_BODY)
       // Each strand turned a little its own way, so it catches the light by itself (dark fur shows its hair so).
-      .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal = normalize(normal + vec3(furTilt * 0.9, 0.0));");
+      .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal = normalize(normal + vec3(furTilt * 0.9, 0.0));")
+      /* Hair glints weakly at the edge (no glass's Fresnel mirror of the
+         white studio), and the sheen at a strand's edge is the strand's own colour lit through,
+         never one colour for the whole coat: a cream tail or a white cheek on
+         an orange skin (skin/) rimmed in white read as glass. */
+      .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.specularF90 = min(material.specularF90, 0.3);\n#ifdef USE_SHEEN\nmaterial.sheenColor = mix(diffuseColor.rgb, vec3(1.0), 0.3) * max(material.sheenColor.r, max(material.sheenColor.g, material.sheenColor.b));\n#endif");
   };
   material.customProgramCacheKey = () => "yumi-fur-1";
   return material;
 }
 
 /** How long a part's fur is, in its own frame. */
-export const furLength = (unit: number, size: number, share = DEFAULTS.length) => Math.min(unit * share, size * 0.34);
+export const furLength = (unit: number, size: number, share = DEFAULTS.length) => Math.min(unit * share, size * SIZE_SHARE);
 
 /** A part's radius in its own frame, from its geometry. */
 export function partSize(mesh: THREE.Mesh) {
@@ -231,7 +283,15 @@ export function partSize(mesh: THREE.Mesh) {
  * moves, turns and grows with it). Named "fur" so that the counts see it.
  */
 export function furPart(part: THREE.Mesh, unit: number, options: FurOptions = {}, keeps: readonly Keep[] = []) {
-  const hull = new THREE.Mesh(part.geometry, furMaterial(part.material as THREE.MeshStandardMaterial, unit, partSize(part), options, keeps));
+  const material = furMaterial(part.material as THREE.MeshStandardMaterial, unit, partSize(part), options, keeps);
+  // A whole skin (skin/) bends with its bones: so does its fur, on the same skeleton.
+  const hull = part instanceof THREE.SkinnedMesh ? new THREE.SkinnedMesh(part.geometry, material) : new THREE.Mesh(part.geometry, material);
+  if (hull instanceof THREE.SkinnedMesh && part instanceof THREE.SkinnedMesh) hull.bind(part.skeleton, part.bindMatrix);
+  const keepIn = !!part.geometry.getAttribute("furKeep"), flowIn = !!part.geometry.getAttribute("furFlow");
+  if (keepIn || flowIn) {
+    material.defines = { ...material.defines, ...(keepIn ? { FUR_KEEP: "" } : {}), ...(flowIn ? { FUR_FLOW: "" } : {}) };
+    material.customProgramCacheKey = () => `yumi-fur-1${keepIn ? "-keep" : ""}${flowIn ? "-flow" : ""}`;
+  }
   hull.name = "fur";
   hull.castShadow = false;
   hull.frustumCulled = part.frustumCulled;

@@ -1,5 +1,5 @@
 import { tidyChinese } from "@/lib/chinese/tidyChinese";
-import { getLanguage, type LanguageCode } from "@/lib/languages";
+import type { LanguageCode } from "@/lib/languages";
 
 /* =========================================================
    Two different questions about the same string
@@ -125,22 +125,4 @@ export function canonicalTerm(typed: string, fromDictionary: string): string {
   if (differsOnlyByAccent(typedText, dictionaryText)) return dictionaryText;
 
   return dictionaryText;
-}
-
-/**
- * Text that can be compared at all in this language.
- *
- * Chinese is the reason: its words carry no case and no accents, so a
- * Latin-style fold is a no-op that costs a pass over the string, and the
- * punctuation strip would take out the very characters being searched for
- * if the ranges were ever widened. Asked of the language rather than
- * sniffed off the text, so a mixed string follows the language it was filed
- * under.
- */
-export function searchKey(value: string, language?: LanguageCode): string {
-  if (language && !getLanguage(language).scripts.includes("latin")) {
-    return normalizeQuery(value);
-  }
-
-  return matchKey(value);
 }

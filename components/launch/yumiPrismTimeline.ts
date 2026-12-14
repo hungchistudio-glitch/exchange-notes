@@ -123,7 +123,7 @@ export function computeYumiPrismFrame(time: number, reduced = false): PrismFrame
    * between the two being a flash.
    *
    * 260ms rather than the 420 it was written at. The curtain covers the whole
-   * frame (see the render order in YumiPrismLaunch), so every millisecond of
+   * frame (in the prism film this timeline was written for, deleted on 2026-12-14; its 3D actor still plays in YumiMaterialLaunch), so every millisecond of
    * it is also a millisecond of the lens arriving behind gauze. At 420 that
    * was a visible softening of the pearl film, which does not need a dissolve
    * at all — its ground is already this colour. At 260 the curtain is down to

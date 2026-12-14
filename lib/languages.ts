@@ -606,11 +606,6 @@ export function isUnreadableScript(code: LanguageCode): boolean {
   );
 }
 
-/** Whether the language is written in this script (see WritingScript). */
-export function usesScript(code: LanguageCode, script: WritingScript): boolean {
-  return LANGUAGES[code].scripts.includes(script);
-}
-
 export function hasPhonetics(
   code: LanguageCode,
   system: PhoneticSystem,

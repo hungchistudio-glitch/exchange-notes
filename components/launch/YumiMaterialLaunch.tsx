@@ -240,7 +240,19 @@ export default function YumiMaterialLaunch({
     };
   }, [clock]);
 
-  /* The only way out; see YumiPrismLaunch for why there is no button. */
+  /*
+   * The only way out, and there is deliberately no button beside it.
+   *
+   * A skip control sat in the top-right corner of the films before this one
+   * until it was taken out: it is the one piece of interface in a short
+   * brand film, it has to be styled for two grounds, and it is the first
+   * thing the eye goes to in a frame whose whole point is the mark. Nothing
+   * depends on it either: this component's own ceiling and SplashGate's
+   * grace release the page on their own. A film this short is under the 5
+   * seconds at which WCAG 2.2.2 asks for a control at all, and reduced
+   * motion cuts it shorter. Escape stays because it costs nothing and gives
+   * a keyboard out.
+   */
   useEffect(() => {
     if (reviewMode || !onComplete) return;
     const escape = (event: KeyboardEvent) => {

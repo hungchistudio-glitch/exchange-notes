@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { furLength, furPart, KEEP, partSize, type FurOptions, type Keep } from "./fur";
 import { skinMaterial, type SkinOptions } from "./skin";
+import { drawn, fuse, nearness } from "../skin";
 
 /* =========================================================
    Real surfaces for Yumi's little ones (Chi, 2026-12-12: 每個寵物的臉及身
@@ -85,11 +86,21 @@ export function realise(roots: THREE.Object3D | readonly THREE.Object3D[], id?: 
   const inside = (object: THREE.Object3D) => { for (let o = object.parent; o; o = o.parent) if (alive.has(o)) return true; return false; };
   for (const root of fresh) root.traverse((object: THREE.Object3D) => { if (object.userData.realisable && !inside(object)) alive.add(object); });
   if (!alive.size) return;
+  // One skin of its coat first (skin/; Chi, 2026-12-13: 一體成形皮膚): its fur is grown on that.
+  {
+    let whole = 0;
+    for (const root of fresh) root.traverse(child => { if (child instanceof THREE.Mesh && drawn(child)) whole += trianglesOf(child); });
+    for (const animal of alive) {
+      let own = 0;
+      animal.traverse(child => { if (child instanceof THREE.Mesh && drawn(child)) own += trianglesOf(child); });
+      fuse(animal, whole - own);
+    }
+  }
 
   const seen = new Set<THREE.BufferGeometry>(), shared = new Set<THREE.BufferGeometry>();
   let total = 0;
   for (const root of fresh) root.traverse((child: THREE.Object3D) => {
-    if (!(child instanceof THREE.Mesh) || child.name.startsWith("life-")) return;
+    if (!(child instanceof THREE.Mesh) || child.name.startsWith("life-") || !drawn(child)) return;
     if (seen.has(child.geometry)) shared.add(child.geometry);
     seen.add(child.geometry);
     total += trianglesOf(child);
@@ -105,7 +116,7 @@ export function realise(roots: THREE.Object3D | readonly THREE.Object3D[], id?: 
     const whole = new THREE.Box3();
     const mine: Array<{ part: THREE.Mesh; fur: FurOptions; size: number; scale: number }> = [];
     animal.traverse(child => {
-      if (!(child instanceof THREE.Mesh) || child instanceof THREE.InstancedMesh || child.name.startsWith("life-") || child.name === "fur" || !child.visible) return;
+      if (!(child instanceof THREE.Mesh) || child instanceof THREE.InstancedMesh || child.name.startsWith("life-") || child.name === "fur" || !child.visible || !drawn(child)) return;
       const geometry = child.geometry as THREE.BufferGeometry;
       if (!geometry.boundingBox) geometry.computeBoundingBox();
       local.multiplyMatrices(home, child.matrixWorld);
@@ -166,7 +177,7 @@ export function lighten(roots: readonly THREE.Object3D[]) {
   const hulls: THREE.Mesh[] = [];
   // Everything it draws, what it brought (named life-) included.
   const count = (object: THREE.Object3D) => {
-    if (object instanceof THREE.Mesh) {
+    if (object instanceof THREE.Mesh && drawn(object)) {
       total += trianglesOf(object);
       if (object.name === "fur") hulls.push(object);
     }
@@ -208,6 +219,7 @@ function coarser(part: THREE.Mesh) {
  * nearest first, at most KEEP.
  */
 function keepsOf(part: THREE.Mesh, length: number): Keep[] {
+  if (part instanceof THREE.SkinnedMesh) return bareUnder(part, length);
   const parent = part.parent;
   if (!parent) return [];
   part.updateMatrixWorld(true);
@@ -246,4 +258,17 @@ function keepsOf(part: THREE.Mesh, length: number): Keep[] {
     found.push({ at, half, gap: reach.distanceToPoint(at) });
   }
   return found.sort((a, b) => a.gap - b.gap || a.half.length() - b.half.length()).slice(0, KEEP);
+}
+
+/* Where a whole skin (skin/) wears something, its fur gives way: every
+   drawn part on it (armour, a gem, an eye, a claw's pad), however many, is
+   written into its points as `furKeep`, 0 under it and in the fur's reach
+   of it, 1 clear of it. The twelve `Keep`s a part has are not enough for a
+   knight in its armour. */
+function bareUnder(skin: THREE.SkinnedMesh, length: number): Keep[] {
+  const near = nearness(skin, length * 1.6);
+  const keep = new Float32Array(near.length);
+  for (let i = 0; i < near.length; i += 1) keep[i] = Math.min(1, Math.max(0, (near[i] - length * 0.3) / (length * 1.3)));
+  skin.geometry.setAttribute("furKeep", new THREE.BufferAttribute(keep, 1));
+  return [];
 }

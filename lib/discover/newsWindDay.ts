@@ -9,9 +9,8 @@
    does not use up the Listen page's.
    ========================================================= */
 
-/* The library's stones (lib/motion/stoneArrival.ts) keep their day here too,
-   and so does Word Yumi's cyclone (lib/yumi3d/wordSculpture.ts). */
-export type WindPlace = "news" | "listen" | "vocabulary" | "word-yumi";
+/* Word Yumi's cyclone keeps its day here too (lib/yumi3d/wordSculpture.ts). */
+export type WindPlace = "news" | "listen" | "word-yumi";
 
 const dayKey = (place: WindPlace) => `${place}-wind-day-v1`;
 

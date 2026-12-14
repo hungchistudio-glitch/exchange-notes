@@ -184,6 +184,16 @@ export function taperedTube(
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   geometry.computeVertexNormals();
+  /* Its rings, centre and mean radius, every few segments: a coat made of
+     it joins a creature's one skin as a tube (lib/yumi3d/skin/). */
+  const rings: Array<[number, number, number, number]> = [];
+  const every = Math.max(1, Math.round(segments / 24));
+  for (let i = 0; i <= segments; i += every) {
+    const t = Math.min(1, i / segments), p = curve.getPointAt(t);
+    rings.push([p.x, p.y, p.z, [0, 1, 2, 3].reduce((sum, q) => sum + radius(t, (q / 4) * Math.PI * 2), 0) / 4]);
+  }
+  if (segments % every) { const p = curve.getPointAt(1); rings.push([p.x, p.y, p.z, [0, 1, 2, 3].reduce((sum, q) => sum + radius(1, (q / 4) * Math.PI * 2), 0) / 4]); }
+  geometry.userData.sweep = rings;
   return geometry;
 }
 

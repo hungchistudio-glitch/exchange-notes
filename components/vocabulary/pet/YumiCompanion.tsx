@@ -503,7 +503,7 @@ export default function YumiCompanion({
         {highlight(greeting, "Yumi", isCosmic ? styles.nameLit : undefined)}
       </p>
 
-      {/* Yumi lands last, the heaviest stone (StoneArrival). */}
+      {/* Yumi springs up as the book opens (BookOpenStage, data-stone="boulder"). */}
       <div ref={yumiZoneRef} className={styles.yumiZone} data-stone="boulder">
         <button
           type="button"

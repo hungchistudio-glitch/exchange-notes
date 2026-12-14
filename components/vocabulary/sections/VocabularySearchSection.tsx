@@ -86,7 +86,7 @@ export default function VocabularySearchSection({
         <span aria-hidden="true" className="hidden cosmic-orbit-mark" />
       </div>
 
-      {/* The search bar is dropped from above into its place (StoneArrival). */}
+      {/* The search bar unfolds into its place as the library opens (BookOpenStage). */}
       <div className="cosmic-panel rounded-[24px] bg-white p-3 shadow-md" data-stone="heavy" data-stone-from="top">
         <VocabularySearch
           query={query}
