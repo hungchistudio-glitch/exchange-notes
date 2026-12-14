@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { formFor } from "./forms";
+import { fuse } from "./skin";
 
 /* =========================================================
    The next form's shadow (Chi, 2026-12-13: 下一形態剪影)
@@ -38,6 +39,8 @@ export function drawFormShadow(
   }
 
   const { front } = build();
+  // Its one skin, as it will be worn (skin/): its outline is the skin's.
+  fuse(front);
   // As built: a ring form lies on its belly along +X, seen from the side; the others stand.
   front.position.set(0, 0, 0);
   front.rotation.set(0, 0, 0);

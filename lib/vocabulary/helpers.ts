@@ -159,12 +159,3 @@ export function normalizeVocabularyText(value: string | null | undefined) {
     .replace(/\s+/g, " ")
     .toLocaleLowerCase();
 }
-
-export function getVocabularyKey(
-  word: string | null | undefined,
-  translation: string | null | undefined,
-) {
-  return `${normalizeVocabularyText(word)}::${normalizeVocabularyText(
-    translation,
-  )}`;
-}

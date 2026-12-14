@@ -89,7 +89,7 @@ export default function VocabularyMainContent({
         Above the search field on purpose: what is due is the thing to act on
         first, and searching is what you do when it is not.
       */}
-      {/* Each block a stone thrown into place (StoneArrival). */}
+      {/* Each block unfolds into place as the library opens (BookOpenStage reads data-stone). */}
       <div data-stone="heavy">
       <DailyFocusCard
         due={itemsLoading ? 0 : reviewStats.due}

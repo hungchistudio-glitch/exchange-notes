@@ -84,5 +84,3 @@ export const FIXTURE_LONG_PHRASE: HelloSnapshot = {
     ko: { text: "편하게 계세요", partOfSpeech: "phrase", phonetic: { rr: "pyeonhage gyeseyo", ipa: "/pʰjʌn.ha.ɡe kje.se.jo/" } },
   },
 };
-
-export const HELLO_FIXTURES: readonly HelloSnapshot[] = [FIXTURE_LIBRARY, FIXTURE_STAR_COSMIC, FIXTURE_LONG_PHRASE];

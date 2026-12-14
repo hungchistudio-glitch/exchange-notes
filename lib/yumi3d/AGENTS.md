@@ -140,6 +140,34 @@ Every piece Yumi can wear is built in code. There are no model files.
   as built. `outfit.ts` makes them push apart, look at whoever speaks and
   speak one at a time, touch noses, nap together, and hop when her eye is
   tapped (`cheer`). `tests/yumiCrowd.test.ts`.
+- **One skin** (Chi, 2026-12-13: 一體成形皮膚 · 19 隻一次全做 · 皮膚材質, 臉和眼睛,
+  比例和姿勢, 表面細節; after an axolotl whose tail was a cylinder stuck on).
+  `skin/`: `realise()` calls `fuse(animal)` before anything is furred. The
+  coat's parts (`isCoat`: fur, wet, scales, feather; `coatMaterial()` marks
+  one by hand) become signed distance shapes (`field.ts`: ellipsoid,
+  capsule, cone, lathe, torus, box, and a `Sweep` of rings for a `Tendril`,
+  a `limb()` or a `taperedTube`, rooted at its thick end), joined by a smooth
+  minimum and meshed by surface nets (`mesher.ts`) into one `SkinnedMesh`
+  named `skin`. The parts stay in the tree as its bones, with
+  `layers.disableAll()` and `userData.fused` (cameras and rays skip them;
+  their children still draw), so every soul moves them as before and the
+  skin bends with them; a Tendril gets a bone per ring (`rig()`).
+  - A tube fillets only at its root (`ROOT_REACH`), so legs side by side
+    and an arm by a flank stay apart. A head that floats over its body (a
+    guardian's) gets a neck (`neckBetween`), from the body's bone to the
+    head's.
+  - Colour is in its points (each part's map sampled), with soft shade in
+    its folds (`shade`) and where anything sits on it (`nearness`: eyes,
+    nose, armour sit in it). Its fur reads `furFlow` (each part's way of
+    lying, down a tube to its tip), `furSize` (short over an ear, as on the
+    part) and `furKeep` (bare under what sits on it) from its points.
+  - Its triangles are worked out from what the piece has left
+    (`PIECE`, `HARD`, `BROUGHT` in `skin/index.ts`); a part finer than the
+    grid stays itself. Skins are cached by their shapes.
+  - Review at `/pet-skin-review?id=pal-fox&stage=2` (before and after;
+    `&only=1` close, `&only=bare` the parts as before, `&all=1` all
+    nineteen, `&wire=1`). `tests/yumiSkin.test.ts` holds that it covers
+    every coat, is one piece where it should be, rests as built and bends.
 - **A form close up** (Chi, 2026-12-12: 點到寵物時應該要 zoom in; 2026-12-13:
   the guardian over her shoulder, and a tap on a pet before a capsule).
   `formLife` marks the form's head with its skull's radius

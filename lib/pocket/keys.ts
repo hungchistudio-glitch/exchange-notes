@@ -31,15 +31,6 @@ export const MAX_ACTIVE_KEYS = 5;
 /** last_used_at is written at most this often per key. */
 const TOUCH_EVERY_MS = 60 * 60 * 1000;
 
-export type PocketKeyRow = {
-  id: string;
-  user_id: string;
-  label: string;
-  created_at: string;
-  last_used_at: string | null;
-  revoked_at: string | null;
-};
-
 export function generatePocketKey() {
   return POCKET_KEY_PREFIX + randomBytes(KEY_BYTES).toString("base64url");
 }

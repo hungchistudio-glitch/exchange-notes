@@ -93,5 +93,3 @@ export const AFTER_WORD = { keep: 120, read: 650, share: 950 } as const;
  */
 export const DOLPHIN_WAIT_MS = 3200;
 export const DOLPHIN_GRACE_MS = 700;
-/** The word is shown by the stylesheet itself this long after the first paint if no script ever runs. */
-export const WORD_FAILSAFE_MS = 4500;

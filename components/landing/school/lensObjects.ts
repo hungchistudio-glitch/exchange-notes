@@ -31,7 +31,6 @@
    ========================================================= */
 
 export const LENS_OBJECTS = ["teacup", "notebook", "plant"] as const;
-export type LensObjectKind = (typeof LENS_OBJECTS)[number];
 
 /**
  * How each is seen: its turn round its own up (rest, sway either side, how

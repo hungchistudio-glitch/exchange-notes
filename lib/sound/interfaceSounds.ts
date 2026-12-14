@@ -430,7 +430,7 @@ function thud(volume: number) {
   source.stop(start + 0.06);
 }
 
-/* A stone set down hard (the library's arrival, lib/motion/stoneArrival.ts):
+/* A stone set down hard (a stone element's evolution, EvolutionStage):
    a low knock falling in pitch, and the grit under it. */
 function stone(volume: number) {
   if (!context) return;
@@ -610,7 +610,7 @@ export function listenToEgg(voice: EggVoice) {
 export const interfaceSounds = {
   /* A page of the library's book going over; `strength` 0–1, how fast it was turned. */
   leaf: (strength: number) => play(() => leaf(0.03 * Math.max(0.2, Math.min(1, strength)))),
-  /* A stone of the library landing; `strength` is its mass, 1 for a heavy card. */
+  /* A stone set down; `strength` is its mass, 1 for the heaviest. */
   stone: (strength: number) => play(() => stone(0.05 * Math.max(0.15, Math.min(1, strength)))),
   /* Yumi landing last on the library, the heaviest of them. */
   quake: () => play(() => quake(0.07)),

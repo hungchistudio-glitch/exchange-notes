@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { bake, group, mesh, phys, std } from "../outfitKit";
 import { real } from "../realism";
+import { drawnByTendril } from "../skin";
 import { clamp01, hash, mix, wander, type Piece, TAU, type SoulFrame } from "./soul";
 
 /* =========================================================
@@ -357,7 +358,42 @@ export class Tendril {
     geometry.setIndex(index);
     this.mesh = new THREE.Mesh(geometry, material);
     this.mesh.frustumCulled = false;
+    drawnByTendril(this.mesh, this);
     this.pose(0, 0, 0);
+  }
+
+  /* Where each ring is as last posed, its angle, and its radius: what its
+     bones follow once the skin has taken it in (skin/, Chi, 2026-12-13:
+     尾巴沒接好). */
+  private readonly rings: Float64Array = new Float64Array((this.segments + 1) * 5);
+  /** One bone a ring, children of its mesh, made by the skin (skin/index.ts). */
+  bones: THREE.Object3D[] | null = null;
+
+  /** Its rings as they rest now, (x, y, z, r) in its mesh's frame, and a bone for each, posed from now on. */
+  rig(): { rings: Array<[number, number, number, number]>; bones: THREE.Object3D[] } {
+    if (!this.bones) {
+      this.bones = Array.from({ length: this.segments + 1 }, (_, i) => {
+        const bone = new THREE.Object3D();
+        bone.name = `tendril-bone${i}`;
+        this.mesh.add(bone);
+        return bone;
+      });
+      this.placeBones();
+    }
+    const rings = Array.from({ length: this.segments + 1 }, (_, i) => [this.rings[i * 5], this.rings[i * 5 + 1], this.rings[i * 5 + 2], this.rings[i * 5 + 4]] as [number, number, number, number]);
+    return { rings, bones: this.bones };
+  }
+
+  private rest: Float64Array | null = null;
+  private placeBones() {
+    const bones = this.bones!;
+    this.rest ??= Float64Array.from({ length: this.segments + 1 }, (_, i) => this.rings[i * 5 + 4] || 1);
+    for (let i = 0; i <= this.segments; i += 1) {
+      const k = i * 5;
+      bones[i].position.set(this.rings[k], this.rings[k + 1], this.rings[k + 2]);
+      bones[i].rotation.set(0, 0, -this.rings[k + 3]);
+      bones[i].scale.setScalar(this.rings[k + 4] / this.rest[i]);
+    }
   }
 
   /** `bend` in all its length (radians, toward +X), a travelling `wave` of that height, `sway` out of the plane, `reach` its length. */
@@ -372,6 +408,8 @@ export class Tendril {
       const s = Math.sin(a), c = Math.cos(a);
       const out = Math.sin(phase * 0.8 - t * 3.7) * sway * t;
       const r = this.radius(t) * Math.min(1, reach * 1.6);
+      const ring = i * 5;
+      this.rings[ring] = x; this.rings[ring + 1] = y; this.rings[ring + 2] = z; this.rings[ring + 3] = a; this.rings[ring + 4] = r;
       for (let j = 0; j <= this.around; j += 1) {
         const b = (j / this.around) * Math.PI * 2;
         const u = Math.cos(b), v = Math.sin(b);
@@ -383,6 +421,7 @@ export class Tendril {
     }
     this.position.needsUpdate = true;
     this.normal.needsUpdate = true;
+    if (this.bones) this.placeBones();
     return this.tip.set(x, y, z);
   }
   readonly tip = new THREE.Vector3();

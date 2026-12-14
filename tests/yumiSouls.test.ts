@@ -89,7 +89,8 @@ function brought(object: THREE.Object3D): string[] {
 function triangles(her: THREE.Object3D) {
   let count = 0;
   her.traverse(child => {
-    if (!(child instanceof THREE.Mesh)) return;
+    // A part taken into a pet's one skin is its bone now, drawn by no camera (skin/).
+    if (!(child instanceof THREE.Mesh) || child.layers.mask === 0) return;
     const { index, attributes } = child.geometry;
     count += ((index ? index.count : attributes.position.count) / 3) * (child instanceof THREE.InstancedMesh ? child.count : 1);
   });
@@ -221,6 +222,7 @@ describe("Souls: growing up (Chi, 2026-12-10: 會長大)", () => {
           if (!(child instanceof THREE.Mesh)) return;
           // Fur is a coat over a part (realism/), not a part: a grown piece may wear less of it to stay light.
           if (child.name !== "fur") count += 1;
+          if (child.layers.mask === 0) return;
           const g = child.geometry as THREE.BufferGeometry;
           triangles += (g.index ? g.index.count : g.getAttribute("position").count) / 3 * (child instanceof THREE.InstancedMesh ? child.count : 1);
         });

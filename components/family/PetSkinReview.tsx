@@ -1,0 +1,111 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import * as THREE from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+
+import { bringPieceToLife, type PieceLife } from "@/lib/yumi3d/livingPieces";
+import { hasForm } from "@/lib/yumi3d/forms";
+import { buildCreature } from "@/lib/yumi3d/outfit";
+import { makeStudioEnvironment } from "@/lib/yumi3d/scene";
+import { skinning } from "@/lib/yumi3d/skin";
+import { COMPANION_ITEMS, HATCHLING_ITEMS } from "@/lib/shop/companionCollection";
+
+/* The review of the one skin (app/pet-skin-review). Development only. */
+
+type Props = { id: string; stage: number; still: boolean; wire: boolean; all: boolean; cosmic: boolean; only: boolean; yaw: number };
+
+function centred(object: THREE.Object3D) {
+  object.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  object.traverse(child => {
+    if (!(child instanceof THREE.Mesh) || child.layers.mask === 0 || child.name.startsWith("life-") || !child.visible) return;
+    const g = child.geometry as THREE.BufferGeometry;
+    if (!g.boundingBox) g.computeBoundingBox();
+    if (g.boundingBox && !g.boundingBox.isEmpty()) box.union(g.boundingBox.clone().applyMatrix4(child.matrixWorld));
+  });
+  const size = box.getSize(new THREE.Vector3()).length() || 1;
+  const holder = new THREE.Group();
+  holder.add(object);
+  object.position.sub(box.getCenter(new THREE.Vector3()));
+  holder.scale.setScalar(1 / size);
+  return holder;
+}
+
+export default function PetSkinReview({ id, stage, still, wire, all, cosmic, only, yaw }: Props) {
+  const bare = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("only") === "bare";
+  const host = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = host.current;
+    if (!el) return;
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+    renderer.setSize(el.clientWidth, el.clientHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.setClearColor(cosmic ? 0x05080c : 0xe9eef4, 1);
+    el.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    scene.environment = makeStudioEnvironment(renderer);
+    const key = new THREE.DirectionalLight(0xffffff, 1.6);
+    key.position.set(3.4, 4.2, 5);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.5);
+    fill.position.set(-4, -1.4, 2.6);
+    const rim = new THREE.DirectionalLight(0xffffff, 0.9);
+    rim.position.set(-2.4, 2, -4.5);
+    scene.add(key, fill, rim, new THREE.HemisphereLight(0xffffff, 0x6b6a64, 0.55));
+
+    const lives: PieceLife[] = [];
+    const ids = all ? [...COMPANION_ITEMS, ...HATCHLING_ITEMS].map(item => item.id).filter(one => hasForm(one, 2)) : only ? [id] : [id, id];
+    const columns = all ? 4 : only ? 1 : el.clientWidth > el.clientHeight ? 2 : 1;
+    ids.forEach((one, i) => {
+      skinning(all || (only && !bare) || i === 1);
+      const creature = buildCreature(one, stage);
+      skinning(true);
+      if (!creature) return;
+      if (wire && (all || only || i === 1)) creature.traverse(child => {
+        if (child instanceof THREE.SkinnedMesh && child.name === "skin") {
+          const lines = new THREE.SkinnedMesh(child.geometry, new THREE.MeshBasicMaterial({ color: 0x0d1b2e, wireframe: true, transparent: true, opacity: 0.25 }));
+          lines.bind(child.skeleton, child.bindMatrix);
+          lines.name = "life-wire";
+          child.add(lines);
+        }
+      });
+      const holder = centred(creature);
+      holder.position.set((i % columns) - (columns - 1) / 2, -Math.floor(i / columns) + (all ? 2 : columns === 1 && !only ? 0.5 : 0), 0);
+      holder.rotation.y = yaw;
+      holder.scale.multiplyScalar(all ? 0.95 : 1.1);
+      scene.add(holder);
+      const life = still ? null : bringPieceToLife(one, [creature]);
+      if (life) lives.push(life);
+    });
+
+    const camera = new THREE.PerspectiveCamera(28, el.clientWidth / el.clientHeight, 0.01, 100);
+    camera.position.set(0, 0.1, all ? 12 : only ? 1.9 : 4.2);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    let frame = 0, last = performance.now();
+    const start = last;
+    const tick = () => {
+      const now = performance.now();
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      for (const life of lives) life.update((now - start) / 1000, dt, false, cosmic ? 1 : 0);
+      controls.update();
+      renderer.render(scene, camera);
+      frame = requestAnimationFrame(tick);
+    };
+    tick();
+    const onKey = (e: KeyboardEvent) => { if (e.key === " ") lives.forEach(l => l.nudge(1)); if (e.key === "g") lives.forEach(l => l.greet()); };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("keydown", onKey);
+      controls.dispose();
+      renderer.dispose();
+      renderer.domElement.remove();
+    };
+  }, [id, stage, still, wire, all, cosmic, only, yaw, bare]);
+  return <div ref={host} style={{ position: "fixed", inset: 0 }} />;
+}

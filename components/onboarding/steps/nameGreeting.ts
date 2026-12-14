@@ -20,10 +20,6 @@ const END = 1900;
 
 let played = false;
 
-export function resetNameGreetingForTests() {
-  played = false;
-}
-
 export function playNameGreeting(stage: HTMLElement): () => void {
   const show = () => stage.setAttribute("data-name-greet", "done");
   const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? true;

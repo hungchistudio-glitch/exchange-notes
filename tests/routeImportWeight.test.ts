@@ -264,7 +264,8 @@ describe("what the heaviest tabs drag in with them", () => {
    * behind import(), as asserted above. The arrival is components/motion/
    * StoneStage, lib/motion/stoneArrival.ts (pure physics and a canvas) and
    * lib/discover/newsWindDay.ts (the day); its director loads behind
-   * next/dynamic.
+   * next/dynamic. (The book replaced the stones on 2026-12-01; their files
+   * were deleted on 2026-12-14.)
    *
    * Raised home 200 → 201 (2026-11-28): Word Yumi's light entry on both
    * homes (Chi: 一般：Yumi 旁提示列；Cosmic：字庫房間旁小鍵). Its mark,

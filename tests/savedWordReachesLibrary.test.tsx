@@ -66,7 +66,6 @@ vi.mock("@/lib/offline/vocabulary", () => ({
 }));
 
 vi.mock("@/lib/offline/sync", () => ({ flushOutbox: async () => ({ sent: 0 }) }));
-vi.mock("@/lib/media/orphanSweep", () => ({ sweepOrphans: async () => {} }));
 
 /*
  * The fill is the incidental refresh that used to hide this. Held inert so

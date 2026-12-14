@@ -59,7 +59,10 @@ const firstMaterial = (mesh: THREE.Mesh): THREE.Material | null =>
   (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) ?? null;
 
 function isBody(mesh: THREE.Mesh, material: THREE.Material | null): boolean {
-  if (mesh instanceof THREE.InstancedMesh || mesh instanceof THREE.SkinnedMesh) return false;
+  /* A pet's one skin (skin/) is read as it rests: a form is built fresh for
+     its evolution, so its bones are where they were bound. The parts it was
+     made of are its bones now, drawn by no camera. */
+  if (mesh instanceof THREE.InstancedMesh || mesh.layers.mask === 0) return false;
   if (mesh.name === "fur" || mesh.name.startsWith("life-")) return false;
   if (!material || !material.visible || material.colorWrite === false) return false;
   if (material.transparent && material.opacity < 0.12) return false;
@@ -154,7 +157,7 @@ export function sampleGrains(root: THREE.Object3D, count: number, random: () => 
   const byArea = parts.map((part, i) => [part.area, i] as const).sort((a, b) => b[0] - a[0]);
   for (let k = 0; left > 0; k = (k + 1) % byArea.length, left -= 1) shares[byArea[k][1]] += 1;
 
-  const point = new THREE.Vector3(), facing = new THREE.Vector3(), tint = new THREE.Color(), uv = new THREE.Vector2();
+  const point = new THREE.Vector3(), facing = new THREE.Vector3(), tint = new THREE.Color(), uv = new THREE.Vector2(), painted = new THREE.Color();
   const normalMatrix = new THREE.Matrix3();
   let at = 0;
   parts.forEach((part, p) => {
@@ -169,11 +172,14 @@ export function sampleGrains(root: THREE.Object3D, count: number, random: () => 
     const matrix = new THREE.Matrix4().multiplyMatrices(toRoot, part.mesh.matrixWorld);
     normalMatrix.getNormalMatrix(matrix);
     const hasUv = Boolean(geometry.getAttribute("uv"));
+    // A skin is coloured in its vertices (skin/).
+    const hasColour = Boolean(geometry.getAttribute("color")) && (part.material as THREE.MeshStandardMaterial | null)?.vertexColors === true;
     for (let i = 0; i < share; i += 1, at += 1) {
-      sampler.sample(point, facing, undefined, hasUv ? uv : undefined);
+      sampler.sample(point, facing, hasColour ? painted : undefined, hasUv ? uv : undefined);
       point.applyMatrix4(matrix);
       facing.applyMatrix3(normalMatrix).normalize();
       colourAt(part.material, hasUv ? uv : null, tint);
+      if (hasColour) tint.multiply(painted);
       position.set([point.x, point.y, point.z], at * 3);
       normal.set([facing.x, facing.y, facing.z], at * 3);
       color.set([tint.r, tint.g, tint.b], at * 3);

@@ -21,11 +21,5 @@ export function tubeCentre(angle: number, target = new THREE.Vector3()) {
   return target.set(Math.cos(angle) * SHELL_RADIUS, Math.sin(angle) * SHELL_RADIUS, 0);
 }
 
-/** A point on the tube's outer surface, in the plane of the C. */
-export function tubeOuter(angle: number, target = new THREE.Vector3()) {
-  const r = SHELL_RADIUS + TUBE_RADIUS;
-  return target.set(Math.cos(angle) * r, Math.sin(angle) * r, 0);
-}
-
 /** How far the tube reaches toward the viewer, scaled for its depth. */
 export const TUBE_FRONT = TUBE_RADIUS * SHELL_DEPTH;

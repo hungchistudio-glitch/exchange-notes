@@ -49,8 +49,6 @@ export const STORY_ACTS = [
   { id: "land", start: 26_000 },
 ] as const;
 
-export type StoryActId = (typeof STORY_ACTS)[number]["id"];
-
 /**
  * When the layers that come later — the meeting's light, the planet and its
  * flare, Station 33's window and stand — are first drawn, still unseen at

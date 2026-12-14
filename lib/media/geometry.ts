@@ -395,16 +395,6 @@ export function mirrorPoint(point: Point): Point {
   return { x: 1 - point.x, y: point.y };
 }
 
-/** The rect two corners describe, in either order. */
-export function rectFromCorners(a: Point, b: Point): Rect {
-  return {
-    x: Math.min(a.x, b.x),
-    y: Math.min(a.y, b.y),
-    width: Math.abs(a.x - b.x),
-    height: Math.abs(a.y - b.y),
-  };
-}
-
 /** Does this rect enclose this point? Used to hit-test candidate targets. */
 export function rectContains(rect: NormalizedRect, point: Point): boolean {
   return (

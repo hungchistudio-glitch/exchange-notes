@@ -1027,9 +1027,9 @@ html:lang(ja) {
   to { clip-path: none; }
 }
 /* ---------------------------------------------------------------
-   The library's stones (components/motion/StoneArrival.tsx; Chi,
-   2026-11-28): hidden before the first paint, until each is held by its
-   own animation off the screen. A script that never runs still shows them:
+   The library's arrival (components/motion/BookOpenStage.tsx; the stones of
+   2026-11-28 before it): its parts hidden before the first paint, until
+   each is held by its own animation. A script that never runs still shows them:
    the stage's own fail-safe turns them back on after a few seconds.
    --------------------------------------------------------------- */
 /* Hidden by visibility, not opacity: a layer at opacity 0 is still painted. */

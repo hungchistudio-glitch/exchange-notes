@@ -501,17 +501,6 @@ export function selectVoice(
 }
 
 /**
- * Resolves the voice for a language using the user's saved gender setting.
- * Existing callers keep their signature and pick up the setting for free.
- */
-export function getVoiceForLanguage(
-  lang: SpeechLanguage
-): SpeechSynthesisVoice | null {
-  const settings = getSpeechSettings();
-  return selectVoice(lang, settings.voiceGender, settings.voiceURIs[lang]);
-}
-
-/**
  * Whether this device has any voice matching a gender for a language.
  *
  * iOS is the reason this exists. Its Mandarin (Taiwan) male voices belong to
