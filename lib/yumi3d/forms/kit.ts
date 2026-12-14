@@ -7,7 +7,7 @@ import { animal, furred, Tendril, type Animal, type AnimalLook } from "../souls/
 import { Glow, Motes } from "../souls/props";
 import { greeting, hash, mix, smooth, Spring, TAU, type SoulFrame } from "../souls/soul";
 import {
-  BEHIND, BESIDE, GUARDIAN_SCALE, bladeGeometry, crystal, crystalGeometry, energy, gem, helmetGeometry, lineGeometry, litCrystal, onRing, plateGeometry,
+  behindAt, besideAt, GUARDIAN_SCALE, bladeGeometry, crystal, crystalGeometry, energy, gem, helmetGeometry, lineGeometry, litCrystal, onRing, plateGeometry,
   platinum, visorGeometry, type FormPiece,
 } from "./crystal";
 import { calmFor, matureEyes, type EyeStage } from "./eyes";
@@ -1491,11 +1491,11 @@ export const ringForm = (front: THREE.Group, degrees: number, scale: number): Fo
 };
 export const besideForm = (front: THREE.Group, scale: number): FormPiece => {
   front.scale.setScalar(scale);
-  return { band: group(), front, alive: true, at: BESIDE };
+  return { band: group(), front, alive: true, at: besideAt(front) };
 };
 export const behindForm = (front: THREE.Group, scale = GUARDIAN_SCALE): FormPiece => {
   front.scale.setScalar(scale);
-  return { band: group(), front, alive: true, at: BEHIND };
+  return { band: group(), front, alive: true, at: behindAt(front) };
 };
 
 /** Parts that never move, as one mesh a material (outfitKit.ts, bake): rims, studs, lines, plates. */

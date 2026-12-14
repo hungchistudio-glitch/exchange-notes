@@ -1666,7 +1666,11 @@ export function createYumiScene(
         dragging = false;
         eyeVelocity.set(0, 0, 0);
         if (progress > OPEN_THRESHOLD) options.onPullOpen?.();
-        else if (moved < 6) options.onTap?.(null);
+        else if (moved < 6) {
+          // Everyone she wears hops with her (crowd.ts).
+          if (!options.inspect) outfit.cheer?.();
+          options.onTap?.(null);
+        }
       } else if (orbiting && moved < 6) {
         options.onTap?.(options.inspect ? null : pieceUnder(lastPointer.x, lastPointer.y));
       }

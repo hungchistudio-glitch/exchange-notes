@@ -16,6 +16,7 @@ import { realise } from "./realism";
 import { formFor } from "./forms";
 import type { FormPiece } from "./forms/crystal";
 import { bringPieceToLife, life, type HangSpec, type LifeMark, type PieceLife, type PieceSound } from "./livingPieces";
+import { arrange, Seat, type Place, type Taken } from "./crowd";
 import { End } from "./souls/ends";
 import { friendsAmong, hasFriend, type Friendship } from "./souls/friends";
 import { hasSoul } from "./souls/registry";
@@ -2143,6 +2144,8 @@ export type OutfitRig = {
   outgrown(): boolean;
   /** One piece touched, and only that one. */
   stir(id: string, strength: number): void;
+  /** She was tapped: everyone she wears hops, the nearest first (crowd.ts). */
+  cheer?(): void;
   /** A syllable said by a piece she wears (or the one beside her): its body bounces, quietly. */
   speak(id: string, strength: number): void;
   /** The one piece waiting for the reader's answer, awake meanwhile; null for none. */
@@ -2438,6 +2441,8 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
     end: End | null;
     /** How far it had grown when it was put on (keepsakes.ts). */
     grown: number;
+    /** A grown form worn somewhere of its own: where it sits among the others (crowd.ts). */
+    seat?: Seat | null;
   };
   const worn = new Map<ShopSlot, Worn>();
   /* The piece standing beside her (setBeside), and whether she is shown. */
@@ -2544,6 +2549,112 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
   let touchHeld = false;
   let motionTime = 0;
   let night = 0;
+
+  /* ---------------------------------------------------------------- the crowd
+     Grown forms worn somewhere of their own each find a place (crowd.ts),
+     and get on with each other there (Chi, 2026-12-13): they look at whoever
+     talks or is touched, talk one at a time, edge apart when they come too
+     close and drift back, now and then touch noses or nod off together, hop
+     when she is tapped, and one carried on another keeps its balance. */
+  const CROWD_SLOTS = ["head", "neck", "pin", "mouth", "charm", "earrings", "brow", "necklace"] as const;
+  let seats: Seat[] = [];
+  let focus: { piece: Worn; until: number } | null = null;
+  let speaking: { piece: Worn; until: number } | null = null;
+  const hops: Array<{ seat: Seat; at: number; height: number }> = [];
+  let nextNuzzle = 14 + Math.random() * 10;
+  let nextNap = 70 + Math.random() * 50;
+  const crowdScratch = { a: new THREE.Vector3(), b: new THREE.Vector3(), d: new THREE.Vector3(), her: new THREE.Matrix4() };
+
+  const seatFor = (id: string, built: THREE.Object3D): Seat | null => {
+    const front = built.getObjectByName("front");
+    const place = front?.userData.place as Place | undefined;
+    return front && place ? new Seat(id, front, place) : null;
+  };
+
+  const arrangeCrowd = () => {
+    const placed = CROWD_SLOTS.map(slot => worn.get(slot)).filter((piece): piece is Worn => !!piece?.seat);
+    // What she wears on the top of her ring in its own slot is in the way there.
+    const taken: Taken[] = [];
+    const head = worn.get("head"), brow = worn.get("brow");
+    if (head && !head.seat) taken.push({ degrees: 100, half: 15 });
+    if (brow && !brow.seat) taken.push({ degrees: 68, half: 10 });
+    const byId = new Map(placed.map(piece => [piece.id, piece.seat!]));
+    for (const spot of arrange(placed.map(piece => ({ key: piece.id, place: piece.seat!.place })), taken)) {
+      byId.get(spot.key)?.want(spot, spot.host ? byId.get(spot.host) ?? null : null);
+    }
+    // Hosts before their riders, each frame.
+    const depth = (seat: Seat): number => (seat.host ? 1 + depth(seat.host) : 0);
+    seats = [...byId.values()].sort((a, b) => depth(a) - depth(b));
+  };
+
+  /** How far round a form keeps the others off, in her frame. */
+  const reach = (seat: Seat) => {
+    const { min, max } = seat.place;
+    return Math.max(max[0] - min[0], max[1] - min[1]) * 0.42 * seat.now.scale;
+  };
+
+  const stepCrowd = (dt: number, still: boolean) => {
+    if (!seats.length) return;
+    const shown = seats.filter(seat => seat.group.parent);
+    if (!still && dt > 0) {
+      // A hop when she is tapped.
+      for (let i = hops.length - 1; i >= 0; i -= 1) {
+        if (motionTime < hops[i].at) continue;
+        if (!hops[i].seat.host) hops[i].seat.velocity.y += hops[i].height;
+        hops.splice(i, 1);
+      }
+      const { a, b, d, her } = crowdScratch;
+      her.copy(model.matrixWorld).invert();
+      const pieces = [...worn.values()];
+      const seated = pieces.filter(piece => piece.seat && piece.life && piece.seat.kind !== "behind" && !piece.seat.host);
+      // Too close: they edge apart, and the offset's spring brings them back as it eases.
+      for (let i = 0; i < seated.length; i += 1) {
+        const one = seated[i];
+        a.copy(one.life!.centre).applyMatrix4(her);
+        for (const other of pieces) {
+          if (other === one || !other.life || other.seat?.kind === "behind" || other.seat?.host === one.seat || one.seat!.host === other.seat) continue;
+          b.copy(other.life.centre).applyMatrix4(her);
+          const room = reach(one.seat!) + (other.seat ? reach(other.seat) : 0.3);
+          d.subVectors(a, b);
+          d.z *= 0.5;
+          const apart = d.length();
+          if (apart >= room || apart < 1e-4) continue;
+          d.multiplyScalar(((room - apart) / apart) * 38 * dt);
+          one.seat!.velocity.add(d);
+        }
+      }
+      const awake = seated.filter(piece => piece.objects[0]?.visible);
+      // Now and then two neighbours touch noses.
+      if (motionTime > nextNuzzle) {
+        nextNuzzle = motionTime + 20 + Math.random() * 14;
+        let best: [Worn, Worn] | null = null, nearest = 3.4;
+        for (let i = 0; i < awake.length; i += 1) for (let j = i + 1; j < awake.length; j += 1) {
+          const gap = awake[i].life!.centre.distanceTo(awake[j].life!.centre) / Math.max(1e-3, model.getWorldScale(d).x);
+          if (gap < nearest) { nearest = gap; best = [awake[i], awake[j]]; }
+        }
+        if (best) {
+          const [x, y] = best;
+          a.copy(x.life!.centre).applyMatrix4(her);
+          b.copy(y.life!.centre).applyMatrix4(her);
+          d.subVectors(b, a).setZ(0).normalize().multiplyScalar(Math.min(0.22, nearest * 0.18) * 9);
+          x.seat!.velocity.add(d);
+          y.seat!.velocity.sub(d);
+          x.rouseAt = y.rouseAt = motionTime + 0.22;
+          focus = null;
+        }
+      }
+      // And now and then they nod off together.
+      if (motionTime > nextNap) {
+        nextNap = motionTime + 90 + Math.random() * 60;
+        const lives = pieces.filter(piece => piece.life);
+        if (lives.length >= 2 && !(speaking && motionTime < speaking.until)) {
+          const seconds = 6 + Math.random() * 3;
+          for (const piece of lives) piece.life!.hush(seconds);
+        }
+      }
+    }
+    for (const seat of shown) seat.step(dt, still);
+  };
   /* A living skin (livingSkins.ts) brings its own body: it stands beside the
      shell, in the shell's own group (YU, which moves on its own in the
      opening film), and the shell's material is hidden while it shows. While
@@ -2595,9 +2706,12 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
   function remove(slot: ShopSlot) {
     const current = worn.get(slot);
     if (!current) return;
+    const seatGroup = current.seat?.group;
     for (const object of current.objects) {
       const go = () => {
         object.parent?.remove(object);
+        // Its seat goes with it, once it has gone (after the scan, if one is passing).
+        if (seatGroup && !seatGroup.children.length) seatGroup.removeFromParent();
         const pending = parts.settling?.(object);
         if (pending) void pending.then(() => disposeObject(object), () => disposeObject(object));
         else disposeObject(object);
@@ -2644,7 +2758,13 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       const built = buildForSlot(slot, id, grown);
       if (!built) continue;
       const objects: THREE.Object3D[] = [];
-      if (built.model) { model.add(built.model); objects.push(built.model); }
+      // A grown form worn somewhere of its own sits in a seat among the others (crowd.ts).
+      const seat = built.model ? seatFor(id, built.model) : null;
+      if (built.model) {
+        if (seat) { seat.group.add(built.model); model.add(seat.group); }
+        else model.add(built.model);
+        objects.push(built.model);
+      }
       if (built.eye) { eyewear.add(built.eye); objects.push(built.eye); }
       if (built.look) { lookGroup.add(built.look); objects.push(built.look); }
       if (slot === "pupil") pupil.visible = false;
@@ -2660,9 +2780,13 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
         model.updateWorldMatrix(true, false);
         end = new End(objects, herInverse.copy(model.matrixWorld).invert());
       }
-      worn.set(slot, { id, objects, motion: hasSoul(id) ? [] : collectCollection03Motion(objects), life: bringPieceToLife(id, objects), scanSide: 0, near: false, rouseAt: 0, end, grown });
+      worn.set(slot, { id, objects, motion: hasSoul(id) ? [] : collectCollection03Motion(objects), life: bringPieceToLife(id, objects), scanSide: 0, near: false, rouseAt: 0, end, grown, seat });
+      // In its own place before it is seen, the others making room for it.
+      if (seat) arrangeCrowd();
       yield objects;
     }
+
+    arrangeCrowd();
 
     /* A coloured iris needs room to be seen: her own round pupil narrows
        while one is on, the way a pupil does in light. */
@@ -2692,7 +2816,11 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
         updateCollection03Motion(piece.motion, motionTime, reducedMotion);
         const alive = piece.life;
         if (!alive) continue;
+        // Whoever is talking or being touched is looked at by the others (Chi, 2026-12-13: 互相看).
+        const ownLook = company.look;
+        if (!ownLook && focus && focus.piece !== piece && motionTime < focus.until && focus.piece.life) company.look = focus.piece.life.centre;
         alive.update(motionTime, Math.max(0, Math.min(dt, 1 / 30)), reducedMotion, night, company);
+        company.look = ownLook;
         if (piece.rouseAt && motionTime >= piece.rouseAt) {
           piece.rouseAt = 0;
           alive.rouse(0.4);
@@ -2708,6 +2836,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
           const near = touchRay.distanceSqToPoint(alive.centre) < 0.5 * 0.5;
           if (near && !piece.near) {
             alive.nudge(0.8);
+            focus = { piece, until: motionTime + 1.6 };
             for (const tie of ties) if (tie.a === piece || tie.b === piece) tie.next = Math.min(tie.next, motionTime + 0.9);
             parts.onPieceTouch?.(alive.voice);
             // The others hear of it, the nearest first.
@@ -2722,6 +2851,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
         beside.life.update(motionTime, Math.max(0, Math.min(dt, 1 / 30)), reducedMotion, night, company);
         if (beside.rouseAt && motionTime >= beside.rouseAt) { beside.rouseAt = 0; beside.life.rouse(0.4); }
       }
+      stepCrowd(Math.max(0, Math.min(dt, 1 / 30)), reducedMotion);
       syncFriends(Math.max(0, Math.min(dt, 1 / 30)), reducedMotion);
       if (Math.abs(company.eye.pupil - openBefore) > 1e-4) dilate();
       for (const leaving of going) leaving.skin.update(2.4 + motionTime - leaving.since, 1, shellPx);
@@ -2842,7 +2972,25 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
 
     speak(id, strength) {
       const piece = beside?.id === id ? beside : [...worn.values()].find(one => one.id === id);
-      piece?.life?.speak(strength);
+      if (!piece) return;
+      // One at a time (Chi, 2026-12-13: 輪流說話): another's words wait till this one has finished.
+      if (speaking && speaking.piece !== piece && motionTime < speaking.until) return;
+      speaking = { piece, until: motionTime + 0.7 };
+      focus = { piece, until: motionTime + 1.2 };
+      piece.life?.speak(strength);
+    },
+
+    cheer() {
+      // Tapped on her: everyone she wears hops, the nearest first (Chi, 2026-12-13: 一起跳一下).
+      let i = 0;
+      for (const piece of worn.values()) {
+        if (!piece.life) continue;
+        const at = motionTime + 0.04 + i * 0.07;
+        i += 1;
+        if (piece.seat) hops.push({ seat: piece.seat, at, height: piece.seat.kind === "behind" ? 1.1 : 2.4 });
+        else piece.rouseAt = at;
+        if (!piece.seat) piece.life.nudge(0.7);
+      }
     },
 
     attend(id) {

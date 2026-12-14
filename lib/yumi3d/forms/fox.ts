@@ -7,7 +7,7 @@ import { animal, furred, type Animal } from "../souls/creatures";
 import { Glow, Motes } from "../souls/props";
 import { bump, greeting, hash, hold, Spring, TAU, type SoulFrame } from "../souls/soul";
 import { calmFor, matureEyes, type EyeStage } from "./eyes";
-import { BEHIND, BESIDE, GUARDIAN_SCALE, bladeGeometry, crystal, crystalGeometry, energy, helmetGeometry, lineGeometry, litCrystal, onRing, plateGeometry, visorGeometry, type FormPiece } from "./crystal";
+import { behindAt, besideAt, GUARDIAN_SCALE, bladeGeometry, crystal, crystalGeometry, energy, helmetGeometry, lineGeometry, litCrystal, onRing, plateGeometry, visorGeometry, type FormPiece } from "./crystal";
 import { addTail, armOf, at, chestCore, flameGeometry, followTips, legOf, lines, paw, SALUTE, SKULL, tailMaterial, tipsOf, withMore, type Tail } from "./kit";
 
 /* =========================================================
@@ -421,7 +421,7 @@ function buildFoxfireWarrior(): FormPiece {
     };
   });
   front.scale.setScalar(1.6);
-  return { band: group(), front, alive: true, at: BESIDE };
+  return { band: group(), front, alive: true, at: besideAt(front) };
 }
 
 // ------------------------------------------------------------- 4 究極體
@@ -511,7 +511,7 @@ function buildSkyFox(): FormPiece {
     };
   });
   front.scale.setScalar(GUARDIAN_SCALE);
-  return { band: group(), front, alive: true, at: BEHIND };
+  return { band: group(), front, alive: true, at: behindAt(front) };
 }
 
 export const FOX_FORMS: Record<1 | 2 | 3 | 4, () => FormPiece> = { 1: buildKindleFox, 2: buildCrystalFox, 3: buildFoxfireWarrior, 4: buildSkyFox };

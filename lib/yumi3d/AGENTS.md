@@ -132,6 +132,14 @@ Every piece Yumi can wear is built in code. There are no model files.
   `/standard-home-review?frame=1&wear=<id>&words=12|40|120|400&days=34`
   (the review strip frames a necklace's spot, so stage 2+ is hard to see
   there).
+  Worn together (Chi, 2026-12-13: 分散，太擠才疊 · 排成半圓守在後面): several worn
+  forms never share a spot. `crowd.ts` gives each its own place, on the
+  ring, on four lanes of ground or in a half circle of guardians, and a
+  small one rides a bigger one only when there is no room; a `Seat` group
+  around each form moves it there and springs, so the form itself rests
+  as built. `outfit.ts` makes them push apart, look at whoever speaks and
+  speak one at a time, touch noses, nap together, and hop when her eye is
+  tapped (`cheer`). `tests/yumiCrowd.test.ts`.
 - **A form close up** (Chi, 2026-12-12: 點到寵物時應該要 zoom in; 2026-12-13:
   the guardian over her shoulder, and a tap on a pet before a capsule).
   `formLife` marks the form's head with its skull's radius
@@ -186,6 +194,17 @@ Every piece Yumi can wear is built in code. There are no model files.
     and `grandeur`, which grows with the stage.
   - Both forms are built fresh from their builders and never changed.
   - Under reduced motion, or where it cannot play, the note shows instead.
+  - Since Chi's second look (2026-12-13: 更好更逼真), on top of that: glossy
+    grains with a shutter's blur and simple physics (water falls and
+    splashes, obsidian shards are flung on gravity's arcs and bounce);
+    stone is black volcanic glass with no thin film, cracks running out
+    from one point; the burst plays at a third of its speed (`playRate`,
+    the studio's clock integrates it); the camera swings round the cocoon
+    while the table makes one whole turn, ending facing (it used to stop
+    side on); a contact shadow; the new form leaps, turns and lands as it
+    is named. On a computer, `post.ts` adds bloom and depth of field and
+    tone-maps the picture itself (three's bokeh pass would make the clear
+    canvas opaque), so a colour meant as seen goes through `beforeAces`.
   - Review at `/yumi-evolution-review?id=pal-fox&to=2[&from=1&mode=cosmic&loop=1&at=4.2]`.
     `tests/petEvolution.test.tsx` holds it.
 - **Cosmic: her canvas reaches up behind the readings** (Chi, 2026-12-13:

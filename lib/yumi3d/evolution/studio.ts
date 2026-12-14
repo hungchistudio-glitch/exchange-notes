@@ -6,8 +6,9 @@ import { buildCreature } from "../outfit";
 import { makeStudioEnvironment } from "../scene";
 import { lavaHeart, makeCocoon, makeFlash, makeFloor, type Cocoon } from "./cocoons";
 import { makeGrains, type GrainField } from "./grains";
+import { beforeAces, makeLens, type Lens } from "./post";
 import { sampleGrains, seeded } from "./sample";
-import { changeSeconds, grainCount, grandeur, momentAt, skipTo, type EvolutionMoment, type EvolutionStage } from "./timeline";
+import { changeSeconds, grainCount, grandeur, momentAt, PHASES, playRate, skipTo, type EvolutionMoment, type EvolutionStage, type PhaseName } from "./timeline";
 
 /* =========================================================
    The evolution studio (Chi, 2026-12-13: 元素之繭 · 全螢幕攝影棚)
@@ -25,6 +26,19 @@ import { changeSeconds, grainCount, grandeur, momentAt, skipTo, type EvolutionMo
    grains leave it, so no material a builder may share is touched. Nothing
    a builder made is disposed here either; the context's loss frees it on
    the GPU.
+
+   Since Chi's second look (2026-12-13: 光影與運鏡 · 新型態的登場):
+   - the camera swings round the cocoon and up while the table makes one
+     whole turn, both easing home so the new form faces as it does on her
+     (the table used to stop a quarter round, and the sky fox was named in
+     profile, looking tilted);
+   - the burst plays slowly (`playRate`, timeline.ts), the clock here being
+     the timeline's own seconds, integrated;
+   - on a computer, bloom and depth of field (post.ts): the grains in
+     front of and behind the cocoon go soft, sharp again for the name;
+   - a contact shadow under whatever is over the floor;
+   - as it is named, the new form shows itself: a crouch, a leap with a
+     whole turn, a landing that squashes it and rings the floor.
    ========================================================= */
 
 export type EvolutionCue = "break" | "gather" | "churn" | "burst" | "form" | "reveal" | "named" | "done";
@@ -57,6 +71,7 @@ const FLOOR = -1;
 /** The new form's half size; the old one is smaller, by how far it has to grow. */
 const NEW_RADIUS = 1;
 const TURN = -0.35;
+const TAU = Math.PI * 2;
 
 function placeOnFloor(object: THREE.Object3D, radius: number): THREE.Group {
   const pivot = new THREE.Group();
@@ -102,7 +117,8 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, light ? 1.5 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = night ? 1.12 : 1.02;
+  // On Standard's white a pale form (the sky fox) washed out: a little under, and less fill, so it keeps its shading.
+  renderer.toneMappingExposure = night ? 1.12 : 0.9;
   renderer.setClearColor(0x000000, 0);
 
   const scene = new THREE.Scene();
@@ -110,13 +126,15 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
   scene.environment = environment;
   const top = new THREE.DirectionalLight(0xffffff, night ? 2.2 : 1.7);
   top.position.set(0.6, 6, 2.4);
-  const fill = new THREE.DirectionalLight(0xffffff, 0.45);
+  const fill = new THREE.DirectionalLight(0xffffff, night ? 0.45 : 0.3);
   fill.position.set(-4, 0.5, 3);
   const rim = new THREE.DirectionalLight(0xffffff, night ? 1.2 : 0.8);
   rim.position.set(-2, 3, -4.5);
-  scene.add(top, fill, rim, new THREE.HemisphereLight(0xffffff, night ? 0x0a0c10 : 0x9aa1ab, night ? 0.35 : 0.6));
+  scene.add(top, fill, rim, new THREE.HemisphereLight(0xffffff, night ? 0x0a0c10 : 0x7d8590, night ? 0.35 : 0.4));
 
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 80);
+  const lens: Lens | null = light ? null : makeLens(renderer, night);
+  const exposure = renderer.toneMappingExposure;
 
   const oldForm = buildCreature(id, from);
   const newForm = buildCreature(id, to);
@@ -142,6 +160,7 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
   grains.uniforms.uCore.value.copy(core);
   grains.uniforms.uCoreR.value = 0.62 + 0.26 * grand;
   grains.uniforms.uGrand.value = grand;
+  grains.uniforms.uFloor.value = FLOOR;
 
   const cocoon: Cocoon | null = makeCocoon(element, accent, night, light);
   const cocoonRadius = grains.uniforms.uCoreR.value;
@@ -196,7 +215,7 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
     }
   }
 
-  const floor = makeFloor(FLOOR, night, accent);
+  const floor = makeFloor(FLOOR, night, accent, lens ? colour => beforeAces(colour, exposure) : undefined);
   scene.add(floor.mesh);
   const flash = makeFlash(accent, night);
   flash.sprite.position.copy(core);
@@ -216,6 +235,7 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
     const reach = 1.55 + 0.25 * grand;
     distance = reach / Math.sin(Math.min(half, across));
     camera.updateProjectionMatrix();
+    lens?.setSize(width, height);
   };
   frame();
 
@@ -225,15 +245,19 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
   for (const part of cocoon?.parts ?? []) part.visible = true;
   camera.position.set(0, look.y + 0.35, distance);
   camera.lookAt(look);
+  // Through the lens, the scene's programs are the target's (linear, no tone curve), not the screen's.
+  if (lens) renderer.setRenderTarget(lens.target);
   try {
     await renderer.compileAsync(scene, camera);
   } catch {
     // Compiled on its first frame instead.
   }
+  renderer.setRenderTarget(null);
   show(false);
 
-  let started = 0;
-  let offset = 0;
+  // The timeline's seconds, run at `playRate` (slow through the burst), and the screen's last frame.
+  let clock = 0;
+  let last = 0;
   let frameId = 0;
   let disposed = false;
   let cued = new Set<EvolutionCue>();
@@ -244,12 +268,25 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
   };
   const changeLength = changeSeconds(to);
   const point = new THREE.Vector3();
+  const focusAt = new THREE.Vector3();
+  const span = (name: PhaseName) => (PHASES[name][1] - PHASES[name][0]) * changeLength;
+  const running = (x: number) => x > 0 && x < 1;
+  const shadowR = floor.uniforms.uShadowR.value;
 
   const draw = (now: number) => {
     if (disposed) return;
-    const seconds = options.at ?? (now - started) / 1000 + offset;
+    const dt = last ? Math.min(0.1, Math.max(0, (now - last) / 1000)) : 0;
+    last = now;
+    const rate = options.at === undefined ? playRate(clock, to, element) : 1;
+    clock += dt * rate;
+    const seconds = options.at ?? clock;
     const m = momentAt(seconds, to);
     const u = grains.uniforms;
+    u.uRates.value.set(
+      running(m.break) ? rate / span("break") : 0,
+      running(m.gather) ? rate / span("gather") : 0,
+      running(m.form) ? rate / span("form") : 0,
+    );
     u.uT.value = seconds;
     u.uBreak.value = m.break;
     u.uGather.value = m.gather;
@@ -272,7 +309,8 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
         crack = smooth(0, 0.32, m.form);
       } else if (element === "stone") {
         showing = smooth(0.45, 0.95, m.gather) * (m.form < 0.16 ? 1 : 0);
-        crack = smooth(0, 0.14, m.form) + smooth(0.6, 1, m.churn) * 0.25;
+        // Hairlines of light as the churn ends, running out over it before it bursts.
+        crack = smooth(0.55, 1, m.churn) * 0.3 + smooth(0, 0.14, m.form) * 0.7;
       } else {
         showing = smooth(0, 0.5, m.gather) * (1 - smooth(0.2, 0.9, m.reveal)) * (0.6 + 0.4 * smooth(0.3, 0.7, m.churn));
       }
@@ -289,15 +327,7 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
       for (const part of cocoon.parts) {
         if (part.userData.heart !== undefined) continue;
         part.visible = showing > 0.002;
-        if (part.name.startsWith("evolution-lava")) {
-      // Moved about the cocoon's middle every frame.
-      table.add(part);
-      const copy = new THREE.Mesh(part.geometry, part.material);
-      copy.renderOrder = 0;
-      copy.userData.heart = part.userData.heart;
-      mirrorTable.add(copy);
-      cocoonMirrors.push(copy);
-    } else if (part.name.startsWith("evolution-halo")) {
+        if (part.name.startsWith("evolution-halo")) {
           const i = part.name.endsWith("1") ? 1 : 0;
           part.rotation.z = seconds * (i ? -0.6 : 0.45);
           part.scale.setScalar((0.85 + 0.3 * m.churn) * (1 + i * 0.05) * (0.9 + 0.2 * grand));
@@ -306,25 +336,58 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
       for (const copy of cocoonMirrors) if (copy.userData.heart === undefined) copy.visible = showing > 0.002;
     }
 
-    // The table turns a quarter as it plays, faster while the cocoon churns, and rests after.
+    // The table makes one whole turn between the break and the reveal, easing in and out, so the new
+    // form faces the way the old one stood; then it sways a little.
+    const u2 = seconds / changeLength;
+    const sweep = smooth(PHASES.break[0], PHASES.reveal[0], u2);
     const after = Math.max(0, seconds - changeLength);
-    table.rotation.y = 0.55 * (seconds / changeLength) + 0.9 * smooth(0, 1, m.churn) * grand + Math.sin(after * 0.8) * 0.08;
+    table.rotation.y = TAU * sweep + Math.sin(after * 0.8) * 0.08;
     mirrorTable.rotation.y = table.rotation.y;
 
-    // The camera comes in as the cocoon churns and steps back for the reveal.
-    const near = 1 - 0.1 * smooth(0, 1, m.churn) * grand + 0.08 * smooth(0, 1, m.reveal) * grand;
+    // The camera swings round the cocoon the other way and up over it, and back in front for the reveal.
+    const orbit = Math.sin(Math.PI * sweep);
+    const near = 1 - 0.12 * smooth(0, 1, m.churn) * grand * (1 - smooth(0, 1, m.form)) + 0.08 * smooth(0, 1, m.reveal) * grand;
+    const radius = distance * near;
+    const azimuth = -0.62 * orbit * (0.6 + 0.4 * grand);
     // As its name comes up, the form is lifted clear of it.
     aim.copy(look);
     aim.y -= 0.42 * smooth(0, 0.3, m.name);
-    camera.position.set(Math.sin(seconds * 0.15) * 0.25, aim.y + 0.35 - 0.1 * smooth(0, 1, m.churn), distance * near);
+    camera.position.set(aim.x + Math.sin(azimuth) * radius, aim.y + 0.35 + 0.85 * orbit * grand, aim.z + Math.cos(azimuth) * radius);
     camera.lookAt(aim);
+
+    // Named, it shows itself: a crouch, a leap with a whole turn, a landing that squashes it.
+    const pose = m.name;
+    const crouch = Math.sin(Math.PI * smooth(0, 0.1, pose)) * (pose < 0.1 ? 1 : 0);
+    const air = Math.min(1, Math.max(0, (pose - 0.08) / 0.34));
+    const leap = air > 0 && air < 1 ? Math.sin(Math.PI * air) * (0.26 + 0.24 * grand) : 0;
+    const spin = TAU * smooth(0, 1, air);
+    const land = Math.min(1, Math.max(0, (pose - 0.42) / 0.22));
+    const squash = land > 0 && land < 1 ? Math.sin(Math.PI * land) * Math.exp(-land * 2) : 0;
+    const sy = 1 - 0.1 * crouch - 0.12 * squash + 0.04 * Math.sin(Math.PI * air) * (air < 1 ? 1 : 0);
+    const sxz = 1 + 0.05 * crouch + 0.06 * squash;
+    for (const holder of [newHolder, newMirror]) {
+      holder.scale.set(sxz, sy, sxz);
+      // Squashed about the floor, not its middle.
+      holder.position.y = FLOOR * (1 - sy) + leap;
+      holder.rotation.y = spin;
+    }
 
     const burst = Math.sin(Math.PI * Math.min(1, m.reveal * 1.5)) * (0.6 + 0.6 * grand);
     flash.set(burst + (element === "stone" ? Math.sin(Math.PI * Math.min(1, m.form * 7)) * 0.9 : 0), 2.2 + 3.5 * m.reveal * grand);
     // Home: the studio goes first, then the form flies (EvolutionStage moves the canvas).
     floor.uniforms.uFade.value = 1 - smooth(0, 0.45, m.home);
-    floor.uniforms.uRing.value = m.reveal * 4.5;
-    floor.uniforms.uRingStrength.value = (1 - m.reveal) * (m.reveal > 0 ? 1 : 0) * (0.6 + 0.6 * grand);
+    if (land > 0 && land < 1) {
+      // Its landing rings the floor.
+      floor.uniforms.uRing.value = land * 3.6;
+      floor.uniforms.uRingStrength.value = (1 - land) * (0.5 + 0.5 * grand);
+    } else {
+      floor.uniforms.uRing.value = m.reveal * 4.5;
+      floor.uniforms.uRingStrength.value = (1 - m.reveal) * (m.reveal > 0 ? 1 : 0) * (0.6 + 0.6 * grand);
+    }
+    // A contact shadow under whatever is over the floor: wider and fainter under the floating cocoon and the leap.
+    const floating = smooth(0.3, 1, m.gather) * (1 - smooth(0.2, 0.8, m.form));
+    floor.uniforms.uShadow.value = floor.shadow + (night ? 0.3 : 0.24) * (1 - 0.45 * floating) * (1 - leap * 1.2);
+    floor.uniforms.uShadowR.value = shadowR * (1 + 0.6 * floating + leap * 1.6);
 
     cue("break", m.break > 0);
     cue("gather", m.gather > 0);
@@ -335,7 +398,13 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
     cue("named", m.name > 0);
     options.onMoment?.(m, seconds);
 
-    renderer.render(scene, camera);
+    if (lens) {
+      // Soft away from the cocoon while it is matter, sharp for the form and its name; brighter through the burst.
+      focusAt.copy(core).applyMatrix4(table.matrixWorld);
+      const aperture = 2.2 * smooth(0, 0.6, m.break) * (1 - smooth(0, 0.8, m.reveal));
+      lens.set(camera.position.distanceTo(focusAt), aperture, (night ? 1 : 0.5) * (1 + 1.4 * burst));
+      lens.render(scene, camera);
+    } else renderer.render(scene, camera);
     if (m.done && options.at === undefined) {
       cue("done", true);
       return;
@@ -347,17 +416,15 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
     element,
     start() {
       if (disposed) return;
-      started = performance.now();
-      offset = 0;
+      clock = 0;
+      last = 0;
       cued = new Set();
       cancelAnimationFrame(frameId);
       frameId = requestAnimationFrame(draw);
     },
     skip() {
       if (disposed) return;
-      const seconds = (performance.now() - started) / 1000 + offset;
-      const to2 = skipTo(to);
-      if (seconds < to2) offset += to2 - seconds;
+      clock = Math.max(clock, skipTo(to));
     },
     formPoint() {
       newHolder.updateMatrixWorld(true);
@@ -375,6 +442,7 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
       cocoon?.dispose();
       floor.dispose();
       flash.dispose();
+      lens?.dispose();
       environment.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

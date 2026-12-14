@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { SHELL_RADIUS, TUBE_RADIUS } from "../anatomy";
+import { measure, type PlaceKind } from "../crowd";
 import { group, mesh, phys, std, type NeckPiece } from "../outfitKit";
 
 /* =========================================================
@@ -17,7 +18,9 @@ import { group, mesh, phys, std, type NeckPiece } from "../outfitKit";
      beside her      standing on the ground at her lower left, in front (`BESIDE`)
      behind her      a guardian far bigger than she is, rising behind her
                      upper left (`BEHIND`, `GUARDIAN_SCALE`)
-   None of them ever covers her eye.
+   None of them ever covers her eye. Each also marks on its front what kind
+   of place it wants and its size (`front.userData.place`), so that when she
+   wears several, each finds a place of its own (crowd.ts; Chi, 2026-12-13).
 
    Crystal is a lit, faceted, translucent material that glows from within;
    energy is light alone (the lines, the core, a blade's edge). Each little
@@ -34,7 +37,16 @@ const OUTSIDE = SHELL_RADIUS + TUBE_RADIUS;
  * lying on its belly along +X (toward the top of her) with +Y out from the
  * ring and +Z toward the reader; this turns it to lie there.
  */
+/** Marks what kind of place a form wants and how big it is as worn (crowd.ts), before it is turned. */
+export function wantsPlace(front: THREE.Object3D, kind: PlaceKind, degrees?: number) {
+  const rotation = front.rotation.clone();
+  front.rotation.set(0, 0, 0);
+  front.userData.place = { kind, degrees, ...measure(front) };
+  front.rotation.copy(rotation);
+}
+
 export function onRing(front: THREE.Object3D, degrees = 138): readonly [number, number, number] {
+  wantsPlace(front, "ring", degrees);
   const a = THREE.MathUtils.degToRad(degrees);
   front.rotation.z = a - Math.PI / 2;
   const r = OUTSIDE - TUBE_RADIUS * 0.12;
@@ -43,6 +55,11 @@ export function onRing(front: THREE.Object3D, degrees = 138): readonly [number, 
 
 /** Its feet on the ground at her lower left, in front of her ring. */
 export const BESIDE = [-2.3, -OUTSIDE + 0.05, 0.8] as const;
+/** Standing beside her: marked, at BESIDE. */
+export function besideAt(front: THREE.Object3D) {
+  wantsPlace(front, "beside");
+  return BESIDE;
+}
 
 /**
  * Its chest behind her upper left, far back, so it rises over her as a
@@ -52,6 +69,11 @@ export const BESIDE = [-2.3, -OUTSIDE + 0.05, 0.8] as const;
 export const BEHIND = [-1.05, 0.55, -1.6] as const;
 /** How much bigger than as built a guardian is worn. */
 export const GUARDIAN_SCALE = 2.05;
+/** A guardian behind her: marked, at BEHIND. */
+export function behindAt(front: THREE.Object3D) {
+  wantsPlace(front, "behind");
+  return BEHIND;
+}
 
 /**
  * Faceted, translucent, lit from within, with a lacquer over its facets and
