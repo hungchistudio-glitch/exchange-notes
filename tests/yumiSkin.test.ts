@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { beforeAll, describe, expect, it } from "vitest";
 import { hasForm } from "@/lib/yumi3d/forms";
 import { buildCreature } from "@/lib/yumi3d/outfit";
+import { cloneWithSkin } from "@/lib/yumi3d/skin";
 import { COMPANION_ITEMS, HATCHLING_ITEMS } from "@/lib/shop/companionCollection";
 
 /* The one skin (lib/yumi3d/skin/; Chi, 2026-12-13: 一體成形皮膚, after an
@@ -137,6 +138,27 @@ describe("the one skin", () => {
       bone.position.copy(was);
       root.updateMatrixWorld(true);
       skin.skeleton.update();
+    }
+  });
+
+  /* The evolution studio's mirror is a copy of each form (2026-12-14): a
+     Tendril kept in its mesh's userData made every clone() throw, and a
+     plain copy's skin followed the original's bones. */
+  it("can be copied, and a copy's skin bends with the copy's own bones", () => {
+    for (const { id, stage, root } of built) {
+      expect(() => root.clone(), `${id} ${stage} clone`).not.toThrow();
+      const copy = cloneWithSkin(root);
+      const own = new Set<THREE.Object3D>();
+      copy.traverse(node => own.add(node));
+      const original = new Set<THREE.Object3D>();
+      root.traverse(node => original.add(node));
+      copy.traverse(node => {
+        if (!(node instanceof THREE.SkinnedMesh)) return;
+        for (const bone of node.skeleton.bones) {
+          expect(own.has(bone), `${id} ${stage} ${node.name} bone in the copy`).toBe(true);
+          expect(original.has(bone), `${id} ${stage} ${node.name} bone not the original's`).toBe(false);
+        }
+      });
     }
   });
 });

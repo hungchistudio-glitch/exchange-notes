@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { bake, group, mesh, phys, std } from "../outfitKit";
 import { real } from "../realism";
+import { drawnByTendril } from "../skin";
 import { clamp01, hash, mix, wander, type Piece, TAU, type SoulFrame } from "./soul";
 
 /* =========================================================
@@ -357,7 +358,7 @@ export class Tendril {
     geometry.setIndex(index);
     this.mesh = new THREE.Mesh(geometry, material);
     this.mesh.frustumCulled = false;
-    this.mesh.userData.tendril = this;
+    drawnByTendril(this.mesh, this);
     this.pose(0, 0, 0);
   }
 
