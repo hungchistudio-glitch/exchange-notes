@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 import { mayBreakBetween, titleUnits } from "@/components/landing/HeroJourney";
 import { startWatermarks } from "@/components/landing/sections/watermark";
+import { NOISE_STEP_MS } from "@/lib/motion/scramble";
 
 /* =========================================================
    The landing's sections, alive (Chi, 2026-12-01: 這幾頁應該也要充滿互動
@@ -22,26 +23,58 @@ import { startWatermarks } from "@/components/landing/sections/watermark";
          comes as a watermark instead, watermark.ts, and is left out);
        · the card leans toward the pointer with a sheen across it (a
          computer's pointer only);
+       · its title ([data-title-life]) ripples under a finger and turns
+         its one word into the other languages, as the first screen's
+         does (titleLife.ts; Chi, 2026-12-13);
        · left untouched once it is in full view, a ghost finger comes in,
          presses the thing to try ([data-ghost-target]) and lets go: the
          section shows itself once. Any touch of the reader's sends it away.
    Reduced motion: none of it, and nothing is hidden.
    ========================================================= */
 
-export function FocusWords({ text, second, secondClassName }: { text: string; second?: string; secondClassName?: string }) {
-  const units = useMemo(() => titleUnits(text, undefined), [text]);
+export function FocusWords({ text, second, secondClassName, word }: {
+  text: string;
+  second?: string;
+  secondClassName?: string;
+  /** Its one word that turns into the other languages (titleLife.ts), kept whole as its own unit. */
+  word?: { text: string; lang: string };
+}) {
+  const own = word && text.includes(word.text) ? word : undefined;
+  const units = useMemo(() => titleUnits(text, own?.text), [text, own?.text]);
   const secondUnits = useMemo(() => (second ? titleUnits(second, undefined) : []), [second]);
-  const render = (list: ReturnType<typeof titleUnits>) =>
-    list.map((unit, index) => (
-      <span key={index}>
-        {/* Where a line may break with no space to break at (mayBreakBetween says why). */}
-        {index > 0 && mayBreakBetween(list[index - 1], unit) ? <wbr /> : null}
-        <span data-focus-unit="" style={{ display: "inline-block", whiteSpace: "nowrap" }}>
-          {unit.text}
+  // A mark after the turning word is held to it, so no line starts with it (as HeroTitle does).
+  const render = (list: ReturnType<typeof titleUnits>) => {
+    const groups: Array<typeof list> = [];
+    for (const unit of list) {
+      if (unit.held && groups.length) groups[groups.length - 1].push(unit);
+      else groups.push([unit]);
+    }
+    // Keyed by its text, so a new language makes new spans rather than
+    // updating ones titleLife.ts has cut into letters or turned.
+    return groups.map((group, index) => {
+      const last = group[group.length - 1];
+      const before = index > 0 ? groups[index - 1][groups[index - 1].length - 1] : undefined;
+      const units = group.map((unit, part) =>
+        unit.word && own ? (
+          <span key={part} data-focus-unit="" data-title-word="" data-own-word={own.text} lang={own.lang} style={{ display: "inline-block", whiteSpace: "nowrap" }}>
+            {unit.text}
+          </span>
+        ) : (
+          <span key={part} data-focus-unit="" style={{ display: "inline-block", whiteSpace: "nowrap" }}>
+            {unit.text}
+          </span>
+        ),
+      );
+      return (
+        <span key={`${index}-${group.map((unit) => unit.text).join("")}`}>
+          {/* Where a line may break with no space to break at (mayBreakBetween says why). */}
+          {before && mayBreakBetween(before, group[0]) ? <wbr /> : null}
+          {group.length > 1 ? <span style={{ whiteSpace: "nowrap" }}>{units}</span> : units}
+          {last.space ? " " : null}
         </span>
-        {unit.space ? " " : null}
-      </span>
-    ));
+      );
+    });
+  };
   return (
     <>
       <span className="sr-only">{second ? `${text} ${second}` : text}</span>
@@ -55,7 +88,34 @@ export function FocusWords({ text, second, secondClassName }: { text: string; se
   );
 }
 
-export { scramble } from "@/lib/motion/scramble";
+export { scramble, scrambleAt } from "@/lib/motion/scramble";
+
+/**
+ * The time (ms) for `scrambleAt`, moving on every half noise step while
+ * `running` and `ref`'s element is on the screen, so the noise keeps running
+ * until it is read (Chi, 2026-12-13). Still under reduced motion, off the
+ * screen and in a hidden tab.
+ */
+export function useNoiseClock(running: boolean, ref: RefObject<Element | null>): number {
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!running || !el || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    let seen = typeof IntersectionObserver !== "function";
+    const watch = seen ? null : new IntersectionObserver(([entry]) => {
+      seen = entry.isIntersecting;
+    });
+    watch?.observe(el);
+    const id = window.setInterval(() => {
+      if (seen && document.visibilityState !== "hidden") setNow(performance.now());
+    }, NOISE_STEP_MS / 2);
+    return () => {
+      window.clearInterval(id);
+      watch?.disconnect();
+    };
+  }, [running, ref]);
+  return now;
+}
 
 /** 0 → 1 over `ms` each time `key` changes (and starts), or 1 at once under reduced motion or while `off`. */
 export function useDecode(key: unknown, ms = 560, off = false): number {
@@ -87,12 +147,30 @@ export function useDecode(key: unknown, ms = 560, off = false): number {
 const OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 /** Plays the sections' life (see the header). Mount once, after them. */
-export function SectionsLife() {
+export function SectionsLife({ language }: { language?: string }) {
+  // Every title alive as the first screen's (Chi, 2026-12-13), fetched apart
+  // (it brings the materials), and again in a new language: its words are new.
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    let stop: (() => void) | null = null;
+    let gone = false;
+    void import("./titleLife").then(({ startSectionTitles }) => {
+      if (gone) return;
+      const page = document.querySelector("[data-landing-page]") ?? document.documentElement;
+      stop = startSectionTitles(document, page);
+    });
+    return () => {
+      gone = true;
+      stop?.();
+    };
+  }, [language]);
+
   useEffect(() => {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const cleanups: Array<() => void> = [];
     // The words shown like a watermark as they are scrolled to (Chi, 2026-12-07).
     if (!window.matchMedia?.("(forced-colors: active)").matches) cleanups.push(startWatermarks(document));
+
     const marked = (el: Element) => Boolean(el.closest("[data-watermark]"));
     const sections = Array.from(document.querySelectorAll<HTMLElement>("[data-life-section]"));
     if (!sections.length || typeof document.body.animate !== "function" || typeof IntersectionObserver !== "function") {

@@ -6,6 +6,7 @@ import { ChevronDown, Languages } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ExchangeNotesLogo from "@/components/brand/ExchangeNotesLogo";
+import InlineScript from "@/components/foundation/InlineScript";
 import YumiOriginStory from "@/components/landing/story/YumiOriginStory";
 import { playLoginExit } from "@/components/landing/loginTransition";
 import HeroQuickCard from "@/components/landing/trial/HeroQuickCard";
@@ -14,6 +15,7 @@ import dynamic from "next/dynamic";
 import HeroJourney, { HeroPlainLine, HeroTitle, heroJourneyScript } from "@/components/landing/HeroJourney";
 import ExchangeShowcase from "@/components/landing/sections/ExchangeShowcase";
 import { FocusWords, SectionsLife } from "@/components/landing/sections/sectionLife";
+import { SECTION_TITLE_WORDS, type SectionTitleKey } from "@/components/landing/sections/titleWords";
 import type { WatermarkStyle } from "@/components/landing/sections/watermark";
 import LensShowcase from "@/components/landing/sections/LensShowcase";
 import NotesShowcase from "@/components/landing/sections/NotesShowcase";
@@ -225,12 +227,20 @@ function LandingLanguagePicker({
   );
 }
 
+/** A section title's word that turns into the other languages, in the reader's (sections/titleWords.ts). */
+function titleWord(key: SectionTitleKey, language: InterfaceLanguage) {
+  const own = SECTION_TITLE_WORDS[key][language];
+  return own ? { text: own.word, lang: own.lang } : undefined;
+}
+
 function SectionHeading({
   eyebrow,
   title,
   description,
   id,
   watermark,
+  words,
+  language,
 }: {
   eyebrow: string;
   title: string;
@@ -238,12 +248,15 @@ function SectionHeading({
   id: string;
   /** How its words come as they are scrolled to (sections/watermark.ts). */
   watermark: WatermarkStyle;
+  /** Its word that turns into the other languages (sections/titleLife.ts). */
+  words: SectionTitleKey;
+  language: InterfaceLanguage;
 }) {
   return (
     <div className={styles.sectionCopy}>
       <p className={styles.eyebrow} data-life-rule="" data-watermark={watermark}>{eyebrow}</p>
-      <h2 id={id} className={styles.sectionTitle} data-watermark={watermark}>
-        <FocusWords text={title} />
+      <h2 id={id} className={styles.sectionTitle} data-watermark={watermark} data-title-life="" data-title-words={words}>
+        <FocusWords text={title} word={titleWord(words, language)} />
       </h2>
       <p className={styles.sectionDescription} data-life-fade="" data-watermark={watermark}>{description}</p>
     </div>
@@ -267,7 +280,8 @@ export default function LandingPage() {
     /* The wind's attributes are written onto <main> by the script below
        before the first paint, so the server's HTML cannot match them. */
     <main id="top" ref={pageRef} className={styles.page} data-landing-page="" suppressHydrationWarning>
-      <script dangerouslySetInnerHTML={{ __html: heroJourneyScript }} />
+      {/* InlineScript: About's link home builds this page in the browser, where a script never runs and React warns. */}
+      <InlineScript html={heroJourneyScript} />
       {/* The first screen's print: the ground over what is not yet inked, and the head (heroPrintClock.ts). */}
       <div className={styles.printCover} data-hero-cover="" aria-hidden="true" />
       <i className={styles.printHead} data-hero-head="" aria-hidden="true" />
@@ -362,6 +376,8 @@ export default function LandingPage() {
           title={copy.notes.title}
           description={copy.notes.description}
           watermark="c"
+          words="notes"
+          language={language}
         />
         <NotesShowcase copy={copy.notes} />
       </section>
@@ -377,6 +393,8 @@ export default function LandingPage() {
           title={copy.exchange.title}
           description={copy.exchange.description}
           watermark="d"
+          words="exchange"
+          language={language}
         />
         <ExchangeShowcase copy={copy.exchange} />
       </section>
@@ -392,6 +410,8 @@ export default function LandingPage() {
           title={copy.yumi.title}
           description={copy.yumi.description}
           watermark="a"
+          words="yumi"
+          language={language}
         />
         <YumiShowcase copy={copy.yumi} interfaceLang={interfaceLang} />
       </section>
@@ -403,7 +423,9 @@ export default function LandingPage() {
       >
         <div className={styles.moodHeading}>
           <p className={styles.eyebrow} data-life-rule="" data-watermark="b">{copy.lens.eyebrow}</p>
-          <h2 id="landing-lens-title" data-watermark="b"><FocusWords text={copy.lens.title} /></h2>
+          <h2 id="landing-lens-title" data-watermark="b" data-title-life="" data-title-words="lens">
+            <FocusWords text={copy.lens.title} word={titleWord("lens", language)} />
+          </h2>
           <p data-life-fade="" data-watermark="b">{copy.lens.subtitle}</p>
         </div>
         <LensShowcase copy={copy.lens} />
@@ -417,8 +439,8 @@ export default function LandingPage() {
         <div className={styles.closingMark} data-closing-mark="">
           <ExchangeNotesLogo className={styles.closingLogo} decorative />
         </div>
-        <h2 id="landing-closing-title" data-watermark="c">
-          <FocusWords text={copy.closing.title} second={copy.closing.titleSecond} secondClassName={styles.closingSecond} />
+        <h2 id="landing-closing-title" data-watermark="c" data-title-life="" data-title-words="closing">
+          <FocusWords text={copy.closing.title} second={copy.closing.titleSecond} secondClassName={styles.closingSecond} word={titleWord("closing", language)} />
         </h2>
         <p data-life-fade="" data-watermark="c">{copy.closing.description}</p>
         <div className={styles.finalCta} data-life-fade="">
@@ -431,7 +453,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <SectionsLife />
+      <SectionsLife language={language} />
 
       <footer className={styles.footer}>
         <span>Exchange Notes</span>

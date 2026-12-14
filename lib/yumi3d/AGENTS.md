@@ -168,6 +168,26 @@ Every piece Yumi can wear is built in code. There are no model files.
     in one flat colour with the scene's own renderer into a small target,
     between frames, once a visit (`formShadow.ts`), never a second WebGL
     context, and never disposing a geometry the scene is drawing.
+- **Evolution by element** (Chi, 2026-12-13: 每系不同的進化動畫 · 元素之繭 ·
+  全螢幕攝影棚 · 每次都播，越後面越盛大). Each pet belongs to one of six
+  elements (`lib/shop/elements.ts`: fire, water, grass, wood, stone,
+  divine). When it reaches a new form, the next Home visit plays its
+  evolution full screen (`components/family/EvolutionStage.tsx`, from
+  `HomeFamily`, which gets `from` from `familyNews`). It can be skipped,
+  and it ends on the new form's name and the pet flying home to her mouth.
+  - The studio is `evolution/studio.ts`, in its own WebGL context, closed
+    when it ends: the old form breaks into grains (`grains.ts`, an
+    instanced field, phases worked out on the GPU), and the element
+    gathers them into its cocoon (`cocoons.ts`). Each cocoon borrows one
+    of Chi's five reference clips: fire is lava in a glass membrane, water
+    glitter drops, grass ink tendrils, stone obsidian lobes, wood a pin
+    face with growth rings, divine silver pins that burst and fall back.
+  - `timeline.ts` is the one clock: `momentAt`, `skipTo`, `grainCount`,
+    and `grandeur`, which grows with the stage.
+  - Both forms are built fresh from their builders and never changed.
+  - Under reduced motion, or where it cannot play, the note shows instead.
+  - Review at `/yumi-evolution-review?id=pal-fox&to=2[&from=1&mode=cosmic&loop=1&at=4.2]`.
+    `tests/petEvolution.test.tsx` holds it.
 - **Cosmic: her canvas reaches up behind the readings** (Chi, 2026-12-13:
   不會被上面的 UI 擋到). `CosmicHomeYumi` makes her canvas `SKY_ROOM` of her
   radii taller above the stage, fading in at the top (a mask), so a

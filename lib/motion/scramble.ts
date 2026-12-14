@@ -31,3 +31,38 @@ export function scramble(text: string, p: number): string {
     .join("");
 }
 
+
+/** How often (ms) each character of running noise turns to another, each at its own moment. */
+export const NOISE_STEP_MS = 60;
+
+/** A number in [0, 1) from two integers, the same every time. */
+function hashed(a: number, b: number) {
+  let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/**
+ * As `scramble`, with noise that runs (Chi, 2026-12-13: 文字應該要不斷跑亂碼，
+ * 不應該停在看不懂的亂碼字): what is not yet revealed is a function of the
+ * time `now` (ms), each character turning to another of its script about
+ * every NOISE_STEP_MS, each at its own moment, never the same one twice in a
+ * row. The same `now` gives the same text, so the server and the first
+ * paint agree, and the noise runs at the same pace at any frame rate.
+ */
+export function scrambleAt(text: string, p: number, now: number): string {
+  if (p >= 1) return text;
+  const chars = Array.from(text);
+  const shown = Math.floor(chars.length * Math.max(0, p));
+  return chars
+    .map((char, i) => {
+      if (i < shown || /[\s\p{P}\d$]/u.test(char)) return char;
+      const pool = noiseFor(char);
+      const step = Math.floor(now / NOISE_STEP_MS + hashed(i, 7));
+      const pick = (at: number) => Math.floor(hashed(at, i + 1) * pool.length);
+      let index = pick(step);
+      if (index === pick(step - 1)) index = (index + 1) % pool.length;
+      return pool[index];
+    })
+    .join("");
+}

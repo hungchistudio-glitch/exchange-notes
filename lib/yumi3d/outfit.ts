@@ -2959,6 +2959,35 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
 // ------------------------------------------------------------- thumbnails
 
 /**
+ * A little one on its own at a stage, as it looks on her but with nothing of
+ * hers: no tube, no cuff, no studs, no scarf it is tied on with. For the
+ * evolution studio (evolution/), which breaks one form into grains and
+ * builds the next. Fresh each call; its fur and skin are real (realism/).
+ */
+export function buildCreature(id: string, stage: number): THREE.Object3D | null {
+  const made = formFor(id, stage);
+  let creature: THREE.Object3D | null = made ? made().front : null;
+  if (!creature) {
+    const item = shopItem(id);
+    if (!item) return null;
+    if (STATION33_NECK[id]) creature = STATION33_NECK[id]().front;
+    else if (item.slot === "brow" && STATION33_BROW[id]) creature = STATION33_BROW[id]();
+    else if (item.slot === "necklace" && STATION33_NECKLACE[id]) creature = STATION33_NECKLACE[id]();
+    else {
+      const builder = STATION33_HEAD[id] ?? STATION33_PIN[id] ?? STATION33_MOUTH[id] ?? STATION33_CHARM[id] ?? STATION33_EARRINGS[id];
+      creature = builder ? builder() : null;
+    }
+  }
+  if (!creature) return null;
+  // As built (formShadow.ts): a ring form lies along +X, seen from the side; the others stand.
+  creature.position.set(0, 0, 0);
+  if (made) creature.rotation.set(0, 0, 0);
+  const root = group(creature);
+  realise(root, id);
+  return root;
+}
+
+/**
  * One piece on its own, for the catalogue's cards: a shell material as a
  * small bare C, an eye piece on an eye, everything else as itself. Centred
  * on the origin; the caller frames it.

@@ -13,6 +13,12 @@
    changes language (heroLife.ts) and so rides the ripple whole. Every
    letter's place is worked out from when each ripple began, so it is the
    same at any frame rate. Started by heroLife, never under reduced motion.
+
+   Every section's title below rides it too (`rippleTitle`, from
+   sections/titleLife.ts; Chi, 2026-12-13: 跟最上面一模一樣). There a word
+   is cut into letters only while it ripples, and joined again once still,
+   so the watermark it came in as (sections/watermark.ts) finds it whole if
+   the page is scrolled back.
    ========================================================= */
 
 export type Ripple = { x: number; y: number; born: number; strength: number };
@@ -57,9 +63,9 @@ function graphemes(text: string): string[] {
 }
 
 /** Each unit of the title in letters, its own box each; the phrase word whole. */
-function lettersOf(title: HTMLElement): HTMLElement[] {
+function lettersOf(title: HTMLElement, units: string): HTMLElement[] {
   const items: HTMLElement[] = [];
-  for (const unit of Array.from(title.querySelectorAll<HTMLElement>("[data-journey-unit]"))) {
+  for (const unit of Array.from(title.querySelectorAll<HTMLElement>(units))) {
     if (unit.hasAttribute("data-title-word")) {
       items.push(unit);
       continue;
@@ -89,6 +95,24 @@ function lettersOf(title: HTMLElement): HTMLElement[] {
 export function startTitleRipple(stage: HTMLElement): () => void {
   const title = stage.querySelector<HTMLElement>("[data-journey-title]");
   if (!title) return () => {};
+  return rippleTitle(title, "[data-journey-unit]");
+}
+
+/** Letters split for a ripple, and the text each unit had: joined again once still. */
+function join(title: HTMLElement) {
+  for (const unit of Array.from(title.querySelectorAll<HTMLElement>("[data-ripple-split]"))) {
+    const letters = unit.querySelectorAll("[data-ripple-letter]");
+    if (letters.length) unit.textContent = Array.from(letters, (letter) => letter.textContent ?? "").join("");
+    unit.removeAttribute("data-ripple-split");
+  }
+}
+
+/**
+ * A title (its units by `units`) stirred like water under a finger.
+ * `ready`: whether it may be stirred now; `rejoin`: cut into letters only
+ * while it ripples.
+ */
+export function rippleTitle(title: HTMLElement, units: string, options: { ready?: () => boolean; rejoin?: boolean } = {}): () => void {
   let items: Array<{ el: HTMLElement; x: number; y: number }> = [];
   let ripples: Ripple[] = [];
   let frame = 0;
@@ -97,7 +121,7 @@ export function startTitleRipple(stage: HTMLElement): () => void {
   // Where each letter rests, from the title's corner (read while all are still).
   const measure = () => {
     const box = title.getBoundingClientRect();
-    items = lettersOf(title).map((el) => {
+    items = lettersOf(title, units).map((el) => {
       const r = el.getBoundingClientRect();
       return { el, x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top };
     });
@@ -107,6 +131,10 @@ export function startTitleRipple(stage: HTMLElement): () => void {
     for (const item of items) {
       item.el.style.translate = "";
       item.el.style.rotate = "";
+    }
+    if (options.rejoin) {
+      join(title);
+      items = [];
     }
   };
 
@@ -129,6 +157,7 @@ export function startTitleRipple(stage: HTMLElement): () => void {
   };
 
   const stir = (event: PointerEvent, strength: number) => {
+    if (options.ready && !options.ready()) return;
     const box = title.getBoundingClientRect();
     const x = event.clientX - box.left;
     const y = event.clientY - box.top;
@@ -136,7 +165,7 @@ export function startTitleRipple(stage: HTMLElement): () => void {
     last = { x, y };
     // Letters are read where they rest: only between ripples, or when
     // the title has been made again (a change of language).
-    if (!ripples.length || items.some((item) => !item.el.isConnected)) {
+    if (!ripples.length || !items.length || items.some((item) => !item.el.isConnected)) {
       still();
       measure();
     }

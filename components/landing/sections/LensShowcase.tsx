@@ -6,7 +6,7 @@ import { ListenButton, Said, useSpeaker } from "@/components/landing/listen";
 import type { TranslationDictionary } from "@/lib/i18n/types";
 
 import styles from "./LandingSections.module.css";
-import { scramble, useDecode } from "./sectionLife";
+import { scrambleAt, useDecode, useNoiseClock } from "./sectionLife";
 
 type LensCopy = TranslationDictionary["landing"]["lens"];
 type LensFeature = "menu" | "target";
@@ -50,7 +50,7 @@ export default function LensShowcase({ copy }: { copy: LensCopy }) {
 
   return (
     <div className={styles.lens}>
-      <div className={styles.lensStage} aria-label={copy.previewAriaLabel} role="group" data-life-card="">
+      <div className={styles.lensStage} aria-label={copy.previewAriaLabel} role="group" data-life-card="" data-lens-stage="">
         {feature === "menu" ? <MenuScan copy={copy} /> : <TargetFocus copy={copy.target} />}
       </div>
 
@@ -184,15 +184,20 @@ function MenuScan({ copy }: { copy: LensCopy }) {
   );
 }
 
-/** A dish's name: noise until the scan reads it, then decoding into place. */
+/**
+ * A dish's name: running noise until the scan line reaches its row, then
+ * decoding into place from the left as the line passes (Chi, 2026-12-13).
+ */
 function DishName({ name, read }: { name: string; read: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
   const p = useDecode(read, 480);
-  if (read && p >= 1) return <span className={styles.menuName}>{name}</span>;
-  const text = !read ? scramble(name, 0) : scramble(name, p);
+  const progress = read ? p : 0;
+  const now = useNoiseClock(progress < 1, ref);
+  if (progress >= 1) return <span ref={ref} className={styles.menuName}>{name}</span>;
   return (
-    <span className={styles.menuName}>
+    <span ref={ref} className={styles.menuName}>
       <span className="sr-only">{name}</span>
-      <span aria-hidden="true">{text}</span>
+      <span aria-hidden="true">{scrambleAt(name, progress, now)}</span>
     </span>
   );
 }
@@ -204,23 +209,154 @@ function DishName({ name, read }: { name: string; read: boolean }) {
  * corners, which is how the real overlay draws them — selection is never
  * carried by colour alone there, and a preview that invented a different
  * rule would be teaching the wrong thing.
+ *
+ * What is in the frames is the landing's school of fish (Chi, 2026-12-13:
+ * 魚群拼出寫實物品 · 茶杯 → 筆記本 → 盆栽): the stage becomes a window onto
+ * the sea behind the page, a frame asks the school for its thing
+ * (`landing-lens-form`), the school leaps into it as a dolphin and bursts
+ * into a teacup, a notebook or a plant (school/lensObjects.ts), and once it
+ * says it is made (`landing-lens-formed`) a line scans the frame while the
+ * name, running noise till then, is held letter by letter from the left,
+ * and the corners lock on as it is whole. Left alone, it moves on to the
+ * next frame; a tap sends it to that one. Where the school is not swimming
+ * (reduced motion, no WebGL 2) each frame holds its thing as a still, and
+ * reduced motion moves nothing.
  */
-function TargetFocus({ copy }: { copy: LensCopy["target"] }) {
-  const [chosen, setChosen] = useState(0);
+type TargetPhase = "forming" | "scanning" | "locked";
+const SCAN_MS = 1100;
+const HOLD_MS = 3400;
+/** If the school has not said it is made by then, the scan starts anyway. */
+const FORM_AT_MOST_MS = 4200;
 
+function TargetFocus({ copy }: { copy: LensCopy["target"] }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const askRef = useRef<((slot: number) => void) | null>(null);
+  const [active, setActive] = useState(0);
+  const [phase, setPhase] = useState<TargetPhase>("locked");
+  const [mode, setMode] = useState<"school" | "still" | null>(null);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const page = root.closest("[data-landing-page]");
+    const stage = root.closest<HTMLElement>("[data-lens-stage]");
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const school = !reduced && !!page?.hasAttribute("data-lens-school");
+    const timers = new Set<number>();
+    const later = (ms: number, act: () => void) => {
+      const id = window.setTimeout(() => {
+        timers.delete(id);
+        act();
+      }, ms);
+      timers.add(id);
+    };
+    const clear = () => {
+      timers.forEach((id) => window.clearTimeout(id));
+      timers.clear();
+    };
+    let slot = 0;
+    let visible = true;
+    let owed = false;
+    const formed = () => {
+      setPhase("scanning");
+      later(SCAN_MS, () => {
+        setPhase("locked");
+        later(HOLD_MS, next);
+      });
+    };
+    const ask = (to: number) => {
+      clear();
+      slot = to;
+      setActive(to);
+      setPhase("forming");
+      if (school) {
+        window.dispatchEvent(new CustomEvent("landing-lens-form", { detail: { slot: to, kind: to } }));
+        later(FORM_AT_MOST_MS, formed);
+      } else {
+        later(300, formed);
+      }
+    };
+    // Left alone, on to the next; not while it is off the screen.
+    const next = () => {
+      if (!visible) {
+        owed = true;
+        return;
+      }
+      ask((slot + 1) % 3);
+    };
+    const onFormed = (event: Event) => {
+      if ((event as CustomEvent<{ slot: number }>).detail?.slot !== slot) return;
+      clear();
+      formed();
+    };
+    askRef.current = reduced
+      ? (to) => {
+          slot = to;
+          setActive(to);
+        }
+      : ask;
+    window.addEventListener("landing-lens-formed", onFormed);
+    const watch = typeof IntersectionObserver === "function"
+      ? new IntersectionObserver(([entry]) => {
+          visible = entry.isIntersecting;
+          if (visible && owed) {
+            owed = false;
+            ask((slot + 1) % 3);
+          }
+        }, { threshold: 0.35 })
+      : null;
+    watch?.observe(root);
+    // A window onto the sea while the school makes the picture.
+    if (school) stage?.setAttribute("data-window", "");
+    later(0, () => {
+      setMode(school ? "school" : "still");
+      if (!reduced) ask(0);
+    });
+    return () => {
+      clear();
+      watch?.disconnect();
+      window.removeEventListener("landing-lens-formed", onFormed);
+      stage?.removeAttribute("data-window");
+      if (school) window.dispatchEvent(new CustomEvent("landing-lens-off"));
+      askRef.current = null;
+    };
+  }, []);
+
+  // Without the school, each frame holds its thing as a still.
+  useEffect(() => {
+    if (mode !== "still") return;
+    const root = rootRef.current;
+    if (!root) return;
+    let gone = false;
+    void import("@/components/landing/school/lensObjects").then(({ drawLensStill }) => {
+      if (gone) return;
+      root.querySelectorAll<HTMLCanvasElement>("canvas[data-still]").forEach((canvas) => {
+        const box = canvas.getBoundingClientRect();
+        drawLensStill(canvas, Number(canvas.dataset.still), box.width, box.height, Math.min(2, window.devicePixelRatio || 1));
+      });
+    });
+    return () => {
+      gone = true;
+    };
+  }, [mode]);
+
+  const name = copy.demoOptions[active];
   return (
-    <div className={styles.viewfinder}>
+    <div ref={rootRef} className={styles.viewfinder} data-lens-viewfinder="" data-phase={phase} data-mode={mode ?? undefined}>
       {copy.demoOptions.map((option, index) => (
         <button
-          key={option}
+          key={index}
           type="button"
           className={styles.targetBox}
           data-slot={index}
-          aria-pressed={chosen === index}
+          data-active={active === index || undefined}
+          aria-pressed={active === index}
           aria-label={`${copy.demoCandidate}: ${option}`}
-          onClick={() => setChosen(index)}
+          onClick={() => askRef.current?.(index)}
         >
-          {chosen === index ? (
+          {mode === "still" ? <canvas className={styles.targetStill} data-still={index} aria-hidden="true" /> : null}
+          {active === index && phase === "scanning" ? <span className={styles.targetScan} aria-hidden="true" /> : null}
+          {active === index && phase === "locked" ? (
             <>
               <i aria-hidden="true" />
               <i aria-hidden="true" />
@@ -231,8 +367,29 @@ function TargetFocus({ copy }: { copy: LensCopy["target"] }) {
           ) : null}
         </button>
       ))}
-      <p className={styles.targetResult} aria-live="polite">{copy.demoOptions[chosen]}</p>
+      <p className={styles.targetResult} aria-live="polite">
+        <TargetName key={active} name={name} read={phase !== "forming"} />
+      </p>
       <p className={styles.targetHint}>{copy.hint}</p>
     </div>
+  );
+}
+
+/**
+ * The framed thing's name: running noise while the school makes it (Chi,
+ * 2026-12-13: 不斷跑亂碼), then held letter by letter from the left as the
+ * line scans the frame, whole as the corners lock on.
+ */
+function TargetName({ name, read }: { name: string; read: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const p = useDecode(read, SCAN_MS);
+  const progress = read ? p : 0;
+  const now = useNoiseClock(progress < 1, ref);
+  if (progress >= 1) return <span ref={ref}>{name}</span>;
+  return (
+    <span ref={ref}>
+      <span className="sr-only">{name}</span>
+      <span aria-hidden="true">{scrambleAt(name, progress, now)}</span>
+    </span>
   );
 }

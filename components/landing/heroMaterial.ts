@@ -219,7 +219,7 @@ export function probe(host: HTMLElement, text: string, lang: string) {
 
 /** The title word's overlay. Its canvas lives in the heading, over the word. Null without WebGL. */
 export function createWordOverlay(word: HTMLElement, colours: MarkColours): WordOverlay | null {
-  const host = word.closest("h1") ?? word.parentElement;
+  const host = word.closest<HTMLElement>("h1, h2") ?? word.parentElement;
   if (!host || typeof document.createRange !== "function") return null;
   const canvas = overlayCanvas(host);
   const fontSize = parseFloat(getComputedStyle(word).fontSize) || 40;
