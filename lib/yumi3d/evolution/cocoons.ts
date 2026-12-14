@@ -7,15 +7,17 @@ import type { PetElement } from "@/lib/shop/elements";
 
    fire    a glass membrane, wobbling, its rim in a thin film's colours,
            that cracks along glowing seams and falls away (clip 4)
-   stone   a black obsidian mass of tumbling lobes with a studio's hard
-           highlights and a thin film at its edge, cracking with light
+   stone   a black obsidian mass of tumbling lobes, volcanic glass with
+           only the studio's hard soft boxes in it (no thin film: Chi saw a
+           soap bubble), cracking with light that runs out from one point
            before it bursts into shards (clip 3)
    divine  two rings of light and a beam from above
 
    The floor is the studio's seamless sweep: a pool of the top light under
    the form, her reflection under it (the studio draws a mirrored copy
    first and the floor over it, part clear), and a ring of light that runs
-   out across it as the new form arrives. The flash is a soft light over
+   out across it as the new form arrives, and a soft contact shadow under
+   whatever stands or floats over it (`uShadow`, `uShadowR`). The flash is a soft light over
    the moment the new form takes over from the grains.
    ========================================================= */
 
@@ -115,20 +117,32 @@ const obsidianFragment = /* glsl */ `
   uniform vec3 uAccent;
   varying vec3 vN, vW, vL;
   ${NOISE}
+  // A rectangular soft box seen in a mirror-like surface: k is where it hangs, size its half width and height.
+  float panel(vec3 r, vec3 k, vec2 size) {
+    vec3 t1 = normalize(cross(k, vec3(0.0, 1.0, 0.0)));
+    vec3 t2 = cross(t1, k);
+    float f = dot(r, k);
+    if (f <= 0.0) return 0.0;
+    vec2 q = vec2(dot(r, t1), dot(r, t2)) / f;
+    return (1.0 - smoothstep(size.x * 0.8, size.x, abs(q.x))) * (1.0 - smoothstep(size.y * 0.8, size.y, abs(q.y)));
+  }
   void main() {
     vec3 n = normalize(vN);
     vec3 v = normalize(cameraPosition - vW);
     vec3 r = reflect(-v, n);
     float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
-    // Soft boxes: a key up and to the left, a strip to the right, the floor's horizon.
-    float key = smoothstep(0.78, 0.95, dot(r, normalize(vec3(-0.35, 0.8, 0.5))));
-    float strip = smoothstep(0.88, 0.97, dot(r, normalize(vec3(0.9, 0.25, 0.35))));
-    float horizon = smoothstep(-0.05, 0.12, r.y) * (1.0 - smoothstep(0.12, 0.45, r.y)) * (uNight > 0.5 ? 0.12 : 0.35);
-    vec3 film = 0.5 + 0.5 * cos(6.2831 * (fres * 1.6 + vL.y * 0.2 + vec3(0.0, 0.33, 0.67)));
-    vec3 colour = vec3(0.012, 0.014, 0.018) + (key * 1.7 + strip * 0.9 + horizon) * mix(vec3(1.0), film, 0.35) + film * fres * 0.6;
+    // Volcanic glass: black, and only the studio in it. A key up and to the left, a strip to the right, the floor's horizon.
+    float key = panel(r, normalize(vec3(-0.35, 0.8, 0.5)), vec2(0.42, 0.26));
+    float strip = panel(r, normalize(vec3(0.9, 0.25, 0.35)), vec2(0.07, 0.55));
+    float horizon = smoothstep(-0.05, 0.1, r.y) * (1.0 - smoothstep(0.1, 0.4, r.y)) * (uNight > 0.5 ? 0.12 : 0.4);
+    vec3 colour = vec3(0.008, 0.009, 0.012) + (key * 2.0 + strip * 1.0 + horizon) * vec3(0.94, 0.96, 1.0) + fres * vec3(0.16, 0.17, 0.2);
+    // Cracks run out from one point over the front, light pouring through them, widening as it opens.
+    float reached = smoothstep(1.0 - 2.4 * uCrack, 1.0 - 2.4 * uCrack + 0.25, dot(normalize(vL), normalize(vec3(0.25, 0.55, 0.8))));
     float seam = seams(vL * 1.3);
-    float glow = (1.0 - smoothstep(0.0, 0.06 + 0.12 * uCrack, seam)) * uCrack;
-    colour += uAccent * glow * 3.0 + vec3(1.0, 0.35, 0.45) * glow * 0.8;
+    float width = 0.025 + 0.1 * uCrack;
+    float line = (1.0 - smoothstep(0.0, width, seam)) * reached * step(0.001, uCrack);
+    float core = (1.0 - smoothstep(0.0, width * 0.35, seam)) * reached;
+    colour += uAccent * line * (1.6 + 2.4 * uCrack) + vec3(1.0, 0.95, 0.85) * core * 2.2 * uCrack;
     gl_FragColor = vec4(colour, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -298,13 +312,14 @@ const floorVertex = /* glsl */ `
 `;
 const floorFragment = /* glsl */ `
   uniform vec3 uBase, uPool, uFar, uRingColour;
-  uniform float uRing, uRingStrength, uNear, uShadow, uFade;
+  uniform float uRing, uRingStrength, uNear, uShadow, uShadowR, uFade;
   varying vec2 vXZ;
   void main() {
     float r = length(vXZ * vec2(1.0, 1.25));
     vec3 colour = mix(uPool, uBase, smoothstep(0.0, 2.4, r));
     colour = mix(colour, uFar, smoothstep(2.2, 7.0, r));
-    colour *= 1.0 - uShadow * (1.0 - smoothstep(0.08, 0.95, r));
+    float shade = 1.0 - smoothstep(0.0, uShadowR, r);
+    colour *= 1.0 - uShadow * shade * shade;
     colour += uRingColour * uRingStrength * exp(-pow((r - uRing) * 7.0, 2.0));
     float alpha = mix(uNear, 1.0, smoothstep(1.4, 4.5, r)) * uFade;
     gl_FragColor = vec4(colour, alpha);
@@ -318,21 +333,31 @@ export type Floor = {
     uRing: { value: number };
     uRingStrength: { value: number };
     uFade: { value: number };
+    uShadow: { value: number };
+    uShadowR: { value: number };
   };
+  /** Its shadow's strength where nothing is over it. */
+  shadow: number;
   dispose(): void;
 };
 
-/** The studio's floor at `y`, in Cosmic's black or Standard's white. */
-export function makeFloor(y: number, night: boolean, accent: string): Floor {
+/**
+ * The studio's floor at `y`, in Cosmic's black or Standard's white.
+ * `toned`: the picture is tone mapped afterwards (post.ts), so its colours
+ * are given as what the curve turns into them.
+ */
+export function makeFloor(y: number, night: boolean, accent: string, toned?: (colour: THREE.Color) => THREE.Color): Floor {
+  const colour = (hex: string | THREE.Color) => { const c = new THREE.Color(hex); return toned ? toned(c) : c; };
   const uniforms = {
-    uBase: { value: new THREE.Color(night ? "#0b0e13" : "#e2e6ec") },
-    uPool: { value: new THREE.Color(night ? "#1b222d" : "#fbfcfd") },
-    uFar: { value: new THREE.Color(night ? "#030407" : "#eef1f5") },
-    uRingColour: { value: new THREE.Color(accent).lerp(new THREE.Color(night ? "#ffffff" : "#3a4b66"), 0.45) },
+    uBase: { value: colour(night ? "#0b0e13" : "#e2e6ec") },
+    uPool: { value: colour(night ? "#1b222d" : "#fbfcfd") },
+    uFar: { value: colour(night ? "#030407" : "#eef1f5") },
+    uRingColour: { value: colour(new THREE.Color(accent).lerp(new THREE.Color(night ? "#ffffff" : "#3a4b66"), 0.45)) },
     uRing: { value: 0 },
     uRingStrength: { value: 0 },
     uNear: { value: night ? 0.7 : 0.84 },
     uShadow: { value: night ? 0.05 : 0.14 },
+    uShadowR: { value: 0.95 },
     uFade: { value: 1 },
   };
   const geometry = new THREE.PlaneGeometry(40, 40, 1, 1);
@@ -342,7 +367,7 @@ export function makeFloor(y: number, night: boolean, accent: string): Floor {
   mesh.position.y = y;
   mesh.renderOrder = 1;
   mesh.name = "evolution-floor";
-  return { mesh, uniforms, dispose() { geometry.dispose(); material.dispose(); } };
+  return { mesh, uniforms, shadow: uniforms.uShadow.value, dispose() { geometry.dispose(); material.dispose(); } };
 }
 
 /* The flash */

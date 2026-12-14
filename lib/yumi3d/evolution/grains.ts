@@ -24,6 +24,14 @@ import type { Grains } from "./sample";
      divine  clip 1  silver pins raise the new form head first, burst into
                      needles of light, and rain back down as its body
 
+   Since Chi's second look (2026-12-13: 更好更逼真), the grains are glossy
+   and catch the light as they turn, a few flare; each is drawn stretched
+   along its own motion over a frame (a shutter's blur, from how fast the
+   phases run, `uRates`); and what is loose obeys simple physics: water
+   falls and splashes, embers rise, leaves drift, obsidian shards are flung
+   from the cracked mass on gravity's arcs and bounce on the floor before
+   they fly home. Depth of field and bloom are the studio's (post.ts).
+
    Noise here is sums of sines, not simplex: the position is worked out for
    every vertex of every grain, and a phone has to keep up.
    ========================================================= */
@@ -53,8 +61,8 @@ function grainGeometry(element: PetElement, light: boolean): THREE.BufferGeometr
 
 const VERTEX = /* glsl */ `
   #define ELEMENT __ELEMENT__
-  uniform float uT, uBreak, uGather, uChurn, uForm, uReveal, uGrand, uSize, uNight;
-  uniform vec3 uAccent, uCore;
+  uniform float uT, uBreak, uGather, uChurn, uForm, uReveal, uGrand, uSize, uNight, uFloor, uBlur;
+  uniform vec3 uAccent, uCore, uRates;
   uniform float uCoreR;
   uniform vec2 uToY;
   uniform vec3 uToCentre;
@@ -64,9 +72,20 @@ const VERTEX = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vWorld;
   varying float vGlow;
+  varying float vSeed;
+  varying float vLoose;
 
   float ease(float x) { return x * x * (3.0 - 2.0 * x); }
   float stag(float u, float s, float spread) { return ease(clamp((u - s * spread) / (1.0 - spread), 0.0, 1.0)); }
+  // How fast stag() runs, per unit of u.
+  float stagRate(float u, float s, float spread) { float x = clamp((u - s * spread) / (1.0 - spread), 0.0, 1.0); return 6.0 * x * (1.0 - x) / (1.0 - spread); }
+  // Thrown from p with v under gravity for tau, bouncing once off the floor.
+  vec3 thrown(vec3 p, vec3 v, float tau, float gravity) {
+    vec3 q = p + v * tau + vec3(0.0, -0.5 * gravity * tau * tau, 0.0);
+    float under = uFloor - q.y;
+    if (under > 0.0) q.y = uFloor + under * 0.28;
+    return q;
+  }
   vec3 dirOf(vec2 s) {
     float z = s.x * 2.0 - 1.0;
     float a = s.y * 6.2831853;
@@ -108,15 +127,21 @@ const VERTEX = /* glsl */ `
     float hT = clamp((aTo.y - uToY.x) / max(1e-4, uToY.y - uToY.x), 0.0, 1.0);
     float b = stag(uBreak, aSeed.x, 0.55);
     float g = stag(uGather, aSeed.y, 0.5);
+    float gRate = stagRate(uGather, aSeed.y, 0.5);
     #if ELEMENT == 5
       // Its head first.
       g = stag(uGather, mix(aSeed.y, 1.0 - hT, 0.75), 0.6);
+      gRate = stagRate(uGather, mix(aSeed.y, 1.0 - hT, 0.75), 0.6);
     #endif
     float formOrder = mix(aSeed.z, hT, 0.7);
     #if ELEMENT == 5
       formOrder = mix(aSeed.z, 1.0 - hT, 0.75);
     #endif
     float f = stag(uForm, formOrder, 0.55);
+    float fRate = stagRate(uForm, formOrder, 0.55);
+    // Seconds since this grain came loose, and since it left the cocoon.
+    float looseFor = b * 0.9;
+    float flungFor = f * 1.1;
     float rv = stag(uReveal, aSeed.w, 0.45);
 
     // Off the old form: a little out from its surface, as if it loosened.
@@ -131,7 +156,8 @@ const VERTEX = /* glsl */ `
 
     #if ELEMENT == 0
       // Lava in glass: seven blobs wander inside the membrane, the grains of each about its heart.
-      broken.y += 0.22 * b * aSeed.x * uGrand;
+      // Loose, an ember rises on the heat and wavers.
+      broken += vec3(sin(uT * 3.1 + aSeed.w * 40.0) * 0.06, 0.9 * looseFor * looseFor * (0.4 + aSeed.x), cos(uT * 2.7 + aSeed.z * 40.0) * 0.06) * b * uGrand;
       float fk = floor(aSeed.w * 7.0);
       float tc = uT * (0.55 + 0.6 * uChurn);
       vec3 heart = vec3(sin(tc * 0.9 + fk * 1.7), sin(tc * 1.1 + fk * 2.9) * 0.8, cos(tc * 0.8 + fk * 1.3)) * uCoreR * 0.42;
@@ -147,6 +173,8 @@ const VERTEX = /* glsl */ `
       arc = vec3(0.0, 0.55 * uGrand * (0.4 + r3.x), 0.0);
     #elif ELEMENT == 1
       // Droplets as a crumpled sheet that tumbles, a few loose, then drawn into a ball of water.
+      // Loose, a drop falls and splashes off the floor before it is drawn up.
+      broken = thrown(broken, aNFrom * (0.3 + 0.5 * r3.z), looseFor, 6.5);
       vec3 d = dirOf(r3.xy);
       float ball = smoothstep(0.5, 0.95, uChurn);
       float fold = sin(d.x * 3.1 + uT * 0.7) * sin(d.y * 2.7 - uT * 0.5) + 0.6 * sin(d.z * 4.3 + uT * 0.9);
@@ -160,6 +188,8 @@ const VERTEX = /* glsl */ `
       size = 1.0 + glint * 1.6 * g;
     #elif ELEMENT == 2
       // Ink: a dense core, and strands that grow out of it and fray.
+      // Loose, a fleck drifts down, rocking on the air.
+      broken += vec3(sin(uT * 2.3 + aSeed.w * 30.0) * 0.1, -0.35 * looseFor * looseFor, cos(uT * 1.9 + aSeed.z * 30.0) * 0.1) * b;
       float strand = floor(aSeed.w * 180.0);
       vec3 sd = dirOf(vec2(hash(strand), hash(strand + 7.3)));
       vec3 cube = sd / max(max(abs(sd.x), abs(sd.y)), abs(sd.z));
@@ -180,6 +210,7 @@ const VERTEX = /* glsl */ `
       arc = flow(aTo * 2.0) * 0.35;
     #elif ELEMENT == 3
       // Pin art: the old form bristles, the pins gather into an egg, and rings of growth climb it.
+      broken += vec3(sin(uT * 2.0 + aSeed.w * 30.0) * 0.06, -0.25 * looseFor * looseFor, 0.0) * b;
       vec3 d = dirOf(r3.xy);
       vec3 shape = vec3(0.62, 0.84, 0.62);
       cocoon = uCore + d * shape * uCoreR;
@@ -196,11 +227,13 @@ const VERTEX = /* glsl */ `
       // Obsidian: the shards land on the black mass and sink into it; it cracks, and they fly.
       vec3 d = dirOf(r3.xy);
       cocoon = uCore + d * uCoreR * (0.72 + lobes(d, uT));
-      matter = vec3(0.03, 0.035, 0.045);
-      arc = normalize(aTo - uCore + vec3(0.0001)) * 0.55 * uGrand;
+      // Loose, a shard drops and skips on the floor before the mass pulls it in.
+      broken = thrown(broken, aNFrom * (0.4 + 0.4 * r3.z), looseFor, 9.8);
+      matter = vec3(0.018, 0.02, 0.026);
       float absorbed = smoothstep(0.55, 0.95, g) * (1.0 - smoothstep(0.04, 0.16, uForm));
       size = 1.0 - absorbed;
-      glow = (1.0 - smoothstep(0.1, 0.5, f)) * smoothstep(0.02, 0.1, uForm) * 1.4;
+      // A few shards are still hot from the crack as they fly.
+      glow = (1.0 - smoothstep(0.05, 0.35, f)) * smoothstep(0.02, 0.1, uForm) * 1.2 * step(0.82, r3.z);
     #elif ELEMENT == 5
       // Silver pins raise the new form, head first; it bursts into needles of light that rain back as its body.
       cocoon = aTo;
@@ -209,6 +242,7 @@ const VERTEX = /* glsl */ `
       vec3 outward = normalize(aTo - uToCentre + (r3 - 0.5) * 0.4);
       float burst = 1.0 - pow(1.0 - smoothstep(0.62, 1.0, uChurn), 3.0);
       float back = f;
+      broken.y += 0.35 * b * b * (0.5 + aSeed.x);
       cocoon += (outward * (1.2 + 1.4 * r3.z) + vec3(0.0, 0.5 + 0.8 * r3.x, 0.0)) * burst * uGrand * (1.0 - back);
       face = normalize(mix(face, outward, burst * (1.0 - back)));
       glow = burst * (1.0 - back) * 2.2 + smoothstep(0.3, 0.6, uChurn) * 0.25;
@@ -221,6 +255,13 @@ const VERTEX = /* glsl */ `
       // Its burst is part of the cocoon; f brings each needle home.
       p = mix(p, aTo, smoothstep(0.0, 1.0, f));
       p.y += (1.0 - f) * f * 1.6 * uGrand * r3.y;
+    #elif ELEMENT == 4
+      // The mass cracks and flings its shards out on gravity's arcs; they hit the floor, skip, and fly home.
+      vec3 out1 = normalize(aTo - uCore + (r3 - 0.5) * 0.9 + vec3(0.0001));
+      vec3 v0 = out1 * (2.4 + 1.5 * r3.x) * uGrand + vec3(0.0, 2.0 + 1.4 * r3.y, 0.0);
+      vec3 flung = thrown(cocoon, v0, flungFor, 9.8);
+      p = mix(flung, aTo, smoothstep(0.45, 1.0, f));
+      p = mix(mix(broken, cocoon, g), p, step(0.0001, f));
     #else
       p = mix(p, aTo, f) + arc * sin(3.14159 * f);
     #endif
@@ -251,7 +292,23 @@ const VERTEX = /* glsl */ `
       vec3 n = basis * normal;
     #endif
 
+    // A shutter's blur: drawn stretched along its motion over a frame, thinner across it.
+    vec3 velocity = (cocoon - broken) * gRate * uRates.y + (aTo - mix(broken, cocoon, g)) * fRate * uRates.z;
+    #if ELEMENT == 4
+      velocity += (v0 + vec3(0.0, -9.8 * flungFor, 0.0)) * 1.1 * (1.0 - smoothstep(0.45, 1.0, f)) * step(0.0001, f) * fRate * uRates.z;
+    #endif
+    float speed = length(velocity);
+    if (speed > 1e-4 && uBlur > 0.0) {
+      vec3 dir = velocity / speed;
+      float stretch = min(1.0 + speed * 0.016 * uBlur / max(uSize, 1e-4), 3.5);
+      vec3 offset = world - p;
+      vec3 along = dir * dot(offset, dir);
+      world = p + along * stretch + (offset - along) / sqrt(stretch);
+    }
+
     vec4 placed = modelMatrix * vec4(world, 1.0);
+    vSeed = aSeed.w;
+    vLoose = clamp(b * (1.0 - g) + g * (1.0 - f) * 0.6 + f * (1.0 - rv), 0.0, 1.0);
     vWorld = placed.xyz;
     vNormal = normalize(mat3(modelMatrix) * n);
     vColor = colour;
@@ -263,11 +320,30 @@ const VERTEX = /* glsl */ `
 const FRAGMENT = /* glsl */ `
   #define ELEMENT __ELEMENT__
   uniform vec3 uAccent;
-  uniform float uNight;
+  uniform float uNight, uT;
   varying vec3 vColor;
   varying vec3 vNormal;
   varying vec3 vWorld;
   varying float vGlow;
+  varying float vSeed;
+  varying float vLoose;
+
+  // The studio's soft boxes, seen in a glossy surface: a key up and to the left, a strip to the right, the floor's horizon.
+  // A rectangular soft box seen in a mirror-like surface: k is where it hangs, size its half width and height.
+  float panel(vec3 r, vec3 k, vec2 size) {
+    vec3 t1 = normalize(cross(k, vec3(0.0, 1.0, 0.0)));
+    vec3 t2 = cross(t1, k);
+    float f = dot(r, k);
+    if (f <= 0.0) return 0.0;
+    vec2 q = vec2(dot(r, t1), dot(r, t2)) / f;
+    return (1.0 - smoothstep(size.x * 0.8, size.x, abs(q.x))) * (1.0 - smoothstep(size.y * 0.8, size.y, abs(q.y)));
+  }
+  float softboxes(vec3 r) {
+    float key = panel(r, normalize(vec3(-0.35, 0.8, 0.5)), vec2(0.42, 0.26));
+    float strip = panel(r, normalize(vec3(0.9, 0.25, 0.35)), vec2(0.07, 0.55));
+    float horizon = smoothstep(-0.05, 0.1, r.y) * (1.0 - smoothstep(0.1, 0.4, r.y));
+    return key * 2.2 + strip * 1.1 + horizon * (uNight > 0.5 ? 0.12 : 0.4);
+  }
 
   void main() {
     vec3 n = normalize(vNormal);
@@ -279,22 +355,24 @@ const FRAGMENT = /* glsl */ `
     vec3 h = normalize(l + v);
     float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
     vec3 colour = vColor * (0.32 + 0.38 * hemi + 0.62 * diffuse);
+    vec3 r = reflect(-v, n);
     #if ELEMENT == 4
-      // Obsidian: a hard studio highlight and a thin film's colours at the edge.
-      float spec = pow(max(dot(n, h), 0.0), 90.0) * 2.2;
-      vec3 film = 0.5 + 0.5 * cos(6.2831 * (fres * 1.4 + vec3(0.0, 0.33, 0.67)));
-      colour = vColor + spec + film * fres * 0.9 + uAccent * vGlow;
+      // Obsidian, black volcanic glass: nearly no colour of its own, the studio's soft boxes hard and white on its flat faces.
+      colour = vColor * (0.6 + 0.4 * hemi) + softboxes(r) * 0.8 * vec3(0.94, 0.96, 1.0) + fres * 0.12 + uAccent * vGlow;
     #elif ELEMENT == 3 || ELEMENT == 5
       float spec = pow(max(dot(n, h), 0.0), 40.0) * (ELEMENT == 5 ? 1.4 : 0.35);
       colour += spec + fres * 0.18;
       colour += (ELEMENT == 5 ? vec3(0.92, 0.95, 1.0) : uAccent) * vGlow;
     #elif ELEMENT == 1
       float spec = pow(max(dot(n, h), 0.0), 60.0) * 1.6;
-      colour += spec + vec3(0.9, 0.97, 1.0) * vGlow;
+      colour += spec + softboxes(r) * 0.6 + vec3(0.9, 0.97, 1.0) * vGlow;
     #else
       float spec = pow(max(dot(n, h), 0.0), 30.0) * 0.4;
-      colour += spec + vColor * vGlow * 1.6;
+      colour += spec + softboxes(r) * 0.18 + vColor * vGlow * 1.6;
     #endif
+    // One loose grain in five flares now and then as it turns to the light.
+    float flare = step(0.8, fract(vSeed * 7.31)) * pow(0.5 + 0.5 * sin(uT * (5.0 + vSeed * 7.0) + vSeed * 91.0), 28.0);
+    colour += vec3(1.0, 0.98, 0.94) * flare * vLoose * (uNight > 0.5 ? 2.6 : 1.4);
     gl_FragColor = vec4(colour, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -311,6 +389,10 @@ export type GrainUniforms = {
   uGrand: { value: number };
   uSize: { value: number };
   uNight: { value: number };
+  uFloor: { value: number };
+  uBlur: { value: number };
+  /** How fast break, gather and form run, per second of the screen. */
+  uRates: { value: THREE.Vector3 };
   uAccent: { value: THREE.Color };
   uCore: { value: THREE.Vector3 };
   uCoreR: { value: number };
@@ -363,6 +445,9 @@ export function makeGrains(element: PetElement, from: Grains, to: Grains, accent
     uGrand: { value: 1 },
     uSize: { value: GRAIN_SIZE[element] },
     uNight: { value: night ? 1 : 0 },
+    uFloor: { value: -1 },
+    uBlur: { value: light ? 0.6 : 1 },
+    uRates: { value: new THREE.Vector3() },
     uAccent: { value: new THREE.Color(accent) },
     uCore: { value: new THREE.Vector3() },
     uCoreR: { value: 0.8 },

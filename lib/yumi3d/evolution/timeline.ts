@@ -70,3 +70,31 @@ export function grainCount(stage: EvolutionStage, light: boolean): number {
 
 /** Where a skip lands: the new form whole, its name about to be said. */
 export const skipTo = (stage: EvolutionStage) => changeSeconds(stage);
+
+/**
+ * When it bursts, as a fraction of the change (studio.ts cues it the same
+ * way): divine when its pins burst into needles, stone as its mass cracks
+ * open, fire as the membrane breaks, water, grass and wood as the churn
+ * peaks.
+ */
+export function burstFraction(element: string): number {
+  if (element === "divine") return PHASES.churn[0] + 0.62 * (PHASES.churn[1] - PHASES.churn[0]);
+  if (element === "stone") return PHASES.form[0] + 0.1 * (PHASES.form[1] - PHASES.form[0]);
+  if (element === "fire") return PHASES.form[0] + 0.05 * (PHASES.form[1] - PHASES.form[0]);
+  return PHASES.churn[0] + 0.9 * (PHASES.churn[1] - PHASES.churn[0]);
+}
+
+/** How slow the burst plays at its slowest: a third of its speed (Chi, 2026-12-13: 爆開瞬間慢動作). */
+export const SLOWEST = 0.3;
+
+/**
+ * How many of the timeline's seconds pass in one of the screen's, `seconds`
+ * in: 1, dipping smoothly to SLOWEST just after the burst. The studio
+ * integrates it, so the evolution runs about a second longer than its
+ * timeline, all of it in the burst.
+ */
+export function playRate(seconds: number, stage: EvolutionStage, element: string): number {
+  const burst = burstFraction(element) * changeSeconds(stage);
+  const x = (seconds - burst - 0.12) / (0.3 + 0.08 * grandeur(stage));
+  return 1 - (1 - SLOWEST) * Math.exp(-x * x);
+}
