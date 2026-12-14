@@ -53,6 +53,8 @@ function frame(times = 1) {
   }
 }
 const lastGaze = () => handle.setGaze.mock.calls.at(-1) as [number, number];
+/** How far she floats up and down on the bridge (CosmicHomeYumi's own). */
+const FLOAT_PX = 2.5;
 
 describe("Yumi on the bridge", () => {
   it("stands still at three quarters, comes back after a turn, and hands the scene back turning", async () => {
@@ -64,6 +66,32 @@ describe("Yumi on the bridge", () => {
     /* The Standard home shares the scene and keeps its cruise. */
     expect(handle.setRest).toHaveBeenLastCalledWith(null);
     expect(handle.holdRest).toHaveBeenLastCalledWith(false);
+  });
+
+  it("reaches up behind the readings, fading, so a guardian behind her is not cut flat", async () => {
+    // A phone's stage: 413 × 260.
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(413);
+    const height = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(260);
+    try {
+      const view = render(<CosmicHomeYumi paused={false} fit="stage" />);
+      await ready();
+      const canvas = view.container.querySelector("canvas")!;
+      // Her radius is min(413 × 0.25, 260 × 0.29) = 75.4: a sky of one and a half, over the stage and its reflection.
+      expect(canvas.style.marginTop).toBe("-114px");
+      expect(parseFloat(canvas.style.height)).toBeGreaterThan(260 + 114);
+      expect(canvas.style.maskImage).toMatch(/^linear-gradient\(.*transparent.*57px\)$/);
+      // She stands where she did: the stage's corner is 114px down her canvas.
+      const [, y] = handle.setScreenAnchor.mock.calls.at(-1) as [number, number, number];
+      // (Give or take the little she floats, FLOAT_PX.)
+      expect(Math.abs(y - (114 + 260 * 0.47))).toBeLessThanOrEqual(FLOAT_PX);
+      view.unmount();
+      // The scene is shared: handed back with none of it.
+      expect(canvas.style.marginTop).toBe("");
+      expect(canvas.style.maskImage).toBe("");
+    } finally {
+      width.mockRestore();
+      height.mockRestore();
+    }
   });
 
   it("holds the way back while the orbit is open or the search has the focus", async () => {

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { bake } from "./outfitKit";
+import { lighten, realise } from "./realism";
 import { hasSoul, soulFor } from "./souls/registry";
 import { Piece, Soul, type ClothGesture, type SoulBuilder, type SoulFrame } from "./souls/soul";
 import { soulWorld } from "./souls/world";
@@ -137,6 +138,8 @@ export type PieceLife = {
   speak(strength: number): void;
   /** Awake for as long as it waits for an answer to its word (souls/soul.ts, attending). */
   attend(on: boolean): void;
+  /** Greets the reader before it talks: its own gesture (souls/soul.ts, greet). */
+  greet(): void;
   /** On a shop card: awake, and its habits one after the other from now. */
   show(): void;
   /** Two friends nodding off together: asleep for so many seconds. */
@@ -818,6 +821,8 @@ type Driven = { object: THREE.Object3D; mark: LifeMark; base: { position: THREE.
  * lights are added to the marked parts here.
  */
 export function bringPieceToLife(id: string, objects: THREE.Object3D[]): PieceLife | null {
+  // Built by itself (a hatching, a card): made real here, if it was not as it went on (realism/).
+  realise(objects, id);
   if (!objects.length) return null;
   const driven: Driven[] = [];
   const emitters: Emitter[] = [];
@@ -889,6 +894,8 @@ export function bringPieceToLife(id: string, objects: THREE.Object3D[]): PieceLi
   const piece = souled ? new Piece(id, objects) : null;
   const build = own ?? (souled ? soulFor(id) : null);
   if (piece && build) soul = new Soul(piece, build);
+  // What its soul brought counts too: fur on its smallest parts gives way if it would be too heavy.
+  if (soul) lighten(objects);
 
   return {
     centre,
@@ -914,6 +921,7 @@ export function bringPieceToLife(id: string, objects: THREE.Object3D[]): PieceLi
     },
     rouse(strength) { soul?.stir(strength); },
     speak(strength) { soul?.speak(strength); },
+    greet() { soul?.greet(); },
     attend(on) {
       attending = on;
       if (!soul) return;

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { isLanguageCode } from "@/lib/languages";
 import { wordsToBring } from "@/lib/shop/companionNewWords";
+import type { GrowthStage } from "@/lib/shop/growth";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -30,10 +31,10 @@ export async function GET(request: Request) {
   const stage = Number(params.get("stage") ?? 0);
   const count = Math.min(MAX_COUNT, Math.max(1, Math.floor(Number(params.get("count") ?? 12)) || 12));
   const seed = params.get("seed") ?? undefined;
-  if (!isLanguageCode(learning) || !isLanguageCode(support) || ![0, 1, 2].includes(stage) || (seed && seed.length > MAX_SEED)) {
+  if (!isLanguageCode(learning) || !isLanguageCode(support) || ![0, 1, 2, 3, 4].includes(stage) || (seed && seed.length > MAX_SEED)) {
     return NextResponse.json({ error: "Bad request" }, { status: 400 });
   }
 
-  const words = wordsToBring({ learning, support, stage: stage as 0 | 1 | 2, count, seed });
+  const words = wordsToBring({ learning, support, stage: stage as GrowthStage, count, seed });
   return NextResponse.json({ words }, { headers: { "Cache-Control": "private, no-store" } });
 }

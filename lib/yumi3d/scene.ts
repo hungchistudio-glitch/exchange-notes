@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import type { YumiOutfit } from "@/lib/shop/catalog";
+import { isLittleOne } from "@/lib/shop/companionCollection";
 
 import { EYE_RADIUS, SHELL_RADIUS, TUBE_RADIUS } from "./anatomy";
 import { ARM_ROOT, EYE_REST, buildYumiActor } from "./actor";
@@ -11,6 +12,7 @@ import type { PieceSound } from "./livingPieces";
 import { ROTATION_CRUISE_SPEED, createYumiRotation } from "./rotation";
 import { loadSouls, loadTogether } from "./souls/registry";
 import { createSpinBlur } from "./spinBlur";
+import { drawFormShadow } from "./formShadow";
 
 /* =========================================================
    Yumi, in three dimensions
@@ -306,6 +308,12 @@ export type YumiSceneHandle = {
   lookClosely?(piece: { id: string; x: number; y: number; r: number } | null, immediate?: boolean): boolean;
   /** The piece under a point of the window, or just beside it; null on her body, her eye or nothing. */
   pieceUnder?(clientX: number, clientY: number): string | null;
+  /**
+   * One of her little ones (a companion or a hatchling) under exactly that
+   * point, not beside it: what a capsule floating over it gives way to
+   * (Chi, 2026-12-13: 點寵物時優先算點到寵物).
+   */
+  petUnder?(clientX: number, clientY: number): string | null;
   /** How close the camera is: 0 all of her .. 1 in front of the piece. */
   closeness?(): number;
   /** Turns the piece under a drag while the camera is close to it. */
@@ -316,6 +324,24 @@ export type YumiSceneHandle = {
   speakPiece?(id: string, strength: number): void;
   /** The piece waiting for the reader's answer to its word: awake, no nap, until null. */
   attendPiece?(id: string | null): void;
+  /**
+   * A little one greets the reader before it talks (Chi, 2026-12-13): a hop,
+   * and its form's own gesture (a knight salutes, a guardian opens its wings).
+   */
+  greetPiece?(id: string): void;
+  /**
+   * A form of a little one as a shadow, a picture's URL, or null (Chi,
+   * 2026-12-13: 下一形態剪影; formShadow.ts). Drawn with this renderer
+   * between frames, once a visit for each.
+   */
+  formShadow?(id: string, stage: number): string | null;
+  /**
+   * Where a little one she wears speaks from, in the window's CSS px: its
+   * mouth (`x`, `y`), or its top for one without, and its head's middle
+   * and radius (`hx`, `hy`, `r`); null if she does not wear it (the
+   * close-up's bubble, Chi 2026-12-13: 對話泡泡從嘴巴出來).
+   */
+  mouthOf?(id: string): { x: number; y: number; hx: number; hy: number; r: number } | null;
 
   /**
    * A piece standing beside her on her floor (Chi, 2026-12-11: 3D 蛋站在 Yumi
@@ -792,7 +818,7 @@ export function createYumiScene(
      than a fingertip: just beside one, with nothing of hers nearer, counts.
      Her eye comes before what hangs near it. */
   const herBody: THREE.Object3D[] = [];
-  function pieceUnder(clientX: number, clientY: number): string | null {
+  function pieceUnder(clientX: number, clientY: number, near = true): string | null {
     herBody.length = 0;
     model.traverse(object => { if (object.visible && (object as THREE.Mesh).isMesh && ((object as THREE.Mesh).material === shellMaterial || (object as THREE.Mesh).material === eyeMaterial)) herBody.push(object); });
     const at = (dx: number, dy: number) => {
@@ -802,7 +828,7 @@ export function createYumiScene(
       return { piece: piece && (!body || piece.distance < body.distance) ? piece.id : null, eye: (body?.object as THREE.Mesh | undefined)?.material === eyeMaterial };
     };
     const there = at(0, 0);
-    if (there.piece || there.eye) return there.piece;
+    if (there.piece || there.eye || !near) return there.piece;
     for (const r of [6, 12]) for (let i = 0; i < 8; i += 1) {
       const { piece } = at(Math.cos((i / 8) * Math.PI * 2) * r, Math.sin((i / 8) * Math.PI * 2) * r);
       if (piece) return piece;
@@ -1064,7 +1090,11 @@ export function createYumiScene(
      (Chi, 2026-12-10: 會長大). */
   let dressAgain: (() => void) | null = null;
 
+  const mouthPoint = new THREE.Vector3(), headPoint = new THREE.Vector3();
+  const headEdge = new THREE.Vector3(), headRight = new THREE.Vector3();
+
   /* The camera close to one piece (lookClosely). */
+  const OVER_YAW = 0.55, OVER_PITCH = 0.2;
   let closeTo: NonNullable<ReturnType<typeof outfit.closeOn>> | null = null;
   let closeId: string | null = null;
   let closeWanted = { x: 0, y: 0, r: 60 };
@@ -1092,7 +1122,13 @@ export function createYumiScene(
     closeMiddle.lerp(closeAt, follow);
     closeHalf *= (closeTo.half / closeHalf) ** Math.min(1, follow * 1.4);
     if (!leavingClose) {
-      closeEuler.set(0.07 + closeTurn.pitch, -0.2 + closeTurn.yaw, 0);
+      /* A guardian behind her is seen over her shoulder (Chi, 2026-12-13):
+         she turns aside, away from its face, so her shell is a dark edge
+         in the corner rather than across its chest, and the camera looks a
+         little down past her. Anything else, a quarter turn to the side. */
+      const behind = closeMiddle.z < -0.25;
+      const away = closeMiddle.x <= 0 ? 1 : -1;
+      closeEuler.set((behind ? OVER_PITCH : 0.07) + closeTurn.pitch, (behind ? OVER_YAW * away : -0.2) + closeTurn.yaw, 0);
       model.quaternion.slerp(closeQuat.setFromEuler(closeEuler), options.reducedMotion ? 1 : Math.min(1, dt * 5.5));
     }
   }
@@ -1757,6 +1793,12 @@ export function createYumiScene(
       return pieceUnder(clientX, clientY);
     },
 
+    petUnder(clientX, clientY) {
+      if (embedded) measureCanvas();
+      const id = pieceUnder(clientX, clientY, false);
+      return id && isLittleOne(id) ? id : null;
+    },
+
     turnClose(dxPx, dyPx) {
       closeTurn.yaw = THREE.MathUtils.clamp(closeTurn.yaw + dxPx * 0.009, -1.5, 1.5);
       closeTurn.pitch = THREE.MathUtils.clamp(closeTurn.pitch + dyPx * 0.007, -0.6, 0.6);
@@ -1772,6 +1814,44 @@ export function createYumiScene(
 
     attendPiece(id) {
       outfit.attend(id);
+    },
+
+    greetPiece(id) {
+      outfit.greet(id);
+    },
+
+    mouthOf(id) {
+      const r = outfit.mouthOf(id, mouthPoint, headPoint);
+      if (r < 0) return null;
+      if (embedded) measureCanvas();
+      // On screen the canvas may be drawn scaled from its layout size.
+      const rect = canvasRect(), size = canvasSize();
+      const sx = rect.width / (size.width || 1), sy = rect.height / (size.height || 1);
+      const mouth = project(mouthPoint), head = project(headPoint);
+      // The head's radius across the screen: a point that far to the camera's right of its middle.
+      model.localToWorld(headEdge.copy(headPoint));
+      headEdge.addScaledVector(headRight.setFromMatrixColumn(camera.matrixWorld, 0), r * model.matrixWorld.getMaxScaleOnAxis());
+      model.worldToLocal(headEdge);
+      const edge = project(headEdge);
+      return {
+        x: rect.left + mouth.x * sx, y: rect.top + mouth.y * sy,
+        hx: rect.left + head.x * sx, hy: rect.top + head.y * sy,
+        r: Math.hypot((edge.x - head.x) * sx, (edge.y - head.y) * sy),
+      };
+    },
+
+    formShadow(id, stage) {
+      // What she is drawn with now is never let go of.
+      const keep = new Set<THREE.BufferGeometry>();
+      scene.traverse(child => {
+        const geometry = (child as THREE.Mesh).geometry;
+        if (geometry) keep.add(geometry);
+      });
+      try {
+        return drawFormShadow(renderer, id, stage, keep);
+      } catch {
+        return null;
+      }
     },
 
     getState() {

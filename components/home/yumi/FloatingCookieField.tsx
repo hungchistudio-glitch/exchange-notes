@@ -745,6 +745,11 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
           }}
           onClick={event => {
             if (event.detail !== 0 && suppressClick.current === cookie.id) { suppressClick.current = null; return; }
+            /* Over one of her little ones a tap is for it, the pet's close-up
+               (YumiRingOverlay, yumi-piece-tap; Chi, 2026-12-13). A key on
+               the capsule is for its word. */
+            const tap = new CustomEvent("yumi-piece-tap", { cancelable: true, detail: { x: event.clientX, y: event.clientY } });
+            if (event.detail !== 0 && stageRef.current && !stageRef.current.dispatchEvent(tap)) return;
             setActiveId(cookie.id);
           }}>
           <span aria-hidden="true">{cookieGlyph(cookie, cookie.type === "zhuyin"

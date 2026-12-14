@@ -26,10 +26,10 @@ beforeEach(() => { window.localStorage.clear(); wallet.meet.mockReset(); });
 afterEach(() => { vi.useRealTimers(); });
 
 describe("growing up", () => {
-  it("is thirty-three words, then ninety-nine, and never back", async () => {
+  it("is five forms, at 9, 33, 99 and 333 words, and never back (Chi, 2026-12-12)", async () => {
     const { stageOf, wordsToGrow, daysTogether, isAnniversary } = await import("@/lib/shop/growth");
-    expect([0, 32, 33, 98, 99, 4000].map(stageOf)).toEqual([0, 0, 1, 1, 2, 2]);
-    expect([0, 32, 33, 99].map(wordsToGrow)).toEqual([33, 1, 66, null]);
+    expect([0, 8, 9, 32, 33, 98, 99, 332, 333, 4000].map(stageOf)).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
+    expect([0, 8, 9, 33, 99, 333].map(wordsToGrow)).toEqual([9, 1, 24, 66, 234, null]);
     const came = new Date(2026, 11, 1, 23, 50).getTime();
     expect(daysTogether(came, new Date(2026, 11, 1, 23, 59).getTime())).toBe(1);
     expect(daysTogether(came, new Date(2026, 11, 2, 0, 5).getTime())).toBe(2);
@@ -41,10 +41,10 @@ describe("growing up", () => {
   it("is told to her pieces, and kept for the first frame of the next visit", async () => {
     const first = await fresh();
     first.tellFamily(told({ companions: { "pal-fox": { since: Date.now() - 3 * DAY, words: 40 } } }));
-    expect(first.world.soulWorld().grown).toEqual({ "pal-fox": 1 });
+    expect(first.world.soulWorld().grown).toEqual({ "pal-fox": 2 });
     const next = await fresh();
     expect(next.getFamily().companions["pal-fox"].words).toBe(40);
-    expect(next.world.soulWorld().grown).toEqual({ "pal-fox": 1 });
+    expect(next.world.soulWorld().grown).toEqual({ "pal-fox": 2 });
   });
 
   it("is news once, and nothing from before this device knew them is", async () => {
@@ -54,7 +54,7 @@ describe("growing up", () => {
     expect(familyNews(["pal-fox"])).toBeNull();
     tellFamily(told({ companions: { "pal-fox": { since, words: 99 }, "pal-bat": { since, words: 501 } } }));
     const news = familyNews([])!;
-    expect(news).toEqual({ kind: "grew", id: "pal-fox", stage: 2, words: 99 });
+    expect(news).toEqual({ kind: "grew", id: "pal-fox", stage: 3, words: 99 });
     heardNews(news);
     expect(familyNews([])).toBeNull();
     // Day seven, told on day seven.

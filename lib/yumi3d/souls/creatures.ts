@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { bake, group, mesh, phys, std } from "../outfitKit";
+import { real } from "../realism";
 import { clamp01, hash, mix, wander, type Piece, TAU, type SoulFrame } from "./soul";
 
 /* =========================================================
@@ -17,7 +18,8 @@ import { clamp01, hash, mix, wander, type Piece, TAU, type SoulFrame } from "./s
 const local = new THREE.Vector3();
 
 /** Which way something looks: at the pointer if there is one, else about. x right, y up, -1..1. */
-export function gaze(f: SoulFrame, from: THREE.Object3D, seed: number, out: { x: number; y: number }) {
+/** Where it looks. `calm` (0..1, a grown form) glances less often, less far, and mostly at the reader. */
+export function gaze(f: SoulFrame, from: THREE.Object3D, seed: number, out: { x: number; y: number }, calm = 0) {
   if (f.look) from.worldToLocal(local.copy(f.look));
   // Shrunk to nothing it has no frame to look from, and the numbers are not numbers.
   if (f.look && Number.isFinite(local.x + local.y)) {
@@ -26,18 +28,20 @@ export function gaze(f: SoulFrame, from: THREE.Object3D, seed: number, out: { x:
     out.y = local.y / d;
   } else {
     // A glance, held, then another: eyes jump, they do not drift.
-    const k = Math.floor(f.c * 0.55 + seed);
-    out.x = (hash(k + seed * 3) - 0.5) * 1.5;
-    out.y = (hash(k * 1.3 + seed) - 0.5) * 0.9;
+    const k = Math.floor(f.c * 0.55 * (1 - calm * 0.65) + seed);
+    const far = 1 - calm * 0.7;
+    out.x = (hash(k + seed * 3) - 0.5) * 1.5 * far;
+    out.y = (hash(k * 1.3 + seed) - 0.5) * 0.9 * far;
   }
   return out;
 }
 
-/** 0 open .. 1 shut, for a quick blink now and then. */
-export function blink(f: SoulFrame, seed: number) {
-  const every = 3.1 + hash(seed) * 2;
+/** 0 open .. 1 shut, for a quick blink now and then; a calm one (0..1) blinks seldom and slowly. */
+export function blink(f: SoulFrame, seed: number, calm = 0) {
+  const every = (3.1 + hash(seed) * 2) * (1 + calm * 1.3);
+  const lasts = 0.16 * (1 + calm * 0.9);
   const at = (f.t + seed * 1.7) % every;
-  return at < 0.16 ? Math.sin((at / 0.16) * Math.PI) : 0;
+  return at < lasts ? Math.sin((at / lasts) * Math.PI) : 0;
 }
 
 const UP = new THREE.Vector3(0, 0, 1);
@@ -113,6 +117,8 @@ export type AnimalLook = {
   eyesOnTop?: boolean;
   /** Smooth and wet rather than furred. */
   wet?: boolean;
+  /** 0 a baby's darting eyes .. 1 a grown form's steady gaze (forms/; Chi, 2026-12-12: 眼神行為變穩). */
+  calm?: number;
   paws?: boolean;
   wide?: number;
 };
@@ -129,16 +135,20 @@ export type Animal = {
 
 export function furred(colour: THREE.ColorRepresentation, wet = false) {
   return wet
-    ? phys(colour, { roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.15 })
-    : phys(colour, { roughness: 0.86, sheen: 0.7, sheenRoughness: 0.5, sheenColor: new THREE.Color(colour).lerp(new THREE.Color(0xffffff), 0.35) });
+    // Wet skin: lumps, pores and mottling under a film of water (realism/).
+    ? real(phys(colour, { roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.15 }), { skin: { kind: "wet" } })
+    // A coat: shells of fur over it once the piece is made (realism/).
+    : real(phys(colour, { roughness: 0.86, sheen: 0.7, sheenRoughness: 0.5, sheenColor: new THREE.Color(colour).lerp(new THREE.Color(0xffffff), 0.35) }), { fur: {} });
 }
 
 /** A small animal's head (and its paws on an edge), about one unit across, facing +Z. */
 export function animal(look: AnimalLook): Animal {
   const fur = furred(look.fur, look.wet);
   const pale = furred(look.pale ?? 0xf3ece0, look.wet);
-  const inner = std(look.inner ?? 0xe9a9a0, 0, 0.7);
+  // An ear's hollow is bare skin; a dark eye has an iris under a clear cornea (realism/).
+  const inner = real(std(look.inner ?? 0xe9a9a0, 0, 0.7), { skin: { kind: "skin" } });
   const ink = std(0x08090b, 0.1, 0.08);
+  const dark = real(phys(0x0b0a0c, { roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.03 }), { skin: { kind: "eye" } });
   const shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.8 });
   const head = group();
   const wide = look.wide ?? 1.08;
@@ -186,12 +196,12 @@ export function animal(look: AnimalLook): Animal {
   for (const side of [-1, 1]) {
     const eye = group();
     if (look.iris !== undefined) {
-      const ball = mesh(new THREE.SphereGeometry(size, 18, 14), phys(look.iris, { roughness: 0.15, clearcoat: 1 }));
+      const ball = mesh(new THREE.SphereGeometry(size, 18, 14), real(phys(look.iris, { roughness: 0.15, clearcoat: 1 }), { skin: { kind: "iris" } }));
       const pupil = mesh(new THREE.SphereGeometry(size * 0.6, 14, 10), ink, 0, 0, size * 0.56);
       pupil.scale.z = 0.7;
       pupil.name = "life-pupil";
       eye.add(ball, pupil);
-    } else eye.add(mesh(new THREE.SphereGeometry(size, 16, 12), ink));
+    } else eye.add(mesh(new THREE.SphereGeometry(size, 16, 12), dark));
     eye.add(mesh(new THREE.SphereGeometry(size * 0.24, 8, 6), shine, -size * 0.3, size * 0.36, size * (look.iris !== undefined ? 1 : 0.84)));
     if (look.eyesOnTop) {
       const socket = mesh(new THREE.SphereGeometry(size * 1.25, 16, 12), fur, side * 0.27 * wide, 0.4, 0.12);
@@ -211,7 +221,8 @@ export function animal(look: AnimalLook): Animal {
     const r = look.muzzle ?? 0.2;
     const muzzle = mesh(new THREE.SphereGeometry(r, 18, 14), pale, 0, -0.13, 0.4);
     muzzle.scale.set(1.2, 0.85, 0.85);
-    const nose = mesh(new THREE.SphereGeometry(0.052, 12, 10), std(look.nose ?? 0x2a1512, 0.05, 0.25), 0, -0.06, 0.4 + r * 0.82);
+    // Nose leather, cobbled and wet (realism/).
+    const nose = mesh(new THREE.SphereGeometry(0.052, 14, 10), real(phys(look.nose ?? 0x2a1512, { roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.2 }), { skin: { kind: "nose" } }), 0, -0.06, 0.4 + r * 0.82);
     nose.scale.set(1.25, 0.8, 0.8);
     head.add(muzzle, nose);
   }
@@ -232,12 +243,13 @@ export function animal(look: AnimalLook): Animal {
   return {
     group: body, head, ears, eyes, paws,
     live(f, seed, open = 1) {
-      gaze(f, body, seed, want);
+      const calm = look.calm ?? 0;
+      gaze(f, body, seed, want, calm);
       const k = 1 - Math.exp(-f.dt * 9);
       now.x += (want.x - now.x) * k;
       now.y += (want.y - now.y) * k;
-      head.rotation.set(-now.y * 0.3, now.x * 0.5, wander(f.t * 0.9, seed) * 0.08);
-      const lid = Math.max(0.08, open * (1 - blink(f, seed) * 0.92));
+      head.rotation.set(-now.y * 0.3, now.x * 0.5, wander(f.t * 0.9 * (1 - calm * 0.5), seed) * 0.08 * (1 - calm * 0.6));
+      const lid = Math.max(0.08, open * (1 - blink(f, seed, calm) * 0.92));
       for (const eye of eyes) {
         eye.scale.y = lid;
         const pupil = eye.getObjectByName("life-pupil");
@@ -534,7 +546,8 @@ export function lizard(colour: THREE.ColorRepresentation, spots: THREE.ColorRepr
 
 /** A crab, about one unit across, facing +Z and standing on y = 0. It only goes sideways. */
 export function crab(colour: THREE.ColorRepresentation): Walker {
-  const shell = phys(colour, { roughness: 0.3, clearcoat: 0.7 });
+  // Carapace: hard, glossy, finely pitted (realism/).
+  const shell = real(phys(colour, { roughness: 0.3, clearcoat: 0.7 }), { skin: { kind: "chitin" } });
   const ink = std(0x08090b, 0.1, 0.08);
   const shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.8 });
   const body = mesh(new THREE.SphereGeometry(0.28, 22, 14), shell, 0, 0.22, 0);
@@ -543,6 +556,7 @@ export function crab(colour: THREE.ColorRepresentation): Walker {
   const eyes = [-1, 1].map(side => {
     const stalk = group(mesh(new THREE.CylinderGeometry(0.02, 0.026, 0.14, 8), shell, 0, 0.07, 0), mesh(new THREE.SphereGeometry(0.062, 14, 10), ink, 0, 0.16, 0), mesh(new THREE.SphereGeometry(0.018, 6, 5), shine, -0.016, 0.186, 0.05));
     stalk.position.set(side * 0.1, 0.34, 0.14);
+    stalk.name = "eye-stalk";
     g.add(stalk);
     return stalk;
   });
@@ -606,8 +620,9 @@ export type Fish = { group: THREE.Group; swim(f: SoulFrame, seed: number, speed:
 
 /** A fish about one unit long, head toward +X, back toward +Y. `veil` gives a fancy goldfish its long tail. */
 export function fish(look: { body: THREE.ColorRepresentation; belly: THREE.ColorRepresentation; patch?: THREE.ColorRepresentation; veil?: number; round?: number; iris?: THREE.ColorRepresentation }): Fish {
-  const skin = phys(look.body, { roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.1, metalness: 0.1 });
-  const pale = phys(look.belly, { roughness: 0.25, clearcoat: 0.8 });
+  // Overlapping scales under a slime of water (realism/).
+  const skin = real(phys(look.body, { roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.1, metalness: 0.1 }), { skin: { kind: "scales", scale: 0.022, depth: 0.45 } });
+  const pale = real(phys(look.belly, { roughness: 0.25, clearcoat: 0.8 }), { skin: { kind: "scales", scale: 0.022, depth: 0.35 } });
   const film = phys(look.body, { roughness: 0.3, clearcoat: 0.5, transparent: true, opacity: 0.78, side: THREE.DoubleSide });
   const round = look.round ?? 1;
   const body = mesh(new THREE.SphereGeometry(0.3, 26, 18), skin);
@@ -640,10 +655,14 @@ export function fish(look: { body: THREE.ColorRepresentation; belly: THREE.Color
   });
   const ink = std(0x07080a, 0.1, 0.08);
   const eyes = [-1, 1].map(side => {
-    const eye = group(mesh(new THREE.SphereGeometry(0.052, 14, 10), phys(look.iris ?? 0xf4e3b0, { roughness: 0.1, clearcoat: 1 })), mesh(new THREE.SphereGeometry(0.036, 12, 8), ink, 0.004, 0, side * 0.024));
+    const eye = group(mesh(new THREE.SphereGeometry(0.052, 14, 10), real(phys(look.iris ?? 0xf4e3b0, { roughness: 0.1, clearcoat: 1 }), { skin: { kind: "iris" } })), mesh(new THREE.SphereGeometry(0.036, 12, 8), ink, 0.004, 0, side * 0.024));
     eye.position.set(0.21, 0.05, side * 0.135 * round);
     return eye;
   });
+  // Found by name by what dresses it as it grows (forms/goldfish.ts).
+  tail.name = tail2.name = "fish-tail";
+  dorsal.name = "fish-dorsal";
+  for (const eye of eyes) eye.name = "fish-eye";
   g.add(tail, tail2, dorsal, ...fins, ...eyes);
   return {
     group: g,

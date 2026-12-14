@@ -3346,6 +3346,12 @@ export type TranslationDictionary = {
     growOne: string;
     growOther: string;
     grown: string;
+    /** The five forms, in order (Chi, 2026-12-12: 寶寶 → 少年 → 成年 → 完全體 → 究極體). */
+    stages: [string, string, string, string, string];
+    /** The track of its five forms, for a screen reader. */
+    formsLabel: string;
+    /** The next form's shadow, for a screen reader. */
+    nextForm: string;
     listen: string;
     recall: string;
     reveal: string;

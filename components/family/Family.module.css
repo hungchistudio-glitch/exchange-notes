@@ -169,29 +169,118 @@
   gap: 6px;
 }
 
-/* Two bars: thirty-three words, and ninety-nine. */
-.growthBar {
+/*
+ * Its five forms (Chi, 2026-12-13: 五階進度): a rung each, named under it.
+ * Those it has been are lit, the one it is now is bigger and ringed, the way
+ * to the next fills as it grows, and the next is a shadow of what it becomes
+ * (formShadow.ts, painted in ink through its picture); after it, empty rings.
+ */
+.ladder {
+  --rung: 2.25rem;
   display: grid;
-  grid-template-columns: 1fr 1.6fr;
-  gap: 5px;
-  width: 168px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  column-gap: 0.375rem;
+  width: min(100%, 23rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.growthBar i {
-  height: 6px;
-  overflow: hidden;
-  border-radius: 3px;
+.ladder li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+/* The way to it from the one before. */
+.ladder li + li::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--rung) / 2 - 1.5px);
+  right: calc(50% + var(--rung) / 2 - 4px);
+  width: calc(100% - var(--rung) + 8px + 0.375rem);
+  height: 3px;
+  border-radius: 2px;
   background: var(--f-well);
   box-shadow: inset 0 0 0 1px var(--f-line);
 }
-.growthBar i::before {
+.ladder li + li::after {
   content: "";
-  display: block;
-  height: 100%;
-  border-radius: inherit;
+  position: absolute;
+  top: calc(var(--rung) / 2 - 1.5px);
+  right: calc(50% + var(--rung) / 2 - 4px);
+  width: calc(100% - var(--rung) + 8px + 0.375rem);
+  height: 3px;
+  border-radius: 2px;
   background: var(--f-glow);
-  transform: scaleX(var(--full, 0));
+  transform: scaleX(var(--reach, 0));
   transform-origin: left;
   transition: transform 500ms ease-out;
+}
+.rung {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--rung);
+  height: var(--rung);
+}
+/* A dot in it, but where the shadow is. */
+.rung:empty::before {
+  content: "";
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--f-card);
+  box-shadow: inset 0 0 0 1.5px var(--f-line);
+}
+[data-step="past"] .rung::before {
+  background: var(--f-glow);
+  box-shadow: none;
+}
+[data-step="now"] .rung::before {
+  width: 0.875rem;
+  height: 0.875rem;
+  background: var(--f-accent);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--f-glow) 32%, transparent);
+}
+[data-step="next"] .rung:empty::before {
+  border: 1.5px dashed var(--f-muted);
+  background: none;
+  box-shadow: none;
+}
+/* What it grows into: its shape only, a light passing over it now and then. */
+.shadow {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(105deg, var(--f-ink) 42%, var(--f-glow) 50%, var(--f-ink) 58%) 100% 0 / 320% 100%;
+  opacity: 0.72;
+  /* Bigger than its rung, rising over the way to it, so its shape reads. */
+  transform: scale(1.4);
+  transform-origin: 50% 78%;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  animation: family-in 600ms ease-out both, family-shimmer 4.2s 1s ease-in-out infinite;
+}
+@keyframes family-shimmer {
+  0%, 55% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}
+.rungName {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--f-muted);
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-step="now"] .rungName {
+  color: var(--f-ink);
+  font-weight: 700;
 }
 
 .word {
@@ -328,6 +417,181 @@
   outline: 2px solid var(--f-accent);
   outline-offset: 2px;
 }
+
+/*
+ * Its words from its mouth (PetBubble.tsx; Chi, 2026-12-13): placed by a
+ * transform written every frame, beside its head, and a tail from
+ * (`--tail-x`, `--tail-y`) turned by `--tail-turn` and `--tail-length` long,
+ * down to its mouth, drawn under the bubble. One way of speaking for each
+ * form (`data-form`): a baby's soft round bubble and dots of breath, a young
+ * one's with a spark, a grown one's cut crystal and a shard, a knight's
+ * banner and a blade, the ultimate form's ring of light and a ray.
+ */
+.bubble {
+  --tail-x: 26px;
+  --tail-y: 30px;
+  --tail-length: 24px;
+  --tail-turn: 0rad;
+  --bubble-fill: var(--f-card);
+  --bubble-edge: var(--f-line);
+  --tail-fill: var(--f-card);
+  --tail-width: 18px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: min(15rem, calc(100% - 24px));
+  pointer-events: none;
+}
+.bubble[hidden] { display: none; }
+.bubbleBody {
+  position: relative;
+  display: block;
+  padding: 0.5rem 0.95rem 0.55rem;
+  border: 1.5px solid var(--bubble-edge);
+  border-radius: 1.1rem;
+  background: var(--bubble-fill);
+  box-shadow: var(--f-shadow);
+  color: var(--f-ink);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+  transform-origin: var(--tail-x) var(--tail-y);
+  animation: bubble-pop 380ms cubic-bezier(0.34, 1.5, 0.64, 1) both;
+}
+/* The tail: a wedge from under the bubble to its mouth, edged on its two long sides. */
+.bubbleTail {
+  position: absolute;
+  top: var(--tail-y);
+  left: var(--tail-x);
+  width: var(--tail-width);
+  height: var(--tail-length);
+  margin-left: calc(var(--tail-width) / -2);
+  transform-origin: 50% 0;
+  rotate: var(--tail-turn);
+  filter: drop-shadow(1.25px 0 0 var(--bubble-edge)) drop-shadow(-1.25px 0 0 var(--bubble-edge));
+}
+.bubbleTail::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--tail-fill);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: 50% 0;
+  animation: bubble-tail 300ms 60ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.bubble[data-going] :is(.bubbleBody, .bubbleTail) { animation: bubble-go 200ms ease-out both; }
+
+/* 寶寶: round and soft, and dots of breath for a tail. */
+.bubble[data-form="0"] .bubbleBody { border-radius: 999px; padding-inline: 1.1rem; }
+.bubble[data-form="0"] .bubbleTail { filter: none; }
+.bubble[data-form="0"] .bubbleTail::before,
+.bubble[data-form="0"] .bubbleTail::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  border: 1.5px solid var(--bubble-edge);
+  border-radius: 50%;
+  background: var(--f-card);
+  clip-path: none;
+  animation: bubble-pop 300ms cubic-bezier(0.34, 1.5, 0.64, 1) both;
+}
+.bubble[data-form="0"] .bubbleTail::before { inset: auto; top: 46%; width: 11px; height: 11px; margin: -5.5px; animation-delay: 80ms; }
+.bubble[data-form="0"] .bubbleTail::after { top: 84%; width: 7px; height: 7px; margin: -3.5px; animation-delay: 140ms; }
+
+/* 少年: lively, a spark on its corner. */
+.bubble[data-form="1"] .bubbleBody { border-radius: 1rem 1rem 1rem 0.4rem; }
+.bubble[data-form="1"] .bubbleBody::after {
+  content: "✦";
+  position: absolute;
+  top: -0.7rem;
+  right: -0.35rem;
+  color: var(--f-glow);
+  font-size: 0.95rem;
+  line-height: 1;
+  animation: bubble-spark 1.6s 380ms ease-in-out infinite;
+}
+
+/* 成年: a cut crystal, lit through, and a shard. */
+.bubble[data-form="2"] {
+  --bubble-fill: linear-gradient(125deg, color-mix(in oklab, var(--f-glow) 26%, var(--f-card)) 0%, var(--f-card) 46%, color-mix(in oklab, var(--f-glow) 16%, var(--f-card)) 100%);
+  --bubble-edge: color-mix(in oklab, var(--f-glow) 70%, var(--f-line));
+  --tail-fill: color-mix(in oklab, var(--f-glow) 55%, var(--f-card));
+  --tail-width: 12px;
+}
+.bubble[data-form="2"] .bubbleBody {
+  border-radius: 0;
+  clip-path: polygon(11px 0, calc(100% - 11px) 0, 100% 11px, 100% calc(100% - 11px), calc(100% - 11px) 100%, 11px 100%, 0 calc(100% - 11px), 0 11px);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 60%, transparent);
+}
+.bubble[data-form="2"] .bubbleTail { filter: none; }
+.bubble[data-form="2"] .bubbleTail::before { clip-path: polygon(15% 0, 85% 0, 62% 100%); }
+
+/* 完全體: a knight's banner, ruled twice, studded, and a blade. */
+.bubble[data-form="3"] {
+  --bubble-edge: var(--f-accent);
+  --tail-fill: var(--f-accent);
+  --tail-width: 10px;
+}
+.bubble[data-form="3"] .bubbleBody {
+  border-width: 2px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 3px var(--f-card), inset 0 0 0 4px color-mix(in oklab, var(--f-accent) 45%, transparent), var(--f-shadow);
+  letter-spacing: 0.02em;
+  transform-origin: var(--tail-x) 50%;
+  animation-name: bubble-unfurl;
+}
+.bubble[data-form="3"] .bubbleBody::before,
+.bubble[data-form="3"] .bubbleBody::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  background: var(--f-accent);
+  rotate: 45deg;
+}
+.bubble[data-form="3"] .bubbleBody::before { left: -5px; }
+.bubble[data-form="3"] .bubbleBody::after { right: -5px; }
+.bubble[data-form="3"] .bubbleTail { filter: none; }
+
+/* 究極體: a ring of light, and a ray with a star where it speaks from. */
+.bubble[data-form="4"] {
+  --bubble-edge: var(--f-glow);
+  --tail-fill: var(--f-glow);
+  --tail-width: 9px;
+}
+.bubble[data-form="4"] .bubbleBody {
+  border-radius: 1.4rem;
+  background:
+    linear-gradient(105deg, transparent 38%, color-mix(in oklab, var(--f-glow) 30%, transparent) 50%, transparent 62%) 120% 0 / 260% 100% no-repeat,
+    radial-gradient(120% 140% at 50% 0%, color-mix(in oklab, var(--f-glow) 18%, var(--f-card)), var(--f-card));
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--f-glow) 18%, transparent), 0 0 22px 2px color-mix(in oklab, var(--f-glow) 45%, transparent), var(--f-shadow);
+  font-size: 1.25rem;
+  animation: bubble-pop 420ms cubic-bezier(0.34, 1.5, 0.64, 1) both, bubble-sheen 2.4s 420ms ease-in-out infinite;
+}
+.bubble[data-form="4"] .bubbleTail { filter: drop-shadow(0 0 4px var(--f-glow)); }
+.bubble[data-form="4"] .bubbleTail::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - 9px);
+  left: 50%;
+  width: 13px;
+  height: 13px;
+  margin: -6.5px;
+  background: var(--f-glow);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: bubble-pop 360ms 200ms cubic-bezier(0.34, 1.5, 0.64, 1) both;
+}
+
+@keyframes bubble-pop { from { opacity: 0; transform: scale(0.35); } }
+@keyframes bubble-tail { from { transform: scaleY(0); } }
+@keyframes bubble-go { to { opacity: 0; transform: scale(0.86) translateY(-6px); } }
+@keyframes bubble-unfurl { from { opacity: 0; transform: scaleX(0.08); } }
+@keyframes bubble-spark { 50% { opacity: 0.35; transform: scale(0.7) rotate(45deg); } }
+@keyframes bubble-sheen { 0%, 40% { background-position: 120% 0, 0 0; } 100% { background-position: -20% 0, 0 0; } }
 
 /* Remembered: a few sparks from where it is. */
 .joy {
@@ -671,11 +935,17 @@
   .note[data-leaving="true"] { animation: none; }
   .closeUp[data-leaving="true"] :is(.panel, .leave) { opacity: 0; }
   .eggBody, .eggShell::before { animation: none; }
-  .growthBar i::before { transition: none; }
+  .ladder li::after { transition: none; }
+  .shadow { animation: none; }
+  .bubble :is(.bubbleBody, .bubbleBody::after, .bubbleTail, .bubbleTail::before, .bubbleTail::after) { animation: none; }
+  .bubble[data-going] { opacity: 0; }
 }
 
 @media (forced-colors: active) {
-  .growthBar i::before { background: Highlight; }
+  .ladder li::after, [data-step="past"] .rung::before, [data-step="now"] .rung::before { background: Highlight; }
+  .shadow { background: CanvasText; }
+  .bubbleBody { border-color: CanvasText; }
+  .bubbleTail::before { background: CanvasText; }
   .pieces button[aria-pressed="true"] { outline: 2px solid Highlight; }
 }
 

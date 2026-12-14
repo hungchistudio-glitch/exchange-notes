@@ -12,6 +12,9 @@ import { collectCollection03Motion, updateCollection03Motion } from "./collectio
 import { soulWorld } from "./souls/world";
 import { gather } from "./gather";
 import { growUp } from "./keepsakes";
+import { realise } from "./realism";
+import { formFor } from "./forms";
+import type { FormPiece } from "./forms/crystal";
 import { bringPieceToLife, life, type HangSpec, type LifeMark, type PieceLife, type PieceSound } from "./livingPieces";
 import { End } from "./souls/ends";
 import { friendsAmong, hasFriend, type Friendship } from "./souls/friends";
@@ -2144,6 +2147,15 @@ export type OutfitRig = {
   speak(id: string, strength: number): void;
   /** The one piece waiting for the reader's answer, awake meanwhile; null for none. */
   attend(id: string | null): void;
+  /** A piece she wears (or the one beside her) greets the reader: its own gesture. */
+  greet(id: string): void;
+  /**
+   * Where a little one's words come from, in her frame (Chi, 2026-12-13:
+   * 對話泡泡從嘴巴出來): its mouth into `mouth`, the middle of its head into
+   * `head`, and the head's radius returned; for one without a mouth, its top,
+   * its middle and half its size. -1 if she is not wearing it.
+   */
+  mouthOf(id: string, mouth: THREE.Vector3, head: THREE.Vector3): number;
   /** How far into Yumi Cosmic the scene is, 0..1: a piece's lights glow at night. */
   setNight(level: number): void;
   /** True while she wears a pupil or an iris: her gaze may follow the pointer (scene.ts, lookAt). */
@@ -2238,66 +2250,88 @@ function browCuff(material: THREE.Material) {
  */
 const STATION33_HANGING_SCALE = { mouth: 1.25, charm: 1.35, earrings: 1.15 } as const;
 
-function buildStation33(slot: ShopSlot, id: string): { model?: THREE.Object3D; eye?: THREE.Object3D; look?: THREE.Object3D } | null {
+/** A little one grown into a form worn somewhere else on her (forms/crystal.ts): its slot's mount goes with it. */
+function wornElsewhere(piece: FormPiece) {
+  piece.front.position.set(...piece.at!);
+  piece.front.name = "front";
+  return { model: group(piece.front), formed: true };
+}
+
+function buildStation33(slot: ShopSlot, id: string, stage = 0): { model?: THREE.Object3D; eye?: THREE.Object3D; look?: THREE.Object3D; formed?: boolean } | null {
+  // A companion or a hatchling grown into a form of its own (forms/), in any slot.
+  const made = formFor(id, stage);
+  const form = made ? made() : null;
+  if (form?.at && slot !== "neck") return wornElsewhere(form);
+  const formed = form !== null;
   if (slot === "pupil" && STATION33_PUPILS[id]) return { look: STATION33_PUPILS[id]() };
   if (slot === "iris" && STATION33_IRISES[id]) return { look: STATION33_IRISES[id]() };
   if (slot === "head" && STATION33_HEAD[id]) {
     const anchor = headAnchor();
-    anchor.add(STATION33_HEAD[id]());
-    return { model: anchor };
+    anchor.add(form ? form.front : STATION33_HEAD[id]());
+    return { model: anchor, formed };
   }
   if (slot === "neck" && STATION33_NECK[id]) {
-    const piece = STATION33_NECK[id]();
+    // A companion grown into another form is that form (forms/).
+    const piece: FormPiece = form ?? STATION33_NECK[id]();
     const frame = ringFrame(NECK_ANGLE);
     frame.add(piece.band);
-    piece.front.position.copy(tubeCentre(NECK_ANGLE));
-    piece.front.position.z = TUBE_FRONT + 0.07;
+    // A form worn somewhere else on her says where (forms/crystal.ts).
+    if (piece.at) piece.front.position.set(...piece.at);
+    else {
+      piece.front.position.copy(tubeCentre(NECK_ANGLE));
+      piece.front.position.z = TUBE_FRONT + 0.07;
+    }
     // Its ends trail and flutter (livingPieces.ts, Cloth).
     if (!piece.alive) piece.front.userData.lifeCloth = true;
     piece.front.name = "front";
-    return { model: group(frame, piece.front) };
+    return { model: group(frame, piece.front), formed };
   }
   if (slot === "pin" && STATION33_PIN[id]) {
     // The plate's back just clear of the tube; its pins go into the shell.
     const anchor = pinAnchor();
     anchor.position.z = TUBE_FRONT + 0.014;
-    anchor.add(STATION33_PIN[id]());
-    return { model: anchor };
+    anchor.add(form ? form.front : STATION33_PIN[id]());
+    return { model: anchor, formed };
   }
   if (slot === "mouth" && STATION33_MOUTH[id]) {
     const { parts, anchor } = hangingAnchor(JAW_ANGLE, -0.24, 0.32, 0.12);
-    anchor.add(STATION33_MOUTH[id]());
+    anchor.add(form ? form.front : STATION33_MOUTH[id]());
     anchor.scale.setScalar(STATION33_HANGING_SCALE.mouth);
-    return { model: group(parts, anchor) };
+    return { model: group(parts, anchor), formed };
   }
   if (slot === "charm" && STATION33_CHARM[id]) {
     const { parts, anchor } = hangingAnchor(CHARM_ANGLE, 0, TUBE_RADIUS, 0.16);
-    anchor.add(STATION33_CHARM[id]());
+    anchor.add(form ? form.front : STATION33_CHARM[id]());
     anchor.scale.setScalar(STATION33_HANGING_SCALE.charm);
-    return { model: group(parts, anchor) };
+    return { model: group(parts, anchor), formed };
   }
   if (slot === "earrings" && STATION33_EARRINGS[id]) {
     const { parts, hang } = earringMount();
-    const drop = STATION33_EARRINGS[id]();
+    const drop = form ? form.front : STATION33_EARRINGS[id]();
     drop.userData.lifeHang = true;
     drop.position.copy(hang);
-    drop.scale.setScalar(STATION33_HANGING_SCALE.earrings);
-    return { model: group(parts, drop) };
+    drop.scale.multiplyScalar(STATION33_HANGING_SCALE.earrings);
+    return { model: group(parts, drop), formed };
   }
   if (slot === "brow" && STATION33_BROW[id]) {
     const frame = ringFrame(BROW_ANGLE);
-    frame.add(browCuff(brass()), STATION33_BROW[id]());
-    return { model: frame };
+    frame.add(browCuff(brass()), form ? form.front : STATION33_BROW[id]());
+    return { model: frame, formed };
   }
   if (slot === "necklace" && STATION33_NECKLACE[id]) {
-    return { model: group(necklaceSwing(STATION33_NECKLACE[id]()), necklaceStuds()) };
+    return { model: group(necklaceSwing(form ? form.front : STATION33_NECKLACE[id]()), necklaceStuds()), formed };
   }
   return null;
 }
 
 /** Builds the piece for one slot, already placed in the model's frame. */
-function buildForSlot(slot: ShopSlot, id: string): { model?: THREE.Object3D; eye?: THREE.Object3D; look?: THREE.Object3D } | null {
-  const station = buildStation33(slot, id);
+/**
+ * `stage` is how far a companion or a hatchling has grown (lib/shop/growth.ts);
+ * `formed` says the piece came as a form of its own (forms/), which is not
+ * grown the old way after.
+ */
+function buildForSlot(slot: ShopSlot, id: string, stage = 0): { model?: THREE.Object3D; eye?: THREE.Object3D; look?: THREE.Object3D; formed?: boolean } | null {
+  const station = buildStation33(slot, id, stage);
   if (station) return station;
   const culturalItem = CULTURAL_ITEMS.find(item => item.id === id);
   if (culturalItem?.slot === "earrings") {
@@ -2445,6 +2479,10 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
   };
   let ties: Tie[] = [];
   const herInverse = new THREE.Matrix4();
+  /* Where each little one's words come from (mouthOf): found once a wearing. */
+  const mouths = new WeakMap<Worn, THREE.Object3D | End>();
+  const mouthScratch = new THREE.Vector3();
+  const mouthMatrix = new THREE.Matrix4();
   const ends = { a: new THREE.Vector3(), b: new THREE.Vector3(), aTop: new THREE.Vector3(), bTop: new THREE.Vector3(), aMiddle: new THREE.Vector3(), bMiddle: new THREE.Vector3() };
   const pieceOf = (id: string) => [...worn.values()].find(piece => piece.id === id)!;
   const untie = (tie: Tie) => {
@@ -2603,7 +2641,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       remove(slot);
       if (!id || !shopItem(id)) continue;
       yield [];
-      const built = buildForSlot(slot, id);
+      const built = buildForSlot(slot, id, grown);
       if (!built) continue;
       const objects: THREE.Object3D[] = [];
       if (built.model) { model.add(built.model); objects.push(built.model); }
@@ -2611,7 +2649,11 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       if (built.look) { lookGroup.add(built.look); objects.push(built.look); }
       if (slot === "pupil") pupil.visible = false;
       for (const object of objects) object.userData.shopSlot = slot;
-      growUp(objects, grown);
+      /* A form not made yet is its first, grown as it was before there were
+         five (33 and 99 words, now its third and fourth). */
+      if (!built.formed) growUp(objects, grown >= 3 ? 2 : grown === 2 ? 1 : 0);
+      // Whole now: its fur and skin made real, before the scan's planes are given out (realism/).
+      realise(objects, id);
       gather(objects);
       let end: End | null = null;
       if (parts.onFriends && hasFriend(id)) {
@@ -2724,6 +2766,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
         for (const object of hangs) { object.parent?.remove(object); disposeObject(object); }
         /* Its own size, measured before its life adds a halo and motes
            round it: what the scene stands on the floor (setBeside). */
+        realise(built, id!);
         built.updateMatrixWorld(true);
         built.userData.besideBox = new THREE.Box3().setFromObject(built);
         built.userData.standing = true;
@@ -2804,6 +2847,34 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
 
     attend(id) {
       for (const piece of worn.values()) piece.life?.attend(piece.id === id);
+    },
+
+    greet(id) {
+      const piece = beside?.id === id ? beside : [...worn.values()].find(one => one.id === id);
+      piece?.life?.greet();
+    },
+
+    mouthOf(id, mouth, head) {
+      const piece = [...worn.values()].find(one => one.id === id);
+      if (!piece) return -1;
+      herInverse.copy(model.matrixWorld).invert();
+      let speaks = mouths.get(piece);
+      if (!speaks) {
+        let found: THREE.Object3D | null = null;
+        for (const object of piece.objects) object.traverse(child => { if (child.userData.speaksFrom) found ??= child; });
+        speaks = found ?? new End(piece.objects, herInverse);
+        mouths.set(piece, speaks);
+      }
+      if (speaks instanceof End) {
+        speaks.read(herInverse, mouthScratch, mouth, head);
+        return speaks.half;
+      }
+      mouth.setFromMatrixPosition(speaks.matrixWorld).applyMatrix4(herInverse);
+      // A mouth sits on the front of its head: how far it is from the middle is about the head's radius.
+      const skull = speaks.parent ?? speaks;
+      mouthMatrix.multiplyMatrices(herInverse, skull.matrixWorld);
+      head.setFromMatrixPosition(mouthMatrix);
+      return speaks.position.length() * mouthMatrix.getMaxScaleOnAxis();
     },
 
     stir(id, strength) {
@@ -2893,6 +2964,13 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
  * on the origin; the caller frames it.
  */
 export function buildThumbnailObject(id: string): THREE.Object3D | null {
+  const object = buildThumbnailPiece(id);
+  // A little one's picture shows its fur as she wears it (realism/).
+  if (object) realise(object, id);
+  return object;
+}
+
+function buildThumbnailPiece(id: string): THREE.Object3D | null {
   const item = shopItem(id);
   if (!item) return null;
 

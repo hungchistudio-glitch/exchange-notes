@@ -169,6 +169,43 @@
   background: var(--ob-panel);
 }
 
+/*
+ * Frosted obsidian: Yumi's canvas reaches up behind the readings
+ * (CosmicHomeYumi, SKY_ROOM), so a guardian's crown and wings behind her
+ * show through, blurred, instead of being cut flat along the stage's top
+ * (Chi, 2026-12-13: 玻璃讀數＋畫布上延). Above the canvas, with the bar.
+ * No field in here, so none of the console's WebKit caret trouble
+ * (app/cosmic.css).
+ */
+.bridge > .status,
+.bridge > .toolbar {
+  z-index: 2;
+}
+
+/* Thin enough that its crown's spires still read as spires (a 64% panel
+   under a 12px blur hid them all); the words keep a dark halo instead. */
+.bridge > .status {
+  background: color-mix(in oklab, var(--ob-panel) 30%, transparent);
+  -webkit-backdrop-filter: blur(3px) saturate(1.3);
+  backdrop-filter: blur(3px) saturate(1.3);
+}
+
+.bridge > .status :is(dt, dd) {
+  text-shadow: 0 0 6px var(--ob-bg), 0 0 2px var(--ob-bg);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .bridge > .status {
+    background: var(--ob-panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .bridge > .status :is(dt, dd) {
+    text-shadow: none;
+  }
+}
+
 .reading {
   display: flex;
   flex-direction: column;

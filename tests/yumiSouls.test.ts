@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { shopItem, onSale, type ShopSlot } from "@/lib/shop/catalog";
-import { COMPANION_ITEMS, HATCHLING_ITEMS } from "@/lib/shop/companionCollection";
+import { COMPANION_ITEMS, HATCHLING_ITEMS, isLittleOne } from "@/lib/shop/companionCollection";
+import { hasForm } from "@/lib/yumi3d/forms";
 import { createOutfitRig } from "@/lib/yumi3d/outfit";
 import { bringPieceToLife } from "@/lib/yumi3d/livingPieces";
 import { hasSoul, loadAllSouls, SOUL_GROUPS, soulFor, type SoulGroup } from "@/lib/yumi3d/souls/registry";
@@ -116,7 +117,9 @@ const DAYS: Array<readonly [string, readonly string[], number]> = [
   ...GROUPS.map(([group, ids]) => [group, ids, 0] as const),
   ...LITTLE.map(([group, ids]) => [group, ids, 0] as const),
   // And as they are once they have grown up (keepsakes.ts; Chi, 2026-12-10: 會長大).
-  ...LITTLE.map(([group, ids]) => [`${group}, grown up`, ids, 2] as const),
+  ...LITTLE.map(([group, ids]) => [`${group}, grown up`, ids, 3] as const),
+  // Each form of its own (forms/; Chi, 2026-12-12: 像數碼寶貝一樣大變身).
+  ...([1, 2, 3, 4] as const).map(stage => [`forms at stage ${stage}`, LITTLE.flatMap(([, ids]) => ids.filter(id => hasForm(id, stage))), stage] as const),
 ];
 
 describe("Souls: a day of each", () => {
@@ -159,6 +162,15 @@ describe("Souls: a day of each", () => {
         const middle = new THREE.Box3().setFromObject(slot === "pupil" || slot === "iris" ? parts.eyeGroup : parts.model).getCenter(new THREE.Vector3());
         rig.touch(new THREE.Ray(middle.clone().setZ(10), new THREE.Vector3(0, 0, -1)));
         run(4);
+        // It greets the reader (Chi, 2026-12-13: 說話前先做動作), and is as it was after.
+        rig.greet(id);
+        run(2);
+        // Where its words come from, for the bubble from its mouth (PetBubble.tsx).
+        if (isLittleOne(id)) {
+          const mouth = new THREE.Vector3(), head = new THREE.Vector3();
+          expect(rig.mouthOf(id, mouth, head), `${id}'s head`).toBeGreaterThan(0);
+          expect([...mouth.toArray(), ...head.toArray()].every(Number.isFinite), `${id}'s mouth`).toBe(true);
+        }
         rig.setLook(null);
         pretendSkies({ hour: 12, moon: 0 });
         tellSouls({ snow: 0, wordsToday: 0, word: null, egg: 0 });
@@ -191,25 +203,39 @@ describe("Souls: growing up (Chi, 2026-12-10: 會長大)", () => {
     built(her, child => { if (child instanceof THREE.Mesh) box.expandByObject(child); });
     return box.getSize(new THREE.Vector3()).length();
   };
-  it("each little one is bigger at thirty-three words and at ninety-nine, and has something new each time", () => {
+  /* Five forms (Chi, 2026-12-12): a form of its own where one is made
+     (forms/), else its first, grown at 33 and 99 words as before. */
+  it("each little one is a new form at 9, 33, 99 and 333 words, or grows as before until its forms are made; never smaller, never too heavy", () => {
     canvas();
+    const legacy = (stage: number) => (stage >= 3 ? 2 : stage === 2 ? 1 : 0);
+    const look = (id: string, stage: number) => (hasForm(id, stage) ? `form ${stage}` : `as it came, grown ${legacy(stage)}`);
     for (const { id, slot } of [...COMPANION_ITEMS, ...HATCHLING_ITEMS].filter(item => item.id.startsWith("pal-") || item.id.startsWith("hatch-"))) {
-      const was = { size: 0, parts: 0 };
-      for (const stage of [0, 1, 2] as const) {
+      const was = { size: 0, parts: 0, look: "" };
+      for (const stage of [0, 1, 2, 3, 4] as const) {
         const { her, rig } = stand();
         tellSouls({ grown: { [id]: stage } });
         rig.apply({ [slot]: id });
         rig.sync(1 / 60, true);
-        let count = 0;
-        built(her, child => { if (child instanceof THREE.Mesh) count += 1; });
-        const now = size(her);
-        expect(now, `${id} at ${stage}`).toBeGreaterThan(was.size);
-        expect(count, `${id} at ${stage}`).toBeGreaterThan(was.parts);
-        was.size = now; was.parts = count;
+        let count = 0, triangles = 0;
+        built(her, child => {
+          if (!(child instanceof THREE.Mesh)) return;
+          // Fur is a coat over a part (realism/), not a part: a grown piece may wear less of it to stay light.
+          if (child.name !== "fur") count += 1;
+          const g = child.geometry as THREE.BufferGeometry;
+          triangles += (g.index ? g.index.count : g.getAttribute("position").count) / 3 * (child instanceof THREE.InstancedMesh ? child.count : 1);
+        });
+        const now = size(her), seen = look(id, stage);
+        expect(triangles, `${id} at ${stage}`).toBeLessThan(20_000);
+        if (stage > 0 && seen === was.look) expect(now, `${id} at ${stage}`).toBeCloseTo(was.size, 6);
+        else {
+          expect(now, `${id} at ${stage}`).toBeGreaterThan(was.size);
+          if (!hasForm(id, stage)) expect(count, `${id} at ${stage}`).toBeGreaterThan(was.parts);
+        }
+        was.size = now; was.parts = count; was.look = seen;
         rig.dispose();
       }
     }
-  }, 120_000);
+  }, 180_000);
 
   it("is put on again at its new size the moment it grows, and nobody else is", () => {
     canvas();
@@ -223,6 +249,42 @@ describe("Souls: growing up (Chi, 2026-12-10: 會長大)", () => {
     expect(rig.outgrown()).toBe(false);
     rig.dispose();
   });
+
+  /* Chi, 2026-12-12 and 13: 點到寵物時應該要 zoom in; 鏡頭越過 Yumi 的肩膀.
+     A form is come up to by its face and chest, measured from its head
+     alone (souls/ends.ts, portrait), so the camera always comes nearer
+     than to all of her, and a guardian is told from a knight by being
+     behind her (scene.ts turns her aside for it). */
+  it("frames each form by its face and chest, nearer than all of her, a guardian behind her and nothing else", () => {
+    canvas();
+    const SHELL_OUTER = 2;
+    for (const { id, slot } of [...COMPANION_ITEMS, ...HATCHLING_ITEMS].filter(item => item.id.startsWith("pal-") || item.id.startsWith("hatch-"))) {
+      for (const stage of [2, 3, 4] as const) {
+        if (!hasForm(id, stage)) continue;
+        const { her, rig } = stand();
+        tellSouls({ grown: { [id]: stage } });
+        rig.apply({ [slot]: id });
+        rig.sync(1 / 60, true);
+        her.updateMatrixWorld(true);
+        let face: THREE.Object3D | null = null;
+        her.traverse(child => { if (typeof child.userData.closeLook === "number") face ??= child; });
+        expect(face, `${id} at ${stage}: its head is marked`).not.toBeNull();
+        const close = rig.closeOn(id)!, middle = new THREE.Vector3();
+        close.read(middle);
+        expect(close.half, `${id} at ${stage}`).toBeLessThan(SHELL_OUTER * 0.8);
+        // Its face and the chest under it: the middle is just below its head.
+        const head = (face as unknown as THREE.Object3D).getWorldPosition(new THREE.Vector3());
+        expect(middle.distanceTo(head), `${id} at ${stage}`).toBeLessThan(close.half * 0.5);
+        expect(middle.y, `${id} at ${stage}`).toBeLessThan(head.y);
+        if (stage === 4) expect(middle.z, `${id} at ${stage}`).toBeLessThan(-0.25);
+        else expect(middle.z, `${id} at ${stage}`).toBeGreaterThan(-0.25);
+        // What its head wears is not its head: a crown as big as she is changes nothing.
+        (face as unknown as THREE.Object3D).add(new THREE.Mesh(new THREE.BoxGeometry(4, 4, 1)));
+        expect(rig.closeOn(id)!.half, `${id} at ${stage}`).toBeCloseTo(close.half, 6);
+        rig.dispose();
+      }
+    }
+  }, 120_000);
 });
 
 describe("Souls: what they know", () => {

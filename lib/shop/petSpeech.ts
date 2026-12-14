@@ -31,6 +31,21 @@ const SYLLABLES_A_SECOND = 4.2;
 let beats: number[] = [];
 const quiet = () => { for (const beat of beats) window.clearTimeout(beat); beats = []; };
 
+/* What a little one is saying now, for the bubble from its mouth on the
+   close-up (Chi, 2026-12-13: 對話泡泡從嘴巴出來; components/family/PetBubble.tsx). */
+export type PetSaying = { id: string; text: string; lang: SpeechLanguage };
+let saying: PetSaying | null = null;
+const sayingWatchers = new Set<(now: PetSaying | null) => void>();
+const tellSaying = (now: PetSaying | null) => {
+  saying = now;
+  for (const watcher of sayingWatchers) watcher(now);
+};
+/** Told each time a little one starts saying something, and null when it has finished. */
+export function watchPetSaying(watcher: (now: PetSaying | null) => void): () => void {
+  sayingWatchers.add(watcher);
+  return () => { sayingWatchers.delete(watcher); };
+}
+
 export type PetSay = {
   /** Its call first: for a new word. */
   call: boolean;
@@ -50,7 +65,11 @@ export type PetSay = {
 export function petSpoken(id: string, text: string, lang: SpeechLanguage, { call, onSyllable, key, onStart, onEnd }: PetSay): PlaySpokenOptions {
   const voice = petVoice(id);
   const readerRate = () => getSpeechSettings().rate || 1;
-  const done = () => { quiet(); onEnd?.(); };
+  const done = () => {
+    quiet();
+    if (saying?.id === id && saying.text === text) tellSaying(null);
+    onEnd?.();
+  };
   return {
     // Never a `key: undefined`: these are spread into a SpeakKey, where React reads `key` as its own.
     ...(key ? { key } : {}),
@@ -62,6 +81,7 @@ export function petSpoken(id: string, text: string, lang: SpeechLanguage, { call
       prelude: call ? () => { onSyllable?.(voice.bounce); return petCall(voice.call); } : undefined,
     } : {}),
     onStart: () => {
+      tellSaying({ id, text, lang });
       onStart?.();
       if (!onSyllable) return;
       const count = syllables(text);

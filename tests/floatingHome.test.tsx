@@ -68,6 +68,31 @@ describe("real home cookies", () => {
     expect(onFeed).not.toHaveBeenCalled();
   });
 
+  /* Chi, 2026-12-13: 點寵物時優先算點到寵物. The stage answers for the pet
+     (YumiRingOverlay); a key on the capsule is still for its word. */
+  it("gives a tap to the pet under it, and keeps the word for a key or a tap anywhere else", () => {
+    const { stageRef } = field();
+    const asked: Array<{ x: number; y: number }> = [];
+    let petThere = true;
+    stageRef.current!.addEventListener("yumi-piece-tap", event => {
+      asked.push((event as CustomEvent<{ x: number; y: number }>).detail);
+      if (petThere) event.preventDefault();
+    });
+    const capsule = screen.getByRole("button", { name: "lumière" });
+    fireEvent.click(capsule, { detail: 1, clientX: 120, clientY: 80 });
+    expect(asked).toEqual([{ x: 120, y: 80 }]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // Enter or Space on the capsule: its word, without asking.
+    fireEvent.click(capsule, { detail: 0 });
+    expect(asked).toHaveLength(1);
+    expect(screen.getByRole("dialog")).toHaveTextContent("光");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    petThere = false;
+    fireEvent.click(capsule, { detail: 1, clientX: 300, clientY: 40 });
+    expect(asked).toHaveLength(2);
+    expect(screen.getByRole("dialog")).toHaveTextContent("光");
+  });
+
   it("feeds exactly once when automatic arrival and explicit feed overlap", () => {
     const { onFeed } = field();
     const cookie = screen.getByRole("button", { name: "ciao" });

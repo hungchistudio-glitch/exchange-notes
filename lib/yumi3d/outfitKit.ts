@@ -384,6 +384,8 @@ export function lookOf(material: THREE.Material): string {
     else if (value instanceof THREE.Vector2) parts.push(`${key}:${value.x},${value.y}`);
     else if (typeof value !== "object") parts.push(`${key}:${String(value)}`);
   }
+  // What it is made of (realism/): a marked eye or coat is not its plain twin.
+  if (material.userData.real) parts.push(`real:${JSON.stringify(material.userData.real)}`);
   return parts.join("|");
 }
 

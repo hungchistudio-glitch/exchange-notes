@@ -50,11 +50,11 @@ describe("which of the reader's own words it says", () => {
     expect(hardness(easy, "蝴蝶")).toBeGreaterThan(hardness(easy, "ab"));
   });
 
-  it("passes over the easiest quarter while small, half grown, three quarters at its biggest", async () => {
+  it("passes over the easiest quarter as a baby, more with each form, three quarters at its last", async () => {
     const { wordToSay } = await import("@/lib/shop/companionWords");
     // Eight due words, w0 the easiest and w7 the hardest.
     const items = Array.from({ length: 8 }, (_, i) => word(`w${i}`, { review_lapses: i, review_count: 8, correct_count: 8 - i }));
-    const all = (stage: 0 | 1 | 2, easier = false) => {
+    const all = (stage: 0 | 1 | 2 | 3 | 4, easier = false) => {
       const seen = new Set<string>();
       for (let r = 0; r < 1; r += 0.05) {
         const one = wordToSay(items, "it", "en", new Set(), Date.now(), () => r, { stage, easier });
@@ -63,10 +63,12 @@ describe("which of the reader's own words it says", () => {
       return [...seen].sort();
     };
     expect(all(0)).toEqual(["w2", "w3", "w4", "w5", "w6", "w7"]);
-    expect(all(1)).toEqual(["w4", "w5", "w6", "w7"]);
-    expect(all(2)).toEqual(["w6", "w7"]);
+    expect(all(1)).toEqual(["w3", "w4", "w5", "w6", "w7"]);
+    expect(all(2)).toEqual(["w4", "w5", "w6", "w7"]);
+    expect(all(3)).toEqual(["w5", "w6", "w7"]);
+    expect(all(4)).toEqual(["w6", "w7"]);
     // Only when nothing harder is waiting and it has nothing to bring.
-    expect(all(2, true)).toEqual(["w0", "w1", "w2", "w3", "w4", "w5"]);
+    expect(all(4, true)).toEqual(["w0", "w1", "w2", "w3", "w4", "w5"]);
   });
 
   it("asks a word it kept for the reader first, due or not", async () => {

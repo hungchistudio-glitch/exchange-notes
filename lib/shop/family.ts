@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 import { tellSouls } from "@/lib/yumi3d/souls/world";
 
-import { daysTogether, isAnniversary, stageOf, type Companionship, type GrowthStage } from "./growth";
+import { daysTogether, isAnniversary, LAST_STAGE, stageOf, type Companionship, type GrowthStage } from "./growth";
 import { tellEgg } from "./soulSigns";
 import type { EggState, WardrobeState } from "./wallet";
 
@@ -183,7 +183,7 @@ export function heardNews(news: FamilyNews, now = Date.now()) {
 }
 
 /** Whether another word kept would bring someone on. */
-export const familyIsGrowing = () => Object.values(family.companions).some(one => stageOf(one.words) < 2);
+export const familyIsGrowing = () => Object.values(family.companions).some(one => stageOf(one.words) < LAST_STAGE);
 
 // ------------------------------------------------------------ for React
 

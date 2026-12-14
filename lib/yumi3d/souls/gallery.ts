@@ -6,6 +6,7 @@ import { EYE_REST, buildYumiActor } from "../actor";
 import { createOutfitRig } from "../outfit";
 import { makeStudioEnvironment } from "../scene";
 import { loadSouls, loadTogether } from "./registry";
+import { soulWorld, tellSouls } from "./world";
 
 /* =========================================================
    Every soul at once, each piece on a Yumi of its own, close up
@@ -53,15 +54,19 @@ function makePair(id: string, environment: THREE.Texture, zoom: number): Cell | 
   return { id, scene, camera, rig, her, target: new THREE.Vector3(0, 0, 0.6) };
 }
 
+/** One piece on the whole of her; `pal-fox@3` is that piece in its form at stage 3 (forms/). */
 function makeCell(id: string, also: readonly string[], environment: THREE.Texture, zoom: number): Cell | null {
-  const item = shopItem(id);
+  const [bare, stage] = id.split("@");
+  const item = shopItem(bare);
   if (!item) return null;
+  // Cells are built one after another, so each is put on at its own stage.
+  if (stage !== undefined) tellSouls({ grown: { ...soulWorld().grown, [bare]: Number(stage) || 0 } });
   const actor = buildYumiActor();
   const her = new THREE.Group();
   her.add(actor.model);
   actor.eyeGroup.position.copy(EYE_REST);
   const rig = createOutfitRig(actor);
-  const outfit: Record<string, string> = { [item.slot]: id };
+  const outfit: Record<string, string> = { [item.slot]: bare };
   for (const other of also) { const friend = shopItem(other); if (friend) outfit[friend.slot] ??= other; }
   const added = rig.apply(outfit);
   const scene = new THREE.Scene();
@@ -114,8 +119,8 @@ export type Gallery = { dispose(): void };
 
 export async function openGallery(canvas: HTMLCanvasElement, options: {
   ids: readonly string[]; also?: readonly string[]; columns: number; cell: number; cosmic?: boolean; zoom?: number;
-  /** Moments, in seconds, instead of a live picture: one row to a piece. A finger touches it at `pokeAt`. */
-  strip?: readonly number[]; pokeAt?: number;
+  /** Moments, in seconds, instead of a live picture: one row to a piece. A finger touches it at `pokeAt`; it greets the reader at `greetAt`. */
+  strip?: readonly number[]; pokeAt?: number; greetAt?: number;
   /** Told each moment of a strip before it is drawn: what the world does meanwhile. */
   onMoment?: (seconds: number) => void;
   onReady?: () => void;
@@ -123,7 +128,7 @@ export async function openGallery(canvas: HTMLCanvasElement, options: {
   cancelled?: () => boolean;
 }): Promise<Gallery | null> {
   const { ids, also = [], cell: px, cosmic = false, strip, zoom = 1 } = options;
-  await loadSouls([...ids.flatMap(id => id.split("+")), ...also]);
+  await loadSouls([...ids.flatMap(id => id.split("@")[0].split("+")), ...also]);
   const together = ids.some(id => id.includes("+")) ? await loadTogether() : null;
   if (options.cancelled?.()) return null;
   const columns = strip ? strip.length : options.columns;
@@ -152,8 +157,10 @@ export async function openGallery(canvas: HTMLCanvasElement, options: {
     for (const [row, cell] of cells.entries()) {
       let t = 0;
       let touched = false;
+      let greeted = false;
       for (const [column, at] of strip.entries()) {
         while (t < at) {
+          if (options.greetAt !== undefined && !greeted && t >= options.greetAt) { greeted = true; cell.rig.greet(cell.id); }
           if (options.pokeAt !== undefined && !touched && t >= options.pokeAt) { touched = true; poke(cell); }
           else if (touched) cell.rig.touch(null);
           options.onMoment?.(t);
