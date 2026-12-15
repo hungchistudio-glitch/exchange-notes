@@ -9,7 +9,9 @@ import { hasForm } from "@/lib/yumi3d/forms";
 import { buildCreature } from "@/lib/yumi3d/outfit";
 import { makeStudioEnvironment } from "@/lib/yumi3d/scene";
 import { skinning } from "@/lib/yumi3d/skin";
+import { loadSkin } from "@/lib/yumi3d/skin/baked";
 import { COMPANION_ITEMS, HATCHLING_ITEMS } from "@/lib/shop/companionCollection";
+import { LID, LID_SHUT } from "@/lib/yumi3d/souls/creatures";
 
 /* The review of the one skin (app/pet-skin-review). Development only. */
 
@@ -57,9 +59,12 @@ export default function PetSkinReview({ id, stage, still, wire, all, cosmic, onl
     scene.add(key, fill, rim, new THREE.HemisphereLight(0xffffff, 0x6b6a64, 0.55));
 
     const lives: PieceLife[] = [];
+    let closed = false;
+    const shut = new URLSearchParams(window.location.search).has("shut");
     const ids = all ? [...COMPANION_ITEMS, ...HATCHLING_ITEMS].map(item => item.id).filter(one => hasForm(one, 2)) : only ? [id] : [id, id];
     const columns = all ? 4 : only ? 1 : el.clientWidth > el.clientHeight ? 2 : 1;
-    ids.forEach((one, i) => {
+    // As she wears them: in the skins made ahead.
+    void Promise.all(ids.map(one => loadSkin(one, stage))).then(() => { if (!closed) ids.forEach((one, i) => {
       skinning(all || (only && !bare) || i === 1);
       const creature = buildCreature(one, stage);
       skinning(true);
@@ -77,14 +82,20 @@ export default function PetSkinReview({ id, stage, still, wire, all, cosmic, onl
       holder.rotation.y = yaw;
       holder.scale.multiplyScalar(all ? 0.95 : 1.1);
       scene.add(holder);
+      if (shut) creature.traverse(o => { if (o.name === LID) o.rotation.x = LID_SHUT; });
       const life = still ? null : bringPieceToLife(one, [creature]);
       if (life) lives.push(life);
-    });
+    }); });
 
+    // &zoom=3&aim=0.2,0.3 closer on one place; &fur=0 the skin under it; &shut=1 its eyes closed.
+    const query = new URLSearchParams(window.location.search);
+    const zoom = Number(query.get("zoom")) || 1, [aimX = 0, aimY = 0] = (query.get("aim") ?? "").split(",").map(Number);
+    if (query.get("fur") === "0") scene.onBeforeRender = () => scene.traverse(o => { if (o.name === "fur") o.visible = false; });
     const camera = new THREE.PerspectiveCamera(28, el.clientWidth / el.clientHeight, 0.01, 100);
-    camera.position.set(0, 0.1, all ? 12 : only ? 1.9 : 4.2);
+    camera.position.set(aimX, aimY + 0.1 / zoom, (all ? 12 : only ? 1.9 : 4.2) / zoom);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
+    controls.target.set(aimX, aimY, 0);
     let frame = 0, last = performance.now();
     const start = last;
     const tick = () => {
@@ -100,6 +111,7 @@ export default function PetSkinReview({ id, stage, still, wire, all, cosmic, onl
     const onKey = (e: KeyboardEvent) => { if (e.key === " ") lives.forEach(l => l.nudge(1)); if (e.key === "g") lives.forEach(l => l.greet()); };
     window.addEventListener("keydown", onKey);
     return () => {
+      closed = true;
       cancelAnimationFrame(frame);
       window.removeEventListener("keydown", onKey);
       controls.dispose();

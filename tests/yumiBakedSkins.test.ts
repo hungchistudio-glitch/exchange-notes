@@ -10,9 +10,10 @@ import { COMPANION_ITEMS, HATCHLING_ITEMS, isLittleOne } from "@/lib/shop/compan
 import { shopItem, type YumiOutfit } from "@/lib/shop/catalog";
 import { hasForm } from "@/lib/yumi3d/forms";
 import { buildCreature, createOutfitRig } from "@/lib/yumi3d/outfit";
-import { bake } from "@/lib/yumi3d/skin";
+import { bake, thinWith } from "@/lib/yumi3d/skin";
 import { bakedName, keepBaked, pack, unpack, type BakedSkin } from "@/lib/yumi3d/skin/baked";
 import FILES from "@/lib/yumi3d/skin/baked.json";
+import { simplifier } from "@/lib/yumi3d/skin/simplify";
 import { loadAllSouls } from "@/lib/yumi3d/souls/registry";
 import { tellSouls } from "@/lib/yumi3d/souls/world";
 
@@ -25,14 +26,19 @@ import { tellSouls } from "@/lib/yumi3d/souls/world";
    this until they are written again:
 
      UPDATE_SKINS=1 npx vitest run tests/yumiBakedSkins.test.ts
+
+   `SKINS_OF=pal-fox` with it writes that one's only, and leaves the rest as
+   they are (quicker, while one is being worked on).
    ========================================================= */
 
 const DIR = join(process.cwd(), "public/skins");
 const TABLE = join(process.cwd(), "lib/yumi3d/skin/baked.json");
 const files = FILES as Record<string, string>;
 const WRITE = process.env.UPDATE_SKINS === "1";
+const ONLY = WRITE ? process.env.SKINS_OF?.split(",") : undefined;
 
 const FORMS = [...COMPANION_ITEMS, ...HATCHLING_ITEMS].filter(item => isLittleOne(item.id))
+  .filter(item => !ONLY || ONLY.includes(item.id))
   .flatMap(item => [0, 1, 2, 3, 4].filter(stage => !stage || hasForm(item.id, stage)).map(stage => ({ id: item.id, stage, name: bakedName(item.id, stage) })));
 
 /** Puts a form on a bare rig, as she wears it, and hands over its skins. */
@@ -60,6 +66,7 @@ beforeAll(async () => {
   });
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as CanvasRenderingContext2D);
   await loadAllSouls();
+  thinWith(await simplifier());
   for (const { id, stage, name } of FORMS) {
     const { rig, skins } = worn(id, stage);
     // Standing by itself, in its evolution, it may hold itself another way (forms/stand.ts): a skin of its own.
@@ -70,8 +77,8 @@ beforeAll(async () => {
   }
   if (!WRITE) return;
   mkdirSync(DIR, { recursive: true });
-  const table: Record<string, string> = {};
-  const keep = new Set<string>();
+  const table: Record<string, string> = ONLY ? Object.fromEntries(Object.entries(files).filter(([name]) => !FORMS.some(form => form.name === name))) : {};
+  const keep = new Set<string>(Object.entries(table).map(([name, hash]) => `${name}.${hash}.bin`));
   for (const [name, skins] of [...made].sort(([a], [b]) => a.localeCompare(b))) {
     if (!skins.length) continue;
     const bytes = gzipSync(pack(skins), { level: 9 });
@@ -80,19 +87,25 @@ beforeAll(async () => {
     writeFileSync(join(DIR, `${name}.${table[name]}.bin`), bytes);
   }
   for (const file of readdirSync(DIR)) if (!keep.has(file)) rmSync(join(DIR, file));
-  writeFileSync(TABLE, `${JSON.stringify(table, null, 1)}\n`);
+  writeFileSync(TABLE, `${JSON.stringify(Object.fromEntries(Object.entries(table).sort(([a], [b]) => a.localeCompare(b))), null, 1)}\n`);
   for (const key of Object.keys(files)) delete files[key];
   Object.assign(files, table);
 }, 400_000);
 
-afterAll(() => { tellSouls({ grown: {} }); vi.restoreAllMocks(); });
+afterAll(() => { thinWith(null); tellSouls({ grown: {} }); vi.restoreAllMocks(); });
 
 const opened = (name: string) => {
   const bytes = gunzipSync(readFileSync(join(DIR, `${name}.${files[name]}.bin`)));
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
 };
 
-describe("skins made ahead", () => {
+// With nothing at all to run, vitest would not even make them.
+it.runIf(!!ONLY)("writes the ones asked for", () => {
+  expect(FORMS.length).toBeGreaterThan(0);
+  for (const { name } of FORMS) if (made.get(name)!.length) expect(files[name], name).toBeTruthy();
+});
+
+describe.skipIf(!!ONLY)("skins made ahead", () => {
   it("are there for every form that has one, and nothing else is", () => {
     expect(FORMS.length).toBe(95);
     expect(Object.keys(files).sort()).toEqual(FORMS.filter(form => made.get(form.name)!.length).map(form => form.name).sort());

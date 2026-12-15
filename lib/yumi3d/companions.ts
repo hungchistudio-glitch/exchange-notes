@@ -3,10 +3,12 @@ import * as THREE from "three";
 import { TUBE_FRONT, TUBE_RADIUS } from "./anatomy";
 import { bake, brass, clothBand, glaze, group, mesh, named, phys, shareMaterials, std, taperedTube, type NeckPiece } from "./outfitKit";
 import { real, realisable } from "./realism";
+import { finerSkin } from "./skin";
 import { coatMaterial } from "./skin/field";
 import { bell, bow, chimney, flower, grows, ladybird, leaf as leafOf, moonAndStar, pearls, pennant, porthole, put, sailorCap, sprout, tinyJelly, toadstool, twigNest, wreath } from "./keepsakes";
 import { jumpRing, rod, tubeClamp } from "./station33Outfit";
 import { animal, blink, crab, fish, furred, gaze, insect, Tendril, type Animal } from "./souls/creatures";
+import { fox, foxFoot, foxHeadShape, tube } from "./souls/foxShape";
 import { Glow, Motes, Puffs, Ripple } from "./souls/props";
 import { moonLit } from "./souls/world";
 import { bump, clamp01, hash, hold, mix, smooth, Spring, TAU, wander, type SoulBuilder, type SoulFrame } from "./souls/soul";
@@ -492,33 +494,36 @@ export function buildHermitCrab(young?: Young<{ shell: THREE.Group; tip: THREE.V
 /* 狐狸圍巾: it was cold, and so were you. */
 function buildFoxScarf(): NeckPiece {
   const RUST = 0xdb6a28;
-  const rust = furred(RUST), cream = furred(0xfff5e8), sock = furred(0x2d1b16);
-  const wrap = clothBand(rust, 0.34, 0.1);
+  const sock = fox(0x2d1b16, 0.45);
+  const wrap = clothBand(fox(RUST), 0.34, 0.1);
   wrap.rotation.z = 0.5;
-  const back = clothBand(furred(0xc4581f), 0.17, 0.2);
+  const back = clothBand(fox(0xc4581f), 0.17, 0.2);
   back.position.z = -0.06;
-  const look = animal({ fur: RUST, pale: 0xfff6ec, ears: "point", inner: 0x33201a, muzzle: 0.21, nose: 0x120c0b, eye: 0.07, wide: 1.06 });
-  for (const side of [-1, 1]) {
-    const cheek = mesh(new THREE.SphereGeometry(0.2, 18, 12), cream, side * 0.29, -0.17, 0.2); cheek.scale.set(1.05, 0.72, 0.8); cheek.rotation.z = side * 0.35;
-    const tuft = mesh(new THREE.ConeGeometry(0.085, 0.2, 12), cream, side * 0.47, -0.22, 0.12); tuft.rotation.z = side * (Math.PI / 2 + 0.45); tuft.scale.z = 0.6;
-    look.head.add(cheek, tuft);
-  }
-  // A longer face than the others have.
-  const bridge = mesh(new THREE.SphereGeometry(0.15, 16, 12), rust, 0, 0.0, 0.42); bridge.scale.set(0.62, 0.62, 1);
-  look.head.add(bridge);
-  const mouth = new Mouth(look.head, [0, -0.235, 0.54], 0.085);
+  // Sculpted, all forehead and eyes (souls/foxShape.ts): the same fox its later forms are (forms/fox.ts).
+  const { look, mouth: lips } = foxHeadShape({
+    coat: { fur: RUST, pale: 0xfff6ec, sock: 0x2d1b16 }, grown: 0, ears: 0.4, tips: 0x2d1b16, ruff: 0.3, whiskers: 0.8,
+    eyes: { size: 0.128, iris: 0xa65c18, deep: 0x3a1806, pupil: [0.6, 0.62], lid: 0, slant: 0, lit: 0.42 },
+  });
+  const mouth = new Mouth(look.head, lips, 0.062);
   const face = group(look.group);
   face.scale.setScalar(0.5);
   face.position.set(-0.1, 0.0, 0.1);
   const UP = [0, 0.16, 0.3] as const, DOWN = [0.06, -0.06, 0.34] as const;
   look.group.position.set(...UP);
-  const paws = [-0.23, 0.03].map(x => { const paw = group(mesh(new THREE.CapsuleGeometry(0.05, 0.16, 6, 14), sock, 0, -0.1, 0), mesh(new THREE.SphereGeometry(0.06, 14, 10), sock, 0, -0.19, 0.02)); paw.position.set(x, -0.06, 0.1); paw.rotation.x = -0.15; return paw; });
-  const tail = new Tendril(real(mapped(std(0xffffff, 0, 0.82), along([[0, 0xc9581c], [0.6, RUST], [0.72, 0xfff5e8], [1, 0xfffdf8]])), { fur: {} }), 0.82, brush(0.125, 0.72), 22, 16);
+  const paws = [-0.23, 0.03].map(x => {
+    const foot = foxFoot(sock, 0.07, null);
+    foot.position.set(0, -0.165, 0.028);
+    const paw = group(tube(sock, [[0, 0.01, 0], [0, -0.08, 0.004], [0, -0.14, 0.012]], [0.056, 0.05, 0.055], 6), foot);
+    paw.position.set(x, -0.06, 0.1);
+    paw.rotation.x = -0.15;
+    return paw;
+  });
+  const tail = new Tendril(real(coatMaterial(mapped(std(0xffffff, 0, 0.82), along([[0, 0xc9581c], [0.6, RUST], [0.72, 0xfff5e8], [1, 0xfffdf8]]))), { fur: { fine: true, long: 1.5 } }), 0.82, brush(0.125, 0.72), 18, 8);
   const held = group(tail.mesh);
   held.position.set(0.19, 0.02, 0.1);
   held.rotation.z = Math.PI - 0.12;
   tail.pose(-0.35, 0.06, 0.4);
-  const front = group(held, ...paws, face);
+  const front = finerSkin(group(held, ...paws, face));
   grows(alive(front, piece => {
     const snore = new Snore(piece, face, [0.45, 0.4, 0.5], 0.2);
     const wag = new Spring(-0.35, 1, 0.35);

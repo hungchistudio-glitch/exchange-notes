@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { furLength, furPart, KEEP, partSize, type FurOptions, type Keep } from "./fur";
+import { furLength, furPart, furredCost, KEEP, partSize, type FurOptions, type Keep } from "./fur";
 import { skinMaterial, type SkinOptions } from "./skin";
 import { drawn, fuse, nearness } from "../skin";
 
@@ -148,17 +148,17 @@ export function realise(roots: THREE.Object3D | readonly THREE.Object3D[], id?: 
   for (const one of furred.sort((a, b) => b.share - a.share)) {
     const before = trianglesOf(one.part), was = one.part.geometry;
     if (!shared.has(was)) coarser(one.part);
-    const after = trianglesOf(one.part);
-    if (total - before + after * 2 > BUDGET) {
+    const after = furredCost(one.part.geometry);
+    if (total - before + after > BUDGET) {
       if (one.part.geometry !== was) { one.part.geometry.dispose(); one.part.geometry = was; }
       continue;
     }
     if (one.part.geometry !== was) was.dispose();
-    total += after * 2 - before;
+    total += after - before;
     chosen.push(one);
   }
   // Every part's features first, then the hulls, so that no hull is taken for a feature.
-  const keeps = chosen.map(({ part, fur, unit }) => keepsOf(part, furLength(unit, partSize(part), fur.length)));
+  const keeps = chosen.map(({ part, fur, unit }) => keepsOf(part, furLength(unit, partSize(part), fur), fur.fine));
   chosen.forEach(({ part, fur, share, unit }, i) => { rested(part.geometry); furPart(part, unit, fur, keeps[i]).userData.share = share; });
 }
 
@@ -188,6 +188,9 @@ export function lighten(roots: readonly THREE.Object3D[]) {
   for (const hull of hulls.sort((a, b) => (a.userData.share as number) - (b.userData.share as number))) {
     if (total <= BUDGET) break;
     total -= trianglesOf(hull);
+    const part = hull.parent as THREE.Mesh | null;
+    const { whole, under } = (part?.geometry.userData ?? {}) as { whole?: THREE.BufferAttribute; under?: THREE.BufferAttribute };
+    if (part && whole && under) { part.geometry.setIndex(whole); total += (whole.count - under.count) / 3; }
     hull.removeFromParent();
     (hull.material as THREE.Material).dispose();
   }
@@ -218,8 +221,8 @@ function coarser(part: THREE.Mesh) {
  * to be under the fur, as the box it fills in the part's own frame. The
  * nearest first, at most KEEP.
  */
-function keepsOf(part: THREE.Mesh, length: number): Keep[] {
-  if (part instanceof THREE.SkinnedMesh) return bareUnder(part, length);
+function keepsOf(part: THREE.Mesh, length: number, fine = false): Keep[] {
+  if (part instanceof THREE.SkinnedMesh) return bareUnder(part, length, fine);
   const parent = part.parent;
   if (!parent) return [];
   part.updateMatrixWorld(true);
@@ -265,12 +268,14 @@ function keepsOf(part: THREE.Mesh, length: number): Keep[] {
    written into its points as `furKeep`, 0 under it and in the fur's reach
    of it, 1 clear of it. The twelve `Keep`s a part has are not enough for a
    knight in its armour. */
-function bareUnder(skin: THREE.SkinnedMesh, length: number): Keep[] {
+function bareUnder(skin: THREE.SkinnedMesh, length: number, fine = false): Keep[] {
   // Made ahead with the rest of it (skin/baked.ts).
   if (skin.geometry.getAttribute("furKeep")) return [];
-  const near = nearness(skin, length * 1.6);
+  // Fine fur lies down, so it comes right up to an eye or the edge of a plate; the rest stands, and needs the room.
+  const gone = length * (fine ? 0.05 : 0.3), over = length * (fine ? 0.5 : 1.3);
+  const near = nearness(skin, gone + over);
   const keep = new Float32Array(near.length);
-  for (let i = 0; i < near.length; i += 1) keep[i] = Math.min(1, Math.max(0, (near[i] - length * 0.3) / (length * 1.3)));
+  for (let i = 0; i < near.length; i += 1) keep[i] = Math.min(1, Math.max(0, (near[i] - gone) / over));
   skin.geometry.setAttribute("furKeep", new THREE.BufferAttribute(keep, 1));
   return [];
 }

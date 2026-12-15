@@ -192,6 +192,34 @@ Every piece Yumi can wear is built in code. There are no model files.
   - Mark a body that is not fur, skin, scales or feather (an insect's case)
     with `coatMaterial()`, or it stays separate balls and costs twice the
     triangles.
+- **Finer, the fox first** (Chi, 2026-12-15: 我要細緻，但是不影響整個app流暢度 ·
+  毛皮和邊緣, 盔甲和寶石, 臉和眼睛, 身體和四肢). The fox's five forms are the
+  sample; the other eighteen wait for Chi's word on it.
+  - **Its shape** is `souls/foxShape.ts` (`foxHeadShape`, `foxFoot`, the two
+    glass eyes), sculpted once and worn by every form. `forms/fox.ts` and
+    `buildFoxScarf` only dress it. Another animal gets a file of its own.
+  - **Its skin** is marked `finerSkin(root)`: drawn out eight times over and
+    thinned where it is plain (`skin/simplify.ts`, only when skins are made
+    ahead), for the same triangles. Worked out on the spot it is even, its
+    folds opened (`skin/unfold.ts`) and some of its finest parts left loose.
+    Both must be sound and under 20,000: the tests build the second, pages
+    use the first.
+  - `carved(part)` is cut out of the skin, `growsIn(part)` joined on after
+    the cuts (hair in an ear), `growsOut(part)` comes out through the fur
+    without flattening it (a claw, a whisker).
+  - **Its fur** asks for `fur: { fine: true }` (`realism/fineFur.ts`): lying
+    strands, soft edges, the skin under it sunk (`underFur`) so it never
+    shows through. The skin itself is coarser there, its triangles going to
+    the hull.
+  - **Its armour** is `forms/jewels.ts`: stones cut from an outline
+    (`cutStone`, `bladeCut`, `featherCut`, …), solid and lit from within
+    (the `gem` kind in `realism/skin.ts`), set in a metal `rim`. No uv and no
+    twin of a material there, or it is no longer drawn together.
+  - **Its lids** are real: an eye with a part named `LID` (`souls/creatures.ts`)
+    has it turned down to blink and to sleep; one without is pressed flat.
+  - `/pet-skin-review?id=pal-fox&stage=3&only=1&still=1` takes `&zoom=3`,
+    `&aim=0,0.25`, `&yaw=0.7`, `&fur=0`, `&shut=1`, `&mode=cosmic`.
+    `SKINS_OF=pal-fox` with `UPDATE_SKINS=1` writes one animal's skins only.
 - **A form close up** (Chi, 2026-12-12: 點到寵物時應該要 zoom in; 2026-12-13:
   the guardian over her shoulder, and a tap on a pet before a capsule).
   `formLife` marks the form's head with its skull's radius

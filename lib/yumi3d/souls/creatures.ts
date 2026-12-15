@@ -124,6 +124,11 @@ export type AnimalLook = {
   wide?: number;
 };
 
+/** The name of an eye's own upper lid, where it has one: it turns down over the eye. An eye without one is pressed flat. */
+export const LID = "upper-lid";
+/** How far a lid turns to meet the lower one. */
+export const LID_SHUT = 1.15;
+
 export type Animal = {
   group: THREE.Group;
   head: THREE.Group;
@@ -252,7 +257,9 @@ export function animal(look: AnimalLook): Animal {
       head.rotation.set(-now.y * 0.3, now.x * 0.5, wander(f.t * 0.9 * (1 - calm * 0.5), seed) * 0.08 * (1 - calm * 0.6));
       const lid = Math.max(0.08, open * (1 - blink(f, seed, calm) * 0.92));
       for (const eye of eyes) {
-        eye.scale.y = lid;
+        const upper = eye.getObjectByName(LID);
+        if (upper) upper.rotation.x = (1 - lid) / 0.92 * LID_SHUT;
+        else eye.scale.y = lid;
         const pupil = eye.getObjectByName("life-pupil");
         if (pupil) { pupil.position.x = now.x * size * 0.3; pupil.position.y = now.y * size * 0.3; }
       }
