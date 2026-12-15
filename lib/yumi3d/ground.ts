@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { onlyDrawn } from "./drawTogether";
 import {
   FLOOR_LIFE,
   FLOOR_SPEED,
@@ -705,7 +706,7 @@ export function createYumiGround(
       const previous = renderer.getRenderTarget();
       renderer.setRenderTarget(target);
       try {
-        return renderer.compileAsync(object, passCamera, scene).catch(() => {});
+        return renderer.compileAsync(onlyDrawn(object), passCamera, scene).catch(() => {});
       } finally {
         renderer.setRenderTarget(previous);
       }
@@ -850,7 +851,8 @@ export function createYumiGround(
       if (lift >= 1) return;
 
       let region: { x: number; y: number; w: number; h: number } | null;
-      model.updateMatrixWorld();
+      // Already worked out for this frame, when the scene has done it (scene.ts).
+      if (scene.matrixWorldAutoUpdate) model.updateMatrixWorld();
       camera.updateMatrixWorld();
 
       if (g.kind === "shadow") {

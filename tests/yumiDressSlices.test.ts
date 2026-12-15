@@ -46,11 +46,12 @@ const FIRST = outfit("beret", "hatch-parrot", "moka-charm", "croissant", "lunar-
 const SECOND = outfit("pal-red-panda", "star-pupil", "jazz-mic");
 
 describe("dressed a piece at a time", () => {
-  it("has a pause before each piece is made, and one step to each", () => {
+  it("has a pause before each piece is made, two more while a little one is, and one step to each", () => {
     canvas();
     const { rig, on } = yumi();
     const steps = [...rig.dress(FIRST)];
-    expect(steps.filter(step => step.length === 0)).toHaveLength(Object.keys(FIRST).length);
+    // The parrot is built, made real and brought to life in turns (2026-12-15).
+    expect(steps.filter(step => step.length === 0)).toHaveLength(Object.keys(FIRST).length + 2);
     expect(steps.filter(step => step.length > 0)).toHaveLength(Object.keys(FIRST).length);
     expect(on()).toEqual(Object.keys(FIRST).sort());
   });

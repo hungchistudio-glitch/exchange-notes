@@ -8,6 +8,7 @@ import { gather } from "./gather";
 import { bringPieceToLife } from "./livingPieces";
 import { buildLivingSkin, type LivingSkin } from "./livingSkins";
 import { buildThumbnailObject, disposeObject } from "./outfit";
+import { loadSkin, soon } from "./skin/baked";
 import { hasSoul, loadSouls } from "./souls/registry";
 import { closeStudio, frameInStudio, openStudio, type Studio } from "./thumbnails";
 
@@ -111,7 +112,7 @@ export function createLiveCardStage(): LiveCardStage | null {
     finish?.();
     const mine = run += 1;
     const current = () => !disposed && run === mine && host.isConnected;
-    await loadSouls([id]).catch(() => undefined);
+    await Promise.all([loadSouls([id]).catch(() => undefined), soon([loadSkin(id, 0)])]);
     if (!current()) return false;
     const side = Math.round(Math.min(320, host.clientWidth * 0.94 * Math.min(2, window.devicePixelRatio || 1)));
     const made = side > 40 ? room(side) : null;

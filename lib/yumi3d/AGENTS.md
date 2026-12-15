@@ -228,12 +228,33 @@ Every piece Yumi can wear is built in code. There are no model files.
     in one flat colour with the scene's own renderer into a small target,
     between frames, once a visit (`formShadow.ts`), never a second WebGL
     context, and never disposing a geometry the scene is drawing.
+- **Ready to evolve, and waiting** (Chi, 2026-12-15: 該寵物應該保持尚未進化的樣子 ·
+  點牠才進化 · 進化膠囊). A pet that has had its words does not change by
+  itself: `formOf(id)` (`lib/shop/family.ts`) is the form it is shown in
+  everywhere, and stays the last one this device has seen until its evolution
+  has been watched (`seen[id].stage`, so it is per device). `ripePets` are
+  those waiting.
+  - Its capsule, `components/family/EvolutionCapsule.tsx` (mounted in the
+    protected layout, pictures and CSS only), says so once for each form on
+    whatever page the word was kept, after the word's own reward card, then
+    waits half out of the right edge. The shadow in it is
+    `public/pet-shadows/`, made ahead:
+    `UPDATE_PET_SHADOWS=1 npx vitest run tests/petShadows.test.ts`.
+  - On the home `scene.setRipe` makes it tremble where it is worn, its
+    element's light gathering at its feet (`ripe.ts`). A tap on it goes
+    through `callEvolution` (`components/family/evolveCall.ts`) before the
+    close-up is thought of; the capsule's tap and the close-up's key too.
+  - The film covers the page, then puts the new form on her (`coverForm`,
+    `scene.catchUp`) and stops the home being drawn (`setCovered`) while it
+    plays. Left before its name is said, it is as it was.
+  - Review: `/standard-home-review?frame=1&wear=pal-fox&words=120&grew=1&from=2[&mode=cosmic]`.
+    `tests/petEvolutionFlow.test.tsx`, `tests/yumiFamily.test.ts`.
 - **Evolution by element** (Chi, 2026-12-13: 每系不同的進化動畫 · 元素之繭 ·
   全螢幕攝影棚 · 每次都播，越後面越盛大). Each pet belongs to one of six
   elements (`lib/shop/elements.ts`: fire, water, grass, wood, stone,
-  divine). When it reaches a new form, the next Home visit plays its
-  evolution full screen (`components/family/EvolutionStage.tsx`, from
-  `HomeFamily`, which gets `from` from `familyNews`). It can be skipped,
+  divine). When it is ready and the reader taps it on Home, its evolution
+  plays full screen (`components/family/EvolutionStage.tsx`, from
+  `HomeFamily`, which gets `from` from `ripePets`). It can be skipped,
   and it ends on the new form's name and the pet flying home to her mouth.
   - The studio is `evolution/studio.ts`, in its own WebGL context, closed
     when it ends: the old form breaks into grains (`grains.ts`, an
@@ -294,6 +315,26 @@ Every piece Yumi can wear is built in code. There are no model files.
   `f.act` then does its habit at once). `tests/yumiLiveCards.test.ts` holds
   that every piece on sale is seen to move there: a new piece needs something
   that happens within three seconds.
+- **Little ones must stay smooth** (Chi, 2026-12-15: 目前很卡…徹底檢查出問題來源).
+  A grown one is a hundred to four hundred parts, and each was set up and
+  drawn by itself, twice a frame. Three guardians were over six hundred draws
+  and took an iPhone's engine from sixty frames a second to thirty.
+  - `drawTogether.ts` draws the parts as a dozen meshes, each part a bone of
+    the mesh its kind is in (`bones.ts`). The parts stay in the tree, moved by
+    their souls as before and drawn by no camera; anything that measures or
+    touches must not skip a part for its layers alone. Their colour, light,
+    opacity, gloss and metal are read each frame, so a soul may change them; a
+    soul that swaps a whole material or a geometry is not followed.
+    `tests/yumiDrawTogether.test.ts`.
+  - **Skins are made ahead** (`skin/baked.ts`, `public/skins/`, one file a
+    form, named for its contents). A builder that changes a form fails
+    `tests/yumiBakedSkins.test.ts` until it is written again:
+    `UPDATE_SKINS=1 npx vitest run tests/yumiBakedSkins.test.ts`. One that is
+    missing or stale is worked out on the spot, a fifth of a second on a
+    computer and much more on a phone. A form put on is dressed over several
+    frames (`tests/yumiDressSlices.test.ts`).
+  - `pace.ts`: where frames come late her resolution goes down a step, and
+    back up if that did not help. Only the two homes ask for it (`keepUp`).
 - **Many pieces on at once must stay smooth** (measured 2026-12-10, a phone's
   speed). What made it so:
   - A vertex is worked out once (`weld.ts`). Extruded and lathed geometry

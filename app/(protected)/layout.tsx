@@ -21,6 +21,7 @@ import SignInRelay from "@/components/home/SignInRelay";
 import EnergyRewardObserver from "@/components/shop/EnergyRewardObserver";
 import SoulWorldSync from "@/components/shop/SoulWorldSync";
 import EggReadyNotice from "@/components/family/EggReadyNotice";
+import EvolutionCapsuleMount from "@/components/family/EvolutionCapsuleMount";
 import { AppTutorialCoach } from "@/components/tutorial/TutorialCoach";
 import OnDeviceVisionWarmup from "@/components/foundation/OnDeviceVisionWarmup";
 import FontWarmup from "@/components/foundation/FontWarmup";
@@ -209,6 +210,8 @@ export default async function ProtectedLayout({
           <SoulWorldSync />
           {/* The egg has had its words: away from home, a note says so (components/family). */}
           <EggReadyNotice />
+          {/* A pet has had its words: its capsule says so and waits (components/family). */}
+          <EvolutionCapsuleMount />
           <LexiconSearchProvider>
             {/*
               One physical viewport, with one deliberately scrollable layer.

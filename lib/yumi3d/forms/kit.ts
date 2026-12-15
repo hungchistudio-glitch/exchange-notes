@@ -256,9 +256,7 @@ export type Tail = { tail: Tendril; root: THREE.Group; bend: number; phase: numb
 
 /** A point of a tail in its parent's frame: ring `ring`, the point `k` of it. */
 function pointOf(one: Tail, ring: number, k: number, into: THREE.Vector3) {
-  const p = one.tail.mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
-  const i = ring * (one.around + 1) + k;
-  into.set(p.getX(i), p.getY(i), p.getZ(i));
+  one.tail.pointAt(ring, k, into);
   one.root.updateMatrix();
   return into.applyMatrix4(one.root.matrix);
 }
@@ -1572,6 +1570,9 @@ export type FormLife = {
   more?: (piece: Piece) => ((f: SoulFrame) => void) | void;
 };
 
+/** How many times its own radius a spark's halo is across. */
+const HALO = 11;
+
 /** The radius of an animal's skull in its head's own units (souls/creatures.ts, animal). */
 export const SKULL = 0.5;
 
@@ -1602,7 +1603,13 @@ export function formLife(front: THREE.Object3D, life: FormLife) {
     const jets = (life.jets ?? []).map(j => new Glow(piece, front, j.colour, j.size, j.at));
     const o = life.orbit;
     const motes = o ? new Motes(piece, front, o.count, o.geometry, o.material) : null;
-    const moteGlows = o ? Array.from({ length: o.count }, () => new Glow(piece, front, o.colour, o.size * 4)) : [];
+    /* A spark's halo goes by how big the spark is. It went by `size` alone,
+       and a spark of 0.02 wore a light four across: nine of them, each most of
+       the screen, laid over one another and again in the mirror, an orange
+       mist that cost a phone more than the whole of the pet (2026-12-15). */
+    if (o && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    const halo = o ? o.geometry.boundingSphere!.radius * o.size * HALO : 0;
+    const moteGlows = o ? Array.from({ length: o.count }, () => new Glow(piece, front, o.colour, halo)) : [];
     const extra = life.more?.(piece);
     return (f: SoulFrame) => {
       drowse(f, look, mouth, life.seed, life.up, life.down, life.tilt ?? -0.22);

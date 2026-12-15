@@ -98,6 +98,7 @@ import { CollectionStory, ShopCollectionChips, SHOP_COLLECTION_TILES } from "./S
 import ShopFilterSheet from "./ShopFilterSheet";
 import ShopIntroduction from "./ShopIntroduction";
 import ShopThumb from "./ShopThumb";
+import useLaidShelves from "./useLaidShelves";
 import useShopReveal from "./useShopReveal";
 import styles from "./YumiShop.module.css";
 
@@ -265,6 +266,7 @@ export default function YumiShop({
   const topRef = useRef<HTMLDivElement>(null);
   const catalogRef = useRef<HTMLElement>(null);
   useShopReveal(catalogRef, `.${styles.grid} > li, .${styles.shelfRow} > li`);
+  useLaidShelves(catalogRef, `.${styles.shelf}`, !scanning && availability !== "loading");
   const signRef = useRef<HTMLHeadingElement>(null);
 
   // The brass sign responds to collection choices only; no idle timer or
@@ -480,7 +482,7 @@ export default function YumiShop({
       top.dataset.shrunk = shrink > 0.5 ? "true" : "false";
     };
     const onScroll = () => {
-      markScrolling();
+      markScrolling(performance.now(), read());
       if (!frame) frame = requestAnimationFrame(apply);
     };
     apply();
@@ -818,7 +820,7 @@ export default function YumiShop({
         aria-label={`${copy.vault.locked} · ${copy.vault.title}`}
         onClick={() => setNotice(copy.vault.hint)}
       >
-        <ShopThumb item={item} className={`${styles.thumb} ${styles.sealed}`} />
+        <ShopThumb item={item} className={styles.thumb} sealed />
         <span className={styles.cardName} aria-hidden="true">? ? ?</span>
         <span className={styles.price}><Lock size={12} strokeWidth={2.2} aria-hidden="true" />{copy.vault.locked}</span>
       </button>
@@ -836,7 +838,7 @@ export default function YumiShop({
         aria-label={`${copy.egg.locked} · ${copy.egg.title}`}
         onClick={() => setNotice(eggHint)}
       >
-        <ShopThumb item={item} className={`${styles.thumb} ${styles.sealedHatchling}`} />
+        <ShopThumb item={item} className={styles.thumb} sealed={isCosmic ? "night" : true} />
         <span className={styles.cardName} aria-hidden="true">? ? ?</span>
         <span className={styles.price}><Egg size={12} strokeWidth={2.2} aria-hidden="true" />{copy.egg.locked}</span>
       </button>
@@ -962,7 +964,7 @@ export default function YumiShop({
         aria-label={`${seal} · ${copy.vault.locked} · ${copy.relics.title}`}
         onClick={() => setNotice(copy.relics.hint)}
       >
-        <ShopThumb item={item} className={`${styles.thumb} ${styles.sealedRelic}`} />
+        <ShopThumb item={item} className={styles.thumb} sealed />
         <span className={styles.cardName} aria-hidden="true">{seal}</span>
         <span className={styles.price}><Lock size={12} strokeWidth={2.2} aria-hidden="true" />{copy.vault.locked}</span>
       </button>
@@ -1008,7 +1010,7 @@ export default function YumiShop({
         aria-label={`${seal} · ${copy.vault.locked} · ${copy.nightscale.title}`}
         onClick={() => setNotice(copy.nightscale.hint)}
       >
-        <ShopThumb item={item} className={`${styles.thumb} ${styles.sealedNightscale}`} />
+        <ShopThumb item={item} className={styles.thumb} sealed />
         <span className={styles.cardName} aria-hidden="true">{seal}</span>
         <span className={styles.price}><Lock size={12} strokeWidth={2.2} aria-hidden="true" />{copy.vault.locked}</span>
       </button>

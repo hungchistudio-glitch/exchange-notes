@@ -48,6 +48,11 @@ const nextConfig: NextConfig = {
         source: "/fonts/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
+      // Yumi's little ones' skins, each named for its contents (lib/yumi3d/skin/baked.ts).
+      {
+        source: "/skins/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
       /*
        * Every answer (Chi, 2026-12-09: 徹底檢查整個app). Until now any site
        * could put the app in a frame of its own and dress it up (signed in, a

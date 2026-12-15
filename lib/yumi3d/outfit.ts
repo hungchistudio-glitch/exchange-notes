@@ -10,6 +10,7 @@ import { COLLECTION04_BROW, COLLECTION04_CHARM, COLLECTION04_EARRINGS, COLLECTIO
 import { COLLECTION04_FINISHES } from "./collection04Finishes";
 import { collectCollection03Motion, updateCollection03Motion } from "./collection03Motion";
 import { soulWorld } from "./souls/world";
+import { drawnTogether, drawTogether } from "./drawTogether";
 import { gather } from "./gather";
 import { growUp } from "./keepsakes";
 import { realise } from "./realism";
@@ -18,6 +19,7 @@ import { standAlone } from "./forms/stand";
 import type { FormPiece } from "./forms/crystal";
 import { bringPieceToLife, life, type HangSpec, type LifeMark, type PieceLife, type PieceSound } from "./livingPieces";
 import { arrange, Seat, type Place, type Taken } from "./crowd";
+import { Gathering, shake, tremor, type Ripe } from "./ripe";
 import { End } from "./souls/ends";
 import { friendsAmong, hasFriend, type Friendship } from "./souls/friends";
 import { hasSoul } from "./souls/registry";
@@ -40,6 +42,7 @@ import {
   NIGHTSCALE_BROW, NIGHTSCALE_BUILDABLE, NIGHTSCALE_CHARM, NIGHTSCALE_EARRINGS, NIGHTSCALE_EYEWEAR, NIGHTSCALE_FINISHES, NIGHTSCALE_HEAD,
   NIGHTSCALE_IRISES, NIGHTSCALE_MOUTH, NIGHTSCALE_NECK, NIGHTSCALE_NECKLACE, NIGHTSCALE_PIN, NIGHTSCALE_PUPILS,
 } from "./nightscaleOutfit";
+import { isLittleOne } from "@/lib/shop/companionCollection";
 import { CULTURAL_ITEMS } from "@/lib/shop/culturalCollection";
 
 import { cleanOutfit, shopItem, type ShopSlot, type YumiOutfit } from "@/lib/shop/catalog";
@@ -2153,6 +2156,8 @@ export type OutfitRig = {
   attend(id: string | null): void;
   /** A piece she wears (or the one beside her) greets the reader: its own gesture. */
   greet(id: string): void;
+  /** Those waiting to evolve (ripe.ts): they tremble, and their element's light gathers at their feet. What is new, to compile. */
+  setRipe(ripe: readonly Ripe[]): THREE.Object3D[];
   /**
    * Where a little one's words come from, in her frame (Chi, 2026-12-13:
    * 對話泡泡從嘴巴出來): its mouth into `mouth`, the middle of its head into
@@ -2183,6 +2188,7 @@ function disposeObject(object: THREE.Object3D) {
   object.traverse(child => {
     const m = child as THREE.Mesh;
     if (m.geometry) geometries.add(m.geometry);
+    if ((child as THREE.SkinnedMesh).isSkinnedMesh) (child as THREE.SkinnedMesh).skeleton.dispose();
     const mat = m.material;
     if (Array.isArray(mat)) mat.forEach(x => materials.add(x));
     else if (mat) materials.add(mat);
@@ -2408,6 +2414,13 @@ function buildForSlot(slot: ShopSlot, id: string, stage = 0): { model?: THREE.Ob
     return { model: group(parts, anchor) };
   }
   return null;
+}
+
+/** Whether any part of it was built with its own soul (companions.ts, alive). */
+function isAlive(object: THREE.Object3D) {
+  let found = false;
+  object.traverse(child => { if (child.userData.soul) found = true; });
+  return found;
 }
 
 /** What a finger may land on: what a piece is made of, not its light, its sparks or what drifts off it. */
@@ -2656,6 +2669,56 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
     }
     for (const seat of shown) seat.step(dt, still);
   };
+  /* Those ready to evolve (ripe.ts), by what they are: trembling where they
+     are, their element's light at their feet. */
+  const ripe = new Map<string, { light: Gathering; piece: Worn | null; half: number; tall: number; middle: End | null }>();
+  const ripeScratch = { front: new THREE.Vector3(), top: new THREE.Vector3(), at: new THREE.Vector3() };
+  const zAxis = new THREE.Vector3(0, 0, 1);
+  const shaken: Array<{ object: THREE.Object3D; position: THREE.Vector3; quaternion: THREE.Quaternion }> = [];
+  /** Each back where its own life left it, before that moves it again. */
+  const settleRipe = () => {
+    for (const { object, position, quaternion } of shaken) { object.position.copy(position); object.quaternion.copy(quaternion); }
+    shaken.length = 0;
+  };
+  const stepRipe = (still: boolean) => {
+    if (!ripe.size) return;
+    herInverse.copy(model.matrixWorld).invert();
+    let i = 0;
+    for (const [id, one] of ripe) {
+      const piece = [...worn.values()].find(worn => worn.id === id) ?? null;
+      const { light } = one;
+      light.group.visible = !!piece && shownNow && !!piece.objects[0]?.visible;
+      if (!piece || !light.group.visible) continue;
+      const t = motionTime + i * 0.8, k = still ? 0 : tremor(t);
+      i += 1;
+      const { at, front, top } = ripeScratch;
+      const { seat } = piece;
+      if (seat) {
+        // Where it stands or lies, and how big it is there, is the crowd's to say (crowd.ts).
+        const { min, max } = seat.place, { scale, turnZ } = seat.now;
+        one.half = ((max[0] - min[0]) / 2) * scale;
+        one.tall = (max[1] - min[1]) * scale;
+        at.set(((min[0] + max[0]) / 2) * scale, Math.max(0, min[1]) * scale, 0).applyAxisAngle(zAxis, turnZ).add(seat.now.at).add(seat.offset);
+        light.place(at, one.half, one.tall, turnZ);
+      } else {
+        if (one.piece !== piece) {
+          one.middle = new End(piece.objects, herInverse);
+          one.half = one.middle.half;
+          one.tall = one.half * 2;
+        }
+        one.middle!.read(herInverse, front, top, at);
+        at.y -= one.half * 0.96;
+        light.place(at, one.half, one.tall, 0);
+      }
+      one.piece = piece;
+      light.update(t, k, night, still);
+      if (k <= 0) continue;
+      for (const object of seat ? [seat.group] : piece.objects) {
+        shaken.push({ object, position: object.position.clone(), quaternion: object.quaternion.clone() });
+        shake(object, t, k, one.half);
+      }
+    }
+  };
   /* A living skin (livingSkins.ts) brings its own body: it stands beside the
      shell, in the shell's own group (YU, which moves on its own in the
      opening film), and the shell's material is hidden while it shows. While
@@ -2725,6 +2788,13 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
     if (slot === "pupil") pupil.visible = true;
   }
 
+  /** Lets the page have a frame, with these out of sight. */
+  function* pause(objects: readonly THREE.Object3D[]): Generator<readonly THREE.Object3D[], void> {
+    for (const object of objects) object.visible = false;
+    yield [];
+    for (const object of objects) object.visible = true;
+  }
+
   function* dress(next: YumiOutfit): Generator<readonly THREE.Object3D[], void> {
     const outfit = cleanOutfit(next);
 
@@ -2768,13 +2838,27 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       }
       if (built.eye) { eyewear.add(built.eye); objects.push(built.eye); }
       if (built.look) { lookGroup.add(built.look); objects.push(built.look); }
-      if (slot === "pupil") pupil.visible = false;
       for (const object of objects) object.userData.shopSlot = slot;
-      /* A form not made yet is its first, grown as it was before there were
-         five (33 and 99 words, now its third and fourth). */
-      if (!built.formed) growUp(objects, grown >= 3 ? 2 : grown === 2 ? 1 : 0);
-      // Whole now: its fur and skin made real, before the scan's planes are given out (realism/).
-      realise(objects, id);
+      /* A little one is the most of what takes time: built, made real and
+         brought to life in turns, the page's frames in between. Out of sight
+         until it is whole, and gone again if she is dressed otherwise
+         meanwhile. */
+      const little = isLittleOne(id);
+      let whole = false;
+      try {
+        if (little) yield* pause(objects);
+        /* A form not made yet is its first, grown as it was before there were
+           five (33 and 99 words, now its third and fourth). */
+        if (!built.formed) growUp(objects, grown >= 3 ? 2 : grown === 2 ? 1 : 0);
+        // Whole now: its fur and skin made real, before the scan's planes are given out (realism/).
+        realise(objects, id);
+        if (little) yield* pause(objects);
+        whole = true;
+      } finally {
+        if (!whole) for (const object of objects) { object.removeFromParent(); disposeObject(object); }
+        if (!whole && seat) seat.group.removeFromParent();
+      }
+      if (slot === "pupil") pupil.visible = false;
       gather(objects);
       let end: End | null = null;
       if (parts.onFriends && hasFriend(id)) {
@@ -2782,6 +2866,8 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
         end = new End(objects, herInverse.copy(model.matrixWorld).invert());
       }
       worn.set(slot, { id, objects, motion: hasSoul(id) ? [] : collectCollection03Motion(objects), life: bringPieceToLife(id, objects), scanSide: 0, near: false, rouseAt: 0, end, grown, seat });
+      // Alive as it is built (companions.ts), its soul already has its parts: drawn as a dozen meshes, not two hundred.
+      if (objects.some(isAlive)) drawTogether(objects);
       // In its own place before it is seen, the others making room for it.
       if (seat) arrangeCrowd();
       yield objects;
@@ -2811,6 +2897,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
 
     sync(dt = 0, reducedMotion = false, shellPx?: number) {
       motionTime += Math.max(0, Math.min(dt, 1 / 30));
+      settleRipe();
       const openBefore = company.eye.pupil;
       company.eye.pupil = 1;
       for (const piece of worn.values()) {
@@ -2853,6 +2940,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
         if (beside.rouseAt && motionTime >= beside.rouseAt) { beside.rouseAt = 0; beside.life.rouse(0.4); }
       }
       stepCrowd(Math.max(0, Math.min(dt, 1 / 30)), reducedMotion);
+      stepRipe(reducedMotion);
       syncFriends(Math.max(0, Math.min(dt, 1 / 30)), reducedMotion);
       if (Math.abs(company.eye.pupil - openBefore) > 1e-4) dilate();
       for (const leaving of going) leaving.skin.update(2.4 + motionTime - leaving.since, 1, shellPx);
@@ -2940,7 +3028,10 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
         if (slot === "pupil" || slot === "iris" || slot === "eyewear") continue;
         body.length = 0;
         solids(piece.objects, body);
-        for (const hit of raycaster.intersectObjects(body, false)) if (hit.distance < nearest) { nearest = hit.distance; id = piece.id; }
+        const hits = raycaster.intersectObjects(body, false);
+        // Parts drawn together are on no camera's layer, and a finger still lands on them.
+        for (const object of body) if (drawnTogether(object)) object.raycast(raycaster, hits);
+        for (const hit of hits) if (hit.distance < nearest) { nearest = hit.distance; id = piece.id; }
       }
       return id ? { id, distance: nearest } : null;
     },
@@ -3001,6 +3092,19 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
     greet(id) {
       const piece = beside?.id === id ? beside : [...worn.values()].find(one => one.id === id);
       piece?.life?.greet();
+    },
+
+    setRipe(next) {
+      const added: THREE.Object3D[] = [];
+      for (const [id, one] of ripe) if (!next.some(other => other.id === id)) { settleRipe(); one.light.dispose(); ripe.delete(id); }
+      for (const one of next) {
+        if (ripe.has(one.id)) continue;
+        const light = new Gathering(one);
+        model.add(light.group);
+        ripe.set(one.id, { light, piece: null, half: 0.4, tall: 0.8, middle: null });
+        added.push(light.group);
+      }
+      return added;
     },
 
     mouthOf(id, mouth, head) {
@@ -3097,6 +3201,8 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       for (const slot of [...worn.keys()]) remove(slot);
       if (beside) for (const object of beside.objects) { object.parent?.remove(object); disposeObject(object); }
       beside = null;
+      for (const { light } of ripe.values()) light.dispose();
+      ripe.clear();
       takeOffLiving();
       eyeGroup.remove(eyewear);
       shellMaterial.map?.dispose();

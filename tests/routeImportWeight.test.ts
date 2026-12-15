@@ -313,10 +313,16 @@ describe("what the heaviest tabs drag in with them", () => {
    * built with it are two tasks now, not one long stop (Chi: 打開 App 不再定格).
    * Both homes ask for her through lib/yumi3d/prepareWhenIdle.ts, which
    * imports nothing; the library had it already.
+   *
+   * Raised home 209 → 212 (2026-12-15): what makes Home smooth and what makes
+   * a pet wait. Its skins are fetched by name before the scene's own code has
+   * come (lib/yumi3d/skin/baked.ts and its table of 3 KB, no three.js in
+   * either), and a tap on one that is ready to evolve asks for that first
+   * (components/family/evolveCall.ts, which imports nothing).
    */
   it.each([
     ["vocabulary", TABS.vocabulary, 194],
-    ["home", TABS.home, 209],
+    ["home", TABS.home, 212],
   ] as const)(
     "keeps %s's static graph inside its ceiling",
     (_tab, entry, ceiling) => {

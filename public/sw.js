@@ -3,7 +3,7 @@
 const CACHE_NAME = "exchange-notes-v5";
 const OFFLINE_URL = "/offline.html";
 const CORE_ASSETS = [OFFLINE_URL];
-const SAFE_ASSET_PREFIXES = ["/_next/static/", "/brand/", "/audio/", "/shop-thumbs/"];
+const SAFE_ASSET_PREFIXES = ["/_next/static/", "/brand/", "/audio/", "/shop-thumbs/", "/skins/", "/pet-shadows/"];
 
 /*
  * The camera's on-device runtime (public/mediapipe), answered from the

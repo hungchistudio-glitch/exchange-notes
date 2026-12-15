@@ -5,12 +5,17 @@ import { isLittleOne } from "@/lib/shop/companionCollection";
 
 import { EYE_RADIUS, SHELL_RADIUS, TUBE_RADIUS } from "./anatomy";
 import { ARM_ROOT, EYE_REST, buildYumiActor } from "./actor";
+import { onlyDrawn } from "./drawTogether";
 import { createDressScan, type DressScanPhase } from "./dressScan";
 import { createYumiGround, type YumiGround } from "./ground";
 import { buildEarmuffsPiece, createOutfitRig } from "./outfit";
 import type { PieceSound } from "./livingPieces";
 import { ROTATION_CRUISE_SPEED, createYumiRotation } from "./rotation";
+import { skinsFor } from "./skin/baked";
 import { loadSouls, loadTogether } from "./souls/registry";
+import { soulWorld } from "./souls/world";
+import { createPace } from "./pace";
+import type { Ripe } from "./ripe";
 import { createSpinBlur } from "./spinBlur";
 import { drawFormShadow } from "./formShadow";
 
@@ -97,6 +102,12 @@ export type YumiSceneOptions = {
   inspect?: boolean;
   /** Cap on device pixels per CSS pixel. The shop's large stand draws at 1.5. */
   maxPixelRatio?: number;
+  /**
+   * The homes, where she is drawn on every frame with all she owns on her: a
+   * device that cannot keep up gives a little of her sharpness, not her
+   * frames (pace.ts).
+   */
+  keepUp?: boolean;
   /**
    * The canvas sits in the page and its caller reports size changes (by
    * resize()). Its bounds are then read on resize and on input, not on every
@@ -330,6 +341,15 @@ export type YumiSceneHandle = {
    */
   greetPiece?(id: string): void;
   /**
+   * Those ready to evolve (ripe.ts; Chi, 2026-12-15: 點牠才進化): worn, each
+   * trembles in the form it has, its element's light gathering at its feet.
+   */
+  setRipe?(ripe: readonly Ripe[]): void;
+  /** Puts on at once whoever has grown since they were put on; resolved when they are whole and compiled. */
+  catchUp?(): Promise<void>;
+  /** Wholly under something else (an evolution's studio): she lives on and is not drawn. */
+  setCovered?(covered: boolean): void;
+  /**
    * A form of a little one as a shadow, a picture's URL, or null (Chi,
    * 2026-12-13: 下一形態剪影; formShadow.ts). Drawn with this renderer
    * between frames, once a visit for each.
@@ -513,7 +533,15 @@ export function createYumiScene(
     return null;
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, options.maxPixelRatio ?? 2));
+  const fullRatio = Math.min(window.devicePixelRatio || 1, options.maxPixelRatio ?? 2);
+  renderer.setPixelRatio(fullRatio);
+  /* A little less of it, only while a device cannot keep up (pace.ts). */
+  const pace = createPace();
+  /** Just before a draw, so a canvas made again is never seen empty. */
+  const keepPace = () => {
+    const ratio = pace.share === 1 ? fullRatio : Math.max(1, fullRatio * pace.share);
+    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
+  };
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -558,6 +586,7 @@ export function createYumiScene(
   const compiles = new Map<THREE.Object3D, Promise<unknown>>();
   /* Only once she has been drawn: the outfit she arrives in is simply on. */
   let drawnOnce = false;
+  let covered = false;
   const scan = options.dressScan && !options.reducedMotion
     ? createDressScan({
       model, camera, shellMaterial,
@@ -624,7 +653,7 @@ export function createYumiScene(
     const current = () => !disposed && giving === mine;
     const compileFor = ({ brought, begin }: { brought: readonly THREE.Object3D[]; begin(): void }) => {
       void Promise.all(brought.map(object => {
-        const compile = renderer.compileAsync(object, camera, scene).catch(() => {}).then(() => ground.compile(object))
+        const compile = renderer.compileAsync(onlyDrawn(object), camera, scene).catch(() => {}).then(() => ground.compile(object))
           .finally(() => { compiles.delete(object); });
         compiles.set(object, compile);
         return compile;
@@ -666,7 +695,7 @@ export function createYumiScene(
       const piece = earmuffs;
       piece.visible = true;
       compiling.add(piece);
-      const compile = renderer.compileAsync(piece, camera, scene)
+      const compile = renderer.compileAsync(onlyDrawn(piece), camera, scene)
         .catch(() => {})
         .finally(() => { compiling.delete(piece); compiles.delete(piece); });
       compiles.set(piece, compile);
@@ -1316,11 +1345,22 @@ export function createYumiScene(
          a blink from every angle rather than only from the front. */
       blinkPivot.scale.set(1, Math.max(0.02, blink), 1);
 
-      if (!draw) {
+      if (!draw || covered) {
+        if (covered) pace.wait();
         // Kept, so the next drawn frame's spin is measured from this pose.
         lastTurn.copy(model.quaternion);
         return;
       }
+
+      if (!options.keepUp || film || parts || compiling.size || options.reducedMotion) pace.wait();
+      else pace.frame(nowMs);
+      keepPace();
+
+      /* Where everything is, worked out once: she is drawn twice a frame, on
+         the floor and on the screen, and three works it out again for each
+         (a pet is hundreds of parts). */
+      scene.updateMatrixWorld();
+      scene.matrixWorldAutoUpdate = false;
 
       /* Her shadow or her reflection, from the pose just set. */
       if (film || parts) ground.skip();
@@ -1337,6 +1377,7 @@ export function createYumiScene(
       const blurred = !options.reducedMotion && !film && !closeTo && spinBlur.render(scene, camera, model, lastTurn);
       lastTurn.copy(model.quaternion);
       if (!blurred) renderer.render(scene, camera);
+      scene.matrixWorldAutoUpdate = true;
       drawnOnce = true;
     },
 
@@ -1352,7 +1393,7 @@ export function createYumiScene(
          hidden until this resolves, so that cost is never a frozen frame
          anyone sees. */
       readyPromise ??= renderer
-        .compileAsync(scene, camera)
+        .compileAsync(onlyDrawn(scene), camera, scene)
         .catch(() => undefined)
         // And what her reflection draws, where the ground is already set.
         .then(() => ground.compile(scene))
@@ -1426,9 +1467,12 @@ export function createYumiScene(
       }
     },
     setOutfit(next) {
+      pace.afresh();
       dressAgain = () => { this.setOutfit?.(next); };
       endDressing?.();
       scan?.begin(drawnOnce);
+      // Her little ones' skins, made ahead: sent for before anything is put on (skin/baked.ts).
+      const skins = skinsFor(next, soulWorld().grown);
       const steps = outfit.dress(next);
       const pieces: THREE.Object3D[] = [];
       const waits: Promise<unknown>[] = [];
@@ -1447,7 +1491,7 @@ export function createYumiScene(
           pieces.push(piece);
           // compileAsync gathers what it needs now, while the piece is visible.
           // Then the programs her reflection draws it with (ground.compile).
-          const compiled = renderer.compileAsync(piece, camera, scene).catch(() => {}).then(() => ground.compile(piece));
+          const compiled = renderer.compileAsync(onlyDrawn(piece), camera, scene).catch(() => {}).then(() => ground.compile(piece));
           waits.push(compiled);
           // A piece still painting a texture elsewhere (an X-ray skin's veins,
           // livingSkins.ts) says so in userData.ready, and is waited for too.
@@ -1491,7 +1535,9 @@ export function createYumiScene(
         } while (atOnce || performance.now() < until);
         window.setTimeout(work, 0, false);
       };
-      work(!!scan && drawnOnce);
+      const atOnce = !!scan && drawnOnce;
+      if (skins) void skins.then(() => work(atOnce));
+      else work(atOnce);
     },
     outfitReady() {
       return Promise.resolve(dressing).then(() => Promise.all([...compiles.values()])).then(() => undefined);
@@ -1766,7 +1812,7 @@ export function createYumiScene(
           besideHolder.visible = true;
           for (const piece of built) {
             compiling.add(piece);
-            const compile = renderer.compileAsync(piece, camera, scene).catch(() => {}).then(() => ground.compile(piece))
+            const compile = renderer.compileAsync(onlyDrawn(piece), camera, scene).catch(() => {}).then(() => ground.compile(piece))
               .finally(() => { compiling.delete(piece); compiles.delete(piece); piece.visible = true; });
             compiles.set(piece, compile);
             piece.visible = false;
@@ -1822,6 +1868,23 @@ export function createYumiScene(
 
     greetPiece(id) {
       outfit.greet(id);
+    },
+
+    setRipe(next) {
+      for (const light of outfit.setRipe(next)) {
+        compiling.add(light);
+        light.visible = true;
+        void renderer.compileAsync(onlyDrawn(light), camera, scene).catch(() => {}).then(() => ground.compile(light)).finally(() => { compiling.delete(light); });
+      }
+    },
+
+    catchUp() {
+      if (dressAgain && outfit.outgrown()) dressAgain();
+      return this.outfitReady?.() ?? Promise.resolve();
+    },
+
+    setCovered(next) {
+      covered = next;
     },
 
     mouthOf(id) {

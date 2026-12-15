@@ -166,6 +166,13 @@
   scale: 0.95;
 }
 
+/* Flicked past: simply there (lib/shop/scrollQuiet.ts, isFlying). */
+.catalog .grid > li[data-revealed="flown"],
+.catalog .shelfRow > li[data-revealed="flown"],
+.thumb img[data-loaded="flown"] {
+  transition: none;
+}
+
 /* A piece's picture fades in once it has loaded. */
 .thumb img,
 .barThumb img {
@@ -1819,6 +1826,13 @@
   contain-intrinsic-size: auto 260px;
 }
 
+/* Laid out ahead of the reader once the entrance is over, a shelf at a time
+   in quiet moments (useLaidShelves.ts), so the first scroll has nothing left
+   to do. */
+.shelf[data-laid="true"] {
+  content-visibility: visible;
+}
+
 /* The new arrivals' window: the station's two newest colours, edge to edge. */
 .shelf[data-new="true"] {
   margin: 12px -12px 8px;
@@ -2062,15 +2076,6 @@
   .eggCard[data-state="ready"] .eggThumb { animation: none; }
 }
 
-/* Who is still in an egg: a soft shadow, nothing of their colour. */
-.sealedHatchling img {
-  filter: brightness(0) opacity(0.22);
-}
-
-:global(html[data-interface-mode="yumi-cosmic"]) .sealedHatchling img {
-  filter: brightness(0) invert(0.9) opacity(0.26);
-}
-
 .card[data-hatchling="sealed"] {
   border-style: dashed;
 }
@@ -2133,13 +2138,6 @@
   color: var(--vault-muted, #c9bfa6);
 }
 
-/* A sealed piece: only its outline, a pale shadow on the night shelf with
-   a faint gilt glow; nothing of its colour, material or detail. */
-.sealed img {
-  filter: brightness(0) invert(0.82) drop-shadow(0 0 5px #e3c27c88);
-  opacity: 0.32;
-}
-
 /* Starwoven Relics (Yumi Starweaver, 2026-11-10): the third shelf apart
    from the 333, graphite titanium with an ice seam, the game's own light.
    Sealed relics stand as pale shadows with a cold glow and a seal number. */
@@ -2197,12 +2195,6 @@
   color: var(--relic-ice, #9fdbe6);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.04em;
-}
-
-/* Nothing of a sealed relic's colour, material or detail: its outline, cold. */
-.sealedRelic img {
-  filter: brightness(0) invert(0.86) drop-shadow(0 0 5px #9fdbe688);
-  opacity: 0.3;
 }
 
 .limitedBadge[data-relic] {
@@ -2281,12 +2273,6 @@
   color: var(--ns-gold, #e0bd6a);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.04em;
-}
-
-/* Nothing of a sealed piece's colour, material or detail: its outline, warm. */
-.sealedNightscale img {
-  filter: brightness(0) invert(0.84) drop-shadow(0 0 5px #e0bd6a88);
-  opacity: 0.3;
 }
 
 .limitedBadge[data-nightscale] {

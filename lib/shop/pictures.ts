@@ -9,3 +9,8 @@ export const THUMBNAIL_VERSION = 13;
 export function shippedThumbnail(id: string): string {
   return `/shop-thumbs/${id}.webp?v=${THUMBNAIL_VERSION}`;
 }
+
+/** The outline of a piece not won yet, and nothing else of it (tests/shopSealedPictures.test.ts draws them). `night`: a hatchling's in Yumi Cosmic. */
+export function sealedPicture(id: string, night = false): string {
+  return `/shop-thumbs/sealed/${id}${night ? "-night" : ""}.webp?v=${THUMBNAIL_VERSION}`;
+}

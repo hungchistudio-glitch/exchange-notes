@@ -23,7 +23,7 @@ import styles from "./Family.module.css";
    One of Yumi's little ones evolves (Chi, 2026-12-13: 元素之繭 · 全螢幕攝影棚
    · 每次都播，越後面越盛大)
 
-   The home's news that one has grown is played, the first time it is told,
+   One that is ready to evolve, tapped on the home (HomeFamily.tsx), does it
    full screen in a seamless studio (lib/yumi3d/evolution/studio.ts): the old
    form breaks into grains, its element's matter wraps them, and they come
    down as the new form, which says its new name in its own voice and flies
@@ -32,6 +32,10 @@ import styles from "./Family.module.css";
    `onDone(false)` when it could not play (no WebGL, a form that would not
    build): the home tells the news as a note instead. Never under reduced
    motion: the home does not mount it then.
+
+   The home is dressed in the new form once the studio hides it and before
+   anything plays (`onCovered`), and is not drawn at all while it does
+   (`setCovered`): a phone has the film alone to draw.
    ========================================================= */
 
 type Part = "loading" | "change" | "name" | "home";
@@ -61,10 +65,17 @@ function soundFor(element: PetElement, cue: EvolutionCue, night: boolean, to: St
   }
 }
 
-export default function EvolutionStage({ id, from, to, scene, onStart, onDone, at }: {
+/** The backdrop's own way in (Family.module.css, evolution-light): whole after this. */
+const COVERED_AFTER = 720;
+
+export default function EvolutionStage({ id, from, to, scene, onCovered, onSeen, onLeft, onDone, at }: {
   id: string;
-  /** Once it is on the screen and playing. */
-  onStart?: () => void;
+  /** The page is out of sight and the film has not begun: what has to be changed behind it. Waited for. */
+  onCovered?: () => Promise<unknown>;
+  /** Its new name has been said. */
+  onSeen?: () => void;
+  /** Gone before that, by a page turned. */
+  onLeft?: () => void;
   /** A review screen's still, seconds in. */
   at?: number;
   from: number;
@@ -85,9 +96,9 @@ export default function EvolutionStage({ id, from, to, scene, onStart, onDone, a
   // Drawn only on the client, after the page it is over has hydrated.
   const [mounted, setMounted] = useState(false);
   useEffect(() => { queueMicrotask(() => setMounted(true)); }, []);
-  const doneRef = useRef(onDone);
-  const startRef = useRef(onStart);
-  useEffect(() => { doneRef.current = onDone; startRef.current = onStart; });
+  const calls = useRef({ onCovered, onSeen, onLeft, onDone });
+  useEffect(() => { calls.current = { onCovered, onSeen, onLeft, onDone }; });
+  const seenRef = useRef(false);
 
   const element = elementOf(id) ?? "divine";
   const item = shopItem(id);
@@ -100,17 +111,24 @@ export default function EvolutionStage({ id, from, to, scene, onStart, onDone, a
     if (!mounted || !canvas) return;
     let cancelled = false;
     let finished = false;
+    const opened = performance.now();
     const finish = (played: boolean) => {
       if (finished) return;
       finished = true;
+      seenRef.current = true;
+      scene?.()?.setCovered?.(false);
       studioRef.current?.dispose();
       studioRef.current = null;
-      doneRef.current(played);
+      calls.current.onDone(played);
     };
     const move = (next: Part) => {
       if (partRef.current === next) return;
       partRef.current = next;
       setPart(next);
+      if (next === "name" && !seenRef.current) {
+        seenRef.current = true;
+        calls.current.onSeen?.();
+      }
     };
     const flyHome = () => {
       const studio = studioRef.current;
@@ -139,7 +157,7 @@ export default function EvolutionStage({ id, from, to, scene, onStart, onDone, a
         at,
         onMoment: m => {
           if (m.home > 0) {
-            if (partRef.current !== "home") { move("home"); flyHome(); }
+            if (partRef.current !== "home") { scene?.()?.setCovered?.(false); move("home"); flyHome(); }
           } else if (m.name > 0) move("name");
         },
         onCue: cue => {
@@ -151,17 +169,23 @@ export default function EvolutionStage({ id, from, to, scene, onStart, onDone, a
       if (cancelled) { studio?.dispose(); return; }
       if (!studio) { finish(false); return; }
       studioRef.current = studio;
+      await new Promise(resolve => window.setTimeout(resolve, Math.max(0, COVERED_AFTER - (performance.now() - opened))));
+      if (cancelled) return;
+      scene?.()?.setCovered?.(true);
+      await calls.current.onCovered?.().catch(() => undefined);
+      if (cancelled) return;
       move("change");
       studio.start();
-      startRef.current?.();
     });
     const resize = () => studioRef.current?.resize();
     window.addEventListener("resize", resize);
     return () => {
       cancelled = true;
       window.removeEventListener("resize", resize);
+      scene?.()?.setCovered?.(false);
       studioRef.current?.dispose();
       studioRef.current = null;
+      if (!seenRef.current) calls.current.onLeft?.();
     };
     // One evolution a mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -170,12 +194,13 @@ export default function EvolutionStage({ id, from, to, scene, onStart, onDone, a
   useEffect(() => { if (part === "change") skipRef.current?.focus({ preventScroll: true }); }, [part]);
 
   const skip = () => {
-    if (partRef.current === "change") studioRef.current?.skip();
-    else {
-      studioRef.current?.dispose();
-      studioRef.current = null;
-      onDone(true);
-    }
+    if (partRef.current === "change") { studioRef.current?.skip(); return; }
+    // Or before it has begun: it is in its new form without the film.
+    seenRef.current = true;
+    scene?.()?.setCovered?.(false);
+    studioRef.current?.dispose();
+    studioRef.current = null;
+    onDone(true);
   };
   useEffect(() => {
     const key = (event: KeyboardEvent) => { if (event.key === "Escape") skip(); };

@@ -62,8 +62,12 @@ export const config = {
    * - mediapipe the camera's on-device runtime (public/mediapipe, copied at
    *            build): an 11MB .wasm and its loader, which a session refresh
    *            in front of would only slow down.
+   * - fonts, skins  files named for their version or their contents (the app's
+   *            own type, Yumi's little ones' skins), dozens of them on a first
+   *            opening: each had a session refresh in front of it until
+   *            2026-12-15.
    */
   matcher: [
-    "/((?!api|auth|mediapipe|_next/static|_next/image|sw\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp3|wav)$).*)",
+    "/((?!api|auth|mediapipe|fonts/|skins/|_next/static|_next/image|sw\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp3|wav)$).*)",
   ],
 };

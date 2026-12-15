@@ -1,0 +1,404 @@
+/*
+  進化膠囊 (EvolutionCapsule.tsx; Chi, 2026-12-15). A capsule in the colour of
+  the pet's element, its shadow trembling inside, that cracks and lets light
+  out; then a small one half out of the right edge, waiting.
+
+  Everything that moves is a transform or an opacity, on a handful of layers;
+  no blur and no filter runs while it does.
+*/
+.big,
+.waits {
+  --ink: #0d1b2e;
+  --muted: #55606f;
+  --card: #f7f9fc;
+  --line: #d5dde8;
+  --tint: var(--element-day);
+  --glass: #ffffffb8;
+  --light: color-mix(in srgb, var(--element-day) 72%, #fff);
+}
+:global(html[data-interface-mode="yumi-cosmic"]) :is(.big, .waits) {
+  --ink: var(--cosmic-ink, #e4ecee);
+  --muted: var(--cosmic-muted, #a9b7bd);
+  --card: #101820;
+  --line: var(--cosmic-hairline, #34444e);
+  --tint: var(--element);
+  --glass: #dcecf426;
+  --light: color-mix(in srgb, var(--element) 70%, #fff);
+}
+
+.big {
+  position: fixed;
+  left: 50%;
+  top: max(14px, calc(env(safe-area-inset-top) + 10px));
+  z-index: 96;
+  display: grid;
+  justify-items: center;
+  width: min(21rem, calc(100% - 32px));
+  padding: 0 18px 18px;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background:
+    radial-gradient(80% 46% at 50% 27%, color-mix(in srgb, var(--tint) 20%, transparent), transparent),
+    var(--card);
+  box-shadow: 0 26px 60px -30px #0d1b2e99;
+  color: var(--ink);
+  text-align: center;
+  translate: -50% 0;
+  transform-origin: 100% 60%;
+  animation: cap-in 420ms var(--ease-out) both;
+}
+.big[data-leaving] { animation: cap-shrink 380ms cubic-bezier(0.5, 0, 0.75, 0.3) both; }
+@keyframes cap-in {
+  from { opacity: 0; transform: translateY(-18px) scale(0.97); }
+}
+/* Off to the right edge, where the small one waits. */
+@keyframes cap-shrink {
+  to { opacity: 0; transform: translate3d(38vw, 34vh, 0) scale(0.12); }
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  /* One cell of its own size: the light round the capsule reaches past it on every side. */
+  grid-template: 100% / 100%;
+  place-items: center;
+  pointer-events: none;
+  width: 100%;
+  height: 208px;
+  margin-top: 4px;
+}
+.stage > * { grid-area: 1 / 1; }
+
+.rays {
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--light) 70%, transparent) 0 5deg, transparent 8deg 24deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000c 18%, transparent 92%);
+  mask-image: radial-gradient(closest-side, #000c 18%, transparent 92%);
+  opacity: 0;
+  animation: cap-light 900ms 2.3s var(--ease-out) forwards, cap-turn 26s linear infinite;
+}
+.halo {
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--light) 80%, transparent), transparent);
+  animation: cap-breathe 1.25s ease-in-out infinite alternate;
+}
+.flash {
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff, color-mix(in srgb, var(--light) 60%, transparent) 42%, transparent);
+  opacity: 0;
+  animation: cap-flash 620ms 2.28s var(--ease-out);
+}
+@keyframes cap-light { to { opacity: 0.5; } }
+@keyframes cap-turn { to { transform: rotate(360deg); } }
+@keyframes cap-breathe {
+  from { opacity: 0.28; transform: scale(0.86); }
+  to { opacity: 0.62; transform: scale(1.06); }
+}
+@keyframes cap-flash {
+  0% { opacity: 0; transform: scale(0.4); }
+  22% { opacity: 0.95; }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+
+/* It falls in, lands heavily and settles. */
+.drop { animation: cap-drop 900ms both; }
+@keyframes cap-drop {
+  0% { transform: translateY(-290px) rotate(-16deg); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  47% { transform: translateY(6px) rotate(3deg) scale(1.08, 0.88); animation-timing-function: cubic-bezier(0.1, 0.7, 0.4, 1); }
+  66% { transform: translateY(-20px) rotate(-3deg) scale(0.97, 1.04); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.5); }
+  84% { transform: translateY(2px) rotate(1deg) scale(1.03, 0.97); }
+  100% { transform: none; }
+}
+.shell {
+  position: relative;
+  display: block;
+  width: 108px;
+  height: 172px;
+  border-radius: 54px;
+  overflow: hidden;
+  /* Glass above, the element's own colour below. */
+  background:
+    linear-gradient(180deg, var(--glass) 0 46%, color-mix(in srgb, var(--tint) 84%, #fff) 46%, var(--tint) 72%, color-mix(in srgb, var(--tint) 74%, #0d1b2e) 100%);
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--tint) 62%, #fff),
+    inset 10px 0 18px -12px #fff,
+    inset -12px -8px 22px -12px #0d1b2e73;
+  animation: cap-shake 2.5s 900ms linear infinite;
+}
+/* Trembling harder and harder, then holding its breath. */
+@keyframes cap-shake {
+  0%, 62%, 100% { transform: none; }
+  8% { transform: translateX(-1px) rotate(-0.6deg); }
+  15% { transform: translateX(1px) rotate(0.8deg); }
+  22% { transform: translateX(-1.5px) rotate(-1.2deg); }
+  29% { transform: translateX(2px) rotate(1.5deg); }
+  36% { transform: translateX(-2px) rotate(-2deg); }
+  42% { transform: translateX(3px) rotate(2.4deg); }
+  48% { transform: translateX(-3px) rotate(-2.8deg); }
+  54% { transform: translateX(3px) rotate(2.6deg); }
+}
+
+.inside {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(60% 44% at 50% 50%, color-mix(in srgb, var(--light) 92%, transparent), transparent);
+}
+.pet {
+  display: block;
+  width: 92px;
+  height: 92px;
+  background: #0d1b2e;
+  -webkit-mask: var(--shadow) center / contain no-repeat;
+  mask: var(--shadow) center / contain no-repeat;
+}
+.inside .pet { animation: cap-pet 2.5s 900ms linear infinite; }
+@keyframes cap-pet {
+  0%, 62%, 100% { transform: none; }
+  20% { transform: scale(1.02) rotate(1deg); }
+  34% { transform: scale(1.05) rotate(-2deg); }
+  44% { transform: scale(1.08) rotate(3deg); }
+  52% { transform: scale(1.12) rotate(-3deg); }
+  58% { transform: scale(1.06); }
+}
+
+.cracks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cracks g {
+  stroke: color-mix(in srgb, var(--light) 40%, #fff);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: 0;
+  animation: cap-crack 260ms var(--at) var(--ease-out) forwards;
+}
+@keyframes cap-crack {
+  0% { opacity: 0; transform: translateY(-3px); }
+  40% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+/* Where the two halves meet. */
+.seam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(46% - 2px);
+  height: 4px;
+  background: linear-gradient(90deg, #ffffff80, #fff 30%, #ffffff66 70%, #0d1b2e33);
+}
+.shine {
+  position: absolute;
+  left: 15%;
+  top: 8%;
+  width: 16%;
+  height: 50%;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #ffffffd9, #ffffff1a);
+}
+
+/* What its element gives off: embers, bubbles, leaves, splinters, shards, stars. */
+.motes {
+  position: relative;
+  width: 0;
+  height: 0;
+}
+.motes i {
+  --a: calc(var(--i) * 36deg + 12deg);
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  background: var(--tint);
+  opacity: 0;
+  animation: cap-mote 1.9s calc(1s + var(--i) * 0.19s) ease-in infinite;
+}
+/* In from all round it, drawn to the shell. */
+@keyframes cap-mote {
+  0% { opacity: 0; transform: rotate(var(--a)) translateX(142px) rotate(0deg) scale(1.1); }
+  24% { opacity: 0.95; }
+  100% { opacity: 0; transform: rotate(calc(var(--a) + 70deg)) translateX(38px) rotate(160deg) scale(0.35); }
+}
+.big[data-element="fire"] .motes i { border-radius: 60% 60% 50% 50% / 90% 90% 40% 40%; }
+.big[data-element="water"] .motes i { border-radius: 50%; background: radial-gradient(circle at 34% 30%, #fff 0 18%, var(--tint) 34%); }
+.big[data-element="grass"] .motes i { border-radius: 0 80% 0 80%; }
+.big[data-element="wood"] .motes i { width: 14px; height: 5px; border-radius: 3px; }
+.big[data-element="stone"] .motes i { clip-path: polygon(50% 0, 100% 42%, 74% 100%, 18% 88%, 0 30%); }
+.big[data-element="divine"] .motes i { clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+
+.words {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--muted);
+  animation: cap-rise 460ms 520ms var(--ease-out) both;
+}
+.words strong {
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.kind {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--tint);
+}
+:global(html:not([data-interface-mode="yumi-cosmic"])) .kind { color: color-mix(in srgb, var(--tint) 62%, #0d1b2e); }
+@keyframes cap-rise { from { opacity: 0; transform: translateY(10px); } }
+
+.go {
+  min-height: 48px;
+  margin-top: 14px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 24px;
+  background: #0e1a2b;
+  color: #f7f9fc;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tint) 70%, transparent);
+  animation: cap-rise 460ms 640ms var(--ease-out) both;
+  transition: scale 140ms var(--ease-out);
+}
+:global(html[data-interface-mode="yumi-cosmic"]) .go { background: #0b1218; color: var(--ink); }
+.go:active { scale: 0.97; }
+.close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  color: var(--muted);
+}
+.big button:focus-visible,
+.small:focus-visible {
+  outline: 2px solid var(--tint);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------ the small one, waiting */
+.waits {
+  position: fixed;
+  right: 0;
+  top: 56%;
+  z-index: 44;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+.waits > * { pointer-events: auto; }
+/* On the home: over the room above Yumi, where nobody on her ring is hidden by it. */
+.waits[data-home] { top: 16%; z-index: 72; }
+:global(html[data-interface-mode="yumi-cosmic"]) .waits[data-home] .hint { translate: 0 -58px; }
+.small {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 60px;
+  padding: 0;
+  border: 0;
+  background: none;
+  animation: cap-peek 560ms var(--spring-pop, var(--ease-out)) both;
+}
+@keyframes cap-peek { from { transform: translateX(60px); } }
+/* Lying down, the glass end in the page, the rest past the edge. */
+.pill {
+  position: absolute;
+  left: 4px;
+  top: 8px;
+  width: 78px;
+  height: 44px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--card) 70%, #fff) 0 46px, var(--tint) 46px);
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--tint) 70%, #fff),
+    0 8px 18px -10px #0d1b2e8c;
+  animation: cap-nudge 5s 1s ease-in-out infinite;
+}
+:global(html[data-interface-mode="yumi-cosmic"]) .pill { background: linear-gradient(90deg, #26343f 0 46px, var(--tint) 46px); }
+:global(html[data-interface-mode="yumi-cosmic"]) .pill .pet { background: #e4ecee; }
+.pill .pet {
+  position: absolute;
+  left: 7px;
+  top: 5px;
+  width: 34px;
+  height: 34px;
+}
+.pill .shine { left: 10px; top: 5px; width: 26px; height: 5px; }
+/* Now and then it stirs. */
+@keyframes cap-nudge {
+  0%, 78%, 100% { transform: none; }
+  81% { transform: translateX(-4px) rotate(-3deg); }
+  84% { transform: translateX(1px) rotate(3deg); }
+  87% { transform: translateX(-5px) rotate(-3deg); }
+  90% { transform: translateX(1px) rotate(2deg); }
+  94% { transform: translateX(-2px); }
+}
+.more {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #0e1a2b;
+  color: #f7f9fc;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.hint {
+  max-width: min(15rem, calc(100vw - 88px));
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px 16px 4px 16px;
+  background: var(--card);
+  box-shadow: 0 12px 28px -18px #0d1b2e8c;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  pointer-events: none;
+  animation: cap-rise 360ms var(--ease-out) both;
+}
+.hint strong { color: var(--ink); font-weight: 700; }
+
+@media (hover: hover) and (pointer: fine) {
+  .small:hover .pill { translate: -4px 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .big, .big *, .waits, .waits * { animation: none !important; }
+  .cracks g, .halo { opacity: 1; }
+  .rays { opacity: 0.4; }
+  .motes { display: none; }
+  .big[data-leaving] { opacity: 0; transition: opacity 200ms; }
+}
+@media (forced-colors: active) {
+  .big, .hint { border-color: CanvasText; }
+  .pet { background: CanvasText; forced-color-adjust: none; }
+  .go { border: 1px solid ButtonText; }
+}

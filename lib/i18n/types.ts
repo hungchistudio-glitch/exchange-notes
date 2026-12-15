@@ -3353,6 +3353,15 @@ export type TranslationDictionary = {
     /** The next form's shadow, for a screen reader. */
     nextForm: string;
     /** The evolution studio (Chi, 2026-12-13): said as it starts, the key that skips it, and its new name's line. */
+    /** One that has had its words and waits to be tapped (components/family/EvolutionCapsule.tsx). `ripeLine` away from the home; on it, `ripeHere` for one she wears, `ripeHereOff` for one she does not. */
+    ripe: string;
+    evolveKey: string;
+    ripeCall: string;
+    ripeLine: string;
+    ripeHere: string;
+    ripeHereOff: string;
+    ripeGo: string;
+    ripeCapsule: string;
     evolving: string;
     skipEvolution: string;
     evolved: string;
