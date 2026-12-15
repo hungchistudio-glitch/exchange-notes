@@ -60,3 +60,17 @@ export const ELEMENT_ACCENT: Readonly<Record<PetElement, string>> = {
   stone: "#7fe3ff",
   divine: "#eef2ff",
 };
+
+/**
+ * The same accents where the page is pale (Standard, by day): deep enough to
+ * be seen on it without a glow. A pet waiting to evolve (lib/yumi3d/ripe.ts)
+ * and its capsule (components/family/EvolutionCapsule.tsx).
+ */
+export const ELEMENT_DAY: Readonly<Record<PetElement, string>> = {
+  fire: "#f0451f",
+  water: "#1f8fd6",
+  grass: "#2e8a52",
+  wood: "#a3652a",
+  stone: "#2793b3",
+  divine: "#6877e6",
+};

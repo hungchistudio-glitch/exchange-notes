@@ -47,16 +47,56 @@ describe("growing up", () => {
     expect(next.world.soulWorld().grown).toEqual({ "pal-fox": 2 });
   });
 
-  it("is news once, and nothing from before this device knew them is", async () => {
-    const { tellFamily, familyNews, heardNews } = await fresh();
+  it("waits in the form it had until its evolution has been watched, and nothing from before this device knew them does", async () => {
+    const { tellFamily, familyNews, heardNews, ripePets, formOf, world } = await fresh();
     const since = Date.now() - 4 * DAY;
     tellFamily(told({ companions: { "pal-fox": { since, words: 98 }, "pal-bat": { since, words: 500 } } }));
-    expect(familyNews(["pal-fox"])).toBeNull();
+    expect(ripePets()).toEqual([]);
     tellFamily(told({ companions: { "pal-fox": { since, words: 99 }, "pal-bat": { since, words: 501 } } }));
-    const news = familyNews([])!;
-    expect(news).toEqual({ kind: "grew", id: "pal-fox", stage: 3, words: 99, from: 2 });
-    heardNews(news);
-    expect(familyNews([])).toBeNull();
+    const [ready, ...others] = ripePets();
+    expect(others).toEqual([]);
+    expect(ready).toEqual({ kind: "grew", id: "pal-fox", stage: 3, words: 99, from: 2 });
+    // It is not told by itself, and she still wears the form it had.
+    expect(familyNews(["pal-fox"])).toBeNull();
+    expect(formOf("pal-fox")).toBe(2);
+    expect(world.soulWorld().grown).toEqual({ "pal-fox": 2, "pal-bat": 4 });
+    heardNews(ready);
+    expect(ripePets()).toEqual([]);
+    expect(formOf("pal-fox")).toBe(3);
+    expect(world.soulWorld().grown).toEqual({ "pal-fox": 3, "pal-bat": 4 });
+  });
+
+  it("is put on in its new form under the film's cover, and is as it was if the page is left half way", async () => {
+    const { tellFamily, ripePets, formOf, coverForm, world } = await fresh();
+    const since = Date.now();
+    tellFamily(told({ companions: { "pal-fox": { since, words: 8 } } }));
+    tellFamily(told({ companions: { "pal-fox": { since, words: 40 } } }));
+    coverForm("pal-fox", 2);
+    expect(world.soulWorld().grown["pal-fox"]).toBe(2);
+    // Still to be watched: nothing was said of it yet.
+    expect(ripePets()).toHaveLength(1);
+    coverForm("pal-fox", null);
+    expect(formOf("pal-fox")).toBe(0);
+    expect(world.soulWorld().grown["pal-fox"]).toBe(0);
+    // And on the next visit too, from the first frame.
+    const next = await fresh();
+    expect(next.formOf("pal-fox")).toBe(0);
+    expect(next.world.soulWorld().grown["pal-fox"]).toBe(0);
+    expect(next.ripePets()).toHaveLength(1);
+  });
+
+  it("evolves who she is wearing first", async () => {
+    const { tellFamily, ripePets } = await fresh();
+    const since = Date.now(), all = (words: number) => told({ companions: { "pal-bat": { since, words }, "pal-fox": { since, words } } });
+    tellFamily(all(0));
+    tellFamily(all(9));
+    expect(ripePets(undefined, ["pal-fox"]).map(one => one.id)).toEqual(["pal-fox", "pal-bat"]);
+  });
+
+  it("is news once on a day worth keeping", async () => {
+    const { tellFamily, familyNews, heardNews } = await fresh();
+    const since = Date.now() - 4 * DAY;
+    tellFamily(told({ companions: { "pal-fox": { since, words: 99 }, "pal-bat": { since, words: 501 } } }));
     // Day seven, told on day seven.
     const seventh = since + 6 * DAY;
     const day = familyNews(["pal-bat"], seventh)!;

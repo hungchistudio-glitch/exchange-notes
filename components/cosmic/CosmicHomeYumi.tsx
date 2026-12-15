@@ -2,6 +2,7 @@
 
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useOptionalInterfaceMode } from "@/contexts/InterfaceModeContext";
+import { callEvolution } from "@/components/family/evolveCall";
 import { metFriends } from "@/lib/shop/family";
 import { useWornOutfit } from "@/lib/shop/wornOutfit";
 import { makeYumiScene } from "@/lib/yumi3d/prepareWhenIdle";
@@ -158,7 +159,7 @@ export default function CosmicHomeYumi({
         /* On something she wears, the camera goes up to it (Chi,
            2026-12-10: 首頁靠近看); the old square core has no room for it. */
         const state = stateRef.current;
-        if (piece && state.fit === "stage" && state.attention === "idle" && !state.shrink && handle?.lookClosely) setClosePiece(piece);
+        if (piece && state.fit === "stage" && state.attention === "idle" && !state.shrink && handle?.lookClosely && !callEvolution(piece)) setClosePiece(piece);
       },
     };
     let handle: YumiSceneHandle | null = parked?.handle ?? null;

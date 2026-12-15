@@ -12,8 +12,8 @@ import type { LanguageCode } from "@/lib/languages";
 /* A family for the review screens, from the address, so that none of this has
    to be tried on anyone's account:
    ?wear=pal-fox,hatch-dragon · &words=120 (with each of them) · &days=34 ·
-   &egg=27 (of &needed=27, with &who=hatch-parrot in it) · &friends=a+b,c+d · &grew=1 (it has just grown, and
-   nobody has said so) · &diary=1 (a few days of its diary, and a word it is keeping) */
+   &egg=27 (of &needed=27, with &who=hatch-parrot in it) · &friends=a+b,c+d · &grew=1 (it has had the words for
+   its next form and waits to be tapped, in the first one or in &from=2) · &diary=1 (a few days of its diary, and a word it is keeping) */
 
 /* The words a companion brings on a review screen, in each language it may be
    learning (no server is asked): two of each level, meanings in Chinese. */
@@ -57,7 +57,7 @@ export function familyFromAddress() {
     outfit[item.slot] = id;
     if (!isLittleOne(id)) continue;
     companions[id] = { since: Date.now() - (days - 1) * 86_400_000, words };
-    seen[id] = { stage: params.get("grew") === "1" ? 0 : stageOf(words), day: 0 };
+    seen[id] = { stage: params.get("grew") === "1" ? Math.min(stageOf(words), Number(params.get("from")) || 0) as GrowthStage : stageOf(words), day: 0 };
   }
   const kept = Number(params.get("egg")) || 0, needed = Number(params.get("needed")) || 27;
   wearForPreview(outfit as YumiOutfit);

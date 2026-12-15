@@ -418,6 +418,25 @@
   outline-offset: 2px;
 }
 
+/* One that has had its words (PieceCloseUp.tsx; Chi, 2026-12-15): asked from here, it goes home and evolves. */
+.evolveKey {
+  justify-self: center;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 22px;
+  background: #0e1a2b;
+  box-shadow: inset 0 0 0 1.5px var(--element-day);
+  color: #f7f9fc;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  transition: scale 140ms var(--ease-out);
+}
+:global(html[data-interface-mode="yumi-cosmic"]) .evolveKey { box-shadow: inset 0 0 0 1.5px var(--element); }
+.evolveKey:active { scale: 0.97; }
+.evolveKey:focus-visible { outline: 2px solid var(--f-accent); outline-offset: 2px; }
+
 /*
  * Its words from its mouth (PetBubble.tsx; Chi, 2026-12-13): placed by a
  * transform written every frame, beside its head, and a tail from

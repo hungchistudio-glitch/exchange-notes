@@ -11,9 +11,10 @@ import useReducedMotion from "@/hooks/useReducedMotion";
 import { fill, plural } from "@/lib/i18n/format";
 import { shopItem, type YumiOutfit } from "@/lib/shop/catalog";
 import { isLittleOne, littleName, sentence } from "@/lib/shop/companionCollection";
-import { useFamily } from "@/lib/shop/family";
+import { formOf, useFamily } from "@/lib/shop/family";
 import { formName } from "@/lib/shop/formNames";
 import { daysTogether, GROWS_AT, LAST_STAGE, stageFrom, stageOf, wordsToGrow } from "@/lib/shop/growth";
+import { ELEMENT_ACCENT, ELEMENT_DAY, elementOf } from "@/lib/shop/elements";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { loadSkin } from "@/lib/yumi3d/skin/baked";
 
@@ -72,13 +73,15 @@ function place(width: number, height: number, probe?: HTMLElement | null) {
   return { x: width / 2, y: 64 + room / 2, r: Math.min(width * 0.3, room * 0.46, 190) };
 }
 
-export default function PieceCloseUp({ piece, outfit, lend, onGone }: {
+export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve }: {
   piece: string;
   outfit: YumiOutfit;
   /** Hands her canvas to `slot` for as long as this is open; null if she is gone. */
   lend: (slot: HTMLElement) => Lent | null;
   /** All the way back: her canvas is home again. */
   onGone: () => void;
+  /** One in here that is ready to evolve is asked to (Chi, 2026-12-15): it goes home and does. */
+  onEvolve?: (id: string) => void;
 }) {
   const { t, language, locale } = useTranslation();
   const copy = t.family;
@@ -257,7 +260,8 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone }: {
      drawn by her scene once the camera has come and its greeting is under
      way, in a quiet moment, and kept for the visit (formShadow.ts). */
   const keptCount = (id: string, base: number) => Math.max(base, keptHere?.id === id ? keptHere.base + keptHere.count : 0);
-  const ahead = isLittleOne(shown) && family.companions[shown] ? stageOf(keptCount(shown, family.companions[shown].words)) : LAST_STAGE;
+  // It keeps the form it has until its evolution has been watched (lib/shop/family.ts, formOf), however many words it has had.
+  const ahead = isLittleOne(shown) && family.companions[shown] ? formOf(shown) : LAST_STAGE;
   const nextKey = ahead < LAST_STAGE ? `${shown}@${ahead + 1}` : null;
   const [shadow, setShadow] = useState<{ key: string; url: string | null } | null>(null);
   useEffect(() => {
@@ -282,14 +286,17 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone }: {
   const one = isLittleOne(item.id) ? family.companions[item.id] : undefined;
   const days = one ? daysTogether(one.since) : 0;
   // Its size is the database's; the count may run ahead of it by what was kept here.
-  const stage = one ? stageOf(one.words) : 0;
+  const stage = one ? formOf(item.id) : 0;
   const words = one ? keptCount(item.id, one.words) : 0;
-  const left = one ? wordsToGrow(words) : null;
-  const shownStage = stageOf(words);
+  const shownStage = stage;
+  // Its words are in: ready, and waiting to be asked.
+  const ready = !!one && stageOf(words) > stage;
+  const left = one && !ready ? wordsToGrow(words) : null;
+  const element = elementOf(item.id) ?? "divine";
   const from = stageFrom(shownStage);
   const number = (value: number) => value.toLocaleString(locale);
   const called = littleName(item, language);
-  const growLine = left === null ? null : plural(left, locale, copy.growOne, copy.growOther, { count: number(left) });
+  const growLine = ready ? copy.ripe : left === null ? null : plural(left, locale, copy.growOne, copy.growOther, { count: number(left) });
   const glad = () => {
     const handle = lentRef.current?.handle;
     handle?.stirPiece?.(item.id, 1);
@@ -359,7 +366,7 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone }: {
               <ol className={styles.ladder} aria-label={copy.formsLabel}>
                 {copy.stages.map((label, i) => {
                   const step = i < shownStage ? "past" : i === shownStage ? "now" : i === shownStage + 1 ? "next" : "later";
-                  const reach = i <= shownStage ? 1 : step === "next" ? (words - from) / (GROWS_AT[shownStage as 0 | 1 | 2 | 3] - from) : 0;
+                  const reach = i <= shownStage ? 1 : step === "next" ? Math.min(1, (words - from) / (GROWS_AT[shownStage as 0 | 1 | 2 | 3] - from)) : 0;
                   return (
                     <li key={label} data-step={step} aria-current={step === "now" ? "step" : undefined} style={{ "--reach": reach } as CSSProperties}>
                       <span className={styles.rung} aria-hidden="true">
@@ -372,6 +379,10 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone }: {
                 })}
               </ol>
               <span>{growLine ?? copy.grown}</span>
+              {/* The database has counted them too: it may evolve now. */}
+              {ready && onEvolve && stageOf(one.words) > stage && (
+                <button type="button" className={styles.evolveKey} style={{ "--element": ELEMENT_ACCENT[element], "--element-day": ELEMENT_DAY[element] } as CSSProperties} onClick={() => onEvolve(item.id)}>{copy.evolveKey}</button>
+              )}
             </div>
             {/* The word it is asking first, under it the wish in one row and the
                 way into its diary (Chi, 2026-12-11: A). */}

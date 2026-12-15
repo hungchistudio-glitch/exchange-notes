@@ -15,6 +15,7 @@ import { skinsFor } from "./skin/baked";
 import { loadSouls, loadTogether } from "./souls/registry";
 import { soulWorld } from "./souls/world";
 import { createPace } from "./pace";
+import type { Ripe } from "./ripe";
 import { createSpinBlur } from "./spinBlur";
 import { drawFormShadow } from "./formShadow";
 
@@ -340,6 +341,15 @@ export type YumiSceneHandle = {
    */
   greetPiece?(id: string): void;
   /**
+   * Those ready to evolve (ripe.ts; Chi, 2026-12-15: 點牠才進化): worn, each
+   * trembles in the form it has, its element's light gathering at its feet.
+   */
+  setRipe?(ripe: readonly Ripe[]): void;
+  /** Puts on at once whoever has grown since they were put on; resolved when they are whole and compiled. */
+  catchUp?(): Promise<void>;
+  /** Wholly under something else (an evolution's studio): she lives on and is not drawn. */
+  setCovered?(covered: boolean): void;
+  /**
    * A form of a little one as a shadow, a picture's URL, or null (Chi,
    * 2026-12-13: 下一形態剪影; formShadow.ts). Drawn with this renderer
    * between frames, once a visit for each.
@@ -576,6 +586,7 @@ export function createYumiScene(
   const compiles = new Map<THREE.Object3D, Promise<unknown>>();
   /* Only once she has been drawn: the outfit she arrives in is simply on. */
   let drawnOnce = false;
+  let covered = false;
   const scan = options.dressScan && !options.reducedMotion
     ? createDressScan({
       model, camera, shellMaterial,
@@ -1334,7 +1345,8 @@ export function createYumiScene(
          a blink from every angle rather than only from the front. */
       blinkPivot.scale.set(1, Math.max(0.02, blink), 1);
 
-      if (!draw) {
+      if (!draw || covered) {
+        if (covered) pace.wait();
         // Kept, so the next drawn frame's spin is measured from this pose.
         lastTurn.copy(model.quaternion);
         return;
@@ -1856,6 +1868,23 @@ export function createYumiScene(
 
     greetPiece(id) {
       outfit.greet(id);
+    },
+
+    setRipe(next) {
+      for (const light of outfit.setRipe(next)) {
+        compiling.add(light);
+        light.visible = true;
+        void renderer.compileAsync(onlyDrawn(light), camera, scene).catch(() => {}).then(() => ground.compile(light)).finally(() => { compiling.delete(light); });
+      }
+    },
+
+    catchUp() {
+      if (dressAgain && outfit.outgrown()) dressAgain();
+      return this.outfitReady?.() ?? Promise.resolve();
+    },
+
+    setCovered(next) {
+      covered = next;
     },
 
     mouthOf(id) {

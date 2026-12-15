@@ -1,17 +1,18 @@
 "use client";
 
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import useTranslation from "@/hooks/i18n/useTranslation";
 import useReducedMotion from "@/hooks/useReducedMotion";
 import type { YumiOutfit } from "@/lib/shop/catalog";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { COACH_FINISHED, getCoachStep } from "@/lib/home/tutorialCoach";
-import { elementOf } from "@/lib/shop/elements";
-import { familyNews, heardNews, readyEgg, useFamily, type FamilyNews } from "@/lib/shop/family";
+import { ELEMENT_ACCENT, ELEMENT_DAY, elementOf } from "@/lib/shop/elements";
+import { coverForm, familyNews, heardNews, readyEgg, ripePets, useFamily, type FamilyNews, type Grew } from "@/lib/shop/family";
 import { hatchlingItem } from "@/lib/shop/companionCollection";
 
 import EggAtHome from "./EggAtHome";
+import { callEvolution, onEvolveCalled, setEvolving as tellEvolving } from "./evolveCall";
 import FamilyNotes from "./FamilyNotes";
 import PieceCloseUp, { piecesToSee, type Lent } from "./PieceCloseUp";
 import styles from "./Family.module.css";
@@ -22,10 +23,14 @@ import styles from "./Family.module.css";
    everything but the egg is over the page. */
 
 const FriendsAlbum = lazy(() => import("./FriendsAlbum"));
-/* One that has grown evolves full screen in its element's studio the first
-   time it is told (Chi, 2026-12-13); where that cannot play, the note says it. */
+/* One that has had its words waits in the form it has, trembling, its
+   element's light gathering at its feet (lib/yumi3d/ripe.ts), until it is
+   tapped (Chi, 2026-12-15: 點牠才進化): then it evolves full screen in its
+   element's studio (Chi, 2026-12-13). Its new form is on her only once that
+   has been watched; where it cannot play, the note says it. */
 const EvolutionStage = lazy(() => import("./EvolutionStage"));
-type Grew = Extract<FamilyNews, { kind: "grew" }>;
+/** Puts her new one on her under the film's cover, before it plays; a slow phone is not waited for longer. */
+const DRESS_PATIENCE = 1_800;
 
 /** Once the home has settled, not as it arrives. */
 const NEWS_AFTER = 2_200;
@@ -47,7 +52,8 @@ export default function HomeFamily({ outfit, piece, onPiece, lend, scene, calm }
   const [evolving, setEvolving] = useState<Grew | null>(null);
   const [couldNot, setCouldNot] = useState<string | null>(null);
   const reducedMotion = useReducedMotion();
-  const worn = piecesToSee(outfit);
+  const worn = useMemo(() => piecesToSee(outfit), [outfit]);
+  const ripe = useMemo(() => ripePets(family, worn), [family, worn]);
   const wornRef = useRef(worn);
   useEffect(() => { wornRef.current = worn; });
 
@@ -56,13 +62,43 @@ export default function HomeFamily({ outfit, piece, onPiece, lend, scene, calm }
     if (!calm || piece || album || news || evolving) return;
     const timer = window.setTimeout(() => {
       if (getCoachStep() < COACH_FINISHED || document.querySelector('[aria-modal="true"]')) return;
-      const next = familyNews(wornRef.current);
-      const key = next ? `${next.id}@${next.kind === "grew" ? next.stage : ""}` : null;
-      if (next?.kind === "grew" && next.stage > 0 && !reducedMotion && elementOf(next.id) && couldNot !== key) setEvolving(next);
-      else setNews(next);
+      setNews(familyNews(wornRef.current));
     }, NEWS_AFTER);
     return () => window.clearTimeout(timer);
-  }, [calm, piece, album, news, evolving, family, reducedMotion, couldNot]);
+  }, [calm, piece, album, news, evolving, family]);
+
+  const evolve = useCallback((one: Grew) => {
+    if (!reducedMotion && elementOf(one.id) && couldNot !== `${one.id}@${one.stage}`) setEvolving(one);
+    // Said as a note instead, which puts its new form on her.
+    else setNews(one);
+  }, [reducedMotion, couldNot]);
+
+  /* Those she wears tremble where they are; a film playing is one of them already. */
+  const waiting = useMemo(() => ripe.filter(one => worn.includes(one.id) && one.id !== evolving?.id).map(one => one.id).join(), [ripe, worn, evolving]);
+  useEffect(() => {
+    const handle = scene?.();
+    handle?.setRipe?.(waiting.split(",").filter(Boolean).map(id => {
+      const element = elementOf(id) ?? "divine";
+      return { id, day: ELEMENT_DAY[element], night: ELEMENT_ACCENT[element] };
+    }));
+  }, [waiting, scene]);
+  useEffect(() => () => { scene?.()?.setRipe?.([]); }, [scene]);
+
+  /* A tap on one that is waiting starts its evolution, not the close-up (the
+     homes ask here first); so does its capsule (EvolutionCapsule), for one
+     she is not wearing too, and its key in the close-up. */
+  const latest = useRef({ ripe, evolve, busy: false });
+  useEffect(() => { latest.current = { ripe, evolve, busy: !!evolving }; });
+  useEffect(() => onEvolveCalled(id => {
+    const one = latest.current.ripe.find(ripe => ripe.id === id);
+    if (!one) return false;
+    if (!latest.current.busy) { onPiece(null); latest.current.evolve(one); }
+    return true;
+  }), [onPiece]);
+  useEffect(() => {
+    tellEvolving(evolving?.id ?? null);
+    return () => tellEvolving(null);
+  }, [evolving]);
 
   const see = useCallback((id: string) => onPiece(id), [onPiece]);
   // What was being said when the reader went to look has been heard.
@@ -74,7 +110,7 @@ export default function HomeFamily({ outfit, piece, onPiece, lend, scene, calm }
         <button type="button" className={styles.lookKey} onClick={() => onPiece(worn[0])}>{t.family.look}</button>
       )}
       <EggAtHome egg={egg} shown={calm && !piece} scene={scene} outfit={outfit} hatchlings={Object.keys(family.companions).filter(id => hatchlingItem(id)).length} />
-      {piece && <PieceCloseUp piece={piece} outfit={outfit} lend={lend} onGone={() => onPiece(null)} />}
+      {piece && <PieceCloseUp piece={piece} outfit={outfit} lend={lend} onGone={() => onPiece(null)} onEvolve={callEvolution} />}
       <FamilyNotes
         news={calm && !piece ? news : null}
         onHeard={() => setNews(null)}
@@ -88,15 +124,23 @@ export default function HomeFamily({ outfit, piece, onPiece, lend, scene, calm }
           <EvolutionStage
             key={`${evolving.id}@${evolving.stage}`}
             id={evolving.id}
-            from={evolving.from ?? evolving.stage - 1}
-            to={evolving.stage as 1 | 2 | 3 | 4}
+            from={evolving.from}
+            to={evolving.stage}
             scene={scene}
-            // Told once it has begun, like a note on the screen: a page turned half way does not play it again.
-            onStart={() => heardNews(evolving)}
+            /* The studio is over the whole page and not yet playing: she is
+               dressed in the new form now, out of sight, so it is there when
+               the film lets go of her and nothing is built while it plays. */
+            onCovered={async () => {
+              coverForm(evolving.id, evolving.stage);
+              await Promise.race([scene?.()?.catchUp?.(), new Promise(resolve => window.setTimeout(resolve, DRESS_PATIENCE))]);
+            }}
+            // Seen: its name has been said. Left before that, it is as it was, and can be tapped again.
+            onSeen={() => heardNews(evolving)}
+            onLeft={() => coverForm(evolving.id, null)}
             onDone={played => {
               const id = evolving.id;
               setEvolving(null);
-              if (played) scene?.()?.greetPiece?.(id);
+              if (played) { heardNews(evolving); scene?.()?.greetPiece?.(id); }
               else {
                 // Said as a note instead.
                 setCouldNot(`${id}@${evolving.stage}`);

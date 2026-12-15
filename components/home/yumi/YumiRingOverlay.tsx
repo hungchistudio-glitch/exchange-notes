@@ -13,6 +13,7 @@ import {
 } from "react";
 
 import useTranslation from "@/hooks/i18n/useTranslation";
+import { callEvolution } from "@/components/family/evolveCall";
 import { metFriends } from "@/lib/shop/family";
 import { useWornOutfit } from "@/lib/shop/wornOutfit";
 import { useLexiconSearchSheet } from "@/contexts/LexiconSearchContext";
@@ -1010,7 +1011,8 @@ export default function YumiRingOverlay({
       const piece = scene?.lookClosely ? scene.petUnder?.(x, y) : null;
       if (!piece) return;
       event.preventDefault();
-      setClosePiece(piece);
+      // One ready to evolve does (components/family/HomeFamily.tsx); on any other the camera goes up to it.
+      if (!callEvolution(piece)) setClosePiece(piece);
     };
     stage?.addEventListener("yumi-piece-tap", onPieceTap);
     /* A capsule crossing her floor line ripples it (lib/home/floorRipple.ts). */
@@ -1108,7 +1110,7 @@ export default function YumiRingOverlay({
             }
             /* On something she wears, the camera goes up to it. */
             if (piece && !openRef.current && handle?.lookClosely) {
-              setClosePiece(piece);
+              if (!callEvolution(piece)) setClosePiece(piece);
               return;
             }
             /* At rest a tap opens the ring, and once it is out it is the

@@ -19,6 +19,7 @@ import { standAlone } from "./forms/stand";
 import type { FormPiece } from "./forms/crystal";
 import { bringPieceToLife, life, type HangSpec, type LifeMark, type PieceLife, type PieceSound } from "./livingPieces";
 import { arrange, Seat, type Place, type Taken } from "./crowd";
+import { Gathering, shake, tremor, type Ripe } from "./ripe";
 import { End } from "./souls/ends";
 import { friendsAmong, hasFriend, type Friendship } from "./souls/friends";
 import { hasSoul } from "./souls/registry";
@@ -2155,6 +2156,8 @@ export type OutfitRig = {
   attend(id: string | null): void;
   /** A piece she wears (or the one beside her) greets the reader: its own gesture. */
   greet(id: string): void;
+  /** Those waiting to evolve (ripe.ts): they tremble, and their element's light gathers at their feet. What is new, to compile. */
+  setRipe(ripe: readonly Ripe[]): THREE.Object3D[];
   /**
    * Where a little one's words come from, in her frame (Chi, 2026-12-13:
    * 對話泡泡從嘴巴出來): its mouth into `mouth`, the middle of its head into
@@ -2666,6 +2669,56 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
     }
     for (const seat of shown) seat.step(dt, still);
   };
+  /* Those ready to evolve (ripe.ts), by what they are: trembling where they
+     are, their element's light at their feet. */
+  const ripe = new Map<string, { light: Gathering; piece: Worn | null; half: number; tall: number; middle: End | null }>();
+  const ripeScratch = { front: new THREE.Vector3(), top: new THREE.Vector3(), at: new THREE.Vector3() };
+  const zAxis = new THREE.Vector3(0, 0, 1);
+  const shaken: Array<{ object: THREE.Object3D; position: THREE.Vector3; quaternion: THREE.Quaternion }> = [];
+  /** Each back where its own life left it, before that moves it again. */
+  const settleRipe = () => {
+    for (const { object, position, quaternion } of shaken) { object.position.copy(position); object.quaternion.copy(quaternion); }
+    shaken.length = 0;
+  };
+  const stepRipe = (still: boolean) => {
+    if (!ripe.size) return;
+    herInverse.copy(model.matrixWorld).invert();
+    let i = 0;
+    for (const [id, one] of ripe) {
+      const piece = [...worn.values()].find(worn => worn.id === id) ?? null;
+      const { light } = one;
+      light.group.visible = !!piece && shownNow && !!piece.objects[0]?.visible;
+      if (!piece || !light.group.visible) continue;
+      const t = motionTime + i * 0.8, k = still ? 0 : tremor(t);
+      i += 1;
+      const { at, front, top } = ripeScratch;
+      const { seat } = piece;
+      if (seat) {
+        // Where it stands or lies, and how big it is there, is the crowd's to say (crowd.ts).
+        const { min, max } = seat.place, { scale, turnZ } = seat.now;
+        one.half = ((max[0] - min[0]) / 2) * scale;
+        one.tall = (max[1] - min[1]) * scale;
+        at.set(((min[0] + max[0]) / 2) * scale, Math.max(0, min[1]) * scale, 0).applyAxisAngle(zAxis, turnZ).add(seat.now.at).add(seat.offset);
+        light.place(at, one.half, one.tall, turnZ);
+      } else {
+        if (one.piece !== piece) {
+          one.middle = new End(piece.objects, herInverse);
+          one.half = one.middle.half;
+          one.tall = one.half * 2;
+        }
+        one.middle!.read(herInverse, front, top, at);
+        at.y -= one.half * 0.96;
+        light.place(at, one.half, one.tall, 0);
+      }
+      one.piece = piece;
+      light.update(t, k, night, still);
+      if (k <= 0) continue;
+      for (const object of seat ? [seat.group] : piece.objects) {
+        shaken.push({ object, position: object.position.clone(), quaternion: object.quaternion.clone() });
+        shake(object, t, k, one.half);
+      }
+    }
+  };
   /* A living skin (livingSkins.ts) brings its own body: it stands beside the
      shell, in the shell's own group (YU, which moves on its own in the
      opening film), and the shell's material is hidden while it shows. While
@@ -2844,6 +2897,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
 
     sync(dt = 0, reducedMotion = false, shellPx?: number) {
       motionTime += Math.max(0, Math.min(dt, 1 / 30));
+      settleRipe();
       const openBefore = company.eye.pupil;
       company.eye.pupil = 1;
       for (const piece of worn.values()) {
@@ -2886,6 +2940,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
         if (beside.rouseAt && motionTime >= beside.rouseAt) { beside.rouseAt = 0; beside.life.rouse(0.4); }
       }
       stepCrowd(Math.max(0, Math.min(dt, 1 / 30)), reducedMotion);
+      stepRipe(reducedMotion);
       syncFriends(Math.max(0, Math.min(dt, 1 / 30)), reducedMotion);
       if (Math.abs(company.eye.pupil - openBefore) > 1e-4) dilate();
       for (const leaving of going) leaving.skin.update(2.4 + motionTime - leaving.since, 1, shellPx);
@@ -3039,6 +3094,19 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       piece?.life?.greet();
     },
 
+    setRipe(next) {
+      const added: THREE.Object3D[] = [];
+      for (const [id, one] of ripe) if (!next.some(other => other.id === id)) { settleRipe(); one.light.dispose(); ripe.delete(id); }
+      for (const one of next) {
+        if (ripe.has(one.id)) continue;
+        const light = new Gathering(one);
+        model.add(light.group);
+        ripe.set(one.id, { light, piece: null, half: 0.4, tall: 0.8, middle: null });
+        added.push(light.group);
+      }
+      return added;
+    },
+
     mouthOf(id, mouth, head) {
       const piece = [...worn.values()].find(one => one.id === id);
       if (!piece) return -1;
@@ -3133,6 +3201,8 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       for (const slot of [...worn.keys()]) remove(slot);
       if (beside) for (const object of beside.objects) { object.parent?.remove(object); disposeObject(object); }
       beside = null;
+      for (const { light } of ripe.values()) light.dispose();
+      ripe.clear();
       takeOffLiving();
       eyeGroup.remove(eyewear);
       shellMaterial.map?.dispose();

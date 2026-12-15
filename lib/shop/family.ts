@@ -50,9 +50,28 @@ const isPair = (id: string) => /^[a-z0-9-]+\+[a-z0-9-]+$/.test(id);
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 const pairs = (value: unknown) => (Array.isArray(value) ? [...new Set(value.filter((id): id is string => typeof id === "string" && isPair(id)))] : []);
 
+/** Whose evolution is playing: already in its new form under the film's cover, though it has not been told yet. */
+let covered: Readonly<Record<string, GrowthStage>> = {};
+
+/**
+ * The form one is shown in (Chi, 2026-12-15: 該寵物應該保持尚未進化的樣子).
+ * The words it has had may be enough for the next, but it keeps the form the
+ * reader last saw until its evolution has been watched on the home.
+ */
+export function formOf(id: string): GrowthStage {
+  hydrate();
+  return formIn(family, id);
+}
+function formIn(of: Family, id: string): GrowthStage {
+  const one = of.companions[id];
+  if (!one) return 0;
+  const stage = stageOf(one.words);
+  return Math.min(stage, covered[id] ?? of.seen[id]?.stage ?? stage) as GrowthStage;
+}
+
 function tellPieces() {
   const grown: Record<string, GrowthStage> = {};
-  for (const [id, one] of Object.entries(family.companions)) grown[id] = stageOf(one.words);
+  for (const id of Object.keys(family.companions)) grown[id] = formIn(family, id);
   tellSouls({ grown });
 }
 
@@ -152,28 +171,44 @@ export function metFriends(id: string): boolean {
 
 // ------------------------------------------------------------ growing up
 
-export type FamilyNews =
-  /** `from`: the form it was last seen in, where the evolution starts (components/family/EvolutionStage.tsx). */
-  | { kind: "grew"; id: string; stage: GrowthStage; words: number; from?: GrowthStage }
-  | { kind: "day"; id: string; day: number };
+/** One that has had the words for its next form, and waits in the one it has: `from`, where its evolution starts (components/family/EvolutionStage.tsx). */
+export type Grew = { kind: "grew"; id: string; stage: Exclude<GrowthStage, 0>; words: number; from: GrowthStage };
+export type FamilyNews = Grew | { kind: "day"; id: string; day: number };
 
-/** What has happened to them that has not been said yet, whoever is worn first. */
+const wornFirst = (ids: string[], worn: readonly string[]) => ids.sort((a, b) => Number(worn.includes(b)) - Number(worn.includes(a)));
+
+/**
+ * Those ready to evolve, whoever is worn first (Chi, 2026-12-15: 返回主頁去
+ * 進化 · 點牠才進化). They wait as they are: one evolves when the reader taps
+ * it on the home, and nothing is announced of it there before that.
+ */
+export function ripePets(of: Family = read(), worn: readonly string[] = []): Grew[] {
+  return wornFirst(Object.keys(of.companions), worn).flatMap((id): Grew[] => {
+    const { words } = of.companions[id], stage = stageOf(words), from = of.seen[id]?.stage ?? stage;
+    return stage > from ? [{ kind: "grew", id, stage: stage as Grew["stage"], words, from }] : [];
+  });
+}
+
+/** Its evolution has begun, over everything: she is dressed in its new form out of sight. Null: it was left half way, and is as it was. */
+export function coverForm(id: string, stage: GrowthStage | null) {
+  const next = { ...covered };
+  if (stage === null) delete next[id];
+  else next[id] = stage;
+  covered = next;
+  tellPieces();
+}
+
+/** A day worth keeping that has not been said yet, whoever is worn first. */
 export function familyNews(worn: readonly string[], now = Date.now()): FamilyNews | null {
   hydrate();
-  const ids = Object.keys(family.companions).sort((a, b) => Number(worn.includes(b)) - Number(worn.includes(a)));
-  for (const id of ids) {
-    const one = family.companions[id], stage = stageOf(one.words);
-    const seen = family.seen[id]?.stage ?? stage;
-    if (stage > seen) return { kind: "grew", id, stage, words: one.words, from: seen };
-  }
-  for (const id of ids) {
+  for (const id of wornFirst(Object.keys(family.companions), worn)) {
     const day = daysTogether(family.companions[id].since, now);
     if (isAnniversary(day) && family.seen[id]?.day !== day) return { kind: "day", id, day };
   }
   return null;
 }
 
-/** It has been said. */
+/** It has been said; one that has grown is in its new form from now on. */
 export function heardNews(news: FamilyNews, now = Date.now()) {
   const one = family.companions[news.id];
   if (!one) return;
@@ -182,6 +217,7 @@ export function heardNews(news: FamilyNews, now = Date.now()) {
     stage: news.kind === "grew" ? news.stage : before?.stage ?? stageOf(one.words),
     day: news.kind === "day" ? daysTogether(one.since, now) : before?.day ?? 0,
   } } });
+  if (news.kind === "grew") coverForm(news.id, null);
 }
 
 /** Whether another word kept would bring someone on. */
