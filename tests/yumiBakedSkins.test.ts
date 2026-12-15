@@ -1,0 +1,152 @@
+// @vitest-environment jsdom
+import { createHash } from "node:crypto";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { gunzipSync, gzipSync } from "node:zlib";
+import * as THREE from "three";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { COMPANION_ITEMS, HATCHLING_ITEMS, isLittleOne } from "@/lib/shop/companionCollection";
+import { shopItem, type YumiOutfit } from "@/lib/shop/catalog";
+import { hasForm } from "@/lib/yumi3d/forms";
+import { buildCreature, createOutfitRig } from "@/lib/yumi3d/outfit";
+import { bake } from "@/lib/yumi3d/skin";
+import { bakedName, keepBaked, pack, unpack, type BakedSkin } from "@/lib/yumi3d/skin/baked";
+import FILES from "@/lib/yumi3d/skin/baked.json";
+import { loadAllSouls } from "@/lib/yumi3d/souls/registry";
+import { tellSouls } from "@/lib/yumi3d/souls/world";
+
+/* =========================================================
+   Skins made ahead of time (lib/yumi3d/skin/baked.ts; Chi, 2026-12-15:
+   寵物身體事先做好).
+
+   Every form is built here as she wears it, its skin worked out, and the
+   file in public/skins/ held to it. A builder that changes a form fails
+   this until they are written again:
+
+     UPDATE_SKINS=1 npx vitest run tests/yumiBakedSkins.test.ts
+   ========================================================= */
+
+const DIR = join(process.cwd(), "public/skins");
+const TABLE = join(process.cwd(), "lib/yumi3d/skin/baked.json");
+const files = FILES as Record<string, string>;
+const WRITE = process.env.UPDATE_SKINS === "1";
+
+const FORMS = [...COMPANION_ITEMS, ...HATCHLING_ITEMS].filter(item => isLittleOne(item.id))
+  .flatMap(item => [0, 1, 2, 3, 4].filter(stage => !stage || hasForm(item.id, stage)).map(stage => ({ id: item.id, stage, name: bakedName(item.id, stage) })));
+
+/** Puts a form on a bare rig, as she wears it, and hands over its skins. */
+function worn(id: string, stage: number) {
+  const parts = {
+    model: new THREE.Group(), eyeGroup: new THREE.Group(), lookGroup: new THREE.Group(),
+    pupil: new THREE.Mesh(), shellMaterial: new THREE.MeshPhysicalMaterial(),
+  } as unknown as Parameters<typeof createOutfitRig>[0];
+  tellSouls({ grown: { [id]: stage } });
+  const rig = createOutfitRig(parts);
+  rig.apply({ [shopItem(id)!.slot]: id } as YumiOutfit);
+  const skins: THREE.SkinnedMesh[] = [];
+  parts.model.traverse(object => { if (object.name === "skin") skins.push(object as THREE.SkinnedMesh); });
+  return { rig, skins, model: parts.model };
+}
+
+const made = new Map<string, BakedSkin[]>();
+
+beforeAll(async () => {
+  const context: unknown = new Proxy({}, {
+    get: (_target, name) => name === "createRadialGradient" || name === "createLinearGradient" ? () => ({ addColorStop() {} })
+      : name === "getImageData" || name === "createImageData" ? () => ({ data: new Uint8ClampedArray(4) })
+        : name === "measureText" ? () => ({ width: 10, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2 }) : () => {},
+    set: () => true,
+  });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as CanvasRenderingContext2D);
+  await loadAllSouls();
+  for (const { id, stage, name } of FORMS) {
+    const { rig, skins } = worn(id, stage);
+    // Standing by itself, in its evolution, it may hold itself another way (forms/stand.ts): a skin of its own.
+    buildCreature(id, stage)!.traverse(object => { if (object.name === "skin") skins.push(object as THREE.SkinnedMesh); });
+    const baked = skins.map(bake).filter(one => one !== null);
+    made.set(name, baked.filter((one, i) => baked.findIndex(other => other.parts === one.parts) === i).map(one => structuredClone(one)));
+    rig.dispose();
+  }
+  if (!WRITE) return;
+  mkdirSync(DIR, { recursive: true });
+  const table: Record<string, string> = {};
+  const keep = new Set<string>();
+  for (const [name, skins] of [...made].sort(([a], [b]) => a.localeCompare(b))) {
+    if (!skins.length) continue;
+    const bytes = gzipSync(pack(skins), { level: 9 });
+    table[name] = createHash("sha256").update(pack(skins)).digest("hex").slice(0, 10);
+    keep.add(`${name}.${table[name]}.bin`);
+    writeFileSync(join(DIR, `${name}.${table[name]}.bin`), bytes);
+  }
+  for (const file of readdirSync(DIR)) if (!keep.has(file)) rmSync(join(DIR, file));
+  writeFileSync(TABLE, `${JSON.stringify(table, null, 1)}\n`);
+  for (const key of Object.keys(files)) delete files[key];
+  Object.assign(files, table);
+}, 400_000);
+
+afterAll(() => { tellSouls({ grown: {} }); vi.restoreAllMocks(); });
+
+const opened = (name: string) => {
+  const bytes = gunzipSync(readFileSync(join(DIR, `${name}.${files[name]}.bin`)));
+  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+};
+
+describe("skins made ahead", () => {
+  it("are there for every form that has one, and nothing else is", () => {
+    expect(FORMS.length).toBe(95);
+    expect(Object.keys(files).sort()).toEqual(FORMS.filter(form => made.get(form.name)!.length).map(form => form.name).sort());
+    expect(readdirSync(DIR).sort()).toEqual(Object.entries(files).map(([name, hash]) => `${name}.${hash}.bin`).sort());
+  });
+
+  it("are what each form's builder makes (else: UPDATE_SKINS=1 npx vitest run tests/yumiBakedSkins.test.ts)", () => {
+    const stale: string[] = [];
+    for (const [name, skins] of made) {
+      if (!skins.length) continue;
+      const kept = unpack(opened(name));
+      const same = kept.length === skins.length && kept.every((one, i) => {
+        const now = skins[i];
+        if (one.parts !== now.parts || one.positions.length !== now.positions.length || one.indices.length !== now.indices.length || one.coat !== now.coat || !!one.keep !== !!now.keep) return false;
+        if (JSON.stringify([one.bones, one.sources]) !== JSON.stringify([now.bones, now.sources])) return false;
+        const far = (a: ArrayLike<number>, b: ArrayLike<number>) => { let most = 0; for (let k = 0; k < a.length; k += 1) most = Math.max(most, Math.abs(a[k] - b[k])); return most; };
+        const size = now.positions.reduce((most, v) => Math.max(most, Math.abs(v)), 0);
+        return far(one.positions, now.positions) < size * 1e-3 && far(one.normals, now.normals) < 2e-3
+          && far(one.colours, now.colours) < 4e-3 && far(one.flows, now.flows) < 9e-3 && far(one.skinWeight, now.skinWeight) < 1.2e-2
+          && far(one.indices, now.indices) === 0 && far(one.skinIndex, now.skinIndex) === 0 && (!one.keep || far(one.keep, now.keep!) < 4e-3);
+      });
+      if (!same) stale.push(name);
+    }
+    expect(stale).toEqual([]);
+  });
+
+  it("are small enough to send for on a phone", () => {
+    for (const name of Object.keys(files)) expect(readFileSync(join(DIR, `${name}.${files[name]}.bin`)).length, name).toBeLessThan(160_000);
+  });
+
+  it("go on the parts they were made of, on her and standing by itself, and nothing is worked out again", () => {
+    for (const { name } of FORMS) if (files[name]) keepBaked(name, opened(name));
+    const worked: string[] = [];
+    for (const { id, stage, name } of FORMS) {
+      if (!files[name]) continue;
+      const { rig, skins, model } = worn(id, stage);
+      // One put on from a file has nothing to hand over.
+      if (!skins.length || skins.some(skin => bake(skin) !== null)) worked.push(`${name} worn`);
+      model.updateMatrixWorld(true);
+      skins.forEach((skin, i) => {
+        // It rests where the one worked out does.
+        skin.skeleton.update();
+        const p = new THREE.Vector3(), was = made.get(name)![i];
+        let most = 0;
+        for (let v = 0; v < skin.geometry.attributes.position.count; v += 53) {
+          p.fromBufferAttribute(skin.geometry.attributes.position as THREE.BufferAttribute, v);
+          most = Math.max(most, Math.hypot(p.x - was.positions[v * 3], p.y - was.positions[v * 3 + 1], p.z - was.positions[v * 3 + 2]));
+        }
+        expect(most, name).toBeLessThan(0.002);
+      });
+      rig.dispose();
+      const alone = buildCreature(id, stage)!;
+      alone.traverse(object => { if (object.name === "skin" && bake(object as THREE.SkinnedMesh) !== null) worked.push(`${name} alone`); });
+    }
+    expect(worked).toEqual([]);
+  }, 120_000);
+});

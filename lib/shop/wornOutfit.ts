@@ -3,7 +3,9 @@
 import { useEffect, useSyncExternalStore } from "react";
 
 import type { ShopSlot, YumiOutfit } from "./catalog";
-import { tellFamily } from "./family";
+import { skinsFor } from "@/lib/yumi3d/skin/baked";
+
+import { keptSizes, tellFamily } from "./family";
 
 /* =========================================================
    What Yumi has on, everywhere she appears
@@ -157,6 +159,8 @@ function getKnown() {
 export function useWornOutfit(): YumiOutfit {
   const worn = useSyncExternalStore(subscribe, getWornOutfit, getServerWornOutfit);
   useEffect(() => { refreshWornOutfit(); }, []);
+  // Her little ones' skins, sent for before her scene's own code has come (skin/baked.ts).
+  useEffect(() => { void skinsFor(worn, keptSizes()); }, [worn]);
   return worn;
 }
 

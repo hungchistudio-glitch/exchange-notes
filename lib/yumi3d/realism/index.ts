@@ -266,6 +266,8 @@ function keepsOf(part: THREE.Mesh, length: number): Keep[] {
    of it, 1 clear of it. The twelve `Keep`s a part has are not enough for a
    knight in its armour. */
 function bareUnder(skin: THREE.SkinnedMesh, length: number): Keep[] {
+  // Made ahead with the rest of it (skin/baked.ts).
+  if (skin.geometry.getAttribute("furKeep")) return [];
   const near = nearness(skin, length * 1.6);
   const keep = new Float32Array(near.length);
   for (let i = 0; i < near.length; i += 1) keep[i] = Math.min(1, Math.max(0, (near[i] - length * 0.3) / (length * 1.3)));

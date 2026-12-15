@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 
 import { Bones } from "../bones";
+import { bakedSkin, type BakedSkin } from "./baked";
 import { colourAt, field, isCoat, joinSweeps, Kind, neckBetween, shapeOf, sweepOf, type Shape, type SweepRing } from "./field";
 import { countAt, surface } from "./mesher";
 import { tendrilOf } from "./tendrils";
@@ -99,6 +100,10 @@ export function fuse(root: THREE.Object3D, outside = 0): THREE.SkinnedMesh | nul
   if (already) return already;
   if (!skinOn || process.env.SKIN_OFF) return null;
   root.updateMatrixWorld(true);
+  const order = orderOf(root);
+  const parts = partsKey(root, order);
+  const ready = bakedSkin(parts);
+  if (ready) return putOn(root, ready, [...order.keys()]);
   const home = root.matrixWorld.clone().invert();
   const local = new THREE.Matrix4();
 
@@ -207,6 +212,35 @@ export function fuse(root: THREE.Object3D, outside = 0): THREE.SkinnedMesh | nul
   if (made.indices.length / 3 > target * 1.06) made = make(fine, bounds, (h *= Math.sqrt(made.indices.length / 3 / target) * 1.02));
   if (!made.indices.length) return null;
 
+  const skin = dress(root, { ...made, sources: [...sources], coat: coat as THREE.MeshStandardMaterial, bones });
+  madeOf.set(skin, {
+    parts,
+    // A tail's bones are its rings' (Tendril.rig), each a child of its mesh.
+    bones: bones.map(one => {
+      const at = order.get(one);
+      if (at !== undefined) return [at, -1] as const;
+      return [order.get(one.parent!)!, tendrilOf(one.parent!)!.bones!.indexOf(one)] as const;
+    }),
+    sources: [...sources].map(mesh => order.get(mesh)!),
+    coat: order.get([...order.keys()].find(one => (one as THREE.Mesh).material === coat)!)!,
+  });
+  const geometry = skin.geometry as THREE.BufferGeometry;
+  // Whatever sits on it (an eye, a nose, a plate) sits in it: a soft shadow where they touch.
+  const reach = Math.max(h * 0.9, bounds.getSize(new THREE.Vector3()).length() * 0.022);
+  const near = nearness(skin, reach);
+  const colours = geometry.getAttribute("color") as THREE.BufferAttribute;
+  for (let i = 0; i < near.length; i += 1) {
+    if (near[i] >= reach) continue;
+    const t = near[i] / reach, shade = 0.58 + 0.42 * t * t * (3 - 2 * t);
+    colours.setXYZ(i, colours.getX(i) * shade, colours.getY(i) * shade * 0.985, colours.getZ(i) * shade * 0.97);
+  }
+  return skin;
+}
+
+type Dressed = Omit<Made, "indices"> & { indices: Uint32Array | Uint16Array; sources: readonly THREE.Mesh[]; coat: THREE.MeshStandardMaterial; bones: readonly THREE.Object3D[] };
+
+/** Puts a skin on the parts it was made of: they are its bones from now on, and drawn no more. */
+function dress(root: THREE.Object3D, made: Dressed): THREE.SkinnedMesh {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.BufferAttribute(made.positions.slice(), 3));
   geometry.setAttribute("normal", new THREE.BufferAttribute(made.normals.slice(), 3));
@@ -219,7 +253,7 @@ export function fuse(root: THREE.Object3D, outside = 0): THREE.SkinnedMesh | nul
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
 
-  const material = coat.clone();
+  const material = made.coat.clone();
   material.color.set(0xffffff);
   material.map = null;
   material.emissiveMap = null;
@@ -230,31 +264,78 @@ export function fuse(root: THREE.Object3D, outside = 0): THREE.SkinnedMesh | nul
   const skin = new THREE.SkinnedMesh(geometry, material);
   skin.name = "skin";
   skin.frustumCulled = false;
-  skin.castShadow = [...sources].some(m => m.castShadow);
-  skin.receiveShadow = [...sources].some(m => m.receiveShadow);
+  skin.castShadow = made.sources.some(m => m.castShadow);
+  skin.receiveShadow = made.sources.some(m => m.receiveShadow);
   root.add(skin);
   root.updateMatrixWorld(true);
   // Its parts are its bones as they are (a skeleton reads only their world matrices).
-  skin.bind(new Bones(bones as THREE.Bone[]), skin.matrixWorld.clone());
+  skin.bind(new Bones(made.bones as THREE.Bone[]), skin.matrixWorld.clone());
   // Its bounds as it rests: three works them out from every bent point otherwise, the first time it is asked.
   skin.boundingBox = geometry.boundingBox!.clone();
   skin.boundingSphere = geometry.boundingSphere!.clone();
   skin.boundingSphere.radius *= 1.25;
   skins.set(root, skin);
-
-  for (const mesh of sources) {
+  for (const mesh of made.sources) {
     mesh.userData.fused = true;
     mesh.layers.disableAll();
   }
-  // Whatever sits on it (an eye, a nose, a plate) sits in it: a soft shadow where they touch.
-  const reach = Math.max(h * 0.9, bounds.getSize(new THREE.Vector3()).length() * 0.022);
-  const near = nearness(skin, reach);
-  const colours = geometry.getAttribute("color") as THREE.BufferAttribute;
-  for (let i = 0; i < near.length; i += 1) {
-    if (near[i] >= reach) continue;
-    const t = near[i] / reach, shade = 0.58 + 0.42 * t * t * (3 - 2 * t);
-    colours.setXYZ(i, colours.getX(i) * shade, colours.getY(i) * shade * 0.985, colours.getZ(i) * shade * 0.97);
-  }
+  return skin;
+}
+
+// -------------------------------------------------- made ahead (baked.ts)
+
+/** Every object of an animal, and its number: the same each time it is built. */
+function orderOf(root: THREE.Object3D) {
+  const order = new Map<THREE.Object3D, number>();
+  root.traverse(object => { order.set(object, order.size); });
+  return order;
+}
+
+/* A quick look at the parts a skin would be made of: which they are, where
+   each is and its colour. The same on every device (no number lies on a
+   rounding's edge but by the worst of luck, and then the skin is worked out
+   on the spot). */
+function partsKey(root: THREE.Object3D, order: ReadonlyMap<THREE.Object3D, number>) {
+  const home = root.matrixWorld.clone().invert(), local = new THREE.Matrix4();
+  let hash = 0x811c9dc5;
+  const take = (n: number) => { hash = Math.imul(hash ^ (n | 0), 0x01000193); hash ^= hash >>> 13; };
+  take(order.size);
+  collect(root, mesh => {
+    if (!isCoat(mesh.material)) return;
+    take(order.get(mesh)!);
+    take((mesh.geometry as THREE.BufferGeometry).getAttribute("position")?.count ?? 0);
+    take((mesh.material as THREE.MeshStandardMaterial).color?.getHex() ?? 0);
+    const e = local.multiplyMatrices(home, mesh.matrixWorld).elements;
+    for (let i = 0; i < 16; i += 1) if (i % 4 !== 3) take(Math.round(e[i] * 997.13 + 0.217));
+  });
+  return hash >>> 0;
+}
+
+type Origin = Pick<BakedSkin, "parts" | "bones" | "sources" | "coat">;
+const madeOf = new WeakMap<THREE.SkinnedMesh, Origin>();
+
+/** A skin just worked out, as it is kept for later: with the shade on it, and where its fur gives way. Null for one put on from a file. */
+export function bake(skin: THREE.SkinnedMesh): BakedSkin | null {
+  const origin = madeOf.get(skin);
+  if (!origin) return null;
+  const of = (name: string) => (skin.geometry as THREE.BufferGeometry).getAttribute(name)?.array;
+  const indices = skin.geometry.index!.array;
+  return {
+    ...origin,
+    positions: of("position") as Float32Array, normals: of("normal") as Float32Array, colours: of("color") as Float32Array,
+    flows: of("furFlow") as Float32Array, sizes: of("furSize") as Float32Array,
+    skinIndex: of("skinIndex") as Uint16Array, skinWeight: of("skinWeight") as Float32Array,
+    indices: Uint16Array.from(indices),
+    keep: (of("furKeep") as Float32Array | undefined) ?? null,
+  };
+}
+
+/** Puts on a skin that was made ahead, on the same parts. */
+function putOn(root: THREE.Object3D, baked: BakedSkin, all: readonly THREE.Object3D[]): THREE.SkinnedMesh {
+  const sources = baked.sources.map(at => all[at] as THREE.Mesh);
+  const bones = baked.bones.map(([at, ring]) => (ring < 0 ? all[at] : tendrilOf(all[at])!.rig().bones[ring]));
+  const skin = dress(root, { ...baked, sources, bones, coat: (all[baked.coat] as THREE.Mesh).material as THREE.MeshStandardMaterial });
+  if (baked.keep) skin.geometry.setAttribute("furKeep", new THREE.BufferAttribute(baked.keep.slice(), 1));
   return skin;
 }
 

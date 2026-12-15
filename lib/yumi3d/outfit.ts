@@ -41,6 +41,7 @@ import {
   NIGHTSCALE_BROW, NIGHTSCALE_BUILDABLE, NIGHTSCALE_CHARM, NIGHTSCALE_EARRINGS, NIGHTSCALE_EYEWEAR, NIGHTSCALE_FINISHES, NIGHTSCALE_HEAD,
   NIGHTSCALE_IRISES, NIGHTSCALE_MOUTH, NIGHTSCALE_NECK, NIGHTSCALE_NECKLACE, NIGHTSCALE_PIN, NIGHTSCALE_PUPILS,
 } from "./nightscaleOutfit";
+import { isLittleOne } from "@/lib/shop/companionCollection";
 import { CULTURAL_ITEMS } from "@/lib/shop/culturalCollection";
 
 import { cleanOutfit, shopItem, type ShopSlot, type YumiOutfit } from "@/lib/shop/catalog";
@@ -2734,6 +2735,13 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
     if (slot === "pupil") pupil.visible = true;
   }
 
+  /** Lets the page have a frame, with these out of sight. */
+  function* pause(objects: readonly THREE.Object3D[]): Generator<readonly THREE.Object3D[], void> {
+    for (const object of objects) object.visible = false;
+    yield [];
+    for (const object of objects) object.visible = true;
+  }
+
   function* dress(next: YumiOutfit): Generator<readonly THREE.Object3D[], void> {
     const outfit = cleanOutfit(next);
 
@@ -2777,13 +2785,27 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       }
       if (built.eye) { eyewear.add(built.eye); objects.push(built.eye); }
       if (built.look) { lookGroup.add(built.look); objects.push(built.look); }
-      if (slot === "pupil") pupil.visible = false;
       for (const object of objects) object.userData.shopSlot = slot;
-      /* A form not made yet is its first, grown as it was before there were
-         five (33 and 99 words, now its third and fourth). */
-      if (!built.formed) growUp(objects, grown >= 3 ? 2 : grown === 2 ? 1 : 0);
-      // Whole now: its fur and skin made real, before the scan's planes are given out (realism/).
-      realise(objects, id);
+      /* A little one is the most of what takes time: built, made real and
+         brought to life in turns, the page's frames in between. Out of sight
+         until it is whole, and gone again if she is dressed otherwise
+         meanwhile. */
+      const little = isLittleOne(id);
+      let whole = false;
+      try {
+        if (little) yield* pause(objects);
+        /* A form not made yet is its first, grown as it was before there were
+           five (33 and 99 words, now its third and fourth). */
+        if (!built.formed) growUp(objects, grown >= 3 ? 2 : grown === 2 ? 1 : 0);
+        // Whole now: its fur and skin made real, before the scan's planes are given out (realism/).
+        realise(objects, id);
+        if (little) yield* pause(objects);
+        whole = true;
+      } finally {
+        if (!whole) for (const object of objects) { object.removeFromParent(); disposeObject(object); }
+        if (!whole && seat) seat.group.removeFromParent();
+      }
+      if (slot === "pupil") pupil.visible = false;
       gather(objects);
       let end: End | null = null;
       if (parts.onFriends && hasFriend(id)) {

@@ -11,7 +11,9 @@ import { createYumiGround, type YumiGround } from "./ground";
 import { buildEarmuffsPiece, createOutfitRig } from "./outfit";
 import type { PieceSound } from "./livingPieces";
 import { ROTATION_CRUISE_SPEED, createYumiRotation } from "./rotation";
+import { skinsFor } from "./skin/baked";
 import { loadSouls, loadTogether } from "./souls/registry";
+import { soulWorld } from "./souls/world";
 import { createPace } from "./pace";
 import { createSpinBlur } from "./spinBlur";
 import { drawFormShadow } from "./formShadow";
@@ -1451,6 +1453,8 @@ export function createYumiScene(
       dressAgain = () => { this.setOutfit?.(next); };
       endDressing?.();
       scan?.begin(drawnOnce);
+      // Her little ones' skins, made ahead: sent for before anything is put on (skin/baked.ts).
+      const skins = skinsFor(next, soulWorld().grown);
       const steps = outfit.dress(next);
       const pieces: THREE.Object3D[] = [];
       const waits: Promise<unknown>[] = [];
@@ -1513,7 +1517,9 @@ export function createYumiScene(
         } while (atOnce || performance.now() < until);
         window.setTimeout(work, 0, false);
       };
-      work(!!scan && drawnOnce);
+      const atOnce = !!scan && drawnOnce;
+      if (skins) void skins.then(() => work(atOnce));
+      else work(atOnce);
     },
     outfitReady() {
       return Promise.resolve(dressing).then(() => Promise.all([...compiles.values()])).then(() => undefined);

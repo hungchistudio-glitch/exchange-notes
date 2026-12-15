@@ -41,8 +41,10 @@ export function drawFormShadow(
 
   const { front } = build();
   standAlone(front);
-  // Its one skin, as it will be worn (skin/): its outline is the skin's.
-  fuse(front);
+  // Its one skin, as it will be worn (skin/): its outline is the skin's. Made of the animal, as realise() does, so one made ahead fits it.
+  const animals: THREE.Object3D[] = [];
+  front.traverse(child => { if (child.userData.realisable) animals.push(child); });
+  for (const animal of animals.length ? animals : [front]) fuse(animal);
   // As built: a ring form lies on its belly along +X, seen from the side; the others stand.
   front.position.set(0, 0, 0);
   front.rotation.set(0, 0, 0);

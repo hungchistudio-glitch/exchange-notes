@@ -15,6 +15,7 @@ import { useFamily } from "@/lib/shop/family";
 import { formName } from "@/lib/shop/formNames";
 import { daysTogether, GROWS_AT, LAST_STAGE, stageFrom, stageOf, wordsToGrow } from "@/lib/shop/growth";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
+import { loadSkin } from "@/lib/yumi3d/skin/baked";
 
 import CompanionWord, { type CompanionWordHandle } from "./CompanionWord";
 import { PetBubble } from "./PetBubble";
@@ -263,6 +264,7 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone }: {
     if (!nextKey || leaving) return;
     const [id, at] = nextKey.split("@");
     let idle = 0;
+    void loadSkin(id, Number(at));
     const draw = () => setShadow({ key: nextKey, url: lentRef.current?.handle.formShadow?.(id, Number(at)) ?? null });
     const timer = window.setTimeout(() => {
       idle = typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(draw, { timeout: 1500 }) : window.setTimeout(draw, 0);

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-import { tellSouls } from "@/lib/yumi3d/souls/world";
+import { soulWorld, tellSouls } from "@/lib/yumi3d/souls/world";
 
 import { daysTogether, isAnniversary, LAST_STAGE, stageOf, type Companionship, type GrowthStage } from "./growth";
 import { tellEgg } from "./soulSigns";
@@ -194,6 +194,11 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 const read = () => { hydrate(); return family; };
+/** How big each of them is as far as this device knows, for something that has to be ready for it. */
+export function keptSizes(): Readonly<Record<string, number>> {
+  hydrate();
+  return soulWorld().grown;
+}
 /* The server knows nobody, and the first client render agrees with it. */
 export const useFamily = () => useSyncExternalStore(subscribe, read, () => NONE);
 export const getFamily = read;

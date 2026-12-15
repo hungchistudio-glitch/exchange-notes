@@ -5,6 +5,7 @@ import { ELEMENT_ACCENT, elementOf, type PetElement } from "@/lib/shop/elements"
 import { buildCreature } from "../outfit";
 import { makeStudioEnvironment } from "../scene";
 import { cloneWithSkin } from "../skin";
+import { loadSkin, soon } from "../skin/baked";
 import { lavaHeart, layerForm, makeCocoon, makeFlash, makeFloor, type Cocoon } from "./cocoons";
 import { makeGrains, type GrainField } from "./grains";
 import { beforeAces, makeLens, type Lens } from "./post";
@@ -137,6 +138,7 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
   const lens: Lens | null = light ? null : makeLens(renderer, night);
   const exposure = renderer.toneMappingExposure;
 
+  await soon([loadSkin(id, from), loadSkin(id, to)]);
   const oldForm = buildCreature(id, from);
   const newForm = buildCreature(id, to);
   if (!oldForm || !newForm) {
