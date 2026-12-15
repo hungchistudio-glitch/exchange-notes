@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import { bake, group, mesh, phys, std } from "../outfitKit";
 import { real } from "../realism";
-import { drawnByTendril } from "../skin";
+import { drawnByTendril } from "../skin/tendrils";
 import { clamp01, hash, mix, wander, type Piece, TAU, type SoulFrame } from "./soul";
 
 /* =========================================================
@@ -329,6 +329,8 @@ export function insect(kind: "bee" | "ladybird" | "moth"): Insect {
 
 // --------------------------------------------------------------- tendrils
 
+const corner = new THREE.Vector3();
+
 /** A soft limb: a tentacle, a tail, a stem. It grows along +Y from its root and bends as it is told. */
 export class Tendril {
   readonly mesh: THREE.Mesh;
@@ -356,6 +358,10 @@ export class Tendril {
     }
     geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
     geometry.setIndex(index);
+    for (let j = 0; j <= around; j += 1) {
+      this.circle[j * 2] = Math.cos((j / around) * Math.PI * 2);
+      this.circle[j * 2 + 1] = Math.sin((j / around) * Math.PI * 2);
+    }
     this.mesh = new THREE.Mesh(geometry, material);
     this.mesh.frustumCulled = false;
     drawnByTendril(this.mesh, this);
@@ -366,6 +372,7 @@ export class Tendril {
      bones follow once the skin has taken it in (skin/, Chi, 2026-12-13:
      尾巴沒接好). */
   private readonly rings: Float64Array = new Float64Array((this.segments + 1) * 5);
+  private readonly circle: Float64Array = new Float64Array((this.around + 1) * 2);
   /** One bone a ring, children of its mesh, made by the skin (skin/index.ts). */
   bones: THREE.Object3D[] | null = null;
 
@@ -398,8 +405,6 @@ export class Tendril {
 
   /** `bend` in all its length (radians, toward +X), a travelling `wave` of that height, `sway` out of the plane, `reach` its length. */
   pose(bend: number, wave: number, phase: number, sway = 0, reach = 1, curl = 0) {
-    const p = this.position.array as Float32Array;
-    const n = this.normal.array as Float32Array;
     const step = (this.length * reach) / this.segments;
     let x = 0, y = 0, z = 0;
     for (let i = 0; i <= this.segments; i += 1) {
@@ -410,33 +415,86 @@ export class Tendril {
       const r = this.radius(t) * Math.min(1, reach * 1.6);
       const ring = i * 5;
       this.rings[ring] = x; this.rings[ring + 1] = y; this.rings[ring + 2] = z; this.rings[ring + 3] = a; this.rings[ring + 4] = r;
-      for (let j = 0; j <= this.around; j += 1) {
-        const b = (j / this.around) * Math.PI * 2;
-        const u = Math.cos(b), v = Math.sin(b);
-        const k = (i * (this.around + 1) + j) * 3;
+      x += s * step; y += c * step; z += out * step;
+    }
+    // Taken into a skin, or drawn with its other parts (drawTogether.ts): its rings are all they read.
+    if (this.mesh.layers.mask !== 0) this.write();
+    if (this.bones) this.placeBones();
+    return this.tip.set(x, y, z);
+  }
+
+  /** Its points from its rings as last posed, for a mesh drawn by itself. */
+  write() {
+    const p = this.position.array as Float32Array;
+    const n = this.normal.array as Float32Array;
+    const { rings, circle, around } = this;
+    for (let i = 0, k = 0; i <= this.segments; i += 1) {
+      const ring = i * 5;
+      const x = rings[ring], y = rings[ring + 1], z = rings[ring + 2], r = rings[ring + 4];
+      const s = Math.sin(rings[ring + 3]), c = Math.cos(rings[ring + 3]);
+      for (let j = 0; j <= around; j += 1, k += 3) {
+        const u = circle[j * 2], v = circle[j * 2 + 1];
         p[k] = x + c * u * r; p[k + 1] = y - s * u * r; p[k + 2] = z + v * r;
         n[k] = c * u; n[k + 1] = -s * u; n[k + 2] = v;
       }
-      x += s * step; y += c * step; z += out * step;
     }
     this.position.needsUpdate = true;
     this.normal.needsUpdate = true;
-    if (this.bones) this.placeBones();
-    return this.tip.set(x, y, z);
+  }
+
+  /** The point `k` round its ring `ring`, as last posed, in its mesh's frame. */
+  pointAt(ring: number, k: number, into: THREE.Vector3) {
+    const at = ring * 5, { rings, circle } = this;
+    const u = circle[k * 2] * rings[at + 4];
+    return into.set(rings[at] + Math.cos(rings[at + 3]) * u, rings[at + 1] - Math.sin(rings[at + 3]) * u, rings[at + 2] + circle[k * 2 + 1] * rings[at + 4]);
+  }
+
+  /** How many rings it has. */
+  get count() { return this.segments + 1; }
+  /** How wide ring `i` is built; 1 for one that closes to a point. */
+  wide(i: number) { return this.radius(i / this.segments) || 1; }
+  /** Its point `n` as built, on its own ring before that is turned or placed, and which way it faces. */
+  built(n: number, position: Float32Array, normal: Float32Array, at: number) {
+    const ring = Math.floor(n / (this.around + 1)), k = n % (this.around + 1), wide = this.wide(ring);
+    normal[at] = this.circle[k * 2]; normal[at + 2] = this.circle[k * 2 + 1];
+    position[at] = normal[at] * wide; position[at + 2] = normal[at + 2] * wide;
+  }
+  /** Where ring `i` is now, turned as it is and grown as it has, from a ring as wide as `wide`. */
+  place(i: number, into: THREE.Matrix4) {
+    const at = i * 5, { rings } = this;
+    const g = rings[at + 4] / this.wide(i);
+    const c = Math.cos(rings[at + 3]) * g, s = Math.sin(rings[at + 3]) * g;
+    return into.set(
+      c, s, 0, rings[at],
+      -s, c, 0, rings[at + 1],
+      0, 0, g, rings[at + 2],
+      0, 0, 0, 1,
+    );
+  }
+  /** As it is posed now; called, it is so again (souls/soul.ts, hold). */
+  keep() {
+    const was = this.rings.slice();
+    return () => {
+      this.rings.set(was);
+      if (this.mesh.layers.mask !== 0) this.write();
+      if (this.bones) this.placeBones();
+    };
   }
   readonly tip = new THREE.Vector3();
 
   /** The middle of it at `t` as it was last posed, and which way it leans there. */
   along(t: number, out: THREE.Vector3) {
-    const p = this.position.array as Float32Array;
     const i = Math.min(this.segments - 1, Math.floor(t * this.segments));
-    const row = (this.around + 1) * 3;
     // Opposite corners of two rings: the first of each is out along +X, half way round is along -X.
-    const a = i * row, b = (i + 1) * row, h = Math.round(this.around / 2) * 3;
-    const ax = (p[a] + p[a + h]) / 2, ay = (p[a + 1] + p[a + h + 1]) / 2;
-    const bx = (p[b] + p[b + h]) / 2, by = (p[b + 1] + p[b + h + 1]) / 2;
+    const h = Math.round(this.around / 2);
+    const { x: x0, y: y0, z: z0 } = this.pointAt(i, 0, corner);
+    const { x: x1, y: y1, z: z1 } = this.pointAt(i, h, corner);
+    const ax = (x0 + x1) / 2, ay = (y0 + y1) / 2;
+    const { x: x2, y: y2 } = this.pointAt(i + 1, 0, corner);
+    const { x: x3, y: y3 } = this.pointAt(i + 1, h, corner);
+    const bx = (x2 + x3) / 2, by = (y2 + y3) / 2;
     const k = t * this.segments - i;
-    out.set(ax + (bx - ax) * k, ay + (by - ay) * k, (p[a + 2] + p[a + h + 2]) / 2);
+    out.set(ax + (bx - ax) * k, ay + (by - ay) * k, (z0 + z1) / 2);
     return Math.atan2(bx - ax, by - ay);
   }
 }

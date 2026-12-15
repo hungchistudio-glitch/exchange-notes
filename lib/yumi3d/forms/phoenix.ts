@@ -151,7 +151,7 @@ function buildPerched(): FormPiece {
   formLife(front, {
     seed: 171, head: face, up: UP, down: DOWN, tilt: 0.1, body, tails: [...tails, ...face.crest],
     lights: [{ at: [0.13, 0.34, 0.22], colour: k.c.glow, size: 0.26, base: 0.55 }],
-    orbit: { geometry: new THREE.OctahedronGeometry(0.012, 0), material: k.light, count: 5, r: 0.42, y: 0.42, z: 0, speed: 0.35, size: 0.12, tilt: 0.4, colour: k.c.glow },
+    orbit: { geometry: new THREE.OctahedronGeometry(0.012, 0), material: k.light, count: 5, r: 0.42, y: 0.42, z: 0, speed: 0.35, size: 1, tilt: 0.4, colour: k.c.glow },
     more: piece => {
       const burn = breathes(piece, fire);
       return f => {

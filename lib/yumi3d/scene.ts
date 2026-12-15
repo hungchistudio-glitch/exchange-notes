@@ -12,6 +12,7 @@ import { buildEarmuffsPiece, createOutfitRig } from "./outfit";
 import type { PieceSound } from "./livingPieces";
 import { ROTATION_CRUISE_SPEED, createYumiRotation } from "./rotation";
 import { loadSouls, loadTogether } from "./souls/registry";
+import { createPace } from "./pace";
 import { createSpinBlur } from "./spinBlur";
 import { drawFormShadow } from "./formShadow";
 
@@ -514,7 +515,15 @@ export function createYumiScene(
     return null;
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, options.maxPixelRatio ?? 2));
+  const fullRatio = Math.min(window.devicePixelRatio || 1, options.maxPixelRatio ?? 2);
+  renderer.setPixelRatio(fullRatio);
+  /* A little less of it, only while a device cannot keep up (pace.ts). */
+  const pace = createPace();
+  /** Just before a draw, so a canvas made again is never seen empty. */
+  const keepPace = () => {
+    const ratio = pace.share === 1 ? fullRatio : Math.max(1, fullRatio * pace.share);
+    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
+  };
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -1323,6 +1332,16 @@ export function createYumiScene(
         return;
       }
 
+      if (film || parts || compiling.size || options.reducedMotion) pace.wait();
+      else pace.frame(nowMs);
+      keepPace();
+
+      /* Where everything is, worked out once: she is drawn twice a frame, on
+         the floor and on the screen, and three works it out again for each
+         (a pet is hundreds of parts). */
+      scene.updateMatrixWorld();
+      scene.matrixWorldAutoUpdate = false;
+
       /* Her shadow or her reflection, from the pose just set. */
       if (film || parts) ground.skip();
       else {
@@ -1338,6 +1357,7 @@ export function createYumiScene(
       const blurred = !options.reducedMotion && !film && !closeTo && spinBlur.render(scene, camera, model, lastTurn);
       lastTurn.copy(model.quaternion);
       if (!blurred) renderer.render(scene, camera);
+      scene.matrixWorldAutoUpdate = true;
       drawnOnce = true;
     },
 
@@ -1427,6 +1447,7 @@ export function createYumiScene(
       }
     },
     setOutfit(next) {
+      pace.afresh();
       dressAgain = () => { this.setOutfit?.(next); };
       endDressing?.();
       scan?.begin(drawnOnce);

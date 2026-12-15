@@ -1,5 +1,9 @@
 import * as THREE from "three";
 
+import { Bones } from "./bones";
+import { tendrilOf } from "./skin/tendrils";
+import type { Tendril } from "./souls/creatures";
+
 /* =========================================================
    Moving parts, drawn together (Chi, 2026-12-15: 目前很卡，像是主頁商店頁
    甚至其他頁等等，徹底檢查出問題來源)
@@ -23,9 +27,13 @@ import * as THREE from "three";
    metal are one kind: those are read from the parts' own materials each
    time they are drawn (`tones`), so a soul may still light one up.
 
-   Left as they are: what changes its shape as it goes (a tail, a fin, a
-   flame), fur, sprites, motes, and any material with a program this does not
-   know.
+   A tail, a tentacle or a flame that bends (souls/creatures.ts, Tendril) is
+   carried by its rings: its points are placed by the graphics card, and
+   nothing is worked out or sent for each of them any more.
+
+   Left as they are: anything else that changes its shape as it goes (a fin,
+   a wing's cloak), fur, sprites, motes, and any material with a program this
+   does not know.
 
    Same triangles, same places, same look. tests/yumiDrawTogether.test.ts
    plays every form through a day and holds each point of it to the part it
@@ -43,56 +51,42 @@ type Part = {
   mesh: THREE.Mesh;
   /** Where it is in the piece as built. A part built at no size (its soul grows it) is taken at full size. */
   rest: THREE.Matrix4;
+  /** Its bone, or the first of its rings'. */
   bone: number;
+  tendril: Tendril | null;
 };
 
+const NOWHERE = new Float32Array(16);
 const bare = (value: number) => (Math.abs(value) < 1e-5 ? 1 : value);
 
-/** The bones: the parts themselves. One that is hidden, or in something hidden, is drawn at no size. */
-class Carriers extends THREE.Skeleton {
+/** The bones: the parts themselves, and a tendril's rings. One that is hidden, or in something hidden, is drawn at no size. */
+class Carriers extends Bones {
   private readonly shown: Uint8Array;
-  private readonly offset = new THREE.Matrix4();
+  private readonly moved = new THREE.Matrix4();
   constructor(
     carriers: readonly THREE.Object3D[],
     inverses: THREE.Matrix4[],
     /** Every node between the piece and its parts, each after its parent. */
     private readonly tree: ReadonlyArray<{ node: THREE.Object3D; up: number }>,
     private readonly place: readonly number[],
+    private readonly rings: ReadonlyArray<{ tendril: Tendril; ring: number } | null>,
   ) {
     super(carriers as unknown as THREE.Bone[], inverses);
     this.shown = new Uint8Array(tree.length);
   }
 
   override update() {
-    const { tree, shown, place, bones, boneInverses, offset } = this;
-    const out = this.boneMatrices as Float32Array;
+    const { tree, shown, place, rings, bones, boneInverses, moved } = this;
     for (let i = 0; i < tree.length; i += 1) shown[i] = tree[i].node.visible && (tree[i].up < 0 || shown[tree[i].up]) ? 1 : 0;
     let changed = false;
     for (let i = 0; i < bones.length; i += 1) {
-      const at = i * 16;
-      if (!shown[place[i]]) {
-        if (out[at + 15] !== 0) { out.fill(0, at, at + 16); changed = true; }
-        continue;
-      }
-      const e = offset.multiplyMatrices(bones[i].matrixWorld, boneInverses[i]).elements;
-      for (let k = 0; k < 16; k += 1) {
-        const v = Math.fround(e[k]);
-        if (v !== out[at + k]) { out[at + k] = v; changed = true; }
-      }
+      const ring = rings[i];
+      const e = !shown[place[i]] ? NOWHERE
+        : ring ? ring.tendril.place(ring.ring, moved).premultiply(bones[i].matrixWorld).elements
+          : moved.multiplyMatrices(bones[i].matrixWorld, boneInverses[i]).elements;
+      if (this.put(i, e)) changed = true;
     }
-    // Drawn twice a frame, for the screen and her reflection: sent up once.
-    if (changed && this.boneTexture) this.boneTexture.needsUpdate = true;
-  }
-
-  /** Sixteen bones a row and no more rows than there are, rather than a square of powers of two. */
-  override computeBoneTexture() {
-    const rows = Math.ceil(this.bones.length / 16);
-    const data = new Float32Array(rows * 64 * 4);
-    data.set(this.boneMatrices as Float32Array);
-    this.boneMatrices = data;
-    this.boneTexture = new THREE.DataTexture(data, 64, rows, THREE.RGBAFormat, THREE.FloatType);
-    this.boneTexture.needsUpdate = true;
-    return this;
+    if (changed) this.send();
   }
 }
 
@@ -103,7 +97,8 @@ const isPlain = (material: THREE.Material): material is THREE.MeshStandardMateri
 const known = (material: THREE.Material) =>
   !(material as THREE.ShaderMaterial).isShaderMaterial && (!Object.hasOwn(material, "onBeforeCompile") || !!material.userData.skin);
 
-function keepsItsShape(object: THREE.Object3D): object is THREE.Mesh {
+/** Whether it can be drawn with the others: it keeps its shape, or bends by rings. */
+function carried(object: THREE.Object3D): object is THREE.Mesh {
   const mesh = object as THREE.Mesh;
   if (!mesh.isMesh || mesh.layers.mask === 0 || mesh.name === "fur") return false;
   if ((mesh as THREE.InstancedMesh).isInstancedMesh || (mesh as THREE.SkinnedMesh).isSkinnedMesh || Array.isArray(mesh.material)) return false;
@@ -111,7 +106,10 @@ function keepsItsShape(object: THREE.Object3D): object is THREE.Mesh {
   const { geometry } = mesh;
   if (!geometry.attributes.position || !geometry.attributes.normal || Object.keys(geometry.morphAttributes).length) return false;
   if (geometry.drawRange.start !== 0 || geometry.drawRange.count !== Infinity) return false;
-  return Object.values(geometry.attributes).every(a => a instanceof THREE.BufferAttribute && a.usage === THREE.StaticDrawUsage);
+  // Fur grown on a tendril is drawn from the tendril's own points.
+  const bends = !!tendrilOf(mesh) && !mesh.children.some(child => child.name === "fur");
+  return Object.entries(geometry.attributes).every(([name, a]) =>
+    a instanceof THREE.BufferAttribute && (a.usage === THREE.StaticDrawUsage || (bends && (name === "position" || name === "normal"))));
 }
 
 /** What a tone carries, and what makes no difference to the picture (three reads envMapIntensity only for a map of its own). */
@@ -228,7 +226,7 @@ type Group = { parts: Part[]; tones: THREE.MeshStandardMaterial[] | null; names:
 const point = new THREE.Vector3();
 const facing = new THREE.Matrix3();
 
-/** The parts' points in one geometry, each where it rests in the piece, and held by its part's bone. */
+/** The parts' points in one geometry, each where it rests in the piece (a tendril's, on its ring), and held by its part's bone. */
 function copied({ parts, tones, names }: Group): THREE.BufferGeometry {
   let points = 0, corners = 0;
   for (const { mesh } of parts) {
@@ -245,16 +243,23 @@ function copied({ parts, tones, names }: Group): THREE.BufferGeometry {
     const Kind = array.constructor as new (length: number) => Float32Array;
     return { name, itemSize, normalized, array: new Kind(points * itemSize) };
   });
+  // Where it all is as it rests, whatever frame its points are kept in.
+  const bounds = new THREE.Box3();
   let v = 0, c = 0;
-  for (const { mesh, rest: matrix, bone } of parts) {
+  for (const { mesh, rest: matrix, bone, tendril } of parts) {
     const { attributes, index: own } = mesh.geometry;
     const at = attributes.position as THREE.BufferAttribute, way = attributes.normal as THREE.BufferAttribute;
     const tone = tones ? tones.indexOf(mesh.material as THREE.MeshStandardMaterial) : 0;
     facing.getNormalMatrix(matrix);
+    const around = tendril ? at.count / tendril.count : 1;
     for (let i = 0; i < at.count; i += 1) {
-      point.fromBufferAttribute(at, i).applyMatrix4(matrix).toArray(position, (v + i) * 3);
-      point.fromBufferAttribute(way, i).applyNormalMatrix(facing).toArray(normal, (v + i) * 3);
-      skinIndex[(v + i) * 4] = bone;
+      bounds.expandByPoint(point.fromBufferAttribute(at, i).applyMatrix4(matrix));
+      if (tendril) tendril.built(i, position, normal, (v + i) * 3);
+      else {
+        point.toArray(position, (v + i) * 3);
+        point.fromBufferAttribute(way, i).applyNormalMatrix(facing).toArray(normal, (v + i) * 3);
+      }
+      skinIndex[(v + i) * 4] = bone + (tendril ? Math.floor(i / around) : 0);
       skinIndex[(v + i) * 4 + 1] = tone;
       skinWeight[(v + i) * 4] = 255;
     }
@@ -276,8 +281,8 @@ function copied({ parts, tones, names }: Group): THREE.BufferGeometry {
   geometry.setAttribute("skinIndex", new THREE.BufferAttribute(skinIndex, 4));
   geometry.setAttribute("skinWeight", new THREE.BufferAttribute(skinWeight, 4, true));
   geometry.setIndex(new THREE.BufferAttribute(index, 1));
-  geometry.computeBoundingBox();
-  geometry.computeBoundingSphere();
+  geometry.boundingBox = bounds;
+  geometry.boundingSphere = bounds.getBoundingSphere(new THREE.Sphere());
   return geometry;
 }
 
@@ -285,8 +290,8 @@ function copied({ parts, tones, names }: Group): THREE.BufferGeometry {
 export const drawnTogether = (object: THREE.Object3D) => object.userData.together === true;
 
 /**
- * Draws every part of these that keeps its shape together with the others of
- * its kind. Once, when a piece is whole and alive, before it has moved.
+ * Draws every part of these that keeps its shape, or bends by rings, together
+ * with the others of its kind. Once, when a piece is whole and alive, before it has moved.
  */
 export function drawTogether(roots: readonly THREE.Object3D[]) {
   for (const root of roots) {
@@ -294,14 +299,20 @@ export function drawTogether(roots: readonly THREE.Object3D[]) {
     const tree: Array<{ node: THREE.Object3D; up: number }> = [];
     const parts: Part[] = [];
     const carriers: THREE.Object3D[] = [], inverses: THREE.Matrix4[] = [], place: number[] = [];
+    const rings: Array<{ tendril: Tendril; ring: number } | null> = [];
     const scale = new THREE.Vector3();
     const walk = (object: THREE.Object3D, up: number, rest: THREE.Matrix4) => {
       const here = tree.push({ node: object, up }) - 1;
-      if (keepsItsShape(object)) {
-        parts.push({ mesh: object, rest, bone: carriers.length });
-        carriers.push(object);
-        inverses.push(rest.clone().invert());
-        place.push(here);
+      if (carried(object)) {
+        const tendril = tendrilOf(object) ?? null;
+        parts.push({ mesh: object, rest, bone: carriers.length, tendril });
+        const inverse = rest.clone().invert();
+        for (let ring = 0; ring < (tendril?.count ?? 1); ring += 1) {
+          carriers.push(object);
+          inverses.push(inverse);
+          place.push(here);
+          rings.push(tendril && { tendril, ring });
+        }
       }
       for (const child of object.children) {
         const own = new THREE.Matrix4();
@@ -338,10 +349,10 @@ export function drawTogether(roots: readonly THREE.Object3D[]) {
          Where it hides nothing behind it, once is the same; where it does,
          it is two meshes here, whose programs never change. */
       const bothSides = !!group.tones && look.transparent && look.side === THREE.DoubleSide && !look.forceSinglePass;
-      if (group.parts.length < 2 && !bothSides) continue;
+      if (group.parts.length < 2 && !bothSides && !group.parts[0].tendril) continue;
       const geometry = copied(group);
       const sides = !bothSides ? [look.side] : look.depthWrite ? [THREE.BackSide, THREE.FrontSide] : [THREE.DoubleSide];
-      bones ??= new Carriers(carriers, inverses, tree, place);
+      bones ??= new Carriers(carriers, inverses, tree, place, rings);
       for (const side of sides) {
         const tone = group.tones ? toned(first.material as THREE.MeshStandardMaterial, group.tones) : null;
         if (tone) { tone.material.side = side; tone.material.forceSinglePass = true; }

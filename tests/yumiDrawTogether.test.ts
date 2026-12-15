@@ -6,6 +6,7 @@ import { COMPANION_ITEMS, HATCHLING_ITEMS, isLittleOne } from "@/lib/shop/compan
 import { drawnTogether, drawTogether, onlyDrawn, TOGETHER, TONE_SWAPS } from "@/lib/yumi3d/drawTogether";
 import { hasForm } from "@/lib/yumi3d/forms";
 import { createOutfitRig } from "@/lib/yumi3d/outfit";
+import { tendrilOf } from "@/lib/yumi3d/skin/tendrils";
 import { loadAllSouls } from "@/lib/yumi3d/souls/registry";
 import { pretendSkies, tellSouls } from "@/lib/yumi3d/souls/world";
 
@@ -67,12 +68,13 @@ function watch(her: THREE.Object3D) {
     const one = object as THREE.SkinnedMesh;
     const bone = one.geometry.attributes.skinIndex;
     const points: Drawn["points"] = [];
-    let last = -1, i = 0;
+    let last: THREE.Object3D | null = null, i = 0;
     for (let v = 0; v < bone.count; v += 1) {
-      const b = bone.getX(v);
-      if (b !== last) { last = b; i = 0; }
+      // A tendril has a bone for each of its rings, all of them its one mesh.
+      const of = one.skeleton.bones[bone.getX(v)];
+      if (of !== last) { last = of; i = 0; }
       // A few points of each part are enough to hold all of it: it moves as one.
-      if (i % 37 === 0 || i === 1) points.push({ at: v, part: parts.get(one.skeleton.bones[b])!, i });
+      if (i % 37 === 0 || i === 1) points.push({ at: v, part: parts.get(of)!, i });
       i += 1;
     }
     drawn.push({ one, points });
@@ -86,6 +88,8 @@ const bone = new THREE.Matrix4();
 function hold({ parts, drawn }: ReturnType<typeof watch>, her: THREE.Object3D, name: string) {
   her.updateMatrixWorld(true);
   let worst = 0, seen = 0;
+  // A tendril drawn with the others leaves its own points as they were built: written here to be compared.
+  for (const { mesh } of parts.values()) tendrilOf(mesh)?.write();
   for (const { one, points } of drawn) {
     one.skeleton.update();
     const matrices = one.skeleton.boneMatrices as Float32Array;
@@ -106,7 +110,7 @@ function hold({ parts, drawn }: ReturnType<typeof watch>, her: THREE.Object3D, n
   for (const part of parts.values()) {
     expect(part.mesh.geometry, `${name}: ${part.mesh.name || "a part"} changed its shape`).toBe(part.geometry);
     expect(part.mesh.material, `${name}: ${part.mesh.name || "a part"} changed its surface`).toBe(part.material);
-    expect((part.geometry.attributes.position as THREE.BufferAttribute).version, `${name}: ${part.mesh.name || "a part"} bent`).toBe(part.version);
+    if (!tendrilOf(part.mesh)) expect((part.geometry.attributes.position as THREE.BufferAttribute).version, `${name}: ${part.mesh.name || "a part"} bent`).toBe(part.version);
   }
 }
 

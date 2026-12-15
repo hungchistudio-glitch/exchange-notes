@@ -126,6 +126,7 @@ export function createSpinBlur(renderer: THREE.WebGLRenderer) {
       add.uniforms.weight.value = 1 / count;
       for (let i = 0; i < count; i++) {
         turning.quaternion.copy(open).slerp(end, i / (count - 1));
+        turning.updateMatrixWorld();
         renderer.autoClear = true;
         renderer.setRenderTarget(sample);
         renderer.render(scene, camera);
@@ -135,6 +136,7 @@ export function createSpinBlur(renderer: THREE.WebGLRenderer) {
         renderer.render(quadScene, quadCamera);
       }
       turning.quaternion.copy(end);
+      turning.updateMatrixWorld();
 
       renderer.autoClear = true;
       renderer.setRenderTarget(before);

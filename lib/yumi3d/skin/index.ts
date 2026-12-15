@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 
-import type { Tendril } from "../souls/creatures";
+import { Bones } from "../bones";
 import { colourAt, field, isCoat, joinSweeps, Kind, neckBetween, shapeOf, sweepOf, type Shape, type SweepRing } from "./field";
 import { countAt, surface } from "./mesher";
+import { tendrilOf } from "./tendrils";
 
 const painted = new THREE.Color();
 
@@ -76,25 +77,8 @@ function collect(root: THREE.Object3D, visit: (mesh: THREE.Mesh) => void) {
   walk(root);
 }
 
-/**
- * Makes one skin of a little one's coat. Nothing happens to a piece with
- * fewer than two parts to join. `outside`: the triangles of the rest of the
- * piece it is part of. Returns the skin, or null.
- */
-/*
- * What a skin needs to know about a part, kept beside it rather than in its
- * userData: three's clone() copies userData through JSON, and a Tendril
- * holds its own mesh, so a pet holding one could not be cloned at all (the
- * evolution studio's mirror, 2026-12-14). A skin in its root's userData
- * would have been written out whole the same way.
- */
-const tendrils = new WeakMap<THREE.Object3D, Tendril>();
+/* Kept beside its root, not in its userData: three's clone() writes userData out whole (tendrils.ts). */
 const skins = new WeakMap<THREE.Object3D, THREE.SkinnedMesh>();
-
-/** Says which Tendril draws `mesh`, so its skin can give it a bone a ring. */
-export function drawnByTendril(mesh: THREE.Object3D, tendril: Tendril) {
-  tendrils.set(mesh, tendril);
-}
 
 /**
  * A copy of a piece whose skins bend with the copy's own bones. A plain
@@ -105,6 +89,11 @@ export function cloneWithSkin<T extends THREE.Object3D>(source: T): T {
   return cloneSkinned(source) as T;
 }
 
+/**
+ * Makes one skin of a little one's coat. Nothing happens to a piece with
+ * fewer than two parts to join. `outside`: the triangles of the rest of the
+ * piece it is part of. Returns the skin, or null.
+ */
 export function fuse(root: THREE.Object3D, outside = 0): THREE.SkinnedMesh | null {
   const already = skins.get(root);
   if (already) return already;
@@ -134,7 +123,7 @@ export function fuse(root: THREE.Object3D, outside = 0): THREE.SkinnedMesh | nul
   collect(root, mesh => {
     if (!isCoat(mesh.material)) return;
     local.multiplyMatrices(home, mesh.matrixWorld);
-    const tendril = tendrils.get(mesh);
+    const tendril = tendrilOf(mesh);
     let sweep = (mesh.userData.sweep ?? mesh.geometry.userData.sweep) as SweepRing[] | undefined;
     // A tube is rooted at its thick end, where its fillet is (a tail at the body, a dragon's coil at its neck).
     if (sweep && !mesh.userData.sweep && sweep.length >= 2 && sweep[0][3] < sweep[sweep.length - 1][3]) sweep = [...sweep].reverse();
@@ -246,7 +235,11 @@ export function fuse(root: THREE.Object3D, outside = 0): THREE.SkinnedMesh | nul
   root.add(skin);
   root.updateMatrixWorld(true);
   // Its parts are its bones as they are (a skeleton reads only their world matrices).
-  skin.bind(new THREE.Skeleton(bones as THREE.Bone[]), skin.matrixWorld.clone());
+  skin.bind(new Bones(bones as THREE.Bone[]), skin.matrixWorld.clone());
+  // Its bounds as it rests: three works them out from every bent point otherwise, the first time it is asked.
+  skin.boundingBox = geometry.boundingBox!.clone();
+  skin.boundingSphere = geometry.boundingSphere!.clone();
+  skin.boundingSphere.radius *= 1.25;
   skins.set(root, skin);
 
   for (const mesh of sources) {

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { shareMaterials } from "../outfitKit";
+import { tendrilOf } from "../skin/tendrils";
 import { spread, weld } from "../weld";
 
 import type { SoulWorld } from "./world";
@@ -241,6 +242,8 @@ export class Piece {
       const attributes = (object as THREE.Mesh).geometry?.attributes as Record<string, THREE.BufferAttribute> | undefined;
       if (attributes?.position?.usage === THREE.DynamicDrawUsage) held.push(attributes.position, attributes.normal);
       for (const attribute of held) if (attribute) this.kept.push({ attribute, was: Float32Array.from(attribute.array as ArrayLike<number>) });
+      const tendril = tendrilOf(object);
+      if (tendril) this.whenStill(tendril.keep());
     });
   }
 
