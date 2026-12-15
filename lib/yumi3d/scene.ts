@@ -5,6 +5,7 @@ import { isLittleOne } from "@/lib/shop/companionCollection";
 
 import { EYE_RADIUS, SHELL_RADIUS, TUBE_RADIUS } from "./anatomy";
 import { ARM_ROOT, EYE_REST, buildYumiActor } from "./actor";
+import { onlyDrawn } from "./drawTogether";
 import { createDressScan, type DressScanPhase } from "./dressScan";
 import { createYumiGround, type YumiGround } from "./ground";
 import { buildEarmuffsPiece, createOutfitRig } from "./outfit";
@@ -624,7 +625,7 @@ export function createYumiScene(
     const current = () => !disposed && giving === mine;
     const compileFor = ({ brought, begin }: { brought: readonly THREE.Object3D[]; begin(): void }) => {
       void Promise.all(brought.map(object => {
-        const compile = renderer.compileAsync(object, camera, scene).catch(() => {}).then(() => ground.compile(object))
+        const compile = renderer.compileAsync(onlyDrawn(object), camera, scene).catch(() => {}).then(() => ground.compile(object))
           .finally(() => { compiles.delete(object); });
         compiles.set(object, compile);
         return compile;
@@ -666,7 +667,7 @@ export function createYumiScene(
       const piece = earmuffs;
       piece.visible = true;
       compiling.add(piece);
-      const compile = renderer.compileAsync(piece, camera, scene)
+      const compile = renderer.compileAsync(onlyDrawn(piece), camera, scene)
         .catch(() => {})
         .finally(() => { compiling.delete(piece); compiles.delete(piece); });
       compiles.set(piece, compile);
@@ -1352,7 +1353,7 @@ export function createYumiScene(
          hidden until this resolves, so that cost is never a frozen frame
          anyone sees. */
       readyPromise ??= renderer
-        .compileAsync(scene, camera)
+        .compileAsync(onlyDrawn(scene), camera, scene)
         .catch(() => undefined)
         // And what her reflection draws, where the ground is already set.
         .then(() => ground.compile(scene))
@@ -1447,7 +1448,7 @@ export function createYumiScene(
           pieces.push(piece);
           // compileAsync gathers what it needs now, while the piece is visible.
           // Then the programs her reflection draws it with (ground.compile).
-          const compiled = renderer.compileAsync(piece, camera, scene).catch(() => {}).then(() => ground.compile(piece));
+          const compiled = renderer.compileAsync(onlyDrawn(piece), camera, scene).catch(() => {}).then(() => ground.compile(piece));
           waits.push(compiled);
           // A piece still painting a texture elsewhere (an X-ray skin's veins,
           // livingSkins.ts) says so in userData.ready, and is waited for too.
@@ -1766,7 +1767,7 @@ export function createYumiScene(
           besideHolder.visible = true;
           for (const piece of built) {
             compiling.add(piece);
-            const compile = renderer.compileAsync(piece, camera, scene).catch(() => {}).then(() => ground.compile(piece))
+            const compile = renderer.compileAsync(onlyDrawn(piece), camera, scene).catch(() => {}).then(() => ground.compile(piece))
               .finally(() => { compiling.delete(piece); compiles.delete(piece); piece.visible = true; });
             compiles.set(piece, compile);
             piece.visible = false;

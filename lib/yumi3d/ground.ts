@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { onlyDrawn } from "./drawTogether";
 import {
   FLOOR_LIFE,
   FLOOR_SPEED,
@@ -705,7 +706,7 @@ export function createYumiGround(
       const previous = renderer.getRenderTarget();
       renderer.setRenderTarget(target);
       try {
-        return renderer.compileAsync(object, passCamera, scene).catch(() => {});
+        return renderer.compileAsync(onlyDrawn(object), passCamera, scene).catch(() => {});
       } finally {
         renderer.setRenderTarget(previous);
       }

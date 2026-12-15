@@ -10,6 +10,7 @@ import { COLLECTION04_BROW, COLLECTION04_CHARM, COLLECTION04_EARRINGS, COLLECTIO
 import { COLLECTION04_FINISHES } from "./collection04Finishes";
 import { collectCollection03Motion, updateCollection03Motion } from "./collection03Motion";
 import { soulWorld } from "./souls/world";
+import { drawnTogether, drawTogether } from "./drawTogether";
 import { gather } from "./gather";
 import { growUp } from "./keepsakes";
 import { realise } from "./realism";
@@ -2183,6 +2184,7 @@ function disposeObject(object: THREE.Object3D) {
   object.traverse(child => {
     const m = child as THREE.Mesh;
     if (m.geometry) geometries.add(m.geometry);
+    if ((child as THREE.SkinnedMesh).isSkinnedMesh) (child as THREE.SkinnedMesh).skeleton.dispose();
     const mat = m.material;
     if (Array.isArray(mat)) mat.forEach(x => materials.add(x));
     else if (mat) materials.add(mat);
@@ -2408,6 +2410,13 @@ function buildForSlot(slot: ShopSlot, id: string, stage = 0): { model?: THREE.Ob
     return { model: group(parts, anchor) };
   }
   return null;
+}
+
+/** Whether any part of it was built with its own soul (companions.ts, alive). */
+function isAlive(object: THREE.Object3D) {
+  let found = false;
+  object.traverse(child => { if (child.userData.soul) found = true; });
+  return found;
 }
 
 /** What a finger may land on: what a piece is made of, not its light, its sparks or what drifts off it. */
@@ -2782,6 +2791,8 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
         end = new End(objects, herInverse.copy(model.matrixWorld).invert());
       }
       worn.set(slot, { id, objects, motion: hasSoul(id) ? [] : collectCollection03Motion(objects), life: bringPieceToLife(id, objects), scanSide: 0, near: false, rouseAt: 0, end, grown, seat });
+      // Alive as it is built (companions.ts), its soul already has its parts: drawn as a dozen meshes, not two hundred.
+      if (objects.some(isAlive)) drawTogether(objects);
       // In its own place before it is seen, the others making room for it.
       if (seat) arrangeCrowd();
       yield objects;
@@ -2940,7 +2951,10 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
         if (slot === "pupil" || slot === "iris" || slot === "eyewear") continue;
         body.length = 0;
         solids(piece.objects, body);
-        for (const hit of raycaster.intersectObjects(body, false)) if (hit.distance < nearest) { nearest = hit.distance; id = piece.id; }
+        const hits = raycaster.intersectObjects(body, false);
+        // Parts drawn together are on no camera's layer, and a finger still lands on them.
+        for (const object of body) if (drawnTogether(object)) object.raycast(raycaster, hits);
+        for (const hit of hits) if (hit.distance < nearest) { nearest = hit.distance; id = piece.id; }
       }
       return id ? { id, distance: nearest } : null;
     },

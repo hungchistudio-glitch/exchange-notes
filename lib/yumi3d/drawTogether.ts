@@ -1,0 +1,381 @@
+import * as THREE from "three";
+
+/* =========================================================
+   Moving parts, drawn together (Chi, 2026-12-15: 目前很卡，像是主頁商店頁
+   甚至其他頁等等，徹底檢查出問題來源)
+
+   A grown little one is built of a hundred to four hundred parts: every
+   plate, feather, crystal and tooth its own mesh, because its soul turns
+   them. Each was set up and drawn by itself, every frame and again in her
+   reflection, and that, not the triangles, was what Home spent its frame on:
+   three guardians were over six hundred draws, and an iPhone's engine fell
+   from sixty frames a second to thirty.
+
+   `drawTogether` draws them as a dozen. Every part that keeps its shape is
+   copied into one mesh for each kind of surface, and each copy is carried by
+   the part it was copied from, as a bone carries skin: the soul still turns,
+   moves, grows and hides the parts themselves, and knows nothing of it. The
+   parts stay in the tree, drawn by no camera (their layers off, as a part
+   taken into the one skin is, skin/), still there for a finger to land on
+   (outfit.ts, pieceAt).
+
+   Plain surfaces that differ only in their colour, light, opacity, gloss and
+   metal are one kind: those are read from the parts' own materials each
+   time they are drawn (`tones`), so a soul may still light one up.
+
+   Left as they are: what changes its shape as it goes (a tail, a fin, a
+   flame), fur, sprites, motes, and any material with a program this does not
+   know.
+
+   Same triangles, same places, same look. tests/yumiDrawTogether.test.ts
+   plays every form through a day and holds each point of it to the part it
+   came from.
+   ========================================================= */
+
+/** How many different plain materials one mesh carries: three vec4 each, and WebGL promises 256 in all. */
+const TONES = 24;
+const PER_TONE = 12;
+
+/** Its own name among a piece's parts: the engine's, so nothing takes it for the piece (souls/ends.ts, skin/). */
+export const TOGETHER = "life-together";
+
+type Part = {
+  mesh: THREE.Mesh;
+  /** Where it is in the piece as built. A part built at no size (its soul grows it) is taken at full size. */
+  rest: THREE.Matrix4;
+  bone: number;
+};
+
+const bare = (value: number) => (Math.abs(value) < 1e-5 ? 1 : value);
+
+/** The bones: the parts themselves. One that is hidden, or in something hidden, is drawn at no size. */
+class Carriers extends THREE.Skeleton {
+  private readonly shown: Uint8Array;
+  private readonly offset = new THREE.Matrix4();
+  constructor(
+    carriers: readonly THREE.Object3D[],
+    inverses: THREE.Matrix4[],
+    /** Every node between the piece and its parts, each after its parent. */
+    private readonly tree: ReadonlyArray<{ node: THREE.Object3D; up: number }>,
+    private readonly place: readonly number[],
+  ) {
+    super(carriers as unknown as THREE.Bone[], inverses);
+    this.shown = new Uint8Array(tree.length);
+  }
+
+  override update() {
+    const { tree, shown, place, bones, boneInverses, offset } = this;
+    const out = this.boneMatrices as Float32Array;
+    for (let i = 0; i < tree.length; i += 1) shown[i] = tree[i].node.visible && (tree[i].up < 0 || shown[tree[i].up]) ? 1 : 0;
+    let changed = false;
+    for (let i = 0; i < bones.length; i += 1) {
+      const at = i * 16;
+      if (!shown[place[i]]) {
+        if (out[at + 15] !== 0) { out.fill(0, at, at + 16); changed = true; }
+        continue;
+      }
+      const e = offset.multiplyMatrices(bones[i].matrixWorld, boneInverses[i]).elements;
+      for (let k = 0; k < 16; k += 1) {
+        const v = Math.fround(e[k]);
+        if (v !== out[at + k]) { out[at + k] = v; changed = true; }
+      }
+    }
+    // Drawn twice a frame, for the screen and her reflection: sent up once.
+    if (changed && this.boneTexture) this.boneTexture.needsUpdate = true;
+  }
+
+  /** Sixteen bones a row and no more rows than there are, rather than a square of powers of two. */
+  override computeBoneTexture() {
+    const rows = Math.ceil(this.bones.length / 16);
+    const data = new Float32Array(rows * 64 * 4);
+    data.set(this.boneMatrices as Float32Array);
+    this.boneMatrices = data;
+    this.boneTexture = new THREE.DataTexture(data, 64, rows, THREE.RGBAFormat, THREE.FloatType);
+    this.boneTexture.needsUpdate = true;
+    return this;
+  }
+}
+
+const isPlain = (material: THREE.Material): material is THREE.MeshStandardMaterial =>
+  (material as THREE.MeshStandardMaterial).isMeshStandardMaterial && !Object.hasOwn(material, "onBeforeCompile");
+
+/** Skin, scales, eyes, feathers (realism/skin.ts): read from where each point was built, which it keeps. Fur stands out from its own part. */
+const known = (material: THREE.Material) =>
+  !(material as THREE.ShaderMaterial).isShaderMaterial && (!Object.hasOwn(material, "onBeforeCompile") || !!material.userData.skin);
+
+function keepsItsShape(object: THREE.Object3D): object is THREE.Mesh {
+  const mesh = object as THREE.Mesh;
+  if (!mesh.isMesh || mesh.layers.mask === 0 || mesh.name === "fur") return false;
+  if ((mesh as THREE.InstancedMesh).isInstancedMesh || (mesh as THREE.SkinnedMesh).isSkinnedMesh || Array.isArray(mesh.material)) return false;
+  if (Object.hasOwn(mesh, "onBeforeRender") || Object.hasOwn(mesh, "onAfterRender") || !known(mesh.material)) return false;
+  const { geometry } = mesh;
+  if (!geometry.attributes.position || !geometry.attributes.normal || Object.keys(geometry.morphAttributes).length) return false;
+  if (geometry.drawRange.start !== 0 || geometry.drawRange.count !== Infinity) return false;
+  return Object.values(geometry.attributes).every(a => a instanceof THREE.BufferAttribute && a.usage === THREE.StaticDrawUsage);
+}
+
+/** What a tone carries, and what makes no difference to the picture (three reads envMapIntensity only for a map of its own). */
+const TONED = new Set(["color", "opacity", "emissive", "emissiveIntensity", "roughness", "metalness", "sheenColor", "_sheen"]);
+const IDLE = new Set(["uuid", "name", "version", "userData", "defines", "_listeners", "clippingPlanes"]);
+
+/** Everything else about a plain material: two with the same of these are one kind. */
+function kindOf(material: THREE.MeshStandardMaterial): string {
+  const parts: string[] = [];
+  for (const [key, value] of Object.entries(material) as Array<[string, unknown]>) {
+    if (IDLE.has(key) || TONED.has(key) || value === null || value === undefined) continue;
+    if (key === "envMapIntensity" && !material.envMap) continue;
+    if (value instanceof THREE.Color) parts.push(`${key}:${value.r},${value.g},${value.b}`);
+    else if (value instanceof THREE.Texture) parts.push(`${key}:${value.uuid}`);
+    else if (value instanceof THREE.Vector2) parts.push(`${key}:${value.x},${value.y}`);
+    else if (typeof value !== "object") parts.push(`${key}:${String(value)}`);
+    else if (Array.isArray(value)) parts.push(`${key}:${value.join(",")}`);
+  }
+  if (((material as THREE.MeshPhysicalMaterial).sheen ?? 0) > 0) parts.push("sheen");
+  return parts.join("|");
+}
+
+const MAPS = ["map", "alphaMap", "aoMap", "bumpMap", "emissiveMap", "lightMap", "metalnessMap", "normalMap", "roughnessMap", "displacementMap", "clearcoatMap", "clearcoatNormalMap", "clearcoatRoughnessMap", "iridescenceMap", "iridescenceThicknessMap", "sheenColorMap", "sheenRoughnessMap", "specularColorMap", "specularIntensityMap", "thicknessMap", "transmissionMap"] as const;
+
+/** The attributes its surface reads, beside where it is and which way it faces. */
+function reads(material: THREE.Material, geometry: THREE.BufferGeometry): string[] {
+  if (!isPlain(material)) return Object.keys(geometry.attributes).filter(name => name !== "position" && name !== "normal").sort();
+  const wanted: string[] = [];
+  const mapped = MAPS.some(key => (material as unknown as Record<string, unknown>)[key]);
+  for (const name of Object.keys(geometry.attributes)) if ((name.startsWith("uv") && mapped) || (name === "color" && material.vertexColors)) wanted.push(name);
+  return wanted.sort();
+}
+
+const shapeOf = (geometry: THREE.BufferGeometry, names: readonly string[]) =>
+  names.map(name => { const { itemSize, normalized, array } = geometry.attributes[name]; return `${name}:${itemSize}:${normalized}:${array.constructor.name}`; }).join(",");
+
+/* Each point's tone travels in its second bone's place, whose weight is nothing. */
+const VERTEX_HEAD = /* glsl */ `
+uniform vec4 uTones[${TONES * 3}];
+flat varying vec4 vToneA;
+flat varying vec4 vToneB;
+flat varying vec4 vToneC;
+`;
+const VERTEX_BODY = /* glsl */ `
+{
+  int tone = int(skinIndex.y + 0.5) * 3;
+  vToneA = uTones[tone];
+  vToneB = uTones[tone + 1];
+  vToneC = uTones[tone + 2];
+}
+mat4 boneMatX = getBoneMatrix(skinIndex.x);
+`;
+/* One bone a point: one matrix read, not four. */
+const NORMAL_BODY = /* glsl */ `
+mat4 skinMatrix = bindMatrixInverse * boneMatX;
+objectNormal = mat3(skinMatrix) * objectNormal;
+`;
+const POINT_BODY = /* glsl */ `
+transformed = (skinMatrix * vec4(transformed, 1.0)).xyz;
+`;
+const FRAGMENT_HEAD = /* glsl */ `
+flat varying vec4 vToneA;
+flat varying vec4 vToneB;
+flat varying vec4 vToneC;
+`;
+
+/** Every change it makes to three's own program, by what it replaces (the test holds that three still has each). */
+export const TONE_SWAPS = {
+  vertex: [
+    ["#include <skinbase_vertex>", VERTEX_BODY],
+    ["#include <skinnormal_vertex>", NORMAL_BODY],
+    ["#include <skinning_vertex>", POINT_BODY],
+  ],
+  fragment: [
+    ["vec4 diffuseColor = vec4( diffuse, opacity );", "vec4 diffuseColor = vToneA;"],
+    ["vec3 totalEmissiveRadiance = emissive;", "vec3 totalEmissiveRadiance = vToneB.rgb;"],
+    ["#include <roughnessmap_fragment>", THREE.ShaderChunk.roughnessmap_fragment.replace("= roughness;", "= vToneB.a;")],
+    ["#include <metalnessmap_fragment>", THREE.ShaderChunk.metalnessmap_fragment.replace("= metalness;", "= vToneC.a;")],
+    ["#include <lights_physical_fragment>", THREE.ShaderChunk.lights_physical_fragment.replace("material.sheenColor = sheenColor;", "material.sheenColor = vToneC.rgb;")],
+  ],
+} as const;
+
+/** One material that draws every tone of its kind. */
+function toned(like: THREE.MeshStandardMaterial, tones: readonly THREE.MeshStandardMaterial[]) {
+  const material = like.clone();
+  // The uniforms are in the points instead.
+  material.color.set(0xffffff);
+  material.userData = {};
+  const values = new Float32Array(TONES * PER_TONE);
+  material.onBeforeCompile = shader => {
+    shader.uniforms.uTones = { value: values };
+    shader.vertexShader = VERTEX_HEAD + TONE_SWAPS.vertex.reduce((text, [from, to]) => text.replace(from, to), shader.vertexShader);
+    shader.fragmentShader = FRAGMENT_HEAD + TONE_SWAPS.fragment.reduce((text, [from, to]) => text.replace(from, to), shader.fragmentShader);
+  };
+  material.customProgramCacheKey = () => "yumi-tones-1";
+  const read = () => {
+    for (let i = 0; i < tones.length; i += 1) {
+      const { color, opacity, emissive, emissiveIntensity, roughness, metalness } = tones[i];
+      const at = i * PER_TONE;
+      values[at] = color.r; values[at + 1] = color.g; values[at + 2] = color.b; values[at + 3] = opacity;
+      values[at + 4] = emissive.r * emissiveIntensity; values[at + 5] = emissive.g * emissiveIntensity; values[at + 6] = emissive.b * emissiveIntensity; values[at + 7] = roughness;
+      const { sheen = 0, sheenColor } = tones[i] as THREE.MeshPhysicalMaterial;
+      if (sheen > 0) { values[at + 8] = sheenColor.r * sheen; values[at + 9] = sheenColor.g * sheen; values[at + 10] = sheenColor.b * sheen; }
+      values[at + 11] = metalness;
+    }
+  };
+  read();
+  material.userData.tones = values;
+  return { material, read };
+}
+
+type Group = { parts: Part[]; tones: THREE.MeshStandardMaterial[] | null; names: string[] };
+
+const point = new THREE.Vector3();
+const facing = new THREE.Matrix3();
+
+/** The parts' points in one geometry, each where it rests in the piece, and held by its part's bone. */
+function copied({ parts, tones, names }: Group): THREE.BufferGeometry {
+  let points = 0, corners = 0;
+  for (const { mesh } of parts) {
+    const count = mesh.geometry.attributes.position.count;
+    points += count;
+    corners += mesh.geometry.index?.count ?? count;
+  }
+  const position = new Float32Array(points * 3), normal = new Float32Array(points * 3);
+  const skinIndex = new Uint16Array(points * 4), skinWeight = new Uint8Array(points * 4);
+  const index = points > 65_535 ? new Uint32Array(corners) : new Uint16Array(corners);
+  const first = parts[0].mesh.geometry;
+  const rest = names.map(name => {
+    const { itemSize, normalized, array } = first.attributes[name];
+    const Kind = array.constructor as new (length: number) => Float32Array;
+    return { name, itemSize, normalized, array: new Kind(points * itemSize) };
+  });
+  let v = 0, c = 0;
+  for (const { mesh, rest: matrix, bone } of parts) {
+    const { attributes, index: own } = mesh.geometry;
+    const at = attributes.position as THREE.BufferAttribute, way = attributes.normal as THREE.BufferAttribute;
+    const tone = tones ? tones.indexOf(mesh.material as THREE.MeshStandardMaterial) : 0;
+    facing.getNormalMatrix(matrix);
+    for (let i = 0; i < at.count; i += 1) {
+      point.fromBufferAttribute(at, i).applyMatrix4(matrix).toArray(position, (v + i) * 3);
+      point.fromBufferAttribute(way, i).applyNormalMatrix(facing).toArray(normal, (v + i) * 3);
+      skinIndex[(v + i) * 4] = bone;
+      skinIndex[(v + i) * 4 + 1] = tone;
+      skinWeight[(v + i) * 4] = 255;
+    }
+    for (const { name, itemSize, array } of rest) array.set(attributes[name].array as Float32Array, v * itemSize);
+    const count = own?.count ?? at.count;
+    // A mirrored part's triangles are turned round: three does that for a mesh of its own.
+    const mirrored = matrix.determinant() < 0;
+    for (let i = 0; i < count; i += 1) {
+      const from = mirrored ? i - (i % 3) + (2 - (i % 3)) : i;
+      index[c + i] = v + (own ? own.getX(from) : from);
+    }
+    v += at.count;
+    c += count;
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
+  geometry.setAttribute("normal", new THREE.BufferAttribute(normal, 3));
+  for (const { name, itemSize, normalized, array } of rest) geometry.setAttribute(name, new THREE.BufferAttribute(array, itemSize, normalized));
+  geometry.setAttribute("skinIndex", new THREE.BufferAttribute(skinIndex, 4));
+  geometry.setAttribute("skinWeight", new THREE.BufferAttribute(skinWeight, 4, true));
+  geometry.setIndex(new THREE.BufferAttribute(index, 1));
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+/** Which parts of a piece now draw nothing themselves, but may still be touched. */
+export const drawnTogether = (object: THREE.Object3D) => object.userData.together === true;
+
+/**
+ * Draws every part of these that keeps its shape together with the others of
+ * its kind. Once, when a piece is whole and alive, before it has moved.
+ */
+export function drawTogether(roots: readonly THREE.Object3D[]) {
+  for (const root of roots) {
+    root.updateWorldMatrix(true, true);
+    const tree: Array<{ node: THREE.Object3D; up: number }> = [];
+    const parts: Part[] = [];
+    const carriers: THREE.Object3D[] = [], inverses: THREE.Matrix4[] = [], place: number[] = [];
+    const scale = new THREE.Vector3();
+    const walk = (object: THREE.Object3D, up: number, rest: THREE.Matrix4) => {
+      const here = tree.push({ node: object, up }) - 1;
+      if (keepsItsShape(object)) {
+        parts.push({ mesh: object, rest, bone: carriers.length });
+        carriers.push(object);
+        inverses.push(rest.clone().invert());
+        place.push(here);
+      }
+      for (const child of object.children) {
+        const own = new THREE.Matrix4();
+        if (child.matrixAutoUpdate) own.compose(child.position, child.quaternion, scale.set(bare(child.scale.x), bare(child.scale.y), bare(child.scale.z)));
+        else own.copy(child.matrix);
+        walk(child, here, own.premultiply(rest));
+      }
+    };
+    walk(root, -1, new THREE.Matrix4());
+
+    const groups = new Map<string, Group[]>();
+    for (const part of parts) {
+      const { mesh } = part;
+      const material = mesh.material as THREE.Material;
+      const plain = isPlain(material);
+      const names = reads(material, mesh.geometry);
+      const key = [plain ? kindOf(material) : material.uuid, shapeOf(mesh.geometry, names), mesh.layers.mask, mesh.castShadow, mesh.receiveShadow, mesh.renderOrder].join("#");
+      const alike = groups.get(key) ?? groups.set(key, []).get(key)!;
+      let group = alike[alike.length - 1];
+      if (!group || (plain && !group.tones!.includes(material) && group.tones!.length >= TONES)) {
+        group = { parts: [], tones: plain ? [] : null, names };
+        alike.push(group);
+      }
+      group.parts.push(part);
+      if (plain && !group.tones!.includes(material)) group.tones!.push(material);
+    }
+
+    let bones: Carriers | null = null;
+    for (const group of [...groups.values()].flat()) {
+      const first = group.parts[0].mesh;
+      const look = first.material as THREE.Material;
+      /* Glass seen from both sides is drawn twice by three, the far side and
+         then the near, its program looked up afresh for each, every frame.
+         Where it hides nothing behind it, once is the same; where it does,
+         it is two meshes here, whose programs never change. */
+      const bothSides = !!group.tones && look.transparent && look.side === THREE.DoubleSide && !look.forceSinglePass;
+      if (group.parts.length < 2 && !bothSides) continue;
+      const geometry = copied(group);
+      const sides = !bothSides ? [look.side] : look.depthWrite ? [THREE.BackSide, THREE.FrontSide] : [THREE.DoubleSide];
+      bones ??= new Carriers(carriers, inverses, tree, place);
+      for (const side of sides) {
+        const tone = group.tones ? toned(first.material as THREE.MeshStandardMaterial, group.tones) : null;
+        if (tone) { tone.material.side = side; tone.material.forceSinglePass = true; }
+        const one = new THREE.SkinnedMesh(geometry, tone?.material ?? look);
+        one.name = TOGETHER;
+        one.layers.mask = first.layers.mask;
+        one.castShadow = first.castShadow;
+        one.receiveShadow = first.receiveShadow;
+        one.renderOrder = first.renderOrder;
+        one.frustumCulled = false;
+        one.boundingBox = geometry.boundingBox!.clone();
+        one.boundingSphere = geometry.boundingSphere!.clone();
+        one.raycast = () => {};
+        if (tone) one.onBeforeRender = tone.read;
+        one.bind(bones, new THREE.Matrix4());
+        root.add(one);
+        one.updateMatrixWorld(true);
+      }
+      for (const { mesh } of group.parts) {
+        mesh.userData.together = true;
+        mesh.layers.disableAll();
+      }
+    }
+  }
+}
+
+/**
+ * What of a piece is worth a program, for `compileAsync(onlyDrawn(piece), camera, scene)`:
+ * three compiles every material it finds, those of the parts nothing draws
+ * any more included. Its lights, if any, are counted with the scene it is in.
+ */
+export function onlyDrawn(root: THREE.Object3D): THREE.Object3D {
+  return {
+    traverse: (call: (object: THREE.Object3D) => void) => root.traverse(object => { if (object.layers.mask !== 0) call(object); }),
+    traverseVisible: () => {},
+  } as unknown as THREE.Object3D;
+}
