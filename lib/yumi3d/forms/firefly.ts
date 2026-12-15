@@ -1,193 +1,386 @@
 import * as THREE from "three";
 
 import { buildFireflyJar } from "../companions";
-import { group, mesh, phys, std, taperedTube } from "../outfitKit";
-import { real } from "../realism";
-import { coatMaterial } from "../skin/field";
-import { hash } from "../souls/soul";
-import { gem, type FormPiece } from "./crystal";
-import {
-  at, beam, behindForm, besideForm, core, crown, formLife, head, helm, kitOf, ringForm, shield, sized, turned, warrior,
-  weapon, wings, type Colours, type Head, type Kit, type V3,
-} from "./kit";
-import { guardian } from "./majesty";
+import { group, mesh } from "../outfitKit";
+import { finerSkin } from "../skin";
+import { dressOf, fireflyHead, INK, LIGHT, RING, type Dress } from "../souls/fireflyLook";
+import { ball, tube, type V3 } from "../souls/foxShape";
+import { bead, beads, gauzeWing, insectLeg, scute, segments, sheet, wingCase } from "../souls/insectShape";
+import { smooth, type SoulFrame } from "../souls/soul";
+import { calmFor } from "./eyes";
+import { energy, type FormPiece } from "./crystal";
+import { bladeCut, collar, growthCut, inlay, setGem, stone } from "./jewels";
+import { at, behindForm, besideForm, formLife, ringForm, turned } from "./kit";
 
 /* =========================================================
    The firefly's forms (Chi, 2026-12-12): 燈籠騎士 → 星座守護.
    Gentle and bright: one leaves the jar, and in the end it is the stars.
 
      0 寶寶   a jar of them on her (companions.ts)
-     1 少年   領頭螢火: one of them, the leader, leaves the jar on crystal
-              wings and flies round it; the rest still inside
-     2 成年   螢光女王: lying along her ring, a great light in its tail,
-              its wings open, the others circling it
-     3 完全體 燈籠騎士: beside her, antennae on its helm, a lantern for a
-              shield, a spear of light, crystal wings
-     4 究極體 星座守護: behind her, made of linked stars, wings that are
-              constellations, its tail light a star for a core
+     1 少年   領頭螢火: one of them, the leader, leaves the jar and flies
+              round it, grown enough for its face to be seen
+     2 成年   螢光女王: on top of her ring, the cases of its wings lifted, its
+              tail alight, the others circling it
+     3 完全體 燈籠騎士: beside her, in plates of black lacquer, a lantern in
+              its hand, a spear, its wing cases for a cape
+     4 究極體 星座守護: behind her, four wings with the constellations in
+              their veins, its wing cases raised beside its head, its tail a
+              great lamp with the stars swimming in it
+
+   Made finer (Chi, 2026-12-15: 照這個水準做 · 黑漆甲殼描金線、手提燈籠): it is
+   plates of black lacquer with gold drawn on them (souls/insectShape.ts), not
+   balls striped yellow and navy; its light is its own tail's, and what it
+   holds is in its hand. Nothing floats beside it but its own kind.
    ========================================================= */
 
-const COLOURS: Colours = { body: 0x2a3550, pale: 0xe6f78a, dark: 0x182033, crystal: 0xf4ff9a, glow: 0xd9ef6a, core: 0xfbffe0, iris: 0xd6e63a };
+const SIDES = [-1, 1] as const;
+const AMBER_DEEP = new THREE.Color(0xe0660c);
 
-/** Its tail's light: cold yellow-green, lit from within. */
-const lampOf = (k: Kit) => phys(0xf2ff9c, { roughness: 0.3, clearcoat: 0.6, emissive: k.c.glow, emissiveIntensity: 1.1 });
-/** Its wing cases: navy, pitted, a pale edge. */
-const casesOf = (k: Kit) => real(phys(k.c.body, { roughness: 0.4, metalness: 0.1, clearcoat: 0.6 }), { skin: { kind: "chitin" } });
+const amber = () => stone(0xff8e14, 0x6a1e00, { lit: 1 });
+const glowstone = () => stone(0xe6f65a, 0x4f7400, { lit: 1.5 });
 
-/** An antenna from the origin, up and out to `side`, its tip lit. */
-function antenna(k: Kit, side: number, length: number) {
-  const curve = new THREE.CatmullRomCurve3([[0, 0, 0], [side * length * 0.25, length * 0.45, length * 0.1], [side * length * 0.55, length * 0.8, 0.02], [side * length * 0.8, length * 0.95, -length * 0.1]].map(([x, y, z]) => new THREE.Vector3(x, y, z)));
-  const stalk = mesh(taperedTube(curve, t => 0.022 * (1 - t * 0.5), 16, 5), k.dark);
-  const tip = mesh(new THREE.SphereGeometry(0.045, 10, 8), lampOf(k), side * length * 0.8, length * 0.95, -length * 0.1);
-  return group(stalk, tip);
+/** Turned so that its +X runs along `x` and its +Z looks along `z`, as nearly as that allows. */
+function laid<T extends THREE.Object3D>(object: T, x: V3, z: V3): T {
+  const u = new THREE.Vector3(...x).normalize(), n = new THREE.Vector3(...z), y = n.clone().cross(u).normalize();
+  object.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(u, y, u.clone().cross(y)));
+  return object;
+}
+/** A wing case turned so that it runs back along `along` and its back looks along `out`. */
+function raised<T extends THREE.Object3D>(object: T, along: V3, out: V3): T {
+  const z = new THREE.Vector3(...along).normalize().negate(), x = new THREE.Vector3(...out).cross(z).normalize();
+  object.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, z.clone().cross(x), z));
+  return object;
 }
 
-/** Its face: big dark eyes, a pale shield over its brow with a dark spot, two lit antennae. */
-function bugHead(k: Kit, scale: number, place: V3, o: { visor?: boolean; antennae?: number } = {}): Head & { antennae: THREE.Object3D[] } {
-  const antennae: THREE.Object3D[] = [];
-  const made = head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", muzzle: 0, eye: 0.105, wide: 1.1 }, {
-    eyesAt: [0.31, 0.03],
-    stage: k.g.stage, scale, at: place, visor: o.visor, mouth: [0, -0.24, 0.46], mouthSize: 0.05,
-    dress(look) {
-      // The pale shield (a firefly's pronotum) over its crown, a dark spot in it.
-      const shieldTop = sized(mesh(new THREE.SphereGeometry(0.52, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), real(phys(k.c.pale, { roughness: 0.35, clearcoat: 0.5 }), { skin: { kind: "chitin" } }), 0, 0.06, -0.04), 1.05, 0.95, 1.05);
-      const spot = sized(mesh(new THREE.SphereGeometry(0.12, 12, 8), k.dark, 0, 0.5, 0.05), 1, 0.3, 1.2);
-      look.head.add(shieldTop, spot);
-      for (const side of [-1, 1]) {
-        const one = at(antenna(k, side, o.antennae ?? 0.62), side * 0.14, 0.38, 0.22);
-        antennae.push(one);
-        look.head.add(one);
-      }
-    },
+type Breath = { whenStill(put: () => void): void };
+/** Its lamp breathes as a firefly's does: up quickly, down slowly, brighter at night and with joy; still, it is as it was built. */
+function breathes(piece: Breath, d: Dress) {
+  const lamp = d.lamp as THREE.MeshStandardMaterial, rest = lamp.emissiveIntensity;
+  piece.whenStill(() => { lamp.emissiveIntensity = rest; });
+  return (f: SoulFrame) => {
+    const k = (f.t * 0.36) % 1, flash = k < 0.22 ? smooth(k / 0.22) : 1 - smooth((k - 0.22) / 0.78);
+    lamp.emissiveIntensity = rest * (0.78 + flash * 0.42 + f.night * 0.2 + f.joy * 0.5);
+  };
+}
+/** Its feelers, always a little busy. */
+const feels = (piece: { turn(part: THREE.Object3D, x: number, y: number, z: number): void }, list: readonly THREE.Object3D[], much = 1) => (f: SoulFrame) =>
+  list.forEach((one, i) => piece.turn(one, Math.sin(f.t * 1.2 + i * 1.7) * 0.08 * much + f.joy * Math.sin(f.t * 15 + i) * 0.12, 0, Math.sin(f.t * 0.9 + i * 2) * 0.07 * much));
+
+/** A lantern hung by its ring from the origin: a roof with its eaves turned up, paper lit from within, ribs of gold, a drop of amber under it. */
+function lantern(r: number, d: Dress, jewel: THREE.Material) {
+  const h = r * 1.9, top = -r * 1.15, belly = (t: number) => r * (0.74 + 0.22 * Math.sin(t * Math.PI));
+  const six = (a: number) => Math.cos(Math.PI / 6) / Math.cos(((a + Math.PI * 4) % (Math.PI / 3)) - Math.PI / 6);
+  const hex = (a: number) => 1 + (six(a) - 1) * 0.8;
+  const paper = mesh(sheet({ rows: 5, cols: 12, closed: true, out: [0, 0, 1], at: (t, v) => { const a = v * Math.PI, k = belly(t) * hex(a); return [Math.sin(a) * k, top - t * h, Math.cos(a) * k]; } }), d.lamp);
+  const roof = mesh(sheet({
+    rows: 5, cols: 18, closed: true, out: [0, 0.6, 1], colour: INK, seed: 4,
+    at: (t, v) => { const a = v * Math.PI, k = r * (0.12 + 1.22 * t) * (1 + (hex(a) - 1) * t * 1.6); return [Math.sin(a) * k, top + r * (0.74 * (1 - t) ** 1.7 + 0.02) + r * 0.26 * t ** 4 * (hex(a) - 1) * 8, Math.cos(a) * k]; },
+  }), d.plate);
+  const ribs = Array.from({ length: 6 }, (_, i) => {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    const line = [0, 0.25, 0.5, 0.75, 1].map(t => { const k = belly(t) * hex(a) * 1.015; return new THREE.Vector3(Math.sin(a) * k, top - t * h, Math.cos(a) * k); });
+    const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line), 6, r * 0.035, 4);
+    g.deleteAttribute("uv");
+    return mesh(g, d.metal);
   });
-  return { ...made, antennae };
+  const ring = mesh(new THREE.TorusGeometry(r * 0.17, r * 0.035, 5, 14), d.metal, 0, -r * 0.17, 0);
+  ring.geometry.deleteAttribute("uv");
+  return group(
+    paper, roof, ...ribs, ring,
+    at(collar(r * 0.17, r * 0.16, d.metal, 8), 0, top + r * 0.68, 0),
+    at(collar(r * 0.8, r * 0.14, d.metal, 12), 0, top - h - r * 0.06, 0),
+    at(collar(r * 0.78, r * 0.1, d.metal, 12), 0, top - r * 0.05, 0),
+    bead([0, top - h - r * 0.2, 0], r * 0.13, d.metal),
+    at(turned(mesh(growthCut(r * 0.15, r * 0.62, 5), jewel), Math.PI), 0, top - h - r * 0.28, 0),
+  );
 }
 
 // ------------------------------------------------------------- 1 少年
 
-/* 領頭螢火: the leader leaves the jar on crystal wings and flies round it. */
+/* 領頭螢火: the leader leaves the jar and flies round it, its face to the reader, its tail alight under it. */
 function buildYoung(): FormPiece {
-  const k = kitOf(COLOURS, 1);
   const jar = buildFireflyJar(({ flies }) => {
-    const leader = flies[0];
+    const leader = flies[0], d = dressOf({ lit: 0.85, clear: 0.34 }), main = d.coat(INK);
+    for (const child of [...leader.children]) leader.remove(child);
+    // Out of the jar, by its shoulder.
+    leader.position.set(0.2, 0.0, 0.13);
+    const face = fireflyHead(1, d, { scale: 0.098, at: [0, 0.03, 0.02], feelers: [[0, 0, 0], [0.06, 0.2, 0.08], [0.18, 0.38, 0.05], [0.3, 0.46, -0.04]] });
+    const body = group(ball(main, [0, -0.026, -0.002], [0.026, 0.028, 0.024]), tube(main, [[0, 0.0, 0.004], [0, -0.03, 0]], [0.016, 0.02], 5, 7));
+    const tail = segments({ spine: [[0, -0.03, -0.006], [0, -0.055, -0.014], [0, -0.084, -0.006], [0, -0.104, 0.016]], radii: [0.022, 0.029, 0.027, 0.012], count: 5, lamps: 3, colour: RING, around: 14 }, d.plate, d.lamp);
+    const legs = SIDES.flatMap(side => [0, 1].map(i => insectLeg([[side * 0.018, -0.022 - i * 0.012, 0.014], [side * 0.042, -0.03 - i * 0.014, 0.026], [side * 0.034, -0.048 - i * 0.014, 0.034], [side * 0.03, -0.056 - i * 0.015, 0.04]], 0.0058, { shell: d.shell, joint: d.metal, claw: d.claw }, { small: true })));
+    // Its wings (the jar's own soul beats the third and fourth of its parts), and their cases lifted over them.
+    const veils = SIDES.map(side => group(laid(gauzeWing({ span: 0.112, wide: 0.05, side: 1, seed: side + 3 }, d.gauze), [side * 0.9, 0.32, -0.3], [0, 0, 1]), laid(gauzeWing({ span: 0.086, wide: 0.04, side: 1, seed: side + 5 }, d.gauze), [side * 0.9, -0.2, -0.3], [0, 0, 1])));
+    for (const veil of veils) veil.position.set(0, -0.012, -0.018);
+    const cases = SIDES.map(side => raised(at(wingCase({ length: 0.085, width: 0.026, deep: 0.02, side, colour: INK, seed: side + 2, rows: 10 }, d.plate), side * 0.008, -0.006, -0.02), [side * 0.72, 0.16, -0.5], [0, 0.4, 0.9]));
+    leader.add(group(body, tail.whole, ...legs), group(...cases, face.face), ...veils);
     leader.userData.leader = true;
-    leader.userData.size = 1.7;
-    // Its veils turned to crystal, a little light of its own at its brow.
-    const wing = phys(COLOURS.crystal, { roughness: 0.1, clearcoat: 1, transparent: true, opacity: 0.55, iridescence: 0.8, depthWrite: false, side: THREE.DoubleSide });
-    (leader.children[2] as THREE.Mesh).material = wing;
-    (leader.children[3] as THREE.Mesh).material = wing;
-    leader.add(at(gem(0.005, k.shell, k.trim, k.heart), 0.016, 0.009, 0));
+    leader.userData.size = 1;
+    leader.userData.lives = (f: SoulFrame) => { face.look.live(f, 141, smooth(f.awake)); face.mouth.set(Math.min(1, f.say * 2)); };
   });
   // A little bigger than the one it was (tests/yumiSouls.test.ts: never smaller).
-  const front = group(jar);
+  const front = group(finerSkin(jar));
   front.scale.setScalar(1.12);
   return { band: group(), front, alive: true };
 }
 
 // ------------------------------------------------------------- 2 成年
 
-/* 螢光女王: lying along her ring, a great light in its tail, its wings open, the others circling it. */
+/* 螢光女王: on top of her ring, its wing cases lifted off its wings, its tail alight, the others circling it. */
 function buildQueen(): FormPiece {
-  const k = kitOf(COLOURS, 2);
-  const cases = casesOf(k), lamp = lampOf(k);
-  // Its body, head toward +X: thorax under the wing cases, then the lit tail.
-  const thorax = sized(mesh(new THREE.SphereGeometry(0.16, 20, 14), k.dark, 0.02, 0.15, 0), 1.2, 0.85, 1);
-  const elytra = [-1, 1].map(side => {
-    const one = sized(mesh(new THREE.SphereGeometry(0.17, 20, 12), cases, -0.12, 0.2, side * 0.08), 1.7, 0.55, 0.62);
-    one.rotation.set(side * -0.25, side * 0.12, 0.08);
-    return one;
-  });
-  const rims = [-1, 1].map(side => turned(sized(mesh(new THREE.TorusGeometry(0.17, 0.008, 4, 28), k.pale, -0.12, 0.2, side * 0.1), 1.7, 0.6, 1), Math.PI / 2 - side * 0.2, 0, 0.08));
-  const tail = group(...[0, 1, 2, 3].map(i => sized(mesh(new THREE.SphereGeometry(0.11 - i * 0.012, 16, 10), i < 2 ? k.dark : lamp, -0.34 - i * 0.09, 0.12 - i * 0.01, 0), 0.75, 0.8, 0.95)));
-  // The great light: a lantern in its tail's last segments.
-  const light = sized(mesh(new THREE.SphereGeometry(0.12, 18, 12), lamp, -0.6, 0.1, 0), 1, 0.9, 1);
-  const face = bugHead(k, 0.3, [0.24, 0.2, 0.06], { antennae: 0.7 });
-  const UP = [0.02, 0.04, 0.02] as const, DOWN = [0.03, -0.03, 0.04] as const;
+  const d = dressOf({ lit: 0.8 }), jewel = amber(), heart = glowstone(), main = d.coat(INK);
+  const limbs = { shell: d.shell, joint: d.metal, claw: d.claw };
+  const chest = group(
+    ball(main, [0, 0.18, 0.06], [0.135, 0.125, 0.16]),
+    ball(main, [0, 0.17, -0.12], [0.13, 0.105, 0.17]),
+    ball(main, [0, 0.21, 0.16], [0.112, 0.108, 0.11]),
+    ball(main, [0, 0.25, 0.23], [0.092, 0.092, 0.09]),
+  );
+  const tail = segments({ spine: [[0, 0.17, -0.16], [0, 0.165, -0.38], [0, 0.15, -0.6], [0, 0.23, -0.82]], radii: [0.11, 0.142, 0.132, 0.06], count: 7, lamps: 3, colour: RING }, d.plate, d.lamp);
+  const hinge = group(tail.whole);
+  const legs = SIDES.flatMap(side => [[0.14, 0.12], [0.03, 0.02], [-0.08, -0.12]].map(([z, reach]) => insectLeg([[side * 0.045, 0.12, z], [side * 0.22, 0.16, z + reach * 0.6], [side * 0.15, 0.02, z + reach], [side * 0.115, -0.055, z + reach * 1.15]], 0.026, limbs)));
+  const face = fireflyHead(2, d, { scale: 0.34, at: [0, 0.31, 0.3], calm: calmFor(2), feelers: [[0, 0, 0], [0.08, 0.3, 0.1], [0.24, 0.6, 0.06], [0.46, 0.78, -0.08]] });
+  // Turned to the reader; the rest of it lies along the ring.
+  face.face.rotation.y = -0.62;
+  const UP = [0, 0.04, 0.02] as const, DOWN = [0, -0.05, 0.05] as const;
   face.look.group.position.set(...UP);
-  // Wings open, crystal, behind the cases.
-  const span = wings("insect", k, { at: [-0.05, 0.28, -0.08], span: 0.62, spread: 0.25, back: 0.4, tilt: 0.1 });
-  const legs = [-0.06, 0.04, 0.14].flatMap(x => [-1, 1].map(side => turned(mesh(new THREE.CylinderGeometry(0.012, 0.008, 0.16, 5), k.dark, x, 0.04, side * 0.11), side * 0.6, 0, 0.3)));
-  const heart = at(core(k, 0.028), 0.1, 0.14, 0.13);
-  const front = group(thorax, ...elytra, ...rims, tail, light, ...span.map(s => s.pivot), ...legs, face.face, heart);
+  face.look.head.add(turned(at(setGem(0.05, heart, d.metal, { sides: 8, claws: 5 }), ...face.hood(0.9, 0)), -0.5));
+  // The cases of its wings, lifted and parted, and four wings of gauze out from under them.
+  const cases = SIDES.map(side => {
+    const pivot = group(raised(wingCase({ length: 0.6, width: 0.16, deep: 0.13, side, colour: INK, seed: side + 2 }, d.plate), [side * 0.3, 0.42, -0.86], [side * 0.22, 0.86, 0.42]));
+    pivot.position.set(side * 0.025, 0.28, 0.0);
+    return pivot;
+  });
+  const wings = SIDES.map(side => {
+    const pivot = group(
+      laid(gauzeWing({ span: 0.78, wide: 0.3, side: 1, seed: side + 3 }, d.gauze), [side * 0.42, 0.62, -0.66], [1, 0, 0]),
+      laid(gauzeWing({ span: 0.6, wide: 0.25, side: 1, seed: side + 6 }, d.gauze), [side * 0.5, 0.3, -0.82], [1, 0.1, 0]),
+    );
+    pivot.position.set(side * 0.04, 0.27, -0.05);
+    return pivot;
+  });
+  // A string of gold round its neck, amber at its breast.
+  const string = beads([[-0.13, 0.25, 0.15], [-0.1, 0.16, 0.235], [0, 0.125, 0.265], [0.1, 0.16, 0.235], [0.13, 0.25, 0.15]], 0.014, 13, d.metal);
+  const drop = turned(at(setGem(0.032, jewel, d.metal, { sides: 8 }), 0, 0.1, 0.272), 0.25);
+  const body = group(chest, ...legs, string, drop);
+  const beetle = group(body, hinge, ...cases, ...wings, face.face);
+  beetle.rotation.y = Math.PI / 2 - 0.2;
+  const front = group(beetle);
+  finerSkin(front);
   formLife(front, {
-    seed: 141, head: face, up: UP, down: DOWN, tilt: 0.1, body: thorax,
-    wings: span.map(s => ({ ...s, amp: 0.14, speed: 0.7, joy: 0.4 })),
-    lights: [{ at: [-0.6, 0.1, 0.14], colour: k.c.glow, size: 0.42, base: 0.7 }],
-    orbit: { geometry: new THREE.SphereGeometry(0.018, 8, 6), material: lamp, count: 6, r: 0.62, y: 0.3, z: 0.05, speed: 0.5, size: 1, tilt: 0.45, colour: k.c.glow, x: -0.1 },
-    more: piece => f => {
-      // Its light breathes, and flashes with joy.
-      const pulse = 1 + Math.max(0, Math.sin(f.t * 1.4)) * 0.08 + f.joy * 0.12;
-      piece.size(light, pulse);
-      face.antennae.forEach((one, i) => piece.turn(one, Math.sin(f.t * 1.2 + i) * 0.1, 0, Math.sin(f.t * 0.9 + i * 2) * 0.08));
+    seed: 141, head: face, up: UP, down: DOWN, tilt: 0.1, body,
+    wings: wings.map((pivot, i) => ({ pivot, side: i ? 1 : -1, amp: 0.1, speed: 0.7, joy: 0.3 })),
+    lights: [{ parent: hinge, at: [0, 0.2, -0.72], colour: LIGHT, size: 0.5, base: 0.7 }],
+    orbit: { geometry: new THREE.SphereGeometry(0.014, 8, 6), material: energy(LIGHT, 1.6), count: 6, r: 0.62, y: 0.34, z: 0.05, speed: 0.5, size: 1, tilt: 0.45, colour: LIGHT, x: -0.1 },
+    more: piece => {
+      const lamp = breathes(piece, d), busy = feels(piece, face.feelers);
+      return f => {
+        lamp(f); busy(f);
+        piece.turn(hinge, Math.sin(f.t * 1.1) * 0.03 * (0.4 + f.awake) + f.joy * Math.sin(f.t * 10) * 0.05, 0, 0);
+        const flick = Math.max(0, Math.sin(f.t * 0.7 + 1) - 0.93) * 7;
+        cases.forEach((one, i) => piece.turn(one, f.joy * 0.12 + flick * 0.1, 0, (i ? 1 : -1) * -(f.joy * 0.14 + flick * 0.1)));
+      };
     },
   });
-  return ringForm(front, 102, 1.6);
+  return ringForm(front, 100, 1.6);
 }
 
 // ------------------------------------------------------------- 3 完全體
 
-/* 燈籠騎士: beside her, antennae on its helm, a lantern for a shield, a spear of light, crystal wings. */
+/* 燈籠騎士: beside her in plates of black lacquer, a lantern in its hand, a spear, its wing cases for a cape. */
 function buildLanternKnight(): FormPiece {
-  const k = kitOf(COLOURS, 3);
-  const spear = weapon("spear", k);
-  const lantern = shield("lantern", k, 0.27);
-  const cases = coatMaterial(casesOf(k));
-  const w = warrior(k, { stance: "insect", lower: "legs", weapon: spear.object, shield: lantern, hands: k.dark, front: k.pale, torso: cases, limbMaterial: k.dark, slim: 0.9 });
-  const face = bugHead(k, 0.52, [w.neck[0], w.neck[1] - 0.04, w.neck[2]], { visor: true, antennae: 0.8 });
-  helm(k, face.look.head, ["cap", "visor"]);
+  const d = dressOf({ lit: 0.85, film: 0xffd27a, clear: 0.32 }), jewel = amber(), heart = glowstone(), main = d.coat(INK);
+  const limbs = { shell: d.shell, joint: d.metal, claw: d.claw };
+  const torso = group(
+    tube(main, [[0, 0.74, -0.04], [0, 0.86, -0.01], [0, 0.98, 0.01], [0, 1.14, 0.0], [0, 1.24, 0]], [0.12, 0.105, 0.13, 0.19, 0.12], 14, 10),
+    ball(main, [0, 1.1, 0.01], [0.215, 0.15, 0.155]),
+    ball(main, [0, 0.79, -0.04], [0.15, 0.1, 0.13]),
+    ...SIDES.map(side => ball(main, [side * 0.2, 1.165, -0.005], [0.085, 0.085, 0.085])),
+    tube(main, [[0, 1.2, 0], [0, 1.36, 0.005], [0, 1.5, 0.03]], [0.1, 0.075, 0.1], 7, 8),
+  );
+  // Bands of lacquer down its breast, each lapped over the next; a skirt of them round its waist.
+  const bands = [[0.985, 0.15, 0.27, 0.23, 0.14], [1.07, 0.16, 0.35, 0.3, 0.168], [1.175, 0.18, 0.37, 0.39, 0.172]].map(([y, length, top, foot, z], i) => turned(at(scute({ length, top, foot, bend: 0.185, lip: 0.14, colour: INK, seed: i + 2, cols: 8 }, d.plate), 0, y, z), 0.1));
+  const skirt = [-2, -1, 1, 2, 0].map(i => {
+    const a = i * 0.62;
+    return turned(at(scute({ length: i ? 0.2 : 0.24, top: 0.12, foot: 0.17, bend: 0.14, lip: 0.2, colour: INK, seed: i + 9, point: i ? 0.1 : 0.4 }, d.plate), Math.sin(a) * 0.128, 0.845, Math.cos(a) * 0.12 - 0.015), -0.34, a, 0);
+  });
+  const belt = beads(Array.from({ length: 9 }, (_, i) => { const a = (i / 8 - 0.5) * 3.4; return [Math.sin(a) * 0.142, 0.85, Math.cos(a) * 0.135 - 0.012] as V3; }), 0.017, 13, d.metal);
+  const body = group(torso, ...bands, ...skirt, belt,
+    turned(at(setGem(0.046, heart, d.metal, { sides: 10, claws: 6 }), 0, 1.115, 0.21), 0.06),
+    ...SIDES.map(side => turned(at(setGem(0.02, jewel, d.metal, { sides: 8 }), side * 0.095, 1.135, 0.19), 0, side * 0.5)),
+    beads([[-0.12, 1.25, 0.06], [-0.07, 1.2, 0.135], [0, 1.185, 0.155], [0.07, 1.2, 0.135], [0.12, 1.25, 0.06]], 0.014, 11, d.metal));
+  // Its tail hangs behind it, its lamp between its knees.
+  const tail = segments({ spine: [[0, 0, 0], [0, -0.13, -0.15], [0, -0.36, -0.19], [0, -0.6, -0.06]], radii: [0.1, 0.15, 0.145, 0.055], count: 7, lamps: 3, colour: RING }, d.plate, d.lamp);
+  const hinge = at(group(tail.whole), 0, 0.84, -0.09);
+  const legs = group(...SIDES.flatMap(side => [
+    insectLeg([[side * 0.1, 0.8, -0.01], [side * 0.2, 0.49, 0.12], [side * 0.165, 0.13, -0.02], [side * 0.19, 0.025, 0.14]], 0.068, limbs),
+    turned(at(scute({ length: 0.2, top: 0.075, foot: 0.11, bend: 0.06, lip: 0.12, colour: INK, seed: side + 14, point: 0.3 }, d.plate), side * 0.192, 0.46, 0.165), 0.36, side * 0.1, 0),
+    turned(at(setGem(0.024, jewel, d.metal, { sides: 8 }), side * 0.2, 0.5, 0.188), -0.1),
+  ]));
+  // Its middle pair, small, folded at its waist.
+  const folded = SIDES.map(side => insectLeg([[side * 0.13, 1.0, 0.08], [side * 0.25, 0.9, 0.12], [side * 0.16, 0.86, 0.2], [side * 0.1, 0.89, 0.215]], 0.027, limbs));
+  const arms = SIDES.map(side => {
+    const pauldron = turned(at(group(
+      scute({ length: 0.225, top: 0.16, foot: 0.25, bend: 0.1, lip: 0.2, colour: INK, seed: side + 20 }, d.plate),
+      at(scute({ length: 0.17, top: 0.13, foot: 0.2, bend: 0.09, lip: 0.16, colour: INK, seed: side + 23 }, d.plate), 0, 0.034, 0.026),
+      at(setGem(0.022, jewel, d.metal, { sides: 8 }), 0, 0.008, 0.052),
+    ), side * 0.04, 0.05, 0.055), 0.06, side * 0.9, 0);
+    const arm = group(
+      insectLeg([[side * 0.0, 0.0, 0], [side * 0.05, -0.2, -0.02], [side * 0.01, -0.37, 0.1], [side * 0.0, -0.44, 0.145]], 0.052, limbs),
+      turned(at(scute({ length: 0.15, top: 0.07, foot: 0.085, bend: 0.05, lip: 0.06, colour: INK, seed: side + 26 }, d.plate), side * 0.034, -0.235, 0.048), -0.62, side * 0.1, 0),
+      pauldron,
+    );
+    arm.position.set(side * 0.255, 1.165, 0);
+    arm.rotation.z = side * 0.24;
+    return arm;
+  });
+  const [swordArm, shieldArm] = arms;
+  // A spear: a lacquered shaft ringed with gold, a leaf of amber for a blade, light down the hollow of it.
+  const leaf = [[0, 0.016], [0.1, 0.03], [0.3, 0.052], [0.5, 0.044], [0.75, 0.024], [0.92, 0.009]] as const;
+  const shaft = new THREE.CylinderGeometry(0.0125, 0.0145, 1.55, 8);
+  shaft.deleteAttribute("uv");
+  const spear = group(
+    mesh(shaft, d.shell, 0, 0.12, 0),
+    ...[-0.63, -0.17, 0.17, 0.66, 0.84].map((y, i) => at(collar(i === 0 ? 0.021 : 0.0185, 0.03, d.metal, 8), 0, y, 0)),
+    at(mesh(bladeCut(0.4, leaf, 0.017), jewel), 0, 0.89, 0),
+    ...[1, -1].map(z => at(mesh(bladeCut(0.3, [[0, 0.004], [0.5, 0.0045], [0.9, 0.0016]], 0.003), energy(LIGHT, 1.7)), 0, 0.92, z * 0.0085)),
+    ...SIDES.flatMap(side => [0, Math.PI].map(y => turned(at(mesh(inlay([[side * 0.012, 0.0], [side * 0.07, 0.012], [side * 0.085, 0.085], [side * 0.05, 0.14]], 0.012, 0.014, { steps: 8 }), d.metal), 0, 0.885, 0), 0, y))),
+    at(setGem(0.02, heart, d.metal, { sides: 8 }), 0, 0.885, 0.014),
+    at(turned(mesh(growthCut(0.016, 0.09, 2), jewel), Math.PI), 0, -0.65, 0),
+  );
+  spear.position.set(-0.0, -0.435, 0.15);
+  spear.rotation.set(0.04, 0, 0.3);
+  swordArm.add(spear);
+  // Its lantern, hung from a hooked rod in its other hand.
+  const lamp = lantern(0.112, d, jewel);
+  lamp.position.set(0, -0.032, 0.085);
+  const rod = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, -0.012, -0.1], [0, 0.0, -0.02], [0, 0.028, 0.05], [0, 0.012, 0.088], [0, -0.028, 0.086]].map(p => new THREE.Vector3(...(p as [number, number, number])))), 12, 0.0095, 6);
+  rod.deleteAttribute("uv");
+  const carried = group(mesh(rod, d.metal), lamp);
+  carried.position.set(0.0, -0.435, 0.15);
+  carried.rotation.z = -0.24;
+  shieldArm.add(carried);
+
+  const face = fireflyHead(3, d, { scale: 0.56, at: [0, 1.54, 0.03], calm: calmFor(3), feelers: [[0, 0, 0], [0.05, 0.34, 0.1], [0.18, 0.7, 0.05], [0.42, 0.98, -0.1]], combs: 9, comb: 0.09 });
+  face.face.rotation.y = 0.24;
   const UP = [0, 0.05, 0.03] as const, DOWN = [0, -0.04, 0.1] as const;
   face.look.group.position.set(...UP);
-  const back = wings("insect", k, { at: [w.back[0], w.back[1] + 0.1, w.back[2]], span: 0.72, spread: 0.2, back: 0.5 });
-  // Its tail's light, under its back plate.
-  const tailLight = sized(mesh(new THREE.SphereGeometry(0.14, 16, 12), lampOf(k), w.back[0], w.back[1] - 0.3, w.back[2] - 0.06), 1, 1.2, 0.9);
-  w.front.add(face.face, ...back.map(b => b.pivot), tailLight);
-  formLife(w.front, {
-    seed: 143, head: face, up: UP, down: DOWN, body: w.body, swordArm: w.swordArm, shieldArm: w.shieldArm, weapon: spear.object, limbs: w.limbs,
-    wings: back.map(b => ({ ...b, amp: 0.12, speed: 0.8 })),
-    lights: [{ at: [0, 1.05, 0.3], colour: k.c.glow, size: 0.32, base: 0.7 }, { at: [w.back[0], w.back[1] - 0.3, w.back[2] - 0.2], colour: k.c.glow, size: 0.36, base: 0.6 }],
-    more: piece => f => face.antennae.forEach((one, i) => piece.turn(one, Math.sin(f.t * 1.2 + i) * 0.1, 0, Math.sin(f.t * 0.9 + i * 2) * 0.08)),
+  // A crest on its hood: two horns of gold from a stone of its own light.
+  face.look.head.add(turned(at(group(
+    setGem(0.052, heart, d.metal, { sides: 10, claws: 6 }),
+    ...SIDES.flatMap(side => [0, 1].map(i => mesh(inlay([[side * 0.045, 0.01 - i * 0.03], [side * (0.16 - i * 0.03), 0.02 - i * 0.05], [side * (0.22 - i * 0.05), 0.13 - i * 0.08]], 0.015, 0.018, { steps: 8 }), d.metal))),
+  ), ...face.hood(0.93, 0)), -0.42));
+
+  // Its wing cases hang from its shoulders, parted: a cape. Its wings stand out over them.
+  const cape = SIDES.map(side => {
+    const pivot = group(raised(wingCase({ length: 0.82, width: 0.215, deep: 0.15, side, colour: INK, seed: side + 2 }, d.plate), [side * 0.5, -0.82, -0.14], [side * 0.2, 0.0, -1]));
+    pivot.position.set(side * 0.07, 1.2, -0.11);
+    return pivot;
   });
-  return besideForm(w.front, 1.6);
+  const wings = SIDES.map(side => {
+    const pivot = group(
+      laid(gauzeWing({ span: 0.98, wide: 0.36, side: 1, seed: side + 3 }, d.gauze), [side * 0.86, 0.46, -0.2], [0, 0, side]),
+      laid(gauzeWing({ span: 0.76, wide: 0.3, side: 1, seed: side + 6 }, d.gauze), [side * 0.98, -0.02, -0.22], [0, 0, side]),
+    );
+    pivot.position.set(side * 0.05, 1.16, -0.15);
+    return pivot;
+  });
+  const front = group(legs, body, hinge, ...folded, ...arms, face.face, ...cape, ...wings);
+  finerSkin(front);
+  formLife(front, {
+    seed: 143, head: face, up: UP, down: DOWN, body, swordArm, shieldArm, weapon: spear,
+    wings: wings.map((pivot, i) => ({ pivot, side: i ? 1 : -1, amp: 0.1, speed: 0.7, joy: 0.3 })),
+    lights: [{ parent: carried, at: [0, -0.26, 0.1], colour: 0xf0f27a, size: 0.42, base: 0.75 }, { parent: hinge, at: [0, -0.46, -0.1], colour: LIGHT, size: 0.42, base: 0.6 }],
+    more: piece => {
+      const breath = breathes(piece, d), busy = feels(piece, face.feelers);
+      return f => {
+        breath(f); busy(f);
+        // The lantern swings as it moves.
+        piece.turn(lamp, Math.sin(f.t * 1.7) * 0.06 + f.joy * Math.sin(f.t * 8) * 0.2, 0, Math.sin(f.t * 1.3 + 1) * 0.05);
+        piece.turn(hinge, Math.sin(f.t * 1.1) * 0.04 * (0.4 + f.awake), 0, 0);
+        cape.forEach((one, i) => piece.turn(one, 0, 0, (i ? 1 : -1) * (f.joy * 0.2 + Math.sin(f.t * 0.8) * 0.015)));
+      };
+    },
+  });
+  return besideForm(front, 1.6);
 }
 
 // ------------------------------------------------------------- 4 究極體
 
-/* 星座守護: behind her, made of linked stars, wings that are constellations, its tail light a star for a core. */
+/* 星座守護: behind her, the constellations in its four wings, its tail a great lamp with the stars in it. */
 function buildConstellation(): FormPiece {
-  const k = kitOf(COLOURS, 4);
-  const { body, neck, heartAt } = guardian(k, { build: "insect", tall: 0.9, chest: coatMaterial(casesOf(k)), ruff: k.pale, mane: false });
-  const face = bugHead(k, 0.77, neck, { antennae: 0.9 });
-  face.look.head.add(crown("stars", k));
+  const d = dressOf({ lit: 1, motes: 0.3, film: 0x101f5c, clear: 0.86 }), jewel = amber(), heart = glowstone(), main = d.coat(INK);
+  const limbs = { shell: d.shell, joint: d.metal, claw: d.claw };
+  const torso = group(
+    ball(main, [0, 0.14, 0.04], [0.31, 0.31, 0.29]),
+    ...SIDES.map(side => ball(main, [side * 0.24, 0.36, 0.02], [0.13, 0.15, 0.14])),
+    tube(main, [[0, 0.3, 0.05], [0, 0.5, 0.07], [-0.01, 0.68, 0.1], [-0.04, 0.9, 0.17]], [0.28, 0.215, 0.138, 0.15], 12, 12),
+    tube(main, [[0, 0.1, 0], [0, -0.12, -0.05], [0, -0.24, -0.08]], [0.24, 0.17, 0.2], 7, 10),
+  );
+  // Great bands down its breast, petals of lacquer and amber for a collar.
+  const bands = [[0.02, 0.3, 0.4, 0.32, 0.27], [0.18, 0.28, 0.5, 0.45, 0.31]].map(([y, length, top, foot, z], i) => turned(at(scute({ length, top, foot, bend: 0.25, lip: 0.12, colour: INK, seed: i + 2, cols: 10, rows: 6 }, d.plate), 0, y, z), 0.12));
+  const petals = [-4, -3, -2, -1, 1, 2, 3, 4, 0].map(i => {
+    const a = i * 0.36, k = 1.45 - Math.abs(i) * 0.11;
+    return turned(at(scute({ length: 0.26 * k, top: 0.085 * k, foot: 0.2 * k, bend: 0.13, lip: 0.24, colour: (t, _v, out) => { out.set(INK).lerp(AMBER_DEEP, Math.max(0, t - 0.35) * 1.1); }, seed: i + 8, point: 0.5 }, d.plate), Math.sin(a) * 0.27, 0.49 - Math.cos(a) * 0.05, 0.06 + Math.cos(a) * 0.24), -0.3, a, 0);
+  });
+  const core = turned(at(setGem(0.088, heart, d.metal, { sides: 12, claws: 8 }), 0, 0.17, 0.375), 0.08);
+  const rays = Array.from({ length: 10 }, (_, i) => {
+    const a = (i / 10) * Math.PI * 2, r = i % 2 ? 0.15 : 0.2, on = (far: number) => [Math.sin(a) * far, Math.cos(a) * far] as const;
+    return turned(at(mesh(inlay([on(0.105), on((0.105 + r) / 2), on(r)], 0.011, 0.012, { steps: 3 }), d.metal), 0, 0.17, 0.372), 0.08);
+  });
+  const shoulders = SIDES.map(side => turned(at(group(
+    scute({ length: 0.36, top: 0.24, foot: 0.36, bend: 0.17, lip: 0.2, colour: INK, seed: side + 20, cols: 8 }, d.plate),
+    at(scute({ length: 0.26, top: 0.19, foot: 0.28, bend: 0.15, lip: 0.18, colour: INK, seed: side + 23, cols: 8 }, d.plate), 0, 0.05, 0.04),
+    at(setGem(0.036, jewel, d.metal, { sides: 8 }), 0, 0.02, 0.085),
+  ), side * 0.31, 0.43, 0.1), -0.02, side * 0.95, 0));
+  const string = beads([[-0.2, 0.56, 0.16], [-0.12, 0.49, 0.28], [0, 0.47, 0.32], [0.12, 0.49, 0.28], [0.2, 0.56, 0.16]], 0.024, 13, d.metal);
+  const legs = SIDES.flatMap(side => [
+    // Its fore pair raised before it, its middle and hind ones down.
+    insectLeg([[side * 0.2, 0.27, 0.2], [side * 0.47, 0.11, 0.36], [side * 0.33, -0.13, 0.5], [side * 0.22, -0.2, 0.58]], 0.056, limbs),
+    insectLeg([[side * 0.22, 0.06, 0.08], [side * 0.62, 0.1, 0.16], [side * 0.64, -0.4, 0.24], [side * 0.72, -0.62, 0.36]], 0.06, limbs),
+    insectLeg([[side * 0.18, -0.1, 0.0], [side * 0.52, -0.22, 0.02], [side * 0.5, -0.78, 0.1], [side * 0.58, -1.02, 0.24]], 0.064, limbs),
+  ]);
+  const body = group(torso, ...bands, ...petals, core, ...rays, ...shoulders, string, ...legs);
+  const tail = segments({ spine: [[0, 0, 0], [0, -0.28, -0.07], [0, -0.64, 0.02], [0, -0.92, 0.3]], radii: [0.2, 0.31, 0.3, 0.1], count: 7, lamps: 4, colour: RING, around: 22 }, d.plate, d.lamp);
+  const hinge = at(group(tail.whole), 0, -0.16, -0.06);
+
+  const face = fireflyHead(4, d, { scale: 0.86, at: [-0.05, 1.0, 0.24], calm: calmFor(4), feelers: [[0, 0, 0], [0.07, 0.3, 0.12], [0.26, 0.62, 0.08], [0.56, 0.78, -0.08]], combs: 16, comb: 0.17 });
+  face.face.rotation.y = 0.16;
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;
   face.look.group.position.set(...UP);
-  // Stars over its chest and shoulders, linked by lines of light: what it is made of.
-  const star = std(0xffffff, 0, 0.3, { emissive: k.c.glow, emissiveIntensity: 1.2 });
-  const points: V3[] = [[-0.55, 0.55, 0.62], [-0.25, 0.75, 0.75], [0.15, 0.7, 0.78], [0.5, 0.5, 0.66], [0.35, 0.15, 0.85], [-0.05, -0.05, 0.92], [-0.4, 0.2, 0.82], [0.6, -0.15, 0.7], [-0.62, -0.2, 0.66]];
-  const stars = points.map(([x, y, z], i) => sized(mesh(new THREE.OctahedronGeometry(i % 3 ? 0.03 : 0.05, 0), star, x, y, z), 1, 1, 0.6));
-  const links = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 0], [4, 7], [6, 8], [1, 6], [2, 4]].map(([a, b]) => beam(k.light, points[a], points[b], 0.007));
-  // Wings of constellations, and a great one of the four.
-  const span = wings("star", k, { at: [0, 0.55, -0.3], span: 1.7, spread: 0.3, back: 0.3, tilt: 0.15 });
-  const small = wings("star", k, { at: [0, 0.15, -0.35], span: 1.1, spread: 0.12, back: 0.3, tilt: -0.3 });
-  for (const w of small) w.pivot.rotation.z = -w.side * 0.55;
-  // Its tail light, become a star for a core: rays of light round the heart.
-  const heart = at(core(k, 0.1), heartAt[0], heartAt[1], heartAt[2] + 0.05);
-  const rays = Array.from({ length: 8 }, (_, i) => {
-    const a = (i / 8) * Math.PI * 2, r = i % 2 ? 0.22 : 0.34;
-    return beam(k.light, [heartAt[0] + Math.cos(a) * 0.11, heartAt[1] + Math.sin(a) * 0.11, heartAt[2] + 0.08], [heartAt[0] + Math.cos(a) * r, heartAt[1] + Math.sin(a) * r, heartAt[2] + 0.08], 0.008);
+  face.look.head.add(turned(at(group(
+    setGem(0.056, heart, d.metal, { sides: 12, claws: 6 }),
+    ...[-2, -1, 0, 1, 2].map(i => turned(mesh(inlay([[0, 0.07], [0, 0.12], [0, 0.22 - Math.abs(i) * 0.04]], 0.013, 0.016, { steps: 4 }), d.metal), 0, 0, -i * 0.5)),
+    ...SIDES.map(side => at(setGem(0.026, jewel, d.metal, { sides: 8 }), side * 0.13, -0.02, -0.03)),
+  ), ...face.hood(0.92, 0)), -0.42));
+
+  // Its wing cases raised either side of its head, what is drawn on them to the reader; four wings under them.
+  const cases = SIDES.map(side => {
+    const pivot = group(raised(wingCase({ length: 1.3, width: 0.36, deep: 0.2, side, colour: INK, seed: side + 2, rows: 18 }, d.plate), [side * 0.66, 0.78, -0.12], [side * 0.1, 0.1, 1]));
+    pivot.position.set(side * 0.2, 0.42, -0.16);
+    return pivot;
   });
-  const constellation = group(...stars, ...links);
-  // Close over its chest, which is narrower than the stars were laid out for.
-  constellation.scale.set(0.78, 0.86, 0.8);
-  const front = group(...span.map(s => s.pivot), ...small.map(s => s.pivot), body, constellation, heart, ...rays, face.face);
+  const wings = SIDES.map(side => {
+    const pivot = group(
+      laid(gauzeWing({ span: 2.05, wide: 0.86, side: 1, seed: side + 3, sweep: 0.16 }, d.gauze), [side * 0.97, 0.2, -0.1], [0, 0, side]),
+      laid(gauzeWing({ span: 1.66, wide: 0.74, side: 1, seed: side + 6, sweep: 0.06 }, d.gauze), [side * 0.9, -0.36, -0.1], [0, 0, side]),
+    );
+    pivot.position.set(side * 0.1, 0.3, -0.24);
+    return pivot;
+  });
+  const front = group(body, hinge, face.face, ...cases, ...wings);
+  finerSkin(front);
   formLife(front, {
     seed: 147, head: face, up: UP, down: DOWN, body,
-    wings: [...span, ...small].map(s => ({ ...s, amp: 0.1, speed: 0.45, joy: 0.3 })),
-    lights: [{ at: [heartAt[0], heartAt[1], heartAt[2] + 0.2], colour: 0xf8ffd0, size: 0.8, base: 0.9 }],
-    orbit: { geometry: new THREE.OctahedronGeometry(0.03, 0), material: star, count: 7, r: 1.35, y: 0.5, z: -0.1, speed: 0.25, size: 1, tilt: 0.55, colour: k.c.glow },
-    more: piece => f => {
-      // Its stars twinkle, each to its own time.
-      stars.forEach((one, i) => piece.size(one, 1 + Math.max(0, Math.sin(f.t * (1.3 + hash(i)) + i * 2)) * 0.5));
-      face.antennae.forEach((one, i) => piece.turn(one, Math.sin(f.t * 0.9 + i) * 0.08, 0, 0));
+    wings: wings.map((pivot, i) => ({ pivot, side: i ? 1 : -1, amp: 0.08, speed: 0.45, joy: 0.28 })),
+    lights: [{ parent: hinge, at: [0, -0.62, 0.4], colour: LIGHT, size: 0.95, base: 0.8 }, { at: [0, 0.17, 0.5], colour: 0xf4ffb0, size: 0.5, base: 0.6 }],
+    orbit: { geometry: new THREE.SphereGeometry(0.016, 8, 6), material: energy(LIGHT, 1.7), count: 8, r: 1.3, y: 0.4, z: 0.1, speed: 0.22, size: 1, tilt: 0.55, colour: LIGHT },
+    more: piece => {
+      const breath = breathes(piece, d), busy = feels(piece, face.feelers, 0.7);
+      return f => {
+        breath(f); busy(f);
+        piece.turn(hinge, Math.sin(f.t * 0.9) * 0.035 * (0.4 + f.awake), 0, Math.sin(f.t * 0.6) * 0.03);
+        cases.forEach((one, i) => piece.turn(one, 0, 0, (i ? -1 : 1) * (f.joy * 0.16 + Math.sin(f.t * 0.7) * 0.02)));
+      };
     },
   });
   return behindForm(front);

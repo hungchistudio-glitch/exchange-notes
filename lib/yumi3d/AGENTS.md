@@ -193,8 +193,9 @@ Every piece Yumi can wear is built in code. There are no model files.
     with `coatMaterial()`, or it stays separate balls and costs twice the
     triangles.
 - **Finer, the fox first** (Chi, 2026-12-15: 我要細緻，但是不影響整個app流暢度 ·
-  毛皮和邊緣, 盔甲和寶石, 臉和眼睛, 身體和四肢). The fox's five forms are the
-  sample; the other eighteen wait for Chi's word on it.
+  毛皮和邊緣, 盔甲和寶石, 臉和眼睛, 身體和四肢). The fox's five forms were the
+  sample, and passed (通過，照這個水準做). The others follow an element at a
+  time, each shown to Chi before the next.
   - **Its shape** is `souls/foxShape.ts` (`foxHeadShape`, `foxFoot`, the two
     glass eyes), sculpted once and worn by every form. `forms/fox.ts` and
     `buildFoxScarf` only dress it. Another animal gets a file of its own.
@@ -220,6 +221,25 @@ Every piece Yumi can wear is built in code. There are no model files.
     (`cutStone`, `bladeCut`, `featherCut`, …), solid and lit from within
     (the `gem` kind in `realism/skin.ts`), set in a metal `rim`. No uv and no
     twin of a material there, or it is no longer drawn together.
+  - **Armour by element, each pet its own cut** (Chi: 元素材質＋各自造型): fire
+    is molten amber and gold. No shared breastplate or shoulder spikes.
+  - **A guardian** has its best known feature made larger and grown on its
+    body (nothing floats beside it), light inside it, and the build of a
+    creature of legend (招牌特徵放大 · 身體裡有光 · 體態更像傳說神獸).
+  - **A bird** is `souls/birdShape.ts` (head, beak, feet, `plumage` for its
+    coat, `vane` for its long feathers), dressed for the phoenix in
+    `souls/phoenixLook.ts`; **an insect** is `souls/insectShape.ts` (lacquer
+    cases, a hood, gauze wings, jointed legs, feelers, a segmented tail),
+    dressed for the firefly in `souls/fireflyLook.ts`. Their shaders are in
+    `realism/skin.ts`. A sheet of plate, wing or feather carries its own
+    `realRest`: how far along and across it is, and which picture it wears.
+    GLSL ES 3 keeps `long`, `short`, `half` and `input` for itself: a
+    parameter so named stops the shader, and the part is not drawn.
+  - **No skin is made** when what is not coat is over about 13,000 triangles:
+    the animal comes out as loose balls with its eyes covered. Count a form's
+    metal first; small beads and claws add up.
+  - A nestling's eyes are round and wide (`lid` below 0, `slant` outward);
+    level lids on a small round face look cross.
   - **Its lids** are real: an eye with a part named `LID` (`souls/creatures.ts`)
     has it turned down to blink and to sleep; one without is pressed flat.
   - `/pet-skin-review?id=pal-fox&stage=3&only=1&still=1` takes `&zoom=3`,

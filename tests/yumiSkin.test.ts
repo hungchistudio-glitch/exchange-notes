@@ -12,11 +12,11 @@ import { COMPANION_ITEMS, HATCHLING_ITEMS } from "@/lib/shop/companionCollection
 
 const IDS = [...COMPANION_ITEMS, ...HATCHLING_ITEMS].map(item => item.id).filter(id => hasForm(id, 2));
 
-/** Where a coat is glass, shell or a jar, there is no skin. */
-const BARE = new Set(["pal-jellyfish:0", "pal-jellyfish:1", "pal-jellyfish:2", "pal-hermit-crab:0", "pal-hermit-crab:1", "pal-firefly-jar:0", "pal-firefly-jar:1"]);
+/** Where a coat is glass, shell or a jar, there is no skin. (The leader of the fireflies, out of the jar, has one.) */
+const BARE = new Set(["pal-jellyfish:0", "pal-jellyfish:1", "pal-jellyfish:2", "pal-hermit-crab:0", "pal-hermit-crab:1", "pal-firefly-jar:0"]);
 
 /** What Chi looked at, and what was worst: these are a single piece. */
-const WHOLE = ["hatch-axolotl:1", "hatch-axolotl:2", "pal-fox:2", "pal-red-panda:0", "pal-red-panda:2", "hatch-dragon:4", "hatch-star-whale:0", "pal-chameleon:3"];
+const WHOLE = ["hatch-axolotl:1", "hatch-axolotl:2", "pal-fox:2", "pal-red-panda:0", "pal-red-panda:2", "hatch-dragon:4", "hatch-star-whale:0", "pal-chameleon:3", "hatch-phoenix:2", "hatch-phoenix:4", "pal-firefly-jar:2", "pal-firefly-jar:4"];
 
 type Built = { id: string; stage: number; root: THREE.Object3D; skin: THREE.SkinnedMesh | null };
 const built: Built[] = [];

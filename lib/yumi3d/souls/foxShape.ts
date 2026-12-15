@@ -129,21 +129,24 @@ export type FoxEyes = {
   slant: number;
   /** How much light is in it. */
   lit: number;
+  /** Of how few triangles, for one that is never seen close: 1 all of them. */
+  fine?: number;
 };
 
-/** One eye, looking along +Z: a ball of glass between two lids. Its `life-pupil` is what looks about (souls/creatures.ts). */
-function eyeball(o: FoxEyes, side: number, fur: THREE.ColorRepresentation) {
-  const s = o.size;
+/** One eye, looking along +Z: a ball of glass between two lids (`bare`: what they are of, where it is not short hair). Its `life-pupil` is what looks about (souls/creatures.ts). */
+export function eyeball(o: FoxEyes, side: number, fur: THREE.ColorRepresentation, bare?: THREE.Material) {
+  const s = o.size, some = (n: number) => Math.max(4, Math.round(n * (o.fine ?? 1)));
   const glass = real(phys(o.iris, { roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, emissive: 0xffffff, emissiveIntensity: o.lit, envMapIntensity: 1.15 }), { skin: { kind: "glass-eye", tint: o.deep, pupil: o.pupil } });
   // Only the front of it: the rest is in its head. (Its pole looks along +Z, as the shader reads it.)
-  const look = group(mesh(new THREE.SphereGeometry(s, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.64).rotateX(Math.PI / 2), glass));
+  const look = group(mesh(new THREE.SphereGeometry(s, some(20), some(10), 0, Math.PI * 2, 0, Math.PI * 0.64).rotateX(Math.PI / 2), glass));
   look.name = "life-pupil";
   // Lids in the colour of its coat, rimmed with dark wet skin: a fox's own liner.
   const rimmed = phys(0x21130f, { roughness: 0.34, clearcoat: 0.5, clearcoatRoughness: 0.25 });
   // Their short hair lies up and out, off the nose; darker than the brow, in whose shade they are.
-  const skin = real(std(new THREE.Color(fur).lerp(new THREE.Color(0x7c1a04), 0.3), 0, 0.82), { skin: { kind: "down", scale: 0.0052, depth: 0.3, flow: [side * 0.8, 0.6, 0] } });
+  const skin = bare ?? real(std(new THREE.Color(fur).lerp(new THREE.Color(0x7c1a04), 0.3), 0, 0.82), { skin: { kind: "down", scale: 0.0052, depth: 0.3, flow: [side * 0.8, 0.6, 0] } });
   const lid = (r: number, open: number, over: number, back: number) => {
     // Leant back, so its edge arches over the eye rather than cutting straight across.
+    // (Round whatever its eye is: with fewer sides its flats let the eye's catchlight through.)
     const part = (material: THREE.Material, from: number, to: number, out: number, rows: number) =>
       turned(mesh(new THREE.SphereGeometry(s * (r + out), 22, rows, 0, Math.PI * 2, from, to - from), material), over);
     return group(part(rimmed, open - 0.13, open, 0.012, 1), part(skin, open - back, open - 0.1, 0, 4));
@@ -184,7 +187,7 @@ export type FoxHead = { look: Animal; nose: V3; mouth: V3; brow: V3; face: (x: n
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** The front of what a face is made of, found by walking in along -Z: for what is laid on it (its mouth, a marking). */
-function frontOf(parts: readonly THREE.Mesh[]) {
+export function frontOf(parts: readonly THREE.Mesh[]) {
   const spheres: number[] = [], ellipsoids: Array<{ inv: THREE.Matrix4; r: number }> = [];
   for (const part of parts) {
     part.updateMatrix();

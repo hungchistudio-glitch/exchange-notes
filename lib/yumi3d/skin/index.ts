@@ -165,7 +165,8 @@ export function fuse(root: THREE.Object3D, outside = 0): THREE.SkinnedMesh | nul
       if (one) { bone(mesh); made = [one]; }
     }
     // Its fur lies as it did on the part: the part's own flow, turned into the animal's frame.
-    const flow = ((mesh.material as THREE.Material).userData.real as { fur?: { flow?: readonly number[] } } | undefined)?.fur?.flow ?? FLOW;
+    const marks = (mesh.material as THREE.Material).userData.real as { fur?: { flow?: readonly number[] }; skin?: { kind?: string; flow?: readonly number[] } } | undefined;
+    const flow = marks?.fur?.flow ?? (marks?.skin?.kind === "plumage" ? marks.skin.flow : undefined) ?? FLOW;
     const turned = new THREE.Vector3(flow[0], flow[1], flow[2]).transformDirection(local);
     for (const one of made) if (one.kind !== Kind.Sweep) one.flow = [turned.x, turned.y, turned.z];
     if (mesh.userData.carve) for (const one of made) { one.carve = true; one.k = one.size * 0.2; }

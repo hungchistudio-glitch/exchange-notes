@@ -9,6 +9,7 @@ import { bell, bow, chimney, flower, grows, ladybird, leaf as leafOf, moonAndSta
 import { jumpRing, rod, tubeClamp } from "./station33Outfit";
 import { animal, blink, crab, fish, furred, gaze, insect, Tendril, type Animal } from "./souls/creatures";
 import { fox, foxFoot, foxHeadShape, tube } from "./souls/foxShape";
+import { gauzeMaterial, gauzeWing, HOOD, lacquer, lampMaterial, plateMaterial, segments, sheet, twoTone, wingCase } from "./souls/insectShape";
 import { Glow, Motes, Puffs, Ripple } from "./souls/props";
 import { moonLit } from "./souls/world";
 import { bump, clamp01, hash, hold, mix, smooth, Spring, TAU, wander, type SoulBuilder, type SoulFrame } from "./souls/soul";
@@ -95,10 +96,10 @@ export function fineChain(material: THREE.Material, low = -0.09): THREE.Object3D
 /** A mouth that opens, for a yawn or a bite: in the animal's head, under its nose. */
 export class Mouth {
   readonly group: THREE.Group;
-  constructor(head: THREE.Object3D, at: readonly [number, number, number] = [0, -0.24, 0.56], size = 0.1) {
-    const dark = mesh(new THREE.SphereGeometry(size, 16, 12), std(0x5a1520, 0, 0.6));
+  constructor(head: THREE.Object3D, at: readonly [number, number, number] = [0, -0.24, 0.56], size = 0.1, fine = 16) {
+    const dark = mesh(new THREE.SphereGeometry(size, fine, Math.round(fine * 0.75)), std(0x5a1520, 0, 0.6));
     dark.scale.z = 0.5;
-    const tongue = mesh(new THREE.SphereGeometry(size * 0.62, 12, 8), phys(0xef8a93, { roughness: 0.4 }), 0, -size * 0.45, size * 0.2);
+    const tongue = mesh(new THREE.SphereGeometry(size * 0.62, Math.round(fine * 0.75), Math.round(fine / 2)), phys(0xef8a93, { roughness: 0.4 }), 0, -size * 0.45, size * 0.2);
     tongue.scale.set(1, 0.5, 0.6);
     this.group = group(dark, tongue);
     this.group.position.set(...at);
@@ -1068,39 +1069,88 @@ const fright = new THREE.Color(0xfbe9e0);
 export function buildFireflyJar(young?: Young<{ flies: THREE.Group[]; jar: THREE.Group }>): THREE.Object3D {
   const gold = brass();
   const R = 0.14, H = 0.3;
-  const profile = [[0.0001, -H / 2], [R * 0.9, -H / 2], [R, -H / 2 + 0.02], [R, H / 2 - 0.06], [R * 0.72, H / 2 - 0.005], [R * 0.72, H / 2 + 0.03]].map(([x, y]) => new THREE.Vector2(x, y));
-  const glass = mesh(new THREE.LatheGeometry(profile, 40), phys(0xeaf7ff, { roughness: 0.03, clearcoat: 1, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.5 })); glass.renderOrder = 3;
-  const lipRing = mesh(new THREE.TorusGeometry(R * 0.72, 0.0075, 8, 32), phys(0xf2fbff, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.7 }), 0, H / 2 + 0.03, 0); lipRing.rotation.x = Math.PI / 2;
-  const cork = mesh(new THREE.CylinderGeometry(R * 0.69, R * 0.62, 0.075, 24), std(0xc99a64, 0, 0.92), 0, H / 2 + 0.045, 0);
-  const twine = [0, 1, 2].map(i => { const t = mesh(new THREE.TorusGeometry(R * 0.76, 0.0065, 8, 30), std(0xd9c39a, 0, 0.9), 0, H / 2 - 0.004 - i * 0.012, 0); t.rotation.x = Math.PI / 2; return t; });
-  const eyelet = mesh(new THREE.TorusGeometry(0.03, 0.009, 8, 22), gold, 0, H / 2 + 0.11, 0);
-  const moss = mesh(new THREE.SphereGeometry(R * 0.93, 26, 12, 0, TAU, 0, Math.PI / 2), std(0x4c8a3c, 0, 0.95), 0, -H / 2 + 0.008, 0); moss.scale.y = 0.34;
-  const stone = mesh(new THREE.SphereGeometry(0.035, 14, 10), std(0x9aa5ad, 0, 0.8), 0.06, -H / 2 + 0.045, 0.045); stone.scale.set(1.2, 0.7, 1);
-  const blades = Array.from({ length: 11 }, (_, i) => { const a = i * 2.3, r = 0.03 + hash(i) * 0.07; const one = new Tendril(phys(i % 3 ? 0x6fbf4a : 0x8fd45f, { roughness: 0.5 }), 0.09 + hash(i + 3) * 0.1, t => 0.0062 * (1 - t * 0.9), 7, 4); one.mesh.position.set(Math.cos(a) * r, -H / 2 + 0.035, Math.sin(a) * r); one.pose((hash(i + 6) - 0.5) * 0.9, 0.05, i); return one; });
-  const N = 9;
-  // Soft segments that glow; hard, pitted wing cases (realism/).
-  const abdomen = real(phys(0x9cc21c, { roughness: 0.3, emissive: 0xa8e010, emissiveIntensity: 0.5 }), { skin: { kind: "skin" } }), wingCase = real(phys(0x2a211c, { roughness: 0.4, metalness: 0.1, clearcoat: 0.6 }), { skin: { kind: "chitin" } });
-  // It is always a summer night in there: the far wall is its sky.
-  const sky = new Uint8Array(64 * 64 * 4);
-  for (let y = 0; y < 64; y += 1) for (let x = 0; x < 64; x += 1) {
-    const v = y / 63, i = (y * 64 + x) * 4;
-    sky[i] = mix(24, 10, v); sky[i + 1] = mix(62, 20, v); sky[i + 2] = mix(92, 56, v); sky[i + 3] = 255;
+  // Blown glass: round at its foot, full, its shoulder drawn in to its neck.
+  const profile = [[0.0001, -H / 2 + 0.006], [R * 0.66, -H / 2], [R * 0.9, -H / 2 + 0.008], [R, -H / 2 + 0.034], [R * 1.02, -0.03], [R, H / 2 - 0.075], [R * 0.94, H / 2 - 0.044], [R * 0.8, H / 2 - 0.018], [R * 0.72, H / 2 + 0.002], [R * 0.72, H / 2 + 0.03]].map(([x, y]) => new THREE.Vector2(x, y));
+  const glass = mesh(new THREE.LatheGeometry(profile, 28), phys(0xeaf7ff, { roughness: 0.03, clearcoat: 1, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.5 })); glass.renderOrder = 3;
+  const lipRing = mesh(new THREE.TorusGeometry(R * 0.72, 0.0075, 6, 24), phys(0xf2fbff, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.7 }), 0, H / 2 + 0.03, 0); lipRing.rotation.x = Math.PI / 2;
+  // Cork: its edges worn round, its bark's dark flecks lying along it.
+  const bark = new Uint8Array(96 * 48 * 4);
+  const flecks = Array.from({ length: 46 }, (_, i) => [hash(i * 11 + 3) * 96, hash(i * 13 + 5) * 48, 1 + hash(i * 17) * 3.4, 0.5 + hash(i * 19) * 0.9, 0.3 + hash(i * 23) * 0.5] as const);
+  for (let y = 0; y < 48; y += 1) for (let x = 0; x < 96; x += 1) {
+    let dark = 0.1 * hash(x * 31 + y * 57) + 0.07 * Math.sin(x * 0.4 + Math.sin(y * 0.5) * 2);
+    for (const [fx, fy, long, tall, deep] of flecks) { const dx = Math.abs(x - fx), d = (Math.min(dx, 96 - dx) / long) ** 2 + ((y - fy) / tall) ** 2; if (d < 1.6) dark += deep * clamp01(1.6 - d); }
+    const k = 1 - clamp01(dark) * 0.62, i = (y * 96 + x) * 4;
+    bark[i] = 212 * k; bark[i + 1] = 162 * k * (0.9 + 0.1 * k); bark[i + 2] = 104 * k * (0.8 + 0.2 * k); bark[i + 3] = 255;
   }
-  const night = new THREE.DataTexture(sky, 64, 64);
+  const grain = new THREE.DataTexture(bark, 96, 48);
+  grain.colorSpace = THREE.SRGBColorSpace; grain.magFilter = THREE.LinearFilter; grain.minFilter = THREE.LinearMipmapLinearFilter; grain.generateMipmaps = true; grain.wrapS = THREE.RepeatWrapping; grain.needsUpdate = true;
+  const cork = mesh(new THREE.LatheGeometry([[R * 0.62, -0.0375], [R * 0.685, 0.029], [R * 0.672, 0.0355], [R * 0.64, 0.0375], [R * 0.3, 0.0385], [0.0001, 0.0385]].map(([x, y]) => new THREE.Vector2(x, y)), 24), std(0xffffff, 0, 0.92, { map: grain }), 0, H / 2 + 0.045, 0);
+  const rings = cork.geometry.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i < rings.count; i += 1) rings.setY(i, [0, 0.62, 0.7, 0.76, 0.92, 1][i % 6]);
+  const twine = [0, 1, 2].map(i => { const t = mesh(new THREE.TorusGeometry(R * 0.76, 0.0065, 5, 22), std(0xd9c39a, 0, 0.9), 0, H / 2 - 0.004 - i * 0.012, 0); t.rotation.x = Math.PI / 2; return t; });
+  const eyelet = mesh(new THREE.TorusGeometry(0.03, 0.009, 8, 22), gold, 0, H / 2 + 0.11, 0);
+  // Moss, in cushions, lighter where each is round.
+  const cushions = new THREE.SphereGeometry(R * 0.93, 18, 9, 0, TAU, 0, Math.PI / 2), soft = cushions.attributes.position as THREE.BufferAttribute, greens: number[] = [];
+  for (let i = 0; i < soft.count; i += 1) {
+    const x = soft.getX(i) / R, y = soft.getY(i) / R, z = soft.getZ(i) / R;
+    const lump = Math.sin(x * 9 + z * 4) * Math.sin(z * 8 - x * 3 + 1) * 0.5 + Math.sin(x * 17 - z * 13) * 0.2, up = y > 0.04 ? lump : 0;
+    soft.setXYZ(i, x * R, (y + up * 0.14) * R, z * R);
+    const k = clamp01(0.45 + lump * 0.6 + y * 0.2);
+    greens.push(mix(0.02, 0.17, k), mix(0.1, 0.36, k), mix(0.03, 0.06, k));
+  }
+  cushions.setAttribute("color", new THREE.Float32BufferAttribute(greens, 3));
+  cushions.computeVertexNormals();
+  const moss = mesh(cushions, std(0xffffff, 0, 0.95, { vertexColors: true }), 0, -H / 2 + 0.008, 0); moss.scale.y = 0.34;
+  const stone = mesh(new THREE.SphereGeometry(0.035, 14, 10), std(0x9aa5ad, 0, 0.8), 0.06, -H / 2 + 0.045, 0.045); stone.scale.set(1.2, 0.7, 1);
+  const blades = Array.from({ length: 11 }, (_, i) => { const a = i * 2.3, r = 0.03 + hash(i) * 0.07; const one = new Tendril(phys(i % 3 ? 0x3f8f3a : 0x6cae3e, { roughness: 0.5 }), 0.09 + hash(i + 3) * 0.1, t => 0.0062 * (1 - t * 0.9), 7, 4); one.mesh.position.set(Math.cos(a) * r, -H / 2 + 0.035, Math.sin(a) * r); one.pose((hash(i + 6) - 0.5) * 0.9, 0.05, i); return one; });
+  const N = 9;
+  // Each of them whole, small as it is (souls/insectShape.ts): cases of black lacquer lined with gold, an amber hood, a tail that is a lamp.
+  const drawn = { gold: 0xe0ab48, star: 0xdcf26a, lit: 0.8 };
+  const plate = plateMaterial(drawn), dark = lacquer(0x0a1226, drawn), abdomen = lampMaterial(0xd2ee34, 0x4c6a02, { lit: 1 });
+  /* It is always a summer night in there: the far wall is its sky (Chi,
+     2026-12-15: 更細緻). Deep overhead, green where the day went down, the
+     Milky Way leaning across it, stars, a young moon, two lines of hills. It
+     goes round the wall once; what is seen through the glass is its middle. */
+  const W = 192, TALL = 96, sky = new Uint8Array(W * TALL * 4);
+  const stars = Array.from({ length: 90 }, (_, i) => [hash(i * 3 + 1) * W, TALL * (0.34 + hash(i * 5 + 2) * 0.66), 0.45 + hash(i * 7) * 1.1] as const);
+  for (let y = 0; y < TALL; y += 1) for (let x = 0; x < W; x += 1) {
+    const u = x / W, v = y / (TALL - 1), i = (y * W + x) * 4, a = u * TAU;
+    const low = Math.exp(-(((v - 0.2) / 0.16) ** 2)), band = Math.exp(-(((v - 0.66 - Math.sin(a + 0.6) * 0.22) / 0.11) ** 2)) * (0.6 + 0.4 * Math.sin(a * 7 + v * 19) * Math.sin(a * 3 - v * 31));
+    let r = mix(16, 7, v) + low * 26 + band * 22, g = mix(46, 14, v) + low * 74 + band * 26, b = mix(78, 40, v) + low * 44 + band * 44;
+    for (const [sx, sy, size] of stars) { const d = (x - sx) ** 2 + (y - sy) ** 2; if (d < 9) { const k = Math.exp(-d / (size * 0.5)) * 235; r += k; g += k; b += k * 0.94; } }
+    // The moon, a little to the right of its middle: a disc, another laid over it.
+    const mx = x - W * 0.452, my = y - TALL * 0.83, disc = clamp01(5.4 - Math.hypot(mx, my)) * (1 - clamp01(5.0 - Math.hypot(mx + 2.6, my - 1.2)));
+    const halo = Math.exp(-Math.hypot(mx, my) / 8) * 46;
+    r += halo + disc * 250; g += halo + disc * 244; b += halo * 0.8 + disc * 200;
+    for (const [height, rough, tone] of [[0.27, 1, 0.55], [0.19, 2, 0.2]] as const) {
+      const ridge = height + Math.sin(a * 3 + rough) * 0.03 + Math.sin(a * 7 + rough * 2) * 0.016 + Math.abs(Math.sin(a * 40 * rough)) * 0.012;
+      if (v < ridge) { r = mix(9, 18, v / ridge) * tone * 1.6; g = mix(26, 58, v / ridge) * tone * 1.5; b = mix(34, 60, v / ridge) * tone * 1.5; }
+    }
+    sky[i] = Math.min(255, r); sky[i + 1] = Math.min(255, g); sky[i + 2] = Math.min(255, b); sky[i + 3] = 255;
+  }
+  const night = new THREE.DataTexture(sky, W, TALL);
   night.colorSpace = THREE.SRGBColorSpace; night.magFilter = night.minFilter = THREE.LinearFilter; night.wrapS = THREE.RepeatWrapping; night.needsUpdate = true;
-  const lit = std(0xffffff, 0, 0.4, { emissive: 0xeaf2ff, emissiveIntensity: 0.9 });
-  const stars = Array.from({ length: 11 }, (_, i) => { const a = Math.PI + (hash(i * 3) - 0.5) * 2.3; return mesh(new THREE.SphereGeometry(0.0018 + hash(i) * 0.0016, 6, 5), lit, Math.sin(a) * R * 0.94, -0.01 + hash(i + 7) * 0.1, Math.cos(a) * R * 0.94); });
-  const wall = mesh(new THREE.LatheGeometry(profile.map(p => new THREE.Vector2(p.x * 0.965, p.y * 0.985)), 40), new THREE.MeshBasicMaterial({ map: night, side: THREE.BackSide }));
-  const gauze = phys(0xf4fbff, { roughness: 0.2, transparent: true, opacity: 0.55, depthWrite: false });
+  const wall = mesh(new THREE.LatheGeometry(profile.map(p => new THREE.Vector2(p.x * 0.965, p.y * 0.985)), 24), new THREE.MeshBasicMaterial({ map: night, side: THREE.BackSide }));
+  // The lathe counts its rings, not how high each is: the sky goes by height.
+  const seen = wall.geometry.attributes.uv as THREE.BufferAttribute, high = wall.geometry.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < seen.count; i += 1) seen.setY(i, clamp01(high.getY(i) / H + 0.5));
+  const gauze = gauzeMaterial({ film: 0xe9efb0, vein: 0x8a6420, star: 0xf4ffa0, clear: 0.4 });
+  const ring = twoTone(0x0a1226, 0x1c2a3e), amber = new THREE.Color(0xf07a0a), pale = new THREE.Color(0xffc04a), bright = std(0xffffff, 0, 0.2, { emissive: 0xf4ffd0, emissiveIntensity: 0.9 });
   const flies = Array.from({ length: N }, (_, i) => {
-    const tailEnd = mesh(new THREE.SphereGeometry(0.0125, 12, 9), abdomen, -0.009, 0, 0); tailEnd.scale.set(1.35, 1, 1);
-    const front = mesh(new THREE.SphereGeometry(0.0075, 10, 8), wingCase, 0.0095, 0.002, 0); front.scale.set(1.2, 0.85, 0.9);
-    const veil = [-1, 1].map(side => { const w = mesh(new THREE.SphereGeometry(0.013, 8, 6), gauze, 0, 0.008, side * 0.009); w.scale.set(1.1, 0.12, 0.6); return w; });
-    const fly = group(tailEnd, front, ...veil);
+    // In the beetle's own frame, its head toward +Z, then turned to fly along +X.
+    const tail = segments({ spine: [[0, 0, 0.004], [0, -0.0015, -0.012], [0, -0.004, -0.027]], radii: [0.0095, 0.0125, 0.0085], count: 3, lamps: 2, colour: ring, around: 8 }, plate, abdomen).whole;
+    const head = mesh(new THREE.SphereGeometry(0.0085, 8, 6), dark, 0, -0.001, 0.0125);
+    const hood = mesh(sheet({ rows: 3, cols: 10, closed: true, picture: HOOD, seed: i, out: [0, 1, 0], at: (t, v) => { const a = v * Math.PI, p = t * 1.35; return [Math.sin(a) * Math.sin(p) * 0.0112, -0.001 + Math.cos(p) * 0.0105, 0.0095 + Math.cos(a) * Math.sin(p) * 0.0115]; }, colour: (t, _v, out) => { out.copy(amber).lerp(pale, t * t); } }), plate);
+    const eyes = [-1, 1].map(side => mesh(new THREE.SphereGeometry(0.0024, 5, 4), bright, side * 0.0052, -0.0006, 0.0186));
+    const cases = [-1, 1].map(side => { const one = wingCase({ length: 0.03, width: 0.0105, deep: 0.0095, side, colour: 0x0a1226, seed: i + side, rows: 5, cols: 4 }, plate); one.position.set(side * 0.001, 0.0035, 0.005); one.rotation.set(0.32, side * -0.3, side * -0.2); return one; });
+    const body = group(tail, head, hood, ...eyes, ...cases);
+    body.rotation.y = Math.PI / 2;
+    const veil = [-1, 1].map(side => { const w = gauzeWing({ span: 0.034, wide: 0.015, side: 1, seed: i + side, rows: 5 }, gauze); w.rotation.set(side * -1.2, side * 1.25, 0); const pivot = group(w); pivot.position.set(0.001, 0.0085, side * -0.003); return pivot; });
+    const fly = group(body, group(), ...veil);
     const a = i * 2.4; fly.position.set(Math.cos(a) * 0.075, -0.06 + (i / N) * 0.17, Math.sin(a) * 0.075);
     return fly;
   });
-  const jar = group(wall, bake(group(...stars)), moss, stone, ...blades.map(b => b.mesh), ...flies, glass, lipRing, cork, ...twine, eyelet);
+  const jar = group(wall, moss, stone, ...blades.map(b => b.mesh), ...flies, glass, lipRing, cork, ...twine, eyelet);
   jar.position.y = -0.31;
   young?.({ flies, jar });
   /* A form may make one of them a leader (forms/firefly.ts, `userData.leader`):
@@ -1132,7 +1182,9 @@ export function buildFireflyJar(young?: Young<{ flies: THREE.Group[]; jar: THREE
         const dx = goal.x - at[i].x;
         at[i].lerp(goal, 1 - Math.exp(-f.dt * 4));
         fly.position.copy(at[i]);
-        fly.rotation.set(0, dx < 0 ? Math.PI : 0, Math.sin(f.t * 9 + i) * 0.15);
+        // The leader keeps its face to the reader, and leans the way it flies.
+        if (fly.userData.leader) { fly.rotation.set(0, Math.max(-0.7, Math.min(0.7, dx * 16)), Math.max(-0.3, Math.min(0.3, -dx * 5)) + Math.sin(f.t * 3) * 0.05); (fly.userData.lives as ((f: SoulFrame) => void) | undefined)?.(f); }
+        else fly.rotation.set(0, dx < 0 ? Math.PI : 0, Math.sin(f.t * 9 + i) * 0.15);
         fly.scale.setScalar((i < lit || formed > 0.1 ? 1 : 0.75) * sizes[i]);
         const beat = Math.sin(f.t * 60 + i) * 0.9 * (f.awake + f.night);
         fly.children[2].rotation.x = 0.6 + beat; fly.children[3].rotation.x = -0.6 - beat;

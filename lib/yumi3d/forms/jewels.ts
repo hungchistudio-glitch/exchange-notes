@@ -125,19 +125,20 @@ export function inlay(points: readonly V2[], wide: number, high: number, o: { be
 /**
  * A blade up +Y from the origin: `widths` is how wide it is, guard to point.
  * Ground to an edge at each side, a ridge each side of the hollow down its
- * middle. Both faces.
+ * middle. Both faces. `bow` puts its middle aside along it: a blade that waves.
  */
-export function bladeCut(length: number, widths: ReadonlyArray<readonly [t: number, w: number]>, thick: number, hollow = 0.2) {
+export function bladeCut(length: number, widths: ReadonlyArray<readonly [t: number, w: number]>, thick: number, hollow = 0.2, bow: (t: number) => number = () => 0) {
   const points: V3[] = [], faces: Array<readonly [number, number, number]> = [];
   for (const [t, w] of widths) {
     const y = t * length, r = Math.max(0.12, 1 - t * 0.75) * thick;
-    points.push([w, y, 0], [w * 0.5, y, r], [w * hollow * 0.5, y, r * 0.5], [-w * hollow * 0.5, y, r * 0.5], [-w * 0.5, y, r], [-w, y, 0], [-w * 0.5, y, -r], [w * 0.5, y, -r]);
+    const c = bow(t);
+    points.push([c + w, y, 0], [c + w * 0.5, y, r], [c + w * hollow * 0.5, y, r * 0.5], [c - w * hollow * 0.5, y, r * 0.5], [c - w * 0.5, y, r], [c - w, y, 0], [c - w * 0.5, y, -r], [c + w * 0.5, y, -r]);
   }
   for (let i = 0; i < widths.length - 1; i += 1) for (let k = 0; k < 8; k += 1) {
     const a = i * 8 + k, b = i * 8 + ((k + 1) % 8), c = a + 8, d = b + 8;
     faces.push([a, b, c], [b, d, c]);
   }
-  const tip = points.push([0, length * 1.0 + 1e-4, 0]) - 1, last = (widths.length - 1) * 8;
+  const tip = points.push([bow(1), length * 1.0 + 1e-4, 0]) - 1, last = (widths.length - 1) * 8;
   for (let k = 0; k < 8; k += 1) faces.push([last + k, last + ((k + 1) % 8), tip]);
   return geometryOf(points, faces);
 }

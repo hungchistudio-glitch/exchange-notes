@@ -396,6 +396,8 @@ export function lookOf(material: THREE.Material): string {
   }
   // What it is made of (realism/): a marked eye or coat is not its plain twin.
   if (material.userData.real) parts.push(`real:${JSON.stringify(material.userData.real)}`);
+  // Nor is a leg of the same lacquer as its skin part of that skin (skin/field.ts, coatMaterial).
+  if (material.userData.coat !== undefined) parts.push(`coat:${String(material.userData.coat)}`);
   return parts.join("|");
 }
 

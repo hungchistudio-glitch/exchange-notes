@@ -345,8 +345,11 @@ export class Tendril {
   private readonly normal: THREE.BufferAttribute;
   constructor(
     material: THREE.Material, private readonly length: number, private readonly radius: (t: number) => number,
-    private readonly segments = 12, private readonly around = 7,
+    private readonly segments = 12, private around = 7,
+    /** One vane of a feather and not a tube: its edges and its shaft, seen from both its sides (souls/birdShape.ts). `around` is 2 then. */
+    private readonly vane = false,
   ) {
+    if (vane) this.around = around = 2;
     const count = (segments + 1) * (around + 1);
     const geometry = new THREE.BufferGeometry();
     this.position = new THREE.BufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage);
@@ -360,15 +363,18 @@ export class Tendril {
       uv[(i * (around + 1) + j) * 2 + 1] = i / segments;
       if (i < segments && j < around) {
         const a = i * (around + 1) + j;
-        index.push(a, a + around + 1, a + 1, a + 1, a + around + 1, a + around + 2);
+        if (vane) index.push(a, a + 1, a + 4, a, a + 4, a + 3);
+        else index.push(a, a + around + 1, a + 1, a + 1, a + around + 1, a + around + 2);
       }
     }
     geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
     geometry.setIndex(index);
     for (let j = 0; j <= around; j += 1) {
-      this.circle[j * 2] = Math.cos((j / around) * Math.PI * 2);
-      this.circle[j * 2 + 1] = Math.sin((j / around) * Math.PI * 2);
+      this.circle[j * 2] = this.ways[j * 2] = vane ? j - 1 : Math.cos((j / around) * Math.PI * 2);
+      this.circle[j * 2 + 1] = this.ways[j * 2 + 1] = vane ? 0 : Math.sin((j / around) * Math.PI * 2);
     }
+    // A vane's shaft stands a little proud of its edges, and it faces out.
+    if (vane) { this.circle[3] = 0.16; this.ways.set([-0.2, 0.98, 0, 1, 0.2, 0.98]); }
     this.mesh = new THREE.Mesh(geometry, material);
     this.mesh.frustumCulled = false;
     drawnByTendril(this.mesh, this);
@@ -380,6 +386,10 @@ export class Tendril {
      尾巴沒接好). */
   private readonly rings: Float64Array = new Float64Array((this.segments + 1) * 5);
   private readonly circle: Float64Array = new Float64Array((this.around + 1) * 2);
+  /** Which way each of them faces: the same, for a tube. */
+  private readonly ways: Float64Array = new Float64Array((this.around + 1) * 2);
+  /** The point of a ring opposite its first. */
+  get opposite() { return this.vane ? 2 : Math.floor(this.around / 2); }
   /** One bone a ring, children of its mesh, made by the skin (skin/index.ts). */
   bones: THREE.Object3D[] | null = null;
 
@@ -434,7 +444,7 @@ export class Tendril {
   write() {
     const p = this.position.array as Float32Array;
     const n = this.normal.array as Float32Array;
-    const { rings, circle, around } = this;
+    const { rings, circle, ways, around } = this;
     for (let i = 0, k = 0; i <= this.segments; i += 1) {
       const ring = i * 5;
       const x = rings[ring], y = rings[ring + 1], z = rings[ring + 2], r = rings[ring + 4];
@@ -442,7 +452,8 @@ export class Tendril {
       for (let j = 0; j <= around; j += 1, k += 3) {
         const u = circle[j * 2], v = circle[j * 2 + 1];
         p[k] = x + c * u * r; p[k + 1] = y - s * u * r; p[k + 2] = z + v * r;
-        n[k] = c * u; n[k + 1] = -s * u; n[k + 2] = v;
+        const nu = ways[j * 2];
+        n[k] = c * nu; n[k + 1] = -s * nu; n[k + 2] = ways[j * 2 + 1];
       }
     }
     this.position.needsUpdate = true;
@@ -463,8 +474,8 @@ export class Tendril {
   /** Its point `n` as built, on its own ring before that is turned or placed, and which way it faces. */
   built(n: number, position: Float32Array, normal: Float32Array, at: number) {
     const ring = Math.floor(n / (this.around + 1)), k = n % (this.around + 1), wide = this.wide(ring);
-    normal[at] = this.circle[k * 2]; normal[at + 2] = this.circle[k * 2 + 1];
-    position[at] = normal[at] * wide; position[at + 2] = normal[at + 2] * wide;
+    normal[at] = this.ways[k * 2]; normal[at + 2] = this.ways[k * 2 + 1];
+    position[at] = this.circle[k * 2] * wide; position[at + 2] = this.circle[k * 2 + 1] * wide;
   }
   /** Where ring `i` is now, turned as it is and grown as it has, from a ring as wide as `wide`. */
   place(i: number, into: THREE.Matrix4) {
@@ -493,7 +504,7 @@ export class Tendril {
   along(t: number, out: THREE.Vector3) {
     const i = Math.min(this.segments - 1, Math.floor(t * this.segments));
     // Opposite corners of two rings: the first of each is out along +X, half way round is along -X.
-    const h = Math.round(this.around / 2);
+    const h = this.vane ? 2 : Math.round(this.around / 2);
     const { x: x0, y: y0, z: z0 } = this.pointAt(i, 0, corner);
     const { x: x1, y: y1, z: z1 } = this.pointAt(i, h, corner);
     const ax = (x0 + x1) / 2, ay = (y0 + y1) / 2;

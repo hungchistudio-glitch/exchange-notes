@@ -11,7 +11,12 @@ import { real } from "./realism";
 import { bell, bow, crown, flower as blossom, grows, pearls, put, starRing, wreath } from "./keepsakes";
 import { HATCH_NECK } from "./parrot";
 import { jumpRing, rod, tubeClamp } from "./station33Outfit";
+import { finerSkin } from "./skin";
+import type { Tail } from "./forms/kit";
+import { foldedWing, trail, type BirdHead } from "./souls/birdShape";
 import { animal, blink, furred, gaze, Tendril, type Animal } from "./souls/creatures";
+import { ball, tube } from "./souls/foxShape";
+import { COAT, COVERT, coatOf, crestOf, FLAME, phoenixHead, quillsOf } from "./souls/phoenixLook";
 import { Glow, Motes, Puffs, Ripple } from "./souls/props";
 import { bump, clamp01, hash, hold, mix, smooth, Spring, TAU } from "./souls/soul";
 
@@ -230,41 +235,48 @@ export function buildDragon(young?: Young<{ look: Animal; hornTips: THREE.Mesh[]
 }
 
 /* 餘燼小鳳凰: frighten it and it goes up in smoke. It does not mind in the least. */
-export function buildPhoenix(young?: Young<{ chick: THREE.Group; crest: Tendril[]; tail: Tendril[]; wings: THREE.Group[]; eyes: THREE.Group[]; flames: THREE.Material }>): THREE.Object3D {
-  // Feathers of barbs on vanes; dark eyes under a cornea (realism/).
-  const red = real(furred(0xe24a1c), { skin: { kind: "feather", flow: [0, -1, -0.3] } }), gold = real(furred(0xffb32e), { skin: { kind: "feather", flow: [0, -1, -0.3] } }), ink = real(phys(0x0a0b0c, { roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.03 }), { skin: { kind: "eye" } }), beakGold = phys(0xf59a1c, { roughness: 0.25, clearcoat: 0.8 });
-  const shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.85 });
-  const fire = (hot = 0.55) => { const m = mapped(phys(0xffffff, { roughness: 0.5 }), along([[0, 0xc9280e], [0.45, 0xff6a1a], [0.8, 0xffb52e], [1, 0xffe98a]])); m.emissiveMap = m.map; m.emissive.set(0xffffff); m.emissiveIntensity = hot; return m; };
-  const flames = fire();
-  const ball = mesh(new THREE.SphereGeometry(0.2, 28, 20), red); ball.scale.set(1, 1.04, 0.98);
-  const bib = mesh(new THREE.SphereGeometry(0.165, 22, 16), gold, 0, -0.045, 0.06); bib.scale.set(1, 1, 0.9);
-  const cheeks = [-1, 1].map(side => mesh(new THREE.SphereGeometry(0.034, 12, 8), phys(0xff8a5c, { roughness: 0.6 }), side * 0.115, 0.02, 0.145));
-  cheeks.forEach(c => c.scale.set(1, 0.65, 0.5));
-  const eyes = [-1, 1].map(side => { const eye = group(mesh(new THREE.SphereGeometry(0.029, 16, 12), ink), mesh(new THREE.SphereGeometry(0.0095, 8, 6), shine, -0.008, 0.011, 0.024)); eye.position.set(side * 0.078, 0.07, 0.17); return eye; });
-  const bill = [1, -1].map(k => { const half = mesh(new THREE.ConeGeometry(0.036, 0.095, 12), beakGold, 0, 0, 0.04); half.rotation.x = Math.PI / 2; half.scale.set(1.1, 1, 0.5); const hinge = group(half); hinge.position.set(0, 0.026 + k * 0.007, 0.2); hinge.rotation.x = k * -0.06; return hinge; });
-  const crest = [-2, -1, 0, 1, 2].map(i => { const one = new Tendril(flames, 0.2 - Math.abs(i) * 0.035, t => 0.024 * Math.sin(Math.PI * Math.min(1, 0.22 + t * 0.78)) + 0.002, 12, 9); one.mesh.position.set(i * 0.022, 0.18, -0.01); one.mesh.rotation.set(-0.15, 0, -i * 0.3); one.pose(i * 0.14, 0.1, i); return one; });
-  const tail = [-2, -1, 0, 1, 2].map(i => { const one = new Tendril(flames, 0.4 - Math.abs(i) * 0.05, t => 0.03 * Math.sin(Math.PI * Math.min(1, 0.16 + t * 0.84)) + 0.002, 18, 9); one.mesh.position.set(i * 0.035, 0.0, -0.17); one.mesh.rotation.set(-0.55, 0, -i * 0.36 + 0.1); one.pose(i * 0.18, 0.12, i * 1.3); return one; });
-  const wings = [-1, 1].map(side => { const w = group(mesh(new THREE.SphereGeometry(0.115, 18, 12), red, side * 0.03, -0.055, 0), ...[0, 1, 2].map(i => { const tip = mesh(new THREE.SphereGeometry(0.044, 12, 8), gold, side * (0.032 + i * 0.004), -0.125 + i * 0.022, -0.035 + i * 0.034); tip.scale.set(0.36, 1.1, 0.7); return tip; })); w.children[0].scale.set(0.32, 0.9, 0.8); w.position.set(side * 0.185, 0.05, 0); return w; });
-  const feet = [-1, 1].map(side => group(...[-1, 0, 1].map(i => { const toe = mesh(new THREE.CapsuleGeometry(0.009, 0.034, 4, 8), beakGold, side * 0.06 + i * 0.018, 0, 0.02); toe.rotation.set(Math.PI / 2, 0, -i * 0.4); return toe; })));
-  const chick = group(ball, bib, ...cheeks, ...eyes, ...bill, ...crest.map(c => c.mesh), ...tail.map(t => t.mesh), ...wings, ...feet);
-  feet.forEach(foot => { foot.position.set(0, -0.195, 0.07); });
-  chick.position.set(0, 0.36, 0.02);
+export function buildPhoenix(young?: Young<{ chick: THREE.Group; look: Animal; face: BirdHead; crest: Tail[]; tail: Tail[]; flames: THREE.MeshStandardMaterial }>): THREE.Object3D {
+  // The same bird its later forms are (souls/phoenixLook.ts), all head: small feathers, its crest and tail of flame.
+  const grown = young ? 1 : 0, dress = coatOf({ scale: 0.048, lit: 0.42 }), flames = quillsOf(0.5);
+  const face = phoenixHead(grown, dress), { look } = face;
+  look.group.scale.setScalar(0.43);
+  look.group.position.set(0, 0.065, 0.01);
+  const body = [
+    ball(dress(COAT.main), [0, -0.075, -0.015], [0.168, 0.15, 0.165]),
+    ball(dress(COAT.throat), [0, -0.07, 0.06], [0.125, 0.125, 0.105]),
+    // Its rump, drawn out to where its tail is set.
+    tube(dress(COAT.main), [[0, -0.07, -0.08], [0, -0.03, -0.17], [0, 0.005, -0.215]], [0.12, 0.075, 0.03], 6, 7),
+  ];
+  const crest = crestOf(look.head, face.crown, flames, { count: 5, long: grown ? 0.62 : 0.46, wide: grown ? 0.15 : 0.17, fan: 0.26, lean: -0.3 });
+  const tail = [-2, -1, 0, 1, 2].map(i => trail(group(), flames, { length: (0.42 - Math.abs(i) * 0.045) * (grown ? 1.1 : 1), width: 0.078, stops: FLAME, point: 0.75, seed: i + 9, segments: 10 }, [i * 0.02, -0.005 - Math.abs(i) * 0.008, -0.2 - Math.abs(i) * 0.006], -i * 0.36 + 0.1, i * 0.18, i * 1.3, { lean: -0.42, wave: 0.06 }));
+  const wings = ([-1, 1] as const).map(side => {
+    const wing = foldedWing({ span: 0.2, side, quills: flames, flight: FLAME, coverts: COVERT, coat: dress(COAT.main), hand: 4, arm: 5 });
+    // Folded down its flank, its feathers to the back.
+    wing.rotation.set(0, side * (Math.PI / 2 - 0.32), 0);
+    const w = group(wing);
+    w.position.set(side * 0.148, -0.025, 0.055);
+    return w;
+  });
+  const chick = group(look.group, ...body, ...tail.map(one => one.root), ...wings);
+  chick.position.set(0, 0.385, 0.02);
   // It kept the bottom of its egg to sit in.
   const S = 1.75;
   const cup = group(eggShell("cup", S), freckles("cup", S));
   cup.position.set(0, 0.225, 0); cup.scale.set(1.05, 0.72, 1.05);
-  const ash = std(0x6b6470, 0, 1), cinder = std(0x9a2f12, 0, 0.8, { emissive: 0xff5a1c, emissiveIntensity: 0.6 });
-  const coals = bake(group(...Array.from({ length: 16 }, (_, i) => { const a = i * 2.4, r = Math.sqrt(i / 16) * 0.17; return mesh(new THREE.DodecahedronGeometry(0.026 + hash(i) * 0.014, 0), i % 3 ? ash : cinder, Math.sin(a) * r, 0.2, Math.cos(a) * r); })));
+  const ash = std(0x57505c, 0, 1), cinder = std(0x9a2f12, 0, 0.8, { emissive: 0xff5a1c, emissiveIntensity: 0.6 });
+  const coals = bake(group(...Array.from({ length: 22 }, (_, i) => { const a = i * 2.4, r = Math.sqrt(i / 22) * 0.175; const coal = mesh(new THREE.DodecahedronGeometry(0.022 + hash(i) * 0.016, 0), i % 3 ? ash : cinder, Math.sin(a) * r, 0.2 + hash(i + 4) * 0.012, Math.cos(a) * r); coal.rotation.set(i, i * 2, 0); return coal; })));
   const roost = group(cup, coals, chick);
   roost.scale.setScalar(1.3);
   roost.position.y = -0.03;
-  young?.({ chick, crest, tail, wings, eyes, flames });
+  young?.({ chick, look, face, crest, tail, flames });
+  finerSkin(chick);
   return grows(alive(group(tubeClamp(brass(), 0.02), roost), piece => {
     const embers = new Motes(piece, chick, 18, new THREE.OctahedronGeometry(0.009, 0), std(0xffb23c, 0, 0.4, { emissive: 0xff8a1c, emissiveIntensity: 1 }));
     const smoke = new Puffs(piece, cup.parent!, 7, 0x6f6a78, 0.3);
     const glow = new Glow(piece, chick, 0xff8a2c, 0.95, [0, 0.02, 0]);
     const flash = new Glow(piece, chick, 0xfff0b0, 1.2, [0, 0, 0.1]);
-    const want = { x: 0, y: 0 }, now = { x: 0, y: 0 };
+    const hot = flames.emissiveIntensity;
+    piece.whenStill(() => { flames.emissiveIntensity = hot; });
     let life = -1, was = false;
     return f => {
       if (f.joy > 0.6 && !was && life < 0) life = 0;
@@ -275,21 +287,20 @@ export function buildPhoenix(young?: Young<{ chick: THREE.Group; crest: Tendril[
       const here = life < 0 ? 1 : life < 0.22 ? 1 + burn * 0.12 : life < 0.3 ? 1.12 * (1 - smooth((life - 0.22) / 0.08)) : life < 0.6 ? 0 : reborn(clamp01((life - 0.6) / 0.3));
       piece.size(chick, Math.max(0.001, here));
       const k = smooth(f.awake);
-      piece.move(chick, Math.sin(f.c * 0.7) * 0.008, -(1 - k) * 0.06 + Math.abs(Math.sin(f.t * 7)) * f.joy * 0.04, 0);
-      gaze(f, chick, 9, want);
-      const ease = 1 - Math.exp(-f.dt * 16);
-      now.x += (want.x - now.x) * ease; now.y += (want.y - now.y) * ease;
-      piece.turn(chick, (1 - k) * 0.22 - now.y * 0.12, now.x * 0.4, Math.sin(Math.floor(f.c * 0.9)) * 0.12 * k);
-      const lid = Math.max(0.1, (1 - blink(f, 4)) * smooth((f.awake - 0.2) / 0.5));
-      for (const eye of eyes) eye.scale.y = lid;
-      const cheep = f.act(3, 5, 1.1), say = cheep >= 0 ? Math.max(0, Math.sin(cheep * Math.PI * 5)) * f.awake : 0;
-      bill.forEach((half, i) => piece.turn(half, (i ? 1 : -1) * say * 0.34, 0, 0));
+      piece.move(chick, Math.sin(f.c * 0.7) * 0.008, -(1 - k) * 0.05 + Math.abs(Math.sin(f.t * 7)) * f.joy * 0.04, 0);
+      // Its head looks about, its eyes blink and shut (souls/creatures.ts); its body leans after it.
+      look.live(f, 9, f.awake > 0.2 ? smooth((f.awake - 0.2) / 0.5) : 0);
+      look.head.rotation.x += (1 - k) * 0.3;
+      look.head.rotation.z += Math.sin(Math.floor(f.c * 0.9)) * 0.12 * k;
+      piece.turn(chick, (1 - k) * 0.06, look.head.rotation.y * 0.3, 0);
+      const cheep = f.act(3, 5, 1.1), say = Math.max(cheep >= 0 ? Math.max(0, Math.sin(cheep * Math.PI * 5)) * f.awake : 0, clamp01(f.say * 2));
+      piece.turn(face.lower, say * 0.42, 0, 0);
       const heat = f.t * (2.2 + f.joy * 5 + f.world.study * 1.2);
-      crest.forEach((one, i) => one.pose((i - 2) * 0.14 + Math.sin(f.c * 0.8) * 0.1, 0.16 + f.joy * 0.25, heat + i * 1.1, 0.15, 0.82 + k * 0.18 + Math.sin(f.t * 6 + i * 2) * 0.06 + burn * 0.9));
-      tail.forEach((one, i) => one.pose((i - 2) * (0.18 + f.joy * 0.15) + Math.sin(f.c * 0.6) * 0.12, 0.2 + f.joy * 0.2, heat * 0.8 + i * 1.3, 0.2, 0.9 + Math.sin(f.t * 5 + i) * 0.05 + f.world.study * 0.12 + burn * 0.5));
+      crest.forEach((one, i) => one.tail.pose(one.bend + Math.sin(f.c * 0.8) * 0.1, one.wave + 0.04 + f.joy * 0.2, heat + i * 1.1, 0.12, 0.84 + k * 0.16 + Math.sin(f.t * 6 + i * 2) * 0.04 + burn * 0.7));
+      tail.forEach((one, i) => one.tail.pose(one.bend * (1 + f.joy * 0.8) + Math.sin(f.c * 0.6) * 0.12, one.wave + 0.06 + f.joy * 0.16, heat * 0.8 + i * 1.3, 0.16, 0.94 + Math.sin(f.t * 5 + i) * 0.04 + f.world.study * 0.12 + burn * 0.5));
       const flutter = f.act(6, 7, 1.3), beat = Math.max(flutter >= 0 ? hold(flutter, 0.2) * f.awake : 0, f.joy);
-      wings.forEach((wing, i) => piece.turn(wing, 0, 0, (i ? 1 : -1) * (0.08 + beat * (0.8 + Math.sin(f.t * 34) * 0.5))));
-      flames.emissiveIntensity = 0.5 + Math.sin(f.t * 9) * 0.08 + Math.sin(f.t * 14.3) * 0.06 + burn;
+      wings.forEach((wing, i) => piece.turn(wing, 0, 0, (i ? 1 : -1) * beat * (0.75 + Math.sin(f.t * 34) * 0.45)));
+      flames.emissiveIntensity = hot + Math.sin(f.t * 9) * 0.08 + Math.sin(f.t * 14.3) * 0.06 + burn;
       embers.show();
       for (let i = 0; i < 18; i += 1) { const u = (f.t * (0.28 + hash(i) * 0.2) + hash(i + 2)) % 1, a = hash(i + 5) * TAU; embers.set(i, Math.sin(a) * 0.14 + Math.sin(f.t * 2 + i) * 0.03, 0.1 + u * 0.5, Math.cos(a) * 0.1 - 0.05, bump(u) * (0.35 + f.awake * 0.4 + burn * 2) * (0.5 + hash(i + 8)), f.t * 3, i); }
       for (let i = 0; i < 7; i += 1) smoke.set(i, life >= 0.24 ? clamp01((life - 0.24) * 1.7 - i * 0.05) || -1 : -1, Math.sin(i * 2.1) * 0.12, 0.34 + (life - 0.24) * 0.5 + i * 0.03, 0.12, 0.42, 1.6);
@@ -299,8 +310,8 @@ export function buildPhoenix(young?: Young<{ chick: THREE.Group; crest: Tendril[
   }), {
     size: [roost],
     keep(stage) {
-      chick.add(put(bow(0x2a5bd7), 0, -0.085, 0.215, 0.2, -0.15));
-      if (stage > 1) chick.add(put(crown(0x53c7f0), 0, 0.165, 0.045, 0.23, 0.2));
+      chick.add(put(bow(0x2a5bd7), 0, -0.105, 0.2, 0.2, -0.15));
+      if (stage > 1) chick.add(put(crown(0x53c7f0), 0, 0.22, 0.045, 0.2, 0.2));
     },
   });
 }
