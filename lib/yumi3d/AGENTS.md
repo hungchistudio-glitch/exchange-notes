@@ -192,6 +192,59 @@ Every piece Yumi can wear is built in code. There are no model files.
   - Mark a body that is not fur, skin, scales or feather (an insect's case)
     with `coatMaterial()`, or it stays separate balls and costs twice the
     triangles.
+- **Finer, the fox first** (Chi, 2026-12-15: 我要細緻，但是不影響整個app流暢度 ·
+  毛皮和邊緣, 盔甲和寶石, 臉和眼睛, 身體和四肢). The fox's five forms were the
+  sample, and passed (通過，照這個水準做). The others follow an element at a
+  time, each shown to Chi before the next.
+  - **Its shape** is `souls/foxShape.ts` (`foxHeadShape`, `foxFoot`, the two
+    glass eyes), sculpted once and worn by every form. `forms/fox.ts` and
+    `buildFoxScarf` only dress it. Another animal gets a file of its own.
+  - **Its skin** is marked `finerSkin(root)`: drawn out eight times over and
+    thinned where it is plain (`skin/simplify.ts`, only when skins are made
+    ahead), for the same triangles. Worked out on the spot it is even, its
+    folds opened (`skin/unfold.ts`) and some of its finest parts left loose.
+    Both must be sound and under 20,000: the tests build the second, pages
+    use the first.
+  - `carved(part)` is cut out of the skin, `growsIn(part)` joined on after
+    the cuts (hair in an ear), `growsOut(part)` comes out through the fur
+    without flattening it (a claw, a whisker).
+  - **Its fur** asks for `fur: { fine: true }` (`realism/fineFur.ts`): lying
+    strands, soft edges, the skin under it sunk (`underFur`) so it never
+    shows through. The skin itself is coarser there, its triangles going to
+    the hull.
+    It must stay cheap close up, where it fills the screen (31 frames a
+    second in WebKit at first, 58 since): never write `gl_FragDepth` in it
+    (the GPU then runs every layer of fur behind the first), few steps, and no
+    noise where `fwidth` says it is finer than a pixel. How the coat rounds
+    away (`rounds`) is what frays its edge.
+  - **Its armour** is `forms/jewels.ts`: stones cut from an outline
+    (`cutStone`, `bladeCut`, `featherCut`, …), solid and lit from within
+    (the `gem` kind in `realism/skin.ts`), set in a metal `rim`. No uv and no
+    twin of a material there, or it is no longer drawn together.
+  - **Armour by element, each pet its own cut** (Chi: 元素材質＋各自造型): fire
+    is molten amber and gold. No shared breastplate or shoulder spikes.
+  - **A guardian** has its best known feature made larger and grown on its
+    body (nothing floats beside it), light inside it, and the build of a
+    creature of legend (招牌特徵放大 · 身體裡有光 · 體態更像傳說神獸).
+  - **A bird** is `souls/birdShape.ts` (head, beak, feet, `plumage` for its
+    coat, `vane` for its long feathers), dressed for the phoenix in
+    `souls/phoenixLook.ts`; **an insect** is `souls/insectShape.ts` (lacquer
+    cases, a hood, gauze wings, jointed legs, feelers, a segmented tail),
+    dressed for the firefly in `souls/fireflyLook.ts`. Their shaders are in
+    `realism/skin.ts`. A sheet of plate, wing or feather carries its own
+    `realRest`: how far along and across it is, and which picture it wears.
+    GLSL ES 3 keeps `long`, `short`, `half` and `input` for itself: a
+    parameter so named stops the shader, and the part is not drawn.
+  - **No skin is made** when what is not coat is over about 13,000 triangles:
+    the animal comes out as loose balls with its eyes covered. Count a form's
+    metal first; small beads and claws add up.
+  - A nestling's eyes are round and wide (`lid` below 0, `slant` outward);
+    level lids on a small round face look cross.
+  - **Its lids** are real: an eye with a part named `LID` (`souls/creatures.ts`)
+    has it turned down to blink and to sleep; one without is pressed flat.
+  - `/pet-skin-review?id=pal-fox&stage=3&only=1&still=1` takes `&zoom=3`,
+    `&aim=0,0.25`, `&yaw=0.7`, `&fur=0`, `&shut=1`, `&mode=cosmic`.
+    `SKINS_OF=pal-fox` with `UPDATE_SKINS=1` writes one animal's skins only.
 - **A form close up** (Chi, 2026-12-12: 點到寵物時應該要 zoom in; 2026-12-13:
   the guardian over her shoulder, and a tap on a pet before a capsule).
   `formLife` marks the form's head with its skull's radius

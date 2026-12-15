@@ -32,11 +32,13 @@ export type BakedSkin = {
   coat: number;
   positions: Float32Array; normals: Float32Array; colours: Float32Array; flows: Float32Array; sizes: Float32Array;
   skinIndex: Uint16Array; skinWeight: Float32Array; indices: Uint16Array;
+  /** A finer skin's fewer triangles, for under its fur. */
+  under?: Uint16Array;
   /** Where its fur gives way, or null where it has none. */
   keep: Float32Array | null;
 };
 
-type Head = Pick<BakedSkin, "parts" | "bones" | "sources" | "coat"> & { points: number; corners: number; at: number[]; span: number[]; size: number; keep: boolean };
+type Head = Pick<BakedSkin, "parts" | "bones" | "sources" | "coat"> & { points: number; corners: number; at: number[]; span: number[]; size: number; keep: boolean; under?: number };
 
 const files = FILES as Record<string, string>;
 export const bakedName = (id: string, stage: number) => `${id}-${stage}`;
@@ -148,7 +150,7 @@ export function pack(list: readonly BakedSkin[]): Uint8Array {
     one.positions.forEach((v, i) => { at[i % 3] = Math.min(at[i % 3], v); to[i % 3] = Math.max(to[i % 3], v); });
     const span = at.map((v, k) => Math.max(1e-6, to[k] - v));
     const size = one.sizes.reduce((most, v) => Math.max(most, v), 1e-6);
-    const head: Head = { parts: one.parts, bones: one.bones, sources: one.sources, coat: one.coat, points, corners: one.indices.length, at, span, size, keep: !!one.keep };
+    const head: Head = { parts: one.parts, bones: one.bones, sources: one.sources, coat: one.coat, points, corners: one.indices.length, at, span, size, keep: !!one.keep, under: one.under?.length };
     const text = new TextEncoder().encode(JSON.stringify(head));
     out.number(text.length);
     out.bytes(text);
@@ -161,6 +163,7 @@ export function pack(list: readonly BakedSkin[]): Uint8Array {
     out.column(points * 4, 4, i => Math.round(one.skinWeight[i] * WEIGHT));
     out.column(one.indices.length, 1, i => one.indices[i]);
     if (one.keep) out.column(points, 1, i => Math.round(one.keep![i] * 255));
+    if (one.under) out.column(one.under.length, 1, i => one.under![i]);
   }
   return out.done();
 }
@@ -198,6 +201,7 @@ export function unpack(buffer: ArrayBuffer): BakedSkin[] {
     }
     const indices = column(new Uint16Array(head.corners), 1, same);
     const keep = head.keep ? column(new Float32Array(n), 1, v => v / 255) : null;
-    return { parts: head.parts, bones: head.bones, sources: head.sources, coat: head.coat, positions, normals, colours, flows, sizes, skinIndex, skinWeight, indices, keep };
+    const under = head.under ? { under: column(new Uint16Array(head.under), 1, same) } : {};
+    return { parts: head.parts, bones: head.bones, sources: head.sources, coat: head.coat, positions, normals, colours, flows, sizes, skinIndex, skinWeight, indices, keep, ...under };
   });
 }

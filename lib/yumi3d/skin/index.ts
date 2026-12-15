@@ -3,7 +3,9 @@ import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 
 import { Bones } from "../bones";
 import { bakedSkin, type BakedSkin } from "./baked";
-import { colourAt, field, isCoat, joinSweeps, Kind, neckBetween, shapeOf, sweepOf, type Shape, type SweepRing } from "./field";
+import { colourAt, field, isCoat, joinSweeps, Kind, neckBetween, shapeOf, sweepOf, whole, type Shape, type SweepRing } from "./field";
+import type { Simplify } from "./simplify";
+import { unfold } from "./unfold";
 import { countAt, surface } from "./mesher";
 import { tendrilOf } from "./tendrils";
 
@@ -44,12 +46,15 @@ const FLOW = [0, -1 / Math.hypot(1, 0.4), -0.4 / Math.hypot(1, 0.4)] as const;
 const PIECE = 17_800;
 /** The skin's own triangles, at least and at most. */
 const LEAST = 2_400, MOST = 7_200;
+/* A finer skin's most, and how much of it lies under its fur: the fur's hull
+   is what is seen, so the skin it hides is drawn in a third as many. */
+const MOST_FINE = 9_000, UNDER = 0.34;
 /** The most a piece may ever draw, with a little to spare (the tests allow 20,000). */
 const HARD = 19_500;
 /** What a soul may bring once it starts, beside a bare skin. */
 const BROUGHT = 2_600;
 
-type Made = { positions: Float32Array; normals: Float32Array; colours: Float32Array; flows: Float32Array; sizes: Float32Array; skinIndex: Uint16Array; skinWeight: Float32Array; indices: Uint32Array };
+type Made = { under?: Uint32Array; positions: Float32Array; normals: Float32Array; colours: Float32Array; flows: Float32Array; sizes: Float32Array; skinIndex: Uint16Array; skinWeight: Float32Array; indices: Uint32Array };
 const kept = new Map<string, Made>();
 const KEEP = 48;
 
@@ -57,6 +62,20 @@ const trianglesOf = (mesh: THREE.Mesh) => {
   const g = mesh.geometry as THREE.BufferGeometry;
   return ((g.index ? g.index.count : g.getAttribute("position")?.count ?? 0) / 3) * (mesh instanceof THREE.InstancedMesh ? mesh.count : 1);
 };
+
+/* A finer skin (Chi, 2026-12-15: 我要細緻, the fox first). Spread evenly, a
+   pet's few thousand triangles gave a tail as many as a face, and a paw came
+   out a ball of facets. An animal marked `finerSkin` is drawn out on a grid
+   nearly three times as fine and then thinned to the same count where it is
+   plain, so what is left is where it curves: its toes, the rims of its ears,
+   the corner of its mouth. The thinning (simplify.ts) is only there when skins are
+   made ahead; worked out on the spot, it is even, as it was. */
+let thinner: Simplify | null = null;
+/** Lends what thins a skin to `fuse`, or takes it back (tests/yumiBakedSkins.test.ts). */
+export function thinWith(some: Simplify | null) { thinner = some; }
+export function finerSkin<T extends THREE.Object3D>(root: T, target?: number): T { root.userData.finerSkin = target ?? true; return root; }
+/** How many times more triangles it is drawn out in, before it is thinned. */
+const DRAWN_OUT = 8;
 
 let skinOn = true;
 /** For the review screen only: build without a skin, to compare (`/pet-skin-review`). */
@@ -146,9 +165,12 @@ export function fuse(root: THREE.Object3D, outside = 0): THREE.SkinnedMesh | nul
       if (one) { bone(mesh); made = [one]; }
     }
     // Its fur lies as it did on the part: the part's own flow, turned into the animal's frame.
-    const flow = ((mesh.material as THREE.Material).userData.real as { fur?: { flow?: readonly number[] } } | undefined)?.fur?.flow ?? FLOW;
+    const marks = (mesh.material as THREE.Material).userData.real as { fur?: { flow?: readonly number[] }; skin?: { kind?: string; flow?: readonly number[] } } | undefined;
+    const flow = marks?.fur?.flow ?? (marks?.skin?.kind === "plumage" ? marks.skin.flow : undefined) ?? FLOW;
     const turned = new THREE.Vector3(flow[0], flow[1], flow[2]).transformDirection(local);
     for (const one of made) if (one.kind !== Kind.Sweep) one.flow = [turned.x, turned.y, turned.z];
+    if (mesh.userData.carve) for (const one of made) { one.carve = true; one.k = one.size * 0.2; }
+    if (mesh.userData.inCut) for (const one of made) one.inCut = true;
     // A part scaled to nothing (hidden until its soul grows it) is no skin.
     made = made.filter(one => one.size > 1e-5 && [one.box.min, one.box.max].every(v => Number.isFinite(v.x + v.y + v.z)));
     if (!made.length) return;
@@ -161,8 +183,8 @@ export function fuse(root: THREE.Object3D, outside = 0): THREE.SkinnedMesh | nul
   shapes.length = 0;
   shapes.push(...joined);
   // A head over its body with air between: a neck.
-  const heads = shapes.filter(s => onHead.has(s) && s.kind !== Kind.Sweep).sort((a, b) => b.size - a.size);
-  const bodies = shapes.filter(s => !onHead.has(s)).sort((a, b) => b.size - a.size);
+  const heads = shapes.filter(s => onHead.has(s) && s.kind !== Kind.Sweep && !s.carve).sort((a, b) => b.size - a.size);
+  const bodies = shapes.filter(s => !onHead.has(s) && !s.carve).sort((a, b) => b.size - a.size);
   if (heads.length && bodies.length) {
     const head = heads[0];
     const centre = head.box.getCenter(new THREE.Vector3());
@@ -173,44 +195,48 @@ export function fuse(root: THREE.Object3D, outside = 0): THREE.SkinnedMesh | nul
     if (neck) shapes.push(neck);
   }
   // Everything else it may ever draw, hidden or not (the tests count all of it).
-  root.traverse(object => { if (object instanceof THREE.Mesh && !sources.has(object) && drawn(object) && object.name !== "fur") others += trianglesOf(object); });
+  root.traverse(object => { if (object instanceof THREE.Mesh && !sources.has(object) && drawn(object) && object.name !== "fur" && !object.userData.carve) others += trianglesOf(object); });
 
   // How fine its grid can be: as many triangles as are left over, its fur doubling them.
   const coat = dominant(shapes);
   const furry = !!(coat.userData.real as { fur?: unknown } | undefined)?.fur;
   /* Fur can be taken off again when its soul brings more (realism/, lighten);
      a bare skin cannot, so room is kept for what it brings (bubbles, rain). */
-  const room = Math.min(MOST, furry ? (PIECE - others) / 2.15 : (PIECE - others - BROUGHT) / 1.05);
+  const thin = root.userData.finerSkin ? thinner : null;
+  const room = Math.min(thin ? MOST_FINE : MOST, furry ? (PIECE - others) / (thin ? 1 + UNDER + 0.04 : 2.15) : (PIECE - others - BROUGHT) / 1.05);
   // Where there is hardly room, never more than the parts it replaces cost.
   let replaced = 0;
   for (const mesh of sources) replaced += trianglesOf(mesh);
   // And never past what the piece may draw once its soul has brought what it brings.
   const cap = HARD - others - (furry ? 0 : BROUGHT);
-  const target = Math.min(cap, room >= LEAST ? room : Math.max(room, Math.min(LEAST, Math.max(900, replaced))));
+  const target = Math.min(cap, room >= LEAST ? room : Math.max(room, Math.min(LEAST, Math.max(900, replaced))), typeof root.userData.finerSkin === "number" ? root.userData.finerSkin : Infinity);
   if (target < 700) return null;
   const bounds = new THREE.Box3();
   for (const s of shapes) bounds.union(s.box);
   const size = bounds.getSize(new THREE.Vector3());
   const h0 = Math.max(size.x, size.y, size.z) / 16;
   const trial = countAt(shapes, bounds, h0);
-  let h = trial > 0 ? h0 * Math.sqrt(trial / target) : h0;
+  const drawnTo = thin ? target * DRAWN_OUT : target;
+  let h = trial > 0 ? h0 * Math.sqrt(trial / drawnTo) : h0;
 
   // A part thinner than the grid would come out as a lump or not at all: it stays itself.
-  const fine = shapes.filter(s => s.size >= h * 0.9);
+  const fine = shapes.filter(s => s.size >= h * (root.userData.finerSkin ? 0.66 : 0.9));
   const left = new Set(fine.map(s => s.source));
   if (left.size < 2) return null;
   if (fine.length < shapes.length) {
-    for (const s of shapes) if (!left.has(s.source)) { others += trianglesOf(s.source); sources.delete(s.source); }
+    for (const s of shapes) if (!left.has(s.source)) { if (!s.carve) others += trianglesOf(s.source); sources.delete(s.source); }
     const again = countAt(fine, bounds, h);
-    if (again > target * 1.08) h *= Math.sqrt(again / target);
+    if (again > drawnTo * 1.08) h *= Math.sqrt(again / drawnTo);
   }
 
   // A tail's tip finer than the grid would come out ragged: it ends round, as fine as the grid can draw.
   for (const s of fine) if (s.profile && s.kind === Kind.Sweep) for (let i = 3; i < s.profile.length; i += 4) s.profile[i] = Math.max(s.profile[i], h * 0.55);
   let made = make(fine, bounds, h);
   // The count was a guess at a coarser grid: one more try if it came out over.
-  if (made.indices.length / 3 > target * 1.06) made = make(fine, bounds, (h *= Math.sqrt(made.indices.length / 3 / target) * 1.02));
+  if (made.indices.length / 3 > drawnTo * 1.06) made = make(fine, bounds, (h *= Math.sqrt(made.indices.length / 3 / drawnTo) * 1.02));
   if (!made.indices.length) return null;
+  if (thin) made = thinned(made, thin, target, furry);
+  else if (root.userData.finerSkin) made = opened(made);
 
   const skin = dress(root, { ...made, sources: [...sources], coat: coat as THREE.MeshStandardMaterial, bones });
   madeOf.set(skin, {
@@ -237,7 +263,40 @@ export function fuse(root: THREE.Object3D, outside = 0): THREE.SkinnedMesh | nul
   return skin;
 }
 
-type Dressed = Omit<Made, "indices"> & { indices: Uint32Array | Uint16Array; sources: readonly THREE.Mesh[]; coat: THREE.MeshStandardMaterial; bones: readonly THREE.Object3D[] };
+/** Its folds opened, on points of its own: what `make` gives is kept for the next one built alike. */
+function opened(drawnOut: Made): Made {
+  const made = { ...drawnOut, positions: drawnOut.positions.slice(), normals: drawnOut.normals.slice() };
+  unfold(made.indices, made.positions, made.normals);
+  return made;
+}
+
+/** The same skin in `target` triangles: fewest where it is plain, and the points that are left exactly where they were. */
+function thinned(drawnOut: Made, thin: Simplify, target: number, furry: boolean): Made {
+  const made = opened(drawnOut);
+  const few = (corners: Uint32Array, most: number) => thin(corners, made.positions, made.normals, made.colours, Math.floor(most));
+  const kept = few(made.indices, target);
+  unfold(kept, made.positions, made.normals);
+  // Only the points still used, in the order they are first used.
+  const at = new Map<number, number>(), from: number[] = [];
+  const renumbered = (corners: Uint32Array) => Uint32Array.from(corners, old => {
+    let now = at.get(old);
+    if (now === undefined) { now = from.length; from.push(old); at.set(old, now); }
+    return now;
+  });
+  const indices = renumbered(kept);
+  const under = furry ? renumbered(few(kept, target * UNDER)) : undefined;
+  const pick = <T extends Float32Array | Uint16Array>(all: T, size: number): T => {
+    const some = new (all.constructor as new (n: number) => T)(from.length * size);
+    from.forEach((at, i) => { for (let k = 0; k < size; k += 1) some[i * size + k] = all[at * size + k]; });
+    return some;
+  };
+  return {
+    positions: pick(made.positions, 3), normals: pick(made.normals, 3), colours: pick(made.colours, 3), flows: pick(made.flows, 3),
+    sizes: pick(made.sizes, 1), skinIndex: pick(made.skinIndex, 4), skinWeight: pick(made.skinWeight, 4), indices, under,
+  };
+}
+
+type Dressed = Omit<Made, "indices" | "under"> & { indices: Uint32Array | Uint16Array; under?: Uint32Array | Uint16Array | null; sources: readonly THREE.Mesh[]; coat: THREE.MeshStandardMaterial; bones: readonly THREE.Object3D[] };
 
 /** Puts a skin on the parts it was made of: they are its bones from now on, and drawn no more. */
 function dress(root: THREE.Object3D, made: Dressed): THREE.SkinnedMesh {
@@ -250,6 +309,8 @@ function dress(root: THREE.Object3D, made: Dressed): THREE.SkinnedMesh {
   geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(made.skinIndex.slice(), 4));
   geometry.setAttribute("skinWeight", new THREE.BufferAttribute(made.skinWeight.slice(), 4));
   geometry.setIndex(new THREE.BufferAttribute(made.indices.slice(), 1));
+  // What is drawn of it once its fur is on (realism/fur.ts, furPart).
+  if (made.under) geometry.userData = { whole: geometry.index, under: new THREE.BufferAttribute(made.under.slice(), 1) };
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
 
@@ -279,6 +340,8 @@ function dress(root: THREE.Object3D, made: Dressed): THREE.SkinnedMesh {
     mesh.userData.fused = true;
     mesh.layers.disableAll();
   }
+  // A cut too fine for this skin's grid is simply not made.
+  collect(root, mesh => { if (mesh.userData.carve) mesh.layers.disableAll(); });
   return skin;
 }
 
@@ -319,13 +382,15 @@ export function bake(skin: THREE.SkinnedMesh): BakedSkin | null {
   const origin = madeOf.get(skin);
   if (!origin) return null;
   const of = (name: string) => (skin.geometry as THREE.BufferGeometry).getAttribute(name)?.array;
-  const indices = skin.geometry.index!.array;
+  const { whole: all, under } = skin.geometry.userData as { whole?: THREE.BufferAttribute; under?: THREE.BufferAttribute };
+  const indices = (all ?? skin.geometry.index!).array;
   return {
     ...origin,
     positions: of("position") as Float32Array, normals: of("normal") as Float32Array, colours: of("color") as Float32Array,
     flows: of("furFlow") as Float32Array, sizes: of("furSize") as Float32Array,
     skinIndex: of("skinIndex") as Uint16Array, skinWeight: of("skinWeight") as Float32Array,
     indices: Uint16Array.from(indices),
+    ...(under ? { under: Uint16Array.from(under.array) } : {}),
     keep: (of("furKeep") as Float32Array | undefined) ?? null,
   };
 }
@@ -371,7 +436,7 @@ export function nearness(skin: THREE.Mesh, reach: number): Float32Array {
         }
   };
   const walk = (object: THREE.Object3D) => {
-    if (object === skin || object.name === "fur" || object.name.startsWith("life-") || !object.visible) return;
+    if (object === skin || object.name === "fur" || object.name.startsWith("life-") || !object.visible || object.userData.growsOut) return;
     if (object instanceof THREE.Mesh && drawn(object) && !(object instanceof THREE.InstancedMesh)) {
       const g = object.geometry as THREE.BufferGeometry;
       const material = object.material as THREE.Material;
@@ -410,6 +475,7 @@ export function nearness(skin: THREE.Mesh, reach: number): Float32Array {
 function dominant(shapes: readonly Shape[]) {
   const weight = new Map<THREE.Material, number>();
   for (const s of shapes) {
+    if (s.carve) continue;
     const material = s.source.material as THREE.Material;
     const real = material.userData.real ? 1000 : 1;
     // Its bulk, by its thickness: a long thin tail is not most of an animal.
@@ -424,12 +490,15 @@ function signature(shapes: readonly Shape[], h: number) {
   const r = (v: number) => Math.round(v * 1e5);
   const parts: number[] = [r(h)];
   for (const s of shapes) {
-    parts.push(s.kind, ...s.bones, ...Array.from(s.a, r), ...Array.from(s.inv, r), ...s.colour.map(r), r(s.unit));
+    parts.push(s.kind, s.carve ? 1 : s.inCut ? 2 : 0, r(longOf(s)), ...s.bones, ...Array.from(s.a, r), ...Array.from(s.inv, r), ...s.colour.map(r), r(s.unit));
     if (s.profile) parts.push(...Array.from(s.profile, r));
     if (s.flow) parts.push(...s.flow.map(r));
   }
   return parts.join(",");
 }
+
+/** How long this part's own fur is beside the rest's (realism/fineFur.ts). */
+const longOf = (s: Shape) => ((s.source.material as THREE.Material).userData.real as { fur?: { long?: number } } | undefined)?.fur?.long ?? 1;
 
 /** The skin's surface, its colours and how each point is bound. */
 function make(shapes: readonly Shape[], bounds: THREE.Box3, h: number): Made {
@@ -448,15 +517,25 @@ function make(shapes: readonly Shape[], bounds: THREE.Box3, h: number): Made {
   const most = s.lists.reduce((n, l) => Math.max(n, l.length), 0);
   const each = new Float64Array(most), alongs = new Float64Array(most);
   const byBone = new Map<number, number>();
+  const longs = shapes.map(longOf);
   for (let n = 0; n < count; n += 1) {
     const x = s.positions[n * 3], y = s.positions[n * 3 + 1], z = s.positions[n * 3 + 2];
     const list = s.lists[s.blockOf[n]];
-    const d = field(s.program, list, x, y, z, each, alongs);
+    field(s.program, list, x, y, z, each, alongs);
+    // Its parts are measured against the skin as it was before anything was cut from it.
+    const d = whole;
     byBone.clear();
-    let cr = 0, cg = 0, cb = 0, cw = 0, nearest = 0, fx = 0, fy = 0, fz = 0, sz = 0;
+    let cr = 0, cg = 0, cb = 0, cw = 0, nearest = -1, fx = 0, fy = 0, fz = 0, sz = 0;
+    let cut = 0, wall: Shape | null = null, wallAt = 0, wallI = 0;
     for (let i = 0; i < list.length; i += 1) {
       const shape = shapes[list[i]];
-      if (each[i] < each[nearest]) nearest = i;
+      if (shape.carve || shape.inCut) {
+        // On the wall of a cut, or on what grows in it, its colour and its fur: to the edge of it, and no further than the grid can draw.
+        const t = Math.max(0, 1 - each[i] / (h * 0.75 + shape.k * 0.4)) + (shape.inCut && each[i] < h ? 1 : 0);
+        if (t > cut) { cut = t; wall = shape; wallAt = list[i]; wallI = i; }
+        continue;
+      }
+      if (nearest < 0 || each[i] < each[nearest]) nearest = i;
       const over = each[i] - d;
       // Bound to every part it is near, across the fillet where two meet.
       const w = Math.max(0, 1 - over / (shape.k + h)) ** 2;
@@ -484,24 +563,36 @@ function make(shapes: readonly Shape[], bounds: THREE.Box3, h: number): Made {
         // Its fur's way: a tube's down it toward its tip, any other part's its own.
         if (shape.kind === Kind.Sweep && shape.profile) {
           const p = shape.profile, rings = p.length / 4 - 1, at = Math.min(rings - 1, Math.max(0, Math.floor(alongs[i] * rings)));
-          sz += wc * Math.max(p[at * 4 + 3], p[(at + 1) * 4 + 3]);
+          sz += wc * Math.max(p[at * 4 + 3], p[(at + 1) * 4 + 3]) * longs[list[i]];
           // A neck's fur lies down it, from the head to the body.
           const down = shape.a[0] === 1 ? -1 : 1;
           const tx = p[(at + 1) * 4] - p[at * 4], ty = p[(at + 1) * 4 + 1] - p[at * 4 + 1], tz = p[(at + 1) * 4 + 2] - p[at * 4 + 2];
           const l = Math.hypot(tx, ty, tz) || 1;
           fx += down * wc * tx / l; fy += down * wc * ty / l; fz += down * wc * tz / l;
         } else {
-          sz += wc * shape.size;
+          sz += wc * shape.size * longs[list[i]];
           if (shape.flow) { fx += wc * shape.flow[0]; fy += wc * shape.flow[1]; fz += wc * shape.flow[2]; }
         }
       }
     }
+    if (nearest < 0) nearest = 0;
     if (cw === 0) {
       const c = shapes[list[nearest]].colour;
       cr = c[0]; cg = c[1]; cb = c[2]; cw = 1;
     }
     colours[n * 3] = cr / cw; colours[n * 3 + 1] = cg / cw; colours[n * 3 + 2] = cb / cw;
     sizes[n] = cw > 0 && sz > 0 ? sz / cw : shapes[list[nearest]].size;
+    if (wall) {
+      if (cut > 1) cut = wall.inCut ? Math.min(1, cut - 1 + 0.35) : 1;
+      const t = cut * cut * (3 - 2 * cut);
+      for (let k = 0; k < 3; k += 1) colours[n * 3 + k] += (wall.colour[k] - colours[n * 3 + k]) * t;
+      sizes[n] += (wall.size * longs[wallAt] - sizes[n]) * t;
+      if (wall.inCut && wall.profile) {
+        const p = wall.profile, rings = p.length / 4 - 1, at = Math.min(rings - 1, Math.max(0, Math.floor(alongs[wallI] * rings)));
+        const way = [0, 1, 2].map(k => p[(at + 1) * 4 + k] - p[at * 4 + k]), l = Math.hypot(way[0], way[1], way[2]) || 1;
+        fx = way[0] / l; fy = way[1] / l; fz = way[2] / l;
+      }
+    }
     const fl = Math.hypot(fx, fy, fz);
     if (fl > 1e-6) { flows[n * 3] = fx / fl; flows[n * 3 + 1] = fy / fl; flows[n * 3 + 2] = fz / fl; }
     else { flows[n * 3] = FLOW[0]; flows[n * 3 + 1] = FLOW[1]; flows[n * 3 + 2] = FLOW[2]; }

@@ -45,7 +45,23 @@ export type Shape = {
   paint?: THREE.MeshStandardMaterial;
   /** What part this came from, for the soul that still looks for it. */
   source: THREE.Mesh;
+  /** Cut out of the rest instead of joined to it (`carved`): an ear's cup, an eye's socket, the line of a mouth. */
+  carve?: boolean;
+  /** Joined on after the cutting, so that it can grow in a cut (`growsIn`): the hair in an ear. */
+  inCut?: boolean;
 };
+
+/**
+ * Marks a coat part as cut out of the skin rather than part of it (Chi,
+ * 2026-12-15: 我要細緻). Its colour is the colour of the cut. Never drawn.
+ */
+export function carved<T extends THREE.Mesh>(mesh: T): T { mesh.userData.carve = true; return mesh; }
+
+/** Marks a coat part as growing where something was cut out: it is joined on once everything is cut. */
+export function growsIn<T extends THREE.Mesh>(mesh: T): T { mesh.userData.inCut = true; return mesh; }
+
+/** A claw, a whisker, a long hair comes out of a coat: the fur does not give way to it, and it leaves no shadow round it. */
+export function growsOut<T extends THREE.Object3D>(object: T): T { object.userData.growsOut = true; return object; }
 
 /** How big a fillet is beside the smaller shape: nearly half of it. */
 export const BLEND = 0.45;
@@ -63,8 +79,8 @@ const ROOT_REACH = 0.3;
    a few hundred thousand of these, and on a phone it has to be quick. */
 
 export const STRIDE = 26;
-// kind, k, unit, inv[12] (3..14), a[8] (15..22), profile offset, profile count, spare
-const K = 0, BL = 1, UNIT = 2, INV = 3, A = 15, PO = 23, PN = 24;
+// kind, k, unit, inv[12] (3..14), a[8] (15..22), profile offset, profile count, whether it is cut out
+const K = 0, BL = 1, UNIT = 2, INV = 3, A = 15, PO = 23, PN = 24, CUT = 25;
 
 /** `bounds`: for a sweep's segment i (at its ring's place in `profiles`), the middle and radius of a sphere holding it. */
 export type Program = { data: Float64Array; profiles: Float64Array; bounds: Float64Array };
@@ -74,7 +90,7 @@ export function compile(shapes: readonly Shape[]): Program {
   const profiles: number[] = [];
   shapes.forEach((s, i) => {
     const o = i * STRIDE;
-    data[o + K] = s.kind; data[o + BL] = s.k; data[o + UNIT] = s.unit;
+    data[o + K] = s.kind; data[o + BL] = s.k; data[o + UNIT] = s.unit; data[o + CUT] = s.carve ? 1 : s.inCut ? 2 : 0;
     for (let n = 0; n < 12; n += 1) data[o + INV + n] = s.inv.length ? s.inv[[0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14][n]] : 0;
     for (let n = 0; n < Math.min(8, s.a.length); n += 1) data[o + A + n] = s.a[n];
     if (s.profile) { data[o + PO] = profiles.length; data[o + PN] = s.profile.length / (s.kind === Kind.Sweep ? 4 : 2); profiles.push(...s.profile); }
@@ -104,6 +120,8 @@ const smin = (a: number, b: number, k: number) => {
 
 /** The `t` (0..1) along a shape at the last point measured. */
 export let along = 0;
+/** The field at the last point measured as it was before anything was cut out of it. */
+export let whole = 0;
 
 /** One shape's distance at p (the animal's frame); `along` says how far along it. */
 export function distance(p: Program, i: number, x: number, y: number, z: number): number {
@@ -216,10 +234,11 @@ export function distance(p: Program, i: number, x: number, y: number, z: number)
  * each one's own written into `each` and how far along it into `alongs`.
  */
 export function field(p: Program, list: Int32Array, x: number, y: number, z: number, each?: Float64Array, alongs?: Float64Array) {
-  let d = Infinity;
+  let d = Infinity, cuts = 0, after = 0;
   const n = list.length, data = p.data;
   for (let i = 0; i < n; i += 1) {
     const s = list[i];
+    if (data[s * STRIDE + CUT] !== 0) { if (data[s * STRIDE + CUT] === 1) cuts += 1; else after += 1; continue; }
     const di = distance(p, s, x, y, z);
     if (each) each[i] = di;
     if (alongs) alongs[i] = along;
@@ -232,7 +251,27 @@ export function field(p: Program, list: Int32Array, x: number, y: number, z: num
       const fade = 1 - along / ROOT_REACH;
       k = fade > 0 ? k * fade * fade : 0;
     }
-    d = i === 0 ? di : smin(d, di, k);
+    d = d === Infinity ? di : smin(d, di, k);
+  }
+  whole = d;
+  // Then what is cut out of it, with an edge as soft as the cut is small. (`each` for a cut: how far off its wall.)
+  for (let i = 0; cuts > 0 && i < n; i += 1) {
+    const s = list[i];
+    if (data[s * STRIDE + CUT] !== 1) continue;
+    cuts -= 1;
+    const di = -distance(p, s, x, y, z);
+    if (each) each[i] = Math.abs(di);
+    if (alongs) alongs[i] = along;
+    d = d === Infinity ? 1 : -smin(-d, -di, data[s * STRIDE + BL]);
+  }
+  for (let i = 0; after > 0 && i < n; i += 1) {
+    const s = list[i];
+    if (data[s * STRIDE + CUT] !== 2) continue;
+    after -= 1;
+    const di = distance(p, s, x, y, z);
+    if (each) each[i] = di;
+    if (alongs) alongs[i] = along;
+    d = d === Infinity ? di : smin(d, di, data[s * STRIDE + BL] * 0.35);
   }
   return d;
 }
@@ -249,7 +288,7 @@ export function isCoat(material: THREE.Material | THREE.Material[]): material is
   if (!real) return false;
   if (real.fur) return true;
   const kind = real.skin?.kind;
-  return kind === "wet" || kind === "scales" || kind === "feather";
+  return kind === "wet" || kind === "scales" || kind === "feather" || kind === "plumage";
 }
 
 /** Marks a material as the skin (or, with `false`, as never part of it). */

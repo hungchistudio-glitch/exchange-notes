@@ -272,7 +272,7 @@ const scratchB = new THREE.Vector3();
 function tipAngle(one: Tail) {
   const ring = one.segments - 3;
   pointOf(one, ring, 0, scratchA);
-  pointOf(one, ring, Math.floor(one.around / 2), scratchB);
+  pointOf(one, ring, one.tail.opposite, scratchB);
   scratchA.add(scratchB).multiplyScalar(0.5);
   tipOf(one, scratchB).sub(scratchA);
   return Math.atan2(-scratchB.x, scratchB.y);

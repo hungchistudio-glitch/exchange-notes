@@ -76,7 +76,8 @@ function draws(root: THREE.Object3D) {
   let count = 0;
   root.traverse(child => {
     for (let up: THREE.Object3D | null = child; up; up = up.parent) if (!up.visible || up.name.startsWith("life-")) return;
-    if ((child as THREE.Mesh).isMesh) count += 1;
+    // A part taken into a skin is a bone of it: no camera draws it (skin/).
+    if ((child as THREE.Mesh).isMesh && child.layers.mask !== 0) count += 1;
   });
   return count;
 }

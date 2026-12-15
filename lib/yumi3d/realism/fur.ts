@@ -1,5 +1,7 @@
 import * as THREE from "three";
 
+import { fineFurMaterial, FINE_DEFAULTS, underFur } from "./fineFur";
+
 /* =========================================================
    Shell fur (Chi, 2026-12-12: 每個寵物的臉及身體的質感應該要更真實 ·
    擬真材質＋可愛比例 · 殼層真毛).
@@ -47,9 +49,13 @@ export type FurOptions = {
   curl?: number;
   /** How much the strands gather into locks at their tips. */
   clump?: number;
+  /** Finer fur (fineFur.ts; Chi, 2026-12-15: 我要細緻). */
+  fine?: boolean;
+  /** On one skin of many coats, how long this one's fur is beside the rest (fine fur only): a muzzle's short, a tail's long. */
+  long?: number;
 };
 
-const DEFAULTS: Required<Omit<FurOptions, "tip">> & { tip: THREE.ColorRepresentation | null } = {
+const DEFAULTS: Required<Omit<FurOptions, "tip" | "fine" | "long">> & { tip: THREE.ColorRepresentation | null } = {
   length: 0.055, spacing: 0.26, thickness: 0.7, lean: 1, flow: [0, -1, -0.4], root: 0.58, tip: null, tipMix: 0.3, curl: 0, clump: 0.6,
 };
 
@@ -237,9 +243,10 @@ export type Keep = { at: THREE.Vector3; half: THREE.Vector3 };
  * on the body, and a thin part (a leg, a tail) has shorter fur.
  */
 export function furMaterial(coat: THREE.MeshStandardMaterial, unit: number, size: number, options: FurOptions = {}, keeps: readonly Keep[] = []) {
+  if (options.fine) return fineFurMaterial(coat, unit, size, options);
   const o = { ...DEFAULTS, ...options };
   const material = coat.clone();
-  const length = furLength(unit, size, o.length);
+  const length = furLength(unit, size, options);
   const cell = unit * o.length * o.spacing;
   const tip = new THREE.Color(o.tip ?? 0xffffff);
   const uniforms: FurUniforms = {
@@ -269,13 +276,39 @@ export function furMaterial(coat: THREE.MeshStandardMaterial, unit: number, size
 }
 
 /** How long a part's fur is, in its own frame. */
-export const furLength = (unit: number, size: number, share = DEFAULTS.length) => Math.min(unit * share, size * SIZE_SHARE);
+export const furLength = (unit: number, size: number, options: FurOptions = {}) => Math.min(unit * (options.length ?? (options.fine ? FINE_DEFAULTS : DEFAULTS).length), size * SIZE_SHARE);
 
 /** A part's radius in its own frame, from its geometry. */
 export function partSize(mesh: THREE.Mesh) {
   const geometry = mesh.geometry as THREE.BufferGeometry;
   if (!geometry.boundingSphere) geometry.computeBoundingSphere();
   return geometry.boundingSphere?.radius ?? 0;
+}
+
+/* A finer skin (skin/index.ts) is whole in its fur and drawn in fewer
+   triangles under it. The two share their points; the one under sits a little
+   back, so a flat of it never comes through where the fur is short. */
+function hullOver(part: THREE.Mesh): THREE.BufferGeometry {
+  const { whole, under } = part.geometry.userData as { whole?: THREE.BufferAttribute; under?: THREE.BufferAttribute };
+  if (!whole || !under) return part.geometry;
+  const over = new THREE.BufferGeometry();
+  for (const [name, attribute] of Object.entries(part.geometry.attributes)) over.setAttribute(name, attribute);
+  over.setIndex(whole);
+  over.boundingBox = part.geometry.boundingBox;
+  over.boundingSphere = part.geometry.boundingSphere;
+  part.geometry.setIndex(under);
+  const skin = part.material as THREE.Material;
+  skin.polygonOffset = true;
+  skin.polygonOffsetFactor = 1.5;
+  skin.polygonOffsetUnits = 6;
+  return over;
+}
+
+/** How many triangles a part is drawn in once its fur is on, the fur's own included. */
+export function furredCost(geometry: THREE.BufferGeometry) {
+  const { whole, under } = geometry.userData as { whole?: THREE.BufferAttribute; under?: THREE.BufferAttribute };
+  if (whole && under) return (whole.count + under.count) / 3;
+  return ((geometry.index ? geometry.index.count : geometry.getAttribute("position").count) / 3) * 2;
 }
 
 /**
@@ -285,17 +318,21 @@ export function partSize(mesh: THREE.Mesh) {
 export function furPart(part: THREE.Mesh, unit: number, options: FurOptions = {}, keeps: readonly Keep[] = []) {
   const material = furMaterial(part.material as THREE.MeshStandardMaterial, unit, partSize(part), options, keeps);
   // A whole skin (skin/) bends with its bones: so does its fur, on the same skeleton.
-  const hull = part instanceof THREE.SkinnedMesh ? new THREE.SkinnedMesh(part.geometry, material) : new THREE.Mesh(part.geometry, material);
+  const over = hullOver(part);
+  const hull = part instanceof THREE.SkinnedMesh ? new THREE.SkinnedMesh(over, material) : new THREE.Mesh(over, material);
+  if (over !== part.geometry && options.fine && part.geometry.getAttribute("furKeep")) underFur(part.material as THREE.Material, material);
   if (hull instanceof THREE.SkinnedMesh && part instanceof THREE.SkinnedMesh) hull.bind(part.skeleton, part.bindMatrix);
   const keepIn = !!part.geometry.getAttribute("furKeep"), flowIn = !!part.geometry.getAttribute("furFlow");
   if (keepIn || flowIn) {
     material.defines = { ...material.defines, ...(keepIn ? { FUR_KEEP: "" } : {}), ...(flowIn ? { FUR_FLOW: "" } : {}) };
-    material.customProgramCacheKey = () => `yumi-fur-1${keepIn ? "-keep" : ""}${flowIn ? "-flow" : ""}`;
+    const kind = material.customProgramCacheKey();
+    material.customProgramCacheKey = () => `${kind}${keepIn ? "-keep" : ""}${flowIn ? "-flow" : ""}`;
   }
   hull.name = "fur";
   hull.castShadow = false;
   hull.frustumCulled = part.frustumCulled;
-  hull.renderOrder = part.renderOrder;
+  // Fine fur's soft edge goes over everything solid behind it, so it is drawn after it.
+  hull.renderOrder = part.renderOrder + (options.fine ? 1 : 0);
   part.add(hull);
   return hull;
 }
