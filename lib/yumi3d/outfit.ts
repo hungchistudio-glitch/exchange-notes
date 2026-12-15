@@ -3132,10 +3132,12 @@ export function buildCreature(id: string, stage: number): THREE.Object3D | null 
   if (made) creature.rotation.set(0, 0, 0);
   /* One that clings to her side is built leaning as her tube does there, and
      on a floor it lay on its back or stood on its tail (Chi, 2026-12-14). It
-     says how far round it is turned when it stands on level ground instead. */
+     says how far round it is turned when it stands on level ground instead.
+     One that hangs from her (the chrysalis) says so, and hangs straight down. */
   creature.traverse(part => {
     const turn: unknown = part.userData.stands;
     if (typeof turn === "number") part.rotation.set(0, turn, 0);
+    else if (part.userData.hangs === true) part.rotation.set(0, 0, Math.PI);
   });
   const root = group(creature);
   realise(root, id);

@@ -26,7 +26,7 @@ import { guardian } from "./majesty";
               lightning, a rainbow and two bolts behind it
    ========================================================= */
 
-const COLOURS: Colours = { body: 0xf4f8ff, pale: 0xffffff, dark: 0x4a3f5c, crystal: 0xb8e0ff, glow: 0xffcc33, core: 0xfff4c0, iris: 0xffd23a };
+const COLOURS: Colours = { body: 0xf4f8ff, pale: 0xffffff, dark: 0x4a3f5c, crystal: 0xb8e0ff, glow: 0xffcc33, core: 0xfff4c0, iris: 0xffb92e };
 const FACE = 0x4b4660;
 
 /** A ram's horn: a curl out from the side of its head, crystal, as many turns as it has grown. */
@@ -48,7 +48,7 @@ const wool = (material: THREE.Material, places: ReadonlyArray<readonly [number, 
 function lambHead(k: Kit, scale: number, place: readonly [number, number, number], visor = false) {
   return head(k, { fur: FACE, pale: 0x6b6482, ears: "none", muzzle: 0.17, nose: 0xf0a6b6, eye: 0.085 }, {
     snout: [{ at: [0, -0.12, 0.34], size: [0.23, 0.21, 0.28] }], eyesAt: [0.33, 0.08],
-    stage: k.g.stage, scale, at: place, visor, mouth: [0, -0.24, 0.48], mouthSize: 0.07, brow: 0x2e2640,
+    stage: k.g.stage, scale, at: place, visor, mouth: [0, -0.24, 0.48], mouthSize: 0.07,
     dress(look) {
       look.head.scale.set(0.86, 1.02, 0.9);
       for (const side of [-1, 1]) {

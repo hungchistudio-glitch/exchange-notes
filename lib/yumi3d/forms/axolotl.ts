@@ -40,7 +40,9 @@ function gill(k: Kit, length: number, side: number) {
     curve.getPointAt(t, p);
     curve.getTangentAt(t, tangent);
     for (const s of [-1, 1]) {
-      const barb = mesh(crystalGeometry(length * 0.035, length * 0.26 * (1 - t * 0.35), 4), i % 2 ? k.clear : k.shell);
+      // A plain spike: its crown has two hundred of them.
+      const long = length * 0.26 * (1 - t * 0.35);
+      const barb = mesh(new THREE.ConeGeometry(length * 0.035, long, 4, 1, true).translate(0, long / 2, 0), i % 2 ? k.clear : k.shell);
       barb.position.copy(p);
       barb.rotation.z = Math.atan2(-tangent.x, tangent.y) - s * 0.9;
       parts.push(barb);
@@ -121,7 +123,7 @@ function buildRingLier(): FormPiece {
   const heart = at(core(k, 0.03), chest.x, chest.y + g - 0.02, chest.z);
   const front = group(body, face.face, ...paws, ...fin, ...flank, heart);
   // Its tail down over the front of her ring, a crystal fin along it.
-  const tail = addTail(front, frosted(k, [[0, k.c.body], [0.7, k.c.body], [1, k.c.dark]], k.g), 0.85, (t: number) => 0.08 * (1 - t) ** 0.8 + 0.012, [hip.x + 0.06, hip.y + g * 0.6, 0.18], Math.PI - 0.2, 0.4, 0, { lean: -0.54, segments: 20, around: 10 });
+  const tail = addTail(front, frosted(k, [[0, k.c.body], [0.7, k.c.body], [1, k.c.dark]], k.g), 0.85, (t: number) => g * 0.84 * (1 - t) ** 0.85 + 0.012, [hip.x + 0.14, hip.y + g * 0.95, 0.04], Math.PI / 2 + 0.3, 1.25, 0, { lean: -0.2, segments: 20, around: 10 });
   const breathe = breathing(face.gills);
   formLife(front, {
     seed: 71, head: face, up: UP, down: DOWN, tilt: 0.2, body, tails: [tail], snore: [0.45, 0.35, 0.4],

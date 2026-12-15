@@ -173,7 +173,7 @@ function buildFlameKnight(): FormPiece {
   const red = redOf(), gold = goldOf(), fire = fireOf(0.6);
   const blade = weapon("sword", k);
   const sun = shield("sun", k, 0.27);
-  const w = warrior(k, { lower: "legs", weapon: blade.object, shield: sun, hands: k.dark, front: gold, torso: red, limbMaterial: red, slim: 0.92 });
+  const w = warrior(k, { stance: "bird", lower: "legs", weapon: blade.object, shield: sun, hands: k.dark, front: gold, torso: red, limbMaterial: red, slim: 0.92 });
   const face = birdHead(k, 0.52, [w.neck[0], w.neck[1] - 0.04, w.neck[2]], fire, { visor: true, crest: 0.7 });
   helm(k, face.look.head, ["cap", "visor"]);
   face.face.rotation.y = 0.35;

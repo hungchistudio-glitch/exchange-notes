@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { buildCaterpillar } from "../companions";
 import { group, mesh, phys, std, taperedTube } from "../outfitKit";
 import { real } from "../realism";
+import { coatMaterial } from "../skin/field";
 import { TAU } from "../souls/soul";
 import { gem, type FormPiece } from "./crystal";
 import {
@@ -32,7 +33,8 @@ const COLOURS: Colours = { body: 0x8ed04b, pale: 0xd8f5a0, dark: 0x4e8a22, cryst
 const GLASS = [0xb8f7ff, 0x6ae0ff, 0x8ed04b, 0xffd27a, 0xff9ad6, 0xd8f5a0];
 
 const lit = (k: Kit) => phys(0xeaffff, { roughness: 0.3, emissive: k.c.glow, emissiveIntensity: 1.1 });
-const skinOf = (k: Kit) => real(phys(k.c.body, { roughness: 0.35, clearcoat: 0.6 }), { skin: { kind: "skin", scale: 0.05 } });
+// Its coat, so that a body made of it is one skin (skin/).
+const skinOf = (k: Kit) => coatMaterial(real(phys(k.c.body, { roughness: 0.35, clearcoat: 0.6 }), { skin: { kind: "skin", scale: 0.05 } }));
 
 /** An antenna from the origin, up and out to `side`, clubbed and lit at its tip (a butterfly's). */
 function antenna(k: Kit, side: number, length: number) {
@@ -125,6 +127,8 @@ function buildChrysalis(): FormPiece {
   const chrysalis = group(thread, shellMesh, ...ridges, ...dots, body, ...folded.map(w => w.pivot), face.face, at(core(k, 0.025), 0, 0.2, 0.09));
   chrysalis.position.set(0, 0.12, 0);
   chrysalis.rotation.z = hang;
+  // On its own it hangs straight down, not across as her side has it (buildCreature).
+  chrysalis.userData.hangs = true;
   chrysalis.scale.setScalar(1.3);
   const holder = group(pad, chrysalis);
   const front = group(holder);
@@ -149,7 +153,7 @@ function buildWingKnight(): FormPiece {
   const blade = weapon("leaf", k);
   const leaf = shield("leaf", k, 0.28);
   const skin = skinOf(k);
-  const w = warrior(k, { lower: "legs", weapon: blade.object, shield: leaf, hands: k.dark, front: k.pale, torso: skin, limbMaterial: skin, slim: 0.92 });
+  const w = warrior(k, { stance: "insect", lower: "legs", weapon: blade.object, shield: leaf, hands: k.dark, front: k.pale, torso: skin, limbMaterial: skin, slim: 0.92 });
   const face = bugHead(k, 0.52, [w.neck[0], w.neck[1] - 0.04, w.neck[2]], { visor: true, antennae: 0.75 });
   helm(k, face.look.head, ["cap", "visor"]);
   const UP = [0, 0.05, 0.03] as const, DOWN = [0, -0.04, 0.1] as const;

@@ -70,11 +70,15 @@ describe("the one skin", () => {
       if (!skin) continue;
       const g = skin.geometry;
       const position = g.getAttribute("position"), normal = g.getAttribute("normal"), weight = g.getAttribute("skinWeight"), index = g.index!;
+      // Counted, then judged once a skin: an `expect` a point was most of this test's time.
+      let lost = 0, uneven = 0;
       for (let i = 0; i < position.count; i += 1) {
-        expect(Number.isFinite(position.getX(i) + position.getY(i) + position.getZ(i)), `${id} ${stage}`).toBe(true);
-        const sum = weight.getX(i) + weight.getY(i) + weight.getZ(i) + weight.getW(i);
-        expect(Math.abs(sum - 1), `${id} ${stage} weights`).toBeLessThan(1e-4);
+        if (!Number.isFinite(position.getX(i) + position.getY(i) + position.getZ(i))) lost += 1;
+        // Written so that a weight that is not a number counts as uneven.
+        if (!(Math.abs(weight.getX(i) + weight.getY(i) + weight.getZ(i) + weight.getW(i) - 1) < 1e-4)) uneven += 1;
       }
+      expect(lost, `${id} ${stage} points`).toBe(0);
+      expect(uneven, `${id} ${stage} weights`).toBe(0);
       let against = 0;
       const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
       for (let i = 0; i < index.count; i += 3) {

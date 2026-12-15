@@ -54,9 +54,8 @@ function birdHead(k: Kit, scale: number, place: V3, o: { visor?: boolean; bill?:
     stage: k.g.stage, scale, at: place, visor: o.visor, mouth: [0, -0.16, 0.5], mouthSize: 0.05,
     dress(look) {
       look.head.scale.set(1, 0.96, 1.02);
-      // Its gorget, close under its chin and down onto its throat: smooth, not feathered, for up close a feathered patch here read as teeth.
-      const ruby = phys(0xe0245e, { roughness: 0.15, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.6, metalness: 0.3 });
-      const throat = sized(mesh(new THREE.SphereGeometry(0.5, 18, 12), ruby, 0, -0.3, 0.06), 0.62, 0.42, 0.72);
+      // Its gorget: the plumage of its throat itself gone ruby, part of its one skin. Anything laid under its bill read as lips.
+      const throat = sized(mesh(new THREE.SphereGeometry(0.5, 18, 12), gorgetOf(), 0, -0.2, 0.05), 0.74, 0.56, 0.84);
       // Its bill, crystal from the root to its fine point, on a pivot at its root.
       const length = o.bill ?? 0.8;
       bill = mesh(new THREE.ConeGeometry(0.045, length, 10), k.shell, 0, 0, length / 2);
@@ -165,7 +164,7 @@ function buildJetKnight(): FormPiece {
   const rapier = weapon("rapier", k);
   const round = shield("round", k, 0.25);
   const back = backOf(k);
-  const w = warrior(k, { lower: "legs", weapon: rapier.object, shield: round, hands: k.dark, front: k.pale, torso: back, limbMaterial: back, slim: 0.92 });
+  const w = warrior(k, { stance: "bird", lower: "legs", weapon: rapier.object, shield: round, hands: k.dark, front: k.pale, torso: back, limbMaterial: back, slim: 0.92 });
   const face = birdHead(k, 0.52, [w.neck[0], w.neck[1] - 0.04, w.neck[2]], { visor: true, bill: 0.95, billDown: 0.8, billSide: 0.35 });
   helm(k, face.look.head, ["visor"]);
   // Turned a little toward her, so its bill is seen for what it is, not end on.

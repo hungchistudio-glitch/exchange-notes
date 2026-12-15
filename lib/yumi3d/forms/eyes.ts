@@ -51,18 +51,19 @@ function onSkull(x: number, y: number, wide: number) {
  * Gives an animal (souls/creatures.ts) the eyes of this form: `iris` its
  * colour, `glow` the light in it and its lines, `brow` the fur over them.
  */
-export function matureEyes(look: Animal, options: { stage: EyeStage; size: number; iris: number; glow: number; brow: number; visor?: boolean; wide?: number; marks?: boolean }) {
+export function matureEyes(look: Animal, options: { stage: EyeStage; size: number; iris: number; glow: number; brow: number; visor?: boolean; wide?: number; marks?: boolean; brows?: boolean }) {
   const { stage, wide = 1 } = options;
   const shape = SHAPES[stage];
   const s = Math.min(Math.max(options.size, 0.125), options.size * shape.size);
   // An animal shows hardly any white: its iris fills the lids, whose dark rim draws the eye.
   const lid = phys(0x17110f, { roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.08 });
   const ink = std(0x07080a, 0.1, 0.08);
-  const burning = options.visor ? 1.5 : stage === 4 ? 0.5 : stage === 3 ? 0.32 : 0.18;
+  const burning = options.visor ? 0.75 : stage === 4 ? 0.5 : stage === 3 ? 0.32 : 0.18;
   /* Its fibres run out from the pupil, a dark ring at the edge (realism/).
      Lit from within by its own colour: a blue light in a yellow iris came
-     out white, and the eye stared. Behind a visor it burns with the form's light. */
-  const iris = real(std(options.iris, 0, 0.25, { emissive: options.visor ? options.glow : options.iris, emissiveIntensity: burning }), { skin: { kind: "iris" } });
+     out white, and the eye stared. Behind a visor it burns brighter,
+     a little of the form's light in it. */
+  const iris = real(std(options.iris, 0, 0.25, { emissive: options.visor ? new THREE.Color(options.iris).lerp(new THREE.Color(options.glow), 0.25) : options.iris, emissiveIntensity: burning }), { skin: { kind: "iris" } });
   const shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.8 });
   const light = energy(options.glow, 2.4);
   const browFur = furred(options.brow);
@@ -76,15 +77,15 @@ export function matureEyes(look: Animal, options: { stage: EyeStage; size: numbe
     const inner = group();
     /* The iris is a lens lying on the ball, the pupil on the iris: each
        stands just proud of the one under it across its whole face. */
-    inner.add(mesh(new THREE.SphereGeometry(s, 16, 10), lid));
-    const disc = mesh(new THREE.SphereGeometry(s * 0.88, 18, 12), iris, 0, 0, s * 0.62);
+    inner.add(mesh(new THREE.SphereGeometry(s, 14, 8), lid));
+    const disc = mesh(new THREE.SphereGeometry(s * 0.88, 16, 10), iris, 0, 0, s * 0.62);
     disc.scale.z = 0.5;
     const pupil = mesh(new THREE.SphereGeometry(s * 0.46, 12, 10), ink, 0, 0, s * 0.94);
     if (shape.pupil === "oval") pupil.scale.set(0.62, 1.22 / shape.h, 0.4);
     else pupil.scale.z = 0.4;
     pupil.name = "life-pupil";
-    inner.add(disc, pupil, mesh(new THREE.SphereGeometry(s * 0.22, 8, 6), shine, -s * 0.3, s * 0.36, s * 1.04), mesh(new THREE.SphereGeometry(s * 0.1, 6, 5), shine, s * 0.26, -s * 0.3, s * 1.06));
-    inner.scale.set(shape.w, shape.h, 0.8);
+    inner.add(disc, pupil, mesh(new THREE.SphereGeometry(s * 0.22, 7, 5), shine, -s * 0.3, s * 0.36, s * 1.04), mesh(new THREE.SphereGeometry(s * 0.1, 5, 4), shine, s * 0.26, -s * 0.3, s * 1.06));
+    inner.scale.set(shape.w, shape.h, 0.66);
     eye.add(inner);
     eye.rotation.z = side * shape.slant;
     if (options.marks === false) return;
@@ -99,9 +100,9 @@ export function matureEyes(look: Animal, options: { stage: EyeStage; size: numbe
     };
     const half = s * shape.w;
     // A brow over it: level, arched a little up at its inner end, clear of the eye.
-    if (shape.brow !== 0) {
+    if (shape.brow !== 0 && options.brows !== false) {
       const bx = x + side * half * 0.1, by = y + s * shape.h + 0.06;
-      const brow = mesh(new THREE.CapsuleGeometry(0.02 + stage * 0.002, half * 1.05, 4, 10), browFur);
+      const brow = mesh(new THREE.CapsuleGeometry(0.015, half * 0.8, 4, 10), browFur);
       brow.rotation.z = Math.PI / 2 + side * shape.brow;
       brow.scale.z = 0.6;
       lay(brow, bx, by, 0.01);

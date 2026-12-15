@@ -5,10 +5,7 @@ import { group, mesh, phys, std } from "../outfitKit";
 import { Tendril } from "../souls/creatures";
 import { smooth, TAU } from "../souls/soul";
 import { crystal, gem, litCrystal, type FormPiece } from "./crystal";
-import {
-  at, behindForm, besideForm, claws, core, crown, foldedPaws, formLife, head, helm, kitOf, lyingBody, ringForm, shield, sized,
-  tipJewel, turned, warrior, weapon, type Colours, type Kit,
-} from "./kit";
+import { at, behindForm, besideForm, core, crown, foldedPaws, formLife, head, helm, kitOf, lyingBody, ringForm, shield, sized, tipJewel, turned, warrior, weapon, type Colours, type Kit } from "./kit";
 import { guardian, trunk } from "./majesty";
 
 /* =========================================================

@@ -7,10 +7,7 @@ import { Motes } from "../souls/props";
 import { hash, TAU } from "../souls/soul";
 import { crystalGeometry, gem, type FormPiece } from "./crystal";
 import { matureEyes } from "./eyes";
-import {
-  addTail, at, behindForm, besideForm, core, foldedPaws, formLife, frostSleeve, head, helm, kitOf, lyingBody, mane, markings,
-  ringForm, shield, sized, still, warrior, weapon, type Colours, type Kit,
-} from "./kit";
+import { addTail, at, behindForm, besideForm, core, foldedPaws, formLife, head, helm, kitOf, lyingBody, mane, markings, ringForm, shield, sized, still, warrior, weapon, type Colours, type Kit } from "./kit";
 import { guardian } from "./majesty";
 
 /* =========================================================
@@ -26,7 +23,7 @@ import { guardian } from "./majesty";
               flower, petals drifting round it, a heart of light
    ========================================================= */
 
-const COLOURS: Colours = { body: 0xc98a52, pale: 0xfff2e0, dark: 0x7a4a22, crystal: 0xffc2d8, glow: 0xff7fb0, core: 0xfff0f6, iris: 0xffb84a };
+const COLOURS: Colours = { body: 0xc98a52, pale: 0xfff2e0, dark: 0x7a4a22, crystal: 0xffc2d8, glow: 0xff7fb0, core: 0xfff0f6, iris: 0x8a4a1e };
 const BARK = 0xa8784a;
 
 /** A crystal blossom: five petals and a gold heart, `r` across, facing +Z. */

@@ -6,10 +6,7 @@ import { Glow } from "../souls/props";
 import { TAU } from "../souls/soul";
 import { crystal, gem, litCrystal, type FormPiece } from "./crystal";
 import { matureEyes } from "./eyes";
-import {
-  addTail, at, behindForm, besideForm, core, crown, fangs, foldedPaws, forePaws, formLife, frosted, head, helm, kitOf, lyingBody, mane, markings,
-  ringForm, shield, sized, tipJewel, turned, warrior, type Colours, type Kit,
-} from "./kit";
+import { addTail, at, behindForm, besideForm, core, crown, fangs, foldedPaws, formLife, frosted, head, helm, kitOf, lyingBody, mane, markings, ringForm, shield, sized, tipJewel, turned, warrior, type Colours, type Kit } from "./kit";
 import { guardian } from "./majesty";
 
 /* =========================================================

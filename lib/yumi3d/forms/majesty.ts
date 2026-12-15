@@ -176,10 +176,11 @@ function octopus(d: Dress) {
   return [
     ...chestAndNeck(d, { wide: 0.9, throat: 1.1 }),
     trunk(d.coat, [[0, 0.1, 0], [0, -0.3, 0], [0, -0.66, 0]], [0.42, 0.36, 0.42], 14),
-    ...SIDES.flatMap(side => [0, 1].map(i => {
-      const out = 1 - i * 0.42, z = 0.12 + i * 0.3;
-      return trunk(d.coat, [[side * 0.14, -0.42, 0.04], [side * 0.36 * out, -0.8, z], [side * 0.66 * out, -1.0, z + 0.14], [side * 0.98 * out, -0.98, z + 0.2], [side * 1.1 * out, -0.8, z + 0.2], [side * 0.98 * out, -0.7, z + 0.2]], [0.2, 0.16, 0.12, 0.085, 0.05, 0.025], 26, 10);
-    })),
+    // Two arms curl up at its sides, two lie forward along the ground, clear of each other.
+    ...SIDES.flatMap(side => [
+      trunk(d.coat, [[side * 0.14, -0.42, 0.04], [side * 0.34, -0.82, 0.12], [side * 0.62, -1.02, 0.28], [side * 0.92, -1.0, 0.36], [side * 1.14, -0.83, 0.36], [side * 1.12, -0.64, 0.28]], [0.2, 0.16, 0.125, 0.095, 0.07, 0.042], 26, 10),
+      trunk(d.coat, [[side * 0.1, -0.45, 0.06], [side * 0.22, -0.84, 0.26], [side * 0.34, -1.04, 0.5], [side * 0.54, -1.06, 0.68], [side * 0.76, -1.0, 0.7], [side * 0.84, -0.86, 0.6]], [0.19, 0.15, 0.12, 0.09, 0.065, 0.042], 24, 10),
+    ]),
   ];
 }
 
@@ -229,7 +230,8 @@ export function guardian(k: Kit, o: { build: Build; chest?: THREE.Material; ruff
   // Plates overlapping down from its shoulders, and lines of light along its ribs.
   const scales = plates(k, SIDES.flatMap(side => [0, 1, 2, 3].map(i => [side * (0.42 + i * 0.015), 0.2 - i * 0.1, 0.32 - i * 0.02, 0.05, side * 0.4] as const)));
   const lit = markings(k, SIDES.flatMap(side => [0, 1, 2].map(i => [side * (0.25 + i * 0.03), -0.2 - i * 0.075, 0.5 - i * 0.03, 0.13, side * (0.6 + i * 0.12)] as const)), 0.011);
-  const full = o.mane === false ? [] : [at(mane(k, 0.36), -0.05, 0.74 * d.tall, 0.08)];
+  // Only what is furred has a mane: on wet skin, feathers or shell its tufts stood out as chips.
+  const full = o.mane === false || !(o.build === "beast" || o.build === "hoofed" || o.build === "bat") || k.c.wet ? [] : [at(mane(k, 0.36), -0.05, 0.74 * d.tall, 0.08)];
   const body = group(...flesh, plate, heart, ...shoulders, ...studs, ...full, scales, ...lit);
   return { body, neck: carriedAt(d.tall), heartAt: [0, 0.06, 0.7] as V3 };
 }

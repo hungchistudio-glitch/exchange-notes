@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { buildFireflyJar } from "../companions";
 import { group, mesh, phys, std, taperedTube } from "../outfitKit";
 import { real } from "../realism";
+import { coatMaterial } from "../skin/field";
 import { hash } from "../souls/soul";
 import { gem, type FormPiece } from "./crystal";
 import {
@@ -130,8 +131,8 @@ function buildLanternKnight(): FormPiece {
   const k = kitOf(COLOURS, 3);
   const spear = weapon("spear", k);
   const lantern = shield("lantern", k, 0.27);
-  const cases = casesOf(k);
-  const w = warrior(k, { lower: "legs", weapon: spear.object, shield: lantern, hands: k.dark, front: k.pale, torso: cases, limbMaterial: k.dark, slim: 0.9 });
+  const cases = coatMaterial(casesOf(k));
+  const w = warrior(k, { stance: "insect", lower: "legs", weapon: spear.object, shield: lantern, hands: k.dark, front: k.pale, torso: cases, limbMaterial: k.dark, slim: 0.9 });
   const face = bugHead(k, 0.52, [w.neck[0], w.neck[1] - 0.04, w.neck[2]], { visor: true, antennae: 0.8 });
   helm(k, face.look.head, ["cap", "visor"]);
   const UP = [0, 0.05, 0.03] as const, DOWN = [0, -0.04, 0.1] as const;
@@ -154,7 +155,7 @@ function buildLanternKnight(): FormPiece {
 /* 星座守護: behind her, made of linked stars, wings that are constellations, its tail light a star for a core. */
 function buildConstellation(): FormPiece {
   const k = kitOf(COLOURS, 4);
-  const { body, neck, heartAt } = guardian(k, { build: "insect", tall: 0.9, chest: casesOf(k), ruff: k.pale, mane: false });
+  const { body, neck, heartAt } = guardian(k, { build: "insect", tall: 0.9, chest: coatMaterial(casesOf(k)), ruff: k.pale, mane: false });
   const face = bugHead(k, 0.77, neck, { antennae: 0.9 });
   face.look.head.add(crown("stars", k));
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;

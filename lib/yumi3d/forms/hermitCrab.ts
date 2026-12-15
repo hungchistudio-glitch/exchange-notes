@@ -203,8 +203,8 @@ function buildClawKnight(): FormPiece {
   const k = kitOf(COLOURS, 3);
   const lance = weapon("lance", k);
   const guard = shield("claw", k, 0.3);
-  const w = warrior(k, { lower: "legs", weapon: lance.object, shield: guard, hands: k.dark, front: k.pale });
-  const face = crabHead(k, 0.52, [w.neck[0], w.neck[1] - 0.08, w.neck[2]], { helmed: true });
+  const w = warrior(k, { stance: "crab", lower: "legs", weapon: lance.object, shield: guard, hands: k.dark, front: k.pale });
+  const face = crabHead(k, 0.52, [w.neck[0], w.neck[1] - 0.24, w.neck[2] + 0.04], { helmed: true });
   const UP = [0, 0.05, 0.03] as const, DOWN = [0, -0.04, 0.1] as const;
   face.look.group.position.set(...UP);
   // Its house on its back: a castle carried as armour.

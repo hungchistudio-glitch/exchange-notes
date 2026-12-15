@@ -148,6 +148,20 @@ describe("a form as grains", () => {
 });
 
 describe("in the studio", () => {
+  it("hangs the chrysalis straight down, its face upright", async () => {
+    const { buildCreature } = await import("@/lib/yumi3d/outfit");
+    const root = buildCreature("pal-caterpillar", 2)!;
+    root.updateMatrixWorld(true);
+    let hung: THREE.Object3D | null = null, face: THREE.Object3D | null = null;
+    root.traverse(part => {
+      if (part.userData.hangs === true) hung = part;
+      if (part.userData.closeLook !== undefined) face = part;
+    });
+    const up = (part: THREE.Object3D) => new THREE.Vector3(0, 1, 0).transformDirection(part.matrixWorld).y;
+    expect(up(hung!)).toBeCloseTo(-1, 5);
+    expect(up(face!)).toBeGreaterThan(0.95);
+  });
+
   it("stands the ones built leaning on her side on level ground, and only there", async () => {
     const { buildCreature } = await import("@/lib/yumi3d/outfit");
     const { formFor } = await import("@/lib/yumi3d/forms");

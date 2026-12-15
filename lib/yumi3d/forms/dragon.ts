@@ -94,7 +94,7 @@ function buildRingDragon(): FormPiece {
   const flank = markings(k, [[0.06, g + 0.04, g * 0.9, 0.12, 0.9], [-0.1, g + 0.04, g * 0.9, 0.12, 0.9], [-0.24, g + 0.02, g * 0.86, 0.1, 0.5]]);
   const front = group(body, face.face, ...spine, ...open.map(o => o.pivot), ...paws, heart, ...flank);
   // Its tail down over the front of her ring, a blade of crystal at its end.
-  const tail = addTail(front, frosted(k, [[0, k.c.body], [0.7, k.c.body], [1, k.c.dark]], k.g), 0.8, (t: number) => 0.085 * (1 - t) ** 0.8 + 0.012, [hip.x + 0.06, hip.y + g * 0.6, 0.18], Math.PI - 0.2, 0.4, 0, { lean: -0.54, segments: 20, around: 10 });
+  const tail = addTail(front, frosted(k, [[0, k.c.body], [0.7, k.c.body], [1, k.c.dark]], k.g), 0.8, (t: number) => g * 0.84 * (1 - t) ** 0.85 + 0.012, [hip.x + 0.14, hip.y + g * 0.95, 0.04], Math.PI / 2 + 0.3, 1.25, 0, { lean: -0.2, segments: 20, around: 10 });
   formLife(front, {
     seed: 41, head: face, up: UP, down: DOWN, tilt: 0.2, body, tails: [tail],
     wings: open.map(o => ({ ...o, amp: 0.14, speed: 0.5, joy: 0.4 })),

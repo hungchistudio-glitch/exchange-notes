@@ -38,7 +38,7 @@ const KIND_NUMBER: Record<SkinKind, number> = { scales: 1, wet: 2, skin: 3, nose
 /** Each kind's own size and depth, if the builder names none. */
 const KIND_DEFAULTS: Record<SkinKind, { scale: number; depth: number; tint: THREE.ColorRepresentation }> = {
   scales: { scale: 0.075, depth: 0.55, tint: 0x000000 },
-  wet: { scale: 0.08, depth: 0.25, tint: 0x000000 },
+  wet: { scale: 0.08, depth: 0.13, tint: 0x000000 },
   skin: { scale: 0.035, depth: 0.3, tint: 0x000000 },
   nose: { scale: 0.022, depth: 0.8, tint: 0x000000 },
   eye: { scale: 1, depth: 0, tint: 0x5a3a20 },
@@ -162,18 +162,28 @@ const COLOUR = /* glsl */ `
   float ring = smoothstep(0.72, 0.95, r) * front;
   diffuseColor.rgb *= mix(1.0, (0.72 + fibres * 0.5) * (1.0 + (1.0 - smoothstep(0.3, 0.6, r)) * 0.25) * (1.0 - ring * 0.6), front);
 #elif SKIN_KIND == 7
-  // Feathers: barbs along each vane from its shaft, rows of feathers lying over each other.
+  /* Feathers, each a rounded vane lying over the next, its shaft down the
+     middle and fine barbs slanting off it. (Chevrons drawn edge to edge at
+     full relief looked knitted on a body this big; Chi, 2026-12-14.) */
   vec3 flow = normalize(uSkinFlow);
-  float along = dot(p, flow);
+  float along = dot(p, flow) * 0.6 + skinNoise(p * 0.25) * 0.35;
   vec3 side = normalize(cross(flow, vec3(0.3, 0.2, 1.0)));
-  float across = dot(p, side);
-  float row = fract(along * 0.5 + skinNoise(p * 0.3) * 0.6);
-  float column = abs(fract(across * 0.5 + floor(along * 0.5) * 0.5) - 0.5);
-  float barbs = 0.5 + 0.5 * sin((along * 0.8 + column * 2.6) * 22.0);
-  float tip = smoothstep(0.0, 0.85, row);
-  skinH = (tip * 0.7 + barbs * 0.3) * keep;
-  diffuseColor.rgb *= mix(1.0, (0.86 + tip * 0.2) * (0.94 + barbs * 0.08) * (1.0 - smoothstep(0.0, 0.05, column) * 0.0), keep);
-  skinRough = (1.0 - barbs) * 0.1 * keep;
+  float across = dot(p, side) * 0.72 + skinNoise(p * 0.3 + 7.0) * 0.12;
+  float rowAt = floor(along), down = along - rowAt;
+  float col = fract(across + rowAt * 0.5) - 0.5;
+  // Past its round tip, what shows is the next row's, lying under it.
+  float edge = 1.0 - col * col * 1.9;
+  float under = step(edge, down);
+  float lip = down - edge;
+  col = mix(col, fract(across + rowAt * 0.5 + 0.5) - 0.5, under);
+  float t = mix(down, down - 1.0, under);
+  float shaft = 1.0 - smoothstep(0.0, 0.05, abs(col));
+  float barbs = 0.5 + 0.5 * sin((t + abs(col) * 1.5) * 24.0);
+  float shadow = under * (1.0 - smoothstep(0.0, 0.2, lip));
+  float rim = (1.0 - under) * smoothstep(-0.16, -0.02, lip);
+  skinH = (mix(t * 0.5 + 0.35, 0.0, under) + barbs * 0.06 + shaft * 0.1) * keep;
+  diffuseColor.rgb *= mix(1.0, (0.95 + barbs * 0.07) * (1.0 - shadow * 0.3) * (1.0 + rim * 0.14 + shaft * 0.05), keep);
+  skinRough = (1.0 - barbs) * 0.06 * keep;
 #elif SKIN_KIND == 8
   // Carapace: hard and glossy, fine pits and a faint grain.
   vec3 c = skinCells(p);

@@ -147,7 +147,7 @@ function buildHerald(): FormPiece {
   const quill = weapon("quill", k);
   const scroll = shield("scroll", k, 0.27, { colours: TONGUES.map(([, colour]) => colour) });
   const violet = violetOf();
-  const w = warrior(k, { lower: "legs", weapon: quill.object, shield: scroll, hands: k.dark, front: creamOf(), torso: violet, limbMaterial: violet, slim: 0.92 });
+  const w = warrior(k, { stance: "bird", lower: "legs", weapon: quill.object, shield: scroll, hands: k.dark, front: creamOf(), torso: violet, limbMaterial: violet, slim: 0.92 });
   const face = parrotHead(k, 0.52, [w.neck[0], w.neck[1] - 0.04, w.neck[2]], { visor: true, crest: 0.7 });
   helm(k, face.look.head, ["cap", "visor"]);
   face.face.rotation.y = 0.3;

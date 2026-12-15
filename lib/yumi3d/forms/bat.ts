@@ -7,10 +7,7 @@ import { Ripple } from "../souls/props";
 import { TAU } from "../souls/soul";
 import { gem, litCrystal, type FormPiece } from "./crystal";
 import { matureEyes } from "./eyes";
-import {
-  at, behindForm, besideForm, core, crown, fangs, formLife, frostSleeve, head, helm, kitOf, limb, lines, mane, markings, paw, shield, sized,
-  tipJewel, turned, warrior, weapon, wings, type Colours, type Kit,
-} from "./kit";
+import { at, behindForm, besideForm, core, crown, fangs, formLife, head, helm, kitOf, lines, mane, markings, shield, sized, tipJewel, turned, warrior, weapon, wings, type Colours, type Kit } from "./kit";
 import { guardian } from "./majesty";
 
 /* =========================================================
@@ -34,7 +31,7 @@ const COLOURS: Colours = { body: 0x5b4868, pale: 0xb3a5c0, dark: 0x2a1f33, cryst
 /** Its head: tufted ears tipped with crystal, the big night eyes, two small fangs. */
 function batHead(k: Kit, scale: number, place: readonly [number, number, number], visor = false) {
   return head(k, { fur: k.c.body, pale: 0x7c6387, ears: "tuft", inner: 0xd99ab0, muzzle: 0.16, nose: 0x2a1822, eye: 0.12 }, {
-    stage: k.g.stage, scale, at: place, visor, mouth: [0, -0.24, 0.5], mouthSize: 0.07,
+    stage: k.g.stage, scale, at: place, visor, mouth: [0, -0.24, 0.5], mouthSize: 0.07, brow: k.c.dark,
     dress(look) {
       look.ears.forEach(ear => {
         ear.add(at(tipJewel(k, 0.05), 0, 0.4, 0.01));
