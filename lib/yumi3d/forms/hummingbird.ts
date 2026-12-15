@@ -5,9 +5,10 @@ import { group, mesh, phys, taperedTube } from "../outfitKit";
 import { real } from "../realism";
 import { type FormPiece } from "./crystal";
 import {
-  at, behindForm, besideForm, core, crown, formLife, guardian, head, helm, kitOf, ringForm, shield, sized, thrusters, turned, warrior,
+  at, behindForm, besideForm, core, crown, formLife, head, helm, kitOf, ringForm, shield, sized, thrusters, turned, warrior,
   weapon, wings, type Colours, type Head, type Kit, type V3,
 } from "./kit";
+import { guardian } from "./majesty";
 
 /* =========================================================
    The hummingbird's forms (Chi, 2026-12-12): 噴射騎士 → 千翼守護.
@@ -23,7 +24,7 @@ import {
               afterimages, a crown of flowers
    ========================================================= */
 
-const COLOURS: Colours = { body: 0x1f9a6b, pale: 0xe8fff4, dark: 0x0f5a3e, crystal: 0xff9ad6, glow: 0xff4fa8, core: 0xfff0f8, iris: 0xffd84a };
+const COLOURS: Colours = { body: 0x1f9a6b, pale: 0xe8fff4, dark: 0x0f5a3e, crystal: 0xff9ad6, glow: 0xff4fa8, core: 0xfff0f8, iris: 0xffbf2a };
 
 const PLUMAGE = { skin: { kind: "feather" as const, flow: [0, -1, -0.3] as const } };
 /** Its throat, ruby and changing as it turns. */
@@ -47,20 +48,22 @@ function streamer(k: Kit, length: number, droop: number, material: THREE.Materia
  */
 function birdHead(k: Kit, scale: number, place: V3, o: { visor?: boolean; bill?: number; billDown?: number; billSide?: number } = {}): Head & { bill: THREE.Mesh } {
   let bill: THREE.Mesh | null = null;
-  const made = head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", muzzle: 0, eye: 0.095, wide: 1.05 }, {
+  const made = head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", muzzle: 0, eye: 0.085, wide: 1.05 }, {
+    // A small round skull running forward into its bill, eyes at the sides.
+    skull: [0.92, 0.9, 1], snout: [{ at: [0, -0.06, 0.34], size: [0.2, 0.18, 0.28] }], eyesAt: [0.31, 0.08],
     stage: k.g.stage, scale, at: place, visor: o.visor, mouth: [0, -0.16, 0.5], mouthSize: 0.05,
     dress(look) {
       look.head.scale.set(1, 0.96, 1.02);
-      // Smooth, not feathered: up close a feathered patch here read as teeth.
+      // Its gorget, close under its chin and down onto its throat: smooth, not feathered, for up close a feathered patch here read as teeth.
       const ruby = phys(0xe0245e, { roughness: 0.15, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.6, metalness: 0.3 });
-      const throat = sized(mesh(new THREE.SphereGeometry(0.5, 18, 12), ruby, 0, -0.47, 0.0), 0.62, 0.28, 0.6);
+      const throat = sized(mesh(new THREE.SphereGeometry(0.5, 18, 12), ruby, 0, -0.3, 0.06), 0.62, 0.42, 0.72);
       // Its bill, crystal from the root to its fine point, on a pivot at its root.
       const length = o.bill ?? 0.8;
       bill = mesh(new THREE.ConeGeometry(0.045, length, 10), k.shell, 0, 0, length / 2);
       bill.rotation.x = Math.PI / 2;
       const root = mesh(new THREE.TorusGeometry(0.055, 0.014, 6, 16), k.trim);
       const pivot = group(bill, root);
-      pivot.position.set(0, -0.12, 0.48);
+      pivot.position.set(0, -0.08, 0.6);
       pivot.rotation.set(o.billDown ?? 0.35, o.billSide ?? 0, 0);
       look.head.add(throat, pivot);
     },
@@ -189,8 +192,8 @@ function buildJetKnight(): FormPiece {
 /* 千翼守護: behind her, four wings of jewelled light, each with its afterimages, a crown of flowers. */
 function buildThousandWings(): FormPiece {
   const k = kitOf(COLOURS, 4);
-  const { body, neck, heartAt } = guardian(k, { chest: backOf(k), ruff: gorgetOf(), mane: false });
-  const face = birdHead(k, 0.9, neck, { bill: 1.05, billDown: 0.8, billSide: 0.3 });
+  const { body, neck, heartAt } = guardian(k, { build: "bird", tall: 0.9, chest: backOf(k), ruff: gorgetOf(), mane: false });
+  const face = birdHead(k, 0.76, neck, { bill: 1.15, billDown: 0.16, billSide: 0.1 });
   face.look.head.add(crown("flower", k));
   face.face.rotation.y = 0.45;
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;

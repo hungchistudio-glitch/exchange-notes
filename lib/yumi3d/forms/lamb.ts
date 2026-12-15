@@ -7,9 +7,10 @@ import { hash, TAU } from "../souls/soul";
 import { gem, litCrystal, type FormPiece } from "./crystal";
 import { matureEyes } from "./eyes";
 import {
-  at, behindForm, besideForm, core, crown, formLife, frostSleeve, guardian, head, helm, kitOf, markings, ringForm, shield, sized, tipJewel,
+  at, behindForm, besideForm, core, crown, formLife, frostSleeve, head, helm, kitOf, markings, ringForm, shield, sized, tipJewel,
   turned, warrior, weapon, wings, type Colours, type Kit,
 } from "./kit";
+import { guardian } from "./majesty";
 
 /* =========================================================
    The cloud lamb's forms (Chi, 2026-12-12): 雷雲騎士 → 風暴公羊.
@@ -45,7 +46,8 @@ const wool = (material: THREE.Material, places: ReadonlyArray<readonly [number, 
 
 /** Its head: the dark face, side ears, a tuft of wool on top, curled crystal horns. */
 function lambHead(k: Kit, scale: number, place: readonly [number, number, number], visor = false) {
-  return head(k, { fur: FACE, pale: 0x6b6482, ears: "none", muzzle: 0.17, nose: 0xf0a6b6, eye: 0.09 }, {
+  return head(k, { fur: FACE, pale: 0x6b6482, ears: "none", muzzle: 0.17, nose: 0xf0a6b6, eye: 0.085 }, {
+    snout: [{ at: [0, -0.12, 0.34], size: [0.23, 0.21, 0.28] }], eyesAt: [0.33, 0.08],
     stage: k.g.stage, scale, at: place, visor, mouth: [0, -0.24, 0.48], mouthSize: 0.07, brow: 0x2e2640,
     dress(look) {
       look.head.scale.set(0.86, 1.02, 0.9);
@@ -160,9 +162,9 @@ function lightning(k: Kit, length: number) {
 /* 風暴公羊: behind her, great curled horns, a crown of lightning, a rainbow and two bolts behind. */
 function buildStormRam(): FormPiece {
   const k = kitOf(COLOURS, 4);
-  const { body, neck, heartAt } = guardian(k, { chest: k.fur, ruff: k.pale });
+  const { body, neck, heartAt } = guardian(k, { build: "hoofed", tall: 0.9, chest: k.fur, ruff: k.pale });
   body.add(...wool(k.fur, [[-0.5, 0.35, 0.3, 0.26], [0.5, 0.35, 0.3, 0.26], [0, 0.55, 0.42, 0.28], [-0.3, 0.05, 0.5, 0.22], [0.3, 0.05, 0.5, 0.22], [0, -0.3, 0.45, 0.24]]));
-  const face = lambHead(k, 0.95, neck);
+  const face = lambHead(k, 0.8, neck);
   face.look.head.add(crown("bolt", k));
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;
   face.look.group.position.set(...UP);

@@ -7,9 +7,10 @@ import { real } from "../realism";
 import { TAU } from "../souls/soul";
 import { litCrystal, type FormPiece } from "./crystal";
 import {
-  addTail, at, behindForm, besideForm, core, crown, formLife, guardian, head, helm, kitOf, ringForm, shield, sized, turned, warrior, weapon,
+  addTail, at, behindForm, besideForm, core, crown, formLife, head, helm, kitOf, ringForm, shield, sized, turned, warrior, weapon,
   wings, type Colours, type Head, type Kit, type Tail, type V3,
 } from "./kit";
+import { guardian } from "./majesty";
 
 /* =========================================================
    The phoenix's forms (Chi, 2026-12-12): 炎翼騎士 → 日輪鳳凰.
@@ -26,7 +27,7 @@ import {
               crystal sun, a crown of flame
    ========================================================= */
 
-const COLOURS: Colours = { body: 0xf2662c, pale: 0xffd27a, dark: 0xc03a10, crystal: 0xffe08a, glow: 0xff7a1a, core: 0xfff6d8, iris: 0xffe08a };
+const COLOURS: Colours = { body: 0xf2662c, pale: 0xffd27a, dark: 0xc03a10, crystal: 0xffe08a, glow: 0xff7a1a, core: 0xfff6d8, iris: 0xffb52e };
 
 const PLUMAGE = { skin: { kind: "feather" as const, flow: [0, -1, -0.3] as const } };
 const redOf = () => real(phys(COLOURS.body, { roughness: 0.42, clearcoat: 0.5, sheen: 1, sheenColor: 0xffb070 }), PLUMAGE);
@@ -55,7 +56,8 @@ const beakOf = () => phys(0xf5a623, { roughness: 0.22, clearcoat: 1, metalness: 
  */
 function birdHead(k: Kit, scale: number, place: V3, fire: THREE.Material, o: { visor?: boolean; crest?: number; flames?: number } = {}): Head & { crest: Tail[] } {
   const crest: Tail[] = [];
-  const made = head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", muzzle: 0, eye: 0.1, wide: 1.06 }, {
+  const made = head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", muzzle: 0, eye: 0.09, wide: 1.06 }, {
+    skull: [0.96, 0.92, 1], snout: [{ at: [0, -0.06, 0.32], size: [0.22, 0.2, 0.24] }], eyesAt: [0.3, 0.09],
     stage: k.g.stage, scale, at: place, visor: o.visor, mouth: [0, -0.2, 0.46], mouthSize: 0.05,
     dress(look) {
       const beak = beakOf();
@@ -67,7 +69,7 @@ function birdHead(k: Kit, scale: number, place: V3, fire: THREE.Material, o: { v
       const lower = sized(mesh(new THREE.ConeGeometry(0.07, 0.18, 12), beak, 0, -0.05, 0.1), 1, 1, 0.6);
       lower.rotation.x = Math.PI / 2 + 0.15;
       const pivot = group(upper, hook, lower);
-      pivot.position.set(0, -0.1, 0.46);
+      pivot.position.set(0, -0.07, 0.5);
       pivot.rotation.x = 0.5;
       // A gold mask from each eye back toward its crest, the way a flame leans.
       const mask = [-1, 1].map(side => turned(sized(mesh(new THREE.SphereGeometry(1, 12, 8), k.pale, side * 0.36, 0.14, 0.26), 0.2, 0.05, 0.08), 0, side * 0.7, side * 0.35));
@@ -197,8 +199,8 @@ function buildFlameKnight(): FormPiece {
 function buildSunWheel(): FormPiece {
   const k = kitOf(COLOURS, 4);
   const red = redOf(), gold = goldOf(), fire = fireOf(0.7);
-  const { body, neck, heartAt } = guardian(k, { chest: red, ruff: gold, mane: false });
-  const face = birdHead(k, 0.9, neck, fire, { crest: 0.75, flames: 7 });
+  const { body, neck, heartAt } = guardian(k, { build: "bird", tall: 0.96, chest: red, ruff: gold, mane: false });
+  const face = birdHead(k, 0.76, neck, fire, { crest: 0.75, flames: 7 });
   face.look.head.add(crown("flame", k));
   face.face.rotation.y = 0.3;
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;

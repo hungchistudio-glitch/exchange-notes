@@ -7,9 +7,10 @@ import { real } from "../realism";
 import { hash, TAU } from "../souls/soul";
 import { type FormPiece } from "./crystal";
 import {
-  at, beam, behindForm, besideForm, core, crown, formLife, guardian, head, helm, kitOf, ringForm, shield, sized, thrusters, turned, warrior,
+  at, beam, behindForm, besideForm, core, crown, formLife, head, helm, kitOf, ringForm, shield, sized, thrusters, turned, warrior,
   weapon, wings, type Colours, type Head, type Kit, type V3,
 } from "./kit";
+import { guardian } from "./majesty";
 
 /* =========================================================
    The star whale's forms (Chi, 2026-12-12): 星艦領航員 → 宇宙鯨.
@@ -25,7 +26,7 @@ import {
               wings, a crown of stars, its great tail rising
    ========================================================= */
 
-const COLOURS: Colours = { body: 0x2d4fa8, pale: 0xe8f0ff, dark: 0x1a2f6a, crystal: 0xb8d8ff, glow: 0x8fd0ff, core: 0xf4f8ff, iris: 0xcfe8ff, wet: true };
+const COLOURS: Colours = { body: 0x2d4fa8, pale: 0xe8f0ff, dark: 0x1a2f6a, crystal: 0xb8d8ff, glow: 0x8fd0ff, core: 0xf4f8ff, iris: 0x4aa8ff, wet: true };
 
 /** A whale's hide: dark above, pale below, by which way each point faces (the first form's own). */
 function hideOf() {
@@ -45,10 +46,12 @@ const navyOf = () => real(phys(0x1c357f, { roughness: 0.22, clearcoat: 1 }), { s
  */
 function whaleHead(k: Kit, scale: number, place: V3, o: { visor?: boolean } = {}): Head {
   return head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", muzzle: 0, eye: 0.08, wide: 1.12, wet: true }, {
-    stage: k.g.stage, scale, at: place, visor: o.visor, mouth: [0, -0.16, 0.5], mouthSize: 0.07,
+    // A whale's: a broad rostrum over a pleated throat, small eyes low at the corners of its smile.
+    skull: [1.06, 0.9, 1.1], snout: [{ at: [0, 0, 0.36], size: [0.38, 0.23, 0.42] }], eyesAt: [0.38, 0.02],
+    stage: k.g.stage, scale, at: place, visor: o.visor, mouth: [0, -0.13, 0.74], mouthSize: 0.07,
     dress(look) {
       look.head.scale.set(1.22, 0.94, 1.04);
-      const throat = sized(mesh(new THREE.SphereGeometry(0.5, 22, 14), phys(0xeef3ff, { roughness: 0.3, clearcoat: 0.8 }), 0, -0.2, 0.06), 0.94, 0.62, 0.92);
+      const throat = sized(mesh(new THREE.SphereGeometry(0.5, 22, 14), phys(0xeef3ff, { roughness: 0.3, clearcoat: 0.8 }), 0, -0.2, 0.14), 0.9, 0.6, 1.08);
       const grooves = phys(0xaebfe2, { roughness: 0.4 });
       const pleats = [-2, -1, 0, 1, 2].map(i => beam(grooves, [i * 0.08, -0.47, 0.32 - Math.abs(i) * 0.04], [i * 0.11, -0.4, -0.06], 0.008));
       const cheeks = [-1, 1].map(side => sized(mesh(new THREE.SphereGeometry(1, 10, 8), phys(0xffa7c4, { roughness: 0.6 }), side * 0.3, -0.1, 0.39), 0.07, 0.04, 0.03));
@@ -209,21 +212,21 @@ function buildNavigator(): FormPiece {
 /* 宇宙鯨: behind her, a nebula at its back, fins of light for wings, a crown of stars, its great tail rising. */
 function buildCosmic(): FormPiece {
   const k = kitOf(COLOURS, 4);
-  const { body, neck, heartAt } = guardian(k, { chest: navyOf(), ruff: phys(0xeef3ff, { roughness: 0.3, clearcoat: 0.8 }), mane: false });
-  const face = whaleHead(k, 0.95, neck);
+  const { body, neck, heartAt } = guardian(k, { build: "sea", chest: navyOf(), ruff: phys(0xeef3ff, { roughness: 0.3, clearcoat: 0.8 }), mane: false });
+  const face = whaleHead(k, 0.8, neck);
   face.look.head.add(crown("stars", k));
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;
   face.look.group.position.set(...UP);
   const fins = wings("fin", k, { at: [0, 0.55, -0.3], span: 1.7, spread: 0.3, back: 0.25, tilt: 0.15 });
-  // Its great tail, out behind it and rising over its shoulder, flukes up.
-  const curve = new THREE.CatmullRomCurve3([[0.2, -0.2, -0.45], [0.75, -0.35, -0.75], [1.25, 0.05, -0.95], [1.4, 0.7, -1.0], [1.25, 1.25, -0.95]].map(([x, y, z]) => new THREE.Vector3(x, y, z)));
-  const tail = mesh(byFacing(taperedTube(curve, t => 0.34 * (1 - t * 0.8), 44, 18)), hideOf());
+  // Its body carried on from its chest, down and round behind it, its great tail rising over its shoulder, flukes up.
+  const curve = new THREE.CatmullRomCurve3([[0, 0.1, 0], [0.14, -0.5, -0.16], [0.68, -0.78, -0.5], [1.24, -0.28, -0.82], [1.42, 0.55, -0.98], [1.25, 1.25, -0.95]].map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+  const tail = mesh(byFacing(taperedTube(curve, t => 0.45 * (1 - t * 0.84), 44, 18)), hideOf());
   const navy = navyOf();
   const flukes = group(...[-1, 1].map(side => turned(sized(mesh(new THREE.SphereGeometry(1, 18, 10), navy, side * 0.2, 0, 0), 0.32, 0.07, 0.17), 0, side * 0.5, 0)));
   const end = curve.getPoint(1);
   flukes.position.copy(end);
   flukes.rotation.set(Math.PI / 2 - 0.3, 0, -0.4);
-  const tailStars = backStars(k, curve, t => 0.34 * (1 - t * 0.8), 9, 0.035);
+  const tailStars = backStars(k, curve, t => 0.45 * (1 - t * 0.84), 9, 0.035);
   // The nebula behind: three veils of colour, turning slowly, and stars through them.
   const veil = new THREE.MeshBasicMaterial({ map: nebulaTexture(), transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide });
   const veils = [0, 1, 2].map(i => turned(sized(mesh(new THREE.PlaneGeometry(1, 1), veil, (i - 1) * 0.45, (i % 2) * 0.2, -i * 0.06), 2.2 - i * 0.3, 1.7 - i * 0.2, 1), 0, 0, i * 1.1));

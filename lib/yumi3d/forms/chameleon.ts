@@ -6,9 +6,10 @@ import { Tendril } from "../souls/creatures";
 import { smooth, TAU } from "../souls/soul";
 import { crystal, gem, litCrystal, type FormPiece } from "./crystal";
 import {
-  at, behindForm, besideForm, claws, core, crown, foldedPaws, formLife, guardian, head, helm, kitOf, lyingBody, ringForm, shield, sized,
+  at, behindForm, besideForm, claws, core, crown, foldedPaws, formLife, head, helm, kitOf, lyingBody, ringForm, shield, sized,
   tipJewel, turned, warrior, weapon, type Colours, type Kit,
 } from "./kit";
+import { guardian, trunk } from "./majesty";
 
 /* =========================================================
    The chameleon's forms (Chi, 2026-12-12): 稜鏡忍者 → 虹光守護.
@@ -27,7 +28,7 @@ import {
               behind it, a rainbow at its heart, each eye locked on its own
    ========================================================= */
 
-const COLOURS: Colours = { body: 0x58b34c, pale: 0xc8ec8a, dark: 0x2f6e2a, crystal: 0x8ff0ff, glow: 0xb07bff, core: 0xf4fbff, iris: 0xffd84a, wet: true };
+const COLOURS: Colours = { body: 0x58b34c, pale: 0xc8ec8a, dark: 0x2f6e2a, crystal: 0x8ff0ff, glow: 0xb07bff, core: 0xf4fbff, iris: 0xffbf2a, wet: true };
 
 /** The seven colours of its prisms, red to violet. */
 const SEVEN = Array.from({ length: 7 }, (_, i) => new THREE.Color().setHSL((i / 7) * 0.82, 0.78, 0.66).getHex());
@@ -60,24 +61,31 @@ function moodLight(k: Kit) {
 /** Its head: a long jaw, a casque behind, each eye in a turret of its own. */
 function chamHead(k: Kit, scale: number, place: readonly [number, number, number], o: { visor?: boolean; light?: THREE.Material } = {}) {
   const sockets: THREE.Object3D[] = [];
-  const made = head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", muzzle: 0.22, nose: k.c.dark, eye: 0.08, wet: true, wide: 1.0 }, {
-    stage: k.g.stage, scale, at: place, visor: o.visor, mouth: [0, -0.26, 0.54], mouthSize: 0.08,
+  const made = head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", muzzle: 0, eye: 0.085, wet: true, wide: 1.0 }, {
+    // A chameleon's: narrow, a long snout running down from its casque, an eye on a turret at each side.
+    skull: [0.8, 0.86, 1.02], snout: [{ at: [0, -0.06, 0.42], size: [0.25, 0.2, 0.36] }, { at: [0, -0.2, 0.34], size: [0.24, 0.13, 0.36], pale: true }], marks: false,
+    stage: k.g.stage, scale, at: place, visor: o.visor, mouth: [0, -0.19, 0.74], mouthSize: 0.07,
     dress(look) {
-      // A turret round each eye, the eye at its tip.
+      // A turret round each eye, scaled to its lid, the eye at its tip; behind a visor it looks ahead.
       for (const [i, eye] of look.eyes.entries()) {
         const side = i ? 1 : -1;
-        const socket = sized(mesh(new THREE.SphereGeometry(0.14, 14, 10), k.fur, side * 0.25, 0.08, 0.3), 1, 1, 1.1);
-        look.head.add(socket);
+        const out = o.visor ? 0.2 : 0.75;
+        const dir = new THREE.Vector3(side * Math.sin(out), 0.06, Math.cos(out)).normalize();
+        const root = new THREE.Vector3(side * (o.visor ? 0.22 : 0.27), 0.12, 0.24);
+        const turret = mesh(new THREE.SphereGeometry(0.19, 16, 12), k.fur, root.x, root.y, root.z);
+        const lid = mesh(new THREE.SphereGeometry(0.145, 14, 10), k.fur, root.x + dir.x * 0.1, root.y + dir.y * 0.1, root.z + dir.z * 0.1);
+        look.head.add(turret, lid);
+        eye.position.copy(root).addScaledVector(dir, 0.185);
+        eye.rotation.set(0, side * out, 0);
         sockets.push(eye);
       }
-      // The casque behind, its ridge of light.
-      const casque = sized(mesh(new THREE.ConeGeometry(0.32, 0.6, 4), k.fur, 0, 0.42, -0.22), 0.6, 1, 1.4);
-      casque.rotation.x = -0.9;
+      // Its casque, a tall keel from its brow to its nape, the ridge of light along it.
+      const casque = sized(mesh(new THREE.SphereGeometry(1, 16, 12), k.fur, 0, 0.36, -0.2), 0.15, 0.36, 0.36);
+      casque.rotation.x = -0.5;
       look.head.add(casque);
-      if (o.light) look.head.add(at(turned(mesh(new THREE.BoxGeometry(0.02, 0.62, 0.02), o.light), -0.9), 0, 0.5, -0.06));
-      // A smile along its jaw.
-      const smile = mesh(new THREE.TorusGeometry(0.34, 0.012, 4, 20, 1.1), std(0x2d3a22, 0, 0.6), 0, 0.02, 0.32);
-      smile.rotation.set(-0.5, 0, Math.PI + (Math.PI - 1.1) / 2);
+      if (o.light) look.head.add(at(turned(mesh(new THREE.BoxGeometry(0.02, 0.62, 0.02), o.light), -0.85), 0, 0.62, -0.08));
+      // The long line of its mouth, round its snout and up at both ends.
+      const smile = trunk(std(0x2d3a22, 0, 0.6), [[-0.3, -0.04, 0.16], [-0.255, -0.15, 0.44], [0, -0.175, 0.755], [0.255, -0.15, 0.44], [0.3, -0.04, 0.16]], [0.006, 0.012, 0.012, 0.012, 0.006], 26, 6);
       look.head.add(smile);
     },
   });
@@ -205,8 +213,8 @@ function buildNinja(): FormPiece {
 function buildRainbowGuardian(): FormPiece {
   const k = kitOf(COLOURS, 4);
   const mood = moodLight(k);
-  const { body, neck, heartAt } = guardian(k, { chest: k.fur, ruff: k.pale });
-  const face = chamHead(k, 0.95, neck, { light: mood.light });
+  const { body, neck, heartAt } = guardian(k, { build: "beast", tall: 0.92, chest: k.fur, ruff: k.pale, socks: k.fur });
+  const face = chamHead(k, 0.8, neck, { light: mood.light });
   face.look.head.add(crown("prism", k));
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;
   face.look.group.position.set(...UP);
@@ -222,9 +230,8 @@ function buildRainbowGuardian(): FormPiece {
   // A rainbow at its heart: seven rings round its core.
   const rings = SEVEN.map((colour, i) => mesh(new THREE.TorusGeometry(0.13 + i * 0.022, 0.008, 4, 28), std(colour, 0, 0.3, { emissive: colour, emissiveIntensity: 0.7 }), 0, 0, 0.01 * i));
   const heart = at(group(core(k, 0.09), ...rings), heartAt[0], heartAt[1], heartAt[2] + 0.05);
-  const feet = [-1, 1].map(side => at(group(sized(mesh(new THREE.SphereGeometry(0.15, 14, 10), k.fur), 1.2, 0.8, 1), at(claws(k, 0.12), 0, -0.05, 0.14)), side * 0.34, -0.8, 0.45));
   const lines = [[-0.35, 0.25], [0.35, 0.25], [-0.3, -0.12], [0.3, -0.12]].map(([x, y]) => at(turned(mesh(new THREE.BoxGeometry(0.2, 0.016, 0.016), mood.light), 0, 0, x < 0 ? 0.6 : -0.6), x, y, 0.48));
-  const front = group(fan, body, heart, ...feet, ...lines, face.face);
+  const front = group(fan, body, heart, ...lines, face.face);
   formLife(front, {
     seed: 87, head: face, up: UP, down: DOWN, body,
     spin: [{ part: heart.children[0], speed: 0.3, axis: "z" }],

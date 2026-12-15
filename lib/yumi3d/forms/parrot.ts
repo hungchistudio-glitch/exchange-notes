@@ -5,9 +5,10 @@ import { buildParrot, TONGUES } from "../parrot";
 import { real } from "../realism";
 import { litCrystal, type FormPiece } from "./crystal";
 import {
-  addTail, at, behindForm, besideForm, core, formLife, guardian, head, helm, kitOf, ringForm, shield, sized, tailMaterial, turned, warrior,
+  addTail, at, behindForm, besideForm, core, formLife, head, helm, kitOf, ringForm, shield, sized, tailMaterial, turned, warrior,
   tipsOf, weapon, wings, type Colours, type Head, type Kit, type Tail, type V3,
 } from "./kit";
+import { guardian } from "./majesty";
 
 /* =========================================================
    The parrot's forms (Chi, 2026-12-12): 傳令騎士 → 七語守護.
@@ -26,7 +27,7 @@ import {
               colours, crystal wings, a crest of light
    ========================================================= */
 
-const COLOURS: Colours = { body: 0x8f7be8, pale: 0xf4f0ff, dark: 0x4f3fa8, crystal: 0xe6f4ff, glow: 0xa890ff, core: 0xfbf8ff, iris: 0xffd27a };
+const COLOURS: Colours = { body: 0x8f7be8, pale: 0xf4f0ff, dark: 0x4f3fa8, crystal: 0xe6f4ff, glow: 0xa890ff, core: 0xfbf8ff, iris: 0xffb43c };
 
 const PLUMAGE = { skin: { kind: "feather" as const, flow: [0, -1, -0.3] as const } };
 const violetOf = () => real(phys(COLOURS.body, { roughness: 0.6, sheen: 0.6, sheenRoughness: 0.5, sheenColor: 0xcfc5ff }), PLUMAGE);
@@ -44,7 +45,8 @@ const vane = (wide: number) => (t: number) => wide * (0.3 + 0.7 * Math.sin(Math.
  */
 function parrotHead(k: Kit, scale: number, place: V3, o: { visor?: boolean; crest?: number } = {}): Head & { crest: Tail[] } {
   const crest: Tail[] = [];
-  const made = head(k, { fur: k.c.body, pale: 0xfffaf0, ears: "none", muzzle: 0, eye: 0.095, wide: 1.06 }, {
+  const made = head(k, { fur: k.c.body, pale: 0xfffaf0, ears: "none", muzzle: 0, eye: 0.088, wide: 1.06 }, {
+    eyesAt: [0.31, 0.08],
     stage: k.g.stage, scale, at: place, visor: o.visor, mouth: [0, -0.3, 0.42], mouthSize: 0.05,
     dress(look) {
       const mask = sized(mesh(new THREE.SphereGeometry(0.5, 24, 16), creamOf(), 0, -0.1, 0.14), 0.92, 0.8, 0.8);
@@ -169,8 +171,8 @@ function buildHerald(): FormPiece {
 /* 七語守護: behind her, seven long feathers fanned in the seven colours, crystal wings, a crest of light. */
 function buildSevenTongues(): FormPiece {
   const k = kitOf(COLOURS, 4);
-  const { body, neck, heartAt } = guardian(k, { chest: violetOf(), ruff: creamOf(), mane: false });
-  const face = parrotHead(k, 0.9, neck, { crest: 0.85 });
+  const { body, neck, heartAt } = guardian(k, { build: "bird", tall: 0.9, chest: violetOf(), ruff: creamOf(), mane: false });
+  const face = parrotHead(k, 0.76, neck, { crest: 0.85 });
   face.face.rotation.y = 0.25;
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;
   face.look.group.position.set(...UP);

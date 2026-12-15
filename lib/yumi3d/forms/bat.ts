@@ -8,9 +8,10 @@ import { TAU } from "../souls/soul";
 import { gem, litCrystal, type FormPiece } from "./crystal";
 import { matureEyes } from "./eyes";
 import {
-  at, behindForm, besideForm, core, crown, fangs, formLife, frostSleeve, guardian, head, helm, kitOf, limb, lines, mane, markings, paw, shield, sized,
+  at, behindForm, besideForm, core, crown, fangs, formLife, frostSleeve, head, helm, kitOf, limb, lines, mane, markings, paw, shield, sized,
   tipJewel, turned, warrior, weapon, wings, type Colours, type Kit,
 } from "./kit";
+import { guardian } from "./majesty";
 
 /* =========================================================
    The bat's forms (Chi, 2026-12-12): 音波刺客 → 夜幕守護.
@@ -154,8 +155,8 @@ function buildAssassin(): FormPiece {
 /* 夜幕守護: behind her, wings open over her, rings of sound, a new moon on its brow. */
 function buildNightGuardian(): FormPiece {
   const k = kitOf(COLOURS, 4);
-  const { body, neck, heartAt } = guardian(k, { chest: k.fur, ruff: k.pale });
-  const face = batHead(k, 0.95, neck);
+  const { body, neck, heartAt } = guardian(k, { build: "bat", tall: 0.86, chest: k.fur, ruff: k.pale });
+  const face = batHead(k, 0.8, neck);
   face.look.head.add(crown("moon", k));
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;
   face.look.group.position.set(...UP);
@@ -171,17 +172,9 @@ function buildNightGuardian(): FormPiece {
   }));
   rings.position.set(-0.05, 0.75, -0.5);
   const moonHeart = at(group(mesh(new THREE.IcosahedronGeometry(0.1, 1), k.heart), mesh(new THREE.TorusGeometry(0.15, 0.018, 4, 32), k.trim)), heartAt[0], heartAt[1], heartAt[2] + 0.04);
-  // Clawed feet below its chest.
-  const feet = [-1, 1].map(side => {
-    // A bat's leg, thin and bent, to a foot of five hooked toes: one skin.
-    const foot = group(...limb([[0, 0.06, 0, 0.07], [0, -0.06, 0.02, 0.072, 1.1], [0, -0.17, 0.06, 0.045], [0, -0.24, 0.1, 0.05]], [[k.dark, Infinity]], { open: true }),
-      at(paw(k.dark, 0.06, { toes: 5, grip: true }), 0, -0.27, 0.14), frostSleeve(k, 0.3, 0.07));
-    foot.position.set(side * 0.3, -0.6, 0.3);
-    return foot;
-  });
   const lit = markings(k, [[-0.3, 0.2, 0.62, 0.3, 0.7], [0.3, 0.2, 0.62, 0.3, -0.7]]);
   const ruff = at(mane(k, 0.4), 0, 0.62, 0.32);
-  const front = group(rings, ...span.map(s => s.pivot), body, moonHeart, face.face, ...feet, ...lit, ruff, at(gem(0.06, k.shell, k.trim, k.heart), 0, -0.3, 0.6));
+  const front = group(rings, ...span.map(s => s.pivot), body, moonHeart, face.face, ...lit, ruff, at(gem(0.06, k.shell, k.trim, k.heart), 0, -0.3, 0.6));
   formLife(front, {
     seed: 37, head: face, up: UP, down: DOWN, body,
     wings: span.map(s => ({ ...s, amp: 0.08, speed: 0.4, joy: 0.2 })),

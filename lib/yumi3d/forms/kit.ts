@@ -131,7 +131,7 @@ export function coat(colour: number, g: Grown, wet = false, toward = 0xfff4dc) {
   return real(phys(c, {
     roughness: 0.86 - g.metal * 0.55, metalness: g.metal * 0.45, sheen: 0.7 + g.metal * 0.3, sheenRoughness: 0.5 - g.metal * 0.3,
     sheenColor: c.clone().lerp(new THREE.Color(0xffffff), 0.35 + g.metal), envMapIntensity: 1 + g.metal,
-  }), { fur: { tipMix: 0.35 + g.metal } });
+  }), { fur: { tipMix: 0.35 + g.metal, length: g.stage === 4 ? 0.034 : 0.046 } });
 }
 
 /** A coat's colours along a tail or a limb, root to tip: its markings harder-edged, then lit, and crystal coming in from the tip. */
@@ -464,10 +464,27 @@ export type Head = { look: Animal; mouth: Mouth; face: THREE.Group };
  * Its head as a form has it: `animal` with the eyes of the form, a mouth
  * that talks, scaled and placed. `dress` adds what is its own to the head.
  */
-export function head(k: Kit, look: AnimalLook, o: { stage: EyeStage; scale: number; at: V3; visor?: boolean; mouth?: V3; mouthSize?: number; brow?: number; dress?: (look: Animal) => void }): Head {
+export function head(k: Kit, look: AnimalLook, o: { stage: EyeStage; scale: number; at: V3; visor?: boolean; mouth?: V3; mouthSize?: number; brow?: number; dress?: (look: Animal) => void; skull?: V3; snout?: ReadonlyArray<{ at: V3; size: V3; pale?: boolean }>; eyesAt?: readonly [number, number]; marks?: boolean }): Head {
   const size = look.eye ?? 0.075;
   const one = animal({ inner: 0xe9a9a0, nose: 0x1a1210, ...look, eye: size, calm: calmFor(o.stage) });
-  matureEyes(one, { stage: o.stage, size, iris: k.c.iris, glow: k.c.glow, brow: o.brow ?? k.c.dark, visor: o.visor, wide: look.wide ?? 1.08 });
+  /* Its own head, not a ball with a face on it (Chi, 2026-12-14: 改回各自的頭型、
+     嘴和身形): `skull` its proportions, `snout` what stands out of it, and
+     `eyesAt` where its eyes are set (x, y), each looking out along the
+     slope it lies on. Behind a visor the eyes stay where the visor is. */
+  const shape = o.skull ?? [look.wide ?? 1.08, 0.94, 0.94];
+  if (o.skull) one.head.children[0].scale.set(...o.skull);
+  for (const part of o.snout ?? []) one.head.add(sized(mesh(new THREE.SphereGeometry(1, 16, 12), part.pale ? k.pale : k.fur, ...part.at), ...part.size));
+  if (o.eyesAt && !o.visor) {
+    const [ex, ey] = o.eyesAt, [a, b, c] = shape.map(v => v * 0.5);
+    const ez = c * Math.sqrt(Math.max(0.05, 1 - (ex / a) ** 2 - (ey / b) ** 2));
+    const out = Math.atan2(ex / (a * a), ez / (c * c));
+    one.eyes.forEach((eye, i) => {
+      const side = i ? 1 : -1;
+      eye.position.set(side * ex, ey, ez - size * 0.1);
+      eye.rotation.y = side * out * 0.75;
+    });
+  }
+  matureEyes(one, { stage: o.stage, size, iris: k.c.iris, glow: k.c.glow, brow: o.brow ?? k.c.dark, visor: o.visor, wide: look.wide ?? 1.08, marks: o.marks });
   o.dress?.(one);
   const mouth = new Mouth(one.head, o.mouth ?? [0, -0.25, 0.5], o.mouthSize ?? 0.08);
   const face = group(one.group);
@@ -1407,27 +1424,6 @@ export function thrusters(k: Kit, back: V3) {
     jets.push([back[0] + side * 0.18, back[1] - 0.2, back[2] - 0.12]);
   }
   return { parts, jets };
-}
-
-/**
- * The last form's chest and shoulders, rising behind her (Chi: 像守護神):
- * its coat, a ruff, a crystal breastplate in platinum with a great core.
- * Its head goes at `neck`.
- */
-export function guardian(k: Kit, o: { chest?: THREE.Material; ruff?: THREE.Material; size?: number; mane?: boolean } = {}) {
-  const r = o.size ?? 0.62;
-  const chest = sized(mesh(new THREE.SphereGeometry(r, 20, 14), o.chest ?? k.fur), 1, 1.15, 0.85);
-  const ruff = sized(mesh(new THREE.SphereGeometry(r * 0.8, 16, 11), o.ruff ?? k.pale, 0, r * 0.3, r * 0.48), 1, 0.9, 0.7);
-  const plate = at(armour(k, r * 0.68, r * 0.58, 0.14, false), 0, r * 0.08, r * 0.8);
-  const heart = at(core(k, r * 0.15, 8), 0, r * 0.08, r * 1.0);
-  const shoulders = [-1, 1].map(side => at(armour(k, r * 0.3, r * 0.2, r * 0.3, false), side * r * 0.86, r * 0.62, 0));
-  const studs = [-1, 1].map(side => at(turned(litCrystal(0.05, 0.3, k.shell, k.heart), 0, 0, -side * 0.9), side * r * 0.98, r * 0.78, 0));
-  // A full mane, plates down its shoulders, lines of light all over its chest (Chi, 2026-12-12).
-  const full = at(mane(k, r * 0.62), -0.12, r * 0.95, r * 0.25);
-  const scales = plates(k, [-1, 1].flatMap(side => [0, 1, 2, 3, 4].map(i => [side * r * (0.6 + i * 0.07), r * (0.4 - i * 0.16), r * (0.66 - i * 0.06), r * 0.075, side * 0.4] as const)));
-  const lit = markings(k, [-1, 1].flatMap(side => [0, 1, 2, 3, 4].map(i => [side * r * (0.32 + i * 0.05), r * (-0.25 - i * 0.12), r * (0.82 - i * 0.04), r * 0.22, side * (0.5 + i * 0.12)] as const)), 0.012);
-  const body = group(chest, ruff, plate, heart, ...shoulders, ...studs, ...(o.mane === false ? [] : [full]), scales, ...lit);
-  return { body, neck: [-0.3, 1.12, 0.5] as V3, heartAt: [0, r * 0.08, r * 1.12] as V3 };
 }
 
 /**

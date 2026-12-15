@@ -6,9 +6,10 @@ import { real } from "../realism";
 import { TAU } from "../souls/soul";
 import { crystal, gem, litCrystal, type FormPiece } from "./crystal";
 import {
-  at, behindForm, besideForm, core, crown, formLife, guardian, head, kitOf, limb, markings, ringForm, shield, sized, turned,
+  at, behindForm, besideForm, core, crown, formLife, head, kitOf, limb, markings, ringForm, shield, sized, turned,
   warrior, weapon, type Colours, type Head, type Kit, type V3,
 } from "./kit";
+import { guardian } from "./majesty";
 
 /* =========================================================
    The hermit crab's forms (Chi, 2026-12-12): 鉗盾騎士 → 城塞守護.
@@ -26,7 +27,7 @@ import {
               claws like shields, a crown of towers, a core in its gate
    ========================================================= */
 
-const COLOURS: Colours = { body: 0xef6a3c, pale: 0xffd8c4, dark: 0x8a3b22, crystal: 0xa8e6ff, glow: 0x5cc8ff, core: 0xf2fbff, iris: 0xffd84a };
+const COLOURS: Colours = { body: 0xef6a3c, pale: 0xffd8c4, dark: 0x8a3b22, crystal: 0xa8e6ff, glow: 0x5cc8ff, core: 0xf2fbff, iris: 0xffbf2a };
 const NACRE = 0xf3e1d0;
 
 /** The shell it carries: pearly, its growth laid down ring by ring (realism/). */
@@ -80,6 +81,7 @@ function castle(k: Kit, size: number, towers: number) {
 /** Its head: wide and low, eyes up on stalks, its mouthparts below; `helmed` caps the stalks in crystal. */
 function crabHead(k: Kit, scale: number, place: V3, o: { helmed?: boolean } = {}): Head {
   return head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", muzzle: 0, eyesOnTop: true, eye: 0.08, wide: 1.1 }, {
+    marks: false,
     stage: k.g.stage, scale, at: place, mouth: [0, -0.2, 0.42], mouthSize: 0.07,
     dress(look) {
       look.head.scale.set(1.15, 0.78, 0.95);
@@ -230,8 +232,8 @@ function buildClawKnight(): FormPiece {
 /* 城塞守護: behind her, a whole crystal fortress, two great claws like shields, a crown of towers, a core in its gate. */
 function buildFortress(): FormPiece {
   const k = kitOf(COLOURS, 4);
-  const { body, neck, heartAt } = guardian(k, { chest: k.fur, ruff: k.pale, mane: false });
-  const face = crabHead(k, 0.85, neck, { helmed: true });
+  const { body, neck, heartAt } = guardian(k, { build: "crab", tall: 0.84, chest: k.fur, ruff: k.pale, mane: false });
+  const face = crabHead(k, 0.71, neck, { helmed: true });
   face.look.head.add(crown("tower", k));
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;
   face.look.group.position.set(...UP);

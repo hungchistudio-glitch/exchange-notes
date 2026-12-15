@@ -25,11 +25,12 @@ import {
               horns, smoke rings drifting up
    ========================================================= */
 
-const COLOURS: Colours = { body: 0x2a9a80, pale: 0xffe7b0, dark: 0x1d6a58, crystal: 0xb8fff0, glow: 0x3fe8c0, core: 0xeafff8, iris: 0xffd84a, wet: true };
+const COLOURS: Colours = { body: 0x2a9a80, pale: 0xffe7b0, dark: 0x1d6a58, crystal: 0xb8fff0, glow: 0x3fe8c0, core: 0xeafff8, iris: 0xffbf2a, wet: true };
 
 /** Its head: no ears, a long muzzle, nostrils, a frill each side, horns of crystal longer each form. */
 function dragonHead(k: Kit, scale: number, place: readonly [number, number, number], visor = false) {
-  return head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", muzzle: 0.25, nose: k.c.body, eye: 0.098, wet: true, wide: 1.04 }, {
+  return head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", muzzle: 0.25, nose: k.c.body, eye: 0.09, wet: true, wide: 1.04 }, {
+    snout: [{ at: [0, -0.08, 0.36], size: [0.26, 0.2, 0.3] }], eyesAt: [0.29, 0.12],
     stage: k.g.stage, scale, at: place, visor, mouth: [0, -0.25, 0.55], mouthSize: 0.1,
     dress(look) {
       for (const side of [-1, 1]) {
