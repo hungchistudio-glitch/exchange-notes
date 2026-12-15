@@ -212,7 +212,7 @@ function buildNavigator(): FormPiece {
 /* 宇宙鯨: behind her, a nebula at its back, fins of light for wings, a crown of stars, its great tail rising. */
 function buildCosmic(): FormPiece {
   const k = kitOf(COLOURS, 4);
-  const { body, neck, heartAt } = guardian(k, { build: "sea", chest: navyOf(), ruff: phys(0xeef3ff, { roughness: 0.3, clearcoat: 0.8 }), mane: false });
+  const { body, neck, heartAt } = guardian(k, { build: "sea", tall: 0.9, chest: navyOf(), ruff: phys(0xeef3ff, { roughness: 0.3, clearcoat: 0.8 }), mane: false });
   const face = whaleHead(k, 0.8, neck);
   face.look.head.add(crown("stars", k));
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;

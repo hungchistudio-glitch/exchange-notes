@@ -199,7 +199,7 @@ function buildFlameKnight(): FormPiece {
 function buildSunWheel(): FormPiece {
   const k = kitOf(COLOURS, 4);
   const red = redOf(), gold = goldOf(), fire = fireOf(0.7);
-  const { body, neck, heartAt } = guardian(k, { build: "bird", tall: 0.96, chest: red, ruff: gold, mane: false });
+  const { body, neck, heartAt } = guardian(k, { build: "bird", tall: 0.9, chest: red, ruff: gold, mane: false });
   const face = birdHead(k, 0.76, neck, fire, { crest: 0.75, flames: 7 });
   face.look.head.add(crown("flame", k));
   face.face.rotation.y = 0.3;

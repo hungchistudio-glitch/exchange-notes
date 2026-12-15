@@ -440,7 +440,7 @@ function buildSkyFox(): FormPiece {
   const light = energy(FIRE, 1.9);
   // Its body, behind her: chest, long neck, shoulders and legs, as every guardian has (majesty.ts).
   const k = kitOf({ body: sky.fur, pale: sky.pale, dark: sky.sock, crystal: 0xffc061, glow: FIRE, core: CORE, iris: 0xffb040 }, 4);
-  const { body, neck } = guardian(k, { build: "beast", tall: 0.94 });
+  const { body, neck } = guardian(k, { build: "beast", tall: 0.87 });
   // Its head over her ring: a crown of crystal, its old rust markings now lines of light.
   const { look, mouth, face } = foxHead({ scale: 0.84, at: neck, stage: 4, iris: 0xffb040, eye: 0.075, earTips: RUST, earTufts: 0xfff4e0, muzzle: 0.32, ear: 1.6, coat: sky });
   const crown = group(...[-2, -1, 0, 1, 2].map(i => {

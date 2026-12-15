@@ -194,7 +194,7 @@ function buildForestKnight(): FormPiece {
 function buildForestGuardian(): FormPiece {
   const k = kitOf(COLOURS, 4);
   const hooves = phys(0x3a241a, { roughness: 0.4, clearcoat: 0.6 });
-  const { body, neck, heartAt } = guardian(k, { build: "hoofed", chest: k.fur, ruff: k.pale, socks: hooves });
+  const { body, neck, heartAt } = guardian(k, { build: "hoofed", tall: 0.9, chest: k.fur, ruff: k.pale, socks: hooves });
   body.add(...spotsOf(k, [[-0.42, 0.3, 0.42, 0.05], [0.44, 0.24, 0.42, 0.05], [-0.3, -0.05, 0.5, 0.045], [0.32, -0.1, 0.5, 0.045], [-0.5, 0.0, 0.25, 0.04], [0.52, 0.02, 0.25, 0.04]]));
   // Bark that turns to crystal toward the tips is too much for one material: bark, its blossoms crystal.
   const face = fawnHead(k, 0.77, neck, { q: 1.55, material: std(BARK, 0.1, 0.55, { emissive: k.c.glow, emissiveIntensity: 0.05 }), tree: true, bloom: 0.1 });

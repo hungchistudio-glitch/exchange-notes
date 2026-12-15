@@ -222,7 +222,7 @@ function buildFinKnight(): FormPiece {
 /* 水晶龍魚: behind her, its body coiled into a ring of water, a dragon's horns and long barbels, fins grown into wings. */
 function buildDragonFish(): FormPiece {
   const k = kitOf(COLOURS, 4);
-  const { body, neck, heartAt } = guardian(k, { build: "sea", chest: k.fur, ruff: k.pale, mane: false });
+  const { body, neck, heartAt } = guardian(k, { build: "sea", tall: 0.9, chest: k.fur, ruff: k.pale, mane: false });
   const face = fishHead(k, 0.8, neck, { barbels: 0.62, horned: true, crest: true });
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;
   face.look.group.position.set(...UP);

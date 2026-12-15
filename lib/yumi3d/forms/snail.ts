@@ -189,7 +189,7 @@ function buildSlowKnight(): FormPiece {
 function buildGalaxy(): FormPiece {
   const k = kitOf(COLOURS, 4);
   const flesh = fleshOf(k);
-  const { body, neck, heartAt } = guardian(k, { build: "snail", chest: flesh, ruff: k.pale, mane: false });
+  const { body, neck, heartAt } = guardian(k, { build: "snail", tall: 0.9, chest: flesh, ruff: k.pale, mane: false });
   const face = snailHead(k, 0.77, neck, { helmed: true });
   face.look.head.add(at(gem(0.07, k.shell, k.trim, k.heart), 0, 0.32, 0.46));
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;
