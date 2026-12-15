@@ -1196,6 +1196,8 @@ export function buildSnail(young?: Young<{ house: THREE.Group; coil: THREE.Mesh;
   const out = new THREE.Vector3(Math.cos(lean), Math.sin(lean), 0), way = new THREE.Vector3(0, 0, 1);
   path.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(way, out, new THREE.Vector3().crossVectors(way, out)));
   path.position.set(Math.cos(lean) * (TUBE_RADIUS + 0.034), Math.sin(lean) * (TUBE_FRONT + 0.034), 0);
+  // On its own it is on level ground, its shell's spiral to the reader (outfit.ts, buildCreature).
+  path.userData.stands = 0.7;
   snail.scale.setScalar(1.45);
 
   return grows(alive(track, piece => {

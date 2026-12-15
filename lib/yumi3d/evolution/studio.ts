@@ -5,7 +5,7 @@ import { ELEMENT_ACCENT, elementOf, type PetElement } from "@/lib/shop/elements"
 import { buildCreature } from "../outfit";
 import { makeStudioEnvironment } from "../scene";
 import { cloneWithSkin } from "../skin";
-import { lavaHeart, makeCocoon, makeFlash, makeFloor, type Cocoon } from "./cocoons";
+import { lavaHeart, layerForm, makeCocoon, makeFlash, makeFloor, type Cocoon } from "./cocoons";
 import { makeGrains, type GrainField } from "./grains";
 import { beforeAces, makeLens, type Lens } from "./post";
 import { sampleGrains, seeded } from "./sample";
@@ -178,6 +178,8 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
   // Copies whose skins bend with their own bones (skin/), not the originals'.
   const oldMirror = cloneWithSkin(oldHolder);
   const newMirror = cloneWithSkin(newHolder);
+  for (const copy of [oldMirror, newMirror]) layerForm(copy, false);
+  for (const form of [oldHolder, newHolder]) layerForm(form, true);
   table.add(oldHolder, newHolder, grains.mesh);
   const grainsMirror = new THREE.Mesh(grains.mesh.geometry, grains.mesh.material);
   grainsMirror.frustumCulled = false;

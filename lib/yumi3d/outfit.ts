@@ -3130,6 +3130,13 @@ export function buildCreature(id: string, stage: number): THREE.Object3D | null 
   // As built (formShadow.ts): a ring form lies along +X, seen from the side; the others stand.
   creature.position.set(0, 0, 0);
   if (made) creature.rotation.set(0, 0, 0);
+  /* One that clings to her side is built leaning as her tube does there, and
+     on a floor it lay on its back or stood on its tail (Chi, 2026-12-14). It
+     says how far round it is turned when it stands on level ground instead. */
+  creature.traverse(part => {
+    const turn: unknown = part.userData.stands;
+    if (typeof turn === "number") part.rotation.set(0, turn, 0);
+  });
   const root = group(creature);
   realise(root, id);
   return root;
