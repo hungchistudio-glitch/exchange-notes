@@ -8,7 +8,8 @@ import { Glow, Motes } from "../souls/props";
 import { bump, greeting, hash, hold, Spring, TAU, type SoulFrame } from "../souls/soul";
 import { calmFor, matureEyes, type EyeStage } from "./eyes";
 import { behindAt, besideAt, GUARDIAN_SCALE, bladeGeometry, crystal, crystalGeometry, energy, helmetGeometry, lineGeometry, litCrystal, onRing, plateGeometry, visorGeometry, type FormPiece } from "./crystal";
-import { addTail, armOf, at, chestCore, flameGeometry, followTips, legOf, lines, paw, SALUTE, SKULL, tailMaterial, tipsOf, withMore, type Tail } from "./kit";
+import { addTail, armOf, at, chestCore, flameGeometry, followTips, kitOf, knightBody, LEGS, lines, paw, SALUTE, SKULL, stanceLeg, tailMaterial, tipsOf, withMore, type Tail } from "./kit";
+import { guardian } from "./majesty";
 
 /* =========================================================
    The fox's forms (Chi, 2026-12-12: 每隻依個性配 · 完全換體型＋換位置 ·
@@ -30,7 +31,7 @@ import { addTail, armOf, at, chestCore, flameGeometry, followTips, legOf, lines,
      4 究極體 Nine-tailed sky fox, a guardian behind her, out to her left:
               its coat turned pale gold, a crown of crystal, four crystal
               wings, nine tails sweeping out behind her like a halo, each
-              ending in a blade, a floating mirror-shield, nine foxfires.
+              ending in a blade, nine foxfires.
 
    One soul for all of them (`foxSoul`): it naps and wakes, its tails sway
    and wag with joy, it sniffs, breathes, and all of it bounces with each
@@ -80,6 +81,11 @@ function foxHead(options: { scale: number; at: readonly [number, number, number]
   // Its eyes grow up with it (eyes.ts).
   matureEyes(look, { stage: options.stage, size, iris: options.iris ?? 0xffb040, glow: FIRE, brow: options.stage >= 4 ? 0xd98a3a : DEEP, visor: options.visor });
   const cream = furred(coat.pale);
+  // Grown, its muzzle is narrow and runs forward: the kit's round one, widened with it, made every grown fox a seal.
+  if (options.stage > 1) {
+    const grown = look.head.children.find(part => part instanceof THREE.Mesh && part !== look.head.children[0] && part.position.x === 0 && part.position.y < 0 && part.position.z > 0.3 && part.scale.x > 0.5);
+    grown?.scale.multiply(new THREE.Vector3(0.64, 0.74, 1.16));
+  }
   for (const side of [-1, 1]) {
     const cheek = mesh(new THREE.SphereGeometry(0.17, 18, 12), cream, side * 0.27, -0.19, 0.2);
     cheek.scale.set(1, 0.7, 0.8);
@@ -326,22 +332,20 @@ function buildFoxfireWarrior(): FormPiece {
   // Legs: a fox's, bent at the hock, in socks, with crystal greaves.
   const legs = group();
   for (const side of [-1, 1]) {
-    // One leg, hip to heel, one skin (Chi, 2026-12-12: 關節和關節應該要連結在一起).
-    const foot = at(paw(sock, 0.085, { toes: 3 }), side * 0.16, 0.06, 0.07);
-    const greave = mesh(plateGeometry(), shell, side * 0.16, 0.27, 0.085);
-    greave.scale.set(0.075, 0.13, 0.045);
-    greave.rotation.x = -0.12;
-    legs.add(...legOf(side, 1, fur, sock), foot, greave);
+    // One leg, hip to toes, one skin (Chi, 2026-12-12: 關節和關節應該要連結在一起).
+    const plan = LEGS.beast;
+    const foot = at(paw(sock, 0.085, { toes: 3 }), side * plan.foot[0], plan.foot[1], plan.foot[2]);
+    const greave = mesh(plateGeometry(), shell, side * plan.greave[0], plan.greave[1], plan.greave[2]);
+    greave.scale.set(plan.shin, 0.12, 0.04);
+    greave.rotation.x = plan.lean;
+    legs.add(...stanceLeg(plan, side, 0.94, fur, sock), foot, greave);
   }
   // Its body: rust, a cream front, a breastplate of crystal with the core in it.
-  const torso = mesh(new THREE.CapsuleGeometry(0.25, 0.3, 6, 16), fur, 0, 0.95, 0);
-  torso.scale.z = 0.85;
-  const chestFur = mesh(new THREE.CapsuleGeometry(0.19, 0.24, 6, 14), cream, 0, 0.9, 0.09);
-  chestFur.scale.z = 0.7;
-  const plate = mesh(plateGeometry(), shell, 0, 1.06, 0.17);
+  const { torso, chest: chestFur } = knightBody("beast", 0.94, { torso: fur, front: cream, hand: sock });
+  const plate = mesh(plateGeometry(), shell, 0, 1.06, 0.205);
   plate.scale.set(0.23, 0.19, 0.1);
-  const core = at(chestCore(0.05, shell, heart), 0, 1.05, 0.25);
-  const rays = lines(light, [0.5, 1.3, 1.85, 2.65].map(a => [Math.cos(a) * 0.12, 1.05 + Math.sin(a) * 0.1, 0.25, 0.1, a - Math.PI / 2] as const));
+  const core = at(chestCore(0.05, shell, heart), 0, 1.05, 0.285);
+  const rays = lines(light, [0.5, 1.3, 1.85, 2.65].map(a => [Math.cos(a) * 0.12, 1.05 + Math.sin(a) * 0.1, 0.285, 0.1, a - Math.PI / 2] as const));
   const body = group(torso, chestFur, plate, core, ...rays);
   // Pauldrons with a spike, arms in socks, crystal gauntlets.
   const arms: THREE.Group[] = [];
@@ -434,19 +438,11 @@ function buildSkyFox(): FormPiece {
   wingGlass.side = THREE.DoubleSide;
   const heart = energy(CORE, 2.4);
   const light = energy(FIRE, 1.9);
-  const white = furred(sky.fur), pale = furred(sky.pale);
-  // Its chest and shoulders, behind her; a breastplate of crystal with a great core.
-  const chestFur = mesh(new THREE.SphereGeometry(0.62, 22, 16), white, 0, 0, 0);
-  chestFur.scale.set(1, 1.15, 0.85);
-  const ruff = mesh(new THREE.SphereGeometry(0.5, 18, 12), pale, 0, 0.18, 0.3);
-  ruff.scale.set(1, 0.9, 0.7);
-  const plate = mesh(plateGeometry(), shell, 0, 0.05, 0.5);
-  plate.scale.set(0.42, 0.36, 0.14);
-  const core = at(chestCore(0.09, shell, heart), 0, 0.05, 0.62);
-  const rays = lines(light, [0.3, 0.9, 1.5, 2.25, 2.85].map(a => [Math.cos(a) * 0.22, 0.05 + Math.sin(a) * 0.19, 0.62, 0.16, a - Math.PI / 2] as const), 0.016);
-  const body = group(chestFur, ruff, plate, core, ...rays);
+  // Its body, behind her: chest, long neck, shoulders and legs, as every guardian has (majesty.ts).
+  const k = kitOf({ body: sky.fur, pale: sky.pale, dark: sky.sock, crystal: 0xffc061, glow: FIRE, core: CORE, iris: 0xffb040 }, 4);
+  const { body, neck } = guardian(k, { build: "beast", tall: 0.87 });
   // Its head over her ring: a crown of crystal, its old rust markings now lines of light.
-  const { look, mouth, face } = foxHead({ scale: 1.05, at: [-0.2, 1.02, 0.42], stage: 4, iris: 0xffb040, eye: 0.075, earTips: RUST, earTufts: 0xfff4e0, muzzle: 0.32, ear: 1.6, coat: sky });
+  const { look, mouth, face } = foxHead({ scale: 0.84, at: neck, stage: 4, iris: 0xffb040, eye: 0.075, earTips: RUST, earTufts: 0xfff4e0, muzzle: 0.32, ear: 1.6, coat: sky });
   const crown = group(...[-2, -1, 0, 1, 2].map(i => {
     const spire = mesh(crystalGeometry(0.045, 0.22 + (2 - Math.abs(i)) * 0.09), shell, i * 0.1, 0.44 - Math.abs(i) * 0.03, 0.12);
     spire.rotation.z = -i * 0.2;
@@ -467,21 +463,13 @@ function buildSkyFox(): FormPiece {
     wing.position.set(side * 0.42, 0.42 - row * 0.12, -0.2);
     return wing;
   }));
-  // A mirror-shield floating at its side.
-  const disc = mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.05, 6), shell);
-  disc.rotation.x = Math.PI / 2;
-  const rim = mesh(new THREE.TorusGeometry(0.3, 0.016, 4, 6), light);
-  rim.rotation.z = Math.PI / 6;
-  const mirror = group(disc, rim, at(chestCore(0.06, shell, heart), 0, 0, 0.03));
-  mirror.position.set(-0.95, 0.3, 0.6);
-  mirror.rotation.y = 0.4;
-  const front = group(body, face, ...wings, mirror);
+  const front = group(body, face, ...wings);
   // Nine tails fanned out round her from behind, each ending in a blade of crystal.
   // From its hip they sweep out behind her, up over her and down past her right.
   const material = real(tailMaterial([[0, 0xd98a3a], [0.3, 0xf4ddb0], [0.8, 0xfff4e2], [1, 0xffc061]], FIRE), { fur: {} });
   const tails = Array.from({ length: 9 }, (_, i) => {
     const u = i / 8;
-    return addTail(front, material, 1.25 + Math.sin(u * Math.PI) * 0.35, 0.1, [0.42, -0.5, -0.2 - Math.sin(u * Math.PI) * 0.05], -0.25 - u * 2.6, -0.2, i * 0.7, { lean: -0.1, wave: 0.05, segments: 16, around: 8 });
+    return addTail(front, material, 1.25 + Math.sin(u * Math.PI) * 0.35, 0.1, [0.14 + u * 0.1, -0.62, -0.42 - Math.sin(u * Math.PI) * 0.05], 1.15 - u * 2.9, -0.2, i * 0.7, { lean: -0.1, wave: 0.05, segments: 16, around: 8 });
   });
   const tips = tipsOf(front, tails, () => {
     const blade = mesh(bladeGeometry(0.06, 0.42), shell);
@@ -506,8 +494,6 @@ function buildSkyFox(): FormPiece {
         const side = i < 2 ? -1 : 1;
         piece.turn(wing, 0, 0, side * (Math.sin(f.c * 0.6 + (i % 2) * 0.6) * 0.08 + f.joy * 0.25 + hi * 0.5));
       });
-      piece.move(mirror, 0, Math.sin(f.t * 0.9) * 0.05, 0);
-      piece.turn(mirror, 0, Math.sin(f.c * 0.3) * 0.3, 0);
     };
   });
   front.scale.setScalar(GUARDIAN_SCALE);

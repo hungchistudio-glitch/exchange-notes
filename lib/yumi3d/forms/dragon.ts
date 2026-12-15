@@ -25,11 +25,12 @@ import {
               horns, smoke rings drifting up
    ========================================================= */
 
-const COLOURS: Colours = { body: 0x2a9a80, pale: 0xffe7b0, dark: 0x1d6a58, crystal: 0xb8fff0, glow: 0x3fe8c0, core: 0xeafff8, iris: 0xffd84a, wet: true };
+const COLOURS: Colours = { body: 0x2a9a80, pale: 0xffe7b0, dark: 0x1d6a58, crystal: 0xb8fff0, glow: 0x3fe8c0, core: 0xeafff8, iris: 0xffbf2a, wet: true };
 
 /** Its head: no ears, a long muzzle, nostrils, a frill each side, horns of crystal longer each form. */
 function dragonHead(k: Kit, scale: number, place: readonly [number, number, number], visor = false) {
-  return head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", muzzle: 0.25, nose: k.c.body, eye: 0.098, wet: true, wide: 1.04 }, {
+  return head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", muzzle: 0.25, nose: k.c.body, eye: 0.09, wet: true, wide: 1.04 }, {
+    snout: [{ at: [0, -0.08, 0.36], size: [0.26, 0.2, 0.3] }], eyesAt: [0.29, 0.12],
     stage: k.g.stage, scale, at: place, visor, mouth: [0, -0.25, 0.55], mouthSize: 0.1,
     dress(look) {
       for (const side of [-1, 1]) {
@@ -93,7 +94,7 @@ function buildRingDragon(): FormPiece {
   const flank = markings(k, [[0.06, g + 0.04, g * 0.9, 0.12, 0.9], [-0.1, g + 0.04, g * 0.9, 0.12, 0.9], [-0.24, g + 0.02, g * 0.86, 0.1, 0.5]]);
   const front = group(body, face.face, ...spine, ...open.map(o => o.pivot), ...paws, heart, ...flank);
   // Its tail down over the front of her ring, a blade of crystal at its end.
-  const tail = addTail(front, frosted(k, [[0, k.c.body], [0.7, k.c.body], [1, k.c.dark]], k.g), 0.8, (t: number) => 0.085 * (1 - t) ** 0.8 + 0.012, [hip.x + 0.06, hip.y + g * 0.6, 0.18], Math.PI - 0.2, 0.4, 0, { lean: -0.54, segments: 20, around: 10 });
+  const tail = addTail(front, frosted(k, [[0, k.c.body], [0.7, k.c.body], [1, k.c.dark]], k.g), 0.8, (t: number) => g * 0.84 * (1 - t) ** 0.85 + 0.012, [hip.x + 0.14, hip.y + g * 0.95, 0.04], Math.PI / 2 + 0.3, 1.25, 0, { lean: -0.2, segments: 20, around: 10 });
   formLife(front, {
     seed: 41, head: face, up: UP, down: DOWN, tilt: 0.2, body, tails: [tail],
     wings: open.map(o => ({ ...o, amp: 0.14, speed: 0.5, joy: 0.4 })),

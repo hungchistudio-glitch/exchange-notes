@@ -7,10 +7,8 @@ import { Motes } from "../souls/props";
 import { hash, TAU } from "../souls/soul";
 import { crystalGeometry, gem, type FormPiece } from "./crystal";
 import { matureEyes } from "./eyes";
-import {
-  addTail, at, behindForm, besideForm, core, foldedPaws, formLife, frostSleeve, guardian, head, helm, kitOf, lyingBody, mane, markings,
-  ringForm, shield, sized, still, warrior, weapon, type Colours, type Kit,
-} from "./kit";
+import { addTail, at, behindForm, besideForm, core, foldedPaws, formLife, head, helm, kitOf, lyingBody, mane, markings, ringForm, shield, sized, still, warrior, weapon, type Colours, type Kit } from "./kit";
+import { guardian } from "./majesty";
 
 /* =========================================================
    The fawn's forms (Chi, 2026-12-12): 森林騎士 → 森之守護.
@@ -25,7 +23,7 @@ import {
               flower, petals drifting round it, a heart of light
    ========================================================= */
 
-const COLOURS: Colours = { body: 0xc98a52, pale: 0xfff2e0, dark: 0x7a4a22, crystal: 0xffc2d8, glow: 0xff7fb0, core: 0xfff0f6, iris: 0xffb84a };
+const COLOURS: Colours = { body: 0xc98a52, pale: 0xfff2e0, dark: 0x7a4a22, crystal: 0xffc2d8, glow: 0xff7fb0, core: 0xfff0f6, iris: 0x8a4a1e };
 const BARK = 0xa8784a;
 
 /** A crystal blossom: five petals and a gold heart, `r` across, facing +Z. */
@@ -86,7 +84,9 @@ const spotsOf = (k: Kit, places: ReadonlyArray<readonly [number, number, number,
 /** Its head: long ears like leaves, cream brows, spots, antlers in flower. */
 function fawnHead(k: Kit, scale: number, place: readonly [number, number, number], antler: { q: number; material: THREE.Material; tree?: boolean; bloom?: number }, visor = false) {
   let blossoms: THREE.Object3D[] = [];
-  const made = head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", inner: 0xf2b9a4, muzzle: 0.19, nose: 0x2a1712, eye: 0.1, wide: 0.92 }, {
+  const made = head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", inner: 0xf2b9a4, muzzle: 0.17, nose: 0x2a1712, eye: 0.1, wide: 0.92 }, {
+    // A deer's: a narrow face tapering to its nose, large eyes at the sides.
+    skull: [0.86, 0.92, 0.94], snout: [{ at: [0, -0.1, 0.34], size: [0.2, 0.19, 0.3] }], eyesAt: [0.29, 0.07],
     stage: k.g.stage, scale, at: place, visor, mouth: [0, -0.26, 0.48], mouthSize: 0.07,
     dress(look) {
       for (const side of [-1, 1]) {
@@ -193,10 +193,11 @@ function buildForestKnight(): FormPiece {
 /* 森之守護: behind her, antlers grown like a tree in full flower, petals drifting round it. */
 function buildForestGuardian(): FormPiece {
   const k = kitOf(COLOURS, 4);
-  const { body, neck, heartAt } = guardian(k, { chest: k.fur, ruff: k.pale });
+  const hooves = phys(0x3a241a, { roughness: 0.4, clearcoat: 0.6 });
+  const { body, neck, heartAt } = guardian(k, { build: "hoofed", tall: 0.9, chest: k.fur, ruff: k.pale, socks: hooves });
   body.add(...spotsOf(k, [[-0.42, 0.3, 0.42, 0.05], [0.44, 0.24, 0.42, 0.05], [-0.3, -0.05, 0.5, 0.045], [0.32, -0.1, 0.5, 0.045], [-0.5, 0.0, 0.25, 0.04], [0.52, 0.02, 0.25, 0.04]]));
   // Bark that turns to crystal toward the tips is too much for one material: bark, its blossoms crystal.
-  const face = fawnHead(k, 0.92, neck, { q: 1.55, material: std(BARK, 0.1, 0.55, { emissive: k.c.glow, emissiveIntensity: 0.05 }), tree: true, bloom: 0.1 });
+  const face = fawnHead(k, 0.77, neck, { q: 1.55, material: std(BARK, 0.1, 0.55, { emissive: k.c.glow, emissiveIntensity: 0.05 }), tree: true, bloom: 0.1 });
   face.look.head.add(at(mane(k, 0.4), 0, -0.2, -0.2));
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;
   face.look.group.position.set(...UP);
@@ -208,13 +209,7 @@ function buildForestGuardian(): FormPiece {
   }));
   halo.position.set(neck[0], neck[1] + 0.25, neck[2] - 0.45);
   const heart = at(core(k, 0.09), heartAt[0], heartAt[1], heartAt[2] + 0.05);
-  const hooves = phys(0x3a241a, { roughness: 0.4, clearcoat: 0.6 });
-  const feet = [-1, 1].map(side => at(group(
-    sized(mesh(new THREE.SphereGeometry(0.16, 14, 10), k.fur), 1, 1.1, 1),
-    at(mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.1, 12), hooves), 0, -0.15, 0.04),
-    at(frostSleeve(k, 0.16, 0.1), 0, -0.02, 0),
-  ), side * 0.34, -0.78, 0.46));
-  const front = group(halo, body, heart, ...feet, face.face);
+  const front = group(halo, body, heart, face.face);
   const petal = phys(COLOURS.crystal, { roughness: 0.4, side: THREE.DoubleSide, emissive: COLOURS.glow, emissiveIntensity: 0.2 });
   formLife(front, {
     seed: 67, head: face, up: UP, down: DOWN, body,

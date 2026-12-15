@@ -168,6 +168,30 @@ Every piece Yumi can wear is built in code. There are no model files.
     `&only=1` close, `&only=bare` the parts as before, `&all=1` all
     nineteen, `&wire=1`). `tests/yumiSkin.test.ts` holds that it covers
     every coat, is one piece where it should be, rests as built and bends.
+- **Each its own animal, grown up** (Chi, 2026-12-14: 把每個寵物一一做完美 ·
+  神獸感 · 帥氣但溫和 · 同一隻長大了).
+  - **The last form's body** is `forms/majesty.ts`: `guardian(k, { build,
+    tall })` gives a deep chest, a long neck, and the legs, coils, arms or
+    wings of its kind (`beast`, `hoofed`, `bird`, `bat`, `sea`, `insect`,
+    `octopus`, `jelly`, `snail`, `crab`), and says where the head goes
+    (`neck`) and the core (`heartAt`). `tall` is the neck; past about 0.9 a
+    face goes up behind Cosmic's readings (its height is checked by eye on
+    `/standard-home-review?frame=1&wear=<id>&words=400&days=34&mode=cosmic`).
+  - **A knight stands as its kind**: `warrior(k, { stance })` (`beast`, the
+    default, `hoofed`, `bird`, `insect`, `crab`), with `stanceLeg` and
+    `knightBody` for its legs, trunk and an insect's or a crab's other limbs.
+  - **A head** (`head` in `forms/kit.ts`) takes its own `skull`, `snout`,
+    `eyesAt` and `marks`, so a fawn's is not a fox's; the snout is made of the
+    face's own material.
+  - **Eyes** (`forms/eyes.ts`) are open and calm from the adult on. The iris
+    is lit by its own colour: lit by the form's glow, a yellow one came out
+    white. Brows only where they are asked for.
+  - **On its own** (its evolution, the next form's shadow) a form is stood up
+    by `standAlone` (`forms/stand.ts`): `userData.stands` for one built
+    leaning on her side, `userData.hangs` for the chrysalis.
+  - Mark a body that is not fur, skin, scales or feather (an insect's case)
+    with `coatMaterial()`, or it stays separate balls and costs twice the
+    triangles.
 - **A form close up** (Chi, 2026-12-12: 點到寵物時應該要 zoom in; 2026-12-13:
   the guardian over her shoulder, and a tap on a pet before a capsule).
   `formLife` marks the form's head with its skull's radius

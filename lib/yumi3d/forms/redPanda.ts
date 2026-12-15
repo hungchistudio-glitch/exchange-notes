@@ -6,10 +6,8 @@ import { Glow } from "../souls/props";
 import { TAU } from "../souls/soul";
 import { crystal, gem, litCrystal, type FormPiece } from "./crystal";
 import { matureEyes } from "./eyes";
-import {
-  addTail, at, behindForm, besideForm, core, crown, fangs, foldedPaws, forePaws, formLife, frosted, guardian, head, helm, kitOf, lyingBody, mane, markings,
-  ringForm, shield, sized, tipJewel, turned, warrior, type Colours, type Kit,
-} from "./kit";
+import { addTail, at, behindForm, besideForm, core, crown, fangs, foldedPaws, formLife, frosted, head, helm, kitOf, lyingBody, mane, markings, ringForm, shield, sized, tipJewel, turned, warrior, type Colours, type Kit } from "./kit";
+import { guardian } from "./majesty";
 
 /* =========================================================
    The red panda's forms (Chi, 2026-12-12): 竹影武僧 → 月輪守護.
@@ -44,8 +42,8 @@ function pandaHead(k: Kit, scale: number, place: readonly [number, number, numbe
     stage: k.g.stage, scale, at: place, visor, mouth: [0, -0.235, 0.55], mouthSize: 0.085,
     dress(look) {
       for (const side of [-1, 1]) {
-        const brow = sized(mesh(new THREE.SphereGeometry(0.085, 11, 8), cream, side * 0.22, 0.25, 0.37), 1.15 + k.g.sharp * 0.4, 0.62 - k.g.sharp * 0.2, 0.5);
-        brow.rotation.z = side * k.g.sharp * 0.4;
+        const brow = sized(mesh(new THREE.SphereGeometry(0.085, 11, 8), cream, side * 0.22, 0.25, 0.37), 1.15 + k.g.sharp * 0.15, 0.62 - k.g.sharp * 0.08, 0.5);
+        brow.rotation.z = -side * 0.18;
         const cheek = sized(mesh(new THREE.SphereGeometry(0.16, 12, 9), cream, side * 0.39, -0.12, 0.2), 0.8 + k.g.mane * 0.3, 0.82, 0.75);
         const tear = sized(mesh(new THREE.SphereGeometry(0.07, 10, 8), k.fur, side * 0.255, -0.1, 0.375), 0.62, 1.25 + k.g.sharp * 0.5, 0.6);
         look.head.add(brow, cheek, tear);
@@ -208,8 +206,8 @@ function buildMonk(): FormPiece {
 /* 月輪守護: a guardian behind her with a great crystal crescent, a moon on its brow and in its chest. */
 function buildMoonGuardian(): FormPiece {
   const k = kitOf(COLOURS, 4);
-  const { body, neck, heartAt } = guardian(k, { chest: k.fur, ruff: k.pale });
-  const face = pandaHead(k, 0.98, neck);
+  const { body, neck, heartAt } = guardian(k, { build: "beast", tall: 0.86, chest: k.fur, ruff: k.pale });
+  const face = pandaHead(k, 0.82, neck);
   face.look.head.add(crown("moon", k));
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;
   face.look.group.position.set(...UP);
@@ -228,8 +226,7 @@ function buildMoonGuardian(): FormPiece {
   crescent.position.set(-0.05, 0.75, -0.45);
   // A full moon in its chest.
   const full = at(group(mesh(new THREE.IcosahedronGeometry(0.11, 2), k.heart), turned(mesh(new THREE.TorusGeometry(0.15, 0.02, 4, 24), k.trim), 0)), heartAt[0], heartAt[1], heartAt[2] + 0.04);
-  const paws = forePaws(k, [-0.42, 0.42], 0.36, -0.45, 0.42, 0.09);
-  const front = group(crescent, body, full, face.face, ...paws);
+  const front = group(crescent, body, full, face.face);
   // Its great ringed tail sweeping behind her, and a light running down it ring by ring.
   const tail = addTail(front, frosted(k, RINGS(14, 0xd9874f, 0xffe2b8, 0x5a3424), k.g), 1.5, 0.15, [0.45, -0.55, -0.25], -0.9, -1.2, 0, { lean: -0.2, segments: 26, around: 12 });
   (tail.tail.mesh.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.55;

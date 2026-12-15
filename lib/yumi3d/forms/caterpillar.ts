@@ -3,12 +3,14 @@ import * as THREE from "three";
 import { buildCaterpillar } from "../companions";
 import { group, mesh, phys, std, taperedTube } from "../outfitKit";
 import { real } from "../realism";
+import { coatMaterial } from "../skin/field";
 import { TAU } from "../souls/soul";
 import { gem, type FormPiece } from "./crystal";
 import {
-  at, behindForm, besideForm, core, crown, formLife, guardian, head, helm, kitOf, ringForm, shield, sized, warrior, weapon,
+  at, behindForm, besideForm, core, crown, formLife, head, helm, kitOf, ringForm, shield, sized, warrior, weapon,
   wings, type Colours, type Head, type Kit, type V3,
 } from "./kit";
+import { guardian } from "./majesty";
 
 /* =========================================================
    The caterpillar's forms (Chi, 2026-12-12): 蝶翼騎士 → 彩窗蝶守護.
@@ -26,12 +28,13 @@ import {
               of its scales drifting
    ========================================================= */
 
-const COLOURS: Colours = { body: 0x8ed04b, pale: 0xd8f5a0, dark: 0x4e8a22, crystal: 0xb8f7ff, glow: 0x6ae0ff, core: 0xf0fdff, iris: 0xffd84a };
+const COLOURS: Colours = { body: 0x8ed04b, pale: 0xd8f5a0, dark: 0x4e8a22, crystal: 0xb8f7ff, glow: 0x6ae0ff, core: 0xf0fdff, iris: 0xffbf2a };
 /** The colours its wings are glazed in. */
 const GLASS = [0xb8f7ff, 0x6ae0ff, 0x8ed04b, 0xffd27a, 0xff9ad6, 0xd8f5a0];
 
 const lit = (k: Kit) => phys(0xeaffff, { roughness: 0.3, emissive: k.c.glow, emissiveIntensity: 1.1 });
-const skinOf = (k: Kit) => real(phys(k.c.body, { roughness: 0.35, clearcoat: 0.6 }), { skin: { kind: "skin", scale: 0.05 } });
+// Its coat, so that a body made of it is one skin (skin/).
+const skinOf = (k: Kit) => coatMaterial(real(phys(k.c.body, { roughness: 0.35, clearcoat: 0.6 }), { skin: { kind: "skin", scale: 0.05 } }));
 
 /** An antenna from the origin, up and out to `side`, clubbed and lit at its tip (a butterfly's). */
 function antenna(k: Kit, side: number, length: number) {
@@ -43,6 +46,7 @@ function antenna(k: Kit, side: number, length: number) {
 function bugHead(k: Kit, scale: number, place: V3, o: { visor?: boolean; antennae?: number } = {}): Head & { antennae: THREE.Object3D[] } {
   const antennae: THREE.Object3D[] = [];
   const made = head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", muzzle: 0, eye: 0.1, wide: 1.08 }, {
+    eyesAt: [0.29, 0.06],
     stage: k.g.stage, scale, at: place, visor: o.visor, mouth: [0, -0.22, 0.47], mouthSize: 0.06,
     dress(look) {
       for (const side of [-1, 1]) {
@@ -123,6 +127,8 @@ function buildChrysalis(): FormPiece {
   const chrysalis = group(thread, shellMesh, ...ridges, ...dots, body, ...folded.map(w => w.pivot), face.face, at(core(k, 0.025), 0, 0.2, 0.09));
   chrysalis.position.set(0, 0.12, 0);
   chrysalis.rotation.z = hang;
+  // On its own it hangs straight down, not across as her side has it (buildCreature).
+  chrysalis.userData.hangs = true;
   chrysalis.scale.setScalar(1.3);
   const holder = group(pad, chrysalis);
   const front = group(holder);
@@ -147,7 +153,7 @@ function buildWingKnight(): FormPiece {
   const blade = weapon("leaf", k);
   const leaf = shield("leaf", k, 0.28);
   const skin = skinOf(k);
-  const w = warrior(k, { lower: "legs", weapon: blade.object, shield: leaf, hands: k.dark, front: k.pale, torso: skin, limbMaterial: skin, slim: 0.92 });
+  const w = warrior(k, { stance: "insect", lower: "legs", weapon: blade.object, shield: leaf, hands: k.dark, front: k.pale, torso: skin, limbMaterial: skin, slim: 0.92 });
   const face = bugHead(k, 0.52, [w.neck[0], w.neck[1] - 0.04, w.neck[2]], { visor: true, antennae: 0.75 });
   helm(k, face.look.head, ["cap", "visor"]);
   const UP = [0, 0.05, 0.03] as const, DOWN = [0, -0.04, 0.1] as const;
@@ -168,8 +174,8 @@ function buildWingKnight(): FormPiece {
 /* 彩窗蝶守護: behind her, great wings of stained glass, the dust of its scales drifting. */
 function buildStainedGlass(): FormPiece {
   const k = kitOf(COLOURS, 4);
-  const { body, neck, heartAt } = guardian(k, { chest: skinOf(k), ruff: k.pale, mane: false });
-  const face = bugHead(k, 0.9, neck, { antennae: 0.85 });
+  const { body, neck, heartAt } = guardian(k, { build: "insect", tall: 0.9, chest: skinOf(k), ruff: k.pale, mane: false });
+  const face = bugHead(k, 0.76, neck, { antennae: 0.85 });
   face.look.head.add(crown("gem", k), at(gem(0.06, k.shell, k.trim, k.heart), 0, 0.28, 0.46));
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;
   face.look.group.position.set(...UP);

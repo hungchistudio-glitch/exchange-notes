@@ -8,9 +8,10 @@ import { hash, TAU } from "../souls/soul";
 import { crystal, crystalGeometry, gem, type FormPiece } from "./crystal";
 import { matureEyes } from "./eyes";
 import {
-  addTail, at, behindForm, besideForm, core, foldedPaws, formLife, frosted, guardian, head, helm, kitOf, lyingBody, markings, ringForm,
+  addTail, at, behindForm, besideForm, core, foldedPaws, formLife, frosted, head, helm, kitOf, lyingBody, markings, ringForm,
   shield, sized, warrior, weapon, wings, type Colours, type Kit,
 } from "./kit";
+import { guardian, trunk } from "./majesty";
 
 /* =========================================================
    The axolotl's forms (Chi, 2026-12-12): 水靈術士 → 河靈守護.
@@ -27,7 +28,7 @@ import {
               like a halo, its fins grown into wings, a gem on its brow
    ========================================================= */
 
-const COLOURS: Colours = { body: 0xf7a8bf, pale: 0xffe0ea, dark: 0xd0607e, crystal: 0xc8f0ff, glow: 0x7fd8ff, core: 0xeefbff, iris: 0xffd84a, wet: true };
+const COLOURS: Colours = { body: 0xf7a8bf, pale: 0xffe0ea, dark: 0xd0607e, crystal: 0xc8f0ff, glow: 0x7fd8ff, core: 0xeefbff, iris: 0xffbf2a, wet: true };
 
 /** A feathered gill of crystal from its root along +Y, curving out: a stalk and its barbs. */
 function gill(k: Kit, length: number, side: number) {
@@ -39,7 +40,9 @@ function gill(k: Kit, length: number, side: number) {
     curve.getPointAt(t, p);
     curve.getTangentAt(t, tangent);
     for (const s of [-1, 1]) {
-      const barb = mesh(crystalGeometry(length * 0.035, length * 0.26 * (1 - t * 0.35), 4), i % 2 ? k.clear : k.shell);
+      // A plain spike: its crown has two hundred of them.
+      const long = length * 0.26 * (1 - t * 0.35);
+      const barb = mesh(new THREE.ConeGeometry(length * 0.035, long, 4, 1, true).translate(0, long / 2, 0), i % 2 ? k.clear : k.shell);
       barb.position.copy(p);
       barb.rotation.z = Math.atan2(-tangent.x, tangent.y) - s * 0.9;
       parts.push(barb);
@@ -51,13 +54,14 @@ function gill(k: Kit, length: number, side: number) {
 /** Its head: wide and flat, a smile from cheek to cheek, three crystal gills a side. */
 function axoHead(k: Kit, scale: number, place: readonly [number, number, number], o: { visor?: boolean; gills?: number } = {}) {
   const gills: THREE.Group[] = [];
-  const made = head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", muzzle: 0.06, nose: k.c.dark, eye: 0.075, wet: true, wide: 1.28 }, {
+  const made = head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", muzzle: 0, eye: 0.06, wet: true, wide: 1.28 }, {
+    // Broad and flat, small eyes set wide apart, as its little one's are.
+    snout: [{ at: [0, -0.12, 0.3], size: [0.44, 0.22, 0.24] }], eyesAt: [0.42, 0.14],
     stage: k.g.stage, scale, at: place, visor: o.visor, mouth: [0, -0.2, 0.47], mouthSize: 0.07,
     dress(look) {
       look.head.scale.set(1, 0.82, 0.92);
       // The smile: never once stopped.
-      const smile = mesh(new THREE.TorusGeometry(0.2, 0.014, 4, 20, Math.PI * 0.7), std(0xa83a5c, 0, 0.6), 0, -0.02, 0.44);
-      smile.rotation.set(-0.35, 0, Math.PI + Math.PI * 0.15);
+      const smile = trunk(std(0xa83a5c, 0, 0.6), [[-0.3, -0.06, 0.44], [-0.17, -0.15, 0.53], [0, -0.175, 0.545], [0.17, -0.15, 0.53], [0.3, -0.06, 0.44]], [0.008, 0.014, 0.014, 0.014, 0.008], 24, 6);
       look.head.add(smile);
       for (const side of [-1, 1]) {
         look.head.add(sized(mesh(new THREE.SphereGeometry(0.07, 10, 8), phys(0xff6f98, { roughness: 0.6 }), side * 0.4, -0.1, 0.32), 1.1, 0.65, 0.4));
@@ -119,7 +123,7 @@ function buildRingLier(): FormPiece {
   const heart = at(core(k, 0.03), chest.x, chest.y + g - 0.02, chest.z);
   const front = group(body, face.face, ...paws, ...fin, ...flank, heart);
   // Its tail down over the front of her ring, a crystal fin along it.
-  const tail = addTail(front, frosted(k, [[0, k.c.body], [0.7, k.c.body], [1, k.c.dark]], k.g), 0.85, (t: number) => 0.08 * (1 - t) ** 0.8 + 0.012, [hip.x + 0.06, hip.y + g * 0.6, 0.18], Math.PI - 0.2, 0.4, 0, { lean: -0.54, segments: 20, around: 10 });
+  const tail = addTail(front, frosted(k, [[0, k.c.body], [0.7, k.c.body], [1, k.c.dark]], k.g), 0.85, (t: number) => g * 0.84 * (1 - t) ** 0.85 + 0.012, [hip.x + 0.14, hip.y + g * 0.95, 0.04], Math.PI / 2 + 0.3, 1.25, 0, { lean: -0.2, segments: 20, around: 10 });
   const breathe = breathing(face.gills);
   formLife(front, {
     seed: 71, head: face, up: UP, down: DOWN, tilt: 0.2, body, tails: [tail], snore: [0.45, 0.35, 0.4],
@@ -159,8 +163,8 @@ function buildWaterMage(): FormPiece {
 /* 河靈守護: behind her, a ring of crystal gills round its head, fins grown into wings, a gem on its brow. */
 function buildRiverGuardian(): FormPiece {
   const k = kitOf(COLOURS, 4);
-  const { body, neck, heartAt } = guardian(k, { chest: k.fur, ruff: k.pale });
-  const face = axoHead(k, 0.92, neck, { gills: 0.75 });
+  const { body, neck, heartAt } = guardian(k, { build: "beast", tall: 0.88, chest: k.fur, ruff: k.pale, socks: k.fur, mane: false });
+  const face = axoHead(k, 0.77, neck, { gills: 0.75 });
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;
   face.look.group.position.set(...UP);
   // A ring of crystal gills behind its head, like a halo.
@@ -176,9 +180,11 @@ function buildRiverGuardian(): FormPiece {
   );
   halo.position.set(neck[0], neck[1] + 0.12, neck[2] - 0.5);
   const span = wings("fin", k, { at: [0, 0.4, -0.25], span: 1.6, spread: 0.3, back: 0.3, tilt: 0.1 });
+  // Its long keeled tail, round behind it along the ground and up at its side.
+  const tail = trunk(k.fur, [[0.04, -0.6, -0.2], [0.42, -0.86, -0.5], [0.98, -0.84, -0.5], [1.32, -0.42, -0.4], [1.34, 0.12, -0.35]], [0.36, 0.27, 0.19, 0.11, 0.02], 30, 12);
   const heart = at(core(k, 0.09), heartAt[0], heartAt[1], heartAt[2] + 0.05);
   const spots = markings(k, [[-0.4, 0.2, 0.42, 0.18, 1.1], [0.4, 0.2, 0.42, 0.18, 2.0], [-0.3, -0.15, 0.48, 0.16, 1.2], [0.3, -0.15, 0.48, 0.16, 1.9]], 0.014);
-  const front = group(halo, ...span.map(s => s.pivot), body, heart, ...spots, face.face);
+  const front = group(halo, ...span.map(s => s.pivot), body, tail, heart, ...spots, face.face);
   const breathe = breathing(face.gills);
   const water = phys(0xeafaff, { roughness: 0.04, clearcoat: 1, transparent: true, opacity: 0.5, iridescence: 1 });
   formLife(front, {

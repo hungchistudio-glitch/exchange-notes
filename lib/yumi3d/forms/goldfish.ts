@@ -5,9 +5,10 @@ import { group, mesh, phys, std, taperedTube } from "../outfitKit";
 import { TAU } from "../souls/soul";
 import { crystalGeometry, type FormPiece } from "./crystal";
 import {
-  at, beam, behindForm, besideForm, core, formLife, guardian, head, helm, horns, kitOf, markings, ringForm, shield, sized, turned,
+  at, beam, behindForm, besideForm, core, formLife, head, helm, horns, kitOf, markings, ringForm, shield, sized, turned,
   warrior, weapon, wings, type Colours, type Head, type Kit, type V3,
 } from "./kit";
+import { guardian } from "./majesty";
 
 /* =========================================================
    The goldfish's forms (Chi, 2026-12-12): 水鰭騎士 → 水晶龍魚.
@@ -24,7 +25,7 @@ import {
               a dragon's horns and long barbels, its fins grown into wings
    ========================================================= */
 
-const COLOURS: Colours = { body: 0xf26a22, pale: 0xffd2a8, dark: 0xc84a10, crystal: 0x9fe7ff, glow: 0x3fb8ff, core: 0xeefaff, iris: 0xffd84a, wet: true };
+const COLOURS: Colours = { body: 0xf26a22, pale: 0xffd2a8, dark: 0xc84a10, crystal: 0x9fe7ff, glow: 0x3fb8ff, core: 0xeefaff, iris: 0xffbf2a, wet: true };
 
 /** Clear water, a little blue: the band that goes with it. */
 const waterOf = () => phys(0xbfeaff, { roughness: 0.03, clearcoat: 1, transparent: true, opacity: 0.42, iridescence: 0.6, iridescenceIOR: 1.33, depthWrite: false });
@@ -69,17 +70,19 @@ function barbel(material: THREE.Material, side: number, length: number) {
 function fishHead(k: Kit, scale: number, place: V3, o: { visor?: boolean; barbels?: number; horned?: boolean; crest?: boolean } = {}): Head & { barbels: THREE.Object3D[] } {
   const barbels: THREE.Object3D[] = [];
   const made = head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", muzzle: 0, eye: 0.085, wet: true, wide: 1.15 }, {
-    stage: k.g.stage, scale, at: place, visor: o.visor, mouth: [0, -0.2, 0.46], mouthSize: 0.08,
+    // A carp's: deep and long, running forward to its lips, its eyes out at the sides.
+    skull: [0.98, 0.92, 1.16], snout: [{ at: [0, -0.08, 0.42], size: [0.3, 0.27, 0.34] }, { at: [0, -0.24, 0.26], size: [0.3, 0.2, 0.4], pale: true }], eyesAt: [0.33, 0.12],
+    stage: k.g.stage, scale, at: place, visor: o.visor, mouth: [0, -0.15, 0.74], mouthSize: 0.08,
     dress(look) {
       look.head.scale.set(1.05, 0.95, 1.1);
       // A pout of lips, pale.
-      const lips = turned(mesh(new THREE.TorusGeometry(0.075, 0.03, 8, 18), k.pale, 0, -0.2, 0.47), 0.15);
+      const lips = turned(mesh(new THREE.TorusGeometry(0.075, 0.03, 8, 18), k.pale, 0, -0.15, 0.735), 0.15);
       // Its gill covers, a line of gold behind each cheek.
       const gills = [-1, 1].map(side => turned(mesh(new THREE.TorusGeometry(0.34, 0.012, 4, 16, 1.2), k.trim, side * 0.06, -0.02, 0.06), 0, side * 0.9, side > 0 ? -0.6 : Math.PI - 0.6));
       look.head.add(lips, ...gills);
       for (const side of [-1, 1]) {
         if (!o.barbels) continue;
-        const one = at(barbel(k.pale, side, o.barbels), side * 0.1, -0.2, 0.44);
+        const one = at(barbel(k.pale, side, o.barbels), side * 0.12, -0.16, 0.68);
         barbels.push(one);
         look.head.add(one);
       }
@@ -219,31 +222,38 @@ function buildFinKnight(): FormPiece {
 /* 水晶龍魚: behind her, its body coiled into a ring of water, a dragon's horns and long barbels, fins grown into wings. */
 function buildDragonFish(): FormPiece {
   const k = kitOf(COLOURS, 4);
-  const { body, neck, heartAt } = guardian(k, { chest: k.fur, ruff: k.pale, mane: false });
-  const face = fishHead(k, 0.95, neck, { barbels: 0.62, horned: true, crest: true });
+  const { body, neck, heartAt } = guardian(k, { build: "sea", tall: 0.9, chest: k.fur, ruff: k.pale, mane: false });
+  const face = fishHead(k, 0.8, neck, { barbels: 0.62, horned: true, crest: true });
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;
   face.look.group.position.set(...UP);
-  // Its long body coiled round behind it, a ring, its veil tail where the ring closes.
-  const R = 1.05;
+  // Its long body, carried on from its chest: down, and round behind it in a ring, its veil tail where the ring closes.
+  const R = 1.08, MID = 0.28;
   const coilPoints = Array.from({ length: 40 }, (_, i) => {
-    const t = i / 39, a = Math.PI * 0.62 + t * TAU * 0.9;
-    return new THREE.Vector3(Math.cos(a) * R, Math.sin(a) * R + 0.15, -0.55 - Math.sin(t * Math.PI) * 0.12);
+    const t = i / 39;
+    if (t < 0.2) {
+      const u = t / 0.2;
+      return new THREE.Vector3(u * u * 0.18, 0.1 - u * 0.88, -u * 0.42);
+    }
+    const u = (t - 0.2) / 0.8, a = -Math.PI * 0.44 + u * TAU * 0.74;
+    return new THREE.Vector3(Math.cos(a) * R, Math.sin(a) * R + MID, -0.44 - Math.sin(u * Math.PI) * 0.2);
   });
-  const coil = mesh(taperedTube(new THREE.CatmullRomCurve3(coilPoints), t => 0.16 * (1 - t * 0.78) + 0.02, 90, 14), k.fur);
+  const girth = (t: number) => 0.42 * (1 - t) ** 1.15 + 0.075;
+  const coil = mesh(taperedTube(new THREE.CatmullRomCurve3(coilPoints), girth, 90, 14), k.fur);
   const film = filmOf(k);
-  const end = coilPoints[coilPoints.length - 1], before = coilPoints[coilPoints.length - 3];
+  // Rooted inside the coil's end: set at its very tip, where the skin stops short, the tail hung off it in the air.
+  const end = coilPoints[coilPoints.length - 3], before = coilPoints[coilPoints.length - 5];
   const tail = fan(k, film, 0.62, 0.8, 9, true);
   tail.position.copy(end);
   tail.rotation.z = Math.atan2(end.y - before.y, end.x - before.x) + Math.PI;
   // Crystal fins along the coil, and the ring of water it lies in.
   const ridge = Array.from({ length: 9 }, (_, i) => {
-    const p = coilPoints[3 + i * 4];
-    const out = new THREE.Vector3(p.x, p.y - 0.15, 0).normalize();
-    return at(turned(mesh(crystalGeometry(0.04, 0.22 - i * 0.012, 5), k.shell), 0, 0, Math.atan2(out.y, out.x) - Math.PI / 2), p.x + out.x * 0.14, p.y + out.y * 0.14, p.z);
+    const n = 11 + i * 3, p = coilPoints[n], off = girth(n / 39);
+    const out = new THREE.Vector3(p.x, p.y - MID, 0).normalize();
+    return at(turned(mesh(crystalGeometry(0.045, 0.26 - i * 0.014, 5), k.shell), 0, 0, Math.atan2(out.y, out.x) - Math.PI / 2), p.x + out.x * off, p.y + out.y * off, p.z);
   });
   const water = waterOf();
   const ring = group(mesh(new THREE.TorusGeometry(R + 0.22, 0.03, 8, 96), water), mesh(new THREE.TorusGeometry(R - 0.22, 0.018, 6, 80), water));
-  ring.position.set(0, 0.15, -0.58);
+  ring.position.set(0, MID, -0.58);
   const span = wings("fin", k, { at: [0, 0.4, -0.25], span: 1.5, spread: 0.3, back: 0.3, tilt: 0.1 });
   const heart = at(core(k, 0.09), heartAt[0], heartAt[1], heartAt[2] + 0.05);
   const front = group(ring, coil, tail, ...ridge, ...span.map(s => s.pivot), body, heart, face.face);

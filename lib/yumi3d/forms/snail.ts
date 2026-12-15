@@ -6,9 +6,10 @@ import { real } from "../realism";
 import { hash, TAU } from "../souls/soul";
 import { gem, type FormPiece } from "./crystal";
 import {
-  at, behindForm, besideForm, core, formLife, guardian, head, helm, kitOf, ringForm, shield, sized, turned, warrior, weapon,
+  at, behindForm, besideForm, core, formLife, head, helm, kitOf, ringForm, shield, sized, turned, warrior, weapon,
   type Colours, type Head, type Kit, type V3,
 } from "./kit";
+import { guardian } from "./majesty";
 
 /* =========================================================
    The snail's forms (Chi, 2026-12-12): 慢步騎士 → 銀河螺守護.
@@ -25,7 +26,7 @@ import {
               steadiest, a gem on its brow
    ========================================================= */
 
-const COLOURS: Colours = { body: 0xe8c9a8, pale: 0xfff1e0, dark: 0x8a3f28, crystal: 0xffd49a, glow: 0xffb35c, core: 0xfff6e6, iris: 0xffd84a, wet: true };
+const COLOURS: Colours = { body: 0xe8c9a8, pale: 0xfff1e0, dark: 0x8a3f28, crystal: 0xffd49a, glow: 0xffb35c, core: 0xfff6e6, iris: 0xffbf2a, wet: true };
 
 const fleshOf = (k: Kit) => real(phys(k.c.body, { roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.2 }), { skin: { kind: "wet", scale: 0.06 } });
 /** Its shell, in bands of rust and cream along its growth (realism/ draws the lines). */
@@ -53,6 +54,7 @@ function snailHead(k: Kit, scale: number, place: V3, o: { visor?: boolean; helme
   const stalks: THREE.Object3D[] = [];
   const flesh = fleshOf(k);
   const made = head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", muzzle: 0, eyesOnTop: true, eye: 0.085, wet: true, wide: 1.05 }, {
+    marks: false,
     stage: k.g.stage, scale, at: place, visor: o.visor, mouth: [0, -0.18, 0.45], mouthSize: 0.06,
     dress(look) {
       look.head.scale.set(1.05, 0.86, 1);
@@ -187,8 +189,8 @@ function buildSlowKnight(): FormPiece {
 function buildGalaxy(): FormPiece {
   const k = kitOf(COLOURS, 4);
   const flesh = fleshOf(k);
-  const { body, neck, heartAt } = guardian(k, { chest: flesh, ruff: k.pale, mane: false });
-  const face = snailHead(k, 0.92, neck, { helmed: true });
+  const { body, neck, heartAt } = guardian(k, { build: "snail", tall: 0.9, chest: flesh, ruff: k.pale, mane: false });
+  const face = snailHead(k, 0.77, neck, { helmed: true });
   face.look.head.add(at(gem(0.07, k.shell, k.trim, k.heart), 0, 0.32, 0.46));
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;
   face.look.group.position.set(...UP);

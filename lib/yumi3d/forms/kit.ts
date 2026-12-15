@@ -131,7 +131,7 @@ export function coat(colour: number, g: Grown, wet = false, toward = 0xfff4dc) {
   return real(phys(c, {
     roughness: 0.86 - g.metal * 0.55, metalness: g.metal * 0.45, sheen: 0.7 + g.metal * 0.3, sheenRoughness: 0.5 - g.metal * 0.3,
     sheenColor: c.clone().lerp(new THREE.Color(0xffffff), 0.35 + g.metal), envMapIntensity: 1 + g.metal,
-  }), { fur: { tipMix: 0.35 + g.metal } });
+  }), { fur: { tipMix: 0.35 + g.metal, length: g.stage === 4 ? 0.034 : 0.046 } });
 }
 
 /** A coat's colours along a tail or a limb, root to tip: its markings harder-edged, then lit, and crystal coming in from the tip. */
@@ -464,10 +464,29 @@ export type Head = { look: Animal; mouth: Mouth; face: THREE.Group };
  * Its head as a form has it: `animal` with the eyes of the form, a mouth
  * that talks, scaled and placed. `dress` adds what is its own to the head.
  */
-export function head(k: Kit, look: AnimalLook, o: { stage: EyeStage; scale: number; at: V3; visor?: boolean; mouth?: V3; mouthSize?: number; brow?: number; dress?: (look: Animal) => void }): Head {
+export function head(k: Kit, look: AnimalLook, o: { stage: EyeStage; scale: number; at: V3; visor?: boolean; mouth?: V3; mouthSize?: number; brow?: number; dress?: (look: Animal) => void; skull?: V3; snout?: ReadonlyArray<{ at: V3; size: V3; pale?: boolean }>; eyesAt?: readonly [number, number]; marks?: boolean }): Head {
   const size = look.eye ?? 0.075;
   const one = animal({ inner: 0xe9a9a0, nose: 0x1a1210, ...look, eye: size, calm: calmFor(o.stage) });
-  matureEyes(one, { stage: o.stage, size, iris: k.c.iris, glow: k.c.glow, brow: o.brow ?? k.c.dark, visor: o.visor, wide: look.wide ?? 1.08 });
+  /* Its own head, not a ball with a face on it (Chi, 2026-12-14: 改回各自的頭型、
+     嘴和身形): `skull` its proportions, `snout` what stands out of it, and
+     `eyesAt` where its eyes are set (x, y), each looking out along the
+     slope it lies on. Behind a visor the eyes stay where the visor is. */
+  const shape = o.skull ?? [look.wide ?? 1.08, 0.94, 0.94];
+  if (o.skull) one.head.children[0].scale.set(...o.skull);
+  // Its snout is of its face's own coat: a lamb's is dark, not wool.
+  const hide = (one.head.children[0] as THREE.Mesh).material as THREE.Material;
+  for (const part of o.snout ?? []) one.head.add(sized(mesh(new THREE.SphereGeometry(1, 16, 12), part.pale ? k.pale : hide, ...part.at), ...part.size));
+  if (o.eyesAt && !o.visor) {
+    const [ex, ey] = o.eyesAt, [a, b, c] = shape.map(v => v * 0.5);
+    const ez = c * Math.sqrt(Math.max(0.05, 1 - (ex / a) ** 2 - (ey / b) ** 2));
+    const out = Math.atan2(ex / (a * a), ez / (c * c));
+    one.eyes.forEach((eye, i) => {
+      const side = i ? 1 : -1;
+      eye.position.set(side * ex, ey, ez - size * 0.35);
+      eye.rotation.y = side * out * 0.75;
+    });
+  }
+  matureEyes(one, { stage: o.stage, size, iris: k.c.iris, glow: k.c.glow, brow: o.brow ?? k.c.dark, visor: o.visor, wide: look.wide ?? 1.08, marks: o.marks, brows: o.brow !== undefined });
   o.dress?.(one);
   const mouth = new Mouth(one.head, o.mouth ?? [0, -0.25, 0.5], o.mouthSize ?? 0.08);
   const face = group(one.group);
@@ -881,6 +900,9 @@ function stainedGlass(colours: readonly number[]): THREE.DataTexture {
  * One wing, its shoulder at the origin, reaching out along +X for `side` 1
  * (mirrored for -1), about `span` long. Turn it about Y to fold it back.
  */
+/** The arm a bird's wing hangs from, in its own plumage, out of its shoulder (a bare rod there read as a bar it carried). */
+const wingArm = (k: Kit) => group(...limb([[-0.06, -0.02, -0.01, 0.06], [0.12, 0.06, -0.01, 0.055], [0.3, 0.12, 0, 0.042], [0.46, 0.13, 0, 0.026]], [[k.fur, Infinity]]));
+
 export function wing(kind: WingKind, k: Kit, side: -1 | 1, span = 1, o: { colours?: readonly number[]; membrane?: THREE.Material } = {}): THREE.Group {
   const out = group();
   switch (kind) {
@@ -891,7 +913,7 @@ export function wing(kind: WingKind, k: Kit, side: -1 | 1, span = 1, o: { colour
         feather.rotation.z = 0.55 - i * 0.32;
         out.add(feather, at(turned(mesh(lineGeometry(0.5 - i * 0.07, 0.005), k.light), 0, 0, 0.55 - i * 0.32 - Math.PI / 2), 0.22 + i * 0.17, 0.06 - i * 0.07, 0.015));
       }
-      out.add(turned(mesh(new THREE.CapsuleGeometry(0.022, 0.5, 4, 8), k.trim, 0.25, 0.1, 0), 0, 0, Math.PI / 2 - 0.2));
+      out.add(wingArm(k));
       break;
     }
     case "bat":
@@ -931,7 +953,7 @@ export function wing(kind: WingKind, k: Kit, side: -1 | 1, span = 1, o: { colour
       const glass = phys(0xffffff, { map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.32, roughness: 0.1, clearcoat: 1, side: THREE.DoubleSide, transparent: true, opacity: 0.92 });
       const rim = new THREE.Shape(shape.getPoints(40));
       out.add(mesh(geometry, glass));
-      out.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rim.getPoints(60).map(p => new THREE.Vector3(p.x, p.y, 0.004)), true), 120, 0.009, 5, true), k.trim));
+      out.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rim.getPoints(60).map(p => new THREE.Vector3(p.x, p.y, 0.004)), true), 56, 0.009, 4, true), k.trim));
       for (const [x, y] of [[0.62, 0.38], [0.5, -0.3]] as const) out.add(at(gem(0.035, k.shell, k.trim, k.heart), x, y, 0.012));
       break;
     }
@@ -954,7 +976,7 @@ export function wing(kind: WingKind, k: Kit, side: -1 | 1, span = 1, o: { colour
         feather.rotation.z = a - Math.PI / 2;
         out.add(feather);
       }
-      out.add(turned(mesh(new THREE.CapsuleGeometry(0.02, 0.36, 4, 8), k.trim, 0.2, 0.06, 0), 0, 0, Math.PI / 2 - 0.3));
+      out.add(wingArm(k));
       break;
     }
     case "fin": {
@@ -1235,20 +1257,22 @@ export function paw(material: THREE.Material, size: number, o: { toes?: number; 
   return group(...parts);
 }
 
-/**
- * A standing leg, from inside its hip (in a torso at y 0.55–1.35) to its
- * heel, `side` -1 or 1. Its paw goes at (side * 0.16, 0.06, 0.07).
- */
-export function legOf(side: number, slim: number, fur: THREE.Material, sock: THREE.Material) {
-  const x = (v: number) => side * v;
-  return limb([
-    [x(0.12), 0.7, 0, 0.1 * slim],
-    [x(0.15), 0.55, 0.03, 0.118 * slim, 1.08],
-    [x(0.155), 0.41, 0.055, 0.08 * slim],
-    [x(0.16), 0.29, 0.03, 0.084 * slim, 1.1],
-    [x(0.16), 0.16, 0.02, 0.06 * slim],
-    [x(0.16), 0.08, 0.04, 0.07 * slim, 0.9],
-  ], [[fur, 2.4], [sock, Infinity]], { open: true });
+/** How a knight stands, after its own kind (Chi, 2026-12-14: 騎士各自的體型, not one human body with nineteen heads). */
+export type Stance = "beast" | "hoofed" | "bird" | "insect" | "crab";
+type LegPlan = { joints: readonly Joint[]; sock: number; foot: V3; knee: V3; greave: V3; lean: number; shin: number };
+export const LEGS: Record<Stance, LegPlan> = {
+  // Up on its toes: the knee forward, the hock back.
+  beast: { joints: [[0.11, 0.76, 0, 0.12], [0.155, 0.6, 0.04, 0.135, 1.15], [0.17, 0.44, 0.1, 0.092], [0.17, 0.31, 0.03, 0.068, 1.1], [0.17, 0.2, -0.045, 0.058], [0.17, 0.11, -0.005, 0.055], [0.17, 0.07, 0.04, 0.066, 0.9]], sock: 3.3, foot: [0.17, 0.055, 0.07], knee: [0.17, 0.45, 0.195], greave: [0.17, 0.3, 0.1], lean: 0.6, shin: 0.072 },
+  hoofed: { joints: [[0.11, 0.78, 0, 0.12], [0.15, 0.62, 0.04, 0.128, 1.15], [0.16, 0.47, 0.09, 0.078], [0.16, 0.36, 0.03, 0.05], [0.16, 0.25, -0.045, 0.047], [0.16, 0.14, -0.01, 0.038], [0.16, 0.07, 0.03, 0.046]], sock: 3.6, foot: [0.16, 0.06, 0.05], knee: [0.16, 0.475, 0.17], greave: [0.16, 0.33, 0.075], lean: 0.6, shin: 0.058 },
+  // Feathered to the knee, then a thin scaled shank.
+  bird: { joints: [[0.1, 0.78, 0, 0.13], [0.145, 0.62, 0.03, 0.14, 1.1], [0.155, 0.47, 0.075, 0.082], [0.155, 0.38, 0.06, 0.042], [0.155, 0.23, -0.045, 0.036], [0.155, 0.11, 0.005, 0.034], [0.155, 0.06, 0.03, 0.042]], sock: 2.6, foot: [0.155, 0.05, 0.06], knee: [0.155, 0.45, 0.16], greave: [0.155, 0.31, 0.06], lean: 0.55, shin: 0.048 },
+  insect: { joints: [[0.08, 0.76, 0, 0.07], [0.17, 0.64, 0.05, 0.066], [0.215, 0.48, 0.085, 0.05], [0.2, 0.3, 0.02, 0.04], [0.19, 0.14, 0, 0.034], [0.19, 0.07, 0.03, 0.04]], sock: 2.2, foot: [0.19, 0.05, 0.055], knee: [0.215, 0.49, 0.14], greave: [0.2, 0.32, 0.075], lean: 0.2, shin: 0.05 },
+  crab: { joints: [[0.12, 0.7, 0, 0.08], [0.23, 0.6, 0.04, 0.08], [0.27, 0.44, 0.07, 0.064], [0.24, 0.27, 0.03, 0.052], [0.22, 0.13, 0.01, 0.042], [0.22, 0.07, 0.03, 0.046]], sock: 2.6, foot: [0.22, 0.05, 0.05], knee: [0.27, 0.45, 0.135], greave: [0.25, 0.3, 0.09], lean: 0.2, shin: 0.06 },
+};
+
+/** A knight's leg on one side (-1 or 1), from inside its hip to its toes, after its kind. */
+export function stanceLeg(plan: LegPlan, side: number, slim: number, fur: THREE.Material, sock: THREE.Material) {
+  return limb(plan.joints.map(([x, y, z, r, depth]) => [side * x, y, z, r * slim, depth] as const), [[fur, plan.sock], [sock, Infinity]], { open: true });
 }
 
 /**
@@ -1267,6 +1291,33 @@ export function armOf(side: number, slim: number, fur: THREE.Material, sock: THR
   ], [[fur, 3.4], [sock, Infinity]], { open: true });
   const hand = turned(at(paw(sock, 0.07, { toes: 4, grip: true, hoof }), 0, -0.45, 0.14), -0.7);
   return [...tube, hand];
+}
+
+/** A knight's trunk after its kind, hips to shoulders, in the knight's own frame: its coat and its pale front. */
+export function knightBody(stance: Stance, slim: number, coats: { torso: THREE.Material; front: THREE.Material; hand: THREE.Material; limb?: THREE.Material }) {
+  const { torso: torsoMat, front: frontMat, hand: handMat } = coats;
+  // Deep in the chest and broad at the shoulder, drawn in at the waist: each kind in its own measure.
+  const ball = (material: THREE.Material, where: V3, size: V3) => sized(mesh(new THREE.SphereGeometry(1, 16, 12), material, ...where), ...size);
+  const waist = stance === "insect" ? 0.13 : stance === "crab" ? 0.24 : 0.185;
+  const ribs: V3 = stance === "crab" ? [0.36, 0.22, 0.24] : stance === "bird" ? [0.29, 0.27, 0.27] : stance === "insect" ? [0.26, 0.2, 0.22] : [0.31, 0.25, 0.235];
+  const torso = group(
+    mesh(new THREE.CapsuleGeometry(waist * slim, 0.42, 3, 14), torsoMat, 0, 0.92, 0),
+    ball(torsoMat, [0, 1.07, 0], [ribs[0] * slim, ribs[1], ribs[2]]),
+    ball(torsoMat, [0, 0.74, -0.01], [0.225 * slim, 0.15, 0.185]),
+    ...[-1, 1].map(side => ball(torsoMat, [side * 0.27, 1.17, 0], [0.12, 0.11, 0.12])),
+  );
+  const chest = group(ball(frontMat, [0, 1.0, 0.1], [0.2 * slim, 0.24, 0.135]), ball(frontMat, [0, 0.8, 0.07], [0.14 * slim, 0.14, 0.13]));
+  if (stance === "insect") {
+    // Its abdomen hangs behind in bands, and a second pair of arms is held in at its waist.
+    const bands = [[0.7, -0.17, 0.15], [0.56, -0.27, 0.165], [0.42, -0.34, 0.14], [0.31, -0.37, 0.09]];
+    torso.add(...bands.map(([y, z, r], i) => ball(i % 2 ? frontMat : torsoMat, [0, y, z], [r, r * 0.72, r])));
+    for (const side of [-1, 1]) torso.add(...limb([[side * 0.1, 0.94, 0.04, 0.045], [side * 0.27, 0.86, 0.08, 0.042], [side * 0.25, 0.8, 0.2, 0.032], [side * 0.14, 0.83, 0.27, 0.026]], [[coats.limb ?? torsoMat, 1.6], [handMat, Infinity]]));
+  }
+  if (stance === "crab") for (const side of [-1, 1]) for (const i of [0, 1]) {
+    // Two walking legs arch out at each flank and come down to their points.
+    torso.add(...limb([[side * 0.14, 0.8 - i * 0.08, -0.06, 0.07], [side * (0.42 + i * 0.04), 0.92 - i * 0.16, -0.12 - i * 0.04, 0.056], [side * (0.58 + i * 0.02), 0.62 - i * 0.14, -0.12 - i * 0.06, 0.042], [side * (0.6 + i * 0.03), 0.26 - i * 0.1, -0.08 - i * 0.08, 0.014]], [[torsoMat, 2.1], [handMat, Infinity]]));
+  }
+  return { torso, chest };
 }
 
 /**
@@ -1288,25 +1339,29 @@ export function warrior(k: Kit, o: {
   slim?: number;
   /** Hooves, not paws (a lamb, a fawn). */
   hoof?: boolean;
+  /** How it stands; a paw's way unless it says (`hoof` stands as hooved ones do). */
+  stance?: Stance;
 }): Warrior {
   const torsoMat = o.torso ?? k.fur, frontMat = o.front ?? k.pale, handMat = o.hands ?? k.dark;
   const g = k.g;
   const slim = (o.slim ?? 1) * g.slim;
+  const stance: Stance = o.stance ?? (o.hoof ? "hoofed" : "beast");
   const front = group();
   const limbs: Limb[] = [];
   const lowerGroup = group();
   if (o.lower === "legs") {
     for (const side of [-1, 1]) {
-      // One leg from inside its hip to its heel: a full thigh, a narrower
-      // knee, the calf, a slim ankle; its sock begins below the knee.
-      lowerGroup.add(...legOf(side, slim, torsoMat, handMat));
-      const foot = at(paw(handMat, 0.085, { toes: 3, hoof: o.hoof }), side * 0.16, 0.06, 0.07);
-      const greave = turned(armour(k, 0.075, 0.13, 0.045), -0.12);
-      greave.position.set(side * 0.16, 0.27, 0.085);
-      const knee = at(gem(0.026, k.shell, k.trim, k.heart), side * 0.155, 0.41, 0.14);
+      const plan = LEGS[stance];
+      const [fx, fy, fz] = plan.foot, [kx, ky, kz] = plan.knee, [gx, gy, gz] = plan.greave;
+      lowerGroup.add(...stanceLeg(plan, side, slim, torsoMat, handMat));
+      const foot = at(paw(handMat, stance === "bird" || stance === "insect" || stance === "crab" ? 0.062 : 0.085, { toes: 3, hoof: o.hoof }), side * fx, fy, fz);
+      // Its greave lies along its shin, whichever way that leans.
+      const greave = turned(armour(k, plan.shin, 0.12, 0.04), plan.lean);
+      greave.position.set(side * gx, gy, gz);
+      const knee = at(gem(0.026, k.shell, k.trim, k.heart), side * kx, ky, kz);
       // Crystal in from its feet, claws on them (Chi: 毛皮從尖端慢慢結晶化 · 長出爪).
-      const frost = at(frostSleeve(k, 0.4, 0.078 * slim), side * 0.16, 0.46, 0.01);
-      const toes = at(claws(k, 0.07), side * 0.16, 0.05, 0.15);
+      const frost = at(turned(frostSleeve(k, 0.2, plan.shin * 0.82 * slim), -0.4), side * fx, 0.24, -0.04);
+      const toes = at(claws(k, stance === "beast" ? 0.07 : 0.052), side * fx, fy - 0.01, fz + 0.08);
       lowerGroup.add(foot, greave, knee, frost, toes);
     }
   } else if (o.lower === "tentacles") {
@@ -1347,12 +1402,11 @@ export function warrior(k: Kit, o: {
     lowerGroup.add(foot, skirt, stem);
   }
   // Its body: its coat, a pale front, a crystal breastplate edged in platinum with the core in it.
-  const torso = sized(mesh(new THREE.CapsuleGeometry(0.25 * slim, 0.3, 3, 14), torsoMat, 0, 0.95, 0), 1, 1, 0.85);
-  const chest = sized(mesh(new THREE.CapsuleGeometry(0.19 * slim, 0.24, 3, 12), frontMat, 0, 0.9, 0.09), 1, 1, 0.7);
-  const plate = at(armour(k, 0.23, 0.19, 0.1, false), 0, 1.06, 0.17);
+  const { torso, chest } = knightBody(stance, slim, { torso: torsoMat, front: frontMat, hand: handMat, limb: o.limbMaterial });
+  const plate = at(armour(k, 0.23, 0.19, 0.1, false), 0, 1.06, 0.205);
   const belt = turned(sized(mesh(new THREE.TorusGeometry(0.235 * slim, 0.022, 4, 24), k.trim, 0, 0.74, 0.0), 1, 0.85, 1), Math.PI / 2);
   const buckle = at(gem(0.032, k.shell, k.trim, k.heart), 0, 0.74, 0.21);
-  const heart = at(core(k, 0.05), 0, 1.05, 0.25);
+  const heart = at(core(k, 0.05), 0, 1.05, 0.285);
   const body = group(torso, chest, plate, belt, buckle, heart);
   const arms: THREE.Group[] = [];
   for (const side of [-1, 1]) {
@@ -1410,27 +1464,6 @@ export function thrusters(k: Kit, back: V3) {
 }
 
 /**
- * The last form's chest and shoulders, rising behind her (Chi: 像守護神):
- * its coat, a ruff, a crystal breastplate in platinum with a great core.
- * Its head goes at `neck`.
- */
-export function guardian(k: Kit, o: { chest?: THREE.Material; ruff?: THREE.Material; size?: number; mane?: boolean } = {}) {
-  const r = o.size ?? 0.62;
-  const chest = sized(mesh(new THREE.SphereGeometry(r, 20, 14), o.chest ?? k.fur), 1, 1.15, 0.85);
-  const ruff = sized(mesh(new THREE.SphereGeometry(r * 0.8, 16, 11), o.ruff ?? k.pale, 0, r * 0.3, r * 0.48), 1, 0.9, 0.7);
-  const plate = at(armour(k, r * 0.68, r * 0.58, 0.14, false), 0, r * 0.08, r * 0.8);
-  const heart = at(core(k, r * 0.15, 8), 0, r * 0.08, r * 1.0);
-  const shoulders = [-1, 1].map(side => at(armour(k, r * 0.3, r * 0.2, r * 0.3, false), side * r * 0.86, r * 0.62, 0));
-  const studs = [-1, 1].map(side => at(turned(litCrystal(0.05, 0.3, k.shell, k.heart), 0, 0, -side * 0.9), side * r * 0.98, r * 0.78, 0));
-  // A full mane, plates down its shoulders, lines of light all over its chest (Chi, 2026-12-12).
-  const full = at(mane(k, r * 0.62), -0.12, r * 0.95, r * 0.25);
-  const scales = plates(k, [-1, 1].flatMap(side => [0, 1, 2, 3, 4].map(i => [side * r * (0.6 + i * 0.07), r * (0.4 - i * 0.16), r * (0.66 - i * 0.06), r * 0.075, side * 0.4] as const)));
-  const lit = markings(k, [-1, 1].flatMap(side => [0, 1, 2, 3, 4].map(i => [side * r * (0.32 + i * 0.05), r * (-0.25 - i * 0.12), r * (0.82 - i * 0.04), r * 0.22, side * (0.5 + i * 0.12)] as const)), 0.012);
-  const body = group(chest, ruff, plate, heart, ...shoulders, ...studs, ...(o.mane === false ? [] : [full]), scales, ...lit);
-  return { body, neck: [-0.3, 1.12, 0.5] as V3, heartAt: [0, r * 0.08, r * 1.12] as V3 };
-}
-
-/**
  * A four-legged body lying along +X: its chest toward +X, its hip at -X, its
  * belly at y = -girth. One smooth turned profile (haunch, waist, ribs,
  * shoulders), not capsules and balls stuck together, with its belly in the
@@ -1446,10 +1479,22 @@ export function lyingBody(k: Kit, o: { length: number; girth: number; belly?: TH
   const shape = new THREE.LatheGeometry(points, 28);
   const torso = sized(turned(mesh(shape, fur, 0, 0, 0), 0, 0, -Math.PI / 2), 1, 1, 0.92);
   const under = sized(turned(mesh(new THREE.LatheGeometry(points.map(p => new THREE.Vector2(p.x * 0.86, p.y * 0.92)), 20), belly, 0, -gr * 0.22, 0.02), 0, 0, -Math.PI / 2), 1, 0.9, 0.84);
-  const thigh = sized(mesh(new THREE.SphereGeometry(gr * 0.62, 12, 9), fur, -l * 0.36, -gr * 0.3, gr * 0.62), 1.25, 0.95, 0.7);
-  const hind = sized(mesh(new THREE.SphereGeometry(gr * 0.36, 11, 8), socks, -l * 0.2, -gr * 0.78, gr * 0.7), 1.6, 0.6, 0.9);
+  // Its hind legs folded at its sides: the round of the thigh, the knee forward, the hock back, the foot along the ground.
+  const hind = [1, -1].flatMap(side => {
+    const z = (v: number) => side * gr * v;
+    const thigh = sized(mesh(new THREE.SphereGeometry(gr * 0.6, 12, 9), fur, -l * 0.34, -gr * 0.22, z(0.6)), 1.2, 1, 0.66);
+    const leg = limb([
+      [-l * 0.34, -gr * 0.1, z(0.7), gr * 0.42],
+      [-l * 0.16, -gr * 0.3, z(0.92), gr * 0.34],
+      [-l * 0.3, -gr * 0.66, z(0.96), gr * 0.24],
+      [-l * 0.42, -gr * 0.82, z(0.94), gr * 0.2],
+      [-l * 0.24, -gr * 0.88, z(1), gr * 0.2],
+      [-l * 0.1, -gr * 0.88, z(1.02), gr * 0.23],
+    ], [[fur, 2.6], [socks, Infinity]]);
+    return [thigh, ...leg];
+  });
   return {
-    body: group(torso, under, thigh, hind),
+    body: group(torso, under, ...hind),
     length: l, girth: gr,
     shoulder: new THREE.Vector3(l * 0.36, 0, gr * 0.3),
     hip: new THREE.Vector3(-span / 2 + gr * 0.2, gr * 0.1, 0),
@@ -1471,20 +1516,6 @@ export function foldedPaws(k: Kit, shoulder: THREE.Vector3, girth: number, lengt
     limb.position.set(shoulder.x, shoulder.y - girth * 0.62, shoulder.z + side * girth * 0.42 + girth * 0.25);
     limb.rotation.y = -side * 0.08;
     return limb;
-  });
-}
-
-/** Front legs, down -Y, in socks, with crystal claws and frost once grown. */
-export function forePaws(k: Kit, xs: readonly number[], length: number, y: number, z: number, radius = 0.055, o: { fur?: THREE.Material; socks?: THREE.Material } = {}) {
-  const socks = o.socks ?? k.dark, fur = o.fur ?? k.fur;
-  return xs.map(x => {
-    const leg = mesh(new THREE.CapsuleGeometry(radius, length, 4, 12), fur, 0, -length * 0.5, 0);
-    const foot = sized(mesh(new THREE.SphereGeometry(radius * 1.25, 11, 8), socks, 0, -length - radius * 0.6, 0.03), 1, 0.8, 1.25);
-    const sock = mesh(new THREE.CapsuleGeometry(radius * 1.02, length * 0.3, 4, 12), socks, 0, -length * 0.85, 0);
-    const paw = group(leg, sock, foot, frostSleeve(k, length + radius, radius), at(claws(k, radius * 0.9), 0, -length - radius * 0.6, radius * 0.6));
-    paw.position.set(x, y, z);
-    paw.rotation.x = -0.2;
-    return paw;
   });
 }
 

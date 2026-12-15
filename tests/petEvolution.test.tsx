@@ -148,6 +148,37 @@ describe("a form as grains", () => {
 });
 
 describe("in the studio", () => {
+  it("stands them up in the shadow of what comes next, too", async () => {
+    const { drawFormShadow } = await import("@/lib/yumi3d/formShadow");
+    const upOf = (part: THREE.Object3D) => new THREE.Vector3(0, 1, 0).transformDirection(part.matrixWorld).y;
+    // Only what it draws matters here: the room is read as it is handed over.
+    const seen: number[] = [];
+    const renderer = {
+      getRenderTarget: () => null, setRenderTarget() {}, getClearColor: (c: THREE.Color) => c, getClearAlpha: () => 0, setClearColor() {}, clear() {}, readRenderTargetPixels() {},
+      render(room: THREE.Scene) {
+        room.traverse(part => { if (typeof part.userData.stands === "number" || part.userData.hangs === true) seen.push(upOf(part)); });
+      },
+    } as unknown as THREE.WebGLRenderer;
+    drawFormShadow(renderer, "pal-snail", 1, new Set());
+    drawFormShadow(renderer, "hatch-axolotl", 1, new Set());
+    drawFormShadow(renderer, "pal-caterpillar", 2, new Set());
+    expect(seen.map(up => Math.round(up * 1000) / 1000)).toEqual([1, 1, -1]);
+  });
+
+  it("hangs the chrysalis straight down, its face upright", async () => {
+    const { buildCreature } = await import("@/lib/yumi3d/outfit");
+    const root = buildCreature("pal-caterpillar", 2)!;
+    root.updateMatrixWorld(true);
+    let hung: THREE.Object3D | null = null, face: THREE.Object3D | null = null;
+    root.traverse(part => {
+      if (part.userData.hangs === true) hung = part;
+      if (part.userData.closeLook !== undefined) face = part;
+    });
+    const up = (part: THREE.Object3D) => new THREE.Vector3(0, 1, 0).transformDirection(part.matrixWorld).y;
+    expect(up(hung!)).toBeCloseTo(-1, 5);
+    expect(up(face!)).toBeGreaterThan(0.95);
+  });
+
   it("stands the ones built leaning on her side on level ground, and only there", async () => {
     const { buildCreature } = await import("@/lib/yumi3d/outfit");
     const { formFor } = await import("@/lib/yumi3d/forms");

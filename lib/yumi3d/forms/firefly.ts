@@ -3,12 +3,14 @@ import * as THREE from "three";
 import { buildFireflyJar } from "../companions";
 import { group, mesh, phys, std, taperedTube } from "../outfitKit";
 import { real } from "../realism";
+import { coatMaterial } from "../skin/field";
 import { hash } from "../souls/soul";
 import { gem, type FormPiece } from "./crystal";
 import {
-  at, beam, behindForm, besideForm, core, crown, formLife, guardian, head, helm, kitOf, ringForm, shield, sized, turned, warrior,
+  at, beam, behindForm, besideForm, core, crown, formLife, head, helm, kitOf, ringForm, shield, sized, turned, warrior,
   weapon, wings, type Colours, type Head, type Kit, type V3,
 } from "./kit";
+import { guardian } from "./majesty";
 
 /* =========================================================
    The firefly's forms (Chi, 2026-12-12): 燈籠騎士 → 星座守護.
@@ -25,7 +27,7 @@ import {
               constellations, its tail light a star for a core
    ========================================================= */
 
-const COLOURS: Colours = { body: 0x2a3550, pale: 0xe6f78a, dark: 0x182033, crystal: 0xf4ff9a, glow: 0xd9ef6a, core: 0xfbffe0, iris: 0xe6f78a };
+const COLOURS: Colours = { body: 0x2a3550, pale: 0xe6f78a, dark: 0x182033, crystal: 0xf4ff9a, glow: 0xd9ef6a, core: 0xfbffe0, iris: 0xd6e63a };
 
 /** Its tail's light: cold yellow-green, lit from within. */
 const lampOf = (k: Kit) => phys(0xf2ff9c, { roughness: 0.3, clearcoat: 0.6, emissive: k.c.glow, emissiveIntensity: 1.1 });
@@ -43,7 +45,8 @@ function antenna(k: Kit, side: number, length: number) {
 /** Its face: big dark eyes, a pale shield over its brow with a dark spot, two lit antennae. */
 function bugHead(k: Kit, scale: number, place: V3, o: { visor?: boolean; antennae?: number } = {}): Head & { antennae: THREE.Object3D[] } {
   const antennae: THREE.Object3D[] = [];
-  const made = head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", muzzle: 0, eye: 0.11, wide: 1.1 }, {
+  const made = head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", muzzle: 0, eye: 0.105, wide: 1.1 }, {
+    eyesAt: [0.31, 0.03],
     stage: k.g.stage, scale, at: place, visor: o.visor, mouth: [0, -0.24, 0.46], mouthSize: 0.05,
     dress(look) {
       // The pale shield (a firefly's pronotum) over its crown, a dark spot in it.
@@ -128,8 +131,8 @@ function buildLanternKnight(): FormPiece {
   const k = kitOf(COLOURS, 3);
   const spear = weapon("spear", k);
   const lantern = shield("lantern", k, 0.27);
-  const cases = casesOf(k);
-  const w = warrior(k, { lower: "legs", weapon: spear.object, shield: lantern, hands: k.dark, front: k.pale, torso: cases, limbMaterial: k.dark, slim: 0.9 });
+  const cases = coatMaterial(casesOf(k));
+  const w = warrior(k, { stance: "insect", lower: "legs", weapon: spear.object, shield: lantern, hands: k.dark, front: k.pale, torso: cases, limbMaterial: k.dark, slim: 0.9 });
   const face = bugHead(k, 0.52, [w.neck[0], w.neck[1] - 0.04, w.neck[2]], { visor: true, antennae: 0.8 });
   helm(k, face.look.head, ["cap", "visor"]);
   const UP = [0, 0.05, 0.03] as const, DOWN = [0, -0.04, 0.1] as const;
@@ -152,8 +155,8 @@ function buildLanternKnight(): FormPiece {
 /* 星座守護: behind her, made of linked stars, wings that are constellations, its tail light a star for a core. */
 function buildConstellation(): FormPiece {
   const k = kitOf(COLOURS, 4);
-  const { body, neck, heartAt } = guardian(k, { chest: casesOf(k), ruff: k.pale, mane: false });
-  const face = bugHead(k, 0.92, neck, { antennae: 0.9 });
+  const { body, neck, heartAt } = guardian(k, { build: "insect", tall: 0.9, chest: coatMaterial(casesOf(k)), ruff: k.pale, mane: false });
+  const face = bugHead(k, 0.77, neck, { antennae: 0.9 });
   face.look.head.add(crown("stars", k));
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;
   face.look.group.position.set(...UP);
@@ -173,6 +176,8 @@ function buildConstellation(): FormPiece {
     return beam(k.light, [heartAt[0] + Math.cos(a) * 0.11, heartAt[1] + Math.sin(a) * 0.11, heartAt[2] + 0.08], [heartAt[0] + Math.cos(a) * r, heartAt[1] + Math.sin(a) * r, heartAt[2] + 0.08], 0.008);
   });
   const constellation = group(...stars, ...links);
+  // Close over its chest, which is narrower than the stars were laid out for.
+  constellation.scale.set(0.78, 0.86, 0.8);
   const front = group(...span.map(s => s.pivot), ...small.map(s => s.pivot), body, constellation, heart, ...rays, face.face);
   formLife(front, {
     seed: 147, head: face, up: UP, down: DOWN, body,

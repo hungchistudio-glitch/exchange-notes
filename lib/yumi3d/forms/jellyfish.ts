@@ -6,9 +6,10 @@ import { Tendril } from "../souls/creatures";
 import { hash, TAU } from "../souls/soul";
 import { gem, type FormPiece } from "./crystal";
 import {
-  at, behindForm, besideForm, core, crown, formLife, guardian, head, helm, kitOf, markings, ringForm, shield, turned, warrior,
+  at, behindForm, besideForm, core, crown, formLife, head, helm, kitOf, markings, ringForm, shield, turned, warrior,
   weapon, type Colours, type Head, type Kit, type V3,
 } from "./kit";
+import { guardian } from "./majesty";
 
 /* =========================================================
    The jellyfish's forms (Chi, 2026-12-12): 極光術士 → 極光聖堂.
@@ -25,7 +26,7 @@ import {
               curtains of aurora, a gem on its brow
    ========================================================= */
 
-const COLOURS: Colours = { body: 0x8fd0ff, pale: 0xe8f6ff, dark: 0x3d6fa8, crystal: 0xd6b8ff, glow: 0x8a7bff, core: 0xf4f0ff, iris: 0xcfe8ff, wet: true };
+const COLOURS: Colours = { body: 0x8fd0ff, pale: 0xe8f6ff, dark: 0x3d6fa8, crystal: 0xd6b8ff, glow: 0x8a7bff, core: 0xf4f0ff, iris: 0x7d8cff, wet: true };
 
 /** Its bell: clear, oil-on-water bright, a little light of its own. */
 const bellOf = (k: Kit) => phys(0xbfe6ff, {
@@ -206,8 +207,8 @@ function buildAuroraMage(): FormPiece {
 /* 極光聖堂: behind her, its bell a great dome, its threads curtains of aurora, a gem on its brow. */
 function buildAuroraSanctum(): FormPiece {
   const k = kitOf(COLOURS, 4);
-  const { body, neck, heartAt } = guardian(k, { chest: k.fur, ruff: k.pale, mane: false });
-  const face = jellyHead(k, 0.92, neck);
+  const { body, neck, heartAt } = guardian(k, { build: "jelly", tall: 0.88, chest: k.fur, ruff: k.pale, mane: false });
+  const face = jellyHead(k, 0.77, neck);
   face.look.head.add(crown("gem", k));
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;
   face.look.group.position.set(...UP);
@@ -227,8 +228,7 @@ function buildAuroraSanctum(): FormPiece {
     const a = (i / 24) * TAU;
     return mesh(new THREE.OctahedronGeometry(0.05, 0), i % 2 ? k.shell : k.light, Math.cos(a) * R * 1.04, -0.02, Math.sin(a) * R * 1.04);
   });
-  const lantern = at(core(k, 0.1), 0, R * 0.55, 0);
-  const sanctum = group(dome, ...ribs, rim, ...beads, lantern);
+  const sanctum = group(dome, ...ribs, rim, ...beads);
   sanctum.position.set(0, 0.55, -0.75);
   // Curtains of aurora hanging from the rim, folding as they sway.
   const aurora = new THREE.MeshBasicMaterial({ map: auroraTexture(), transparent: true, side: THREE.DoubleSide, depthWrite: false, opacity: 0.6 });
