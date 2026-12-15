@@ -205,3 +205,16 @@
     side (`ShopStage`'s `compare`). The stand takes the light of the skin she
     wears (`light`), in CSS only, with the scan line the one thing that
     moves.
+- **The shop's scroll** (Chi, 2026-12-15: 目前很卡，像是主頁商店頁). In
+  WebKit, an iPhone's engine, a flick went at fourteen frames a second:
+  - A shelf with `content-visibility: auto` was laid out as it came in, all of
+    it in one frame. `components/shop/useLaidShelves.ts` lays them out one at
+    a time once the page is in and nobody is scrolling (`data-laid`).
+  - A sealed piece's outline was a CSS filter over its picture, dozens at
+    once. They are pictures of their own now, `public/shop-thumbs/sealed/`,
+    from `sealedPicture(id, night)`, written by
+    `UPDATE_SEALED=1 npx vitest run tests/shopSealedPictures.test.ts` whenever
+    a sealed piece is added or its picture drawn again. Never a filter on a
+    shelf.
+  - What a flick goes past is simply there (`isFlying` in `scrollQuiet.ts`,
+    `data-revealed="flown"`): no reveal and no fade-in is played for it.

@@ -26,7 +26,7 @@ import { onHomeSearchDismiss } from "@/lib/home/homeMoments";
 import TutorialCoach from "@/components/tutorial/TutorialCoach";
 import { familyFromAddress } from "@/components/family/familyReview";
 import EggReadyNotice from "@/components/family/EggReadyNotice";
-import EvolutionCapsule from "@/components/family/EvolutionCapsule";
+import EvolutionCapsuleMount from "@/components/family/EvolutionCapsuleMount";
 
 /* Yumi's little ones, from the address (components/family/familyReview.ts). */
 familyFromAddress();
@@ -106,7 +106,7 @@ function PreviewShell({ opening }: { opening: boolean }) {
 function Frame({ opening, cosmic, notice }: { opening: boolean; cosmic: boolean; notice: boolean }) {
   return <InterfaceModeProvider initialMode={cosmic ? "yumi-cosmic" : "standard"} preview>
     <LearningLanguageProvider initialLearningLanguage="es" initialNativeLanguage="zh-TW">
-      <VocabularyProvider><LexiconSearchProvider><PreviewShell opening={opening} />{notice && <EggReadyNotice />}<EvolutionCapsule /></LexiconSearchProvider></VocabularyProvider>
+      <VocabularyProvider><LexiconSearchProvider><PreviewShell opening={opening} />{notice && <EggReadyNotice />}<EvolutionCapsuleMount /></LexiconSearchProvider></VocabularyProvider>
     </LearningLanguageProvider>
   </InterfaceModeProvider>;
 }

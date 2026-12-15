@@ -24,14 +24,16 @@ type Told = Pick<WardrobeState, "companions" | "friends" | "egg">;
 
 afterEach(() => { vi.useRealTimers(); });
 
-async function closeUp(id: string, words: number, handle: Partial<YumiSceneHandle> = {}) {
-  const { tellFamily } = await import("@/lib/shop/family");
+async function closeUp(id: string, words: number, handle: Partial<YumiSceneHandle> = {}, waiting?: { onEvolve: (id: string) => void }) {
+  const { tellFamily, ripePets, heardNews } = await import("@/lib/shop/family");
   const told: Told = { companions: { [id]: { since: Date.now() - 34 * DAY, words } }, friends: [], egg: null };
   tellFamily(told);
+  // Its evolutions have been watched, but for one that waits for it.
+  if (!waiting) ripePets().forEach(one => heardNews(one));
   const { default: PieceCloseUp } = await import("@/components/family/PieceCloseUp");
   const her = { lookClosely: vi.fn(() => true), lookAt: vi.fn(), turnClose: vi.fn(), stirPiece: vi.fn(), closeness: vi.fn(() => 0), ...handle };
   const slot = (await import("@/lib/shop/catalog")).shopItem(id)!.slot;
-  return render(<PieceCloseUp piece={id} outfit={{ [slot]: id }} lend={() => ({ handle: her as unknown as YumiSceneHandle, giveBack: vi.fn() })} onGone={vi.fn()} />);
+  return render(<PieceCloseUp piece={id} outfit={{ [slot]: id }} lend={() => ({ handle: her as unknown as YumiSceneHandle, giveBack: vi.fn() })} onGone={vi.fn()} onEvolve={waiting?.onEvolve} />);
 }
 
 describe("what each form is called", () => {
@@ -83,6 +85,21 @@ describe("its close-up", () => {
     expect([...screen.getByRole("list", { name: "How it grows" }).querySelectorAll("li")].map(step => step.dataset.step)).toEqual(["past", "past", "past", "past", "now"]);
     await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
     expect(formShadow).not.toHaveBeenCalled();
+  });
+
+  it("keeps the form it has while it waits to evolve, says it is ready, and can be asked to (Chi, 2026-12-15)", async () => {
+    vi.useFakeTimers();
+    const { familyForPreview } = await import("@/lib/shop/family");
+    familyForPreview({ companions: { "pal-fox": { since: Date.now(), words: 40 } }, seen: { "pal-fox": { stage: 2, day: 34 } } });
+    const onEvolve = vi.fn();
+    await closeUp("pal-fox", 120, { formShadow: vi.fn(() => null) }, { onEvolve });
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Crystal fox");
+    const steps = [...screen.getByRole("list", { name: "How it grows" }).querySelectorAll("li")];
+    expect(steps.map(step => step.dataset.step)).toEqual(["past", "past", "now", "next", "later"]);
+    expect(steps[3].style.getPropertyValue("--reach")).toBe("1");
+    expect(screen.getByText("Ready to evolve.")).toBeInTheDocument();
+    act(() => { screen.getByRole("button", { name: "Evolve" }).click(); });
+    expect(onEvolve).toHaveBeenCalledExactlyOnceWith("pal-fox");
   });
 
   it("says its words from its mouth, in its form's bubble, beside its head, and only its own", async () => {

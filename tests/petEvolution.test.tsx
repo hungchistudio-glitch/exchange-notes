@@ -230,16 +230,24 @@ describe("on the home", () => {
   async function home(words: number, seenStage: 0 | 1 | 2 | 3 | 4) {
     const { familyForPreview } = await import("@/lib/shop/family");
     const since = Date.now() - 34 * DAY;
-    // Last seen in an earlier form: growing past it is news.
+    // Last seen in an earlier form: it waits there until it is tapped.
     familyForPreview({ companions: { "pal-fox": { since, words } }, seen: { "pal-fox": { stage: seenStage, day: 34 } } });
     const { default: HomeFamily } = await import("@/components/family/HomeFamily");
-    const greet = vi.fn();
-    const scene = () => ({ greetPiece: greet, mouthOf: () => null }) as never;
+    const greet = vi.fn(), did: string[] = [];
+    const scene = () => ({
+      greetPiece: greet, mouthOf: () => null, setRipe: vi.fn(),
+      catchUp: async () => { did.push("dressed"); }, setCovered: (on: boolean) => { did.push(on ? "covered" : "shown"); },
+    }) as never;
     render(<HomeFamily outfit={{ neck: "pal-fox" }} piece={null} onPiece={vi.fn()} lend={() => null} scene={scene} calm />);
-    return { greet };
+    // Nothing by itself (Chi, 2026-12-15: 點牠才進化).
+    await act(async () => { await vi.advanceTimersByTimeAsync(3_000); });
+    expect(studio.open).not.toHaveBeenCalled();
+    const { callEvolution } = await import("@/components/family/evolveCall");
+    act(() => { expect(callEvolution("pal-fox")).toBe(true); });
+    return { greet, did };
   }
 
-  it("plays the fox's evolution from the form it was seen in, and tells it as a note where it cannot", async () => {
+  it("plays the fox's evolution from the form it was seen in once it is tapped, and tells it as a note where it cannot", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     studio.open.mockResolvedValue(null);
     await home(40, 1);
@@ -254,21 +262,26 @@ describe("on the home", () => {
     expect(studio.open).toHaveBeenCalledTimes(1);
   });
 
-  it("is told once it has begun, and she is greeted as it lands", async () => {
+  it("is dressed while the film covers her, and greeted in its new form as it lands", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    let cues: ((cue: string) => void) | undefined;
+    let cues: ((cue: string) => void) | undefined, did: string[] = [];
     studio.open.mockImplementation(async (options: { onCue: (cue: string) => void }) => {
       cues = options.onCue;
-      return { element: "fire", start: vi.fn(), skip: vi.fn(), formPoint: () => null, resize: vi.fn(), dispose: vi.fn() };
+      return { element: "fire", start: () => { did.push("plays"); }, skip: vi.fn(), formPoint: () => null, resize: vi.fn(), dispose: vi.fn() };
     });
-    const { greet } = await home(40, 1);
-    await act(async () => { await vi.advanceTimersByTimeAsync(3_000); });
+    const { greet, did: order } = await home(40, 1);
+    did = order;
     await vi.waitFor(() => expect(cues).toBeDefined(), { timeout: 10_000 });
-    await act(async () => { await vi.advanceTimersByTimeAsync(50); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(900); });
     expect(screen.getByRole("dialog", { name: /evolving/i })).toBeTruthy();
-    const { familyNews } = await import("@/lib/shop/family");
-    expect(familyNews(["pal-fox"])).toBeNull();
+    // Out of sight, then dressed, and only then the film.
+    expect(did).toEqual(["covered", "dressed", "plays"]);
+    const { formOf, ripePets } = await import("@/lib/shop/family");
+    expect(formOf("pal-fox")).toBe(2);
+    expect(ripePets()).toHaveLength(1);
     await act(async () => { cues?.("done"); });
+    expect(did.at(-1)).toBe("shown");
+    expect(ripePets()).toHaveLength(0);
     expect(screen.queryByRole("dialog", { name: /evolving/i })).toBeNull();
     expect(greet).toHaveBeenCalledWith("pal-fox");
     expect(screen.queryByText(/Look how .* grew/i)).toBeNull();
