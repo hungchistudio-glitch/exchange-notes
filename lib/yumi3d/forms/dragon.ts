@@ -184,21 +184,17 @@ function buildSkyDragon(): FormPiece {
     path.getTangentAt(t, tangent);
     return [p.x, p.y, p.z + girth(t) * 0.95, 0.12, Math.atan2(tangent.y, tangent.x) - Math.PI / 2] as const;
   }), 0.012);
-  // Its head over her upper left, looking down at her; great horns, a mane, its pearl.
+  // Its head over her upper left, looking down at her; great horns, a mane, a lit gem at its throat.
   const end = path.getPointAt(1);
   const face = dragonHead(k, 0.8, [end.x + 0.08, end.y + 0.26, end.z + 0.12]);
   face.face.rotation.z = -0.25;
   face.look.head.add(at(mane(k, 0.42), 0, -0.2, -0.2));
   const UP = [0, 0.06, 0.04] as const, DOWN = [0, -0.06, 0.1] as const;
   face.look.group.position.set(...UP);
-  const pearl = group(mesh(new THREE.IcosahedronGeometry(0.11, 2), k.heart), sized(mesh(new THREE.IcosahedronGeometry(0.15, 1), k.clear), 1, 1, 1), mesh(new THREE.TorusGeometry(0.19, 0.012, 4, 32), k.trim));
-  pearl.position.set(0.25, 1.05, 0.15);
-  const front = group(coil, ...belly, ...spines, ...legs, ...scales, face.face, pearl, at(gem(0.05, k.shell, k.trim, k.heart), end.x, end.y - 0.1, end.z + 0.18));
+  const front = group(coil, ...belly, ...spines, ...legs, ...scales, face.face, at(gem(0.05, k.shell, k.trim, k.heart), end.x, end.y - 0.1, end.z + 0.18));
   formLife(front, {
     seed: 47, head: face, up: UP, down: DOWN, tilt: 0.15,
-    float: [{ part: pearl, amp: 0.05, speed: 0.9 }],
-    spin: [{ part: pearl, speed: 0.4, axis: "y" }],
-    lights: [{ parent: pearl, at: [0, 0, 0], colour: 0xdfffff, size: 0.6, base: 0.85 }],
+    lights: [{ at: [end.x, end.y - 0.1, end.z + 0.28], colour: 0xdfffff, size: 0.6, base: 0.85 }],
     more: piece => {
       // Smoke rings, three at a time, the middle one the good one, drifting up and away.
       const puff = phys(0xf3f6f4, { roughness: 1, transparent: true, opacity: 0.6, depthWrite: false });
