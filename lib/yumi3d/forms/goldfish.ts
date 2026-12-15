@@ -237,10 +237,11 @@ function buildDragonFish(): FormPiece {
     const u = (t - 0.2) / 0.8, a = -Math.PI * 0.44 + u * TAU * 0.74;
     return new THREE.Vector3(Math.cos(a) * R, Math.sin(a) * R + MID, -0.44 - Math.sin(u * Math.PI) * 0.2);
   });
-  const girth = (t: number) => 0.44 * (1 - t) ** 1.15 + 0.045;
+  const girth = (t: number) => 0.42 * (1 - t) ** 1.15 + 0.075;
   const coil = mesh(taperedTube(new THREE.CatmullRomCurve3(coilPoints), girth, 90, 14), k.fur);
   const film = filmOf(k);
-  const end = coilPoints[coilPoints.length - 1], before = coilPoints[coilPoints.length - 3];
+  // Rooted inside the coil's end: set at its very tip, where the skin stops short, the tail hung off it in the air.
+  const end = coilPoints[coilPoints.length - 3], before = coilPoints[coilPoints.length - 5];
   const tail = fan(k, film, 0.62, 0.8, 9, true);
   tail.position.copy(end);
   tail.rotation.z = Math.atan2(end.y - before.y, end.x - before.x) + Math.PI;

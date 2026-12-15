@@ -228,8 +228,7 @@ function buildAuroraSanctum(): FormPiece {
     const a = (i / 24) * TAU;
     return mesh(new THREE.OctahedronGeometry(0.05, 0), i % 2 ? k.shell : k.light, Math.cos(a) * R * 1.04, -0.02, Math.sin(a) * R * 1.04);
   });
-  const lantern = at(core(k, 0.1), 0, R * 0.55, 0);
-  const sanctum = group(dome, ...ribs, rim, ...beads, lantern);
+  const sanctum = group(dome, ...ribs, rim, ...beads);
   sanctum.position.set(0, 0.55, -0.75);
   // Curtains of aurora hanging from the rim, folding as they sway.
   const aurora = new THREE.MeshBasicMaterial({ map: auroraTexture(), transparent: true, side: THREE.DoubleSide, depthWrite: false, opacity: 0.6 });
