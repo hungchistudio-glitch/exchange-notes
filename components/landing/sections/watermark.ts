@@ -29,7 +29,10 @@
    What a piece's ink is, is read from it once (`--wm-ink`), so every
    colour in the page keeps its own; once whole (`data-wm-done`) nothing
    of this is applied. Only the pieces near the screen are read, on a
-   scroll, in one frame: all their places first, then their numbers.
+   scroll, in one frame: all their places first, then their numbers. Each
+   new number paints its letters again, so a page flicked past moves them in
+   a few large steps rather than many small ones (`stepAt`; Chi, 2026-12-15:
+   很卡), and the last is put right once it rests.
    Reduced motion and forced colours: none of it (SectionsLife, the CSS).
    ========================================================= */
 
@@ -68,6 +71,13 @@ export function isLightInk(colour: string): boolean {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 150;
 }
 
+/** How far a number must move to be drawn again, at `speed` px a ms: what nobody could see at that speed is not painted. */
+export function stepAt(speed: number): number {
+  return speed > 1 ? 0.16 : speed > 0.4 ? 0.06 : 0.01;
+}
+/** This long without a scroll and the page is at rest. */
+const REST_MS = 120;
+
 type Piece = { el: HTMLElement; style: WatermarkStyle; shown: number };
 
 /** The pieces under `root`: each marked element, or each of its words where it has them. */
@@ -98,8 +108,9 @@ export function startWatermarks(root: ParentNode, view: Window = window): () => 
     if (isLightInk(ink)) piece.el.setAttribute("data-wm-ground", "dark");
   });
 
-  const write = (piece: Piece, value: number) => {
-    if (Math.abs(value - piece.shown) < 0.002 && !(value === 1 && piece.shown !== 1)) return;
+  const write = (piece: Piece, value: number, step = 0.002) => {
+    if (value === piece.shown) return;
+    if (Math.abs(value - piece.shown) < step && value !== 1 && value !== 0) return;
     piece.shown = value;
     const el = piece.el;
     if (value >= 0.999) {
@@ -118,9 +129,18 @@ export function startWatermarks(root: ParentNode, view: Window = window): () => 
   const near = new Set<Piece>();
   const byEl = new Map(pieces.map((piece) => [piece.el, piece] as const));
   let frame = 0;
+  let rest = 0;
+  let last = { at: view.scrollY, now: 0 };
 
   const update = () => {
     frame = 0;
+    const now = view.performance.now(), at = view.scrollY;
+    const speed = now - last.now < REST_MS ? Math.abs(at - last.at) / Math.max(1, now - last.now) : 0;
+    last = { at, now };
+    const step = stepAt(speed);
+    view.clearTimeout(rest);
+    // Put right once it rests, after the last scroll has come and gone.
+    if (speed > 0) rest = view.setTimeout(schedule, REST_MS);
     const viewport = view.innerHeight || doc.documentElement.clientHeight || 1;
     const list = near.size ? Array.from(near) : [];
     // All the places first, then the numbers, so the page is laid out once.
@@ -128,7 +148,7 @@ export function startWatermarks(root: ParentNode, view: Window = window): () => 
       const box = piece.el.getBoundingClientRect();
       return box.top + box.height / 2;
     });
-    list.forEach((piece, i) => write(piece, watermarkProgress(middles[i], viewport, piece.style)));
+    list.forEach((piece, i) => write(piece, watermarkProgress(middles[i], viewport, piece.style), step));
   };
   const schedule = () => {
     if (!frame) frame = view.requestAnimationFrame(update);
@@ -177,6 +197,7 @@ export function startWatermarks(root: ParentNode, view: Window = window): () => 
     view.removeEventListener("scroll", schedule);
     view.removeEventListener("resize", schedule);
     if (frame) view.cancelAnimationFrame(frame);
+    view.clearTimeout(rest);
     for (const piece of pieces) {
       const el = piece.el;
       el.style.removeProperty("--wm");

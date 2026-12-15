@@ -2,6 +2,8 @@
 
 import { useEffect, type RefObject } from "react";
 
+import { isFlying } from "@/lib/shop/scrollQuiet";
+
 /* =========================================================
    The shop's pieces arriving as they come into view
 
@@ -9,7 +11,8 @@ import { useEffect, type RefObject } from "react";
    card at once. Now each card rises into place as it scrolls onto the
    screen, down the page or along a shelf, the ones arriving together a
    beat apart in reading order. A card that has arrived stays; scrolling
-   back never replays it.
+   back never replays it. Flicked past, the cards are simply there
+   (`isFlying`, lib/shop/scrollQuiet.ts).
 
    The catalogue is rendered with data-reveal="on", so its cards start
    hidden by CSS rather than flashing in and then vanishing when this
@@ -33,13 +36,14 @@ export default function useShopReveal(rootRef: RefObject<HTMLElement | null>, it
     if (root.dataset.reveal !== "on") root.dataset.reveal = "on";
 
     const observer = new IntersectionObserver(entries => {
+      const flying = isFlying(performance.now());
       const arriving = entries
         .filter(entry => entry.isIntersecting)
         .map(entry => ({ element: entry.target as HTMLElement, box: entry.boundingClientRect }))
         .sort((a, b) => a.box.top - b.box.top || a.box.left - b.box.left);
       arriving.forEach(({ element }, index) => {
-        element.style.setProperty("--reveal-delay", `${Math.min(index, MOST_STAGGERED) * STAGGER_MS}ms`);
-        element.dataset.revealed = "true";
+        if (!flying) element.style.setProperty("--reveal-delay", `${Math.min(index, MOST_STAGGERED) * STAGGER_MS}ms`);
+        element.dataset.revealed = flying ? "flown" : "true";
         observer.unobserve(element);
       });
     }, { threshold: 0.12 });

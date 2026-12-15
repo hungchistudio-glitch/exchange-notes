@@ -102,6 +102,12 @@ export type YumiSceneOptions = {
   /** Cap on device pixels per CSS pixel. The shop's large stand draws at 1.5. */
   maxPixelRatio?: number;
   /**
+   * The homes, where she is drawn on every frame with all she owns on her: a
+   * device that cannot keep up gives a little of her sharpness, not her
+   * frames (pace.ts).
+   */
+  keepUp?: boolean;
+  /**
    * The canvas sits in the page and its caller reports size changes (by
    * resize()). Its bounds are then read on resize and on input, not on every
    * frame: a layout read per frame is a forced layout per frame whenever
@@ -1334,7 +1340,7 @@ export function createYumiScene(
         return;
       }
 
-      if (film || parts || compiling.size || options.reducedMotion) pace.wait();
+      if (!options.keepUp || film || parts || compiling.size || options.reducedMotion) pace.wait();
       else pace.frame(nowMs);
       keepPace();
 

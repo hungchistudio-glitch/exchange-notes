@@ -47,6 +47,7 @@ export function relayedOptions(
   return {
     reducedMotion,
     continuousRotation: true,
+    keepUp: true,
     onPullOpen: () => relay.current.onPullOpen?.(),
     onTap: piece => relay.current.onTap?.(piece),
     onLungeArrive: () => relay.current.onLungeArrive?.(),
