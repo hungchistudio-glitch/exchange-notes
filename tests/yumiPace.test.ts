@@ -25,6 +25,21 @@ describe("her sharpness while a device cannot keep up", () => {
     expect(slower.share).toBe(0.725);
   });
 
+  it("tries the second step where the first still misses the screen's beat", () => {
+    // Three guardians in WebKit: 27 ms of work, shown every second beat until it fits in one.
+    const pace = createPace();
+    play(pace, 20, share => (share < 0.8 ? 18 : 26.5));
+    expect(pace.share).toBe(0.725);
+  });
+
+  it("goes on down from a step that was enough, when there is more to draw later", () => {
+    const pace = createPace();
+    const now = play(pace, 10, share => (share < 1 ? 16.7 : 24));
+    expect(pace.share).toBe(0.85);
+    play(pace, 10, share => (share < 0.8 ? 17 : 26), now);
+    expect(pace.share).toBe(0.725);
+  });
+
   it("comes back, and stays, where it was not the resolution", () => {
     const pace = createPace();
     let now = play(pace, 10, () => 33.3);

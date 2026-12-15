@@ -5,9 +5,13 @@
    everything on her and time to spare. One that does not gets a little less
    sharpness rather than fewer frames: while her frames come late, the
    resolution goes down a step (2, 1.7, 1.45), and it stays down only if that
-   brought the frames back. Where it did not, the resolution was not what
-   held them up (a phone saving its battery runs at thirty a second whatever
-   is drawn), so she is sharp again and it is not tried any more.
+   brought the frames back. Where neither step did, the resolution was not
+   what held them up (a phone saving its battery runs at thirty a second
+   whatever is drawn), so she is sharp again and it is not tried any more.
+   Both are tried first: a screen shows a frame at its own beat, so the first
+   step can take a fifth off the work and still miss the same beat. Judged
+   there, three guardians stayed at 37 frames a second where the second step
+   gave them 55 (2026-12-15).
 
    It starts afresh, at full sharpness, when what she wears changes.
    ========================================================= */
@@ -29,7 +33,7 @@ export function createPace() {
   let last = 0;
   let settle = SETTLE;
   let step = 0;
-  /** How late they were before the last step down, until it has been judged. */
+  /** How late they were at full sharpness, while a lower one is being tried. */
   let before = 0;
   let decided = false;
 
@@ -56,19 +60,19 @@ export function createPace() {
       if (settle > 0) { settle -= 1; return; }
       gaps.push(gap);
       if (gaps.length < LOOK) return;
-      const middle = gaps.sort((a, b) => a - b)[LOOK >> 1];
+      // The average, of all but the few longest: the middle one only ever says one beat of the screen or two.
+      gaps.sort((a, b) => a - b).length = LOOK - 5;
+      const took = gaps.reduce((sum, one) => sum + one, 0) / gaps.length;
       look();
-      if (before > 0 && middle > before * WORTH) {
-        // No better for it.
-        step -= 1;
-        decided = true;
+      if (took <= LATE) { decided = step === STEPS.length - 1; return; }
+      if (step < STEPS.length - 1) {
+        if (step === 0) before = took;
+        step += 1;
         return;
       }
-      before = 0;
-      if (middle <= LATE) return;
-      if (step === STEPS.length - 1) { decided = true; return; }
-      before = middle;
-      step += 1;
+      // As low as it goes: kept if it was any help, or she is sharp again.
+      if (took > before * WORTH) step = 0;
+      decided = true;
     },
   };
 }
