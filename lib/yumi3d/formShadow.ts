@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { formFor } from "./forms";
+import { standAlone } from "./forms/stand";
 import { fuse } from "./skin";
 
 /* =========================================================
@@ -39,6 +40,7 @@ export function drawFormShadow(
   }
 
   const { front } = build();
+  standAlone(front);
   // Its one skin, as it will be worn (skin/): its outline is the skin's.
   fuse(front);
   // As built: a ring form lies on its belly along +X, seen from the side; the others stand.
