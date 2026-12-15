@@ -126,9 +126,10 @@ function hoofed(k: Kit, d: Dress) {
 function bird(k: Kit, d: Dress, furry: boolean) {
   const shank = k.dark;
   return [
-    ...chestAndNeck(d, { throat: furry ? 1 : 0.88, wide: furry ? 1.05 : 0.95, deep: 1.05 }),
-    trunk(d.coat, [[0, 0.05, 0], [0.02, -0.36, -0.1], [0.05, -0.72, -0.3], [0.08, -0.98, -0.52]], furry ? [0.45, 0.35, 0.24, 0.12] : [0.46, 0.42, 0.28, 0.12], 18),
-    ball(d.bib, [0.01, -0.28, 0.14], [0.31, 0.4, 0.3]),
+    ...chestAndNeck(d, { throat: furry ? 1 : 0.8, wide: furry ? 1.05 : 1, deep: furry ? 1.05 : 1.16 }),
+    trunk(d.coat, [[0, 0.05, 0], [0.02, -0.36, -0.1], [0.05, -0.72, -0.3], [0.08, -0.98, -0.52]], furry ? [0.45, 0.35, 0.24, 0.12] : [0.46, 0.35, 0.23, 0.11], 18),
+    // Proud of breast, and drawn in to its waist: full all the way down it was a sausage.
+    ball(d.bib, furry ? [0.01, -0.28, 0.14] : [0.01, -0.2, 0.17], furry ? [0.31, 0.4, 0.3] : [0.31, 0.36, 0.29]),
     ...SIDES.flatMap(side => {
       const x = side * 0.21 + 0.02;
       return [
@@ -202,7 +203,8 @@ function jelly(d: Dress) {
   return [
     ...chestAndNeck(d, { wide: 0.86, throat: 0.95 }),
     trunk(d.coat, [[0, 0.1, 0], [0, -0.26, 0], [0, -0.52, 0]], [0.4, 0.31, 0.26], 14),
-    ...[-2, -1, 0, 1, 2].map(i => trunk(i % 2 ? d.bib : d.coat, [[i * 0.07, -0.34, 0.04], [i * 0.13, -0.66, 0.1 - Math.abs(i) * 0.05], [i * 0.2 + 0.05, -0.92, 0.06], [i * 0.24 - 0.05, -1.2 + Math.abs(i) * 0.06, 0.1]], [0.13, 0.1, 0.065, 0.02], 18, 8)),
+    // Their ends stay rounder than the skin's grid is fine: thinner, they came out torn.
+    ...[-2, -1, 0, 1, 2].map(i => trunk(i % 2 ? d.bib : d.coat, [[i * 0.08, -0.34, 0.04], [i * 0.15, -0.66, 0.12 - Math.abs(i) * 0.05], [i * 0.23 + 0.04, -0.94, 0.1], [i * 0.3 - 0.04, -1.2 + Math.abs(i) * 0.08, 0.16], [i * 0.36 + 0.05, -1.26 + Math.abs(i) * 0.14, 0.26]], [0.14, 0.11, 0.085, 0.066, 0.05], 22, 9)),
   ];
 }
 

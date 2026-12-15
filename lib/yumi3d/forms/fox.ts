@@ -31,7 +31,7 @@ import { guardian } from "./majesty";
      4 究極體 Nine-tailed sky fox, a guardian behind her, out to her left:
               its coat turned pale gold, a crown of crystal, four crystal
               wings, nine tails sweeping out behind her like a halo, each
-              ending in a blade, a floating mirror-shield, nine foxfires.
+              ending in a blade, nine foxfires.
 
    One soul for all of them (`foxSoul`): it naps and wakes, its tails sway
    and wag with joy, it sniffs, breathes, and all of it bounces with each
@@ -463,15 +463,7 @@ function buildSkyFox(): FormPiece {
     wing.position.set(side * 0.42, 0.42 - row * 0.12, -0.2);
     return wing;
   }));
-  // A mirror-shield floating at its side.
-  const disc = mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.05, 6), shell);
-  disc.rotation.x = Math.PI / 2;
-  const rim = mesh(new THREE.TorusGeometry(0.3, 0.016, 4, 6), light);
-  rim.rotation.z = Math.PI / 6;
-  const mirror = group(disc, rim, at(chestCore(0.06, shell, heart), 0, 0, 0.03));
-  mirror.position.set(-0.95, 0.3, 0.6);
-  mirror.rotation.y = 0.4;
-  const front = group(body, face, ...wings, mirror);
+  const front = group(body, face, ...wings);
   // Nine tails fanned out round her from behind, each ending in a blade of crystal.
   // From its hip they sweep out behind her, up over her and down past her right.
   const material = real(tailMaterial([[0, 0xd98a3a], [0.3, 0xf4ddb0], [0.8, 0xfff4e2], [1, 0xffc061]], FIRE), { fur: {} });
@@ -502,8 +494,6 @@ function buildSkyFox(): FormPiece {
         const side = i < 2 ? -1 : 1;
         piece.turn(wing, 0, 0, side * (Math.sin(f.c * 0.6 + (i % 2) * 0.6) * 0.08 + f.joy * 0.25 + hi * 0.5));
       });
-      piece.move(mirror, 0, Math.sin(f.t * 0.9) * 0.05, 0);
-      piece.turn(mirror, 0, Math.sin(f.c * 0.3) * 0.3, 0);
     };
   });
   front.scale.setScalar(GUARDIAN_SCALE);

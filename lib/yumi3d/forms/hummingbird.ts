@@ -191,7 +191,21 @@ function buildJetKnight(): FormPiece {
 /* 千翼守護: behind her, four wings of jewelled light, each with its afterimages, a crown of flowers. */
 function buildThousandWings(): FormPiece {
   const k = kitOf(COLOURS, 4);
-  const { body, neck, heartAt } = guardian(k, { build: "bird", tall: 0.9, chest: backOf(k), ruff: gorgetOf(), mane: false });
+  const { body, neck, heartAt } = guardian(k, { build: "bird", tall: 0.9, chest: backOf(k), ruff: k.pale, mane: false });
+  // Its gorget runs from its chin down its neck, over a white breast; ruby all down its front looked striped.
+  body.add(sized(mesh(new THREE.SphereGeometry(1, 16, 12), gorgetOf(), -0.08, 0.86, 0.24), 0.2, 0.3, 0.16));
+  // Its tail: a fan of feathers under it, and the two long rackets it has had since it was grown.
+  const green = backOf(k), ruby = gorgetOf();
+  const fan = group(...[-2, -1, 0, 1, 2].map(i => turned(group(sized(mesh(new THREE.SphereGeometry(1, 10, 6), i % 2 ? ruby : green, 0, -0.34, 0), 0.085, 0.36, 0.028)), 0.25, 0, i * 0.24)));
+  fan.position.set(0.07, -0.86, -0.42);
+  const rackets = [-1, 1].map(side => {
+    const one = streamer(k, 0.72, -0.16, green);
+    one.scale.setScalar(1.7);
+    one.position.set(0.07 + side * 0.04, -0.9, -0.5);
+    one.rotation.set(0, side < 0 ? Math.PI : 0, -0.3);
+    return one;
+  });
+  body.add(fan, ...rackets);
   const face = birdHead(k, 0.76, neck, { bill: 1.15, billDown: 0.16, billSide: 0.1 });
   face.look.head.add(crown("flower", k));
   face.face.rotation.y = 0.45;
