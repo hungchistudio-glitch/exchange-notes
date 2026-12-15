@@ -594,6 +594,8 @@ export function buildAxolotl(young?: Young<{ head: THREE.Group; eyes: THREE.Grou
   const perch = named("perch", group(all));
   perch.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)));
   perch.position.set(TUBE_RADIUS * 0.82, TUBE_FRONT * 0.42, 0);
+  // On its own it is on level ground, facing the reader (outfit.ts, buildCreature).
+  perch.userData.stands = 0;
   return grows(alive(group(perch), piece => {
     const bubbles = new Motes(piece, all, 12, new THREE.SphereGeometry(0.018, 11, 8), phys(0xeafaff, { roughness: 0.04, clearcoat: 1, transparent: true, opacity: 0.55, iridescence: 1 }));
     const drops = new Motes(piece, all, 8, new THREE.SphereGeometry(0.009, 8, 6), phys(0x8fd2f6, { roughness: 0.05, clearcoat: 1 }));

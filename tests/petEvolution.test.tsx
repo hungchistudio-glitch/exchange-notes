@@ -147,6 +147,54 @@ describe("a form as grains", () => {
   });
 });
 
+describe("in the studio", () => {
+  it("stands the ones built leaning on her side on level ground, and only there", async () => {
+    const { buildCreature } = await import("@/lib/yumi3d/outfit");
+    const { formFor } = await import("@/lib/yumi3d/forms");
+    const up = (root: THREE.Object3D) => {
+      root.updateMatrixWorld(true);
+      const found: THREE.Vector3[] = [];
+      root.traverse(part => { if (typeof part.userData.stands === "number") found.push(new THREE.Vector3(0, 1, 0).transformDirection(part.matrixWorld)); });
+      return found;
+    };
+    for (const id of ["pal-snail", "hatch-axolotl"]) {
+      for (const stage of [0, 1]) {
+        const [standing, ...more] = up(buildCreature(id, stage)!);
+        expect(more, `${id}@${stage}`).toHaveLength(0);
+        expect(standing.y, `${id}@${stage} stands`).toBeCloseTo(1, 5);
+      }
+      // On her it still leans as her side does.
+      expect(up(formFor(id, 1)!().front)[0].y, `${id} worn`).toBeLessThan(0.9);
+    }
+  });
+
+  it("draws every part of a form over the floor and under its cocoon, and its reflection under both", async () => {
+    const { buildCreature } = await import("@/lib/yumi3d/outfit");
+    const { layerForm, makeFloor } = await import("@/lib/yumi3d/evolution/cocoons");
+    const floor = makeFloor(-1, false, "#ffffff").mesh.renderOrder;
+    const orders = (root: THREE.Object3D) => {
+      const found: number[] = [];
+      root.traverse(part => { if (!(part as THREE.Group).isGroup) found.push(part.renderOrder); });
+      return found;
+    };
+    for (const [id, stage] of [["pal-snail", 4], ["pal-goldfish", 0], ["pal-jellyfish", 4], ["hatch-star-whale", 4]] as const) {
+      const form = buildCreature(id, stage)!;
+      const built = orders(form);
+      layerForm(form, true);
+      const over = orders(form);
+      expect(Math.min(...over), id).toBeGreaterThan(floor);
+      // The cocoon's membrane is drawn at 2.
+      expect(Math.max(...over), id).toBeLessThan(2);
+      const reflection = buildCreature(id, stage)!;
+      layerForm(reflection, false);
+      const under = orders(reflection);
+      expect(Math.max(...under), id).toBeLessThan(0);
+      // As they were among themselves: a bowl's water before its glass.
+      built.forEach((order, i) => { if (i && order !== built[i - 1]) expect(Math.sign(over[i] - over[i - 1]), id).toBe(Math.sign(order - built[i - 1])); });
+    }
+  });
+});
+
 describe("on the home", () => {
   async function home(words: number, seenStage: 0 | 1 | 2 | 3 | 4) {
     const { familyForPreview } = await import("@/lib/shop/family");

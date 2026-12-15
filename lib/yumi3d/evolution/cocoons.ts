@@ -341,6 +341,26 @@ export type Floor = {
   dispose(): void;
 };
 
+const FLOOR_ORDER = 1;
+
+/**
+ * Puts a form (`over`) in front of the floor, or its reflection under it.
+ *
+ * The floor is part clear and drawn over the reflections, so it sits among
+ * the clear parts of the forms, and whatever it is drawn after has to write
+ * its depth to be seen. A clear part that does not (the galaxy snail's shell,
+ * a fin, a glass bowl) was painted out from the horizon down (Chi,
+ * 2026-12-14). Each part keeps its place among its form's others; a form
+ * stays under its cocoon's membrane (2), and a reflection under the cocoon's.
+ * Groups are left alone: three.js sorts by a Group's order before any part's.
+ */
+export function layerForm(form: THREE.Object3D, over: boolean) {
+  form.traverse(part => {
+    if ((part as THREE.Group).isGroup) return;
+    part.renderOrder = (over ? FLOOR_ORDER + 0.1 : -1) + Math.min(8, Math.max(0, part.renderOrder)) / 10;
+  });
+}
+
 /**
  * The studio's floor at `y`, in Cosmic's black or Standard's white.
  * `toned`: the picture is tone mapped afterwards (post.ts), so its colours
@@ -365,7 +385,7 @@ export function makeFloor(y: number, night: boolean, accent: string, toned?: (co
   const material = new THREE.ShaderMaterial({ uniforms, vertexShader: floorVertex, fragmentShader: floorFragment, transparent: true });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.y = y;
-  mesh.renderOrder = 1;
+  mesh.renderOrder = FLOOR_ORDER;
   mesh.name = "evolution-floor";
   return { mesh, uniforms, shadow: uniforms.uShadow.value, dispose() { geometry.dispose(); material.dispose(); } };
 }
