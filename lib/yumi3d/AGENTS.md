@@ -211,6 +211,11 @@ Every piece Yumi can wear is built in code. There are no model files.
     strands, soft edges, the skin under it sunk (`underFur`) so it never
     shows through. The skin itself is coarser there, its triangles going to
     the hull.
+    It must stay cheap close up, where it fills the screen (31 frames a
+    second in WebKit at first, 58 since): never write `gl_FragDepth` in it
+    (the GPU then runs every layer of fur behind the first), few steps, and no
+    noise where `fwidth` says it is finer than a pixel. How the coat rounds
+    away (`rounds`) is what frays its edge.
   - **Its armour** is `forms/jewels.ts`: stones cut from an outline
     (`cutStone`, `bladeCut`, `featherCut`, …), solid and lit from within
     (the `gem` kind in `realism/skin.ts`), set in a metal `rim`. No uv and no

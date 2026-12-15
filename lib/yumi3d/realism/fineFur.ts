@@ -27,7 +27,11 @@ import type { FurOptions } from "./fur";
    where a pet is small, this costs less than what it replaces.
 
    A soft edge is drawn over what is behind it (its own blending, after
-   everything solid, `renderOrder`), but the fur still writes its depth.
+   everything solid, `renderOrder`), but the fur still writes its depth: its
+   hull's own, let in by part of the fur's length. It used to write the depth of
+   each strand it met, and a GPU that is told a pixel's depth by the shader must
+   run the shader for every layer of fur behind the first: a third of the cost
+   (2026-12-15, measured in WebKit).
    ========================================================= */
 
 export const FINE_DEFAULTS = { length: 0.06, spacing: 0.15, thickness: 0.78, lean: 2.1, flow: [0, -1, -0.4] as const, root: 0.62, tipMix: 0.2, clump: 0.5 };
@@ -100,7 +104,6 @@ varying vec3 vFurFlow;
 varying vec4 vFurToX;
 varying vec4 vFurToY;
 varying vec4 vFurToZ;
-uniform mat4 projectionMatrix;
 vec3 furTilt = vec3(0.0);
 vec3 furHash(vec3 p) {
   p = fract(p * vec3(0.1031, 0.1030, 0.0973));
@@ -116,7 +119,7 @@ float furNoise(vec3 p) {
 }
 `;
 
-const STEPS = 16;
+const STEPS = 10;
 
 /* The strands' grid is turned off every axis of the animal: square to one, a
    coat that hangs straight down came out in columns, like knitting. */
@@ -144,11 +147,20 @@ const FRAGMENT_BODY = /* glsl */ `
   vec3 skin = vFurPos - n * furL;
   vec3 drawn = (skin - flow * dot(skin, flow) * 0.68) / lockCell;
   float lockFine = smoothstep(0.3, 0.9, pixel / lockCell);
-  float locks = mix(furNoise(drawn) * 0.65 + furNoise(drawn * 2.3 + 5.0) * 0.35, 0.5, lockFine) - 0.5;
+  float locks = lockFine < 1.0 ? (furNoise(drawn) * 0.65 + furNoise(drawn * 2.3 + 5.0) * 0.35 - 0.5) * (1.0 - lockFine) : 0.0;
 
   float edge = 1.0 - clamp(facing / 0.34, 0.0, 1.0);
-  float softly = 1.0 - smoothstep(0.35, 1.0, edge);
-  float cover = softly, tone = 0.86, tips = 0.35, depthAt = furL * 0.4 / max(facing, 0.3);
+  /* How the coat rounds away under the look: past the turn of a head the look
+     goes in at the tips and out again, and never meets the skin. Taken as
+     flat, the hull ended there in a hard, straight cut. */
+  vec3 px = dFdx(vFurPos), py = dFdy(vFurPos);
+  float rounds = max(0.0, 0.5 * (dot(dFdx(n), px) / max(dot(px, px), 1e-10) + dot(dFdy(n), py) / max(dot(py, py), 1e-10)));
+  // (It is one number for a whole triangle: on a sharp fold too great, and a hole in the coat.)
+  rounds = min(rounds, 0.09 / furL);
+  // How near the skin it comes, 1 the tips, 0 the skin.
+  float nearest = max(0.0, 1.0 - max(facing, 0.0) * max(facing, 0.0) / max(2.0 * rounds * furL, 1e-4));
+  float softly = (1.0 - smoothstep(0.35, 1.0, edge)) * (1.0 - smoothstep(0.35, 1.0, nearest));
+  float cover = softly, tone = 0.86, tips = 0.35;
 
   if (fine < 0.995 && furL > uFurCell * 0.6) {
     float reach = furL / max(facing, 0.2);
@@ -156,7 +168,7 @@ const FRAGMENT_BODY = /* glsl */ `
     // Each pixel starts its own little way in, so the layers never show as bands.
     // (Not at its edge, where they would show as dots.)
     float start = mix(fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), 0.5, edge);
-    float seen = 0.0, sum = 0.0, sumTips = 0.0, found = -1.0;
+    float seen = 0.0, sum = 0.0, sumTips = 0.0;
     vec3 lean = vec3(0.0);
     const mat3 turn = ${TURN};
     vec3 at0 = turn * vFurPos, rdT = turn * rd, nT = turn * n, flowT = turn * flow;
@@ -164,8 +176,8 @@ const FRAGMENT_BODY = /* glsl */ `
     for (int i = 0; i < ${STEPS}; i++) {
       float t = dt * (float(i) + start);
       vec3 p = at0 + rdT * t;
-      float h = 1.0 + dot(rdT, nT) * t / furL;
-      if (h <= 0.0) break;
+      float h = 1.0 + (rounds * t * 0.5 - facing) * t / furL;
+      if (h <= 0.0 || h > 1.001) break;
       // Down the strand to where it grows: upright at its root, lying along the flow by its tip.
       float lie = h * h * (1.0 - 0.28 * h) * uFurLean + h * 0.35;
       vec3 q = p - nT * (h * furL) - flowT * (lie * furL);
@@ -196,11 +208,10 @@ const FRAGMENT_BODY = /* glsl */ `
       sumTips += w * smoothstep(0.55, 1.0, up) * (0.5 + r.y);
       lean += w * d / max(rad, 0.05);
       seen += w;
-      if (found < 0.0 && seen > 0.35) found = t;
-      if (seen > 0.97) break;
+      if (seen > 0.93) break;
     }
     // Between the strands, the down under them: never a hole in the middle of a coat.
-    float under = smoothstep(0.1, 0.3, facing);
+    float under = smoothstep(0.1, 0.3, facing) * (1.0 - smoothstep(0.2, 0.6, nearest));
     float left = (1.0 - seen) * under;
     sum += left * uFurRoot * 1.04;
     float all = seen + left;
@@ -209,24 +220,19 @@ const FRAGMENT_BODY = /* glsl */ `
     cover = mix(all, softly, fine);
     tone = mix(walked, tone, fine);
     tips = mix(walkedTips, tips, fine);
-    depthAt = mix(found >= 0.0 ? found : reach * 0.9, depthAt, fine);
     furTilt = mat3(vFurToX.xyz, vFurToY.xyz, vFurToZ.xyz) * (lean * turn) * (1.0 - fine) / max(vFurToZ.w, 1e-4);
   }
   if (shortly > 0.0) {
-    float hairCell = uFurCell * 0.6;
-    vec3 hp = (skin - flow * dot(skin, flow) * 0.87) / hairCell;
-    float hair = mix(furNoise(hp) * 0.6 + furNoise(hp * 2.1 + 3.0) * 0.4, 0.5, smoothstep(0.35, 1.0, pixel / hairCell)) - 0.5;
-    tone *= 1.0 + hair * 0.62 * shortly;
+    float hairCell = uFurCell * 0.6, hairFine = smoothstep(0.35, 1.0, pixel / hairCell);
+    if (hairFine < 1.0) {
+      vec3 hp = (skin - flow * dot(skin, flow) * 0.87) / hairCell;
+      float hair = (furNoise(hp) * 0.6 + furNoise(hp * 2.1 + 3.0) * 0.4 - 0.5) * (1.0 - hairFine);
+      tone *= 1.0 + hair * 0.62 * shortly;
+    }
   }
   // Short and gone where something sits on it.
   cover *= smoothstep(0.03, 0.2, vFurToY.w);
   if (cover < 0.02) discard;
-
-  // As deep as the strand it met, wherever its bones have taken it.
-  vec3 at = -vViewPosition;
-  at *= 1.0 + depthAt * vFurToZ.w / max(length(at), 1e-4);
-  vec4 furClip = projectionMatrix * vec4(at, 1.0);
-  gl_FragDepth = clamp(furClip.z / furClip.w * 0.5 + 0.5, 0.0, 1.0);
 
   // Light carried through pale hair fills its roots: white fur is not grey at the skin.
   float pale = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
@@ -281,12 +287,15 @@ export function fineFurMaterial(coat: THREE.MeshStandardMaterial, unit: number, 
   material.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = VERTEX_HEAD + shader.vertexShader.replace("#include <begin_vertex>", VERTEX_BODY);
+    shader.vertexShader = VERTEX_HEAD + shader.vertexShader.replace("#include <begin_vertex>", VERTEX_BODY).replace("#include <project_vertex>", `#include <project_vertex>
+// About where its strands are met, not at their tips: what sits in the coat is not covered by it.
+vec4 furIn = projectionMatrix * vec4(mvPosition.xyz * (1.0 + furLong * 0.3 * vFurToZ.w / max(length(mvPosition.xyz), 1e-4)), 1.0);
+gl_Position.z = furIn.z / furIn.w * gl_Position.w;`);
     shader.fragmentShader = FRAGMENT_HEAD + shader.fragmentShader
       .replace("#include <color_fragment>", FRAGMENT_BODY)
       .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal = normalize(normal + furTilt * 0.55);\n// Never turned away from the reader: past the edge, sheen has no end and comes out white.\nnormal = normalize(normal + normalize(vViewPosition) * max(0.0, 0.16 - dot(normal, normalize(vViewPosition))));")
       .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.specularF90 = min(material.specularF90, 0.22);\n#ifdef USE_SHEEN\nmaterial.sheenColor = mix(diffuseColor.rgb, vec3(1.0), 0.18) * max(material.sheenColor.r, max(material.sheenColor.g, material.sheenColor.b));\n#endif");
   };
-  material.customProgramCacheKey = () => "yumi-fur-fine-6";
+  material.customProgramCacheKey = () => "yumi-fur-fine-10";
   return material;
 }

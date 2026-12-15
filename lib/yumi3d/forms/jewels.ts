@@ -31,7 +31,7 @@ const bent = (x: number, y: number, z: number, b?: Bend): [number, number, numbe
 /** A coloured stone: `bright` where the light comes back out of it, `deep` a long way in. */
 export function stone(bright: THREE.ColorRepresentation, deep: THREE.ColorRepresentation, o: { lit?: number; scale?: number } = {}) {
   return real(phys(bright, {
-    metalness: 0, roughness: 0.06, ior: 1.5, clearcoat: 1, clearcoatRoughness: 0.03, flatShading: true, envMapIntensity: 0.9,
+    metalness: 0, roughness: 0.05, flatShading: true, envMapIntensity: 1.5,
     emissive: 0xffffff, emissiveIntensity: o.lit ?? 1,
   }), { skin: { kind: "gem", tint: deep, scale: o.scale ?? 0.1 } });
 }

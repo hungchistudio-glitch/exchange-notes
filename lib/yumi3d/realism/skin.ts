@@ -88,6 +88,21 @@ float skinNoise(vec3 p) {
   float e = skinHash3(i + vec3(0, 0, 1)).x, g = skinHash3(i + vec3(1, 0, 1)).x, h = skinHash3(i + vec3(0, 1, 1)).x, k = skinHash3(i + vec3(1, 1, 1)).x;
   return mix(mix(mix(a, b, f.x), mix(c, d, f.x), f.y), mix(mix(e, g, f.x), mix(h, k, f.x), f.y), f.z);
 }
+#if SKIN_KIND == 10
+// As skinCells, of centres that keep near the middle of their cells: eight are enough to look at, not twenty-seven.
+vec3 gemPlanes(vec3 p) {
+  vec3 i = floor(p - 0.5), f = p - 0.5 - i;
+  float d1 = 8.0, d2 = 8.0, id = 0.0;
+  for (int n = 0; n < 8; n++) {
+    vec3 o = vec3(float(n & 1), float((n >> 1) & 1), float(n >> 2));
+    vec3 r = skinHash3(i + o);
+    vec3 d = o + (r - 0.5) * 0.7 - f;
+    float q = dot(d, d);
+    if (q < d1) { d2 = d1; d1 = q; id = r.x; } else if (q < d2) d2 = q;
+  }
+  return vec3(sqrt(d1), sqrt(d2), id);
+}
+#endif
 // The nearest two cell centres: x the nearest's distance, y the next's, z the nearest's own number.
 vec3 skinCells(vec3 p) {
   vec3 i = floor(p), f = fract(p);
@@ -257,7 +272,7 @@ const COLOUR = /* glsl */ `
   // Where the light comes from is the room's, not the stone's: above, a little to the right.
   float lit = 0.5 + 0.62 * dot(seen, vec3(0.42, 0.66, 0.2));
   lit = mix(lit, abs(fract(dot(into, vec3(1.9, 2.7, 1.3))) * 2.0 - 1.0), 0.34);
-  vec3 cell = skinCells(p + into * 1.1);
+  vec3 cell = gemPlanes(p + into * 1.1);
   vec3 plane = normalize(skinHash3(vec3(cell.z * 91.7 + 1.0, cell.z * 37.1 + 5.0, 2.0)) - 0.5);
   float flash = smoothstep(0.45, 0.98, abs(dot(plane, into)));
   float flaw = 1.0 - smoothstep(0.0, 0.07, cell.y - cell.x);
