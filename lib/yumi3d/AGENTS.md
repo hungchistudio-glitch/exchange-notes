@@ -261,6 +261,28 @@ Every piece Yumi can wear is built in code. There are no model files.
     runs along the part's own long way, and a part carries its own stain in its
     points, so every wooden part of a pet is one material. Give each a `color`
     and delete its `uv`, or it is drawn by itself.
+  - **An animal of stone** (2026-12-16) is dressed in struck obsidian edged in
+    gold and in geodes; `souls/stoneShape.ts` has what they share (`flaked`, a
+    plate struck from an outline; `geode` and `druse`, the mouth of a cave with
+    crystals standing in it; `growths`; `whorl`, a shell that grows by the same
+    number each turn, and `alongWhorl`, a cord laid on it; `nightOpal`,
+    turned by `skyTurns`), and each has its own file: `crabShape.ts` (a city of
+    obsidian on its shell), `snailShape.ts` (a shell that is a clock, then a
+    galaxy), `batShape.ts` (an amethyst cave in its chest, wings of sliced
+    agate). Their shaders are the kinds `geode`, `whorl` and `hide`; the
+    hundreds of a part's `realRest` z say which picture it wears.
+  - **A bat that hangs** has its mouth drawn the other way up (`batHead`'s
+    `hung`): the smile of one the right way up is a sad one upside down. Its
+    cloak is `BatWing`, posed on the CPU from shut (0) to open (1); a wing held
+    open for good is `spreadWing`, its bones and skin one piece.
+  - Nothing inside a shell's mouth carries the lines of its growing: squeezed
+    into a few triangles they were teeth of a saw. A patch of colour in an opal
+    goes out toward its edges; cut off short it looked like torn paper.
+  - An animal with two skins (one bent on her ring, one standing by itself: the
+    young snail) pays for both in its file, which must stay under 160 kB: give
+    `finerSkin` a number.
+  - A guardian whose eyes stand on stalks is made a little smaller
+    (`behindForm(front, 1.86)`), or Cosmic's readings lie over them.
   - **The fawn's face is Chi's own dog's** (Chi, 2026-12-16: 可以讓小鹿的臉更像
     我的狗的臉，但要保持小鹿的型): chocolate, a white blaze that is narrow between
     its eyes and opens into a white muzzle, a cream spot over each eye, tan

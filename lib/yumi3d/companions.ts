@@ -1,20 +1,22 @@
 import * as THREE from "three";
 
 import { TUBE_FRONT, TUBE_RADIUS } from "./anatomy";
-import { bake, brass, clothBand, glaze, group, mesh, named, phys, shareMaterials, std, taperedTube, type NeckPiece } from "./outfitKit";
+import { bake, brass, clothBand, glaze, group, mesh, named, phys, shareMaterials, std, type NeckPiece } from "./outfitKit";
 import { real, realisable, realNow } from "./realism";
 import { finerSkin } from "./skin";
 import { coatMaterial } from "./skin/field";
 import { bell, bow, chimney, flower, grows, ladybird, leaf as leafOf, moonAndStar, pearls, pennant, porthole, put, sailorCap, sprout, tinyJelly, toadstool, twigNest, wreath } from "./keepsakes";
-import { setGem } from "./forms/jewels";
+import { collar as setCollar, setGem } from "./forms/jewels";
 import { jumpRing, tubeClamp } from "./station33Outfit";
-import { animal, crab, fish, furred, gaze, insect, Tendril, type Animal } from "./souls/creatures";
+import { fish, insect, Tendril, type Animal } from "./souls/creatures";
 import { dressOf as fishDress, goldfish } from "./souls/fishLook";
 import { bell as jellyBell, dewdrop, dressOf as jellyDress, hanging, heart as jellyHeart, onBell, type Bell } from "./souls/jellyShape";
+import { claw as clawOf, clawArm, crabHead, crabLives, dressOf as crabDress, PALE as CRAB_PALE, turban, walkingLeg } from "./souls/crabShape";
 import { CORAL, cupGeometry, dressOf as octoDress, octoHead, thickness } from "./souls/octoShape";
 import type { Tail } from "./forms/kit";
 import { feathers, openWing } from "./souls/birdShape";
-import { ball, fox, foxFoot, foxHeadShape, tube, type V3 } from "./souls/foxShape";
+import { batHead, cave, dressOf as batDress, earTips, hangingFoot, NIGHT as BAT_NIGHT, wingPair as wingsOf } from "./souls/batShape";
+import { ball, fox, foxFoot, foxHeadShape, lock, tube, type V3 } from "./souls/foxShape";
 import { dressOf as grubDress, grubHead, ring, wingPair, type Dress as GrubDress, type GrubHead } from "./souls/butterflyShape";
 import { COAT as HUMMER, COVERT as COVERT_GREEN, CREAM, dressOf as hummerDress, FLIGHT, hummerHead, sweptBy, TAIL, trumpet, type Dress as HummerDress, type HummerHead } from "./souls/hummingbirdLook";
 import { BACK, bands, chamHead, changing, coiledTail, dressOf as chamDress, GREEN, LIME, mitten, MOSS, spines, watching, type ChamHead, type Dress as ChamDress } from "./souls/chameleonShape";
@@ -22,6 +24,8 @@ import { blush, jade, jadeLump, leaf as jadeLeafOf, vine } from "./souls/leafSha
 import { bambooShoot, PANDA, PANDA_EYES, pandaBrush, pandaHeadShape, pandaRings, pandaTail } from "./souls/pandaShape";
 import { gauzeMaterial, gauzeWing, HOOD, lacquer, lampMaterial, plateMaterial, segments, sheet, twoTone, wingCase } from "./souls/insectShape";
 import { Glow, Motes, Puffs, Ripple } from "./souls/props";
+import { BACK as SNAIL_BACK, CREAM as SNAIL_CREAM, crystalSeam, dressOf as snailDress, FLESH as SNAIL_FLESH, footOf, houseOf, snailHead, snailLives } from "./souls/snailShape";
+import { alongWhorl, growths, turnedStone } from "./souls/stoneShape";
 import { moonLit } from "./souls/world";
 import { bump, clamp01, hash, hold, mix, smooth, Spring, TAU, wander, type SoulBuilder, type SoulFrame } from "./souls/soul";
 
@@ -343,51 +347,58 @@ export function buildChameleon(young?: Young<{ body: THREE.Group; head: ChamHead
   });
 }
 
-/* 寄居蟹: her hat is its house. Startled, nobody is home. */
-export function buildHermitCrab(young?: Young<{ shell: THREE.Group; tip: THREE.Vector3; guest: THREE.Group; stalks: THREE.Object3D[] }>): THREE.Object3D {
-  const stops: Array<[number, number]> = [];
-  for (let i = 0; i <= 22; i += 1) stops.push([i / 22, i % 2 ? 0xc8613a : 0xf7dcb8]);
-  // Growth lines laid down ring by ring (realism/).
-  const nacre = real(mapped(phys(0xffffff, { roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.1 }), along(stops, 0.4)), { skin: { kind: "shell", flow: [0, 1, 0] } });
-  // A turban: each turn sits on the last, narrower, up to a point.
-  const points: THREE.Vector3[] = [];
-  const girth = (t: number) => 0.17 * (1 - t) ** 0.95 + 0.008;
-  for (let i = 0; i <= 120; i += 1) {
-    const t = i / 120, a = 1.15 + t * TAU * 3.4, r = 0.165 * (1 - t) ** 1.02;
-    points.push(new THREE.Vector3(Math.sin(a) * r, 0.5 * t ** 0.82, Math.cos(a) * r));
-  }
-  const whorl = mesh(taperedTube(new THREE.CatmullRomCurve3(points), girth, 170, 20), nacre);
-  stripeAlong(whorl.geometry);
-  // Filled in behind, so no turn shows a gap.
-  const heart = mesh(new THREE.ConeGeometry(0.085, 0.36, 16), phys(0xf7dcb8, { roughness: 0.3 }), -0.02, 0.2, -0.04);
-  const mouth = points[0], next = points[2];
-  const doorway = group(
-    mesh(new THREE.CircleGeometry(0.15, 28), std(0x3a1c18, 0, 0.8), 0, 0, 0.004),
-    mesh(new THREE.TorusGeometry(0.162, 0.026, 10, 32), phys(0xffd9c4, { roughness: 0.2, clearcoat: 1 })),
-  );
-  doorway.position.copy(mouth);
-  doorway.lookAt(mouth.clone().multiplyScalar(2).sub(next));
-  const coral = phys(0xf2707a, { roughness: 0.4, clearcoat: 0.4 });
-  const anemone = group(mesh(new THREE.CylinderGeometry(0.04, 0.056, 0.07, 16), coral), mesh(new THREE.SphereGeometry(0.04, 14, 8), phys(0xffb3b0, { roughness: 0.5 }), 0, 0.03, 0));
+/* 寄居蟹: her hat is its house. Startled, nobody is home. Its shape is souls/crabShape.ts. */
+export function buildHermitCrab(stage: 0 | 1 = 0): THREE.Object3D {
+  const d = crabDress({ lit: 0.62, scale: 0.0115 });
+  const home = turban(d);
+  const { shell } = home;
+  // An anemone it has carried from house to house.
+  const coral = phys(0xf2707a, { roughness: 0.4, clearcoat: 0.4 }), tips = phys(0xffc2bd, { roughness: 0.45 });
+  const anemone = group(mesh(new THREE.CylinderGeometry(0.036, 0.056, 0.075, 14), coral, 0, 0.004, 0), mesh(new THREE.SphereGeometry(0.038, 14, 8), tips, 0, 0.036, 0));
   anemone.children[1].scale.y = 0.4;
-  const fronds = Array.from({ length: 10 }, (_, i) => { const one = new Tendril(coral, 0.105, t => 0.011 * (1 - t * 0.25), 5, 6); const a = (i / 10) * TAU; one.mesh.position.set(Math.cos(a) * 0.033, 0.03, Math.sin(a) * 0.033); one.mesh.rotation.y = -a; one.pose(0.5, 0.1, i); anemone.add(one.mesh); return one; });
-  anemone.position.set(-0.2, 0.235, 0.12); anemone.rotation.set(0.35, 0, 0.85);
-  const shell = group(whorl, heart, doorway, anemone);
-  shell.rotation.set(-0.16, 0.06, 0.12);
-  shell.position.y = 0.17;
+  const fronds = Array.from({ length: 12 }, (_, i) => { const one = new Tendril(i % 3 ? coral : tips, i % 2 ? 0.1 : 0.12, t => 0.0105 * (1 - t * 0.3) + 0.0035 * smooth((t - 0.7) * 4), 6, 6); const a = (i / 12) * TAU, r = i % 2 ? 0.034 : 0.026; one.mesh.position.set(Math.cos(a) * r, 0.036, Math.sin(a) * r); one.mesh.rotation.y = -a; one.pose(0.5, 0.1, i); anemone.add(one.mesh); return one; });
+  const seat = home.on(0.862, -0.34, 0.012);
+  anemone.position.set(...seat.at);
+  anemone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...seat.out));
+  shell.add(anemone);
+  // Older, a spire of crystal has grown from its tip, and more of it along the seam.
+  if (stage) {
+    const tip = home.on(0.03, 0).at, apex: V3 = [0, tip[1] - 0.05, 0];
+    shell.add(
+      put(setCollar(0.05, 0.03, d.gold, 10), apex[0], apex[1] + 0.014, apex[2]),
+      growths([[[0, apex[1], 0], [0, 1, 0], 0.04, 0.27], ...[0, 1, 2, 3, 4].map((i): readonly [V3, V3, number, number] => { const a = i * 1.2566 + 0.3; return [[Math.cos(a) * 0.028, apex[1] + 0.005, Math.sin(a) * 0.028], [Math.cos(a) * 0.62, 1, Math.sin(a) * 0.62], 0.021, 0.12 + (i % 2) * 0.035]; })], d.crystal, 3),
+      growths([0.6, 0.615, 0.632, 0.765, 0.778, 0.79, 0.803].map((t, i): readonly [V3, V3, number, number] => { const on = home.on(t, -0.62, -0.006); return [on.at, [on.out[0], on.out[1] + 0.5, on.out[2]], 0.0115 + (i % 3) * 0.003, 0.042 + (i % 3) * 0.02]; }), d.crystal, 9),
+    );
+  }
+  shell.rotation.set(-0.2, -0.1, 0.14);
+  shell.position.y = 0.19;
   const house = group(shell);
-  house.position.set(-0.07, 0.06, -0.06);
-  const one = crab(0xef6a3c);
-  const guest = group(one.group);
-  guest.scale.setScalar(0.56);
-  guest.position.set(0.08, 0.0, 0.34);
-  const all = group(house, guest);
+  house.position.set(-0.1, 0.02, -0.12);
+
+  const head = crabHead(stage, d, { scale: 0.315, at: [0, 0.175, 0], long: stage ? 1.15 : 0.8, feelers: 0.82 });
+  const arms = ([[-1, 0.042], [1, 0.084]] as const).map(([side, size]) => {
+    const big = side > 0, wrist: V3 = big ? [0.135, -0.03, 0.1] : [-0.105, -0.045, 0.1];
+    const hand = clawOf(d, size, side, { fat: big ? 1.08 : 0.92 });
+    hand.claw.position.set(...wrist);
+    hand.claw.rotation.set(0.16, big ? -0.12 : 0.2, side * (big ? -0.16 : 0.12));
+    const arm = group(clawArm([[0, 0, 0], [wrist[0] * 0.62, -0.02, 0.035], wrist], [0.036, 0.034, size * 0.36], d), hand.claw);
+    arm.position.set(side * 0.1, 0.115, 0.04);
+    return { arm, hand, side };
+  });
+  const legs = [-1, 1].flatMap(side => [0, 1].map(i => {
+    const leg = walkingLeg([[0, 0, 0], [side * 0.1, 0.035, 0.015 - i * 0.02], [side * 0.18, -0.03, 0.05 - i * 0.07], [side * 0.225, -0.112, 0.06 - i * 0.1]], 0.026, d);
+    leg.position.set(side * 0.1, 0.112, -0.005 - i * 0.06);
+    return leg;
+  }));
+  // What of it is soft goes back into its house.
+  const soft = tube(d.skin(CRAB_PALE, true), [[0, 0.18, -0.07], [-0.01, 0.195, -0.16], [-0.02, 0.215, -0.36]], [0.1, 0.112, 0.08], 8, 10);
+  const guest = group(soft, head.face, ...arms.map(one => one.arm), ...legs);
+  guest.position.set(0.075, 0, 0.165);
+  const all = finerSkin(group(house, guest));
   all.scale.setScalar(1.12);
-  const stalks: THREE.Object3D[] = [];
-  one.group.traverse(part => { if (part.name === "eye-stalk") stalks.push(part); });
-  young?.({ shell, tip: points[points.length - 1], guest, stalks });
 
   return grows(alive(group(all), piece => {
+    const lives = crabLives(piece, head, { arms, legs }, 6);
     const out = new Spring(1, 1.6, 0.6);
     const drop = new Spring(0, 2.4, 0.3);
     const bubbles = new Motes(piece, all, 10, new THREE.SphereGeometry(0.02, 12, 9), phys(0xe6f8ff, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.6 }));
@@ -400,15 +411,17 @@ export function buildHermitCrab(young?: Young<{ shell: THREE.Group; tip: THREE.V
       // In at once, and out again an eye at a time.
       const k = clamp01(out.to(hidden > 0.9 ? 0 : hidden > 0 ? 0.4 : mix(0.45, 1, f.awake), f.dt));
       // Gone to look at another house: this one is empty.
-      const home = Math.max(0.001, 1 - f.away);
-      piece.size(guest, mix(0.42, 1, k) * home, mix(0.4, 1, k) * home, mix(0.5, 1, k) * home);
+      const gone = Math.max(0.001, 1 - f.away);
+      piece.size(guest, mix(0.42, 1, k) * gone, mix(0.4, 1, k) * gone, mix(0.5, 1, k) * gone);
       wait -= f.dt * f.awake;
       if (wait < 0) { goal = (hash(f.t) - 0.5) * 0.36; wait = 2.6 + hash(f.t + 1) * 3; }
       const step = k > 0.8 ? Math.sign(goal - x) * Math.min(Math.abs(goal - x), f.dt * 0.12) : 0;
       x += step;
       const walking = Math.abs(step) > 1e-5 ? 1 : 0;
-      one.live(f, 6, clamp01(k * 1.4) * (f.awake > 0.2 ? 1 : 0.3), walking);
-      piece.move(guest, 0, (1 - k) * 0.1 + Math.abs(Math.sin(f.t * 8)) * 0.01 * walking, -(1 - k) * 0.24);
+      head.look.live(f, 6, clamp01(k * 1.4) * (f.awake > 0.2 ? 1 : 0.2));
+      head.mouth.set(clamp01(f.say * 2));
+      lives(f, k, walking);
+      piece.move(guest, 0, (1 - k) * 0.06 + Math.abs(Math.sin(f.t * 8)) * 0.01 * walking, -(1 - k) * 0.2);
       const fall = drop.to(0, f.dt);
       piece.move(all, x, 0, 0);
       piece.move(house, 0, (k - 1) * 0.035 + fall * 0.05, 0);
@@ -416,13 +429,14 @@ export function buildHermitCrab(young?: Young<{ shell: THREE.Group; tip: THREE.V
       piece.turn(house, 0, 0, Math.sin(f.t * 8) * 0.05 * walking + fall * 0.5 + Math.sin(f.c * 0.7) * 0.02);
       fronds.forEach((frond, i) => frond.pose(0.35 + Math.sin(f.t * 1.3 + i) * 0.3 + (1 - k) * 0.5, 0.35, f.t * 2 + i * 0.8, 0.2, 0.75 + k * 0.25));
       bubbles.show();
-      for (let i = 0; i < 10; i += 1) { const u = (f.t * 0.35 + i / 10) % 1; bubbles.set(i, 0.04 + Math.sin(u * 9 + i) * 0.04 + (hash(i) - 0.5) * 0.1, 0.17 + u * 0.3, 0.42, bump(u) * (0.4 + hash(i + 2) * 0.7) * f.awake * k); }
+      for (let i = 0; i < 10; i += 1) { const u = (f.t * 0.35 + i / 10) % 1; bubbles.set(i, 0.07 + Math.sin(u * 9 + i) * 0.04 + (hash(i) - 0.5) * 0.1, 0.17 + u * 0.3, 0.42, bump(u) * (0.4 + hash(i + 2) * 0.7) * f.awake * k); }
       for (let i = 0; i < 4; i += 1) dust.set(i, hidden > 1.5 ? (2.1 - hidden) / 0.6 : -1, (i - 1.5) * 0.2, 0.05, 0.3, 0.45, 1.4);
     };
   }), {
     keep(stage) {
-      shell.add(put(pennant(0x2f7fd6), 0.02, 0.46, 0, 0.26, 0, 0.3, -0.12));
-      if (stage > 1) shell.add(put(porthole(), 0.14, 0.21, 0.11, 0.1, -0.15, 0.85), put(chimney(), -0.1, 0.33, -0.02, 0.17, 0, 0, 0.3));
+      const flag = home.on(0.06, -0.4, 0).at;
+      shell.add(put(pennant(0x2f7fd6), flag[0], flag[1] + 0.02, flag[2], 0.26, 0, 0.3, -0.12));
+      if (stage > 1) shell.add(put(porthole(), 0.05, 0.2, 0.2, 0.1, -0.3, 0.3), put(chimney(), -0.1, 0.33, -0.02, 0.17, 0, 0, 0.3));
     },
   });
 }
@@ -731,28 +745,37 @@ export class Membrane {
   }
 }
 
-/* 蝙蝠: up when you are asleep. It does not see what is upside down about it. */
-export function buildBat(young?: Young<{ look: Animal; creature: THREE.Group; trunk: THREE.Mesh; wings: Membrane[] }>): THREE.Object3D {
-  const iron = std(0x4a4f5c, 0.85, 0.3);
-  const fur = furred(0x4b3a55);
-  const look = animal({ fur: 0x4b3a55, pale: 0x7c6387, ears: "tuft", inner: 0xd99ab0, muzzle: 0.16, nose: 0x2a1822, iris: 0xffc94d, eye: 0.13 });
-  for (const side of [-1, 1]) { const fang = mesh(new THREE.ConeGeometry(0.026, 0.085, 8), phys(0xffffff, { roughness: 0.2 }), side * 0.065, -0.27, 0.5); fang.rotation.x = Math.PI; look.head.add(fang); }
-  const face = group(look.group);
-  face.scale.setScalar(0.23);
-  face.position.set(0, 0.36, 0.02);
-  const trunk = mesh(new THREE.SphereGeometry(0.075, 20, 16), fur, 0, 0.2, 0); trunk.scale.set(1, 1.45, 0.95);
-  const ruff = mesh(new THREE.SphereGeometry(0.062, 16, 12), furred(0x7c6387), 0, 0.26, 0.035);
-  const feet = [-1, 1].map(side => group(mesh(new THREE.CapsuleGeometry(0.011, 0.06, 4, 8), fur, side * 0.026, 0.07, 0), mesh(new THREE.TorusGeometry(0.014, 0.0045, 6, 14, 4), iron, side * 0.026, 0.032, 0)));
-  const wings = [-1, 1].map(side => { const wing = new Membrane(side, 0.36, 0.245, 0.092); wing.mesh.position.set(0, 0.29, 0); wing.pose(0, 0); return wing; });
-  const creature = group(trunk, ruff, face, ...feet, ...wings.map(w => w.mesh));
+/* 蝙蝠: up when you are asleep. It does not see what is upside down about it.
+   (Made finer, Chi, 2026-12-15: ears folded like fans, fingers in its wings,
+   feet that hold on; souls/batShape.ts.) `stage` 1 is its first form
+   (forms/bat.ts): amethyst at the points of its ears, a hollow stone for a
+   clasp. */
+export function buildBat(stage: 0 | 1 = 0): THREE.Object3D {
+  const d = batDress();
+  const head = batHead(stage, d, { scale: 0.214, at: [0, 0.362, 0.018], ears: stage ? 0.84 : 0.78, hung: true }), { look } = head;
+  const trunk = group(
+    tube(d.fur, [[0, 0.085, 0], [0, 0.15, 0], [0, 0.23, 0], [0, 0.3, 0.004]], [0.036, 0.062, 0.068, 0.05], 10, 10),
+    ball(d.face, [0, 0.2, 0.028], [0.05, 0.075, 0.048]),
+    // Its mantle, hanging the way it hangs: toward its feet only as far as it has to.
+    ...Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * TAU, c = Math.cos(a), s = Math.sin(a), far = i > 1 && i < 9 ? 0.078 : 0.092; return lock(d.mantle, [s * 0.04, 0.312, c * 0.04], [s * far, 0.252 + (i % 2) * 0.012, c * 0.092], 0.027, [s * 0.016, 0.012, c * 0.016], 0.14); }),
+  );
+  const feet = [-1, 1].map(side => put(group(tube(d.limb, [[side * 0.002, 0.085, 0], [0, 0.05, 0.002], [0, 0.026, 0.004]], [0.017, 0.0115, 0.0085], 6, 7), hangingFoot(d, 0.0092, 0.0125, [0, 0.034, 0.004])), side * 0.026, 0.002, 0));
+  const wings = wingsOf(d, { width: 0.37, height: 0.262, wrap: 0.093 });
+  for (const wing of wings) wing.mesh.position.set(0, 0.288, 0);
+  if (stage) {
+    earTips(head, d, { r: 0.074, h: 0.34 });
+    wings.forEach((wing, i) => wing.thumb.add(growths([[[0, 0, 0], [(i ? 1 : -1) * 0.3, 1, 0.35], 0.0078, 0.04]], d.crystal, i)));
+  }
+  const creature = group(trunk, head.face, ...feet, ...wings.map(wing => wing.mesh));
+  if (stage) creature.add(put(cave(d, 0.03, { n: 7, seed: 2 }), 0, 0.268, 0.103, 1, -0.1));
   // Built standing: it is the whole of it that is turned over.
-  const flip = group(creature);
+  const flip = group(finerSkin(creature));
   flip.rotation.z = Math.PI;
   flip.scale.setScalar(1.12);
   flip.position.y = -0.07;
-  const perch = group(jumpRing(0.03, 0.009, iron), mesh(new THREE.CylinderGeometry(0.0095, 0.0095, 0.15, 10), iron, 0, -0.072, 0));
-  perch.children[1].rotation.z = Math.PI / 2;
-  young?.({ look, creature, trunk, wings });
+  // The bar it hangs from: obsidian, capped with gold.
+  const rod = turnedStone([[0, -0.074], [0.0094, -0.074], [0.0086, 0], [0.0094, 0.074], [0, 0.074]], BAT_NIGHT, d.stone, 8);
+  const perch = group(jumpRing(0.03, 0.009, d.gold), put(group(rod, ...[-0.07, 0, 0.07].map(y => put(setCollar(0.0124, 0.012, d.gold, 8), 0, y, 0))), 0, -0.072, 0, 1, 0, 0, Math.PI / 2));
 
   return grows(alive(group(perch, flip), piece => {
     const open = new Spring(0, 1.1, 0.5);
@@ -787,9 +810,9 @@ export function buildBat(young?: Young<{ look: Animal; creature: THREE.Group; tr
     };
   }), {
     keep(stage) {
-      creature.add(put(bow(0xd8364a), 0, 0.272, 0.1, 0.15));
+      creature.add(put(bow(0xd8364a), 0, 0.272, 0.112, 0.15));
       if (stage < 2) return;
-      const charm = group(mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.07, 5), iron, 0, -0.035, 0), put(moonAndStar(), 0, -0.1, 0, 0.085));
+      const charm = group(mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.07, 5), d.gold, 0, -0.035, 0), put(moonAndStar(), 0, -0.1, 0, 0.085));
       perch.add(put(charm, 0.066, -0.076, 0.005));
       return f => { charm.rotation.z = Math.sin(f.t * 1.4) * 0.14 + f.joy * Math.sin(f.t * 9) * 0.3; };
     },
@@ -1144,39 +1167,33 @@ const low = new THREE.Vector3();
 
 // -------------------------------------------------------------------- brow
 
-/* 蝸牛: all the way along her brow, and by tonight, all the way back. */
-export function buildSnail(young?: Young<{ house: THREE.Group; coil: THREE.Mesh; pts: THREE.Vector3[]; balls: THREE.Group[]; feelers: THREE.Mesh[] }>): THREE.Object3D {
-  // Wet, lumpy flesh and a shell of growth lines (realism/).
-  const flesh = real(phys(0xe9c39a, { roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.2 }), { skin: { kind: "wet", scale: 0.06 } });
-  const stops: Array<[number, number]> = [];
-  for (let i = 0; i <= 14; i += 1) stops.push([i / 14, i % 2 ? 0xf7c9a0 : 0xd9714f]);
-  const shellMat = real(mapped(phys(0xffffff, { roughness: 0.16, clearcoat: 1, iridescence: 0.4 }), along(stops)), { skin: { kind: "shell", flow: [1, 0, 0] } });
-  // A flat spiral, its side to the reader.
-  const pts: THREE.Vector3[] = [];
-  for (let i = 0; i <= 90; i += 1) { const t = i / 90, a = -1.9 + t * TAU * 2.6, r = 0.088 * (1 - t) ** 1.05; pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, t * 0.04)); }
-  const coil = mesh(taperedTube(new THREE.CatmullRomCurve3(pts), t => 0.066 * (1 - t) ** 0.9 + 0.004, 130, 16), shellMat);
-  stripeAlong(coil.geometry);
-  const house = group(coil); house.position.set(0.05, 0.135, -0.008); house.rotation.z = 0.2;
-  const foot = mesh(taperedTube(new THREE.CatmullRomCurve3([[0.235, 0.008, 0], [0.15, 0.016, 0], [0.04, 0.03, 0], [-0.07, 0.036, 0], [-0.125, 0.045, 0]].map(([x, y, z]) => new THREE.Vector3(x, y, z))), t => 0.004 + 0.041 * smooth(t * 1.45), 40, 18), flesh);
-  const neck = new Tendril(flesh, 0.15, t => 0.043 * (1 - t * 0.12), 10, 12);
-  const head = group(mesh(new THREE.SphereGeometry(0.045, 18, 14), flesh));
-  const ink = std(0x0c0c0e, 0.1, 0.1);
-  const stalks = [-1, 1].map(side => { const one = new Tendril(flesh, 0.085, t => 0.0085 * (1 - t * 0.25), 6, 8); one.mesh.position.set(-0.005, 0.028, side * 0.02); one.mesh.rotation.x = side * 0.3; const eye = mesh(new THREE.SphereGeometry(0.0155, 12, 10), ink); const shine = mesh(new THREE.SphereGeometry(0.005, 6, 5), std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.8 }), -0.005, 0.006, 0.011); const ball = group(eye, shine); one.mesh.add(ball); head.add(one.mesh); return { one, ball }; });
-  const feelers = [-1, 1].map(side => { const f = mesh(new THREE.CapsuleGeometry(0.005, 0.022, 4, 8), flesh, -0.042, -0.006, side * 0.016); f.rotation.z = Math.PI / 2 + 0.4; head.add(f); return f; });
-  const smile = mesh(new THREE.TorusGeometry(0.018, 0.003, 5, 12, 1.5), std(0x9a5f44, 0, 0.6), -0.018, -0.006, 0.037); smile.rotation.z = -2.6; head.add(smile);
-  const neckAt = group(neck.mesh); neckAt.position.set(-0.11, 0.035, 0); neckAt.rotation.z = 0.75;
-  const tip = new THREE.Vector3();
-  /** The body from 1 (all out) to 0 (gone in), its neck leaning `lean`. */
-  const stretch = (k: number, lean: number, t: number, look: number) => {
-    neck.pose(lean, 0.05, t, 0.03, Math.max(0.12, k));
-    tip.copy(neck.tip).applyEuler(neckAt.rotation).add(neckAt.position);
-    head.position.copy(tip);
-    head.scale.setScalar(Math.max(0.05, smooth(k * 1.4)));
-    stalks.forEach(({ one, ball }, i) => { one.pose(0.35 * Math.sin(t * 0.9 + i * 1.7) - look, 0.1, t * 1.3 + i, 0.1, clamp01(k * 1.5 - 0.35) * 0.95 + 0.05); ball.position.copy(one.tip); });
-  };
-  stretch(1, -0.2, 0.5, 0);
-  young?.({ house, coil, pts, balls: stalks.map(one => one.ball), feelers });
-  const snail = group(foot, neckAt, head, house);
+/* 蝸牛: all the way along her brow, and by tonight, all the way back. Its shape is souls/snailShape.ts. */
+export function buildSnail(stage: 0 | 1 = 0): THREE.Object3D {
+  const d = snailDress({ lit: 0.62, scale: 0.015 });
+  const main = d.skin(SNAIL_FLESH), pale = d.skin(SNAIL_CREAM, true), back = d.skin(SNAIL_BACK);
+  const home = houseOf(d);
+  const house = group(home.shell);
+  // Older, crystal has grown all along its seam, both sides of it, and a cord of gold within that.
+  if (stage) house.add(
+    ...[0.62, -0.62].flatMap(v => [crystalSeam(home, d.crystal, { from: 0.5, to: 0.985, n: 19, v: v * 1.16, r: 0.0105, h: 0.048, seed: v > 0 ? 1 : 4 }), alongWhorl(home, 0.1, 0.985, v * 0.9, 0.0042, d.gold, { lift: 0.001, steps: 54, sides: 4 })]),
+    put(setGem(0.018, d.crystal, d.gold, { sides: 8, claws: 5 }), 0, 0, 0.115),
+  );
+  house.position.set(0.06, 0.172, -0.012);
+  house.rotation.z = 0.12;
+  // One foot, and the soft of it going up into its house, its mantle rolled round the door.
+  const foot = group(...footOf(d, 0.42, 0.048)); foot.position.x = 0.045; foot.rotation.y = Math.PI;
+  const soft = group(tube(main, [[-0.06, 0.035, 0], [-0.056, 0.085, -0.006], [-0.048, 0.18, -0.012]], [0.052, 0.058, 0.056], 8, 10), tube(d.skin(0xf6d2a8, true), Array.from({ length: 9 }, (_, i): V3 => { const a = (i / 8) * TAU; return [-0.048 + Math.cos(a) * 0.057, 0.16 + Math.cos(a) * 0.005, -0.012 + Math.sin(a) * 0.06]; }), [0.0135, 0.0145, 0.0135], 22, 7));
+  // Its neck bends to look at you, and its head the rest of the way: turned about, it bends the other way.
+  const BEND = 0.42, NOD = 0.42;
+  const head = snailHead(stage, d, { scale: 0.175, at: [-0.088, 0.158, 0], long: stage ? 1.15 : 0.95 });
+  head.face.rotation.y = -Math.PI / 2 + NOD;
+  const nape = tube(main, [[0.03, -0.012, 0], [-0.025, 0.02, 0], [-0.062, 0.076, 0], [-0.076, 0.142, 0]], [0.046, 0.052, 0.048, 0.05], 12, 10);
+  const chest = tube(pale, [[-0.045, 0.004, 0], [-0.088, 0.05, 0], [-0.104, 0.112, 0]], [0.036, 0.036, 0.034], 8, 8);
+  const ridge = tube(back, [[0.04, 0.02, 0], [0.004, 0.056, 0], [-0.03, 0.1, 0], [-0.045, 0.15, 0]], [0.022, 0.03, 0.028, 0.026], 10, 8);
+  const neck = group(nape, chest, ridge, head.face);
+  neck.position.set(-0.1, 0.036, 0);
+  neck.rotation.y = BEND;
+  const snail = group(finerSkin(group(foot, soft, neck, house), 4900));
   // In the brow's frame the tube runs along Z and out is X: it walks the upper edge, three quarters to the reader.
   const stand = group(snail);
   const lean = 0.62;
@@ -1192,11 +1209,11 @@ export function buildSnail(young?: Young<{ house: THREE.Group; coil: THREE.Mesh;
   snail.scale.setScalar(1.45);
 
   return grows(alive(track, piece => {
+    const lives = snailLives(piece, head, 5);
     const slime = new Motes(piece, path, 26, new THREE.CircleGeometry(0.02, 10), phys(0xeafbff, { roughness: 0.02, clearcoat: 1, transparent: true, opacity: 0.5, iridescence: 1, depthWrite: false, side: THREE.DoubleSide }));
     const drops = new Motes(piece, path, 5, new THREE.SphereGeometry(0.012, 10, 8), phys(0xaee4ff, { roughness: 0.03, clearcoat: 1 }));
     const glow = new Glow(piece, house, 0xffb48a, 0.28, [0, 0, 0.08]);
     const body = new Spring(1, 1.1, 0.6);
-    const want = { x: 0, y: 0 };
     let x = 0, dir = 1, turn = 1, shut = 0, was = false;
     const trail = Array.from({ length: 26 }, () => ({ x: 0, age: 9 }));
     let laid = 0, n = 0;
@@ -1204,22 +1221,28 @@ export function buildSnail(young?: Young<{ house: THREE.Group; coil: THREE.Mesh;
       if (f.joy > 0.6 && !was) shut = 1.7;
       was = f.joy > 0.3;
       shut = Math.max(0, shut - f.dt);
-      const k = clamp01(body.to(shut > 0 ? 0 : mix(0.35, 1, f.awake), f.dt));
+      const k = clamp01(body.to(shut > 0 ? 0 : mix(0.5, 1, f.awake), f.dt));
       // Rain is what it has been waiting for.
       const pace = f.awake * k * (0.016 + f.world.rain * 0.026 + f.world.study * 0.01);
       x += dir * pace * f.dt * 1.6;
       if (x > 0.2) dir = -1; else if (x < -0.2) dir = 1;
       turn += (dir - turn) * (1 - Math.exp(-f.dt * 1.6));
-      const creep = f.t * (2 + pace * 60);
+      const creep = f.t * (2 + pace * 60), about = (1 + turn) / 2;
       piece.move(snail, x, 0, 0);
-      // Built heading left (-X): turned about to come back.
-      snail.rotation.y = (1 + turn) * Math.PI / 2;
-      gaze(f, snail, 5, want);
-      stretch(k, -0.2 + Math.sin(f.c * 0.6) * 0.22, f.t, want.x * 0.4 * -Math.sign(turn || 1));
-      piece.size(foot, 1, mix(0.45, 1, k) * (1 + Math.sin(creep) * 0.035), 1);
+      // Built heading left (-X): turned about, toward the reader, to come back; its face on them all the way round.
+      snail.rotation.y = about * Math.PI;
+      head.look.live(f, 5, clamp01(k * 1.3) * (f.awake > 0.2 ? 1 : 0.2));
+      head.mouth.set(clamp01(f.say * 2));
+      lives(f, k);
+      // Gone in, its neck is drawn back under its house and down.
+      piece.turn(neck, 0, -2 * BEND * about, 0);
+      piece.turn(head.face, 0, -2 * NOD * about, 0);
+      piece.move(neck, (1 - k) * 0.07, (1 - k) * 0.008 + Math.sin(f.c * 0.6) * 0.004 * f.awake, 0);
+      piece.size(neck, mix(0.5, 1, k), mix(0.5, 1, k), mix(0.6, 1, k));
+      piece.size(foot, mix(0.8, 1, k), mix(0.7, 1, k) * (1 + Math.sin(creep) * 0.035), 1);
       piece.turn(house, 0, 0, Math.sin(creep * 0.5) * 0.05 * f.awake + (1 - k) * -0.12 + Math.sin(f.t * 20) * 0.08 * f.joy);
       piece.move(house, 0, (k - 1) * 0.025, 0);
-      feelers.forEach((feeler, i) => piece.turn(feeler, 0, 0, Math.sin(f.t * 5 + i * 2) * 0.3 * k));
+      piece.move(soft, 0, (k - 1) * 0.02, 0);
       laid += pace * f.dt * 1.6;
       if (laid > 0.014) { laid = 0; n = (n + 1) % 26; trail[n].x = x + dir * -0.1; trail[n].age = 0; }
       slime.show();
@@ -1231,8 +1254,8 @@ export function buildSnail(young?: Young<{ house: THREE.Group; coil: THREE.Mesh;
   }), {
     size: [snail],
     keep(stage) {
-      house.add(put(sprout(), 0.0, 0.13, 0.01, 0.15, 0, 0, -0.1));
-      if (stage > 1) house.add(put(flower(0xffffff), 0.0, 0.205, 0.025, 0.1, -0.2), put(flower(0xff9fb8), -0.075, 0.1, 0.045, 0.07, 0, -0.2), put(flower(0xffd25a, 0xf2953a), 0.08, 0.09, 0.045, 0.065, 0, 0.2));
+      house.add(put(sprout(), 0.0, 0.155, 0.0, 0.15, 0, 0, -0.1));
+      if (stage > 1) house.add(put(flower(0xffffff), 0.05, 0.15, 0.045, 0.1, -0.2), put(flower(0xff9fb8), -0.075, 0.11, 0.06, 0.07, 0, -0.2), put(flower(0xffd25a, 0xf2953a), 0.105, 0.09, 0.055, 0.065, 0, 0.2));
     },
   });
 }
@@ -1374,14 +1397,14 @@ export function buildCaterpillar(young?: Young<{ grub: THREE.Group[]; worm: THRE
 export const COMPANION_HEAD: Record<string, () => THREE.Object3D> = {
   "pal-red-panda": buildRedPanda,
   "pal-chameleon": buildChameleon,
-  "pal-hermit-crab": buildHermitCrab,
+  "pal-hermit-crab": () => buildHermitCrab(),
 };
 export const COMPANION_NECK: Record<string, () => NeckPiece> = { "pal-fox": buildFoxScarf };
 export const COMPANION_NECKLACE: Record<string, () => THREE.Object3D> = { "pal-goldfish": () => buildGoldfishBowl() };
-export const COMPANION_EARRINGS: Record<string, () => THREE.Object3D> = { "pal-jellyfish": () => buildJellyfish(), "pal-bat": buildBat };
+export const COMPANION_EARRINGS: Record<string, () => THREE.Object3D> = { "pal-jellyfish": () => buildJellyfish(), "pal-bat": () => buildBat() };
 export const COMPANION_PIN: Record<string, () => THREE.Object3D> = { "pal-hummingbird": buildHummingbird };
 export const COMPANION_CHARM: Record<string, () => THREE.Object3D> = { "pal-octopus": () => buildOctopus(), "pal-firefly-jar": buildFireflyJar };
-export const COMPANION_BROW: Record<string, () => THREE.Object3D> = { "pal-snail": buildSnail };
+export const COMPANION_BROW: Record<string, () => THREE.Object3D> = { "pal-snail": () => buildSnail() };
 export const COMPANION_MOUTH: Record<string, () => THREE.Object3D> = { "pal-caterpillar": buildCaterpillar };
 
 /** Every id here, for the catalogue's test. */

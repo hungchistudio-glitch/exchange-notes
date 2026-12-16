@@ -1,277 +1,279 @@
 import * as THREE from "three";
 
+import { TUBE_RADIUS } from "../anatomy";
 import { buildHermitCrab } from "../companions";
-import { group, mesh, phys, std } from "../outfitKit";
-import { real } from "../realism";
-import { TAU } from "../souls/soul";
-import { crystal, gem, litCrystal, type FormPiece } from "./crystal";
-import {
-  at, behindForm, besideForm, core, crown, formLife, head, kitOf, limb, markings, ringForm, shield, sized, turned,
-  warrior, weapon, type Colours, type Head, type Kit, type V3,
-} from "./kit";
-import { guardian } from "./majesty";
+import { group, mesh } from "../outfitKit";
+import { finerSkin } from "../skin";
+import { AQUA, claw, clawArm, crabHead, crabLives, dressOf, geodeBoss, helmet, NIGHT, PALE, plate, SHELL, shellCity, SLATE, tower, walkingLeg, type Dress } from "../souls/crabShape";
+import { ball, tube, type V3 } from "../souls/foxShape";
+import { stood, surfaceOf } from "../souls/seaShape";
+import { turnedStone } from "../souls/stoneShape";
+import type { FormPiece } from "./crystal";
+import { calmFor } from "./eyes";
+import { collar, growthCut, inlay, mirrored, type V2 } from "./jewels";
+import { at, behindForm, besideForm, formLife, ringForm, turned } from "./kit";
 
 /* =========================================================
    The hermit crab's forms (Chi, 2026-12-12): 鉗盾騎士 → 城塞守護.
    It loves its home and it keeps it: the house it carries grows into a
-   castle, and the castle into a fortress round her.
+   city, and the city into a mountain with lamps in its windows.
 
      0 寶寶   in its turban shell on her head (companions.ts)
-     1 少年   尖塔寄居蟹: a crystal spire on the shell's tip, its eye stalks
-              longer, almond eyes with an iris
-     2 成年   水晶城寄居蟹: on her ring, its shell grown into a crystal
-              castle of three towers, the gate lit
-     3 完全體 鉗盾騎士: beside her, the shell its back armour, one claw a
-              shield and a lance in the other hand, its eye stalks helmed
-     4 究極體 城塞守護: behind her, a whole crystal fortress, two great
-              claws like shields, a crown of towers, a core in its gate
+     1 少年   尖塔寄居蟹: a spire of crystal on the shell's tip
+     2 成年   水晶城寄居蟹: on her ring, each turn of its shell a terrace with
+              a wall round it, three towers of obsidian, a lamp in each window
+     3 完全體 鉗盾騎士: beside her on four legs, the city on its back, a tower
+              on each shoulder, its great claw its shield, a lance in the other
+     4 究極體 城塞守護: behind her, the shell grown as big as a hill, a city
+              winding up it to its spire, a hollow of crystal alight in its breast
+
+   Made finer (Chi, 2026-12-15: 石 黑曜岩與晶洞 · 城塔肩甲、長槍):
+   souls/crabShape.ts is its shape and what it is of, souls/stoneShape.ts the
+   stone.
    ========================================================= */
 
-const COLOURS: Colours = { body: 0xef6a3c, pale: 0xffd8c4, dark: 0x8a3b22, crystal: 0xa8e6ff, glow: 0x5cc8ff, core: 0xf2fbff, iris: 0xffbf2a };
-const NACRE = 0xf3e1d0;
-
-/** The shell it carries: pearly, its growth laid down ring by ring (realism/). */
-const nacreOf = (k: Kit) => real(phys(new THREE.Color(NACRE).lerp(new THREE.Color(k.c.crystal), k.g.metal * 0.5), {
-  roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.08, iridescence: 0.35 + k.g.metal, iridescenceIOR: 1.5,
-}), { skin: { kind: "shell", flow: [0, 1, 0] } });
-
-/** A tower of crystal: a shaft, a crenellated platinum ring, a roof, a lit window toward +Z. Its foot at the origin. */
-function tower(k: Kit, r: number, h: number, spire = false) {
-  const shaft = mesh(new THREE.CylinderGeometry(r, r * 1.12, h, 8), k.shell, 0, h / 2, 0);
-  const crenel = turned(mesh(new THREE.TorusGeometry(r * 1.08, r * 0.14, 4, 8), k.trim, 0, h, 0), Math.PI / 2);
-  const merlons = Array.from({ length: 4 }, (_, i) => {
-    const a = (i / 4) * TAU + Math.PI / 4;
-    return mesh(new THREE.BoxGeometry(r * 0.34, r * 0.4, r * 0.34), k.trim, Math.cos(a) * r * 1.05, h + r * 0.3, Math.sin(a) * r * 1.05);
-  });
-  const roof = mesh(new THREE.ConeGeometry(r * 0.95, r * 2.1, 8), k.clear, 0, h + r * 1.4, 0);
-  const window = sized(mesh(new THREE.BoxGeometry(1, 1, 1), k.light, 0, h * 0.62, r * 1.0), r * 0.36, r * 0.7, r * 0.1);
-  const parts: THREE.Object3D[] = [shaft, crenel, ...merlons, roof, window];
-  if (spire) parts.push(at(litCrystal(r * 0.3, r * 1.6, k.shell, k.heart), 0, h + r * 2.3, 0));
-  return group(...parts);
-}
-
-/**
- * The house it carries, grown into a castle: the turban it was, each turn
- * narrower, with towers of crystal standing on it and a lit gate facing +Z.
- * Its foot at the origin, about `size` tall.
- */
-function castle(k: Kit, size: number, towers: number) {
-  const s = size;
-  // The turban, turn on turn, stepping in as it rises.
-  const profile = [new THREE.Vector2(0.001, 0)];
-  const turns = 4;
-  for (let i = 0; i < turns; i += 1) {
-    const r = s * 0.44 * (1 - i * 0.2), y = s * 0.13 * i;
-    profile.push(new THREE.Vector2(r, y), new THREE.Vector2(r * 1.04, y + s * 0.05), new THREE.Vector2(r * 0.84, y + s * 0.13));
-  }
-  profile.push(new THREE.Vector2(0.001, s * 0.56));
-  const mound = mesh(new THREE.LatheGeometry(profile, 18), nacreOf(k));
-  const keep = at(tower(k, s * 0.09, s * 0.5, true), 0, s * 0.42, -s * 0.03);
-  const ring = Array.from({ length: towers - 1 }, (_, i) => {
-    const a = Math.PI / 2 + (i - (towers - 2) / 2) * (towers > 3 ? 0.95 : 1.5);
-    return at(tower(k, s * 0.07, s * (0.3 + (i % 2) * 0.06)), Math.cos(a) * s * 0.3, s * 0.18, Math.sin(a) * s * 0.26 - s * 0.04);
-  });
-  // The gate, at the mouth of the shell where it used to come out: lit, under a platinum arch.
-  const door = sized(mesh(new THREE.CircleGeometry(1, 16, 0, Math.PI), k.light, 0, s * 0.04, s * 0.44), s * 0.1, s * 0.16, 1);
-  const arch = mesh(new THREE.TorusGeometry(s * 0.105, s * 0.016, 4, 14, Math.PI), k.trim, 0, s * 0.04, s * 0.445);
-  const gate = group(door, arch);
-  return { castle: group(mound, keep, ...ring, gate), gate, door };
-}
-
-/** Its head: wide and low, eyes up on stalks, its mouthparts below; `helmed` caps the stalks in crystal. */
-function crabHead(k: Kit, scale: number, place: V3, o: { helmed?: boolean } = {}): Head {
-  return head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", muzzle: 0, eyesOnTop: true, eye: 0.08, wide: 1.1 }, {
-    marks: false,
-    stage: k.g.stage, scale, at: place, mouth: [0, -0.2, 0.42], mouthSize: 0.07,
-    dress(look) {
-      look.head.scale.set(1.15, 0.78, 0.95);
-      for (const [i, eye] of look.eyes.entries()) {
-        const side = i ? 1 : -1;
-        // Up on a stalk, a little out.
-        eye.position.set(side * 0.3, 0.74, 0.16);
-        const stalk = mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.36, 10), k.fur, side * 0.29, 0.54, 0.12);
-        stalk.rotation.z = -side * 0.08;
-        look.head.add(stalk);
-        if (o.helmed) {
-          const cap = mesh(new THREE.SphereGeometry(0.125, 16, 8, 0, TAU, 0, Math.PI * 0.55), k.shell, side * 0.3, 0.76, 0.14);
-          const band = turned(mesh(new THREE.TorusGeometry(0.118, 0.012, 4, 18), k.trim, side * 0.3, 0.74, 0.14), Math.PI / 2 - 0.2);
-          look.head.add(cap, band, at(litCrystal(0.022, 0.12, k.shell, k.heart), side * 0.3, 0.9, 0.12));
-        }
-      }
-      // Its mouthparts: two small pale plates that work as it talks.
-      for (const side of [-1, 1]) {
-        const plate = sized(mesh(new THREE.SphereGeometry(0.07, 10, 8), k.pale, side * 0.07, -0.18, 0.42), 1, 1.3, 0.6);
-        look.head.add(plate);
-      }
-    },
-  });
-}
-
-/** A crab's walking leg hanging from its hip at the origin, down -Y and out: thigh, knee, a pointed tip. One skin. */
-function crabLeg(material: THREE.Material, length: number, r: number) {
-  return group(...limb([[0, 0, 0, r], [0, -length * 0.45, length * 0.12, r * 0.9, 1.1], [0, -length * 0.75, length * 0.1, r * 0.7], [0, -length, length * 0.02, r * 0.3]], [[material, Infinity]], { radial: 8, open: true }));
-}
-
-/** A great claw at its wrist (the origin), out along +X: a palm, a fixed finger, and a moving one. */
-function bigClaw(k: Kit, size: number) {
-  const palm = sized(mesh(new THREE.SphereGeometry(size, 16, 12), k.fur, size * 0.6, 0, 0), 1.15, 0.8, 0.6);
-  const fixed = turned(mesh(new THREE.ConeGeometry(size * 0.32, size * 1.1, 10), k.fur, size * 1.75, -size * 0.25, 0), 0, 0, -Math.PI / 2 - 0.15);
-  const moving = group(turned(mesh(new THREE.ConeGeometry(size * 0.3, size * 1.0, 10), k.fur, size * 0.5, 0, 0), 0, 0, -Math.PI / 2 + 0.1));
-  moving.position.set(size * 1.25, size * 0.3, 0);
-  const teeth = [0, 1, 2].map(i => turned(mesh(new THREE.ConeGeometry(size * 0.07, size * 0.18, 4), k.shell, size * (1.4 + i * 0.22), -size * 0.08, 0), 0, 0, 0));
-  return { claw: group(palm, fixed, moving, ...teeth), moving };
-}
+const SIDES = [-1, 1] as const;
 
 // ------------------------------------------------------------- 1 少年
 
-/* 尖塔寄居蟹: a crystal spire on its shell's tip, its eye stalks longer, almond eyes with an iris. */
+/* 尖塔寄居蟹: a crystal spire on its shell's tip, more of it along its seam, its eye stalks longer. */
 function buildYoung(): FormPiece {
-  const k = kitOf(COLOURS, 1);
-  const crab = buildHermitCrab(({ shell, tip, stalks }) => {
-    // Grown from the last turn of the shell, where it narrows to its point.
-    shell.add(at(litCrystal(0.04, 0.2, k.shell, k.heart), tip.x, tip.y - 0.17, tip.z));
-    const iris = std(COLOURS.iris, 0, 0.22, { emissive: COLOURS.glow, emissiveIntensity: 0.35 });
-    const slit = std(0x07080a, 0.1, 0.1);
-    for (const stalk of stalks) {
-      const [rod, ball, shine] = stalk.children as THREE.Mesh[];
-      // Longer: the stalk stretched, the eye carried up on it.
-      rod.scale.y = 1.7;
-      rod.position.y = 0.11;
-      ball.position.y += 0.1;
-      shine.position.y += 0.1;
-      // An almond with an iris, a slit of a pupil in it.
-      ball.material = iris;
-      ball.scale.set(1.15, 0.82, 1);
-      const pupil = sized(mesh(new THREE.SphereGeometry(0.03, 10, 8), slit, 0, ball.position.y, 0.055), 0.45, 1.2, 0.35);
-      stalk.add(pupil);
-    }
-  });
-  const front = group(crab);
+  const front = group(buildHermitCrab(1));
   front.scale.setScalar(1.12);
   return { band: group(), front, alive: true };
 }
 
 // ------------------------------------------------------------- 2 成年
 
-/* 水晶城寄居蟹: on her ring, its shell grown into a crystal castle of three towers, the gate lit. */
-function buildCastleCrab(): FormPiece {
-  const k = kitOf(COLOURS, 2);
-  // Its body sits on the ring, the castle up on its back, its face toward you.
-  const carapace = sized(mesh(new THREE.SphereGeometry(0.2, 22, 14), k.fur, 0, 0.12, 0.06), 1.3, 0.62, 1);
-  const belly = sized(mesh(new THREE.SphereGeometry(0.17, 16, 10), k.pale, 0, 0.07, 0.1), 1.2, 0.45, 0.9);
-  const { castle: home, door } = castle(k, 0.62, 3);
-  home.position.set(-0.02, 0.14, -0.1);
-  home.rotation.y = 0.2;
-  const face = crabHead(k, 0.3, [0, 0.16, 0.26]);
-  const UP = [0, 0.04, 0.02] as const, DOWN = [0, -0.03, 0.05] as const;
+/* 水晶城寄居蟹: on her ring, its legs let down over it, the city on its back. */
+function buildCityCrab(): FormPiece {
+  const d = dressOf({ lit: 0.68, scale: 0.02, mended: 0.3 }), SCALE = 1.6;
+  const { city } = shellCity(d, {
+    towers: [[0, -56, 0.04, 0.19], [0, 4, 0.032, 0.115], [1, 66, 0.036, 0.17], [1, -80, 0.029, 0.13]],
+    walls: [[0, -120, 70, 13], [1, -100, 80, 9]],
+    windows: [[0, -78, 0.04, 0.034], [0, -26, 0.04, 0.034], [0, -14, 0.3, 0.026], [1, 20, 0.0, 0.026], [1, -30, 0.0, 0.026], [1, -58, 0.0, 0.024], [2, 20, 0.0, 0.018], [2, -30, 0.0, 0.018]],
+    spire: [0.032, 0.32], road: true,
+  });
+  const home = at(city, -0.07, 0.215, -0.15);
+  home.scale.setScalar(1.28);
+  home.rotation.set(-0.06, 0, 0.05);
+  const face = crabHead(2, d, { scale: 0.4, at: [0, 0.2, 0.17], calm: calmFor(2), long: 1.05, feelers: 0.8 });
+  const UP = [0, 0.02, 0.02] as const, DOWN = [0, -0.04, 0.04] as const;
   face.look.group.position.set(...UP);
-  // Three walking legs a side, down over the ring.
-  const legs = [-1, 1].flatMap(side => [0, 1, 2].map(i => {
-    const leg = crabLeg(k.fur, 0.2, 0.025);
-    leg.position.set(side * 0.18, 0.1, 0.12 - i * 0.12);
-    leg.rotation.set(0, side * (i - 1) * 0.35, side * 0.7);
+  face.look.head.add(stood(at(geodeBoss(d, 0.115, { n: 9, seed: 2 }), ...face.on([0, 0.14, 0], [0, 0.7, 0.8], 0.9, 0.01)), [0, 1, -0.8], [0, 0.7, 0.8]));
+  // Its own back, and the soft of it going into its house.
+  const trunk = [ball(d.skin(0xdc4a24), [0, 0.19, 0.0], [0.17, 0.12, 0.15]), tube(d.skin(PALE, true), [[0.01, 0.2, -0.04], [0.06, 0.215, -0.12], [0.11, 0.225, -0.22]], [0.1, 0.12, 0.1], 8, 10)];
+  const tubeY = -(TUBE_RADIUS * 0.88) / SCALE, tubeR = TUBE_RADIUS / SCALE, over = (a: number, lift: number): readonly [number, number] => [tubeY + Math.cos(a) * (tubeR + lift), Math.sin(a) * (tubeR + lift)];
+  // Two legs to each side, let down over the front of the ring and the back of it, their points to it.
+  const legs = SIDES.flatMap(side => [0, 1].map(i => {
+    const hip: V3 = [side * 0.15, 0.16, i ? 0.0 : 0.12], way = i ? -0.35 : 1, [ky, kz] = over(0.4 * way, 0.17), [ay, az] = over(0.9 * way, 0.07), [ty, tz] = over(1.35 * way, 0.008);
+    const on = (x: number, y: number, z: number): V3 => [side * x - hip[0], y - hip[1], z - hip[2]];
+    const leg = walkingLeg([[0, 0, 0], on(i ? 0.36 : 0.31, ky, kz), on(i ? 0.47 : 0.4, ay, az), on(i ? 0.5 : 0.41, ty, tz)], 0.037, d, { spines: true });
+    leg.position.set(...hip);
     return leg;
   }));
-  // Its claws held up in front, the right one the bigger.
-  const claws = [-1, 1].map(side => {
-    const made = bigClaw(k, side > 0 ? 0.075 : 0.055);
-    made.claw.position.set(side * 0.2, 0.14, 0.24);
-    made.claw.rotation.set(0, side > 0 ? -0.9 : Math.PI + 0.9, side * 0.4);
-    return made;
+  const arms = SIDES.map(side => {
+    const big = side > 0, size = big ? 0.104 : 0.062, wrist: V3 = big ? [0.19, -0.02, 0.13] : [-0.15, -0.045, 0.15];
+    const hand = claw(d, size, side, { fat: big ? 1.08 : 0.94 });
+    hand.claw.position.set(...wrist);
+    hand.claw.rotation.set(0.1, big ? -0.14 : 0.2, side * (big ? -0.14 : 0.14));
+    if (big) hand.claw.add(turned(at(geodeBoss(d, 0.046, { n: 6, seed: 5 }), side * 0.006, size * 1.0, size * 0.52), -0.06));
+    const arm = group(clawArm([[0, 0, 0], [wrist[0] * 0.66, -0.02, 0.05], wrist], [0.05, 0.046, size * 0.36], d), hand.claw);
+    arm.position.set(side * 0.13, 0.15, 0.2);
+    return { arm, hand, side };
   });
-  const lit = markings(k, [[-0.1, 0.2, 0.2, 0.08, 0.4], [0.1, 0.2, 0.2, 0.08, -0.4], [0, 0.22, 0.22, 0.06, 0]]);
-  const heart = at(core(k, 0.03), 0, 0.12, 0.27);
-  const front = group(home, carapace, belly, face.face, ...legs, ...claws.map(c => c.claw), ...lit, heart);
+  const body = group(...trunk);
+  const front = group(home, body, face.face, ...legs, ...arms.map(one => one.arm));
+  finerSkin(front);
   formLife(front, {
-    seed: 91, head: face, up: UP, down: DOWN, tilt: 0.15, body: carapace,
-    lights: [{ at: [0, 0.18, 0.18], colour: k.c.glow, size: 0.3, base: 0.6 }, { parent: home, at: [0, 0.04, 0.3], colour: 0xfff2c0, size: 0.24, base: 0.5 }],
-    more: piece => f => {
-      // It waves the big claw now and then, as if it knew you; the gate light breathes.
-      const wave = Math.max(0, Math.sin(f.c * 0.7)) * f.awake + f.joy;
-      claws.forEach((c, i) => piece.turn(c.moving, 0, 0, (i ? 1 : -1) * (0.1 + Math.max(0, Math.sin(f.t * 5)) * 0.35 * wave)));
-      piece.size(door, 1, 1 + Math.sin(f.t * 1.2) * 0.04, 1);
-      legs.forEach((leg, i) => piece.turn(leg, 0, 0, Math.sin(f.t * 1.5 + i) * 0.03 * f.awake));
-    },
+    seed: 91, head: face, up: UP, down: DOWN, tilt: 0.1, body,
+    lights: [{ parent: home, at: [-0.08, 0.12, 0.34], colour: 0xffd890, size: 0.34, base: 0.36 }, { parent: home, at: [0, 0.8, 0.04], colour: AQUA, size: 0.26, base: 0.4 }],
+    more: piece => { const lives = crabLives(piece, face, { arms, legs }, 91); return f => lives(f); },
   });
-  return ringForm(front, 104, 1.6);
+  return ringForm(front, 104, SCALE);
 }
 
 // ------------------------------------------------------------- 3 完全體
 
-/* 鉗盾騎士: beside her, the shell its back armour, a claw for a shield, a lance, its eye stalks helmed. */
+/** A lance up +Y, held at the origin: a shaft, a bell of obsidian over the hand, a long cone with gold wound about it, its last third crystal. */
+function lanceOf(d: Dress) {
+  const night = (y: number, c: THREE.Color) => { c.set(NIGHT).lerp(dusk, Math.min(1, Math.max(0, y))); };
+  const thread = Array.from({ length: 30 }, (_, i): V3 => { const t = i / 29, y = 0.2 + t * 0.52, a = t * Math.PI * 7, r = 0.047 - t * 0.0255; return [Math.cos(a) * r, y, Math.sin(a) * r]; });
+  return group(
+    turnedStone([[0, -0.44], [0.017, -0.4], [0.0155, -0.1], [0.0155, 0.1]], night, d.stone, 8),
+    turnedStone([[0.0155, 0.085], [0.07, 0.1], [0.088, 0.135], [0.06, 0.165], [0.05, 0.19], [0.0215, 0.78], [0, 0.78]], night, d.stone, 8),
+    mesh(growthCut(0.026, 0.34, 2, 6), d.crystal, 0, 0.76, 0),
+    tubeOf(thread, 0.0042, d.gold), at(collar(0.029, 0.035, d.gold, 6), 0, 0.75, 0), at(collar(0.062, 0.024, d.gold, 8), 0, 0.172, 0), at(collar(0.023, 0.026, d.gold, 6), 0, -0.2, 0),
+    at(collar(0.023, 0.022, d.gold, 6), 0, -0.4, 0), turned(at(mesh(growthCut(0.019, 0.085, 5, 5), d.crystal), 0, -0.405, 0), Math.PI),
+    ...Array.from({ length: 5 }, (_, i) => { const a = (i / 5) * Math.PI * 2; return turned(at(mesh(growthCut(0.011, 0.075, i, 5), d.crystal), Math.cos(a) * 0.08, 0.13, Math.sin(a) * 0.08), Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); }),
+  );
+}
+const dusk = new THREE.Color(SLATE);
+const tubeOf = (points: readonly V3[], r: number, material: THREE.Material) => { const one = tube(material, points, [r, r, r], points.length, 3); one.geometry.deleteAttribute("uv"); return one; };
+
+/* 鉗盾騎士: beside her on its four legs, upright from the waist, the city on its back. */
 function buildClawKnight(): FormPiece {
-  const k = kitOf(COLOURS, 3);
-  const lance = weapon("lance", k);
-  const guard = shield("claw", k, 0.3);
-  const w = warrior(k, { stance: "crab", lower: "legs", weapon: lance.object, shield: guard, hands: k.dark, front: k.pale });
-  const face = crabHead(k, 0.52, [w.neck[0], w.neck[1] - 0.24, w.neck[2] + 0.04], { helmed: true });
-  const UP = [0, 0.05, 0.03] as const, DOWN = [0, -0.04, 0.1] as const;
-  face.look.group.position.set(...UP);
-  // Its house on its back: a castle carried as armour.
-  const { castle: home } = castle(k, 0.62, 3);
-  home.position.set(w.back[0], w.back[1] - 0.2, w.back[2] - 0.12);
-  home.rotation.x = -0.25;
-  // Two small walking legs a side, still a crab's, at its hips.
-  const legs = [-1, 1].flatMap(side => [0, 1].map(i => {
-    const leg = crabLeg(k.fur, 0.24, 0.028);
-    leg.position.set(side * 0.24, 0.66, -0.05 - i * 0.12);
-    leg.rotation.set(0, 0, side * 1.1);
+  const d = dressOf({ lit: 0.74, scale: 0.026, mended: 0.38, sheen: 0.7 }), main = d.skin(SHELL), pale = d.skin(PALE), back = d.skin(0xdc4a24);
+  const trunk = [
+    ball(main, [0, 0.6, -0.01], [0.205, 0.145, 0.2]), ball(pale, [0, 0.55, 0.04], [0.15, 0.1, 0.15]), ball(back, [0, 0.66, -0.07], [0.17, 0.12, 0.16]),
+    tube(main, [[0, 0.6, 0], [0, 0.78, 0], [0, 0.96, -0.005], [0, 1.12, 0]], [0.16, 0.142, 0.175, 0.15], 10, 12),
+    ball(main, [0, 1.07, -0.01], [0.235, 0.12, 0.155]), tube(main, [[0, 1.1, 0.0], [0, 1.22, 0.01], [0, 1.34, 0.02]], [0.14, 0.13, 0.15], 6, 10),
+  ];
+  const legs = SIDES.flatMap(side => [0, 1].map(i => {
+    const hip: V3 = [side * 0.13, 0.6, i ? -0.09 : 0.08], on = (x: number, y: number, z: number): V3 => [side * x - hip[0], y - hip[1], z - hip[2]];
+    const leg = walkingLeg(i ? [[0, 0, 0], on(0.4, 0.7, -0.15), on(0.54, 0.31, -0.19), on(0.57, 0.0, -0.17)] : [[0, 0, 0], on(0.31, 0.645, 0.22), on(0.385, 0.28, 0.3), on(0.39, 0.0, 0.31)], 0.062, d, { spines: true });
+    leg.position.set(...hip);
     return leg;
   }));
-  w.front.add(face.face, home, ...legs);
-  formLife(w.front, {
-    seed: 93, head: face, up: UP, down: DOWN, body: w.body, swordArm: w.swordArm, shieldArm: w.shieldArm, weapon: lance.object,
-    lights: [{ at: [0, 1.05, 0.3], colour: k.c.glow, size: 0.32, base: 0.7 }, { parent: home, at: [0, 0.03, 0.3], colour: 0xfff2c0, size: 0.28, base: 0.5 }],
-    more: piece => f => legs.forEach((leg, i) => piece.turn(leg, 0, 0, Math.sin(f.t * 2 + i * 1.3) * 0.08 * f.awake)),
+  // Its greaves: a plate of obsidian down each shin, where the shin is.
+  legs.forEach((leg, n) => {
+    const side = n < 2 ? -1 : 1, hind = n % 2, knee: V3 = hind ? [side * 0.27, 0.1, -0.06] : [side * 0.18, 0.045, 0.14], ankle: V3 = hind ? [side * 0.41, -0.29, -0.1] : [side * 0.255, -0.32, 0.22];
+    const mid: V3 = [(knee[0] + ankle[0]) / 2, (knee[1] + ankle[1]) / 2, (knee[2] + ankle[2]) / 2], up: V3 = [knee[0] - ankle[0], knee[1] - ankle[1], knee[2] - ankle[2]], out: V3 = [side * 0.55, 0.1, hind ? 0.5 : 1];
+    const one = plate(d, mirrored([[0, 0.14], [0.034, 0.1], [0.044, 0.02], [0.03, -0.09], [0, -0.14]]), 0.018, { bend: { x: 0.052 }, seed: n, edge: 0.0055 }), long = Math.hypot(...out);
+    stood(at(one, mid[0] + (out[0] / long) * 0.054, mid[1] + 0.01, mid[2] + (out[2] / long) * 0.054), up, out);
+    leg.add(one);
   });
-  return besideForm(w.front, 1.6);
+  // The breast: one hollow stone, sawn through, its crystals over its heart; obsidian laid round it.
+  const breastLine: V2[] = mirrored([[0, 0.135], [0.08, 0.16], [0.17, 0.13], [0.188, 0.04], [0.15, -0.07], [0.08, -0.15], [0, -0.185]]);
+  const breast = turned(at(geodeBoss(d, 0.17, { outline: breastLine, bend: { x: 0.2, y: 0.6 }, n: 13, seed: 7, tall: 0.34, middle: [0, 0.01] }), 0, 1.0, 0.178), -0.04);
+  const lames = [0, 1, 2].map(i => turned(at(plate(d, mirrored([[0, 0.034], [0.07, 0.036], [0.118 - i * 0.008, 0.024], [0.11 - i * 0.008, -0.022], [0.05, -0.034], [0, -0.045]]), 0.02, { bend: { x: 0.15 }, seed: i + 3, edge: 0.0055 }), 0, 0.815 - i * 0.062, 0.152 + i * 0.012), -0.1));
+  const gorget = [-2, -1, 0, 1, 2].map(i => { const a = i * 0.62; return stood(at(plate(d, mirrored([[0, 0.052], [0.05, 0.044], [0.062, 0.0], [0.035, -0.045], [0, -0.07]]), 0.019, { bend: { x: 0.14 }, seed: i + 9, edge: 0.0055 }), Math.sin(a) * 0.172, 1.165, Math.cos(a) * 0.152), [-Math.sin(a) * 0.5, 1, -Math.cos(a) * 0.5], [Math.sin(a), 0.5, Math.cos(a)]); });
+  const skirt = [-2, -1, 0, 1, 2].map(i => {
+    const a = i * 0.62, long = 1 - Math.abs(i) * 0.06, one = group(plate(d, mirrored([[0, 0.01], [0.062, 0.0], [0.078, -0.08], [0.058, -0.16], [0, -0.225]]), 0.022, { bend: { x: 0.16 }, seed: i + 20, edge: 0.0065, middle: [0, -0.09] }), at(mesh(growthCut(0.0155, 0.06, i + 4, 5), d.crystal), 0, -0.035, 0.016));
+    one.children[1].rotation.set(Math.PI, 0, 0);
+    one.scale.setScalar(long);
+    return stood(at(one, Math.sin(a) * 0.205, 0.665, Math.cos(a) * 0.19), [-Math.sin(a) * 0.42, 1, -Math.cos(a) * 0.42], [Math.sin(a), 0.3, Math.cos(a)]);
+  });
+  const body = group(...trunk, breast, ...lames, ...gorget, ...skirt);
+  const arms = SIDES.map(side => {
+    const shield = side > 0, size = shield ? 0.168 : 0.082, wrist: V3 = shield ? [0.11, -0.33, 0.16] : [-0.045, -0.4, 0.05];
+    const hand = claw(d, size, side, { fat: shield ? 1.12 : 1 });
+    hand.claw.position.set(...wrist);
+    if (shield) {
+      hand.claw.rotation.set(-0.04, 0.22, -0.2);
+      // Its great claw is its shield: a plate of obsidian over the hand of it, a hollow stone for a boss.
+      hand.claw.add(at(group(
+        plate(d, mirrored([[0, 0.175], [0.06, 0.155], [0.112, 0.08], [0.118, -0.02], [0.075, -0.115], [0, -0.165]]), 0.026, { bend: { x: 0.19, y: 0.34 }, seed: 31, edge: 0.008 }),
+        at(geodeBoss(d, 0.068, { n: 8, seed: 12 }), 0, 0.01, 0.02),
+        ...SIDES.map(s => at(mesh(inlay([[s * 0.03, 0.13], [s * 0.084, 0.06], [s * 0.088, -0.03], [s * 0.035, -0.115]], 0.0055, 0.006, { steps: 8, lift: 0.022, bend: { x: 0.19, y: 0.34 } }), d.gold), 0, 0, 0)),
+      ), side * 0.01, size * 0.95, size * 0.6));
+    } else hand.claw.rotation.set(Math.PI / 2, 0, 0);
+    // A tower on each shoulder, standing on plates lapped down its arm.
+    const pauldron = group(
+      at(tower(d, 0.088, 0.135, { merlons: 8, roof: 1.5, foot: 0.5, seed: side + 6 }), 0, 0.085, 0),
+      ...[0, 1, 2].map(i => turned(at(plate(d, mirrored([[0, 0.05], [0.07, 0.04], [0.1 - i * 0.008, -0.005], [0.07, -0.052], [0, -0.07]]), 0.022, { bend: { x: 0.11, y: 0.2 }, seed: i + side * 4, edge: 0.0062 }), 0, 0.03 - i * 0.062, 0.102 - i * 0.004), -0.36 + i * 0.16)),
+    );
+    pauldron.rotation.set(0, side * 0.75, 0);
+    const holder = group(pauldron);
+    holder.position.set(side * 0.035, 0.02, 0.0);
+    holder.rotation.z = -side * 0.2;
+    const arm = group(clawArm(shield ? [[0, 0, 0], [0.09, -0.17, -0.02], [0.135, -0.3, 0.05], wrist] : [[0, 0, 0], [-0.07, -0.18, -0.03], [-0.065, -0.33, -0.02], wrist], [0.085, 0.07, 0.06, shield ? 0.058 : 0.036], d), hand.claw, holder);
+    arm.position.set(side * 0.25, 1.09, 0.0);
+    if (!shield) arm.rotation.z = -0.36;
+    return { arm, hand, side };
+  });
+  const [swordArm, shieldArm] = arms.map(one => one.arm);
+  const lance = lanceOf(d);
+  lance.position.set(-0.045, -0.4, 0.05 + 0.082 * 1.92);
+  lance.rotation.set(0.05, 0, 0.44);
+  swordArm.add(lance);
+  const { city } = shellCity(d, {
+    towers: [[0, -64, 0.052, 0.26], [0, 30, 0.04, 0.14], [1, 74, 0.048, 0.25], [1, -86, 0.038, 0.18]],
+    walls: [[0, -130, 60, 12], [1, -100, 80, 8]],
+    windows: [[0, -86, 0.04, 0.034], [0, -40, 0.04, 0.034], [1, 45, 0.0, 0.028], [1, -56, 0.0, 0.026]],
+    spire: [0.036, 0.4], road: true,
+  });
+  const home = at(city, -0.03, 0.9, -0.42);
+  home.scale.setScalar(1.36);
+  home.rotation.set(-0.1, 0, 0);
+  const strap = tube(d.skin(PALE, true), [[0, 0.72, -0.08], [0.02, 0.8, -0.2], [0.08, 0.88, -0.34]], [0.12, 0.14, 0.12], 8, 10);
+  const face = crabHead(3, d, { scale: 0.64, at: [0, 1.4, 0.06], calm: calmFor(3), long: 1.1, feelers: 0.86, droop: true });
+  const UP = [0, 0.03, 0.03] as const, DOWN = [0, -0.05, 0.1] as const;
+  face.look.group.position.set(...UP);
+  helmet(face, d);
+  const front = group(home, strap, body, ...legs, ...arms.map(one => one.arm), face.face);
+  finerSkin(front);
+  formLife(front, {
+    seed: 93, head: face, up: UP, down: DOWN, body, swordArm, shieldArm, weapon: lance,
+    lights: [{ at: [0, 1.0, 0.32], colour: AQUA, size: 0.32, base: 0.45 }, { parent: lance, at: [0, 0.98, 0], colour: AQUA, size: 0.24, base: 0.4 }, { parent: home, at: [-0.1, 0.12, 0.3], colour: 0xffd890, size: 0.3, base: 0.3 }],
+    more: piece => {
+      const lives = crabLives(piece, face, { arms: [], legs }, 93), shield = arms[1].hand.finger;
+      return f => { lives(f); piece.turn(shield, 0, 0, 0.04 - Math.max(0, Math.sin(f.t * 5)) * 0.22 * (f.joy + Math.max(0, Math.sin(f.c * 0.7)) * 0.4 * f.awake)); };
+    },
+  });
+  return besideForm(front, 1.6);
 }
 
 // ------------------------------------------------------------- 4 究極體
 
-/* 城塞守護: behind her, a whole crystal fortress, two great claws like shields, a crown of towers, a core in its gate. */
+/* 城塞守護: behind her, its shell a hill with a city winding up it, its claws raised to either side, its breast a cave of crystal. */
 function buildFortress(): FormPiece {
-  const k = kitOf(COLOURS, 4);
-  const { body, neck, heartAt } = guardian(k, { build: "crab", tall: 0.84, chest: k.fur, ruff: k.pale, mane: false });
-  const face = crabHead(k, 0.71, neck, { helmed: true });
-  face.look.head.add(crown("tower", k));
-  const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;
+  const d = dressOf({ lit: 0.95, scale: 0.05, glow: 1, mended: 0.42, sheen: 0.8 }), main = d.skin(SHELL), pale = d.skin(PALE), back = d.skin(0xd2431f);
+  const flesh = [
+    ball(main, [0, 0.2, 0.0], [0.5, 0.42, 0.4]), ball(back, [0, 0.36, -0.14], [0.46, 0.34, 0.34]), ball(main, [0, -0.2, 0.0], [0.5, 0.38, 0.4]), ball(pale, [0, -0.12, 0.2], [0.34, 0.4, 0.26]),
+    tube(main, [[0, 0.3, 0.02], [0, 0.5, 0.12], [0, 0.68, 0.22]], [0.36, 0.3, 0.28], 8, 14),
+    ...SIDES.flatMap(side => [ball(main, [side * 0.42, 0.28, 0.1], [0.2, 0.2, 0.2]), ball(main, [side * 0.36, -0.1, 0.04], [0.22, 0.2, 0.24])]),
+  ];
+  // Four great legs, arched like buttresses, their points set to either side of her.
+  const legs = SIDES.flatMap(side => [0, 1].map(i => {
+    const hip: V3 = [side * 0.4, i ? 0.02 : -0.14, i ? -0.12 : 0.12], on = (x: number, y: number, z: number): V3 => [side * x - hip[0], y - hip[1], z - hip[2]];
+    const leg = walkingLeg(i ? [[0, 0, 0], on(1.16, 0.4, -0.22), on(1.56, -0.34, -0.2), on(1.62, -1.0, -0.12)] : [[0, 0, 0], on(0.92, 0.1, 0.2), on(1.14, -0.5, 0.32), on(1.12, -1.02, 0.38)], i ? 0.135 : 0.14, d, { spines: true });
+    leg.position.set(...hip);
+    return leg;
+  }));
+  const on = surfaceOf(flesh);
+  // Its breast is a hollow stone broken open: agate in its rind, and in it a cave of crystal with the light on.
+  const breastLine: V2[] = mirrored([[0, 0.31], [0.12, 0.33], [0.26, 0.25], [0.315, 0.06], [0.27, -0.14], [0.15, -0.3], [0, -0.36]]);
+  const breast = turned(at(group(geodeBoss(d, 0.3, { outline: breastLine, bend: { x: 0.5, y: 0.9 }, n: 17, seed: 7, tall: 0.36, from: 0x0a3c6c, to: 0x6cd0f4 })), 0, 0.06, 0.46), 0.02);
+  const collars = [-3, -2, -1, 1, 2, 3].map(i => { const a = i * 0.36 + Math.sign(i) * 0.1, p = on([0, 0.42 + Math.abs(i) * 0.045, 0.05], [Math.sin(a), 0.1, Math.cos(a)], 0.9, 0.012); return stood(at(plate(d, mirrored([[0, 0.14], [0.085, 0.11], [0.1, 0.0], [0.06, -0.12], [0, -0.17]]), 0.04, { bend: { x: 0.3 }, seed: i + 8, edge: 0.0115 }), ...p), [-Math.sin(a) * 0.5 - i * 0.12, 1, -Math.cos(a) * 0.4], [Math.sin(a), 0.4, Math.cos(a)]); });
+  const body = group(...flesh, breast, ...collars);
+  const arms = SIDES.map(side => {
+    const big = side > 0, size = big ? 0.262 : 0.222, wrist: V3 = [side * 0.6, -0.06, 0.4];
+    const hand = claw(d, size, side, { fat: 1.08 });
+    hand.claw.position.set(...wrist);
+    hand.claw.rotation.set(0.06, side * -0.16, -side * 0.06);
+    const s = size / 0.168;
+    const guard = at(group(
+      plate(d, mirrored([[0, 0.175], [0.06, 0.155], [0.112, 0.08], [0.118, -0.02], [0.075, -0.115], [0, -0.165]]), 0.026, { bend: { x: 0.19, y: 0.34 }, seed: 31 + side, edge: 0.008 }),
+      at(geodeBoss(d, 0.07, { n: 9, seed: 12 + side }), 0, 0.01, 0.02),
+    ), side * 0.015, size * 0.95, size * 0.6);
+    guard.scale.setScalar(s);
+    hand.claw.add(guard);
+    // Along the outer edge of its hand, crystal has grown.
+    hand.claw.add(...[0, 1, 2, 3].map(i => { const a = 0.15 + i * 0.36; return turned(at(mesh(growthCut(size * (0.15 - i * 0.012), size * (0.66 - i * 0.07), i + 3, 5), d.crystal), side * size * (0.6 + Math.cos(a) * 0.14), size * (1.42 - i * 0.36), -size * 0.1), 0, 0, -side * (0.62 + i * 0.26)); }));
+    const arm = group(clawArm([[0, 0, 0], [side * 0.34, -0.2, 0.1], [side * 0.56, -0.24, 0.28], wrist], [0.19, 0.16, 0.14, size * 0.4], d), hand.claw);
+    const pauldron = turned(at(group(
+      ...[0, 1, 2].map(i => turned(at(plate(d, mirrored([[0, 0.12], [0.12, 0.09], [0.19 - i * 0.012, -0.01], [0.13, -0.1], [0, -0.15]]), 0.042, { bend: { x: 0.21, y: 0.34 }, seed: i + side * 5, edge: 0.012 }), 0, 0.1 - i * 0.13, 0.12 + i * 0.045), -0.75 + i * 0.28)),
+      ...[-1, 0, 1].map(i => turned(at(mesh(growthCut(0.042 - Math.abs(i) * 0.008, 0.26 - Math.abs(i) * 0.07, i + 6, 6), d.crystal), i * 0.08, 0.14, 0.02), 0, 0, -i * 0.3)),
+    ), side * 0.07, 0.13, 0.0), 0, side * 0.5, -side * 0.16);
+    arm.add(pauldron);
+    arm.position.set(side * 0.46, 0.34, 0.1);
+    return { arm, hand, side };
+  });
+  /* The hill: the shell it has carried since it was small, its turns terraces,
+     a wall along each, its towers higher as they climb, and the road. */
+  const { city, top } = shellCity(d, {
+    shell: { rows: 88, around: 17, tall: 0.4, lip: 0.6 },
+    towers: [[0, -82, 0.034, 0.17], [0, -50, 0.026, 0.1], [1, 98, 0.034, 0.21], [1, 70, 0.026, 0.12], [1, -96, 0.03, 0.17], [1, -66, 0.024, 0.11], [2, 84, 0.024, 0.15], [2, -84, 0.022, 0.13]],
+    walls: [[0, -150, -10, 14], [1, -120, 120, 16], [2, -100, 100, 8]],
+    windows: [[0, -110, 0.06, 0.026], [0, -92, 0.06, 0.026], [0, -56, 0.06, 0.026], [0, -80, 0.34, 0.022], [1, 80, 0.0, 0.024], [1, 100, 0.0, 0.024], [1, -78, 0.0, 0.024], [1, -104, 0.0, 0.024], [2, 60, 0.0, 0.018], [2, -60, 0.0, 0.018], [2, 92, 0, 0.018], [2, -92, 0, 0.018]],
+    spire: [0.03, 0.27], road: true,
+  });
+  const hill = at(city, 0.1, -0.3, -1.0);
+  hill.scale.setScalar(3.9);
+  const strap = tube(d.skin(PALE, true), [[0, 0.1, -0.16], [0.08, 0.02, -0.4], [0.26, -0.2, -0.7]], [0.34, 0.36, 0.36], 8, 12);
+  const face = crabHead(4, d, { scale: 0.84, at: [0, 0.72, 0.34], calm: calmFor(4), long: 0.95, feelers: 1.0, droop: true });
+  const UP = [0, 0.05, 0.05] as const, DOWN = [0, -0.08, 0.12] as const;
   face.look.group.position.set(...UP);
-  // The fortress behind it: the castle grown huge, walls of crystal between its towers.
-  const { castle: keep, door } = castle(k, 1.9, 5);
-  keep.position.set(0, -0.95, -0.75);
-  const walls = [-1, 1].map(side => {
-    const wall = mesh(new THREE.BoxGeometry(0.9, 0.42, 0.08), crystal(k.c.crystal, k.c.glow, 0.35, 0.72), side * 0.95, -0.55, -0.55);
-    wall.rotation.y = side * 0.35;
-    const top = mesh(new THREE.BoxGeometry(0.94, 0.04, 0.12), k.trim, 0, 0.23, 0);
-    wall.add(top, ...[-0.36, -0.12, 0.12, 0.36].map(x => mesh(new THREE.BoxGeometry(0.1, 0.09, 0.12), k.trim, x, 0.29, 0)));
-    return wall;
-  });
-  // Its two great claws, raised like two shields.
-  const claws = [-1, 1].map(side => {
-    const made = bigClaw(k, 0.26);
-    const held = group(made.claw, at(shield("claw", k, 0.22), 0.25, 0.02, 0.17));
-    held.position.set(side * 0.95, -0.05, 0.45);
-    held.rotation.set(0, side > 0 ? -0.5 : Math.PI + 0.5, side * 0.55);
-    return { held, moving: made.moving };
-  });
-  // Its heart is the gate's light: a core in an arch of platinum.
-  const arch = mesh(new THREE.TorusGeometry(0.2, 0.025, 6, 24, Math.PI), k.trim, heartAt[0], heartAt[1] - 0.06, heartAt[2] + 0.02);
-  const heart = at(group(core(k, 0.09), at(gem(0.05, k.shell, k.trim, k.heart), 0, 0.2, 0.02)), heartAt[0], heartAt[1], heartAt[2] + 0.05);
-  const front = group(keep, ...walls, body, arch, heart, ...claws.map(c => c.held), face.face);
+  helmet(face, d, { crest: 1.25 });
+  const front = group(hill, strap, body, ...legs, ...arms.map(one => one.arm), face.face);
+  finerSkin(front);
   formLife(front, {
     seed: 97, head: face, up: UP, down: DOWN, body,
-    lights: [{ at: [heartAt[0], heartAt[1], heartAt[2] + 0.2], colour: 0xe0f6ff, size: 0.7, base: 0.85 }, { parent: keep, at: [0, 0.08, 0.9], colour: 0xfff2c0, size: 0.6, base: 0.5 }],
-    more: piece => f => {
-      const wave = f.joy + Math.max(0, Math.sin(f.c * 0.5)) * 0.4 * f.awake;
-      claws.forEach((c, i) => {
-        piece.turn(c.moving, 0, 0, (i ? 1 : -1) * Math.max(0, Math.sin(f.t * 3 + i)) * 0.3 * wave);
-        piece.move(c.held, 0, Math.sin(f.t * 0.8 + i) * 0.02, 0);
-      });
-      piece.size(door, 1, 1 + Math.sin(f.t * 0.9) * 0.05, 1);
-    },
+    lights: [{ at: [0, 0.06, 0.72], colour: 0x9ce8ff, size: 0.8, base: 0.6 }, { parent: hill, at: [0, top, 0], colour: 0xc8f2ff, size: 0.24, base: 0.6 }, { parent: hill, at: [-0.3, 0.1, 0.2], colour: 0xffd890, size: 0.2, base: 0.35 }, { parent: hill, at: [0.3, 0.2, 0.2], colour: 0xffd890, size: 0.2, base: 0.35 }],
+    more: piece => { const lives = crabLives(piece, face, { arms, legs }, 97); return f => lives(f); },
   });
-  return behindForm(front);
+  return behindForm(front, 2.05);
 }
 
-export const HERMIT_CRAB_FORMS: Record<1 | 2 | 3 | 4, () => FormPiece> = { 1: buildYoung, 2: buildCastleCrab, 3: buildClawKnight, 4: buildFortress };
+export const HERMIT_CRAB_FORMS: Record<1 | 2 | 3 | 4, () => FormPiece> = { 1: buildYoung, 2: buildCityCrab, 3: buildClawKnight, 4: buildFortress };
