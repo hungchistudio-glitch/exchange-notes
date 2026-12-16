@@ -244,6 +244,26 @@ Every piece Yumi can wear is built in code. There are no model files.
     in every form, counted, and none is wound round anything or crosses
     another (Chi: 這個部分真的很怪, of two arms knotted round her ring): each
     opens to its own side and ends in its own curl.
+  - **An animal of grass** (2026-12-15) is dressed in jade leaves veined in
+    gold; `souls/leafShape.ts` has what they share (`leaf`, `leafBlade`,
+    `petal`, `blossom`, `vine`, `glassWing`, and `laid`, which turns a leaf to
+    lie along one way with its face to another), and each has its own file:
+    `butterflyShape.ts` (stained glass for wings, kind `pane`),
+    `hummingbirdLook.ts` over `birdShape.ts` (its feathers throw one colour
+    back and another as they turn: `shine`), `chameleonShape.ts` (kind
+    `chroma`). Leaves carry their own colours in their points (`blush`), so
+    all of one pet's are one material.
+  - **The chameleon changes** (Chi: 會慢慢變色的鱗甲): `changing` runs a colour
+    of what she wears along its grain from its nose to its tail, its edge
+    every colour at once, lets go of it again, and dyes its mail's four rows
+    one after another. It writes uniforms and the mail's own colours, and
+    `whenStill` puts all of it back. A material marked `userData.keeps` (the
+    guardian's rainbow tail) takes no colour but its own.
+  - A rolled tail's tip must not lie against the turn outside it, or the two
+    are made one skin and tear into a web as it opens (`coiledTail`).
+  - A skin, a leaf or a feather is lit where its shader says, so it is no lamp:
+    `glowFromEmissive` (`livingPieces.ts`) passes it by. Given a light the
+    size of the part it had a patch of fog beside it at night.
   - Close up, a water animal costs what its fragments cost, and clear parts
     are drawn once for each skin one sees through. `jelly({ near: true })`
     draws only the side turned to the reader, for a skin under another; a spot

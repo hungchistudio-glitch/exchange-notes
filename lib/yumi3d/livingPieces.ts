@@ -678,6 +678,11 @@ function glowFromEmissive(objects: THREE.Object3D[], glow: Glow) {
       if (!mesh.isMesh || !mesh.parent) return;
       const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
       if (!(material instanceof THREE.MeshStandardMaterial)) return;
+      /* A skin or a leaf whose shader says where it is lit (between the grains
+         of a chameleon, along a vein or a shaft) is not a lamp: a light the size of the
+         whole part would be a patch of fog beside it. */
+      const kind = (material.userData.real as { skin?: { kind?: string } } | undefined)?.skin?.kind;
+      if (kind === "chroma" || kind === "leaf" || kind === "vane" || kind === "plumage") return;
       emissiveScratch.copy(material.emissive).multiplyScalar(material.emissiveIntensity);
       if (emissiveScratch.r + emissiveScratch.g + emissiveScratch.b < 0.32) return;
       if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
