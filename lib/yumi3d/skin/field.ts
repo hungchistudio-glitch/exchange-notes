@@ -290,7 +290,7 @@ export function isCoat(material: THREE.Material | THREE.Material[]): material is
   if (!real) return false;
   if (real.fur) return true;
   const kind = real.skin?.kind;
-  return kind === "wet" || kind === "scales" || kind === "feather" || kind === "plumage" || kind === "koi" || kind === "slick" || kind === "chroma";
+  return kind === "wet" || kind === "scales" || kind === "feather" || kind === "plumage" || kind === "koi" || kind === "slick" || kind === "chroma" || kind === "hide";
 }
 
 /** Marks a material as the skin (or, with `false`, as never part of it). */

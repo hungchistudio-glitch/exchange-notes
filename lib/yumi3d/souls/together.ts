@@ -2,9 +2,10 @@ import * as THREE from "three";
 
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-import { Membrane } from "../companions";
 import { glaze, group, heartPath, mesh, phys, shareMaterials, std, taperedTube } from "../outfitKit";
-import { animal, bird, crab, furred, insect, Tendril } from "./creatures";
+import { visitingBat } from "./batShape";
+import { visitingCrab } from "./crabShape";
+import { animal, bird, furred, insect, Tendril } from "./creatures";
 import type { Friendship, Token, Traveller } from "./friends";
 import { Glow, Motes, Puffs, Ripple } from "./props";
 import { ambient, bump, clamp01, hash, hold, mix, Piece, smooth, TAU, type SoulFrame } from "./soul";
@@ -132,20 +133,17 @@ const TRAVELLERS: Record<Traveller, (colour?: THREE.ColorRepresentation) => Body
     return { object: one.group, size: 0.5, side: false, gait: "fly", live(f, moving, busy) { one.live(f, 9, 1, moving); one.group.rotation.x = busy * Math.max(0, Math.sin(f.t * 9)) * 0.55; } };
   },
   bat() {
-    const fur = furred(0x4b3a55);
-    const look = animal({ fur: 0x4b3a55, pale: 0x7c6387, ears: "tuft", inner: 0xd99ab0, muzzle: 0.16, nose: 0x2a1822, iris: 0xffc94d, eye: 0.13 });
-    look.group.scale.setScalar(0.52); look.group.position.set(0, 0.28, 0.06);
-    const trunk = mesh(new THREE.SphereGeometry(0.17, 18, 14), fur, 0, -0.02, 0); trunk.scale.set(1, 1.35, 0.95);
-    const wings = [-1, 1].map(side => { const wing = new Membrane(side, 0.36, 0.245, 0.092); wing.mesh.scale.setScalar(2.1); wing.mesh.position.set(0, 0.16, 0); return wing; });
-    return { object: group(trunk, look.group, ...wings.map(wing => wing.mesh)), size: 0.42, side: false, gait: "fly", live(f) {
+    const { object, look, wings } = visitingBat();
+    return { object, size: 0.42, side: false, gait: "fly", live(f) {
       look.live(f, 8, 1);
       const beat = Math.sin(f.t * 17) * 0.75;
       for (const wing of wings) wing.pose(1, beat);
     } };
   },
   crab() {
-    const one = crab(0xef6a3c);
-    return { object: one.group, size: 0.46, side: false, gait: "hop", live(f, moving) { one.live(f, 6, 1, moving); } };
+    // The one she wears, out of its house.
+    const { object, look, lives } = visitingCrab();
+    return { object, size: 0.46, side: false, gait: "hop", live(f, moving) { look.live(f, 6, 1); lives(f, 1, moving); } };
   },
   paw() {
     // Only as much of the cat as there is to see.
