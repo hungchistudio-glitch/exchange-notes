@@ -19,7 +19,7 @@ import * as THREE from "three";
    her reflection; one program for each kind (`customProgramCacheKey`).
    ========================================================= */
 
-export type SkinKind = "scales" | "wet" | "skin" | "nose" | "eye" | "iris" | "feather" | "chitin" | "shell" | "gem" | "glass-eye" | "down" | "plumage" | "vane" | "lacquer" | "gauze" | "lamp" | "koi" | "ice" | "fin" | "jelly" | "slick" | "leaf" | "pane" | "chroma";
+export type SkinKind = "scales" | "wet" | "skin" | "nose" | "eye" | "iris" | "feather" | "chitin" | "shell" | "gem" | "glass-eye" | "down" | "plumage" | "vane" | "lacquer" | "gauze" | "lamp" | "koi" | "ice" | "fin" | "jelly" | "slick" | "leaf" | "pane" | "chroma" | "wood";
 
 export type SkinOptions = {
   kind: SkinKind;
@@ -27,9 +27,9 @@ export type SkinOptions = {
   scale?: number;
   /** How deep its relief is. */
   depth?: number;
-  /** The iris's colour (eye), the crease colour (scales, shell), the colour deep inside (gem, glass-eye, lamp), a feather's edging (plumage), the gold drawn on it (lacquer), a wing's veins (gauze), its patches (koi), its rays (fin), the foot of a bell (jelly), its spots (slick), the gold of its veins (leaf), every fourth pane (pane) or the colour it is changing to (chroma). */
+  /** The iris's colour (eye), the crease colour (scales, shell), the colour deep inside (gem, glass-eye, lamp), a feather's edging (plumage), the gold drawn on it (lacquer), a wing's veins (gauze), its patches (koi), its rays (fin), the foot of a bell (jelly), its spots (slick), the gold of its veins (leaf), every fourth pane (pane), the colour it is changing to (chroma) or the gold sunk in its lacquer (wood). */
   tint?: THREE.ColorRepresentation;
-  /** A glass eye's pupil, half its width and half its height, of the iris's radius. Of `koi`, `slick` and `chroma`, two amounts of their own (KIND_DEFAULTS); of `plumage`, how far it throws colours back as it turns. */
+  /** A glass eye's pupil, half its width and half its height, of the iris's radius. Of `koi`, `slick`, `chroma` and `wood`, two amounts of their own (KIND_DEFAULTS); of `plumage`, how far it throws colours back as it turns. */
   pupil?: readonly [number, number];
   /** Which way feathers and growth lines run, in the part's frame. Of `chroma`, where its nose is. */
   flow?: readonly [number, number, number];
@@ -39,7 +39,7 @@ export type SkinOptions = {
   bare?: boolean;
 };
 
-const KIND_NUMBER: Record<SkinKind, number> = { scales: 1, wet: 2, skin: 3, nose: 4, eye: 5, iris: 6, feather: 7, chitin: 8, shell: 9, gem: 10, "glass-eye": 11, down: 12, plumage: 13, vane: 14, lacquer: 15, gauze: 16, lamp: 17, koi: 18, ice: 19, fin: 20, jelly: 21, slick: 22, leaf: 23, pane: 24, chroma: 25 };
+const KIND_NUMBER: Record<SkinKind, number> = { scales: 1, wet: 2, skin: 3, nose: 4, eye: 5, iris: 6, feather: 7, chitin: 8, shell: 9, gem: 10, "glass-eye": 11, down: 12, plumage: 13, vane: 14, lacquer: 15, gauze: 16, lamp: 17, koi: 18, ice: 19, fin: 20, jelly: 21, slick: 22, leaf: 23, pane: 24, chroma: 25, wood: 26 };
 
 /** Each kind's own size and depth, if the builder names none. */
 const KIND_DEFAULTS: Record<SkinKind, { scale: number; depth: number; tint: THREE.ColorRepresentation }> = {
@@ -80,14 +80,16 @@ const KIND_DEFAULTS: Record<SkinKind, { scale: number; depth: number; tint: THRE
   pane: { scale: 1, depth: 0, tint: 0xff9a3c },
   // `pupil`: how far the new colour (tint) has run along it, nose to tail, and how much of a rainbow is in it.
   chroma: { scale: 0.03, depth: 0.8, tint: 0x58b34c },
+  // `pupil`: how much gold dust is sunk in its lacquer, and how much of a bamboo it is (0 a tree, with rings). Its `flow` is the way it grew.
+  wood: { scale: 0.05, depth: 0, tint: 0xe6b455 },
 };
 
 /** Those that shine from inside: what they make of the light is added to what they give off. */
-const LIT_WITHIN: ReadonlySet<SkinKind> = new Set(["gem", "glass-eye", "plumage", "vane", "lacquer", "gauze", "lamp", "koi", "ice", "fin", "jelly", "slick", "leaf", "pane", "chroma"]);
+const LIT_WITHIN: ReadonlySet<SkinKind> = new Set(["gem", "glass-eye", "plumage", "vane", "lacquer", "gauze", "lamp", "koi", "ice", "fin", "jelly", "slick", "leaf", "pane", "chroma", "wood"]);
 /** Those with no relief of their own: an eye under its cornea, a stone with its facets, lacquer polished flat. */
-const SMOOTH: ReadonlySet<SkinKind> = new Set(["gem", "glass-eye", "eye", "iris", "lacquer", "gauze", "lamp", "ice", "fin", "jelly", "leaf", "pane"]);
+const SMOOTH: ReadonlySet<SkinKind> = new Set(["gem", "glass-eye", "eye", "iris", "lacquer", "gauze", "lamp", "ice", "fin", "jelly", "leaf", "pane", "wood"]);
 /** Those with metal drawn on them. */
-const GILT: ReadonlySet<SkinKind> = new Set(["lacquer", "gauze", "leaf", "pane"]);
+const GILT: ReadonlySet<SkinKind> = new Set(["lacquer", "gauze", "leaf", "pane", "wood"]);
 
 const VERTEX_HEAD = /* glsl */ `
 attribute vec3 realRest;
@@ -994,6 +996,41 @@ const COLOUR = /* glsl */ `
   skinH = edge * dome * keep * (1.0 + boss * 0.5);
   skinRough = ((1.0 - edge) * 0.4 - boss * 0.1) * keep;
   skinLit = coat * (0.05 + pow(1.0 - facing, 2.5) * 0.2 + crest * 0.6 + uSkinPupil.y * 0.25) + uSkinGlow * (1.0 - edge) * 0.5 * keep;
+#elif SKIN_KIND == 26
+  /* Wood under clear lacquer. Its colour is in its points; here it has grown:
+     a tree's rings, its heart off to one side, so that a plate cut from it
+     shows them as long arches, each darkening to its edge and starting pale
+     again; or a bamboo's fibres, straight and close, with no rings. Over the
+     grain lies its figure, bands that light up and go out as it turns, and
+     gold dust sunk at different depths in the lacquer. */
+  vec3 toward = normalize(vViewPosition);
+  float facing = abs(dot(normalize(vNormal), toward)), skim = pow(1.0 - facing, 2.0);
+  float bamboo = uSkinPupil.y, up = dot(p, uSkinFlow);
+  vec3 across = p - uSkinFlow * up;
+  float bend = skinNoise(across * 0.2 + uSkinFlow * up * 0.1 + 3.0);
+  vec3 heart = across + vec3(1.9, 1.3, 2.7) + (bend - 0.5) * 2.6;
+  heart -= uSkinFlow * dot(heart, uSkinFlow);
+  float ring = length(heart) * 2.3, year = fract(ring);
+  float late = smoothstep(0.25, 0.93, year) * (1.0 - smoothstep(0.93, 1.0, year));
+  late = mix(late, 0.34, clamp(fwidth(ring) * 2.2 - 0.35, 0.0, 1.0));
+  vec3 drawn = across * mix(4.6, 7.0, bamboo) + uSkinFlow * up * 0.2;
+  float fibre = mix(skinNoise(drawn), 0.5, clamp(length(fwidth(drawn)) * 1.1 - 0.35, 0.0, 1.0));
+  float figure = 0.5 + 0.5 * sin(skinNoise(across * 0.45 + uSkinFlow * up * mix(1.3, 0.3, bamboo) + 11.0) * 9.0 + facing * 6.0);
+  vec3 grown = diffuseColor.rgb;
+  grown = pow(grown, vec3(1.0 + late * 0.42 * (1.0 - bamboo)));
+  grown *= (1.0 - late * 0.3 * (1.0 - bamboo)) * (0.82 + fibre * 0.36) * (0.88 + figure * 0.24);
+  float dust = 0.0, tip = 0.0;
+  if (uSkinPupil.x > 0.0) {
+    vec3 grain = p * 4.6, cell = skinHash3(floor(grain) + 3.0);
+    dust = step(cell.x, uSkinPupil.x) * (1.0 - smoothstep(0.14, 0.3, length(fract(grain) - 0.35 - 0.3 * cell.yzx)));
+    dust = mix(dust, uSkinPupil.x * 0.16, clamp(length(fwidth(grain)) * 1.6 - 0.5, 0.0, 1.0));
+    tip = pow(abs(dot(normalize(cell - 0.5 + 1e-4), toward)), 3.0);
+  }
+  float metal = clamp(dust * (0.35 + tip), 0.0, 1.0);
+  diffuseColor.rgb = mix(grown, uSkinTint, metal);
+  skinMetal = metal * 0.8;
+  // The lacquer carries the light down into it and back, warmer than it went in.
+  skinLit = grown * (0.1 + skim * 0.14 + figure * 0.05) + uSkinTint * dust * tip * 0.3 + uSkinGlow * ((1.0 - late) * 0.12 + fibre * 0.1 + skim * 0.25);
 #endif
 }
 `;
@@ -1042,7 +1079,7 @@ export function skinMaterial(material: THREE.MeshStandardMaterial, unit: number,
     uSkinTint: { value: new THREE.Color(options.tint ?? own.tint) },
     uSkinFlow: { value: options.kind === "chroma" ? new THREE.Vector3(...(options.flow ?? [0, 0, 0])) : new THREE.Vector3(...(options.flow ?? [0, 1, 0])).normalize() },
     uSkinGlow: { value: new THREE.Color(options.glow ?? 0x000000) },
-    uSkinPupil: { value: new THREE.Vector2(...(options.pupil ?? (options.kind === "koi" || options.kind === "slick" || options.kind === "plumage" || options.kind === "chroma" ? [0, 0] : [0.5, 0.5]))) },
+    uSkinPupil: { value: new THREE.Vector2(...(options.pupil ?? (options.kind === "koi" || options.kind === "slick" || options.kind === "plumage" || options.kind === "chroma" || options.kind === "wood" ? [0, 0] : [0.5, 0.5]))) },
   };
   material.userData.skin = uniforms;
   const kind = KIND_NUMBER[options.kind];

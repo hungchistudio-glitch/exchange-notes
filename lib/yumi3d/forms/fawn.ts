@@ -1,235 +1,409 @@
 import * as THREE from "three";
 
+import { Mouth } from "../companions";
 import { buildForestFawn } from "../hatchlings";
-import { group, mesh, phys, std, taperedTube } from "../outfitKit";
-import { furred } from "../souls/creatures";
+import { bake, group, mesh } from "../outfitKit";
+import { finerSkin } from "../skin";
+import { ball, fox, lock, tube, type V3 } from "../souls/foxShape";
+import { blush, DEEP, jade, JADE, leaf as leafOf, leafBlade, SPRING, vine } from "../souls/leafShape";
+import { antlers, BARK, bough, CHERRY, dapple, DEER, DEER_EYES, deerHeadShape, flowering, HEARTWOOD, hoof, horn, onFlank, onFront, petalSkin, sakura, sakuraPetal, sprig, type DeerCoat } from "../souls/deerShape";
 import { Motes } from "../souls/props";
 import { hash, TAU } from "../souls/soul";
-import { crystalGeometry, gem, type FormPiece } from "./crystal";
-import { matureEyes } from "./eyes";
-import { addTail, at, behindForm, besideForm, core, foldedPaws, formLife, head, helm, kitOf, lyingBody, mane, markings, ringForm, shield, sized, still, warrior, weapon, type Colours, type Kit } from "./kit";
-import { guardian } from "./majesty";
+import { carvedPlate, rounded, wood } from "../souls/woodShape";
+import { energy, type FormPiece } from "./crystal";
+import { calmFor, type EyeStage } from "./eyes";
+import { gold, inlay, mirrored, rim, setGem, stone, type Bend, type V2 } from "./jewels";
+import { addTail, at, behindForm, besideForm, formLife, ringForm, turned } from "./kit";
 
 /* =========================================================
    The fawn's forms (Chi, 2026-12-12): 森林騎士 → 森之守護.
    A word for every blossom, still: its antlers flower as it learns.
 
-     0 寶寶   on its hoop of leaves on a chain (hatchlings.ts)
-     1 少年   花角小鹿: a crystal flower on each tine, its spots glowing
-     2 成年   花冠鹿: lying along her ring, forked antlers in flower
-     3 完全體 森林騎士: beside her, crystal antlers through a visor, a bow
-              of vine, a leaf for a shield
-     4 究極體 森之守護: behind her, antlers grown like a tree in full
-              flower, petals drifting round it, a heart of light
+     0 寶寶   on its hoop of cherry twig on a chain (hatchlings.ts)
+     1 少年   花角小鹿: a blossom open on every tine, a rose stone on its brow
+     2 成年   花冠鹿: lying along her ring, its antlers in flower, a garland
+              round its neck, plates of carved cherry wood down its side
+     3 完全體 森林騎士: beside her, a blossom carved on its breast, petals over
+              its shoulders, a bow of living cherry, a leaf for a shield
+     4 究極體 森之守護: a stag behind her, its antlers a cherry tree in full
+              flower, plum blossoms lit on its coat, and in its chest a slice
+              of heartwood, its rings the light's
+
+   Made finer on 2026-12-15 (Chi: 照這個水準做 · 木 漆木鎏金 · 櫻花木雕甲、
+   葉形盾): its body and its antlers are souls/deerShape.ts, its wood
+   souls/woodShape.ts. The hoop of vine that floated behind the guardian's
+   head is gone: the tree on it is enough.
    ========================================================= */
 
-const COLOURS: Colours = { body: 0xc98a52, pale: 0xfff2e0, dark: 0x7a4a22, crystal: 0xffc2d8, glow: 0xff7fb0, core: 0xfff0f6, iris: 0x8a4a1e };
-const BARK = 0xa8784a;
+const SIDES = [-1, 1] as const;
+const ROSE = 0xff8fb8;
+/** The guardian's: cream and gold, its legs the colour of cherry bark. */
+const STAG: DeerCoat = { fur: 0xd9a45e, pale: 0xfff6e8, dark: 0x9a5a2a, leg: 0x6b3b22, face: 0x7d4b2e, mask: 0x53301d, brow: 0xffe3b4, tan: 0xcf9c66, nose: 0x74423a };
 
-/** A crystal blossom: five petals and a gold heart, `r` across, facing +Z. */
-function blossom(k: Kit, r: number) {
-  const petals = Array.from({ length: 5 }, (_, i) => {
-    const a = (i / 5) * TAU;
-    const petal = sized(mesh(new THREE.SphereGeometry(1, 6, 4), k.shell, Math.cos(a) * r * 0.55, Math.sin(a) * r * 0.55, 0), r * 0.5, r * 0.34, r * 0.14);
-    petal.rotation.z = a;
-    return petal;
-  });
-  return group(...petals, mesh(new THREE.IcosahedronGeometry(r * 0.26, 0), k.heart, 0, 0, r * 0.1));
-}
+/** What it wears is made of. */
+const dress = () => ({
+  cherry: wood({ dust: 0.1, lit: 0.72 }),
+  bark: wood({ dust: 0.03, lit: 0.72 }),
+  metal: gold(0xe2ac52),
+  rose: stone(0xff8fb4, 0xb81e58, { lit: 1.05, scale: 0.14 }),
+  light: energy(0xffc98a, 1.5),
+  petals: petalSkin(),
+  green: jade({ gilded: 0.9 }),
+  horn: horn(),
+});
+type Dress = ReturnType<typeof dress>;
 
-/** One branch of antler from point to point, thinning to its tip. */
-const branch = (material: THREE.Material, points: ReadonlyArray<readonly [number, number, number]>, r: number, segments = 12) =>
-  mesh(taperedTube(new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z))), t => r * (1.1 - t * 0.55), segments, 6), material);
-
-/**
- * Its antlers, in head units, `q` how tall: a main beam forking twice, and at
- * `tree` a twig either side of every tine, a blossom on every tip. Returns the
- * antlers and the blossoms (which a soul may open and close).
- */
-function antlers(k: Kit, q: number, material: THREE.Material, o: { tree?: boolean; bloom?: number } = {}) {
-  const parts: THREE.Object3D[] = [];
-  const tips: Array<[number, number, number]> = [];
-  for (const side of [-1, 1]) {
-    const p0 = [side * 0.14, 0.42, -0.02] as const;
-    const p1 = [side * 0.24, 0.42 + 0.2 * q, -0.05] as const;
-    const p2 = [side * 0.4, 0.42 + 0.36 * q, -0.04] as const;
-    const p3 = [side * 0.46, 0.42 + 0.56 * q, 0] as const;
-    parts.push(branch(material, [p0, p1, p2, p3], 0.03 + q * 0.004, 14));
-    const inner = [[side * 0.18, p1[1] + 0.15 * q, -0.02], [side * 0.14, p1[1] + 0.28 * q, 0.02]] as const;
-    const outer = [[side * 0.55, p2[1] + 0.04 * q, 0], [side * 0.66, p2[1] + 0.12 * q, 0.03]] as const;
-    parts.push(branch(material, [p1, ...inner], 0.022), branch(material, [p2, ...outer], 0.021));
-    tips.push([...p3], [...inner[1]], [...outer[1]]);
-    if (o.tree) {
-      // Grown like a tree: every tine forks again, twigs out and up.
-      for (const [end, lean] of [[p3, 1], [inner[1], -0.6], [outer[1], 1.2]] as const) {
-        for (const turn of [-1, 1]) {
-          const tip = [end[0] + side * (0.1 * lean + turn * 0.08) * q, end[1] + (0.14 + (turn > 0 ? 0.04 : 0)) * q, end[2] + turn * 0.04] as const;
-          parts.push(branch(material, [end, [(end[0] + tip[0]) / 2 + side * 0.02, (end[1] + tip[1]) / 2, (end[2] + tip[2]) / 2], tip], 0.014, 8));
-          tips.push([...tip]);
-        }
-      }
-    }
-  }
-  const bloom = o.bloom ?? 0.09;
-  const blossoms = tips.map(([x, y, z], i) => at(blossom(k, bloom * (0.85 + hash(i) * 0.3)), x, y, z + 0.03));
-  return { antlers: group(still(...parts), ...blossoms), blossoms };
-}
-
-/** Its spots, glowing more with each form, laid on its back or its brow. */
-const spotsOf = (k: Kit, places: ReadonlyArray<readonly [number, number, number, number]>) => {
-  const lit = std(k.c.pale, 0, 0.5, { emissive: k.c.glow, emissiveIntensity: 0.12 + k.g.stage * 0.1 });
-  return places.map(([x, y, z, r]) => sized(mesh(new THREE.SphereGeometry(1, 8, 6), lit, x, y, z), r, r * 0.8, r * 0.35));
+/** Cherry wood as it is turned on a lathe: pale where it is thickest, dark at its edge. */
+const planed = (far: number, middle: V2 = [0, 0]) => {
+  const a = new THREE.Color(HEARTWOOD), b = new THREE.Color(CHERRY), c = new THREE.Color(BARK);
+  return (x: number, y: number, _z: number, out: THREE.Color) => { const t = Math.min(1, Math.hypot(x - middle[0], y - middle[1]) / far); out.copy(a).lerp(b, Math.min(1, t * 2)).lerp(c, Math.max(0, t - 0.55) * 1.5); };
 };
+/** A plate of it, carved and edged in gold. */
+function carved(d: Dress, outline: readonly V2[], thick: number, o: { bend?: Bend; middle?: V2; edge?: number } = {}) {
+  const [mx, my] = o.middle ?? [0, 0], far = Math.max(...outline.map(([x, y]) => Math.hypot(x - mx, y - my))), w = o.edge ?? thick * 0.3;
+  return group(carvedPlate(outline, thick, planed(far, [mx, my]), d.cherry, { bend: o.bend, middle: o.middle }), mesh(rim(outline, w, w * 1.1, o.bend, true), d.metal));
+}
 
-/** Its head: long ears like leaves, cream brows, spots, antlers in flower. */
-function fawnHead(k: Kit, scale: number, place: readonly [number, number, number], antler: { q: number; material: THREE.Material; tree?: boolean; bloom?: number }, visor = false) {
-  let blossoms: THREE.Object3D[] = [];
-  const made = head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", inner: 0xf2b9a4, muzzle: 0.17, nose: 0x2a1712, eye: 0.1, wide: 0.92 }, {
-    // A deer's: a narrow face tapering to its nose, large eyes at the sides.
-    skull: [0.86, 0.92, 0.94], snout: [{ at: [0, -0.1, 0.34], size: [0.2, 0.19, 0.3] }], eyesAt: [0.29, 0.07],
-    stage: k.g.stage, scale, at: place, visor, mouth: [0, -0.26, 0.48], mouthSize: 0.07,
-    dress(look) {
-      for (const side of [-1, 1]) {
-        const shell = sized(mesh(new THREE.SphereGeometry(0.19, 14, 10), furred(k.c.body)), 1.35, 0.5, 0.3);
-        const inner = sized(mesh(new THREE.SphereGeometry(0.14, 12, 8), std(0xf4c3b0, 0, 0.7), side * 0.01, 0, 0.035), 1.3, 0.44, 0.2);
-        const ear = group(group(shell, inner));
-        ear.children[0].position.x = side * 0.2;
-        ear.position.set(side * 0.38, 0.2, -0.04);
-        ear.rotation.z = side * 0.22;
-        look.head.add(ear);
-        look.ears.push(ear);
-        look.head.add(sized(mesh(new THREE.SphereGeometry(0.045, 10, 8), furred(k.c.pale), side * 0.16, 0.25, 0.4), 1.2, 0.7, 0.5));
-      }
-      look.head.add(...spotsOf(k, [[0, 0.36, 0.36, 0.027], [-0.1, 0.42, 0.27, 0.027], [0.11, 0.43, 0.26, 0.027], [0, 0.48, 0.18, 0.027]]));
-      const grown = antlers(k, antler.q, antler.material, { tree: antler.tree, bloom: antler.bloom });
-      blossoms = grown.blossoms;
-      look.head.add(grown.antlers);
-      if (k.g.stage >= 3) look.head.add(at(gem(0.05, k.shell, k.trim, k.heart), 0, 0.3, 0.44));
-    },
+/** A cherry petal's outline, hanging from its claw at the origin, `l` long, a notch at its end. */
+const petalLine = (l: number, w: number, n = 18) => rounded(mirrored([[0, 0.02 * l], [w * 0.26, -0.1 * l], [w * 0.5, -0.5 * l], [w * 0.42, -0.84 * l], [w * 0.16, -l], [0, -0.87 * l]]), n);
+/** A petal carved in cherry wood and lacquered, the rose of the flower only at its end; `rose`, all of it. */
+function petalPlate(d: Dress, l: number, w: number, thick: number, o: { bend?: Bend; n?: number; edge?: number; plain?: boolean; rose?: boolean } = {}) {
+  const line = petalLine(l, w, o.n), [a, b, c] = (o.rose ? [0x9c1c48, 0xe8668f, 0xffb4c8] : [0x4e1a12, 0x9a3f26, 0xd9806a]).map(one => new THREE.Color(one));
+  return group(
+    carvedPlate(line, thick, (_x, y, _z, out) => { const t = Math.min(1, Math.max(0, -y / l)); out.copy(a).lerp(b, Math.min(1, t * 1.7)).lerp(c, Math.max(0, t - 0.6) * 1.7); }, d.cherry, { bend: o.bend, middle: [0, -l * 0.55], plain: o.plain ?? true }),
+    mesh(rim(line, o.edge ?? thick * 0.26, (o.edge ?? thick * 0.26) * 1.1, o.bend, true), d.metal),
+  );
+}
+/** A cherry blossom carved whole, `r` to its edge, facing +Z, a rose stone at its heart. */
+const rosette = (d: Dress, r: number, o: { n?: number; claws?: number } = {}) => group(
+  ...Array.from({ length: 5 }, (_, i) => turned(at(petalPlate(d, r * 0.96, r * 1.04, r * 0.16, { n: o.n ?? 10, bend: { y: r * 1.6 }, edge: r * 0.034, rose: true }), 0, 0, (i % 2) * r * 0.03), -0.16, 0, (i / 5) * TAU + Math.PI)),
+  at(setGem(r * 0.27, d.rose, d.metal, { sides: 10, claws: o.claws ?? 5 }), 0, 0, r * 0.15),
+);
+
+/** A leaf cut from jade as thick as a shield, edged in gold, standing up +Y from its foot. */
+function leafShield(d: Dress, l: number, w: number, thick: number) {
+  const look = { length: l, width: w, broad: 0.42, rows: 12, cols: 6, colour: blush(DEEP, JADE, 0.4) }, blade = leafBlade({ ...look, thick }, d.green);
+  const sheet = (blade.children[0] as THREE.Mesh).geometry.attributes.position, per = look.cols + 1, right: V2[] = [], left: V2[] = [];
+  for (let r = 0; r <= look.rows; r += 1) { left.push([sheet.getX(r * per), sheet.getY(r * per)]); right.push([sheet.getX(r * per + look.cols), sheet.getY(r * per + look.cols)]); }
+  const line = [...right, ...left.reverse()].map(([x, y]) => [x * 1.01, y] as const);
+  // Its veins, in gold, over its swell.
+  const over = (x: number, y: number) => thick * (1 - Math.min(1, Math.abs(x) / Math.max(0.02, (w / 2) * Math.sin(Math.PI * Math.min(1, y / l) ** 0.8)))) ** 0.8 + 0.004;
+  const veins = [inlay([[0, 0.02 * l], [0, 0.5 * l], [0, 0.97 * l]], 0.011, 0.01, { lift: thick * 0.98, steps: 8 }), ...[0.18, 0.34, 0.5, 0.65].flatMap((y, i) => SIDES.map(side => inlay([[0, y * l], [side * w * (0.2 - i * 0.02), (y + 0.09) * l], [side * w * (0.4 - i * 0.055), (y + 0.2) * l]], 0.0068, 0.007, { lift: over, steps: 5 })))];
+  return group(blade, mesh(rim(line, 0.0115, 0.013, undefined, true), d.metal), ...veins.map(one => mesh(one, d.metal)));
+}
+
+/** Its head, as each form has it, its antlers in flower. */
+function deerHead(d: Dress, o: { scale: number; at: V3; stage: EyeStage; ears: number; coat?: DeerCoat; tall: number; thick: number; bloom: number; by?: number; leaves?: number; gem?: number }) {
+  const made = deerHeadShape({ coat: o.coat ?? DEER, eyes: DEER_EYES[o.stage], grown: [0, 0.35, 0.75, 0.95, 1][o.stage], ears: o.ears, calm: calmFor(o.stage) }), { look } = made;
+  const mouth = new Mouth(look.head, made.mouth, 0.06, 10);
+  const { wood: horns, tines } = antlers(o.stage, o.tall, d.bark, o.thick, { young: 0xa8542e });
+  const blooms = tines.map((one, i) => flowering(one, o.bloom * (one.big ? 1 : 0.8) * (0.88 + hash(i) * 0.24), d.petals, d.metal, d.green, i + 1, { by: one.big ? o.by ?? 1 : 0, leaves: one.big ? o.leaves ?? 1 : i % 2 }));
+  look.head.add(horns, ...blooms);
+  // A circlet: a twig of gold across its brow, a rose stone at the middle of it.
+  const g = o.gem ?? 0.048, y = made.brow[1] + 0.015, on = (x: number, up: number): V3 => [x, up, made.face(x, up) + 0.026];
+  look.head.add(
+    vine([on(-0.2, y + 0.075), on(-0.1, y + 0.012), on(0, y - 0.004), on(0.1, y + 0.012), on(0.2, y + 0.075)], 0.011, d.metal, { segments: 12, around: 4, tip: 1 }),
+    turned(at(setGem(g, d.rose, d.metal, { sides: 10, stretch: 1.25, claws: 4 }), ...on(0, y)), -0.6),
+    ...SIDES.map(side => turned(at(sprig(0.1, d.green, side), ...on(side * 0.05, y + 0.008)), -0.5, 0, -side * 1.15)),
+  );
+  const face = group(look.group);
+  face.scale.setScalar(o.scale);
+  face.position.set(...o.at);
+  return { look, mouth, face, blooms };
+}
+
+/** Its blossoms open with the day's words; a finger opens them all. */
+const opening = (blooms: readonly THREE.Object3D[], least: number) => (piece: { size(part: THREE.Object3D, k: number): void }) =>
+  (f: { t: number; joy: number; world: { study: number } }) => {
+    const open = Math.min(1, least + f.world.study * (1 - least) + f.joy);
+    blooms.forEach((one, i) => piece.size(one, open * (0.95 + Math.sin(f.t * 1.2 + i * 0.7) * 0.05)));
+  };
+
+/** Blossoms and leaves in a ring round a neck: `turns` where each is, 0 toward the reader. */
+function garland(d: Dress, place: (a: number) => { at: V3; out: V3 }, n: number, r: number, spread = 2.1) {
+  return Array.from({ length: n }, (_, i) => {
+    const a = ((i + 0.5) / n - 0.5) * 2 * spread, { at: p, out } = place(a), big = i % 2 === 0;
+    const one = group(sakura(r * (big ? 1 : 0.74), d.petals, d.metal, { seed: i, open: big ? 0.86 : 0.7 }), ...(big ? [turned(at(sprig(r * 1.5, d.green, i), 0, 0, -r * 0.12), 0.35, 0, Math.PI - 0.4 + hash(i) * 0.8)] : []));
+    one.position.set(...p);
+    one.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...out).normalize());
+    return one;
   });
-  return { ...made, blossoms };
 }
 
 // ------------------------------------------------------------- 1 少年
 
-/* 花角小鹿: a crystal flower opening on each tine, its spots glowing. */
+/* 花角小鹿: the fawn itself, a blossom open on every tine, gold wound into its hoop. */
 function buildYoung(): FormPiece {
-  const k = kitOf(COLOURS, 1);
-  const fawn = buildForestFawn(({ look, antlers: horns, tips, spots }) => {
-    matureEyes(look, { stage: 1, size: 0.1, iris: COLOURS.iris, glow: COLOURS.glow, brow: COLOURS.dark, wide: 0.92 });
-    for (const [x, y, z] of tips) horns.add(at(blossom(k, 0.075), x, y, z + 0.03));
-    const lit = std(COLOURS.pale, 0, 0.5, { emissive: COLOURS.glow, emissiveIntensity: 0.22 });
-    spots.forEach(spot => { spot.material = lit; });
+  const d = dress();
+  const kit = buildForestFawn(({ look, front, tines, blooms, pendant, R, petals, green, metal }) => {
+    blooms.push(...tines.map((one, i) => flowering(one, 0.1 * (0.9 + hash(i) * 0.2), petals, metal, green, i + 1, { by: i % 3 ? 0 : 1, leaves: 1 })));
+    look.head.add(...blooms, turned(at(setGem(0.042, d.rose, d.metal, { sides: 8, stretch: 1.25, claws: 4 }), 0, 0.28, front(0, 0.28) + 0.01), -0.6));
+    const wire = vine(Array.from({ length: 33 }, (_, i) => { const a = Math.PI / 2 + (i / 32) * TAU, w = a * 8, far = R + Math.cos(w) * 0.0155; return [Math.cos(a) * far, Math.sin(a) * far, Math.sin(w) * 0.0155] as const; }), 0.0034, d.metal, { segments: 88, around: 3, tip: 1 });
+    pendant.add(wire, bake(group(...([[-2.3, 0.026], [-0.35, 0.028], [0.12, 0.02], [1.15, 0.02]] as const).map(([a, r], i) => turned(at(sakura(r, petals, metal, { seed: i + 4 }), Math.cos(a) * R, Math.sin(a) * R, 0.018), -0.2, 0.2, i)))));
   });
-  const front = group(fawn);
+  const front = group(kit);
   front.scale.setScalar(1.15);
   return { band: group(), front, alive: true };
 }
 
 // ------------------------------------------------------------- 2 成年
 
-/* 花冠鹿: lying along her ring, its forked antlers in flower, its spots lit. */
+/* 花冠鹿: lying along the top of her ring, its antlers in flower, a garland round its neck. */
 function buildCrowned(): FormPiece {
-  const k = kitOf(COLOURS, 2);
-  const g = 0.16;
-  const hooves = phys(0x3a241a, { roughness: 0.4, clearcoat: 0.6 });
-  const { body, shoulder, hip, chest } = lyingBody(k, { length: 0.62, girth: g, belly: k.pale, socks: hooves });
+  const d = dress(), coat = DEER, l = 0.66, g = 0.175, back = -l / 2;
+  const fur = fox(coat.fur, 0.75), pale = fox(coat.pale, 0.9), shin = fox(coat.leg, 0.35), dusk = fox(coat.dark, 0.6);
+  const trunk = [
+    tube(fur, [[back, -0.005, -0.02], [-l * 0.2, 0.005, 0], [l * 0.15, 0.0, 0.01], [l * 0.45, 0.02, 0.03]], [g * 0.92, g * 0.96, g * 1.0, g * 0.9], 14),
+    ball(fur, [back + 0.03, -0.005, 0.01], [g * 0.94, g * 1.0, g * 0.98]),
+    ball(fur, [back + g * 0.5, -g * 0.22, g * 0.46], [g * 0.96, g * 0.76, g * 0.56]),
+    ball(fur, [l * 0.42, -g * 0.05, g * 0.5], [g * 0.6, g * 0.82, g * 0.52]),
+  ];
+  const spotAt = onFront(trunk);
+  // Plum blossoms along its side, in two rows, as a sika's are.
+  const spots = ([[-0.33, 0.1, 0.021], [-0.25, 0.125, 0.02], [-0.3, 0.035, 0.019], [-0.21, 0.06, 0.021], [0.02, 0.12, 0.018], [0.2, 0.11, 0.019], [0.26, 0.045, 0.02], [-0.36, -0.035, 0.017], [-0.235, -0.02, 0.018], [0.33, -0.02, 0.017]] as const).map(([x, y, r]) => { const { at: p, out } = spotAt(x, y); return dapple(pale, p, out, r); });
+  const foot = (x: number, y: number, z: number, way: number) => { const one = hoof(g * 0.2, d.horn, d.metal); one.position.set(x, y, z); one.rotation.set(0, 0, way * 1.35); return one; };
+  const body = group(
+    ...trunk, ...spots,
+    // Darker down its spine.
+    tube(dusk, [[back + 0.02, g * 0.9, -0.02], [-l * 0.1, g * 0.92, 0], [l * 0.4, g * 0.86, 0.02]], [0.022, 0.03, 0.026], 8),
+    tube(pale, [[-l * 0.28, -g * 0.62, g * 0.26], [l * 0.1, -g * 0.64, g * 0.34], [l * 0.42, -g * 0.36, g * 0.44]], [g * 0.4, g * 0.46, g * 0.5], 8),
+    ball(pale, [back - g * 0.56, 0.0, 0], [g * 0.44, g * 0.62, g * 0.6]),
+    // Its legs folded under it: the hind one forward along its side, the near foreleg back, the far one out before it.
+    tube(shin, [[back + g * 1.1, -g * 0.6, g * 0.84], [back + g * 0.1, -g * 0.82, g * 0.74], [back + g * 0.4, -g * 0.92, g * 0.96], [back + g * 1.75, -g * 0.9, g * 1.16]], [g * 0.3, g * 0.23, g * 0.17, g * 0.15], 14),
+    foot(back + g * 1.72, -g * 0.9, g * 1.17, 1),
+    tube(fur, [[l * 0.42, -g * 0.3, g * 0.72], [l * 0.5 + g * 0.5, -g * 0.7, g * 0.98]], [g * 0.36, g * 0.22], 7),
+    tube(shin, [[l * 0.5 + g * 0.52, -g * 0.72, g * 0.99], [l * 0.5 + g * 0.3, -g * 0.92, g * 1.1], [l * 0.5 - g * 0.85, -g * 0.88, g * 1.22]], [g * 0.21, g * 0.18, g * 0.15], 9),
+    foot(l * 0.5 - g * 0.82, -g * 0.88, g * 1.23, -1),
+    tube(shin, [[l * 0.46, -g * 0.4, g * 0.2], [l * 0.5 + g * 1.0, -g * 0.74, g * 0.3], [l * 0.5 + g * 1.95, -g * 0.88, g * 0.36]], [g * 0.32, g * 0.2, g * 0.15], 9),
+    foot(l * 0.5 + g * 1.92, -g * 0.88, g * 0.36, 1),
+  );
   body.position.y = g;
-  const [sx, sy, sz] = [shoulder.x, shoulder.y + g, shoulder.z];
-  const face = fawnHead(k, 0.46, [sx + 0.18, sy + 0.14, sz + 0.08], { q: 1, material: std(BARK, 0, 0.7), bloom: 0.085 });
-  const UP = [0.02, 0.1, 0.04] as const, DOWN = [0.07, -0.04, 0.08] as const;
-  face.look.group.position.set(...UP);
-  const paws = foldedPaws(k, new THREE.Vector3(sx, sy, sz), g * 0.8, 0.2, { socks: hooves });
-  // Its spots down its back, lit, and lines of light on its flank.
-  const back = spotsOf(k, Array.from({ length: 9 }, (_, i) => [sx - 0.06 - i * 0.07, g * 1.9 - Math.abs(i - 3) * 0.006, (i % 2 ? 1 : -1) * 0.05 + 0.02, 0.022] as const));
-  const flank = markings(k, [[0.04, g + 0.03, g * 0.92, 0.1, 0.9], [-0.12, g + 0.03, g * 0.9, 0.1, 0.8], [-0.24, g + 0.02, g * 0.86, 0.08, 0.6]]);
-  const heart = at(core(k, 0.032), chest.x, chest.y + g - 0.02, chest.z);
-  const front = group(body, face.face, ...paws, ...back, ...flank, heart);
-  const puff = addTail(front, k.pale, 0.1, (t: number) => 0.05 * Math.sin(Math.PI * Math.min(1, t * 0.8 + 0.2)) + 0.012, [hip.x - 0.02, hip.y + g * 1.3, 0], 2.4, 0.3, 0, { segments: 8, around: 10 });
+  const sx = l * 0.45, sy = g * 1.1, sz = 0.04;
+  const neck = tube(fur, [[sx - 0.07, sy - 0.02, sz - 0.02], [sx + 0.03, sy + 0.15, sz + 0.03], [sx + 0.07, sy + 0.34, sz + 0.07]], [0.14, 0.102, 0.088], 10);
+  // Its face's chocolate runs down the back of its neck.
+  const nape = tube(fox(coat.face, 0.7), [[sx + 0.0, sy + 0.17, sz + 0.0], [sx + 0.035, sy + 0.25, sz + 0.02], [sx + 0.062, sy + 0.35, sz + 0.045]], [0.05, 0.088, 0.09], 8);
+  const throat = tube(pale, [[sx + 0.01, sy - 0.02, sz + 0.1], [sx + 0.065, sy + 0.16, sz + 0.075], [sx + 0.09, sy + 0.32, sz + 0.11]], [0.085, 0.07, 0.06], 8);
+  const made = deerHead(d, { scale: 0.6, at: [sx + 0.09, sy + 0.38, sz + 0.12], stage: 2, ears: 0.56, tall: 0.98, thick: 0.04, bloom: 0.115, by: 1 });
+  const UP = [0.02, 0.06, 0.04] as const, DOWN = [0.1, -0.12, 0.1] as const;
+  made.look.group.position.set(...UP);
+  // Carved cherry wood down its side: three petals lapped one over the next, hanging from a blossom at the withers.
+  const plates = [0, 1, 2].map(i => { const x = 0.07 - i * 0.13; return turned(at(petalPlate(d, 0.27 - i * 0.02, 0.185 - i * 0.01, 0.026, { bend: { y: g * 1.2, x: 0.3 }, n: 20, edge: 0.0062, plain: false }), x, g * (1 + 1.0 * Math.cos(0.5)), g * 1.04 * Math.sin(0.5) + 0.012 - i * 0.004), -1.06, 0, -0.06 - i * 0.07); });
+  const boss = turned(at(rosette(d, 0.088, { n: 12 }), 0.17, g * 1.52, g * 1.06), -0.42, 0.12, 0.1);
+  const wreath = garland(d, a => ({ at: [sx - 0.005 + Math.sin(a) * 0.15, sy + 0.085 - Math.cos(a) * 0.045, sz + 0.02 + Math.cos(a) * 0.14], out: [Math.sin(a), 0.25, Math.cos(a)] }), 9, 0.062);
+  const front = group(body, neck, nape, throat, made.face, ...plates, boss, ...wreath);
+  const scut = addTail(front, pale, 0.11, (t: number) => 0.052 * Math.sin(Math.PI * Math.min(1, t * 0.8 + 0.2)) + 0.012, [back - g * 0.72, g * 1.5, 0], 1.9, 0.3, 0, { segments: 8, around: 9 });
+  finerSkin(front);
   formLife(front, {
-    seed: 61, head: face, up: UP, down: DOWN, tilt: 0.2, body, tails: [puff], snore: [0.45, 0.4, 0.42],
-    lights: [{ at: [chest.x, chest.y + g, chest.z + 0.05], colour: k.c.glow, size: 0.26, base: 0.55 }],
-    more: piece => f => {
-      // The blossoms open with the day's words; a finger opens them all.
-      const open = Math.min(1, 0.55 + f.world.study * 0.45 + f.joy);
-      face.blossoms.forEach((one, i) => piece.size(one, Math.max(0.05, open * (0.92 + Math.sin(f.t * 1.3 + i) * 0.08))));
-    },
+    seed: 61, head: made, up: UP, down: DOWN, tilt: 0.2, body, tails: [scut], snore: [0.45, 0.4, 0.42],
+    lights: [{ at: [0.17, g * 1.54, g * 1.3], colour: ROSE, size: 0.2, base: 0.3 }],
+    more: opening(made.blooms, 0.72),
   });
-  return ringForm(front, 102, 1.7);
+  return ringForm(front, 102, 1.5);
 }
 
 // ------------------------------------------------------------- 3 完全體
 
-/* 森林騎士: beside her, crystal antlers through its visor, a bow of vine, a leaf shield. */
+/** A bow of living cherry, its grip at the origin, bellied toward `side`, strung with gold. */
+function cherryBow(d: Dress, side: number) {
+  const line: V3[] = [[side * -0.1, -0.64, 0], [side * -0.02, -0.55, 0], [side * 0.13, -0.32, 0], [side * 0.075, -0.1, 0], [side * 0.05, 0, 0], [side * 0.075, 0.1, 0], [side * 0.13, 0.32, 0], [side * -0.02, 0.55, 0], [side * -0.1, 0.64, 0]];
+  const blooms = ([[1, 0.052], [2, 0.044], [6, 0.05], [7, 0.056]] as const).map(([i, r], n) => { const [x, y] = line[i]; return turned(at(group(sakura(r, d.petals, d.metal, { seed: n }), turned(at(sprig(r * 1.7, d.green, n), 0, 0, -0.006), 0.3, 0, n * 2.1)), x + side * 0.012, y, 0.026), -0.1, side * 0.3, n); });
+  return group(
+    bough(line, 0.024, d.bark, { segments: 26, around: 6, tip: 0.5, knots: 9, old: BARK, young: 0xa8542e }),
+    bough([...line].reverse().slice(0, 5), 0.021, d.bark, { segments: 12, around: 6, tip: 1, old: BARK, young: 0x7a3a22 }),
+    mesh(new THREE.CylinderGeometry(0.029, 0.029, 0.13, 8, 1).deleteAttribute("uv"), d.metal, side * 0.052, 0, 0),
+    vine([line[0], [side * -0.1, 0, 0], line[8]], 0.0036, d.metal, { segments: 2, around: 4, tip: 1 }),
+    ...blooms,
+  );
+}
+
+/* 森林騎士: up on its hind hooves beside her, in carved cherry wood, a bow in its hand. */
 function buildForestKnight(): FormPiece {
-  const k = kitOf(COLOURS, 3);
-  const bow = weapon("bow", k);
-  const leaf = shield("leaf", k, 0.27);
-  const hooves = phys(0x3a241a, { roughness: 0.4, clearcoat: 0.6 });
-  const w = warrior(k, { lower: "legs", weapon: bow.object, shield: leaf, hands: hooves, front: k.pale, hoof: true });
-  const face = fawnHead(k, 0.54, [w.neck[0], w.neck[1] - 0.06, w.neck[2]], { q: 1.15, material: k.shell, bloom: 0.08 }, true);
-  helm(k, face.look.head, ["visor"]);
-  const UP = [0, 0.05, 0.03] as const, DOWN = [0, -0.04, 0.1] as const;
-  face.look.group.position.set(...UP);
-  // A cape of leaves down its back, vine at its shoulders.
-  const leafy = phys(0x6fae62, { roughness: 0.45, clearcoat: 0.5, side: THREE.DoubleSide });
-  const cape = Array.from({ length: 9 }, (_, i) => {
-    const row = Math.floor(i / 3), col = (i % 3) - 1;
-    const one = sized(mesh(new THREE.SphereGeometry(1, 8, 6), i % 2 ? leafy : k.clear, col * 0.15, 1.18 - row * 0.2, -0.2 - row * 0.02), 0.08, 0.15, 0.015);
-    one.rotation.z = col * 0.3;
-    return one;
+  const d = dress(), coat = DEER;
+  const fur = fox(coat.fur, 0.75), pale = fox(coat.pale, 1.0), shin = fox(coat.leg, 0.35);
+  const legs = group(...SIDES.flatMap(side => {
+    const cut: V3 = [side * 0.172, 0.335, -0.005];
+    const greave = carved(d, rounded(mirrored([[0, 0.12], [0.042, 0.075], [0.05, 0], [0.032, -0.075], [0, -0.125]]), 16), 0.022, { bend: { x: 0.07 }, edge: 0.0062 });
+    return [
+      tube(fur, [[side * 0.09, 0.79, 0], [side * 0.142, 0.65, 0.04], [side * 0.165, 0.5, 0.085], cut], [0.122, 0.132, 0.088, 0.056], 12),
+      tube(shin, [cut, [side * 0.172, 0.24, -0.04], [side * 0.172, 0.13, 0.0], [side * 0.172, 0.085, 0.018]], [0.056, 0.042, 0.04, 0.045], 9),
+      at(hoof(0.052, d.horn, d.metal), side * 0.174, 0, 0.03),
+      turned(at(greave, side * 0.17, 0.345, 0.07), 0.5, 0, 0),
+      turned(at(sakura(0.05, d.petals, d.metal, { seed: side + 5 }), side * 0.166, 0.5, 0.182), -0.1),
+    ];
+  }));
+  const torso = group(
+    tube(fur, [[0, 0.71, -0.01], [0, 0.88, 0], [0, 1.06, 0], [0, 1.2, 0]], [0.165, 0.142, 0.2, 0.162], 12),
+    ball(fur, [0, 0.765, -0.015], [0.192, 0.13, 0.165]),
+    ball(fur, [0, 1.09, -0.005], [0.245, 0.19, 0.185]),
+    ...SIDES.map(side => ball(fur, [side * 0.225, 1.165, 0], [0.1, 0.098, 0.1])),
+    ball(pale, [0, 0.98, 0.08], [0.15, 0.2, 0.115]), ball(pale, [0, 0.78, 0.07], [0.115, 0.13, 0.1]),
+    tube(fur, [[0, 1.17, 0.0], [0, 1.34, 0.01], [0, 1.49, 0.04]], [0.165, 0.12, 0.108], 9),
+    tube(fox(coat.face, 0.7), [[0, 1.3, -0.035], [0, 1.39, -0.015], [0, 1.49, 0.015]], [0.07, 0.108, 0.112], 8),
+    tube(pale, [[0, 1.2, 0.07], [0, 1.35, 0.08], [0, 1.48, 0.1]], [0.115, 0.09, 0.075], 8),
+  );
+  // Its breastplate: two leaves of cherry wood closing on a carved blossom, lines of gold running out from it.
+  const breast = carved(d, rounded(mirrored([[0, 0.085], [0.07, 0.128], [0.15, 0.158], [0.222, 0.09], [0.212, -0.04], [0.15, -0.14], [0.07, -0.185], [0, -0.215]]), 26), 0.034, { bend: { x: 0.215, y: 0.42 }, edge: 0.009, middle: [0, -0.01] });
+  const lines = SIDES.flatMap(side => ([[[0.085, 0.045], [0.125, 0.085], [0.16, 0.135]], [[0.092, 0.0], [0.145, 0.018], [0.188, 0.055]], [[0.07, -0.062], [0.115, -0.075], [0.16, -0.06]], [[0.032, -0.09], [0.058, -0.13], [0.05, -0.165]]] as const).map(line => mesh(inlay(line.map(([x, y]) => [side * x, y] as const), 0.0075, 0.008, { bend: { x: 0.215, y: 0.42 }, lift: 0.034, steps: 6 }), d.metal)));
+  const flower = at(rosette(d, 0.098, { n: 12 }), 0, 0.005, 0.036);
+  const waist = mesh(new THREE.TorusGeometry(0.2, 0.019, 5, 26).deleteAttribute("uv"), d.metal, 0, 0.852, -0.006);
+  waist.rotation.x = Math.PI / 2; waist.scale.x = 1.18;
+  // Its skirt: leaves of jade, and over each gap a petal.
+  const skirt = [...[-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].map(i => { const a = i * 0.6; return turned(at(leafOf({ length: 0.34 - Math.abs(i) * 0.014, width: 0.22, broad: 0.46, fold: 0.14, bend: 0.22, over: 1.1, down: true, rows: 8, cols: 4, seed: i, colour: blush(DEEP, SPRING, 0.2) }, d.green), Math.sin(a) * 0.262, 0.835, Math.cos(a) * 0.206 - 0.006), -0.2, a, 0); }),
+    ...[-2, -1, 0, 1, 2].map(i => { const a = i * 0.6; return turned(at(petalPlate(d, 0.185, 0.172, 0.018, { bend: { x: 0.17 }, n: 12, edge: 0.005 }), Math.sin(a) * 0.272, 0.85, Math.cos(a) * 0.218 - 0.004), -0.2, a, 0); })];
+  // Round its neck young leaves, as a ruff, from a ring of gold.
+  const ruff = Array.from({ length: 9 }, (_, i) => { const a = (i - 4) * 0.46; return turned(at(leafOf({ length: 0.185, width: 0.12, broad: 0.46, fold: 0.16, over: 0.24, down: true, rows: 5, cols: 4, seed: i, colour: blush(DEEP, SPRING, 0.2) }, d.green), Math.sin(a) * 0.118, 1.315, 0.02 + Math.cos(a) * 0.112), -1.0 + Math.abs(i - 4) * 0.06, a, 0, ); });
+  const ring = mesh(new THREE.TorusGeometry(0.125, 0.012, 4, 24).deleteAttribute("uv"), d.metal, 0, 1.318, 0.018);
+  ring.rotation.x = Math.PI / 2 + 0.06;
+  const body = group(torso, ...ruff, ring, at(group(breast, ...lines, flower), 0, 1.0, 0.212), waist, ...skirt);
+  const arms = SIDES.map(side => {
+    const cut: V3 = [0, -0.25, 0.008], fist = hoof(0.043, d.horn, d.metal);
+    // Over each shoulder three petals, lapped, from under a sprig in flower.
+    const pauldron = group(
+      ...([[-0.62, 0], [0.62, 0], [0, 0.016]] as const).map(([a, z], i) => turned(at(petalPlate(d, i === 2 ? 0.25 : 0.22, 0.195, 0.026, { bend: { x: 0.13, y: 0.16 }, n: 14, edge: 0.006 }), 0, 0.085, z), 0.06, 0, a)),
+      at(sakura(0.058, d.petals, d.metal, { seed: side + 2, fine: true }), 0, 0.085, 0.042),
+      ...SIDES.map(way => turned(at(sprig(0.115, d.green, way), 0, 0.088, 0.024), 0.2, 0, way * 0.95)),
+    );
+    turned(pauldron, 0.06, side * 0.72, side * 0.12);
+    pauldron.position.set(side * 0.06, 0.02, 0.066);
+    fist.position.set(0, -0.45, 0.16); fist.rotation.x = -0.7;
+    const arm = group(
+      tube(fur, [[-side * 0.09, 0.02, 0], [0, -0.03, 0], [0, -0.14, 0.004], cut], [0.08, 0.084, 0.07, 0.05], 10),
+      tube(shin, [cut, [0, -0.325, 0.05], [0, -0.405, 0.12]], [0.05, 0.043, 0.042], 7),
+      turned(at(carved(d, rounded(mirrored([[0, 0.085], [0.036, 0.05], [0.04, -0.03], [0, -0.085]]), 14), 0.018, { bend: { x: 0.06 }, edge: 0.005 }), 0, -0.322, 0.094), -0.74),
+      fist, pauldron,
+    );
+    arm.position.set(side * 0.31, 1.15, 0.01);
+    arm.rotation.z = side * 0.18;
+    return arm;
   });
-  w.body.add(...cape, ...spotsOf(k, [[-0.16, 1.0, 0.21, 0.025], [0.17, 0.92, 0.22, 0.022], [-0.1, 0.78, 0.22, 0.02]]));
-  w.front.add(face.face);
-  formLife(w.front, {
-    seed: 63, head: face, up: UP, down: DOWN, body: w.body, swordArm: w.swordArm, shieldArm: w.shieldArm, weapon: bow.object,
-    lights: [{ at: [0, 1.05, 0.3], colour: k.c.glow, size: 0.32, base: 0.7 }, { parent: face.look.head, at: [0, 0.06, 0.56], colour: 0xffd0e4, size: 0.4, base: 0.5 }],
+  const [bowArm, shieldArm] = arms;
+  const bow = cherryBow(d, -1);
+  bow.position.set(0.035, -0.44, 0.2);
+  bow.rotation.set(0.05, 0.25, 0.16);
+  bowArm.add(bow);
+  const guard = group(at(leafShield(d, 0.64, 0.4, 0.05), 0, -0.3, 0), at(rosette(d, 0.085), 0, -0.02, 0.058));
+  guard.position.set(0.07, -0.33, 0.21);
+  guard.rotation.set(0, 0.32, -0.16);
+  shieldArm.add(guard);
+  const made = deerHead(d, { scale: 0.68, at: [0, 1.57, 0.06], stage: 3, ears: 0.58, tall: 1.06, thick: 0.044, bloom: 0.112, by: 1, gem: 0.055 });
+  const UP = [0, 0.05, 0.04] as const, DOWN = [0, -0.04, 0.12] as const;
+  made.look.group.position.set(...UP);
+  const front = group(legs, body, ...arms, made.face);
+  const scut = addTail(front, pale, 0.15, (t: number) => 0.06 * Math.sin(Math.PI * Math.min(1, t * 0.8 + 0.2)) + 0.012, [0.02, 0.8, -0.17], -2.2, -0.3, 0, { segments: 8, around: 9, lean: -0.3 });
+  finerSkin(front);
+  formLife(front, {
+    seed: 63, head: made, up: UP, down: DOWN, body, tails: [scut], swordArm: bowArm, shieldArm, weapon: bow,
+    lights: [{ at: [0, 1.0, 0.33], colour: ROSE, size: 0.24, base: 0.34 }, { parent: guard, at: [0, -0.02, 0.1], colour: ROSE, size: 0.22, base: 0.28 }],
+    more: opening(made.blooms, 0.75),
   });
-  return besideForm(w.front, 1.6);
+  return besideForm(front, 1.6);
 }
 
 // ------------------------------------------------------------- 4 究極體
 
-/* 森之守護: behind her, antlers grown like a tree in full flower, petals drifting round it. */
+/** 年輪: a slice of its heartwood facing +Z, two of its rings light, a blossom where it began. */
+function heartwood(d: Dress, r: number) {
+  const edge = (k: number, n = 26): V2[] => Array.from({ length: n }, (_, i) => { const a = (i / n) * TAU; return [Math.cos(a) * r * k * (1 + 0.045 * Math.sin(a * 3 + 1) + 0.02 * Math.sin(a * 7)) + (1 - k) * r * 0.08, Math.sin(a) * r * k * (1 + 0.04 * Math.cos(a * 2 + 0.6)) - (1 - k) * r * 0.06] as const; });
+  const pale = new THREE.Color(0xc98248), deep = new THREE.Color(0x6e2c18), c = new THREE.Color();
+  const ring = (k: number, w: number) => at(mesh(rim(edge(k, 24), w, w * 0.7, undefined, true), d.light), 0, 0, r * 0.2 + 0.002);
+  return group(
+    carvedPlate(edge(1), r * 0.2, (x, y, _z, out) => { const t = Math.hypot(x, y) / r; out.copy(c.copy(pale).lerp(deep, t ** 1.5)).multiplyScalar(0.9 + 0.14 * Math.sin(t * 26 + x * 9)); }, d.cherry, { rings: [[0.68, 0.97], [0.54, 1.0], [0.4, 1.0], [0.26, 1.02]], middle: [r * 0.06, -r * 0.05] }),
+    ...([[0.86, 0.0046], [0.66, 0.004]] as const).map(([k, w]) => ring(k, w * (r / 0.2))),
+    at(rosette(d, r * 0.46), r * 0.06, -r * 0.05, r * 0.21),
+    mesh(rim(edge(1.05), r * 0.085, r * 0.16, undefined, true), d.metal),
+  );
+}
+
+/* 森之守護: a stag behind her, a cherry tree in full flower on its head, its petals falling. */
 function buildForestGuardian(): FormPiece {
-  const k = kitOf(COLOURS, 4);
-  const hooves = phys(0x3a241a, { roughness: 0.4, clearcoat: 0.6 });
-  const { body, neck, heartAt } = guardian(k, { build: "hoofed", tall: 0.9, chest: k.fur, ruff: k.pale, socks: hooves });
-  body.add(...spotsOf(k, [[-0.42, 0.3, 0.42, 0.05], [0.44, 0.24, 0.42, 0.05], [-0.3, -0.05, 0.5, 0.045], [0.32, -0.1, 0.5, 0.045], [-0.5, 0.0, 0.25, 0.04], [0.52, 0.02, 0.25, 0.04]]));
-  // Bark that turns to crystal toward the tips is too much for one material: bark, its blossoms crystal.
-  const face = fawnHead(k, 0.77, neck, { q: 1.55, material: std(BARK, 0.1, 0.55, { emissive: k.c.glow, emissiveIntensity: 0.05 }), tree: true, bloom: 0.1 });
-  face.look.head.add(at(mane(k, 0.4), 0, -0.2, -0.2));
-  const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;
-  face.look.group.position.set(...UP);
-  // A ring of vine behind its head, crystal leaves along it.
-  const vine = mesh(new THREE.TorusGeometry(0.62, 0.016, 4, 48), k.trim);
-  const halo = group(vine, ...Array.from({ length: 14 }, (_, i) => {
-    const a = (i / 14) * TAU;
-    return at(sized(mesh(crystalGeometry(0.05, 0.14, 4), i % 2 ? k.shell : k.clear), 1, 1, 0.4).rotateZ(a - Math.PI / 2 + 0.6), Math.cos(a) * 0.62, Math.sin(a) * 0.62, 0.01);
-  }));
-  halo.position.set(neck[0], neck[1] + 0.25, neck[2] - 0.45);
-  const heart = at(core(k, 0.09), heartAt[0], heartAt[1], heartAt[2] + 0.05);
-  const front = group(halo, body, heart, face.face);
-  const petal = phys(COLOURS.crystal, { roughness: 0.4, side: THREE.DoubleSide, emissive: COLOURS.glow, emissiveIntensity: 0.2 });
+  const d = dress(), coat = STAG;
+  const fur = fox(coat.fur, 1.0), pale = fox(coat.pale, 1.35), shin = fox(coat.leg, 0.45), dusk = fox(coat.dark, 0.8), mane = fox(0xffe6bd, 1.5);
+  const neck: V3 = [0.02, 0.98, 0.5];
+  /* It stands half turned, its near side to the reader: deep in the chest, high
+     at the withers, its flanks drawn up, its legs long and fine. */
+  const trunk = [
+    tube(fur, [[0, 0.1, 0.26], [0, 0.13, -0.1], [0, 0.09, -0.48], [0, 0.1, -0.74]], [0.37, 0.385, 0.335, 0.28], 14),
+    ball(fur, [0, 0.12, 0.3], [0.34, 0.43, 0.32]),
+    ...SIDES.map(side => ball(fur, [side * 0.2, 0.04, 0.24], [0.19, 0.36, 0.26])),
+    ...SIDES.map(side => ball(fur, [side * 0.18, 0.06, -0.7], [0.22, 0.34, 0.29])),
+  ];
+  const leg = (x: number, front: boolean) => {
+    const z = front ? 0.3 : -0.72;
+    return front ? [
+      tube(fur, [[x, -0.12, z], [x * 0.96, -0.38, z + 0.02], [x * 0.94, -0.56, z + 0.02]], [0.15, 0.098, 0.074], 9),
+      tube(shin, [[x * 0.94, -0.54, z + 0.02], [x * 0.94, -0.76, z + 0.005], [x * 0.94, -0.93, z + 0.03]], [0.076, 0.056, 0.062], 9),
+      at(hoof(0.078, d.horn, d.metal), x * 0.94, -1.05, z + 0.05),
+    ] : [
+      tube(fur, [[x, -0.04, z], [x * 1.06, -0.34, z + 0.12], [x * 1.04, -0.56, z - 0.1]], [0.21, 0.135, 0.078], 11),
+      tube(shin, [[x * 1.04, -0.55, z - 0.09], [x * 1.04, -0.78, z - 0.04], [x * 1.04, -0.93, z + 0.0]], [0.08, 0.06, 0.064], 9),
+      at(hoof(0.078, d.horn, d.metal), x * 1.04, -1.05, z + 0.02),
+    ];
+  };
+  const spotAt = [onFlank(trunk, -1), onFlank(trunk, 1)];
+  const places = [[0.34, -0.1], [0.36, -0.34], [0.33, -0.58], [0.2, 0.0], [0.22, -0.24], [0.2, -0.48], [0.2, -0.72], [0.05, -0.12], [0.06, -0.38], [0.05, -0.62], [-0.08, -0.74], [0.28, 0.2], [0.1, 0.22]] as const;
+  // Plum blossoms: rounds of white in its coat, and on the near side some of them flowers, lit.
+  const rounds = SIDES.flatMap((side, s) => places.filter((_, i) => s === 0 || i % 3 === 0).map(([y, z], i) => { const { at: p, out } = spotAt[s](y + (hash(i) - 0.5) * 0.04, z); return dapple(pale, p, out, 0.058 + hash(i + 3) * 0.014); }));
+  const flowers = ([[0.22, -0.24], [0.33, -0.58], [0.05, -0.12], [0.05, -0.62], [0.36, -0.1]] as const).map(([y, z], i) => {
+    const { at: p, out } = spotAt[0](y, z), one = sakura(0.07 + hash(i) * 0.016, d.petals, d.metal, { seed: i, open: 0.96 });
+    one.position.set(p[0] + out.x * 0.026, p[1] + out.y * 0.026, p[2] + out.z * 0.026);
+    one.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), out);
+    return one;
+  });
+  const trunkAt = group(
+    ...trunk, ...rounds, ...flowers,
+    tube(dusk, [[0, 0.46, 0.06], [0, 0.46, -0.3], [0, 0.4, -0.78]], [0.05, 0.06, 0.05], 8),
+    tube(pale, [[0, -0.2, 0.14], [0, -0.2, -0.2], [0, -0.16, -0.5]], [0.2, 0.19, 0.17], 8),
+    ball(pale, [0, 0.1, -0.95], [0.17, 0.22, 0.1]),
+    ...[[-0.2, true], [0.2, true], [-0.2, false], [0.2, false]].flatMap(([x, front]) => leg(x as number, front as boolean)),
+  );
+  // Over its back a cloth of leaves, held by a blossom.
+  const over = [0, 1, 2, 3].map(i => { const z = -0.02 - i * 0.15, one = leafOf({ length: 0.42 - i * 0.03, width: 0.24, broad: 0.5, fold: 0.1, over: 0.44, down: true, rows: 8, cols: 4, seed: i, colour: blush(DEEP, SPRING, 0.25) }, d.green); return turned(at(one, -0.12, 0.5, z), 0.5, -Math.PI / 2, 0, ); });
+  trunkAt.add(...over);
+  trunkAt.rotation.y = 0.78;
+  const flesh = [
+    tube(fur, [[0.06, 0.3, 0.2], [0.05, 0.62, 0.31], [0.03, 0.95, 0.4]], [0.29, 0.21, 0.165], 12),
+    ball(pale, [0.07, 0.04, 0.44], [0.2, 0.34, 0.2]),
+    tube(pale, [[0.06, 0.5, 0.44], [0.04, 0.74, 0.44], [0.025, 0.94, 0.5]], [0.15, 0.13, 0.105], 8),
+    ...[-2, -1, 0, 1, 2].map(i => lock(mane, [0.04 + i * 0.07, 0.76 - Math.abs(i) * 0.03, 0.44 - Math.abs(i) * 0.05], [0.06 + i * 0.15, 0.3 + Math.abs(i) * 0.05, 0.66 - Math.abs(i) * 0.1], 0.1, [i * 0.02, 0.02, 0.05], 0.03)),
+    // (Filled up under its jaw, or the night shows between its ruff and its head.)
+    ball(mane, [0.03, 0.86, 0.47], [0.19, 0.12, 0.15]),
+    ...[-1, 0, 1].map(i => lock(mane, [0.035 + i * 0.08, 0.9, 0.46 - Math.abs(i) * 0.03], [0.045 + i * 0.16, 0.56 + Math.abs(i) * 0.04, 0.64 - Math.abs(i) * 0.08], 0.095, [i * 0.016, 0.02, 0.04], 0.03)),
+  ];
+  // Its heart: a slice of the tree it is, framed in gold, petals of wood about it.
+  const core = turned(at(group(
+    ...[-2, -1, 0, 1, 2].map(i => turned(at(petalPlate(d, 0.27 - Math.abs(i) * 0.02, 0.2, 0.03, { bend: { x: 0.2, y: 0.3 }, n: 18, edge: 0.0085 }), Math.sin(i * 0.62) * 0.1, -Math.cos(i * 0.62) * 0.09, -0.014 - Math.abs(i) * 0.004), 0.12, 0, i * 0.62)),
+    heartwood(d, 0.185),
+  ), 0.075, 0.12, 0.655), 0.0, 0.08);
+  const sashes = SIDES.map(side => vine([[0.075 + side * 0.17, 0.17, 0.64], [0.07 + side * 0.28, 0.33, 0.5], [0.06 + side * 0.31, 0.5, 0.26]], 0.026, d.metal, { segments: 8, around: 5, tip: 0.7 }));
+  const wreath = garland(d, a => ({ at: [0.06 + Math.sin(a) * 0.37, 0.41 - Math.cos(a) * 0.1, 0.3 + Math.cos(a) * 0.38], out: [Math.sin(a), 0.2, Math.cos(a)] }), 8, 0.1, 1.35);
+  const body = group(trunkAt, ...flesh, core, ...sashes, ...wreath);
+  const made = deerHead(d, { scale: 0.78, at: neck, stage: 4, ears: 0.62, coat, tall: 1.16, thick: 0.058, bloom: 0.17, by: 0, gem: 0.066 });
+  const UP = [0, 0.08, 0.04] as const, DOWN = [0, -0.08, 0.12] as const;
+  made.look.group.position.set(...UP);
+  const front = group(body, made.face);
+  const scut = addTail(trunkAt, pale, 0.3, (t: number) => 0.1 * Math.sin(Math.PI * Math.min(1, t * 0.8 + 0.2)) + 0.014, [0, 0.26, -1.0], -0.5, -0.4, 0, { segments: 9, around: 10, lean: -0.7 });
+  finerSkin(front);
+  const open = opening(made.blooms, 0.8);
   formLife(front, {
-    seed: 67, head: face, up: UP, down: DOWN, body,
-    spin: [{ part: halo, speed: 0.12, axis: "z" }],
-    lights: [{ at: [heartAt[0], heartAt[1], heartAt[2] + 0.2], colour: 0xffd6e8, size: 0.7, base: 0.85 }],
+    seed: 67, head: made, up: UP, down: DOWN, body, tails: [scut],
+    lights: [
+      { at: [0.085, 0.11, 0.78], colour: 0xffc0d6, size: 0.5, base: 0.28 },
+    ],
     more: piece => {
-      const petals = new Motes(piece, front, 16, new THREE.CircleGeometry(0.035, 6), petal);
+      const bloom = open(piece), petals = new Motes(piece, front, 14, sakuraPetal(0.07, d.petals).geometry, d.petals);
       return f => {
-        const open = Math.min(1, 0.7 + f.world.study * 0.3 + f.joy);
-        face.blossoms.forEach((one, i) => piece.size(one, Math.max(0.05, open * (0.9 + Math.sin(f.t * 1.1 + i * 0.7) * 0.1))));
-        // Petals drifting down round it, turning as they go.
+        bloom(f);
+        // Now and then a petal comes off the tree and turns as it falls, down to its hooves and no further.
         petals.show();
-        for (let i = 0; i < 16; i += 1) {
-          const u = (f.t * 0.07 + hash(i)) % 1, a = hash(i + 5) * TAU + u * 2;
-          petals.set(i, Math.cos(a) * (0.9 + hash(i + 2) * 0.5), 1.5 - u * 2.6, Math.sin(a) * 0.4 + 0.2, Math.sin(u * Math.PI) * 1.1, u * 7 + i, u * 5, i);
+        for (let i = 0; i < 14; i += 1) {
+          const u = (f.t * 0.06 + hash(i)) % 1, x = (hash(i + 5) - 0.5) * 1.5;
+          petals.set(i, x + Math.sin(u * 9 + i) * 0.12, 2.0 - u * 2.9, 0.3 + hash(i + 2) * 0.35, Math.min(1, Math.sin(u * Math.PI) * 2.2), u * 7 + i, u * 5, i);
         }
       };
     },
   });
-  return behindForm(front);
+  // A little smaller than the others: its tree stays under the date on the home.
+  return behindForm(front, 1.88);
 }
 
 export const FAWN_FORMS: Record<1 | 2 | 3 | 4, () => FormPiece> = { 1: buildYoung, 2: buildCrowned, 3: buildForestKnight, 4: buildForestGuardian };
