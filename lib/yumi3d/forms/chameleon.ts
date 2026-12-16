@@ -1,117 +1,76 @@
 import * as THREE from "three";
 
 import { buildChameleon } from "../companions";
-import { group, mesh, phys, std } from "../outfitKit";
+import { group, mesh } from "../outfitKit";
+import { finerSkin } from "../skin";
+import { AMBER, BACK, bands, chamHead, changing, coiledTail, dressOf, GREEN, LIME, MAIL, mitten, MOSS, prism, rainbow, sail, scaleOf, SEVEN, seventh, TEAL, watching, type ChamHead, type Dress } from "../souls/chameleonShape";
 import { Tendril } from "../souls/creatures";
-import { smooth, TAU } from "../souls/soul";
-import { crystal, gem, litCrystal, type FormPiece } from "./crystal";
-import { at, behindForm, besideForm, core, crown, foldedPaws, formLife, head, helm, kitOf, lyingBody, ringForm, shield, sized, tipJewel, turned, warrior, weapon, type Colours, type Kit } from "./kit";
-import { guardian, trunk } from "./majesty";
+import { ball, tube, type V3 } from "../souls/foxShape";
+import { blush, curled, DEEP, laid, leaf, vine } from "../souls/leafShape";
+import { TAU } from "../souls/soul";
+import { calmFor } from "./eyes";
+import type { FormPiece } from "./crystal";
+import { collar, growthCut, setGem, stone } from "./jewels";
+import { at, behindForm, besideForm, formLife, ringForm, turned } from "./kit";
 
 /* =========================================================
    The chameleon's forms (Chi, 2026-12-12): 稜鏡忍者 → 虹光守護.
    It takes on the colour of whatever she wears, and its light learns to.
 
      0 寶寶   on its twig on her head (companions.ts)
-     1 少年   稜鏡變色龍: a prism grown on its casque, a crystal held in the
-              curl of its tail, each eye still turning for itself
-     2 成年   偽裝變色龍: along her ring, a sail of seven-coloured prisms
-              down its back, its tail coiled about the ring, its lines
-              taking on what she wears
-     3 完全體 稜鏡忍者: beside her, a visor and a prism crown, its long
-              tongue a whip of light, a diamond mirror for a shield, a cape
-              that bends the light
-     4 究極體 虹光守護: behind her, a prism crown, a fan of prisms opening
-              behind it, a rainbow at its heart, each eye locked on its own
+     1 少年   稜鏡變色龍: a prism grown on its casque, one held in the curl
+              of its tail, its first leaves down its back
+     2 成年   偽裝變色龍: on her ring, its hands round it, a sail of leaves
+              in seven colours down its back, its tail coiled over the front
+     3 完全體 稜鏡忍者: beside her, in mail whose scales change colour row
+              after row, a leaf for a cape, its tongue for a whip, a mirror
+              for a shield
+     4 究極體 虹光守護: behind her, its tail grown until it rolls up behind it
+              as large as she is, through all its colours, leaves along it;
+              a prism at its heart
+
+   Made finer (Chi, 2026-12-15: 會慢慢變色的鱗甲 · 招牌特徵放大 · 身體裡有光):
+   what it is known by is its colours and its rolled tail, and it is they
+   that grow. souls/chameleonShape.ts is its shape and how it changes.
    ========================================================= */
 
-const COLOURS: Colours = { body: 0x58b34c, pale: 0xc8ec8a, dark: 0x2f6e2a, crystal: 0x8ff0ff, glow: 0xb07bff, core: 0xf4fbff, iris: 0xffbf2a, wet: true };
+const SIDES = [-1, 1] as const;
+const curveOf = (points: readonly V3[]) => new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)), false, "centripetal");
 
-/** The seven colours of its prisms, red to violet. */
-const SEVEN = Array.from({ length: 7 }, (_, i) => new THREE.Color().setHSL((i / 7) * 0.82, 0.78, 0.66).getHex());
+/** Where a head's nose is in its form's own frame: its colours run from there. */
+const noseOf = (at: V3, scale: number, yaw: number): V3 => [at[0] + Math.sin(yaw) * 0.6 * scale, at[1], at[2] + Math.cos(yaw) * 0.6 * scale];
 
-/** A prism plate: a tall thin crystal, `h` high, standing on the origin. */
-const prism = (colour: number, glow: number, w: number, h: number) =>
-  at(mesh(new THREE.CylinderGeometry(0, w, h, 3), crystal(colour, glow, 0.5, 0.82, 1.8, 0.3)), 0, h / 2, 0);
-
-/**
- * Its own light, which takes on what she wears: one material, made here and
- * nowhere else, so that no twin of it changes with it. A soul calls `tint`
- * every frame; `whenStill` puts it back.
- */
-function moodLight(k: Kit) {
-  const light = std(0xffffff, 0, 0.3, { emissive: k.c.glow, emissiveIntensity: 1.37 });
-  const rest = new THREE.Color(k.c.glow), want = new THREE.Color(), now = new THREE.Color().copy(rest);
-  let next = 0, wait = 0;
-  return {
-    light,
-    tint(piece: { whenStill(f: () => void): void }, f: { dt: number; tones: readonly THREE.Color[] }) {
-      if (wait === 0) piece.whenStill(() => { light.emissive.copy(rest); now.copy(rest); });
-      wait -= f.dt;
-      if (wait <= 0) { next += 1; want.copy(f.tones.length ? f.tones[next % f.tones.length] : rest); wait = 5.5; }
-      now.lerp(want, 1 - Math.exp(-f.dt * 1.5));
-      light.emissive.copy(now);
-    },
-  };
-}
-
-/** Its head: a long jaw, a casque behind, each eye in a turret of its own. */
-function chamHead(k: Kit, scale: number, place: readonly [number, number, number], o: { visor?: boolean; light?: THREE.Material } = {}) {
-  const sockets: THREE.Object3D[] = [];
-  const made = head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", muzzle: 0, eye: 0.085, wet: true, wide: 1.0 }, {
-    // A chameleon's: narrow, a long snout running down from its casque, an eye on a turret at each side.
-    skull: [0.8, 0.86, 1.02], snout: [{ at: [0, -0.06, 0.42], size: [0.25, 0.2, 0.36] }, { at: [0, -0.2, 0.34], size: [0.24, 0.13, 0.36], pale: true }], marks: false,
-    stage: k.g.stage, scale, at: place, visor: o.visor, mouth: [0, -0.19, 0.74], mouthSize: 0.07,
-    dress(look) {
-      // A turret round each eye, scaled to its lid, the eye at its tip; behind a visor it looks ahead.
-      for (const [i, eye] of look.eyes.entries()) {
-        const side = i ? 1 : -1;
-        const out = o.visor ? 0.2 : 0.75;
-        const dir = new THREE.Vector3(side * Math.sin(out), 0.06, Math.cos(out)).normalize();
-        const root = new THREE.Vector3(side * (o.visor ? 0.22 : 0.27), 0.12, 0.24);
-        const turret = mesh(new THREE.SphereGeometry(0.19, 16, 12), k.fur, root.x, root.y, root.z);
-        const lid = mesh(new THREE.SphereGeometry(0.145, 14, 10), k.fur, root.x + dir.x * 0.1, root.y + dir.y * 0.1, root.z + dir.z * 0.1);
-        look.head.add(turret, lid);
-        eye.position.copy(root).addScaledVector(dir, 0.185);
-        eye.rotation.set(0, side * out, 0);
-        sockets.push(eye);
-      }
-      // Its casque, a tall keel from its brow to its nape, the ridge of light along it.
-      const casque = sized(mesh(new THREE.SphereGeometry(1, 16, 12), k.fur, 0, 0.36, -0.2), 0.15, 0.36, 0.36);
-      casque.rotation.x = -0.5;
-      look.head.add(casque);
-      if (o.light) look.head.add(at(turned(mesh(new THREE.BoxGeometry(0.02, 0.62, 0.02), o.light), -0.85), 0, 0.62, -0.08));
-      // The long line of its mouth, round its snout and up at both ends.
-      const smile = trunk(std(0x2d3a22, 0, 0.6), [[-0.3, -0.04, 0.16], [-0.255, -0.15, 0.44], [0, -0.175, 0.755], [0.255, -0.15, 0.44], [0.3, -0.04, 0.16]], [0.006, 0.012, 0.012, 0.012, 0.006], 26, 6);
-      look.head.add(smile);
-    },
-  });
-  return { ...made, sockets };
-}
-
-/** Its tail, coiled the way only a chameleon's is: the coil tightens and lets go. */
-function coiledTail(material: THREE.Material, length: number, radius: number) {
-  const tail = new Tendril(material, length, t => radius * (1 - t) ** 0.8 + radius * 0.17, 30, 10);
-  const pose = (k: number, t: number) => tail.pose(-0.9 * k, 0.02, t, 0.02, 1, -7.4 * k);
-  pose(1, 0);
-  return { tail, pose };
+/** A crown of leaves in its seven colours, fanned out from behind its casque, a prism before them. */
+function leafCrown(d: Dress, face: ChamHead, o: { long: number; count: number; gem: number }) {
+  const [, y, z] = face.top, root: V3 = [0, y - 0.2, z + 0.02];
+  return [
+    ...Array.from({ length: o.count }, (_, i) => {
+      const u = (i / (o.count - 1)) * 2 - 1, a = u * 1.2, long = o.long * (1 - 0.34 * u * u);
+      const one = laid(leaf({ length: long, width: long * 0.44, fold: 0.16, curl: -0.12, teeth: 5, bite: 0.07, broad: 0.42, seed: i + 4, colour: seventh(i) }, d.leaf), [Math.sin(a), Math.cos(a), -0.2], [Math.sin(a) * 0.3, 0.25, 1]);
+      one.position.set(root[0] + Math.sin(a) * 0.1, root[1] + Math.cos(a) * 0.05, root[2] - Math.abs(u) * 0.015);
+      return one;
+    }),
+    turned(at(prism(d, o.gem, o.gem * 5.4, 2), 0, root[1] + 0.02, root[2] + 0.12), -0.42),
+    ...SIDES.map(side => turned(at(prism(d, o.gem * 0.62, o.gem * 3.4, side + 4), side * 0.085, root[1] - 0.03, root[2] + 0.12), -0.36, 0, -side * 0.5)),
+  ];
 }
 
 // ------------------------------------------------------------- 1 少年
 
-/* 稜鏡變色龍: a prism on its casque, a crystal held in its tail's curl, each eye turning for itself. */
+/* 稜鏡變色龍: a prism on its casque, another in the curl of its tail, its first leaves down its back. */
 function buildYoung(): FormPiece {
-  const k = kitOf(COLOURS, 1);
-  const chameleon = buildChameleon(({ head: face, turrets, tail, tailRoot, crest }) => {
-    // Its eyes catch the light now.
-    const iris = std(COLOURS.iris, 0, 0.2, { emissive: COLOURS.glow, emissiveIntensity: 0.3 });
-    for (const turret of turrets) (turret.children[2] as THREE.Mesh).material = iris;
-    // A prism grown on the tip of its casque.
-    face.add(at(turned(litCrystal(0.03, 0.14, k.shell, k.heart), 0, 0, -0.75), 0.17, 0.2, 0));
-    // A crystal in the curl of its tail, where the coil closes.
-    tailRoot.add(at(tipJewel(k, 0.05), tail.tip.x * 0.8, tail.tip.y * 0.8, 0.02));
-    crest.forEach((spike, i) => { if (i % 3 === 1) spike.material = k.shell; });
+  const chameleon = buildChameleon(({ body, head, tail, tailRoot, dress: d }) => {
+    const [, y, z] = head.top;
+    head.look.head.add(turned(at(prism(d, 0.06, 0.34, 3), 0, y - 0.05, z + 0.03), -0.5));
+    const back = (x: number) => 0.365 + 0.196 * Math.sqrt(Math.max(0, 1 - ((x - 0.02) / 0.3) ** 2));
+    body.add(...sail(d, { count: 7, at: u => { const x = -0.19 + u * 0.4; return [x, back(x) - 0.012, 0]; }, way: u => [(u - 0.5) * 0.9 + 0.18, 1, 0], tall: u => 0.085 + 0.055 * Math.sin(Math.PI * (0.12 + u * 0.8)), wide: 0.7 }));
+    // Held in the end of its tail, and so it goes where that goes.
+    const held = setGem(0.036, d.prism, d.metal, { sides: 8, claws: 5 }), pose = tail.pose.bind(tail), hold = () => held.position.set(tail.tip.x, tail.tip.y, tail.tip.z + 0.012);
+    tail.pose = (...how) => { const tip = pose(...how); hold(); return tip; };
+    hold();
+    tailRoot.add(held);
   });
+  // A little bigger than the one it was (tests/yumiSouls.test.ts: never smaller).
   const front = group(chameleon);
   front.scale.setScalar(1.12);
   return { band: group(), front, alive: true };
@@ -119,42 +78,60 @@ function buildYoung(): FormPiece {
 
 // ------------------------------------------------------------- 2 成年
 
-/* 偽裝變色龍: along her ring, a sail of seven prisms down its back, its tail coiled about the ring. */
+/* 偽裝變色龍: on her ring, its hands round it, a sail of seven leaves down its back, its tail coiled over the front of it. */
 function buildCamouflage(): FormPiece {
-  const k = kitOf(COLOURS, 2);
-  const g = 0.15;
-  const mood = moodLight(k);
-  const { body, shoulder, hip, chest } = lyingBody(k, { length: 0.6, girth: g, belly: k.pale, socks: k.fur });
-  body.position.y = g;
-  const [sx, sy, sz] = [shoulder.x, shoulder.y + g, shoulder.z];
-  const face = chamHead(k, 0.44, [sx + 0.2, sy + 0.06, sz + 0.06], { light: mood.light });
-  const UP = [0.02, 0.08, 0.04] as const, DOWN = [0.06, -0.04, 0.08] as const;
+  const yaw = 0.62, headAt: V3 = [0.36, 0.5, 0.06], size = 0.43;
+  const d = dressOf({ scale: 0.0135, lit: 0.55, nose: noseOf(headAt, size, yaw) });
+  const main = d.hide(GREEN), pale = d.hide(LIME), moss = d.hide(MOSS), dark = d.hide(BACK), amber = d.hide(AMBER);
+  const back = (x: number) => 0.39 + 0.225 * Math.sqrt(Math.max(0, 1 - ((x + 0.02) / 0.36) ** 2));
+  const trunk = group(
+    ball(main, [-0.02, 0.39, 0], [0.35, 0.225, 0.142]), ball(main, [0.2, 0.41, 0.01], [0.17, 0.165, 0.128]), ball(main, [-0.24, 0.35, 0], [0.15, 0.145, 0.115]),
+    ball(pale, [0.0, 0.255, 0.01], [0.27, 0.09, 0.1]), ball(dark, [-0.02, 0.53, 0], [0.27, 0.09, 0.086]),
+    tube(main, [[0.2, 0.42, 0.02], [0.3, 0.46, 0.04], [0.36, 0.49, 0.05]], [0.14, 0.135, 0.13], 6, 10),
+    ...[-0.22, -0.1, 0.02, 0.14].map(x => ball(moss, [x, 0.41, 0], [0.041, back(x) - 0.41 + 0.009, 0.143 * Math.sqrt(Math.max(0.1, 1 - ((x + 0.02) / 0.36) ** 2)) + 0.008])),
+    ...SIDES.map(side => ball(pale, [-0.02, 0.415, side * 0.119], [0.25, 0.023, 0.042])),
+    ...[-0.16, -0.04, 0.08].map(x => ball(amber, [x, 0.35, 0.13], [0.027, 0.027, 0.018])),
+  );
+  const leaves = sail(d, { count: 9, at: u => { const x = 0.21 - u * 0.5; return [x, back(x) - 0.016, 0]; }, way: u => [0.28 - u * 1.0, 1, 0.1], tall: u => 0.14 + 0.15 * Math.sin(Math.PI * (0.1 + u * 0.82)), wide: 0.66, teeth: 5 });
+  // Its hands are round the ring, two fingers this side of it and three the other.
+  const leg = (from: V3, elbow: V3, wrist: V3, yawed: number) => {
+    const hand = mitten(d, main, 0.088);
+    hand.position.set(...wrist); hand.rotation.y = yawed;
+    return group(tube(main, [from, elbow, [wrist[0], wrist[1] + 0.06, wrist[2] - 0.01], wrist], [0.078, 0.056, 0.04, 0.036], 11, 9), hand);
+  };
+  const legs = [
+    leg([0.22, 0.36, 0.08], [0.15, 0.2, 0.2], [0.24, 0.045, 0.05], 0.1), leg([0.24, 0.36, -0.07], [0.36, 0.22, -0.1], [0.42, 0.04, -0.01], -0.1),
+    leg([-0.24, 0.31, 0.07], [-0.14, 0.19, 0.19], [-0.23, 0.045, 0.05], 0.05), leg([-0.26, 0.31, -0.07], [-0.4, 0.2, -0.08], [-0.42, 0.045, 0.0], 0.1),
+  ];
+  const face = chamHead(2, d, { scale: size, at: headAt, calm: calmFor(2) });
+  face.face.rotation.y = yaw;
+  const UP = [0.02, 0.06, 0.03] as const, DOWN = [0.05, -0.05, 0.06] as const;
   face.look.group.position.set(...UP);
-  const paws = foldedPaws(k, new THREE.Vector3(sx, sy, sz), g, 0.15, { socks: k.fur });
-  // Seven prisms down its back, red at its shoulders to violet at its hip, tallest in the middle.
-  const sail = SEVEN.map((colour, i) => {
-    const one = prism(colour, k.c.glow, 0.035, 0.13 + Math.sin(((i + 0.5) / 7) * Math.PI) * 0.1);
-    one.position.set(sx - 0.05 - i * 0.075, g * 1.95, 0);
-    one.rotation.z = 0.12;
-    return one;
-  });
-  const lines = [0.04, -0.1, -0.24].map(x => at(turned(mesh(new THREE.BoxGeometry(0.1, 0.012, 0.012), mood.light), 0, 0, 0.9), x, g + 0.04, g * 0.9));
-  const heart = at(core(k, 0.03), chest.x, chest.y + g - 0.02, chest.z);
-  const front = group(body, face.face, ...paws, ...sail, ...lines, heart);
-  // Its tail down over the front of her ring, coiled.
-  const coil = coiledTail(k.fur, 0.75, 0.065);
+  const [, ty, tz] = face.top;
+  face.look.head.add(turned(at(prism(d, 0.066, 0.36, 2), 0, ty - 0.06, tz + 0.04), -0.5), ...SIDES.map(side => turned(at(prism(d, 0.042, 0.22, side + 3), side * 0.07, ty - 0.12, tz + 0.06), -0.45, 0, -side * 0.5)));
+  // A leaf for a collar each side of its neck, a prism where they meet.
+  const collarOf = [-1.2, -0.6, 0, 0.6, 1.2].map((a, i) => at(laid(leaf({ length: 0.2 - Math.abs(a) * 0.025, width: 0.125, fold: 0.1, curl: 0.12, teeth: 4, seed: i + 30, colour: blush(DEEP, 0x2aa056) }, d.leaf), [Math.sin(a + yaw) * 0.75, -0.8, Math.cos(a + yaw) * 0.75], [Math.sin(a + yaw), 0.7, Math.cos(a + yaw)]), 0.3 + Math.sin(a + yaw) * 0.125, 0.47, 0.035 + Math.cos(a + yaw) * 0.12));
+  const clasp = at(group(setGem(0.036, d.prism, d.metal, { sides: 10, claws: 5 })), 0.3 + Math.sin(yaw) * 0.155, 0.452, 0.035 + Math.cos(yaw) * 0.152);
+  clasp.rotation.y = yaw;
+  const body = group(trunk, ...leaves);
+  // Its tail over the front of her ring, rolled up.
+  const coil = coiledTail(d.banded(bands(8, { wide: 0.4 })), 1.3, 0.1, { rings: 36 });
   const tailRoot = group(coil.tail.mesh);
-  tailRoot.position.set(hip.x + 0.04, hip.y + g * 0.6, 0.2);
-  tailRoot.rotation.set(-0.5, 0, Math.PI - 0.15);
-  front.add(tailRoot);
+  tailRoot.position.set(-0.32, 0.33, 0.03);
+  tailRoot.rotation.set(-0.32, 0, Math.PI - 0.55);
+  const front = group(body, ...legs, ...collarOf, clasp, tailRoot, face.face);
+  finerSkin(front);
   formLife(front, {
-    seed: 81, head: face, up: UP, down: DOWN, tilt: 0.2, body, snore: [0.45, 0.35, 0.4],
-    lights: [{ at: [chest.x, chest.y + g, chest.z + 0.05], colour: k.c.glow, size: 0.26, base: 0.55 }],
-    more: piece => f => {
-      mood.tint(piece, f);
-      coil.pose(0.86 + Math.sin(f.c * 0.6) * 0.14 - f.joy * 0.35, f.t);
-      // Each prism of its sail rises and settles, a wave from its head down.
-      sail.forEach((one, i) => piece.size(one, 1, 1 + Math.sin(f.t * 1.8 - i * 0.7) * 0.06 + f.joy * 0.15, 1));
+    seed: 81, head: face, up: UP, down: DOWN, tilt: 0.16, body, snore: [0.5, 0.4, 0.4],
+    lights: [{ parent: face.look.head, at: [0, ty + 0.12, tz + 0.1], colour: 0xd8c8ff, size: 0.5, base: 0.45 }],
+    more: piece => {
+      const colours = changing(piece, front, d), watch = watching(piece, face.turrets, 1);
+      return f => {
+        colours(f); watch(f);
+        coil.pose(0.86 + Math.sin(f.c * 0.6) * 0.14 - f.joy * 0.35, f.t);
+        // Its leaves stir, one after another, from its head down.
+        leaves.forEach((one, i) => piece.turn(one, Math.sin(f.t * 1.5 - i * 0.7) * 0.05, 0, Math.sin(f.t * 1.1 - i * 0.6) * 0.04 + f.joy * 0.1));
+      };
     },
   });
   return ringForm(front, 100, 1.6);
@@ -162,85 +139,207 @@ function buildCamouflage(): FormPiece {
 
 // ------------------------------------------------------------- 3 完全體
 
-/** A cape that bends the light: a fall of thin crystal down its back, rainbow at its hem. */
-function cape(k: Kit, width: number, length: number) {
-  const sheet = phys(0xe8fbff, { roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.42, iridescence: 1, iridescenceIOR: 1.6, side: THREE.DoubleSide, depthWrite: false });
-  const fall = mesh(new THREE.CylinderGeometry(width * 0.4, width * 0.62, length, 16, 1, true, Math.PI * 0.62, Math.PI * 0.76), sheet, 0, -length / 2, 0);
-  const hem = SEVEN.map((colour, i) => {
-    const a = Math.PI * 0.62 + ((i + 0.5) / 7) * Math.PI * 0.76;
-    return at(turned(mesh(new THREE.CylinderGeometry(0, 0.03, 0.09, 3), crystal(colour, k.c.glow, 0.5, 0.85)), Math.PI), Math.sin(a) * width * 0.62, -length - 0.03, Math.cos(a) * width * 0.62);
-  });
-  const clasp = at(gem(0.045, k.shell, k.trim, k.heart), 0, -0.02, 0.02);
-  return group(fall, ...hem, clasp);
+/** A whip up +Y, held at the origin: a hilt of jade bound in gold, a bud of leaves, and out of it its own tongue, a stone in its tip. */
+function tongueWhip(d: Dress) {
+  const lash = new Tendril(d.tongue, 1.0, t => (t > 0.84 ? 0.04 * Math.sin(Math.PI * (0.11 + ((t - 0.84) / 0.16) * 0.889)) ** 0.7 : 0.0175 - t * 0.003), 30, 8);
+  lash.pose(0.9, 0.12, 0);
+  const hilt = new THREE.CylinderGeometry(0.0155, 0.019, 0.22, 9);
+  hilt.deleteAttribute("uv");
+  return {
+    whip: lash,
+    object: group(
+      mesh(hilt, d.stem), ...[-0.1, -0.035, 0.035, 0.1].map(y => at(collar(0.02, 0.016, d.metal, 9), 0, y, 0)),
+      ...[0, 1, 2, 3].map(i => { const a = i * 1.571 + 0.4; return at(laid(leaf({ length: 0.13, width: 0.062, fold: 0.16, curl: 0.22, broad: 0.46, rows: 6, seed: i, colour: blush(DEEP, 0x6cc850) }, d.leaf), [Math.sin(a) * 0.5, 1, Math.cos(a) * 0.5], [-Math.sin(a), 0.5, -Math.cos(a)]), Math.sin(a) * 0.014, 0.1, Math.cos(a) * 0.014); }),
+      at(turned(mesh(growthCut(0.02, 0.085, 2), d.prism), Math.PI), 0, -0.105, 0),
+      at(group(lash.mesh), 0, 0.12, 0),
+    ),
+  };
 }
 
-/* 稜鏡忍者: beside her, visor and prism crown, a whip of light, a diamond mirror shield, a cape. */
+/** A mirror for a shield, its face to +Z: a drop of dew as wide as its head, rimmed in gold, leaves round it, and its seven colours in stones. */
+function mirrorShield(d: Dress, r: number, gems: readonly THREE.Material[]) {
+  const dome = new THREE.SphereGeometry(r * 1.3, 22, 6, 0, TAU, 0, Math.asin(1 / 1.3)).rotateX(Math.PI / 2).translate(0, 0, -r * 1.3 * Math.cos(Math.asin(1 / 1.3)));
+  const rimOf = (at: number, thick: number) => { const g = new THREE.TorusGeometry(at, thick, 5, 30); g.deleteAttribute("uv"); return g; };
+  dome.deleteAttribute("uv");
+  const behind = new THREE.CircleGeometry(r, 18).rotateY(Math.PI);
+  behind.deleteAttribute("uv");
+  return group(
+    mesh(dome, d.mirror), mesh(behind, d.stem, 0, 0, -0.008), mesh(rimOf(r, r * 0.07), d.metal), at(mesh(rimOf(r * 0.84, r * 0.02), d.metal), 0, 0, r * 0.14),
+    ...Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * TAU, s = Math.sin(a), c = Math.cos(a); return at(laid(leaf({ length: r * (i % 2 ? 0.62 : 0.5), width: r * 0.42, fold: 0.14, curl: 0.16, teeth: 4, seed: i + 60, colour: i % 2 ? blush(DEEP, 0x2ba860) : blush(0x0f6a3c, 0x8ad050) }, d.leaf), [s, c, 0.1], [0, 0, 1]), s * r * 0.94, c * r * 0.94, -0.012 - (i % 2) * 0.008); }),
+    ...gems.map((gem, i) => { const a = ((i - 3) / 7) * TAU * 0.5; return turned(at(setGem(r * 0.078, gem, d.metal, { sides: 8, claws: 0 }), Math.sin(a) * r * 0.99, Math.cos(a) * r * 0.99, r * 0.05), 0); }),
+  );
+}
+
+/* 稜鏡忍者: beside her in mail that changes colour row after row, a leaf for a cape, its tongue for a whip, a mirror for a shield. */
 function buildNinja(): FormPiece {
-  const k = kitOf(COLOURS, 3);
-  const whip = weapon("whip", k);
-  const mirror = shield("mirror", k, 0.27);
-  const w = warrior(k, { lower: "legs", weapon: whip.object, shield: mirror, hands: k.fur, front: k.pale });
-  const face = chamHead(k, 0.54, [w.neck[0], w.neck[1] - 0.06, w.neck[2]], { visor: true });
-  helm(k, face.look.head, ["visor"]);
-  face.look.head.add(crown("prism", k));
+  const yaw = 0.42, headAt: V3 = [0, 1.5, 0.04], size = 0.6;
+  const d = dressOf({ scale: 0.0125, lit: 0.55, nose: noseOf(headAt, size, yaw) });
+  const main = d.hide(GREEN), pale = d.hide(LIME), moss = d.hide(MOSS), amber = d.hide(AMBER);
+  const gems = SEVEN.map((c, i) => stone(c, [0x4a0410, 0x5a1c00, 0x5a3800, 0x003a18, 0x003a44, 0x0a1a60, 0x2a0a60][i], { lit: 1 }));
+  const torso = group(
+    tube(main, [[0, 0.66, -0.03], [0, 0.82, -0.01], [0, 1.0, 0.0], [0, 1.16, 0]], [0.16, 0.15, 0.18, 0.145], 12, 11),
+    ball(main, [0, 0.72, -0.03], [0.175, 0.14, 0.155]), ball(main, [0, 1.06, 0.0], [0.2, 0.17, 0.155]),
+    ...SIDES.map(side => ball(main, [side * 0.195, 1.12, 0], [0.085, 0.085, 0.085])),
+    tube(pale, [[0, 0.72, 0.075], [0, 0.9, 0.08], [0, 1.08, 0.085]], [0.1, 0.1, 0.1], 8, 9),
+    tube(main, [[0, 1.12, 0], [0, 1.27, 0.0], [0, 1.43, 0.02]], [0.14, 0.11, 0.13], 8, 9),
+  );
+  const legs = group(...SIDES.flatMap(side => {
+    const hand = mitten(d, main, 0.135, { open: 1.1 });
+    // Turned so that its two fingers are before it and its three behind, flat on the ground.
+    hand.position.set(side * 0.185, 0.145, 0.0); hand.rotation.y = side * 0.25;
+    return [
+      tube(main, [[side * 0.09, 0.72, -0.01], [side * 0.18, 0.54, 0.07], [side * 0.185, 0.36, 0.0], [side * 0.185, 0.15, 0.0]], [0.125, 0.098, 0.066, 0.05], 12, 9),
+      ball(moss, [side * 0.184, 0.5, 0.055], [0.085, 0.03, 0.088]), hand,
+      // Greaves, of two long scales.
+      ...[0, 1].map(i => at(turned(scaleOf({ length: 0.2 - i * 0.035, width: 0.115, bend: 0.06, seed: side + i * 3 + 70, curl: 0.06 }, d.mail[(i + 2) % 4]), -0.06, side * 0.12), side * 0.188, 0.45 - i * 0.085, 0.072 + (1 - i) * 0.012)),
+    ];
+  }));
+  // Its mail: scales lapped in rows round it, each row turning its colour a little after the one over it.
+  const round = (row: number, n: number, y: number, r: number, length: number, width: number, reach: number, lean: number) => Array.from({ length: n }, (_, i) => {
+    const a = (n > 1 ? (i / (n - 1)) * 2 - 1 : 0) * reach;
+    return at(laid(scaleOf({ length, width, bend: 0.14, seed: row * 11 + i }, d.mail[row % 4]), [-Math.sin(a) * lean, 1, -Math.cos(a) * lean], [Math.sin(a), lean, Math.cos(a)]), Math.sin(a) * r, y, Math.cos(a) * r * 0.86);
+  });
+  const mail = [
+    ...round(3, 9, 0.955, 0.182, 0.14, 0.15, 1.75, 0.0), ...round(2, 10, 1.03, 0.203, 0.14, 0.15, 1.8, 0.04), ...round(1, 9, 1.105, 0.222, 0.14, 0.16, 1.7, 0.1), ...round(0, 8, 1.178, 0.198, 0.135, 0.165, 1.6, 0.36),
+    // Its skirt, in two lengths.
+    ...round(1, 7, 0.83, 0.17, 0.3, 0.17, 2.1, 0.34), ...round(0, 8, 0.85, 0.178, 0.2, 0.15, 2.3, 0.48),
+  ];
+  const belt = vine(Array.from({ length: 15 }, (_, i) => { const a = (i / 14 - 0.5) * 5; return [Math.sin(a) * 0.188, 0.852 + Math.sin(i * 2.4) * 0.005, Math.cos(a) * 0.168] as V3; }), 0.0125, d.metal, { segments: 22, around: 5, tip: 1 });
+  const ends = SIDES.map(side => at(turned(group(vine(curled(0.16, side, 0.9), 0.0085, d.metal, { segments: 14, around: 4 })), 0.1, 0, -side * 1.5), side * 0.03, 0.852, 0.178));
+  const clasp = turned(at(group(setGem(0.04, d.prism, d.metal, { sides: 10, claws: 6 })), 0, 0.855, 0.182), 0.05);
+  // A cape: one great leaf, cut in as those of its forest are, held at its shoulders.
+  const cape = group(
+    leaf({ down: true, length: 1.12, width: 1.5, bend: 1.5, curl: -0.14, teeth: 7, bite: 0.2, broad: 0.4, cols: 8, fold: 0, seed: 5, colour: blush(0x06402a, 0x2a9c50, 0.35) }, d.leaf),
+    vine([[0, 0.02, 0.02], [0, -0.3, 0.022], [0, -0.66, -0.02], [0, -1.06, -0.12]], 0.013, d.metal, { segments: 12, around: 4, tip: 0.3 }),
+  );
+  cape.position.set(0, 1.2, -0.17); cape.rotation.x = 0.1;
+  const clips = SIDES.map(side => turned(at(setGem(0.034, d.prism, d.metal, { sides: 8, claws: 5 }), side * 0.135, 1.215, 0.095), -0.4, side * 0.5));
+  const straps = SIDES.map(side => vine([[side * 0.12, 1.22, 0.1], [side * 0.17, 1.245, 0.01], [side * 0.13, 1.215, -0.15]], 0.012, d.metal, { segments: 8, around: 4, tip: 1 }));
+  const body = group(torso, ...mail, belt, ...ends, clasp, ...clips, ...straps);
+
+  const arms = SIDES.map(side => {
+    const palm = [ball(main, [0, -0.43, 0.126], [0.046, 0.05, 0.042]), ...[0.028, -0.026].map(y => tube(main, [[side * -0.034, -0.43 + y, 0.13], [side * -0.042, -0.432 + y, 0.182], [side * 0.002, -0.435 + y, 0.198], [side * 0.03, -0.437 + y, 0.18]], [0.024, 0.022, 0.02, 0.013], 7, 7)), tube(main, [[side * 0.036, -0.43, 0.13], [side * 0.044, -0.428, 0.168], [side * 0.02, -0.43, 0.192]], [0.025, 0.022, 0.014], 6, 7)];
+    const shoulder = [[0.25, 0.2, 0.95], [0.21, 0.175, 0.6], [0.165, 0.14, 0.26]].map(([length, width, lean], i) => at(laid(
+      leaf({ length, width, fold: 0.06, bend: 0.11, curl: 0.14 - i * 0.03, teeth: 4, seed: side * 3 + i + 40, colour: MAIL }, d.mail[(i + 1) % 4]),
+      [side * Math.sin(lean), -Math.cos(lean), 0.1], [side * 0.55, 0.62, 0.62]), 0, 0.082 - i * 0.004, 0.028 + i * 0.012));
+    const arm = group(
+      tube(main, [[0, 0, 0], [side * 0.05, -0.2, -0.02], [side * 0.015, -0.36, 0.085], [0, -0.42, 0.122]], [0.074, 0.058, 0.044, 0.04], 13, 9), ...palm,
+      ...shoulder,
+      ...[0, 1].map(i => turned(at(scaleOf({ length: 0.15 - i * 0.02, width: 0.095, bend: 0.05, seed: side + i + 50, curl: 0.06 }, d.mail[(i + 3) % 4]), side * (0.045 - i * 0.012), -0.215 - i * 0.065, 0.036 + i * 0.03), -0.55, side * 0.2)),
+    );
+    arm.position.set(side * 0.245, 1.12, 0);
+    arm.rotation.z = side * 0.26;
+    return arm;
+  });
+  const [swordArm, shieldArm] = arms;
+  const { object: weapon, whip } = tongueWhip(d);
+  weapon.position.set(0, -0.432, 0.158); weapon.rotation.set(0.5, 0.2, 0.5);
+  swordArm.add(weapon);
+  const shield = mirrorShield(d, 0.2, gems);
+  shield.position.set(0.03, -0.4, 0.22); shield.rotation.set(0.0, 0.2, -0.26);
+  shieldArm.add(shield);
+
+  const face = chamHead(3, d, { scale: size, at: headAt, calm: calmFor(3), turn: 0.6 });
+  face.face.rotation.y = yaw;
   const UP = [0, 0.05, 0.03] as const, DOWN = [0, -0.04, 0.1] as const;
   face.look.group.position.set(...UP);
-  const back = cape(k, 0.5, 0.95);
-  back.position.set(w.back[0], w.back[1] + 0.2, w.back[2] - 0.02);
-  w.front.add(face.face, back);
-  const coil = coiledTail(k.fur, 0.8, 0.07);
+  face.look.head.add(...leafCrown(d, face, { long: 0.66, count: 7, gem: 0.05 }));
+  const coil = coiledTail(d.banded(bands(8, { wide: 0.4 })), 1.2, 0.095, { rings: 34 });
   const tailRoot = group(coil.tail.mesh);
-  tailRoot.position.set(0, 0.62, -0.18);
-  tailRoot.rotation.set(-0.6, 0, -2.4);
-  w.front.add(tailRoot);
-  formLife(w.front, {
-    seed: 83, head: face, up: UP, down: DOWN, body: w.body, swordArm: w.swordArm, shieldArm: w.shieldArm, weapon: whip.object, whip: whip.whip,
-    lights: [{ at: [0, 1.05, 0.3], colour: k.c.glow, size: 0.32, base: 0.7 }, { parent: face.look.head, at: [0, 0.06, 0.56], colour: 0xd6c0ff, size: 0.4, base: 0.5 }],
-    more: piece => f => {
-      coil.pose(0.86 + Math.sin(f.c * 0.6) * 0.14 - f.joy * 0.35, f.t);
-      piece.turn(back, Math.sin(f.t * 1.3) * 0.05 + f.joy * 0.12, 0, 0);
+  tailRoot.position.set(0.04, 0.7, -0.13);
+  tailRoot.rotation.set(-0.35, 0, -2.2);
+  const front = group(legs, body, ...arms, cape, tailRoot, face.face, ball(amber, [0, 0.62, -0.06], [0.09, 0.08, 0.08]));
+  finerSkin(front);
+  formLife(front, {
+    seed: 83, head: face, up: UP, down: DOWN, body, swordArm, shieldArm, weapon, whip,
+    lights: [{ at: [0, 0.855, 0.24], colour: 0xc8b8ff, size: 0.2, base: 0.35 }, { parent: shield, at: [0, 0, 0.1], colour: 0xb0f0dc, size: 0.3, base: 0.22 }],
+    more: piece => {
+      const colours = changing(piece, front, d), watch = watching(piece, face.turrets, 2);
+      return f => {
+        colours(f); watch(f);
+        coil.pose(0.86 + Math.sin(f.c * 0.6) * 0.14 - f.joy * 0.35, f.t);
+        piece.turn(cape, Math.sin(f.t * 1.3) * 0.035 + f.joy * 0.12, 0, Math.sin(f.t * 0.8) * 0.015);
+      };
     },
   });
-  return besideForm(w.front, 1.6);
+  return besideForm(front, 1.6);
 }
 
 // ------------------------------------------------------------- 4 究極體
 
-/* 虹光守護: behind her, a prism crown, a fan of prisms opening behind, a rainbow at its heart. */
+/* 虹光守護: behind her, its tail rolled up behind it as large as she is, through all its colours. */
 function buildRainbowGuardian(): FormPiece {
-  const k = kitOf(COLOURS, 4);
-  const mood = moodLight(k);
-  const { body, neck, heartAt } = guardian(k, { build: "beast", tall: 0.92, chest: k.fur, ruff: k.pale, socks: k.fur });
-  const face = chamHead(k, 0.8, neck, { light: mood.light });
-  face.look.head.add(crown("prism", k));
+  const yaw = 0.5, headAt: V3 = [0, 1.0, 0.2], size = 0.84;
+  const d = dressOf({ scale: 0.0115, lit: 0.62, nose: noseOf(headAt, size, yaw), glow: 0x0c7a5c });
+  const main = d.hide(GREEN), pale = d.hide(LIME), moss = d.hide(MOSS), teal = d.hide(TEAL);
+  const gems = SEVEN.map((c, i) => stone(c, [0x4a0410, 0x5a1c00, 0x5a3800, 0x003a18, 0x003a44, 0x0a1a60, 0x2a0a60][i], { lit: 1.15 }));
+  // Deep in the chest and narrow, as it is: sat up, its two hands before it.
+  const trunk = [
+    ball(main, [0, 0.12, 0.02], [0.37, 0.44, 0.38]), ball(main, [0, -0.32, -0.06], [0.4, 0.36, 0.42]), ball(pale, [0, -0.06, 0.2], [0.25, 0.5, 0.24]),
+    tube(main, [[0, 0.32, 0.02], [0, 0.56, 0.02], [0, 0.78, 0.04], [0, 0.94, 0.1]], [0.32, 0.22, 0.185, 0.2], 11, 14),
+    tube(pale, [[0, 0.36, 0.16], [0, 0.6, 0.1], [0, 0.84, 0.14]], [0.2, 0.15, 0.13], 8, 10),
+    ...SIDES.flatMap(side => [ball(main, [side * 0.31, 0.16, 0.06], [0.17, 0.24, 0.2]), ...[0.3, 0.06, -0.18].map((y, i) => ball(moss, [side * (0.3 + i * 0.015), y, 0.02], [0.11, 0.045, 0.3])), ball(teal, [side * 0.34, -0.34, 0.06], [0.12, 0.05, 0.26])]),
+  ];
+  const arms = SIDES.map(side => {
+    const hand = mitten(d, main, 0.25, { open: 1.15 });
+    hand.position.set(side * 0.34, -0.6, 0.4); hand.rotation.y = side * 0.3;
+    return group(tube(main, [[side * 0.31, 0.2, 0.08], [side * 0.46, -0.08, 0.14], [side * 0.37, -0.36, 0.34], [side * 0.34, -0.62, 0.4]], [0.19, 0.145, 0.105, 0.085], 13, 10), hand);
+  });
+  const legs = SIDES.map(side => {
+    const hand = mitten(d, main, 0.25, { open: 1.15 });
+    hand.position.set(side * 0.68, -0.6, 0.12); hand.rotation.y = side * 0.5;
+    return group(tube(main, [[side * 0.24, -0.38, -0.02], [side * 0.54, -0.2, 0.1], [side * 0.7, -0.4, 0.08], [side * 0.68, -0.62, 0.12]], [0.25, 0.17, 0.11, 0.085], 13, 10), hand);
+  });
+  /* Its tail: out from under it to one side, up, and rolled in on itself
+     behind it, two turns and more round its head, and every colour it has
+     side by side along all of it: a rainbow. (A mesh of its own: so long a
+     roll would have taken most of what its skin is drawn with.) */
+  const MIDDLE: V3 = [0, 0.74, -0.52], OUT = 1.24, STEP = 0.37, TURNS = 2.35;
+  const roll = (t: number): V3 => { const turn = t * TURNS, a = -1.2 + turn * TAU, r = OUT - STEP * turn * (1 + turn * 0.06); return [MIDDLE[0] + Math.cos(a) * r, MIDDLE[1] + Math.sin(a) * r, MIDDLE[2] + t * 0.12]; };
+  const path: V3[] = [[0, -0.3, -0.2], [0.14, -0.46, -0.4], ...Array.from({ length: 44 }, (_, i) => roll(i / 43))];
+  const thick = path.map((_, i) => (i < 2 ? 0.22 - i * 0.02 : 0.185 * (1 - ((i - 2) / 43) * 0.74)));
+  const curve = curveOf(path);
+  const hide = tube(d.rolled(rainbow(2)), path, thick, 116, 10);
+  // Leaves along the outside of its first turn, in the order of its colours.
+  const p = new THREE.Vector3(), fringe = Array.from({ length: 21 }, (_, i) => {
+    const u = 0.09 + (i / 20) * 0.46;
+    curve.getPointAt(u, p);
+    const out = new THREE.Vector3(p.x - MIDDLE[0], p.y - MIDDLE[1], 0).normalize(), r = 0.13, long = 0.36 - i * 0.005;
+    const one = laid(leaf({ length: long, width: long * 0.62, fold: 0.14, curl: 0.12, teeth: 4, bite: 0.07, broad: 0.4, seed: i + 5, colour: seventh(i + 3) }, d.leaf), [out.x - out.y * 0.35, out.y + out.x * 0.35, 0.0], [0, 0, 1]);
+    one.position.set(p.x + out.x * r, p.y + out.y * r, p.z - 0.02);
+    return one;
+  });
+  const tail = group(hide, ...fringe);
+  // At its heart a prism, its seven colours set round it, leaves opened under them.
+  const heart = turned(at(group(
+    setGem(0.1, d.prism, d.metal, { sides: 14, claws: 7 }),
+    ...gems.map((gem, i) => { const a = ((i - 3) / 7) * TAU; return turned(at(setGem(0.036, gem, d.metal, { sides: 8, claws: 0 }), Math.sin(a) * 0.155, Math.cos(a) * 0.155, -0.012), 0, 0, -a); }),
+    ...gems.map((_, i) => { const a = ((i - 3) / 7) * TAU; return at(laid(leaf({ length: 0.24, width: 0.13, fold: 0.12, curl: 0.1, teeth: 4, seed: i + 80, colour: seventh(i) }, d.leaf), [Math.sin(a), Math.cos(a), -0.12], [0, 0, 1]), Math.sin(a) * 0.13, Math.cos(a) * 0.13, -0.035); }),
+  ), 0, 0.27, 0.545), -0.28);
+  heart.scale.setScalar(1.18);
+  // A collar of great leaves over its shoulders: long ones of jade, and over them its colours.
+  const ruff = [[0.5, 0.27, 0.54, 0.27, 11, 0], [0.34, 0.21, 0.64, 0.215, 10, 1]].flatMap(([length, width, y, r, n, over]) => Array.from({ length: n }, (_, i) => {
+    const a = ((i / (n - 1)) * 2 - 1) * 2.3, s = Math.sin(a), c = Math.cos(a), out = over ? 0.8 : 0.55;
+    return at(laid(leaf({ length, width, fold: 0.1, curl: 0.1, teeth: 5, broad: 0.44, seed: i + 100 + over * 20, colour: over ? seventh(i + 5) : blush(DEEP, 0x2aa056) }, d.leaf), [s * out, -1, c * out], [s, out, c]), s * r, y, 0.05 + c * r * 0.96);
+  }));
+  const body = group(...trunk, ...ruff, heart);
+  const face = chamHead(4, d, { scale: size, at: headAt, calm: calmFor(4), turn: 0.6 });
+  face.face.rotation.y = yaw;
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;
   face.look.group.position.set(...UP);
-  // A fan of prisms behind it, opened like a display, the seven colours twice over.
-  const fan = group(...Array.from({ length: 15 }, (_, i) => {
-    const a = Math.PI * (0.08 + (i / 14) * 0.84);
-    const one = prism(SEVEN[i % 7], k.c.glow, 0.09, 1.1 + Math.sin((i / 14) * Math.PI) * 0.35);
-    const holder = group(one);
-    holder.rotation.z = a - Math.PI / 2;
-    return holder;
-  }), turned(mesh(new THREE.TorusGeometry(0.42, 0.02, 4, 32, Math.PI), k.trim), 0, 0, 0));
-  fan.position.set(0, 0.15, -0.55);
-  // A rainbow at its heart: seven rings round its core.
-  const rings = SEVEN.map((colour, i) => mesh(new THREE.TorusGeometry(0.13 + i * 0.022, 0.008, 4, 28), std(colour, 0, 0.3, { emissive: colour, emissiveIntensity: 0.7 }), 0, 0, 0.01 * i));
-  const heart = at(group(core(k, 0.09), ...rings), heartAt[0], heartAt[1], heartAt[2] + 0.05);
-  const lines = [[-0.35, 0.25], [0.35, 0.25], [-0.3, -0.12], [0.3, -0.12]].map(([x, y]) => at(turned(mesh(new THREE.BoxGeometry(0.2, 0.016, 0.016), mood.light), 0, 0, x < 0 ? 0.6 : -0.6), x, y, 0.48));
-  const front = group(fan, body, heart, ...lines, face.face);
+  face.look.head.add(...leafCrown(d, face, { long: 0.6, count: 7, gem: 0.056 }));
+  const front = group(tail, body, ...legs, ...arms, face.face);
+  finerSkin(front);
   formLife(front, {
     seed: 87, head: face, up: UP, down: DOWN, body,
-    spin: [{ part: heart.children[0], speed: 0.3, axis: "z" }],
-    lights: [{ at: [heartAt[0], heartAt[1], heartAt[2] + 0.2], colour: 0xf2e8ff, size: 0.7, base: 0.85 }],
-    more: piece => f => {
-      mood.tint(piece, f);
-      // The fan opens wider with joy, and breathes.
-      const open = 1 + Math.sin(f.t * 0.8) * 0.03 + smooth(f.joy) * 0.12;
-      piece.size(fan, open, open, 1);
-      // Each eye locked on its own: one follows you, the other keeps watch.
-      face.sockets.forEach((eye, i) => piece.turn(eye, 0, i ? Math.sin(f.t * 0.4) * 0.3 : 0, 0));
-      rings.forEach((ring, i) => piece.turn(ring, 0, 0, f.t * (0.2 + i * 0.05) * (i % 2 ? 1 : -1) % TAU));
+    lights: [{ at: [0, 0.27, 0.74], colour: 0xc8b8ff, size: 0.62, base: 0.34 }, { at: [0, 0.7, -0.3], colour: 0xa8f0e0, size: 1.5, base: 0.4 }],
+    more: piece => {
+      const colours = changing(piece, front, d, { always: 0.12 }), watch = watching(piece, face.turrets, 4);
+      return f => {
+        colours(f); watch(f);
+        piece.turn(tail, 0, 0, Math.sin(f.t * 0.6) * 0.02);
+        fringe.forEach((one, i) => piece.turn(one, Math.sin(f.t * 1.4 - i * 0.5) * 0.07, 0, Math.sin(f.t * 1.1 - i * 0.45) * 0.05 + f.joy * 0.12));
+      };
     },
   });
   return behindForm(front);

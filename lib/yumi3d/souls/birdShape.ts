@@ -37,19 +37,20 @@ export type Stops = ReadonlyArray<readonly [at: number, colour: THREE.ColorRepre
  * comes up between them, `scale` how big they are beside the whole of it.
  * The skin is one material, its biggest part's: give every part the same.
  */
-export function plumage(colour: THREE.ColorRepresentation, o: { edge?: THREE.ColorRepresentation; glow?: THREE.ColorRepresentation; lit?: number; scale?: number; flow?: V3 } = {}) {
+export function plumage(colour: THREE.ColorRepresentation, o: { edge?: THREE.ColorRepresentation; glow?: THREE.ColorRepresentation; lit?: number; scale?: number; flow?: V3; /** How far they throw colours back as they turn, 0..1: a hummingbird's. */ shine?: number } = {}) {
   return real(phys(colour, {
     roughness: 0.74, sheen: 0.14, sheenRoughness: 0.5, sheenColor: new THREE.Color(colour).lerp(new THREE.Color(0xffffff), 0.2), envMapIntensity: 0.65,
     emissive: 0xffffff, emissiveIntensity: o.lit ?? 0.5,
-  }), { skin: { kind: "plumage", scale: o.scale, tint: o.edge, glow: o.glow, flow: o.flow ?? [0, -1, -0.3] } });
+  }), { skin: { kind: "plumage", scale: o.scale, tint: o.edge, glow: o.glow, flow: o.flow ?? [0, -1, -0.3], ...(o.shine ? { pupil: [o.shine, 0] as const } : {}) } });
 }
 
 /** What every feather of a bird is drawn with: its colours are in its points, `glow` is the light along its shaft and edges. */
-export function featherMaterial(o: { glow?: THREE.ColorRepresentation; lit?: number; deep?: THREE.ColorRepresentation } = {}) {
+export function featherMaterial(o: { glow?: THREE.ColorRepresentation; lit?: number; deep?: THREE.ColorRepresentation; /** As `plumage`'s. */ shine?: number; /** Seen through, as a wing is where it has just been. */ clear?: number } = {}) {
   return real(phys(0xffffff, {
-    roughness: 0.52, sheen: 0.12, sheenRoughness: 0.4, sheenColor: 0xffc890, envMapIntensity: 0.8, side: THREE.DoubleSide, vertexColors: true,
+    roughness: 0.52, sheen: 0.12, sheenRoughness: 0.4, sheenColor: o.shine ? 0xd0fff0 : 0xffc890, envMapIntensity: 0.8, side: THREE.DoubleSide, vertexColors: true,
+    ...(o.clear ? { transparent: true, opacity: o.clear, depthWrite: false } : {}),
     emissive: 0xffffff, emissiveIntensity: o.lit ?? 0.5,
-  }), { skin: { kind: "vane", tint: o.deep, glow: o.glow } });
+  }), { skin: { kind: "vane", tint: o.deep, glow: o.glow, ...(o.shine ? { pupil: [2, o.shine] as const } : {}) } });
 }
 
 const one = new THREE.Color(), two = new THREE.Color();
@@ -158,7 +159,7 @@ export type WingLook = {
  * itself in the coat it is given. `up` turns its hand feathers further round
  * (0 a level wing .. 1 raised over its head).
  */
-export function openWing(o: WingLook & { coat: THREE.Material; up?: number }): THREE.Group {
+export function openWing(o: WingLook & { coat: THREE.Material; up?: number; /** Its flight feathers alone: a wing seen where it has just been. */ bare?: boolean; /** How thick its arm is. */ limb?: number }): THREE.Group {
   const { span: s, side, up = 0.4 } = o, hand = o.hand ?? 9, arm = o.arm ?? 8;
   const elbow: V3 = [s * 0.17, s * (0.04 + up * 0.08), 0], wrist: V3 = [s * 0.31, s * (0.17 + up * 0.16), 0], end: V3 = [s * 0.4, s * (0.24 + up * 0.24), 0];
   const along = (a: V3, b: V3, t: number, z = 0): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, z];
@@ -176,9 +177,10 @@ export function openWing(o: WingLook & { coat: THREE.Material; up?: number }): T
     }
   };
   row(1, 1, o.flight, 0, point);
+  if (o.bare) return group(feathers(spread, o.quills, side));
   row(0.52, 0.94, o.coverts, s * 0.018, point * 0.6, 1);
   row(0.3, 0.82, o.coverts, s * 0.032, point * 0.4, 2);
-  const limb = tube(o.coat, ([[0, 0, 0], elbow, wrist, end] as V3[]).map(([x, y]) => [x * side, y, s * 0.012] as V3), [s * 0.085, s * 0.062, s * 0.045, s * 0.026], 10, 7);
+  const limb = tube(o.coat, ([[0, 0, 0], elbow, wrist, end] as V3[]).map(([x, y]) => [x * side, y, s * 0.012] as V3), [s * 0.085, s * 0.062, s * 0.045, s * 0.026].map(r => r * (o.limb ?? 1)), 10, 7);
   return group(feathers(spread, o.quills, side), limb);
 }
 
@@ -201,7 +203,7 @@ const plumeRings = (o: Feather & { segments?: number }) => (o.segments ?? 12) + 
  * from the ring about `at`, down and out. `rows` from the top one to the
  * longest; `round` is how far about it they go each side, in radians.
  */
-export function hackles(o: { at: V3; wide: V3; rows: ReadonlyArray<{ up: number; out: number; length: number; width: number; count: number; tip: number; stops: Stops }>; round?: number; lean?: number }, quills: THREE.Material): THREE.Mesh {
+export function hackles(o: { at: V3; wide: V3; rows: ReadonlyArray<{ up: number; out: number; length: number; width: number; count: number; tip: number; stops: Stops; point?: number }>; round?: number; lean?: number }, quills: THREE.Material): THREE.Mesh {
   const list: Placed[] = [], round = o.round ?? 2.1;
   o.rows.forEach((row, r) => {
     for (let i = 0; i < row.count; i += 1) {
@@ -209,7 +211,7 @@ export function hackles(o: { at: V3; wide: V3; rows: ReadonlyArray<{ up: number;
       list.push({
         from: [o.at[0] + s * o.wide[0] * row.out, o.at[1] + row.up + back * (o.lean ?? 0), o.at[2] + c * o.wide[2] * row.out],
         angle: -Math.PI / 2 + Math.sin(i * 12.9 + r * 4.1) * 0.09, yaw, tip: row.tip + Math.sin(i * 7.7 + r) * 0.06,
-        length: row.length * (1 - Math.abs(yaw) * 0.08 + Math.sin(i * 5.3) * 0.05), width: row.width, stops: row.stops, point: 0.7, droop: 0.16, sweep: 0, rows: 4, seed: i + r * 17,
+        length: row.length * (1 - Math.abs(yaw) * 0.08 + Math.sin(i * 5.3) * 0.05), width: row.width, stops: row.stops, point: row.point ?? 0.7, droop: 0.16, sweep: 0, rows: 4, seed: i + r * 17,
       });
     }
   });
@@ -246,11 +248,11 @@ export function trail(parent: THREE.Object3D, material: THREE.Material, feather:
 
 // -------------------------------------------------------------------- beak
 
-export type BeakLook = { colour: THREE.ColorRepresentation; dark?: THREE.ColorRepresentation; long: number; deep: number; hook: number; /** How broad it is beside how deep. */ wide?: number };
+export type BeakLook = { /** What it is of, where that is not horn. */ of?: THREE.Material; colour: THREE.ColorRepresentation; dark?: THREE.ColorRepresentation; long: number; deep: number; hook: number; /** How broad it is beside how deep. */ wide?: number };
 
 /** A beak from the origin toward +Z: the upper half hooked over the lower, which turns about its own root (`lower`). */
 export function beak(o: BeakLook): { whole: THREE.Group; lower: THREE.Group } {
-  const horn = phys(o.colour, { roughness: 0.2, clearcoat: 0.9, clearcoatRoughness: 0.12 });
+  const horn = o.of ?? phys(o.colour, { roughness: 0.2, clearcoat: 0.9, clearcoatRoughness: 0.12 });
   const dark = std(o.dark ?? 0x3a1608, 0, 0.45);
   const { long: l, deep: d, hook: h } = o;
   const half = (points: readonly V3[], radii: readonly number[], ridge: number) => {
@@ -280,6 +282,8 @@ export function beak(o: BeakLook): { whole: THREE.Group; lower: THREE.Group } {
 
 export type BirdCoat = { main: number; mask: number; throat: number };
 export type BirdHeadLook = {
+  /** What its lids are of, where they are not its mask's colour. */
+  lid?: THREE.Material;
   coat: BirdCoat;
   /** Its coat's material, in a colour. */
   dress: (colour: number) => THREE.Material;
@@ -327,7 +331,7 @@ export function birdHeadShape(o: BirdHeadLook): BirdHead {
     for (const child of [...eye.children]) { eye.remove(child); child.traverse(part => { if (part instanceof THREE.Mesh) part.geometry.dispose(); }); }
     eye.position.set(side * ex, ey, ez);
     eye.rotation.y = side * 0.4;
-    eye.add(eyeball(o.eyes, side, o.coat.mask));
+    eye.add(eyeball(o.eyes, side, o.coat.mask, o.lid));
     head.add(turned(carved(ball(liner, [side * ex, ey - s * 0.03, ez + s * 0.66], [s * 0.9, s * (0.62 - o.eyes.lid * 0.5), s * 0.98])), 0, side * 0.4, side * o.eyes.slant));
   });
 

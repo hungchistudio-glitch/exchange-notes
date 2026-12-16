@@ -2,17 +2,23 @@ import * as THREE from "three";
 
 import { TUBE_FRONT, TUBE_RADIUS } from "./anatomy";
 import { bake, brass, clothBand, glaze, group, mesh, named, phys, shareMaterials, std, taperedTube, type NeckPiece } from "./outfitKit";
-import { real, realisable } from "./realism";
+import { real, realisable, realNow } from "./realism";
 import { finerSkin } from "./skin";
 import { coatMaterial } from "./skin/field";
 import { bell, bow, chimney, flower, grows, ladybird, leaf as leafOf, moonAndStar, pearls, pennant, porthole, put, sailorCap, sprout, tinyJelly, toadstool, twigNest, wreath } from "./keepsakes";
 import { setGem } from "./forms/jewels";
-import { jumpRing, rod, tubeClamp } from "./station33Outfit";
-import { animal, blink, crab, fish, furred, gaze, insect, Tendril, type Animal } from "./souls/creatures";
+import { jumpRing, tubeClamp } from "./station33Outfit";
+import { animal, crab, fish, furred, gaze, insect, Tendril, type Animal } from "./souls/creatures";
 import { dressOf as fishDress, goldfish } from "./souls/fishLook";
 import { bell as jellyBell, dewdrop, dressOf as jellyDress, hanging, heart as jellyHeart, onBell, type Bell } from "./souls/jellyShape";
 import { CORAL, cupGeometry, dressOf as octoDress, octoHead, thickness } from "./souls/octoShape";
-import { fox, foxFoot, foxHeadShape, tube } from "./souls/foxShape";
+import type { Tail } from "./forms/kit";
+import { feathers, openWing } from "./souls/birdShape";
+import { ball, fox, foxFoot, foxHeadShape, tube, type V3 } from "./souls/foxShape";
+import { dressOf as grubDress, grubHead, ring, wingPair, type Dress as GrubDress, type GrubHead } from "./souls/butterflyShape";
+import { COAT as HUMMER, COVERT as COVERT_GREEN, CREAM, dressOf as hummerDress, FLIGHT, hummerHead, sweptBy, TAIL, trumpet, type Dress as HummerDress, type HummerHead } from "./souls/hummingbirdLook";
+import { BACK, bands, chamHead, changing, coiledTail, dressOf as chamDress, GREEN, LIME, mitten, MOSS, spines, watching, type ChamHead, type Dress as ChamDress } from "./souls/chameleonShape";
+import { blush, jade, jadeLump, leaf as jadeLeafOf, vine } from "./souls/leafShape";
 import { gauzeMaterial, gauzeWing, HOOD, lacquer, lampMaterial, plateMaterial, segments, sheet, twoTone, wingCase } from "./souls/insectShape";
 import { Glow, Motes, Puffs, Ripple } from "./souls/props";
 import { moonLit } from "./souls/world";
@@ -235,176 +241,104 @@ export function buildRedPanda(young?: Young<{ look: Animal; face: THREE.Group; t
   });
 }
 
-const rainbow = new THREE.Color();
-
-/* 變色龍: it takes the colours of whatever else she has on. */
-export function buildChameleon(young?: Young<{ head: THREE.Group; turrets: THREE.Group[]; tail: Tendril; tailRoot: THREE.Group; crest: THREE.Mesh[] }>): THREE.Object3D {
-  const N = 96;
-  const data = new Uint8Array(N * 4);
-  const coat = new THREE.DataTexture(data, 1, N);
-  coat.colorSpace = THREE.SRGBColorSpace;
-  coat.magFilter = coat.minFilter = THREE.LinearFilter;
-  // Fine granular scales over its colours (realism/).
-  const skin = real(phys(0xffffff, { map: coat, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.3 }), { skin: { kind: "scales", scale: 0.045, depth: 1.1 } });
-  const from = new THREE.Color(0x58b34c), to = new THREE.Color(0x58b34c), ink = new THREE.Color();
-  /** Nose to tail, 0..1: the new colour runs along it as a wave; `glee` is a rainbow. */
-  const paint = (front: number, glee: number, t: number, pale: number) => {
-    for (let i = 0; i < N; i += 1) {
-      const s = i / (N - 1);
-      ink.copy(from).lerp(to, smooth((front * 1.5 - s) / 0.28));
-      if (glee > 0.01) ink.lerp(rainbow.setHSL((((s * 1.4 - t * 0.9) % 1) + 1) % 1, 0.85, 0.56), glee);
-      if (pale > 0) ink.lerp(rainbow.set(0xdfe6c9), pale * 0.45);
-      // Its own bands stay whatever it is wearing.
-      const band = 0.74 + 0.26 * smooth(0.5 + 0.5 * Math.sin(s * 66) * 1.6);
-      ink.convertLinearToSRGB();
-      data[i * 4] = ink.r * 255 * band; data[i * 4 + 1] = ink.g * 255 * band; data[i * 4 + 2] = ink.b * 255 * band; data[i * 4 + 3] = 255;
-    }
-    coat.needsUpdate = true;
-  };
-  paint(1, 0, 0, 0);
-  /** Lays a solid's uv along the animal. */
-  const lay = (geometry: THREE.BufferGeometry, s0: number, s1: number) => {
-    const uv = geometry.attributes.uv;
-    for (let i = 0; i < uv.count; i += 1) uv.setXY(i, 0.5, mix(s0, s1, uv.getY(i)));
-    return geometry;
-  };
-  const lying = (r: number, s0: number, s1: number) => { const g = lay(new THREE.SphereGeometry(r, 26, 22), s1, s0); g.rotateZ(Math.PI / 2); return g; };
-  const body = mesh(lying(0.2, 0.24, 0.5), skin, 0.02, 0.33, 0);
-  body.scale.set(1.55, 1, 0.72);
-  const skull = mesh(lying(0.135, 0.06, 0.2), skin);
-  skull.scale.set(1.25, 1, 0.86);
-  const snout = mesh(lying(0.085, 0.01, 0.1), skin, -0.15, -0.035, 0);
-  snout.scale.set(1.35, 0.8, 0.85);
-  const casque = mesh(lay(new THREE.ConeGeometry(0.1, 0.22, 18), 0.16, 0.2), skin, 0.1, 0.11, 0);
-  casque.scale.z = 0.42; casque.rotation.z = -0.75;
-  const smile = mesh(new THREE.TorusGeometry(0.15, 0.006, 6, 20, 0.95), std(0x2d3a22, 0, 0.6), -0.08, 0.075, 0.075);
-  smile.rotation.z = -2.35;
-  const head = group(skull, snout, casque, smile);
-  head.position.set(-0.35, 0.39, 0);
-  const turrets = [1, -1].map(side => {
-    const t = group(
-      mesh(lay(new THREE.SphereGeometry(0.07, 20, 16), 0.1, 0.13), skin),
-      mesh(lay(new THREE.ConeGeometry(0.05, 0.05, 16), 0.1, 0.12), skin, 0, 0, 0.062),
-      mesh(new THREE.SphereGeometry(0.03, 14, 10), phys(0xf6c64a, { roughness: 0.1, clearcoat: 1 }), 0, 0, 0.07),
-      mesh(new THREE.SphereGeometry(0.019, 12, 8), std(0x07080a, 0.1, 0.08), 0, 0, 0.087),
-    );
-    t.children[1].rotation.x = Math.PI / 2;
-    const socket = group(t);
-    socket.position.set(-0.03, 0.045, side * 0.085);
-    socket.rotation.y = side > 0 ? -0.25 : Math.PI + 0.25;
-    head.add(socket);
-    return t;
-  });
-  const crest = Array.from({ length: 10 }, (_, i) => {
-    const x = -0.2 + i * 0.048;
-    const spike = mesh(lay(new THREE.ConeGeometry(0.02, 0.05, 8), 0.25 + i * 0.025, 0.26 + i * 0.025), skin, x, 0.33 + Math.sqrt(Math.max(0, 1 - ((x - 0.02) / 0.31) ** 2)) * 0.2 + 0.012, 0);
-    spike.scale.z = 0.5;
-    return spike;
-  });
-  const legs = ([[-0.17, 1], [0.17, 1], [-0.17, -1], [0.17, -1]] as const).map(([x, side]) => {
-    const thigh = mesh(lay(new THREE.CapsuleGeometry(0.038, 0.1, 5, 12), x < 0 ? 0.28 : 0.46, x < 0 ? 0.31 : 0.49), skin, 0, -0.05, side * 0.03);
-    thigh.rotation.x = side * -0.5;
-    const foot = mesh(lay(new THREE.SphereGeometry(0.045, 12, 10), 0.33, 0.35), skin, 0, -0.145, side * 0.085);
-    foot.scale.set(1.25, 0.75, 1);
-    const toes = mesh(lay(new THREE.SphereGeometry(0.03, 10, 8), 0.33, 0.35), skin, -0.05, -0.155, side * 0.095);
-    const leg = group(thigh, foot, toes);
-    leg.position.set(x, 0.27, side * 0.08);
+/* 變色龍: it takes the colours of whatever else she has on. (Made finer, Chi,
+   2026-12-15: a leaf that walks, its eyes in their turrets, its hands round
+   its twig; souls/chameleonShape.ts.) */
+export function buildChameleon(young?: Young<{ body: THREE.Group; head: ChamHead; tail: Tendril; tailRoot: THREE.Group; dress: ChamDress }>): THREE.Object3D {
+  const grown = young ? 1 : 0, d = chamDress({ scale: 0.0145, nose: [-0.5, 0.42, 0.12] });
+  const main = d.hide(GREEN), pale = d.hide(LIME), moss = d.hide(MOSS), dark = d.hide(BACK);
+  // Tall and thin, its back arched: dark bands down it, a pale line along it.
+  const back = (x: number) => 0.365 + 0.196 * Math.sqrt(Math.max(0, 1 - ((x - 0.02) / 0.3) ** 2));
+  const body = group(
+    ball(main, [0.02, 0.365, 0], [0.29, 0.195, 0.118]), ball(main, [-0.17, 0.38, 0], [0.14, 0.145, 0.105]), ball(main, [0.2, 0.335, 0], [0.13, 0.125, 0.095]),
+    ball(pale, [0.0, 0.25, 0], [0.22, 0.085, 0.084]), ball(dark, [0.02, 0.48, 0], [0.22, 0.084, 0.07]),
+    ...[-0.12, -0.02, 0.08, 0.18].map(x => ball(moss, [x, 0.385, 0], [0.034, (back(x) - 0.385) + 0.008, 0.12 * Math.sqrt(Math.max(0.1, 1 - ((x - 0.02) / 0.3) ** 2)) + 0.007])),
+    ...([-1, 1] as const).map(side => ball(pale, [0.02, 0.385, side * 0.098], [0.2, 0.02, 0.036])),
+  );
+  if (!grown) body.add(...spines(d, Array.from({ length: 12 }, (_, i) => { const x = -0.22 + i * 0.041; return [[x, back(x) - 0.004, 0], [(x - 0.02) * 0.9 + 0.25, 1, 0]] as const; }), 0.044));
+  const face = chamHead(grown, d, { scale: 0.38, at: [0, 0, 0], turn: 0.78 });
+  face.face.rotation.y = -Math.PI / 2;
+  // It looks along its twig, and a little at the reader.
+  const aim = group(face.face);
+  aim.rotation.y = 0.55;
+  const head = group(tube(main, [[0.12, -0.03, 0], [0.04, -0.02, 0.0], [-0.04, 0, 0.01]], [0.11, 0.105, 0.1], 5, 9), aim);
+  head.position.set(-0.3, 0.43, 0);
+  const legs = ([[-0.185, 1], [0.15, 1], [-0.14, -1], [0.2, -1]] as const).map(([x, side]) => {
+    const elbow = x < 0 ? -0.035 : 0.045, z = 0.026 - side * 0.065, hand = mitten(d, main, 0.06, { claws: false });
+    hand.position.set(0, -0.128, z);
+    const leg = group(tube(main, [[0, 0.05, 0], [elbow, -0.03, side * 0.05], [elbow * 0.2, -0.095, z * 0.6], [0, -0.13, z]], [0.052, 0.04, 0.029, 0.025], 10, 8), hand);
+    leg.position.set(x, 0.275, side * 0.065);
     return leg;
   });
-  const tail = new Tendril(skin, 1.0, t => 0.07 * (1 - t) ** 0.8 + 0.012, 34, 12);
-  lay(tail.mesh.geometry, 0.48, 1);
+  const { tail, pose: coil } = coiledTail(d.banded(bands(7, { wide: 0.4 })), 1.0, 0.07, { rings: 34 });
   const root = group(tail.mesh);
-  root.position.set(0.26, 0.34, 0);
+  root.position.set(0.27, 0.34, 0);
   root.rotation.z = -Math.PI / 2 + 0.1;
-  const coil = (k: number, t: number) => tail.pose(-0.9 * k, 0.02, t, 0.02, 1, -7.4 * k);
-  coil(1, 0);
-  young?.({ head, turrets, tail, tailRoot: root, crest });
+  young?.({ body, head: face, tail, tailRoot: root, dress: d });
   // A twig to hold: it would not like to slip.
-  const bark = std(0x7a5a3a, 0, 0.85);
-  const twig = rod([[-0.62, 0.09, 0.02], [-0.3, 0.115, 0.03], [0.1, 0.1, 0.02], [0.48, 0.12, 0.03]], 0.028, bark);
-  const buds = [[-0.56, 0.13, 0.5], [0.43, 0.15, -0.6]].map(([x, y, a]) => { const leaf = mesh(new THREE.SphereGeometry(0.07, 12, 10), phys(0x7cc35a, { roughness: 0.5 }), x, y + 0.04, 0.04); leaf.scale.set(0.35, 1, 0.12); leaf.rotation.z = a; return leaf; });
+  const bark = phys(0x6f4c2c, { roughness: 0.6, clearcoat: 0.3, clearcoatRoughness: 0.5 });
+  const twig = vine([[-0.64, 0.085, 0.02], [-0.3, 0.115, 0.03], [0.1, 0.1, 0.02], [0.5, 0.12, 0.03]], 0.031, bark, { segments: 18, around: 8, tip: 0.72 });
+  const buds = ([[-0.58, 0.1, 0.8, 0.17], [-0.63, 0.075, 2.2, 0.13], [0.45, 0.13, -0.5, 0.17], [0.5, 0.11, -1.9, 0.12]] as const).map(([x, y, a, l], i) => {
+    const one = jadeLeafOf({ length: l, width: l * 0.54, fold: 0.18, curl: 0.16, teeth: 5, seed: i + 1, colour: blush(0x0a5030, 0x4cb84e) }, d.leaf);
+    one.position.set(x, y, 0.03); one.rotation.set(0.2, 0, a);
+    return one;
+  });
 
   const clamp = tubeClamp(std(0x8a6a45, 0.1, 0.7), 0.02);
-  return grows(alive(group(clamp, twig, ...buds, body, ...crest, head, ...legs, root), piece => {
-    const tongue = new Tendril(phys(0xf07a86, { roughness: 0.25, clearcoat: 0.8 }), 1, t => (t > 0.9 ? 0.03 : 0.013), 10, 8);
-    const lash = piece.bring(head, group(tongue.mesh));
-    lash.position.set(-0.22, -0.05, 0);
+  return grows(alive(finerSkin(group(clamp, twig, ...buds, body, head, ...legs, root)), piece => {
+    const tongue = new Tendril(d.tongue, 1, t => (t > 0.9 ? 0.03 : 0.013), 10, 8);
+    const lash = piece.bring(aim, group(tongue.mesh));
+    const from = { x: -face.lips[2] * 0.38 + 0.03, y: face.lips[1] * 0.38 };
+    lash.position.set(from.x, from.y, 0);
     const moth = insect("moth");
-    const prey = piece.bring(head, group(moth.group));
-    const sparkle = new Motes(piece, head, 8, new THREE.OctahedronGeometry(0.014, 0), std(0xfff0b0, 0, 0.4, { emissive: 0xfff0b0, emissiveIntensity: 0.8 }));
-    const looks = [0, 1].map(() => ({ x: 0, y: 0 }));
-    const aim = { x: 0, y: 0 };
-    const PALETTE = [0x58b34c, 0x2fa8a0, 0xe8a23c, 0x7c6ad6, 0xe2685a, 0x3d8fd1].map(c => new THREE.Color(c));
+    const prey = piece.bring(aim, group(moth.group));
+    const sparkle = new Motes(piece, aim, 8, new THREE.OctahedronGeometry(0.014, 0), std(0xfff0b0, 0, 0.4, { emissive: 0xfff0b0, emissiveIntensity: 0.8 }));
     const gulp = new Spring(0, 3, 0.35);
-    let front = 1.6, next = 0, wait = 1.5, painted = -1;
-    piece.whenStill(() => { from.set(0x58b34c); to.set(0x58b34c); front = 1.6; paint(1, 0, 0, 0); });
+    const colours = changing(piece, body.parent!, d), watch = watching(piece, face.turrets, 3);
     return f => {
-      // Every few seconds it looks at what else she wears, and thinks: yes.
-      wait -= f.dt * (0.25 + f.awake);
-      if (wait < 0 && front >= 1.2) {
-        from.copy(to);
-        const pool = f.tones.length ? f.tones : PALETTE;
-        next += 1;
-        to.copy(pool[next % pool.length]);
-        // A skin cannot be black or white: it would be a hole or a lamp.
-        const hsl = { h: 0, s: 0, l: 0 };
-        to.getHSL(hsl);
-        to.setHSL(hsl.h, Math.max(0.34, hsl.s), Math.min(0.62, Math.max(0.3, hsl.l)));
-        front = 0; wait = 5.5;
-      }
-      front = Math.min(1.6, front + f.dt * 0.8);
-      const now = front + f.joy * 10 + (1 - f.awake) * 0.1;
-      if (front < 1.6 || f.joy > 0.005 || Math.abs(now - painted) > 0.004) { painted = now; paint(front, Math.min(1, f.joy * 1.6), f.t, 1 - smooth(f.awake * 2)); }
-
+      colours(f);
       const hunt = f.awake > 0.6 ? f.act(3, 9, 3.4) : -1;
-      const px = -0.62, py = 0.12;
+      const px = -0.64, py = 0.1;
       let reach = 0;
       prey.visible = hunt >= 0 && hunt < 0.86;
       if (hunt >= 0) {
         const come = smooth(hunt / 0.5);
-        const out = clamp01((hunt - 0.66) / 0.05), back = clamp01((hunt - 0.73) / 0.11);
-        reach = out * (1 - back);
+        const out = clamp01((hunt - 0.66) / 0.05), back2 = clamp01((hunt - 0.73) / 0.11);
+        reach = out * (1 - back2);
         let x = mix(-1.0, px, come) + Math.sin(f.t * 5) * 0.04, y = mix(0.62, py, come) + Math.sin(f.t * 7) * 0.03;
-        if (hunt > 0.72) { x = mix(px, -0.2, back); y = mix(py, -0.04, back); }
-        prey.position.set(x, y, 0.05);
-        prey.scale.setScalar(0.085 * (1 - smooth((back - 0.8) * 5)) * smooth(hunt * 12));
+        if (hunt > 0.72) { x = mix(px, from.x, back2); y = mix(py, from.y, back2); }
+        prey.position.set(x, y, 0);
+        prey.scale.setScalar(0.085 * (1 - smooth((back2 - 0.8) * 5)) * smooth(hunt * 12));
         prey.rotation.set(0.5, 0.4, 0);
         moth.fly(f, hunt > 0.72 ? 0 : 1);
         if (reach > 0) {
-          const dx = px + 0.22, dy = py + 0.05;
+          const dx = px - from.x, dy = py - from.y;
           lash.rotation.z = Math.atan2(-dx, dy);
           tongue.pose(0, 0.02, f.t * 30, 0, Math.hypot(dx, dy) * Math.max(0.02, reach));
         }
-        if (back > 0.95 && hunt < 0.88) gulp.v = 3.2;
+        if (back2 > 0.95 && hunt < 0.88) gulp.v = 3.2;
       }
       lash.visible = reach > 0.02;
       const swallow = gulp.to(0, f.dt);
-      piece.size(body, 1 - swallow * 0.06, 1 + swallow * 0.2 + Math.sin(f.t * 1.6) * 0.02, 1 + swallow * 0.12);
-
-      // Each eye looks for itself, until there is something to look at.
-      turrets.forEach((turret, i) => {
-        const side = i ? -1 : 1;
-        if (hunt >= 0.15 && hunt < 0.72) { aim.x = -0.9 * side; aim.y = 0.15; }
-        else gaze(f, turret.parent!, 11 + i * 7, aim);
-        const k = 1 - Math.exp(-f.dt * 10);
-        looks[i].x += (aim.x - looks[i].x) * k; looks[i].y += (aim.y - looks[i].y) * k;
-        turret.rotation.set(-looks[i].y * 0.7, looks[i].x * 0.8, 0);
-        const lid = Math.max(0.12, f.awake * (1 - blink(f, 4 + i * 3)));
-        turret.children[2].scale.y = turret.children[3].scale.y = lid;
-      });
-      piece.turn(head, 0, 0, (1 - f.awake) * 0.25 + Math.sin(f.c * 0.7) * 0.05 - (hunt > 0.5 && hunt < 0.72 ? 0.08 : 0));
+      piece.size(body, 1 - swallow * 0.04, 1 + swallow * 0.06 + Math.sin(f.t * 1.6) * 0.012, 1 + swallow * 0.12);
+      // Its lids and its head are its own; each eye looks for itself, until there is something to look at.
+      const aiming = hunt >= 0.15 && hunt < 0.72;
+      face.look.live(f, 4, smooth(f.awake * 1.3));
+      if (aiming) { face.look.head.rotation.set(-0.06, 0, 0); for (const [i, eye] of face.turrets.entries()) piece.turn(eye, -0.1, i ? -0.5 : 0.5, 0); } else watch(f);
+      face.mouth.set(Math.max(reach > 0.02 ? 0.7 : 0, Math.min(1, f.say * 2)));
+      piece.turn(head, 0, 0, (1 - f.awake) * 0.2 + Math.sin(f.c * 0.7) * 0.04 - (hunt > 0.5 && hunt < 0.72 ? 0.08 : 0));
       // It sways, as a leaf would: nobody is fooled.
-      const sway = Math.sin(f.t * 2.2) * 0.03 * f.awake;
-      for (const part of [body, root, head, ...crest]) piece.move(part, sway, Math.abs(sway) * 0.2, 0);
-      legs.forEach((leg, i) => piece.turn(leg, 0, 0, sway * 4 + Math.sin(f.c * 1.4 + i * 1.6) * 0.12 * f.awake));
+      const sway = Math.sin(f.t * 2.2) * 0.022 * f.awake;
+      for (const part of [body, root, head]) piece.move(part, sway, Math.abs(sway) * 0.2, 0);
+      legs.forEach((leg, i) => piece.turn(leg, 0, 0, sway * 3 + Math.sin(f.c * 1.4 + i * 1.6) * 0.05 * f.awake));
       coil(0.86 + Math.sin(f.c * 0.6) * 0.14 - f.joy * 0.35, f.t);
       sparkle.show(f.joy > 0.02);
-      for (let i = 0; i < 8; i += 1) { const a = (i / 8) * TAU, r = 0.2 + (1 - f.joy) * 0.35; sparkle.set(i, 0.3 + Math.cos(a) * r, 0.05 + Math.sin(a) * r, 0.2, f.joy, f.t * 3, i); }
+      for (let i = 0; i < 8; i += 1) { const a = (i / 8) * TAU, r = 0.2 + (1 - f.joy) * 0.35; sparkle.set(i, Math.cos(a) * r, 0.05 + Math.sin(a) * r, 0.2, f.joy, f.t * 3, i); }
     };
   }), {
     fixed: [clamp],
     keep(stage) {
-      head.add(put(leafOf(0x7cc35a), 0.07, 0.15, 0, 0.3, 0, Math.PI / 2, -1.1), put(leafOf(0x5dab4e), 0.02, 0.145, 0, 0.24, 0, Math.PI / 2, 0.7));
+      aim.add(put(leafOf(0x7cc35a), 0.2, 0.2, 0, 0.3, 0, Math.PI / 2, -1.1), put(leafOf(0x5dab4e), 0.16, 0.2, 0, 0.24, 0, Math.PI / 2, 0.7));
       if (stage > 1) twig.parent!.add(put(flower(0xffa3c2), -0.5, 0.155, 0.06, 0.2), put(flower(0xffffff), -0.6, 0.12, 0.08, 0.15), put(flower(0xffa3c2), 0.46, 0.17, 0.06, 0.18, 0, 0.3));
     },
   });
@@ -865,55 +799,61 @@ export function buildBat(young?: Young<{ look: Animal; creature: THREE.Group; tr
 
 // --------------------------------------------------------------------- pin
 
-/* 蜂鳥: seventy beats a second to stand perfectly still. */
-export function buildHummingbird(young?: Young<{ head: THREE.Group; bill: THREE.Mesh; fan: THREE.Group; bird: THREE.Group; eyes: THREE.Group[] }>): THREE.Object3D {
-  const gold = brass();
-  // Feathers, each a vane of barbs; the gorget's catch the light (realism/).
-  const plumage = { skin: { kind: "feather" as const, flow: [0, -1, -0.3] as const } };
-  const green = real(phys(0x1f9a6b, { roughness: 0.25, clearcoat: 0.9, iridescence: 1, iridescenceIOR: 1.8, metalness: 0.25 }), plumage);
-  const ruby = real(phys(0xe0245e, { roughness: 0.15, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.6, metalness: 0.3 }), plumage);
-  const white = real(furred(0xf6f5ef), plumage), ink = real(phys(0x101114, { roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.03 }), { skin: { kind: "eye" } });
-  // The flower it has chosen, on a gold stem pinned to her.
-  const stem = rod([[-0.2, -0.3, 0.02], [-0.21, -0.15, 0.035], [-0.16, -0.02, 0.05], [-0.1, 0.05, 0.07]], 0.0125, gold);
-  const leafy = [[-0.215, -0.19, 1.1], [-0.2, -0.1, -1.0]].map(([x, y, a]) => { const leaf = mesh(new THREE.SphereGeometry(0.085, 14, 10), phys(0x3f9a5a, { roughness: 0.35, clearcoat: 0.6 }), x - Math.sin(a) * 0.07, y + 0.035, 0.035); leaf.scale.set(0.36, 1, 0.14); leaf.rotation.z = a; return leaf; });
-  const trumpet: Array<[number, number]> = [[0.012, 0], [0.018, 0.06], [0.026, 0.12], [0.05, 0.165], [0.085, 0.18]];
-  const bloom = group(mesh(new THREE.LatheGeometry(trumpet.map(([x, y]) => new THREE.Vector2(x, y)), 24), phys(0xf2503c, { roughness: 0.35, clearcoat: 0.5, side: THREE.DoubleSide })));
-  for (let i = 0; i < 5; i += 1) { const a = (i / 5) * TAU; const petal = mesh(new THREE.SphereGeometry(0.045, 12, 8), phys(0xff6a4d, { roughness: 0.4, clearcoat: 0.4 }), Math.cos(a) * 0.092, 0.178, Math.sin(a) * 0.092); petal.scale.set(1, 0.22, 0.75); petal.rotation.y = -a; bloom.add(petal); }
-  for (let i = 0; i < 3; i += 1) bloom.add(mesh(new THREE.SphereGeometry(0.0085, 8, 6), std(0xffdf6b, 0, 0.4, { emissive: 0xffdf6b, emissiveIntensity: 0.3 }), Math.cos(i * 2.1) * 0.016, 0.2, Math.sin(i * 2.1) * 0.016));
-  bloom.position.set(-0.1, 0.05, 0.07);
-  bloom.rotation.z = -1.05;
-  bloom.scale.setScalar(0.95);
+/* 蜂鳥: seventy beats a second to stand perfectly still. (Made finer, Chi,
+   2026-12-15: feathers that throw back their colour, a needle of a bill, a
+   flower of silk over jade; souls/hummingbirdLook.ts.) */
+export function buildHummingbird(young?: Young<{ bird: THREE.Group; inner: THREE.Group; head: HummerHead; rump: THREE.Group; streamers: Tail[]; dress: HummerDress }>): THREE.Object3D {
+  const grown = young ? 1 : 0, d = hummerDress({ scale: 0.032 });
+  // The flower it has chosen, on a stem pinned to her, its mouth held up to the bird.
+  const stem = vine([[-0.2, -0.3, 0.0], [-0.225, -0.16, 0.03], [-0.215, -0.02, 0.08], [-0.17, 0.085, 0.13]], 0.0125, d.stem, { segments: 14, around: 7, tip: 0.7 });
+  const leafy = ([[-0.214, -0.2, 0.012, 1.0, 0.19], [-0.222, -0.1, 0.05, -1.05, 0.16]] as const).map(([x, y, z, a, l]) => {
+    const one = jadeLeafOf({ length: l, width: l * 0.56, fold: 0.18, curl: 0.16, teeth: 6, seed: a + 3, colour: blush(0x0a5030, 0x4cb84e) }, d.leaf);
+    one.position.set(x, y, z); one.rotation.set(0.25, 0, a);
+    return one;
+  });
+  const bloom = trumpet(d, 0.185, { seed: 2 });
+  bloom.position.set(-0.17, 0.085, 0.13);
+  bloom.rotation.set(-0.18, 0, -1.02);
 
-  const stemPin = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 8), gold, -0.208, -0.17, -0.05);
+  const stemPin = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 8), brass(), -0.208, -0.17, -0.05);
   stemPin.rotation.x = Math.PI / 2;
 
-  // Head toward -X, level with the flower's mouth.
-  const body = mesh(new THREE.SphereGeometry(0.07, 22, 16), green); body.scale.set(1.7, 1, 0.95); body.rotation.z = -0.45;
-  const belly = mesh(new THREE.SphereGeometry(0.062, 18, 14), white, -0.012, -0.018, 0); belly.scale.set(1.55, 0.92, 0.95); belly.rotation.z = -0.45;
-  const head = group(mesh(new THREE.SphereGeometry(0.053, 20, 14), green));
-  const gorget = mesh(new THREE.SphereGeometry(0.046, 16, 12), ruby, -0.008, -0.02, 0); gorget.scale.set(1, 0.85, 1);
-  const bill = mesh(new THREE.ConeGeometry(0.0062, 0.15, 8), ink, -0.118, -0.002, 0); bill.rotation.z = Math.PI / 2;
-  const eyes = [-1, 1].map(side => group(mesh(new THREE.SphereGeometry(0.0115, 10, 8), ink), mesh(new THREE.SphereGeometry(0.0035, 6, 5), std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.8 }), -0.003, 0.005, side * 0.009)));
-  eyes.forEach((eye, i) => eye.position.set(-0.02, 0.012, (i ? 1 : -1) * 0.043));
-  head.add(gorget, bill, ...eyes);
-  head.position.set(-0.115, 0.062, 0);
-  const fan = group(...[-2, -1, 0, 1, 2].map(i => { const feather = mesh(new THREE.SphereGeometry(0.07, 10, 8), i % 2 ? ruby : green, 0.07, 0, 0); feather.scale.set(1, 0.11, 0.19); const held = group(feather); held.rotation.y = i * 0.17; return held; }));
-  fan.position.set(0.1, -0.055, 0); fan.rotation.z = -0.62;
-  const vane = new THREE.Shape(); vane.moveTo(0, 0); vane.bezierCurveTo(0.02, 0.08, 0.02, 0.17, 0.05, 0.235); vane.bezierCurveTo(0.085, 0.18, 0.08, 0.07, 0.045, 0); vane.closePath();
-  const feather = real(phys(0x2aa678, { roughness: 0.3, clearcoat: 0.6, iridescence: 1, side: THREE.DoubleSide, transparent: true, opacity: 0.82 }), plumage);
-  const wings = [-1, 1].map(side => { const blade = mesh(new THREE.ExtrudeGeometry(vane, { depth: 0.002, bevelEnabled: false, curveSegments: 10 }), feather, -0.022, 0, 0); const wing = group(blade); wing.position.set(-0.03, 0.045, side * 0.045); wing.rotation.x = side * 0.75; return wing; });
-  const bird = group(body, belly, head, fan, ...wings);
+  // The bird in its own frame, facing +Z; hovering, it stands half up, its tail under it.
+  const main = d.coat(HUMMER.main), pale = d.coat(CREAM);
+  const trunk = [
+    tube(main, [[0, -0.088, -0.083], [0, -0.04, -0.042], [0, 0.014, 0.002], [0, 0.062, 0.03]], [0.02, 0.048, 0.056, 0.042], 12, 12),
+    ball(main, [0, 0.02, -0.002], [0.058, 0.056, 0.054]),
+    tube(pale, [[0, -0.06, -0.034], [0, -0.016, 0.014], [0, 0.034, 0.036]], [0.026, 0.044, 0.04], 8, 10),
+  ];
+  const head = hummerHead(grown, d, { scale: 0.15, at: [0, 0.112, 0.05], bill: 0.98, gorget: 9 });
+  head.face.rotation.y = 0.3;
+  const rump = feathers([-2, -1, 0, 1, 2].map(i => ({ from: [i * 0.004, 0, Math.abs(i) * -0.0015] as V3, angle: -Math.PI / 2 + i * 0.2, length: 0.15 - Math.abs(i) * 0.006, width: 0.038, stops: i % 2 ? TAIL : COVERT_GREEN, point: 0.1, droop: 0.05, seed: i + 5, rows: 5 })), d.quills);
+  const fan = group(rump);
+  fan.position.set(0, -0.08, -0.076); fan.rotation.x = 0.62;
+  const wings = ([-1, 1] as const).map(side => {
+    const wing = group(openWing({ span: 0.3, side, quills: d.quills, flight: FLIGHT, coverts: COVERT_GREEN, coat: main, up: 0.25, point: 0.55, hand: 8, arm: 4 }));
+    wing.position.set(side * 0.034, 0.05, -0.008);
+    wing.rotation.set(0, side * 0.95, side * 0.62);
+    return wing;
+  });
+  // Two small feet, tucked up.
+  const feet = ([-1, 1] as const).map(side => group(tube(d.leg, [[side * 0.02, -0.045, 0.02], [side * 0.021, -0.066, 0.034], [side * 0.02, -0.07, 0.05]], [0.0055, 0.0045, 0.003], 4, 5)));
+  const inner = group(...trunk, head.face, fan, ...wings, ...feet);
+  // It looks at its flower, and a little at the reader.
+  inner.rotation.y = -Math.PI / 2 + 0.27;
+  const bird = group(inner);
   bird.scale.setScalar(1.25);
-  const AT = new THREE.Vector3(0.27, 0.1, 0.16);
+  const AT = new THREE.Vector3(0.27, 0.07, 0.04);
   bird.position.copy(AT);
-  young?.({ head, bill, fan, bird, eyes });
+  const streamers: Tail[] = [];
+  young?.({ bird, inner, head, rump: fan, streamers, dress: d });
 
-  return grows(alive(group(stemPin, stem, ...leafy, bloom, bird), piece => {
-    const blur = [-1, 1].map(() => piece.bring(bird, mesh(new THREE.CircleGeometry(0.21, 20, 0.25, 2.2), phys(0xcdf5e4, { roughness: 0.4, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }))));
+  return grows(alive(finerSkin(group(stemPin, stem, ...leafy, bloom, bird)), piece => {
+    const blur = ([-1, 1] as const).map(side => { const disc = piece.bring(inner, mesh(sweptBy(0.27, side > 0 ? -0.2 : Math.PI - 1.3, 1.5), phys(0x58dcc0, { roughness: 0.4, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false, vertexColors: true }))); return disc; });
     const nectar = new Motes(piece, bloom, 6, new THREE.SphereGeometry(0.008, 8, 6), phys(0xffd66b, { roughness: 0.05, clearcoat: 1 }));
-    const flash = new Glow(piece, bird, 0xff5a8c, 0.16, [-0.12, 0.04, 0.06]);
+    const flash = new Glow(piece, bird, 0xff5a8c, 0.16, [-0.1, 0.06, 0.06]);
     const at = AT.clone(), goal = AT.clone(), was = new THREE.Vector3();
-    const PLACES = [AT, new THREE.Vector3(0.36, 0.27, 0.2), AT, new THREE.Vector3(0.1, 0.36, 0.24), AT, new THREE.Vector3(0.38, -0.06, 0.2)];
+    const PLACES = [AT, new THREE.Vector3(0.36, 0.25, 0.14), AT, new THREE.Vector3(0.1, 0.34, 0.2), AT, new THREE.Vector3(0.38, -0.08, 0.14)];
     let place = 0, wait = 2, tilt = 0, perched = 0;
     return f => {
       wait -= f.dt * (0.15 + f.awake);
@@ -932,15 +872,16 @@ export function buildHummingbird(young?: Young<{ head: THREE.Group; bill: THREE.
       const hover = 1 - perched;
       piece.move(bird, at.x - AT.x + (drinking ? Math.sin(f.t * 7) * 0.006 : 0), at.y - AT.y + Math.sin(f.t * 5.3) * 0.007 * hover, at.z - AT.z);
       piece.size(bird, Math.max(0.001, 1 - f.away));
-      piece.turn(bird, 0, place % 2 ? Math.sin(f.t * 2) * 0.5 + (f.look ? 0.7 : 0) : 0, tilt - perched * 0.2);
-      piece.size(body, 1, 1 + perched * (0.2 + Math.sin(f.t * 1.4) * 0.04), 1 + perched * 0.2);
+      piece.turn(bird, 0, place % 2 ? 0.5 + Math.sin(f.t * 2) * 0.4 + (f.look ? 0.3 : 0) : 0, tilt - perched * 0.2);
       const beat = Math.sin(f.t * 61);
-      wings.forEach((wing, i) => { const side = i ? 1 : -1; wing.rotation.set(mix(side * (0.95 + beat * 0.75), side * 0.1, perched), 0, mix(Math.cos(f.t * 61) * 0.35, -1.9, perched)); });
-      blur.forEach((disc, i) => { const side = i ? 1 : -1; disc.visible = hover > 0.4; disc.position.set(-0.03, 0.045, side * 0.045); disc.rotation.set(side * (0.95 + beat * 0.12), 0, -0.1); });
-      piece.turn(head, 0, drinking ? 0 : gazeTurn(f), perched * 0.5 + (drinking ? Math.sin(f.t * 16) * 0.03 : 0));
-      const lid = Math.max(0.12, (1 - perched) * (1 - blink(f, 5)));
-      for (const eye of eyes) eye.scale.y = lid;
-      piece.size(fan, 1, 1, 1 + f.joy * 1.2 + Math.abs(tilt) + Math.max(0, Math.sin(f.c * 1.7)) * 0.4);
+      wings.forEach((wing, i) => { const side = i ? 1 : -1; piece.turn(wing, 0, mix(side * beat * 0.5, side * 0.5, perched), mix(side * Math.cos(f.t * 61) * 0.22, -side * 1.1, perched)); });
+      blur.forEach((disc, i) => { const side = i ? 1 : -1; disc.visible = hover > 0.4; disc.position.set(side * 0.034, 0.05, -0.008); disc.rotation.set(0, side * (0.95 + beat * 0.1), side * 0.35); });
+      // Its face is its own: it looks about, blinks and sleeps (souls/creatures.ts); drinking, it keeps to the flower.
+      head.look.live(f, 5, smooth(hover * (0.3 + f.awake)));
+      if (drinking) head.look.head.rotation.set(Math.sin(f.t * 16) * 0.02, 0, 0);
+      head.mouth.set(Math.min(1, f.say * 2));
+      piece.size(fan, 1 + f.joy * 0.8 + Math.min(0.6, Math.abs(tilt)) + Math.max(0, Math.sin(f.c * 1.7)) * 0.3, 1, 1);
+      streamers.forEach((one, i) => one.tail.pose(one.bend + Math.sin(f.t * 1.9 + i) * 0.1 + tilt * 0.3, one.wave + 0.04 * hover, f.t * 3 + one.phase));
       piece.turn(bloom, 0, 0, drinking ? Math.sin(f.t * 7) * 0.03 : Math.sin(f.t * 1.1) * 0.04);
       piece.size(bloom, 1 + (drinking ? Math.sin(f.t * 8) * 0.02 : 0));
       nectar.show();
@@ -950,15 +891,13 @@ export function buildHummingbird(young?: Young<{ head: THREE.Group; bill: THREE.
   }), {
     keep(stage) {
       const second = bloom.clone(true);
-      put(second, -0.185, -0.12, 0.07, 0.72, 0, 0, 0.75);
+      put(second, -0.205, -0.07, 0.09, 0.72, -0.18, 0, 0.75);
       stem.parent!.add(second);
       if (stage > 1) stem.parent!.add(put(twigNest(), -0.2, -0.31, 0.06, 0.24, 0.25));
     },
   });
 }
 const resting = new THREE.Vector3(-0.12, 0.0, 0.12);
-const seen = { x: 0, y: 0 };
-function gazeTurn(f: SoulFrame) { seen.x = Math.sin(Math.floor(f.c * 1.1) * 2.3) * 0.6; return seen.x; }
 
 // ------------------------------------------------------------------ charms
 
@@ -1301,28 +1240,25 @@ export function buildSnail(young?: Young<{ house: THREE.Group; coil: THREE.Mesh;
 
 // ------------------------------------------------------------------- mouth
 
-/* 毛毛蟲: it eats, it sleeps, and it is never the same again. */
-export function buildCaterpillar(young?: Young<{ grub: THREE.Object3D[]; worm: THREE.Group }>): THREE.Object3D {
-  // Soft skin, finely creased (realism/).
-  // One soft body, its segments flowing into each other (skin/).
-  const green = coatMaterial(real(phys(0x8ed04b, { roughness: 0.35, clearcoat: 0.6 }), { skin: { kind: "skin", scale: 0.05 } }));
-  const SIZE = 96;
-  const data = new Uint8Array(SIZE * SIZE * 4);
+/* 毛毛蟲: it eats, it sleeps, and it is never the same again. (Made finer, Chi,
+   2026-12-15: one soft animal with a face that looks at you, its leaf of jade,
+   souls/butterflyShape.ts and souls/leafShape.ts.) */
+export function buildCaterpillar(young?: Young<{ grub: THREE.Group[]; worm: THREE.Group; face: GrubHead; dress: GrubDress }>, stage: 0 | 1 = 0): THREE.Object3D {
+  const d = grubDress({ lit: 0.62, scale: 0.03 });
+  const SIZE = 128;
+  const data = new Uint8Array(SIZE * SIZE * 4).fill(255);
   const picture = new THREE.DataTexture(data, SIZE, SIZE);
   picture.magFilter = picture.minFilter = THREE.LinearFilter;
   picture.colorSpace = THREE.SRGBColorSpace;
   const breadth = (v: number) => Math.sin(Math.PI * Math.min(0.999, v ** 0.86)) * 0.135 + 0.0015;
-  // The leaf itself is painted once, and where each bite's middle is from every point of it is worked out once:
-  // a bite then only opens a hole in it, which is what happens thirty times while somebody is watching.
+  // Where each bite's middle is from every point of the leaf is worked out once: a bite then only opens a hole
+  // in it, browned at its edge, which is what happens thirty times while somebody is watching.
   const BITES = 12;
   const from = new Float32Array(SIZE * SIZE * BITES);
   for (let y = 0; y < SIZE; y += 1) {
     const v = y / (SIZE - 1), half = breadth(v);
     for (let x = 0; x < SIZE; x += 1) {
-      const u = x / (SIZE - 1) - 0.5, at = y * SIZE + x, i = at * 4;
-      const rib = Math.abs(((v * 7 - Math.abs(u) * 3.4) % 1 + 1) % 1 - 0.5);
-      const vein = Math.max(1 - smooth((Math.abs(u) - 0.018) / 0.02), 0.8 * (1 - smooth((rib - 0.03) / 0.07)));
-      data[i] = mix(74, 136, vein); data[i + 1] = mix(163, 206, vein); data[i + 2] = mix(72, 98, vein); data[i + 3] = 255;
+      const u = x / (SIZE - 1) - 0.5, at = y * SIZE + x;
       for (let b = 0; b < BITES; b += 1) {
         const cy = 0.17 + (b % 6) * 0.125, dx = u * 2 * half + breadth(cy) - (b < 6 ? 0 : 0.055), dy = (v - cy) * 0.46;
         from[at * BITES + b] = Math.sqrt(dx * dx + dy * dy);
@@ -1333,72 +1269,57 @@ export function buildCaterpillar(young?: Young<{ grub: THREE.Object3D[]; worm: T
   /** The leaf, less what has been eaten: bites from the right-hand edge in. */
   const serve = (eaten: number) => {
     const bitten = eaten * BITES;
-    for (let at = 0, i = 3; i < data.length; at += BITES, i += 4) {
-      let on = 255;
-      for (let b = 0; b < bitten && on; b += 1) if (from[at + b] < 0.012 + 0.03 * Math.min(1, bitten - b)) on = 0;
-      data[i] = on;
+    for (let at = 0, i = 0; i < data.length; at += BITES, i += 4) {
+      let left = 1;
+      for (let b = 0; b < bitten && left > 0; b += 1) left = Math.min(left, from[at + b] - 0.012 - 0.03 * Math.min(1, bitten - b));
+      const rind = left > 0 && left < 0.0045;
+      data[i] = rind ? 214 : 255; data[i + 1] = rind ? 168 : 255; data[i + 2] = rind ? 96 : 255; data[i + 3] = left > 0 ? 255 : 0;
     }
     picture.needsUpdate = true;
   };
-  const blade = new THREE.PlaneGeometry(1, 1, 14, 18);
-  const bp = blade.attributes.position;
-  for (let i = 0; i < bp.count; i += 1) {
-    const v = bp.getY(i) + 0.5, u = bp.getX(i) * 2, half = breadth(v);
-    bp.setXYZ(i, u * half, v * 0.46, (Math.abs(u) ** 1.5) * 0.035 - v * v * 0.07);
-  }
-  blade.computeVertexNormals();
-  const leaf = group(mesh(blade, phys(0xffffff, { map: picture, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.42, clearcoat: 0.4 })));
+  const jadeLeaf = jade({ gold: 0xd9ec9c, gilded: 0.85, lit: 0.62, glow: 0x8fdc5a });
+  jadeLeaf.map = picture; jadeLeaf.alphaTest = 0.5;
+  const blade = sheet({
+    rows: 18, cols: 14, picture: 1, seed: 2, out: [0, 0, 1], colour: blush(0x1d8a48, 0x66c45e, 0.2),
+    at: (t, v) => [v * breadth(t), t * 0.46, (Math.abs(v) ** 1.5) * 0.035 - t * t * 0.07 + Math.sin(t * 19 + (v > 0 ? 1.2 : 0)) * 0.004 * v * v],
+  });
+  blade.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(blade.attributes.position.count * 2), 2));
+  { const uv = blade.attributes.uv, rest = blade.attributes.realRest; for (let i = 0; i < uv.count; i += 1) uv.setXY(i, (rest.getY(i) + 1) / 2, rest.getX(i)); }
+  const leaf = group(mesh(blade, jadeLeaf));
   leaf.position.set(0.02, -0.08, 0.0); leaf.rotation.set(0.12, 0, Math.PI - 0.2);
-  const stemRod = rod([[0, -0.02, 0], [0.004, -0.05, 0.004], [0.016, -0.09, 0.0]], 0.0085, green);
+  const stemRod = vine([[0, -0.02, 0], [0.004, -0.05, 0.004], [0.016, -0.09, 0.0], [0.028, -0.135, 0.002]], 0.0105, d.stem, { segments: 12, around: 8, tip: 0.5 });
   const SEG = 9;
+  const face = grubHead(stage, d, { scale: 0.098, at: [0, 0, 0], horns: stage ? 0.34 : 0.24, nape: false });
   const grub = Array.from({ length: SEG }, (_, i) => {
-    const r = 0.034 * (i === 0 ? 1.15 : 1 - Math.abs(i - 4) * 0.018);
-    const ball = mesh(new THREE.SphereGeometry(r, 16, 12), coatMaterial(real(phys(i % 2 ? 0xd9ee72 : 0x7cc93f, { roughness: 0.3, clearcoat: 0.8 }), { skin: { kind: "skin", scale: 0.05 } })));
-    const one = group(ball);
+    if (i === 0) return group(face.face);
+    const one = group(ring(d, 0.0355 * (1 - Math.abs(i - 4) * 0.018) * (i === SEG - 1 ? 0.86 : 1), i, { feet: i < 4 ? "true" : "soft" }));
     // Its feet to the leaf: turned over about the way it is going.
     one.rotation.order = "ZYX";
     one.rotation.x = Math.PI;
-    if (i > 0) for (const side of [-1, 1]) one.add(mesh(new THREE.SphereGeometry(0.0085, 8, 6), std(0xf2953a, 0, 0.5), 0.0, -r * 0.92, side * 0.013), mesh(new THREE.SphereGeometry(0.0055, 6, 5), std(0x27321d, 0, 0.5), 0, r * 0.55, side * r * 0.85));
-    return i > 0 ? bake(one) : one;
+    return one;
   });
-  const ink = std(0x0b0c0e, 0.1, 0.1);
-  for (const side of [-1, 1]) {
-    grub[0].add(mesh(new THREE.SphereGeometry(0.0105, 10, 8), ink, 0.022, 0.011, side * 0.02), mesh(new THREE.SphereGeometry(0.0032, 6, 5), std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.8 }), 0.03, 0.0155, side * 0.023));
-    const horn = mesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.034, 5), ink, 0.004, 0.048, side * 0.013); horn.rotation.set(side * 0.3, 0, -0.2);
-    grub[0].add(horn, mesh(new THREE.SphereGeometry(0.0055, 8, 6), std(0xf2953a, 0, 0.5), 0.009, 0.066, side * 0.019));
-  }
-  bake(grub[0]);
-  const chewing = mesh(new THREE.SphereGeometry(0.0095, 10, 8), std(0x6a2a24, 0, 0.6), 0.034, -0.01, 0); grub[0].add(chewing);
-  // Along the leaf's right edge, head up.
+  // Along the leaf's right edge, head up, its face to the reader.
   const worm = group(...grub);
   const crawl = (at: number, hunch: number, t: number, size = 1) => {
     grub.forEach((one, i) => {
-      const s = at + i * 0.041 * size;
+      const s = at + i * 0.041 * size - (i ? 0 : 0.016 * size);
       one.scale.setScalar(Math.max(0.01, size));
       const wave = Math.sin(t * 4 - i * 0.9) * 0.012 * hunch;
       const u = clamp01((s - 0.02) / 0.46);
-      one.position.set(0.02 + Math.sin(Math.PI * Math.min(1, u * 1.02 + 0.06)) * 0.1 + u * 0.06 - 0.005 + Math.max(0, wave) * 1.4, -0.11 - s + wave * 0.4, 0.05 - Math.abs(u - 0.4) * 0.02);
-      one.rotation.z = i === 0 ? 2.2 : 1.45;
-      one.rotation.y = i === 0 ? -0.5 : 0;
+      one.position.set(0.02 + Math.sin(Math.PI * Math.min(1, u * 1.02 + 0.06)) * 0.1 + u * 0.06 - 0.005 + Math.max(0, wave) * 1.4, -0.11 - s + wave * 0.4, 0.05 - Math.abs(u - 0.4) * 0.02 + (i ? 0 : 0.016 * size));
+      if (i) { one.rotation.z = 1.45; one.rotation.y = 0; } else one.rotation.set(-0.06, -0.22, 0.14);
     });
   };
   crawl(0.06, 1, 0.4);
-  young?.({ grub, worm });
+  young?.({ grub, worm, face, dress: d });
 
-  return grows(alive(group(jumpRing(0.03, 0.009, brass()), stemRod, leaf, worm), piece => {
+  return grows(alive(finerSkin(group(jumpRing(0.03, 0.009, brass()), stemRod, leaf, worm)), piece => {
     const root = worm.parent!;
     // What it turns into first: a green lamp with gold dots, hung under the leaf.
-    const pupa = piece.bring(root, group(mesh(new THREE.LatheGeometry(new THREE.SplineCurve([[0.0001, 0], [0.018, -0.018], [0.042, -0.07], [0.047, -0.11], [0.032, -0.17], [0.0001, -0.215]].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(22), 24), phys(0x9edb7a, { roughness: 0.14, clearcoat: 1, transparent: true, opacity: 0.94 })), ...Array.from({ length: 8 }, (_, i) => mesh(new THREE.SphereGeometry(0.0045, 8, 6), std(0xf2c445, 0.9, 0.2), Math.cos((i / 8) * TAU) * 0.043, -0.066, Math.sin((i / 8) * TAU) * 0.043))));
-    const wingShape = new THREE.Shape(); wingShape.moveTo(0, 0); wingShape.bezierCurveTo(0.03, 0.09, 0.12, 0.14, 0.155, 0.1); wingShape.bezierCurveTo(0.175, 0.06, 0.13, 0.01, 0.07, -0.005); wingShape.bezierCurveTo(0.12, -0.03, 0.11, -0.1, 0.065, -0.105); wingShape.bezierCurveTo(0.03, -0.1, 0.008, -0.05, 0, 0);
-    const wingMat = phys(0xf2862a, { roughness: 0.4, clearcoat: 0.4, side: THREE.DoubleSide, iridescence: 0.3 }), rim = std(0x1c1712, 0, 0.5);
-    const wings = [-1, 1].map(side => {
-      const w = group(mesh(new THREE.ShapeGeometry(wingShape, 12), rim), mesh(new THREE.ShapeGeometry(wingShape, 12), wingMat, 0.006, 0.002, 0.0012), mesh(new THREE.ShapeGeometry(wingShape, 12), wingMat, 0.006, 0.002, -0.0012));
-      w.children[1].scale.setScalar(0.84); w.children[2].scale.setScalar(0.84);
-      for (const [x, y, r] of [[0.135, 0.095, 0.007], [0.143, 0.075, 0.005], [0.12, 0.112, 0.005], [0.08, -0.088, 0.006]] as const) w.add(mesh(new THREE.SphereGeometry(r, 8, 6), phys(0xffffff), x, y, 0));
-      bake(w);
-      const hinge = group(w); w.scale.x = side; return hinge;
-    });
-    const fly = piece.bring(root, group(...wings, mesh(new THREE.CapsuleGeometry(0.0085, 0.085, 5, 10), rim, 0, 0, 0.004), mesh(new THREE.SphereGeometry(0.0125, 10, 8), rim, 0, 0.058, 0.004)));
+    const pupa = piece.bring(root, realNow(group(mesh(new THREE.LatheGeometry(new THREE.SplineCurve([[0.0001, 0], [0.018, -0.018], [0.042, -0.07], [0.047, -0.11], [0.032, -0.17], [0.0001, -0.215]].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(22), 24), jadeLump(0x6fd08a, { glow: 0x58c070, scale: 0.16 })), ...Array.from({ length: 11 }, (_, i) => mesh(new THREE.SphereGeometry(0.0038, 8, 6), d.metal, Math.cos((i / 11) * TAU) * 0.043, -0.066, Math.sin((i / 11) * TAU) * 0.043))), 0.2));
+    // And then: the wings it will have for good, as small as they begin.
+    const wings = [-1, 1].map(side => group(wingPair(d, side, 0.17, { seed: 3 })));
+    const fly = piece.bring(root, realNow(group(...wings, mesh(new THREE.CapsuleGeometry(0.0085, 0.085, 5, 10), d.stem, 0, 0, 0.004), mesh(new THREE.SphereGeometry(0.0125, 10, 8), d.stem, 0, 0.058, 0.004)), 0.2));
     const crumbs = new Motes(piece, root, 8, new THREE.CircleGeometry(0.007, 6), phys(0x7cc35a, { side: THREE.DoubleSide }));
     const dust = new Motes(piece, root, 14, new THREE.OctahedronGeometry(0.006, 0), std(0xffe9a0, 0, 0.4, { emissive: 0xffe9a0, emissiveIntensity: 0.7 }));
     let life = 0.02, served = -1;
@@ -1414,8 +1335,10 @@ export function buildCaterpillar(young?: Young<{ grub: THREE.Object3D[]; worm: T
       worm.visible = s > 0.02;
       const munch = Math.sin(f.t * 13) * (life < 0.42 ? 1 : 0) * f.awake;
       crawl(0.03 + (0.5 - 0.5 * Math.cos(eating * TAU * 2)) * 0.07, 0.5 + f.awake + f.joy, f.t * (0.4 + f.awake), s);
-      chewing.scale.set(1, 1 + munch * 0.7, 1);
-      grub[0].rotation.z += munch * 0.08 - f.joy * 0.5;
+      face.look.live(f, 160, smooth(f.awake));
+      face.mouth.set(Math.min(1, Math.max(f.say * 2, munch * 0.4)));
+      face.feelers.forEach((horn, i) => piece.turn(horn, Math.sin(f.t * 1.7 + i) * 0.06 - f.joy * 0.3, 0, (i ? -1 : 1) * f.joy * 0.35));
+      grub[0].rotation.z += munch * 0.05 - f.joy * Math.sin(f.t * 9) * 0.12;
       pupa.visible = wraps > 0.02 && hatch < 1;
       pupa.position.set(0.11, -0.2, 0.05);
       pupa.scale.setScalar(Math.max(0.01, wraps * (1 - hatch)) * 1.15);
@@ -1440,7 +1363,7 @@ export function buildCaterpillar(young?: Young<{ grub: THREE.Object3D[]; worm: T
     };
   }), {
     keep(stage) {
-      grub[0].add(put(sailorCap(), -0.004, 0.034, 0, 0.056, 0, Math.PI / 2));
+      grub[0].add(put(sailorCap(), 0, 0.044, -0.004, 0.056));
       if (stage < 2) return;
       const friend = put(ladybird(), -0.055, -0.3, 0.03, 0.052, Math.PI / 2, 0, 1.1);
       leaf.parent!.add(friend);

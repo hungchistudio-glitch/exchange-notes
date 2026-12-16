@@ -30,13 +30,10 @@ export type Real = { fur?: FurOptions; skin?: SkinOptions };
    form of it too. */
 const COATS: Record<string, SkinOptions> = {
   "hatch-dragon": { kind: "scales" },
-  "pal-chameleon": { kind: "scales", scale: 0.045, depth: 1.1 },
   "hatch-axolotl": { kind: "wet" },
   "pal-hermit-crab": { kind: "chitin" },
   "pal-goldfish": { kind: "scales", scale: 0.018, depth: 0.4 },
-  "pal-hummingbird": { kind: "feather", flow: [0, -1, -0.3] },
   "pal-firefly-jar": { kind: "chitin" },
-  "pal-caterpillar": { kind: "skin", scale: 0.05 },
   "hatch-phoenix": { kind: "feather", flow: [0, -1, -0.3] },
   "hatch-star-whale": { kind: "wet", scale: 0.12 },
   "hatch-parrot": { kind: "feather", flow: [0, -1, -0.3] },
@@ -169,6 +166,18 @@ function rested(geometry: THREE.BufferGeometry) {
   const rest = geometry.getAttribute("position").clone() as THREE.BufferAttribute;
   rest.setUsage(THREE.StaticDrawUsage);
   geometry.setAttribute("realRest", rest);
+}
+
+/** What a soul brings comes after its piece is made real: this makes it so at once. `unit` is how big it is, as a radius. */
+export function realNow<T extends THREE.Object3D>(object: T, unit: number): T {
+  object.traverse(child => {
+    if (!(child instanceof THREE.Mesh) || !(child.material instanceof THREE.MeshStandardMaterial)) return;
+    const skin = realOf(child.material)?.skin;
+    if (!skin) return;
+    rested(child.geometry);
+    skinMaterial(child.material, unit, skin);
+  });
+  return object;
 }
 
 /** Once its soul has brought what it brings: the smallest parts' fur comes off until the piece fits its budget. */
