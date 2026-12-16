@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { bake, group, mesh, phys, std, taperedTube } from "../outfitKit";
 import { real } from "../realism";
 import { carved, growsIn, growsOut } from "../skin/field";
-import { animal, LID, type Animal } from "./creatures";
+import { animal, LID, LID_SHUT, type Animal } from "./creatures";
 
 /* =========================================================
    The fox, sculpted (Chi, 2026-12-15: 目前每個角色的質感還做得很粗曠，我要
@@ -129,6 +129,8 @@ export type FoxEyes = {
   slant: number;
   /** How much light is in it. */
   lit: number;
+  /** How far its lower lid is let down, below 0, for a rounder eye than a fox's. */
+  low?: number;
   /** Of how few triangles, for one that is never seen close: 1 all of them. */
   fine?: number;
 };
@@ -149,13 +151,16 @@ export function eyeball(o: FoxEyes, side: number, fur: THREE.ColorRepresentation
     // (Round whatever its eye is: with fewer sides its flats let the eye's catchlight through.)
     const part = (material: THREE.Material, from: number, to: number, out: number, rows: number) =>
       turned(mesh(new THREE.SphereGeometry(s * (r + out), 22, rows, 0, Math.PI * 2, from, to - from), material), over);
-    return group(part(rimmed, open - 0.13, open, 0.012, 1), part(skin, open - back, open - 0.1, 0, 4));
+    return group(part(rimmed, open - 0.13, open, 0.012, 1), part(skin, Math.max(0, open - back), open - 0.1, 0, 4));
   };
   // The upper one comes down over it as it blinks or sleeps (`LID`, souls/creatures.ts).
-  const upper = lid(1.05, 1.66 + o.lid, -0.61, 1.6);
+  // (A round eye's is the whole half of a ball tipped further back, so that it still covers it to its corners when it is shut.)
+  const upper = o.low ? lid(1.05, 1.6, -0.55 + o.lid, 1.6) : lid(1.05, 1.66 + o.lid, -0.61, 1.6);
   upper.name = LID;
+  // One held wide open has further to come.
+  if (o.lid < -0.15 || o.low) upper.userData.shut = LID_SHUT - Math.min(0, o.lid) - (o.low ?? 0);
   // Their edges all but meet at its corners, so it closes whole.
-  const lower = lid(1.035, 1.44, Math.PI + 0.47, 0.6);
+  const lower = lid(1.035, 1.44 + (o.low ?? 0), Math.PI + 0.47, 0.6);
   const shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.85 });
   const spark = (x: number, y: number, r: number) => {
     const z = Math.sqrt(1 - x * x - y * y), one = mesh(new THREE.CircleGeometry(s * r, 12), shine, x * s * 1.012, y * s * 1.012, z * s * 1.012);
@@ -186,8 +191,8 @@ export type FoxHead = { look: Animal; nose: V3; mouth: V3; brow: V3; face: (x: n
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** The front of what a face is made of, found by walking in along -Z: for what is laid on it (its mouth, a marking). */
-export function frontOf(parts: readonly THREE.Mesh[]) {
+/** Whether a point is inside what these parts (balls and tubes, all of one parent) are made of. */
+export function insideOf(parts: readonly THREE.Mesh[]) {
   const spheres: number[] = [], ellipsoids: Array<{ inv: THREE.Matrix4; r: number }> = [];
   for (const part of parts) {
     part.updateMatrix();
@@ -200,6 +205,12 @@ export function frontOf(parts: readonly THREE.Mesh[]) {
     for (let i = 0; i < spheres.length; i += 4) if ((x - spheres[i]) ** 2 + (y - spheres[i + 1]) ** 2 + (z - spheres[i + 2]) ** 2 < spheres[i + 3] ** 2) return true;
     return ellipsoids.some(one => p.set(x, y, z).applyMatrix4(one.inv).lengthSq() < 1);
   };
+  return inside;
+}
+
+/** The front of what a face is made of, found by walking in along -Z: for what is laid on it (its mouth, a marking). */
+export function frontOf(parts: readonly THREE.Mesh[]) {
+  const inside = insideOf(parts);
   return (x: number, y: number) => {
     let z = 0.95;
     while (z > -0.2 && !inside(x, y, z)) z -= 0.02;

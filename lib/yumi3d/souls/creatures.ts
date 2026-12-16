@@ -258,7 +258,7 @@ export function animal(look: AnimalLook): Animal {
       const lid = Math.max(0.08, open * (1 - blink(f, seed, calm) * 0.92));
       for (const eye of eyes) {
         const upper = eye.getObjectByName(LID);
-        if (upper) upper.rotation.x = (1 - lid) / 0.92 * LID_SHUT;
+        if (upper) upper.rotation.x = (1 - lid) / 0.92 * ((upper.userData.shut as number | undefined) ?? LID_SHUT);
         else eye.scale.y = lid;
         const pupil = eye.getObjectByName("life-pupil");
         if (pupil) { pupil.position.x = now.x * size * 0.3; pupil.position.y = now.y * size * 0.3; }

@@ -30,7 +30,7 @@ import { armour, at, claws, core, frostSleeve, limb, mane, markings, paw, plates
    lie on the chest, at the same places for every build.
    ========================================================= */
 
-export type Build = "beast" | "hoofed" | "bird" | "bat" | "insect" | "sea" | "snail" | "octopus" | "crab" | "jelly";
+export type Build = "beast" | "hoofed" | "bird" | "bat" | "insect" | "sea" | "snail" | "crab";
 
 const SIDES = [-1, 1] as const;
 
@@ -172,19 +172,6 @@ function snail(d: Dress) {
   ];
 }
 
-/** A trunk opening into arms that run out along the ground and curl up at their ends. */
-function octopus(d: Dress) {
-  return [
-    ...chestAndNeck(d, { wide: 0.9, throat: 1.1 }),
-    trunk(d.coat, [[0, 0.1, 0], [0, -0.3, 0], [0, -0.66, 0]], [0.42, 0.36, 0.42], 14),
-    // Two arms curl up at its sides, two lie forward along the ground, clear of each other.
-    ...SIDES.flatMap(side => [
-      trunk(d.coat, [[side * 0.14, -0.42, 0.04], [side * 0.34, -0.82, 0.12], [side * 0.62, -1.02, 0.28], [side * 0.92, -1.0, 0.36], [side * 1.14, -0.83, 0.36], [side * 1.12, -0.64, 0.28]], [0.2, 0.16, 0.125, 0.095, 0.07, 0.042], 26, 10),
-      trunk(d.coat, [[side * 0.1, -0.45, 0.06], [side * 0.22, -0.84, 0.26], [side * 0.34, -1.04, 0.5], [side * 0.54, -1.06, 0.68], [side * 0.76, -1.0, 0.7], [side * 0.84, -0.86, 0.6]], [0.19, 0.15, 0.12, 0.09, 0.065, 0.042], 24, 10),
-    ]),
-  ];
-}
-
 /** A wide shell low under its chest, six legs, and arms reaching out to its claws. */
 function crab(d: Dress) {
   return [
@@ -195,16 +182,6 @@ function crab(d: Dress) {
       trunk(d.coat, [[side * 0.3, 0.12, 0.08], [side * 0.62, 0.2, 0.16], [side * 0.84, 0.06, 0.32], [side * 0.95, -0.05, 0.44]], [0.2, 0.15, 0.13, 0.13], 16, 10),
       ...[0, 1, 2].map(i => trunk(d.coat, [[side * 0.5, -0.36, 0.14 - i * 0.18], [side * (0.98 - i * 0.04), -0.26, 0.24 - i * 0.24], [side * (1.12 - i * 0.05), -0.68, 0.28 - i * 0.26], [side * (1.02 - i * 0.05), -1.05, 0.3 - i * 0.27]], [0.14, 0.095, 0.07, 0.022], 18, 8)),
     ]),
-  ];
-}
-
-/** A narrow trunk that trails away in ribbons. */
-function jelly(d: Dress) {
-  return [
-    ...chestAndNeck(d, { wide: 0.86, throat: 0.95 }),
-    trunk(d.coat, [[0, 0.1, 0], [0, -0.26, 0], [0, -0.52, 0]], [0.4, 0.31, 0.26], 14),
-    // Their ends stay rounder than the skin's grid is fine: thinner, they came out torn.
-    ...[-2, -1, 0, 1, 2].map(i => trunk(i % 2 ? d.bib : d.coat, [[i * 0.08, -0.34, 0.04], [i * 0.15, -0.66, 0.12 - Math.abs(i) * 0.05], [i * 0.23 + 0.04, -0.94, 0.1], [i * 0.3 - 0.04, -1.2 + Math.abs(i) * 0.08, 0.16], [i * 0.36 + 0.05, -1.26 + Math.abs(i) * 0.14, 0.26]], [0.14, 0.11, 0.085, 0.066, 0.05], 22, 9)),
   ];
 }
 
@@ -221,9 +198,7 @@ export function guardian(k: Kit, o: { build: Build; chest?: THREE.Material; ruff
     : o.build === "bird" || o.build === "bat" ? bird(k, d, o.build === "bat")
     : o.build === "insect" ? insect(k, d)
     : o.build === "snail" ? snail(d)
-    : o.build === "octopus" ? octopus(d)
     : o.build === "crab" ? crab(d)
-    : o.build === "jelly" ? jelly(d)
     : chestAndNeck(d);
   const plate = at(armour(k, 0.36, 0.31, 0.13, false), 0, 0.06, 0.53);
   const heart = at(core(k, 0.085, 8), 0, 0.06, 0.66);

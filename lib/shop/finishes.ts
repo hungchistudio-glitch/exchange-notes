@@ -111,7 +111,7 @@ export const FINISHES: Readonly<Record<string, Finish>> = {
   "pal-goldfish": "glass",
   "pal-hermit-crab": "gloss",
   "pal-hummingbird": "gloss",
-  "pal-jellyfish": "gloss",
+  "pal-jellyfish": "glass",
   "pal-octopus": "gloss",
   "pal-red-panda": "matte",
   "pal-snail": "matte",

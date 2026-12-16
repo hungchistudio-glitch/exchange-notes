@@ -22,7 +22,8 @@ function centred(object: THREE.Object3D) {
   const box = new THREE.Box3();
   object.traverse(child => {
     if (!(child instanceof THREE.Mesh) || child.layers.mask === 0 || child.name.startsWith("life-") || !child.visible) return;
-    const g = child.geometry as THREE.BufferGeometry;
+    // Many of one thing (an octopus's cups): as they stand, not the one they are all made from.
+    const g = child instanceof THREE.InstancedMesh ? child : child.geometry as THREE.BufferGeometry;
     if (!g.boundingBox) g.computeBoundingBox();
     if (g.boundingBox && !g.boundingBox.isEmpty()) box.union(g.boundingBox.clone().applyMatrix4(child.matrixWorld));
   });
@@ -82,7 +83,7 @@ export default function PetSkinReview({ id, stage, still, wire, all, cosmic, onl
       holder.rotation.y = yaw;
       holder.scale.multiplyScalar(all ? 0.95 : 1.1);
       scene.add(holder);
-      if (shut) creature.traverse(o => { if (o.name === LID) o.rotation.x = LID_SHUT; });
+      if (shut) creature.traverse(o => { if (o.name === LID) o.rotation.x = (o.userData.shut as number | undefined) ?? LID_SHUT; });
       const life = still ? null : bringPieceToLife(one, [creature]);
       if (life) lives.push(life);
     }); });

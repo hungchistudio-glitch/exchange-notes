@@ -235,13 +235,39 @@ Every piece Yumi can wear is built in code. There are no model files.
     `realRest`: how far along and across it is, and which picture it wears.
     GLSL ES 3 keeps `long`, `short`, `half` and `input` for itself: a
     parameter so named stops the shader, and the part is not drawn.
+  - **An animal of the water** (2026-12-15) is dressed in sea glass, ice and
+    brass; `souls/seaShape.ts` has what they share (`veil` and `ridge`, the
+    silk of a fin or a gill; `seatEyes`; `smile`), and each
+    has its own file: `fishShape.ts` with `fishLook.ts`, `jellyShape.ts`,
+    `octoShape.ts`, `axoShape.ts`. Their shaders are the kinds `koi`, `ice`,
+    `fin`, `jelly` and `slick` in `realism/skin.ts`. An octopus has eight arms
+    in every form, counted, and none is wound round anything or crosses
+    another (Chi: 這個部分真的很怪, of two arms knotted round her ring): each
+    opens to its own side and ends in its own curl.
+  - Close up, a water animal costs what its fragments cost, and clear parts
+    are drawn once for each skin one sees through. `jelly({ near: true })`
+    draws only the side turned to the reader, for a skin under another; a spot
+    reads eight cells (`skinSacs`), not twenty-seven; `skinNoise` works out its
+    corners four at a time. Measure one kind of shader at a time before
+    cutting: on the goldfish it was the scales, not the fins.
+  - A curl needs its `sweep` rings closer together toward its tip, and no tip
+    is thinner than its skin can be drawn (`thickness`'s `tip`), or it comes
+    out torn. Judge it only after its skin is written again.
+  - A point whose light leans away from its own triangles shines like a chip
+    out of the skin: a fillet that fades quickly (a short thick neck) makes
+    such points, and `righted` (`skin/unfold.ts`) puts them right. A narrow
+    cleft (behind an arm) is filled with a ball, not left to the grid.
+  - `finerSkin` may be marked on the animal itself, inside its stand or its
+    jar; with a number it takes no more triangles than that.
   - **No skin is made** when what is not coat is over about 13,000 triangles:
     the animal comes out as loose balls with its eyes covered. Count a form's
     metal first; small beads and claws add up.
   - A nestling's eyes are round and wide (`lid` below 0, `slant` outward);
     level lids on a small round face look cross.
   - **Its lids** are real: an eye with a part named `LID` (`souls/creatures.ts`)
-    has it turned down to blink and to sleep; one without is pressed flat.
+    has it turned down to blink and to sleep; one without is pressed flat. A
+    round, wide eye (`low`) is shut by a whole half ball, so it closes to its
+    corners: look at every new face with `&shut=1` too.
   - `/pet-skin-review?id=pal-fox&stage=3&only=1&still=1` takes `&zoom=3`,
     `&aim=0,0.25`, `&yaw=0.7`, `&fur=0`, `&shut=1`, `&mode=cosmic`.
     `SKINS_OF=pal-fox` with `UPDATE_SKINS=1` writes one animal's skins only.

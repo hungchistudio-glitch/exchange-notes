@@ -19,7 +19,7 @@ import * as THREE from "three";
    her reflection; one program for each kind (`customProgramCacheKey`).
    ========================================================= */
 
-export type SkinKind = "scales" | "wet" | "skin" | "nose" | "eye" | "iris" | "feather" | "chitin" | "shell" | "gem" | "glass-eye" | "down" | "plumage" | "vane" | "lacquer" | "gauze" | "lamp";
+export type SkinKind = "scales" | "wet" | "skin" | "nose" | "eye" | "iris" | "feather" | "chitin" | "shell" | "gem" | "glass-eye" | "down" | "plumage" | "vane" | "lacquer" | "gauze" | "lamp" | "koi" | "ice" | "fin" | "jelly" | "slick";
 
 export type SkinOptions = {
   kind: SkinKind;
@@ -27,17 +27,19 @@ export type SkinOptions = {
   scale?: number;
   /** How deep its relief is. */
   depth?: number;
-  /** The iris's colour (eye), the crease colour (scales, shell), the colour deep inside (gem, glass-eye, lamp), a feather's edging (plumage), the gold drawn on it (lacquer), or a wing's veins (gauze). */
+  /** The iris's colour (eye), the crease colour (scales, shell), the colour deep inside (gem, glass-eye, lamp), a feather's edging (plumage), the gold drawn on it (lacquer), a wing's veins (gauze), its patches (koi), its rays (fin), the foot of a bell (jelly) or its spots (slick). */
   tint?: THREE.ColorRepresentation;
-  /** A glass eye's pupil, half its width and half its height, of the iris's radius. */
+  /** A glass eye's pupil, half its width and half its height, of the iris's radius. Of `koi` and `slick`, two amounts of their own (KIND_DEFAULTS). */
   pupil?: readonly [number, number];
   /** Which way feathers and growth lines run, in the part's frame. */
   flow?: readonly [number, number, number];
-  /** What glows between its feathers and along their shafts (plumage, vane), of the stars drawn on it (lacquer, gauze), as bright as its `emissive` says. */
+  /** What glows between its feathers and along their shafts (plumage, vane), of the stars drawn on it (lacquer, gauze), along its rays and lines (fin, jelly), of its rings (slick), as bright as its `emissive` says. */
   glow?: THREE.ColorRepresentation;
+  /** A koi's head: the same skin with no scales on it. Its part of the one skin carries it, by how long its flow is (skin/index.ts). */
+  bare?: boolean;
 };
 
-const KIND_NUMBER: Record<SkinKind, number> = { scales: 1, wet: 2, skin: 3, nose: 4, eye: 5, iris: 6, feather: 7, chitin: 8, shell: 9, gem: 10, "glass-eye": 11, down: 12, plumage: 13, vane: 14, lacquer: 15, gauze: 16, lamp: 17 };
+const KIND_NUMBER: Record<SkinKind, number> = { scales: 1, wet: 2, skin: 3, nose: 4, eye: 5, iris: 6, feather: 7, chitin: 8, shell: 9, gem: 10, "glass-eye": 11, down: 12, plumage: 13, vane: 14, lacquer: 15, gauze: 16, lamp: 17, koi: 18, ice: 19, fin: 20, jelly: 21, slick: 22 };
 
 /** Each kind's own size and depth, if the builder names none. */
 const KIND_DEFAULTS: Record<SkinKind, { scale: number; depth: number; tint: THREE.ColorRepresentation }> = {
@@ -62,19 +64,29 @@ const KIND_DEFAULTS: Record<SkinKind, { scale: number; depth: number; tint: THRE
   gauze: { scale: 1, depth: 0, tint: 0x3a2a10 },
   // Its depth is how many motes of light swim in it.
   lamp: { scale: 0.05, depth: 0, tint: 0x5a7a08 },
+  // `pupil`: how much of it is patched with the tint, and which patching it is.
+  koi: { scale: 0.05, depth: 0.7, tint: 0xfff4e6 },
+  // Its depth is how frosted it is: 0 clear ice, 1 glass the sea has rolled.
+  ice: { scale: 0.09, depth: 0.15, tint: 0x0d5a86 },
+  // Its points say where they are on the fin, and how many rays it has (souls/seaShape.ts).
+  fin: { scale: 1, depth: 0, tint: 0xffe2b8 },
+  // Its points say where they are on the bell or the frill (souls/seaShape.ts); none, it is clear water.
+  jelly: { scale: 1, depth: 0, tint: 0xff9ad0 },
+  // `pupil`: how many spots of colour are in it, and how many rings of light.
+  slick: { scale: 0.05, depth: 0.16, tint: 0x8a1f18 },
 };
 
 /** Those that shine from inside: what they make of the light is added to what they give off. */
-const LIT_WITHIN: ReadonlySet<SkinKind> = new Set(["gem", "glass-eye", "plumage", "vane", "lacquer", "gauze", "lamp"]);
+const LIT_WITHIN: ReadonlySet<SkinKind> = new Set(["gem", "glass-eye", "plumage", "vane", "lacquer", "gauze", "lamp", "koi", "ice", "fin", "jelly", "slick"]);
 /** Those with no relief of their own: an eye under its cornea, a stone with its facets, lacquer polished flat. */
-const SMOOTH: ReadonlySet<SkinKind> = new Set(["gem", "glass-eye", "eye", "iris", "lacquer", "gauze", "lamp"]);
+const SMOOTH: ReadonlySet<SkinKind> = new Set(["gem", "glass-eye", "eye", "iris", "lacquer", "gauze", "lamp", "ice", "fin", "jelly"]);
 /** Those with metal drawn on them. */
 const GILT: ReadonlySet<SkinKind> = new Set(["lacquer", "gauze"]);
 
 const VERTEX_HEAD = /* glsl */ `
 attribute vec3 realRest;
 varying vec3 vSkinPos;
-#if SKIN_KIND == 13
+#if SKIN_KIND == 13 || SKIN_KIND == 18 || SKIN_KIND == 22
 attribute vec3 furFlow;
 varying vec3 vSkinFlow;
 varying vec3 vSkinOut;
@@ -84,7 +96,7 @@ varying vec3 vSkinOut;
 const VERTEX_BODY = /* glsl */ `
 #include <begin_vertex>
 vSkinPos = realRest;
-#if SKIN_KIND == 13
+#if SKIN_KIND == 13 || SKIN_KIND == 18 || SKIN_KIND == 22
 vSkinFlow = furFlow;
 vSkinOut = normal;
 #endif
@@ -98,7 +110,7 @@ uniform vec3 uSkinFlow;
 uniform vec2 uSkinPupil;
 uniform vec3 uSkinGlow;
 varying vec3 vSkinPos;
-#if SKIN_KIND == 13
+#if SKIN_KIND == 13 || SKIN_KIND == 18 || SKIN_KIND == 22
 varying vec3 vSkinFlow;
 varying vec3 vSkinOut;
 #endif
@@ -113,14 +125,20 @@ vec3 skinHash3(vec3 p) {
   p += dot(p, p.yxz + 33.33);
   return fract((p.xxy + p.yxx) * p.zyx);
 }
-float skinNoise(vec3 p) {
-  vec3 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  float a = skinHash3(i).x, b = skinHash3(i + vec3(1, 0, 0)).x, c = skinHash3(i + vec3(0, 1, 0)).x, d = skinHash3(i + vec3(1, 1, 0)).x;
-  float e = skinHash3(i + vec3(0, 0, 1)).x, g = skinHash3(i + vec3(1, 0, 1)).x, h = skinHash3(i + vec3(0, 1, 1)).x, k = skinHash3(i + vec3(1, 1, 1)).x;
-  return mix(mix(mix(a, b, f.x), mix(c, d, f.x), f.y), mix(mix(e, g, f.x), mix(h, k, f.x), f.y), f.z);
+// The eight corners of its cell four at a time, each the x of skinHash3 there: a close-up is nearly all noise.
+vec4 skinCorners(vec4 x, vec4 y, float z) {
+  vec4 s = 2.0 * x * y + z * z + 33.33 * (x + y + z);
+  return fract((x + y + 2.0 * s) * (z + s));
 }
-#if SKIN_KIND == 10
+float skinNoise(vec3 p) {
+  vec3 i = floor(p), f = p - i;
+  f = f * f * (3.0 - 2.0 * f);
+  vec2 x = fract(vec2(i.x, i.x + 1.0) * 0.1031), y = fract(vec2(i.y, i.y + 1.0) * 0.1030), z = fract(vec2(i.z, i.z + 1.0) * 0.0973);
+  vec4 n = mix(skinCorners(x.xyxy, y.xxyy, z.x), skinCorners(x.xyxy, y.xxyy, z.y), f.z);
+  vec2 m = mix(n.xy, n.zw, f.y);
+  return mix(m.x, m.y, f.x);
+}
+#if SKIN_KIND == 10 || SKIN_KIND == 19
 // As skinCells, of centres that keep near the middle of their cells: eight are enough to look at, not twenty-seven.
 vec3 gemPlanes(vec3 p) {
   vec3 i = floor(p - 0.5), f = p - 0.5 - i;
@@ -148,7 +166,21 @@ vec3 skinCells(vec3 p) {
   }
   return vec3(sqrt(d1), sqrt(d2), id);
 }
-#if SKIN_KIND == 10 || SKIN_KIND == 11 || SKIN_KIND == 17
+#if SKIN_KIND == 22
+// As skinCells, for spots no wider than half a cell: past that a centre is out of reach, so eight cells do, not twenty-seven.
+vec2 skinSacs(vec3 p) {
+  vec3 i = floor(p), f = p - i, side = sign(f - 0.425);
+  float d1 = 8.0, id = 0.0;
+  for (int n = 0; n < 8; n++) {
+    vec3 o = side * vec3(float(n & 1), float((n >> 1) & 1), float(n >> 2));
+    vec3 r = skinHash3(i + o), d = o + r * 0.85 - f;
+    float l = dot(d, d);
+    if (l < d1) { d1 = l; id = r.z; }
+  }
+  return vec2(sqrt(d1), id);
+}
+#endif
+#if SKIN_KIND == 10 || SKIN_KIND == 11 || SKIN_KIND == 17 || SKIN_KIND == 19
 /* The way the reader looks at this point, in the part's own frame, and the
    facet it is on: read from how the part's frame and the reader's both run
    across the screen, so it holds however its soul has turned it. */
@@ -169,12 +201,14 @@ vec3 skinLook(vec3 eye, out vec3 facet, out vec3 seenFacet) {
   return normalize(across + facet * dot(rd, nv) * sqrt(dot(px, px) / max(a, 1e-18)));
 }
 #endif
-#if SKIN_KIND == 15 || SKIN_KIND == 16
+#if SKIN_KIND == 15 || SKIN_KIND == 16 || SKIN_KIND == 20 || SKIN_KIND == 21
 // A line of half width w where x is nothing, as sharp as the pixel lets it be, and paler where it is finer than one.
 float skinLine(float x, float w) {
   float px = max(fwidth(x), 1e-5);
   return clamp((w - abs(x)) / px + 0.5, 0.0, 1.0) * min(1.0, 2.0 * w / px + 0.25);
 }
+#endif
+#if SKIN_KIND == 15 || SKIN_KIND == 16
 // The stars of one plate or wing, joined one to the next: x how near its lines, y how near a star.
 vec2 skinStars(vec2 at, float id, float reach) {
   vec2 last = vec2(0.0), made = vec2(0.0);
@@ -578,6 +612,212 @@ const COLOUR = /* glsl */ `
   }
   diffuseColor.rgb = lamp * 0.5;
   skinLit = lamp;
+#elif SKIN_KIND == 18
+  /* A fish's scales: each a round plate of its own, lying over the root of the
+     next the way its coat runs there (furFlow), as plumage does. Each has the
+     fine rings it grew by, a thin bright edge, the shadow of the one before
+     across its root, and its own tilt, so that a few flash at a time. White
+     patches end along the edges of scales, as a koi's do. Light of its own
+     may come up from between them. */
+  vec3 out1 = normalize(vSkinOut);
+  vec3 flow = dot(vSkinFlow, vSkinFlow) > 1e-4 ? vSkinFlow : uSkinFlow;
+  // A head has none: there its flow is a quarter as long.
+  float bald = 1.0 - smoothstep(0.36, 0.82, length(flow));
+  flow = normalize(flow - out1 * dot(flow, out1) + 1e-5);
+  vec3 side = cross(out1, flow);
+  vec3 home = floor(p);
+  float px = max(length(fwidth(p)) * 0.6, 0.012);
+  vec4 one = vec4(-9.0, 0.0, 0.0, 0.0), two = one;
+  vec3 at1 = vec3(0.0), at2 = vec3(0.0);
+  for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec3 c = home + vec3(float(x), float(y), float(z));
+    vec3 r = skinHash3(c);
+    vec3 mid = c + 0.5 + (r - 0.5) * 0.44, d = p - mid;
+    if (abs(dot(d, out1)) > 0.8) continue;
+    float a = dot(d, flow);
+    if (a < -0.86 || a > 0.86 || a < two.x) continue;
+    float s = dot(d, side), e = a > 0.0 ? length(vec2(a * 0.94, s)) : abs(s) + a * a * 0.2;
+    float cover = clamp((0.78 - e) / px + 0.5, 0.0, 1.0);
+    if (cover <= 0.0) continue;
+    vec4 this1 = vec4(a, s, r.z, cover);
+    if (a > one.x) { two = one; at2 = at1; one = this1; at1 = mid; } else { two = this1; at2 = mid; }
+  }
+  vec3 coat = vec3(0.0);
+  float left = 1.0, deep = 0.0, flash = 0.0;
+  float facing = abs(dot(normalize(vNormal), normalize(vViewPosition)));
+  for (int i = 0; i < 2; i++) {
+    vec4 f = i == 0 ? one : two;
+    vec3 mid = i == 0 ? at1 : at2;
+    float much = f.x < -8.0 ? 0.0 : (i == 0 ? f.w : 1.0) * left;
+    left -= much;
+    float e = f.x > 0.0 ? length(vec2(f.x * 0.94, f.y)) : abs(f.y);
+    float root = 1.0 - smoothstep(-0.5, 0.2, f.x);
+    float rings = mix(0.5 + 0.5 * sin(length(vec2(f.x + 0.5, f.y)) * 46.0), 0.5, smoothstep(0.012, 0.035, px));
+    float lip = smoothstep(0.6, 0.72, e) * smoothstep(-0.1, 0.3, f.x);
+    float patched = uSkinPupil.x > 0.0 ? step(1.0 - uSkinPupil.x, skinNoise(mid * 0.16 + uSkinPupil.y * 17.0) * 0.8 + skinNoise(mid * 0.34 + 3.0) * 0.2) : 0.0;
+    vec3 own = mix(diffuseColor.rgb, uSkinTint * (0.4 + 0.6 * max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b))), patched);
+    // Gold under the colour: warmer and lighter toward its edge, deep at its root.
+    own *= (0.84 + f.z * 0.26) * mix(1.12, 0.5, root) * (0.95 + rings * 0.08);
+    own = mix(own, own * 1.25 + vec3(0.1, 0.09, 0.07), lip * 0.65);
+    coat += own * much;
+    deep += much * root * root;
+    // Each lies at its own slant: the light finds them one after another.
+    vec2 slant = vec2(fract(f.z * 7.13) - 0.5, fract(f.z * 13.7) - 0.5);
+    skinGrad += much * (side * (slant.x * 0.34 - f.y * 0.46) + flow * (0.3 + slant.y * 0.28 - lip * 0.8));
+    flash += much * pow(max(0.0, 1.0 - abs(facing - 0.35 - f.z * 0.6) * 5.0), 2.0) * (1.0 - root);
+  }
+  coat += left * diffuseColor.rgb * 0.34; deep += left;
+  // Its bare skin: as smooth as wax, freckled a little with gold, patched as the rest of it is.
+  float worn = uSkinPupil.x > 0.0 ? smoothstep(-0.03, 0.03, skinNoise(p * 0.16 + uSkinPupil.y * 17.0) * 0.8 + skinNoise(p * 0.34 + 3.0) * 0.2 - 1.0 + uSkinPupil.x) : 0.0;
+  vec3 wax = mix(diffuseColor.rgb, uSkinTint * (0.4 + 0.6 * max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b))), worn);
+  wax *= 0.94 + 0.1 * skinNoise(p * 0.5 + 9.0) + 0.05 * smoothstep(0.62, 0.8, skinNoise(p * 3.4));
+  coat = mix(coat, wax, bald);
+  deep *= 1.0 - bald; flash *= 1.0 - bald;
+  skinGrad *= keep * (1.0 - bald);
+  vec3 sheen = 0.5 + 0.5 * cos(6.2832 * (facing * 1.1 + one.z * 0.3 + vec3(0.02, 0.2, 0.42)));
+  diffuseColor.rgb = mix(mix(diffuseColor.rgb, wax, 0.5) * 0.9, coat, max(keep, bald));
+  skinRough = (deep * 0.2 - flash * 0.1) * keep;
+  skinLit = uSkinGlow * mix(0.12, deep, keep) + sheen * flash * 0.16 * keep;
+#elif SKIN_KIND == 19
+  /* Ice, or glass the sea has rolled (uSkinDepth). Clear: the look bent in at
+     the facet it meets, its own planes flashing as it turns, white veils of
+     old cracks, beads of air frozen in strings, deep blue where the look goes
+     straight in, frost along what it only skims. Rolled: its face fogged and
+     finely pitted, the light in it soft and even, brightest at its edges. */
+  vec3 facet, seen;
+  vec3 look = skinLook(-vViewPosition, facet, seen);
+#ifndef FLAT_SHADED
+  seen = normalize(vNormal);
+  seen *= dot(seen, vViewPosition) < 0.0 ? -1.0 : 1.0;
+#endif
+  vec3 into = refract(look, facet, 0.76);
+  float facing = clamp(dot(seen, normalize(vViewPosition)), 0.0, 1.0);
+  float lit = 0.5 + 0.5 * dot(seen, vec3(0.42, 0.66, 0.2));
+  lit = mix(lit, abs(fract(dot(into, vec3(1.7, 2.3, 1.1))) * 2.0 - 1.0), 0.24 * (1.0 - uSkinDepth));
+  vec3 cell = gemPlanes(p * 0.8 + into * 1.0);
+  vec3 plane = normalize(skinHash3(vec3(cell.z * 91.7 + 1.0, cell.z * 37.1 + 5.0, 2.0)) - 0.5);
+  float flash = smoothstep(0.5, 0.98, abs(dot(plane, into)));
+  vec3 under = p * 0.5 + into * 0.7;
+  float sheet1 = abs(skinNoise(under * 1.5) - 0.5), veil = (1.0 - smoothstep(0.0, 0.07, sheet1)) * smoothstep(0.42, 0.7, skinNoise(under * 0.7 + 5.0));
+  vec3 q = p * 1.5 + into * 0.9, h = skinHash3(floor(q));
+  float d = length(fract(q) - 0.35 - h * 0.3), big = 0.06 + h.y * 0.12;
+  float air = step(h.x, 0.2) * (1.0 - smoothstep(big * 0.8, big, d)) * (0.35 + 0.65 * smoothstep(big * 0.3, big * 0.8, d));
+  lit += (flash * 0.34 - 0.1) * keep * (1.0 - uSkinDepth * 0.8);
+  float grain = mix(skinNoise(p * 7.0) * 0.6 + skinNoise(p * 17.0) * 0.4, 0.5, clamp(length(fwidth(p)) * 14.0 - 0.6, 0.0, 1.0));
+  float skim = pow(1.0 - facing, 2.2);
+  float frost = clamp(uSkinDepth * (0.5 + grain * 0.5) + skim * (0.35 + grain * 0.4), 0.0, 1.0);
+  vec3 bright = diffuseColor.rgb;
+  vec3 inside = mix(uSkinTint, bright, smoothstep(0.12, 0.86, lit));
+  inside = mix(inside, vec3(0.94, 0.985, 1.0), clamp(veil * 0.5 + air * 0.6, 0.0, 1.0) * keep * (1.0 - uSkinDepth * 0.7));
+  // Fogged: the light is spread all through it.
+  vec3 soft = mix(mix(uSkinTint, bright, smoothstep(0.1, 0.95, lit * 0.9 + skim * 0.5)), vec3(1.0), 0.02 + skim * 0.5 + grain * 0.07);
+  inside = mix(inside, soft, frost * 0.85);
+  skinLit = inside * 0.34;
+  diffuseColor.rgb = inside * 0.52;
+  skinRough = frost * 0.5;
+#elif SKIN_KIND == 20
+  /* A fin: soft rays fanned from its root, each forking once and again on its
+     way out, jointed like bamboo; between them silk, thinner toward the edge,
+     which is worn into shallow scallops; a film of colours on it where it is
+     only skimmed. Its points say how far out they are (x), how far across
+     (y, edge to edge), how many rays it has and which fin it is (z). */
+  float t = clamp(vSkinPos.x, 0.0, 1.0), v = vSkinPos.y, id = fract(vSkinPos.z), rays = floor(vSkinPos.z);
+  float facing = abs(dot(normalize(vNormal), normalize(vViewPosition)));
+  float lane = (v * 0.5 + 0.5) * rays, k = floor(lane), off = lane - k - 0.5;
+  vec3 own = skinHash3(vec3(k + 1.0, id * 57.0, 3.0));
+  float from = 0.3 + own.x * 0.2;
+  float apart = 0.25 * smoothstep(from, 1.1, t), again = 0.125 * smoothstep(0.62 + own.y * 0.12, 1.12, t);
+  float d = abs(abs(abs(off) - apart) - again);
+  float wide = 0.1 * (1.25 - t * 0.95) * smoothstep(-0.05, 0.12, t);
+  float ray = skinLine(d, wide), body = 1.0 - smoothstep(wide * 0.6, wide * 3.2, d);
+  float joint = mix(0.5 + 0.5 * cos(t * 150.0 + own.z * 6.0), 0.5, clamp(fwidth(t) * 60.0 - 0.4, 0.0, 1.0));
+  // Worn back between its rays at the edge, a nick here and there.
+  float far = 1.0 - (0.035 + own.z * 0.03) * smoothstep(0.02, 0.2, d) - 0.02 * skinNoise(vec3(v * 30.0, id * 9.0, 0.0));
+  float cut = clamp((far - t) / max(fwidth(t), 1e-4) + 0.5, 0.0, 1.0);
+  float folds = 0.5 + 0.5 * sin(lane * 1.9 + t * 3.0 + id * 20.0);
+  vec3 film = 0.5 + 0.5 * cos(6.2832 * (facing * 1.5 + t * 0.7 + v * 0.35 + id + vec3(0.0, 0.3, 0.62)));
+  vec3 silk = diffuseColor.rgb * (0.86 + folds * 0.22) * (1.0 + (1.0 - t) * 0.06);
+  silk = mix(silk, silk * 0.7 + film * 0.34, 0.16 + 0.34 * (1.0 - facing));
+  vec3 bone = mix(diffuseColor.rgb * 0.8, uSkinTint, 0.55) * (0.9 + joint * 0.16);
+  diffuseColor.rgb = mix(silk * (1.0 - body * 0.12), bone, ray * 0.8);
+  float thin = mix(1.0, 0.62, smoothstep(0.15, 1.0, t));
+  diffuseColor.a = clamp(diffuseColor.a * thin * (0.82 + folds * 0.16 + (1.0 - facing) * 0.4) + ray * 0.4, 0.0, 1.0) * cut;
+  skinRough = -ray * 0.05;
+  skinLit = uSkinGlow * (ray * (0.3 + t * 0.5) + pow(t, 4.0) * 0.5) + diffuseColor.rgb * (0.1 + 0.12 * folds);
+#elif SKIN_KIND == 21
+  /* Jelly: clear where it is looked straight through, bright where the look
+     skims it. Drawn on it, as its points say (x along, y across, z which):
+       1  a bell: canals run down it and branch into a net near its rim,
+          freckles on its crown, a row of small lights at its edge
+       2  a frill: a rib down it, its ruffled edges bright, spots strung along
+       0  nothing: water, a bubble, a thread. */
+  float facing = abs(dot(normalize(vNormal), normalize(vViewPosition)));
+  float skim = pow(1.0 - facing, 1.7);
+  float which = floor(vSkinPos.z / 100.0 + 0.001), id = fract(vSkinPos.z);
+  float line = 0.0, spark = 0.0, t = clamp(vSkinPos.x, 0.0, 1.0), v = vSkinPos.y;
+  if (which < 0.5) t = 0.4;
+  if (which > 0.5 && which < 1.5) {
+    float lane = (v * 0.5 + 0.5) * 16.0, k = floor(lane), off = lane - k - 0.5;
+    float wander1 = (skinNoise(vec3(t * 9.0, k * 3.0, id * 9.0)) - 0.5) * 0.24 * t;
+    line = skinLine(off + wander1, 0.05 + 0.03 * t) * smoothstep(0.1, 0.22, t);
+    // They branch, and the branches meet, in the last third.
+    vec2 net = vec2(lane * 2.0, t * 15.0);
+    float web = abs(skinNoise(vec3(net, id * 7.0)) - 0.5);
+    line = max(line, (1.0 - smoothstep(0.0, 0.05 + fwidth(web), web)) * smoothstep(0.58, 0.8, t) * 0.6);
+    line = max(line, skinLine(t - 0.955, 0.012) * 0.8);
+    // Freckles on its crown, and the lights at its edge.
+    vec2 spot = vec2(lane * (0.5 + t * 1.4), t * 17.0 + 3.0), s1 = floor(spot);
+    vec3 r = skinHash3(vec3(s1, id * 3.0 + 1.0));
+    spark = step(r.z, 0.4) * (1.0 - smoothstep(0.1 + r.x * 0.12, 0.16 + r.x * 0.14, length(fract(spot) - 0.3 - 0.4 * r.xy))) * (1.0 - smoothstep(0.55, 0.85, t)) * 0.5;
+    float lamp = length(vec2(off * 1.0, (t - 0.955) * 7.5));
+    spark = max(spark, 1.0 - smoothstep(0.1, 0.2, lamp)) + exp(-lamp * lamp * 14.0) * 0.5 * smoothstep(0.85, 0.95, t);
+  } else if (which > 1.5) {
+    float edge1 = smoothstep(0.55, 1.0, abs(v));
+    line = max(skinLine(v, 0.05) * 0.7, edge1 * (0.55 + 0.45 * skinNoise(vec3(t * 60.0, v * 2.0, id * 5.0))));
+    float beadAt = fract(t * 13.0 + id) - 0.5;
+    spark = (1.0 - smoothstep(0.04, 0.1, length(vec2(beadAt * 0.45, v * 0.36)))) * 0.8;
+  }
+  vec3 film = 0.5 + 0.5 * cos(6.2832 * (facing * 1.25 + t * 0.35 + id + vec3(0.0, 0.3, 0.6)));
+  vec3 own = mix(diffuseColor.rgb, uSkinTint, smoothstep(0.35, 1.0, t) * 0.75);
+  own = mix(own, film * mix(vec3(1.0), own, 0.5), 0.08 + skim * 0.2);
+  own = mix(own, uSkinTint, line * 0.8);
+  own *= 1.0 - skim * 0.16;
+  diffuseColor.rgb = mix(own, vec3(1.0), spark * 0.5);
+  diffuseColor.a = clamp(diffuseColor.a * (0.5 + skim * 1.5) + line * 0.42 + spark * 0.6, 0.0, 0.97);
+  skinLit = own * (0.1 + skim * 0.22) + uSkinGlow * (line * 0.3 + spark * 1.3 + skim * 0.18);
+#elif SKIN_KIND == 22
+  /* Wet, soft flesh: an octopus's, an axolotl's. Light goes a little way into
+     it, so its edges are warm and bright; it is clouded, lighter and darker;
+     in it sacs of colour, each a round spot of its own size, dark in the
+     middle; a few of them in rings that may shine. Under a film of slime. */
+  float facing = abs(dot(normalize(vNormal), normalize(vViewPosition)));
+  float cloud = skinNoise(p * 0.22 + 3.0) * 0.65 + skinNoise(p * 0.6) * 0.35;
+  float lumps = skinNoise(p * 1.1) * 0.6 + skinNoise(p * 2.7) * 0.4;
+  vec2 c = skinSacs(p * 1.25);
+  float most = uSkinPupil.x, big = (0.1 + fract(c.y * 17.3) * 0.26) * step(fract(c.y * 7.7), most);
+  float soft = fwidth(c.x) + 0.05;
+  float sac = big > 0.0 ? 1.0 - smoothstep(big - soft, big + soft, c.x) : 0.0;
+  float fineSacs = smoothstep(0.66, 0.8, skinNoise(p * 4.6 + 11.0)) * most;
+  skinH = (lumps * 0.8 - sac * 0.12) * keep;
+  vec3 flesh = diffuseColor.rgb * (0.82 + cloud * 0.3);
+  flesh = mix(flesh, uSkinTint, (sac * 0.5 + fineSacs * 0.24) * mix(0.35, 1.0, keep));
+  float ring = 0.0, halo = 0.0;
+  if (uSkinPupil.y > 0.0) {
+    vec2 g = skinSacs(p * 0.3 + 5.0);
+    // None on a face (bare).
+    float bald = dot(vSkinFlow, vSkinFlow) > 1e-4 ? 1.0 - smoothstep(0.4, 0.95, length(vSkinFlow)) : 0.0;
+    float has = step(fract(g.y * 5.3), uSkinPupil.y) * (1.0 - bald), r1 = 0.2 + fract(g.y * 3.1) * 0.12, w = fwidth(g.x) + 0.02;
+    ring = has * (1.0 - smoothstep(0.025, 0.035 + w, abs(g.x - r1)));
+    halo = has * (exp(-pow((g.x - r1) / 0.09, 2.0)) * 0.5 + (1.0 - smoothstep(0.02, 0.06 + w, g.x)) * 0.8);
+    flesh = mix(flesh, uSkinTint * 0.7, has * (1.0 - smoothstep(r1, r1 + 0.2, g.x)) * 0.5);
+    flesh = mix(flesh, uSkinGlow, ring * 0.7);
+  }
+  float edge1 = pow(1.0 - facing, 2.0);
+  // The blood in it: redder where it is thin.
+  flesh = mix(flesh, flesh * vec3(1.16, 0.94, 0.95) + vec3(0.05, 0.01, 0.015), edge1);
+  diffuseColor.rgb = flesh;
+  skinRough = (lumps - 0.5) * 0.1 * keep;
+  skinLit = flesh * (0.05 + edge1 * 0.22) + uSkinGlow * (ring + halo * 0.5);
 #endif
 }
 `;
@@ -589,7 +829,7 @@ roughnessFactor = clamp(roughnessFactor + skinRough, 0.02, 1.0);
 
 const NORMAL = /* glsl */ `
 #include <normal_fragment_maps>
-#if SKIN_KIND == 13
+#if SKIN_KIND == 13 || SKIN_KIND == 18
 normal = skinBump(-vViewPosition, normal, vec2(dot(skinGrad, dFdx(vSkinPos)), dot(skinGrad, dFdy(vSkinPos))) * uSkinDepth * 0.35);
 #elif SKIN_KIND == 14
 normal = skinBump(-vViewPosition, normal, (vec2(dFdx(skinH), dFdy(skinH)) + vec2(dot(skinGrad, dFdx(vSkinPos)), dot(skinGrad, dFdy(vSkinPos)))) * uSkinDepth * uSkinCell * 0.35);
@@ -625,7 +865,7 @@ export function skinMaterial(material: THREE.MeshStandardMaterial, unit: number,
     uSkinTint: { value: new THREE.Color(options.tint ?? own.tint) },
     uSkinFlow: { value: new THREE.Vector3(...(options.flow ?? [0, 1, 0])).normalize() },
     uSkinGlow: { value: new THREE.Color(options.glow ?? 0x000000) },
-    uSkinPupil: { value: new THREE.Vector2(...(options.pupil ?? [0.5, 0.5])) },
+    uSkinPupil: { value: new THREE.Vector2(...(options.pupil ?? (options.kind === "koi" || options.kind === "slick" ? [0, 0] : [0.5, 0.5]))) },
   };
   material.userData.skin = uniforms;
   const kind = KIND_NUMBER[options.kind];

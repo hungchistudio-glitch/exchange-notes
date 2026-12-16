@@ -5,7 +5,7 @@ import { Bones } from "../bones";
 import { bakedSkin, type BakedSkin } from "./baked";
 import { colourAt, field, isCoat, joinSweeps, Kind, neckBetween, shapeOf, sweepOf, whole, type Shape, type SweepRing } from "./field";
 import type { Simplify } from "./simplify";
-import { unfold } from "./unfold";
+import { righted, unfold } from "./unfold";
 import { countAt, surface } from "./mesher";
 import { tendrilOf } from "./tendrils";
 
@@ -165,10 +165,11 @@ export function fuse(root: THREE.Object3D, outside = 0): THREE.SkinnedMesh | nul
       if (one) { bone(mesh); made = [one]; }
     }
     // Its fur lies as it did on the part: the part's own flow, turned into the animal's frame.
-    const marks = (mesh.material as THREE.Material).userData.real as { fur?: { flow?: readonly number[] }; skin?: { kind?: string; flow?: readonly number[] } } | undefined;
-    const flow = marks?.fur?.flow ?? (marks?.skin?.kind === "plumage" ? marks.skin.flow : undefined) ?? FLOW;
+    const marks = (mesh.material as THREE.Material).userData.real as { fur?: { flow?: readonly number[] }; skin?: { kind?: string; flow?: readonly number[]; bare?: boolean } } | undefined;
+    const flow = marks?.fur?.flow ?? (marks?.skin?.kind === "plumage" || marks?.skin?.kind === "koi" ? marks.skin.flow : undefined) ?? FLOW;
     const turned = new THREE.Vector3(flow[0], flow[1], flow[2]).transformDirection(local);
     for (const one of made) if (one.kind !== Kind.Sweep) one.flow = [turned.x, turned.y, turned.z];
+    if (marks?.skin?.bare) for (const one of made) one.bare = true;
     if (mesh.userData.carve) for (const one of made) { one.carve = true; one.k = one.size * 0.2; }
     if (mesh.userData.inCut) for (const one of made) one.inCut = true;
     // A part scaled to nothing (hidden until its soul grows it) is no skin.
@@ -202,14 +203,17 @@ export function fuse(root: THREE.Object3D, outside = 0): THREE.SkinnedMesh | nul
   const furry = !!(coat.userData.real as { fur?: unknown } | undefined)?.fur;
   /* Fur can be taken off again when its soul brings more (realism/, lighten);
      a bare skin cannot, so room is kept for what it brings (bubbles, rain). */
-  const thin = root.userData.finerSkin ? thinner : null;
+  // (Marked on the animal, wherever in the piece it stands.)
+  let finer: true | number | undefined;
+  root.traverse(object => { finer ??= object.userData.finerSkin as typeof finer; });
+  const thin = finer ? thinner : null;
   const room = Math.min(thin ? MOST_FINE : MOST, furry ? (PIECE - others) / (thin ? 1 + UNDER + 0.04 : 2.15) : (PIECE - others - BROUGHT) / 1.05);
   // Where there is hardly room, never more than the parts it replaces cost.
   let replaced = 0;
   for (const mesh of sources) replaced += trianglesOf(mesh);
   // And never past what the piece may draw once its soul has brought what it brings.
   const cap = HARD - others - (furry ? 0 : BROUGHT);
-  const target = Math.min(cap, room >= LEAST ? room : Math.max(room, Math.min(LEAST, Math.max(900, replaced))), typeof root.userData.finerSkin === "number" ? root.userData.finerSkin : Infinity);
+  const target = Math.min(cap, room >= LEAST ? room : Math.max(room, Math.min(LEAST, Math.max(900, replaced))), typeof finer === "number" ? finer : Infinity);
   if (target < 700) return null;
   const bounds = new THREE.Box3();
   for (const s of shapes) bounds.union(s.box);
@@ -220,7 +224,7 @@ export function fuse(root: THREE.Object3D, outside = 0): THREE.SkinnedMesh | nul
   let h = trial > 0 ? h0 * Math.sqrt(trial / drawnTo) : h0;
 
   // A part thinner than the grid would come out as a lump or not at all: it stays itself.
-  const fine = shapes.filter(s => s.size >= h * (root.userData.finerSkin ? 0.66 : 0.9));
+  const fine = shapes.filter(s => s.size >= h * (finer ? 0.66 : 0.9));
   const left = new Set(fine.map(s => s.source));
   if (left.size < 2) return null;
   if (fine.length < shapes.length) {
@@ -236,7 +240,7 @@ export function fuse(root: THREE.Object3D, outside = 0): THREE.SkinnedMesh | nul
   if (made.indices.length / 3 > drawnTo * 1.06) made = make(fine, bounds, (h *= Math.sqrt(made.indices.length / 3 / drawnTo) * 1.02));
   if (!made.indices.length) return null;
   if (thin) made = thinned(made, thin, target, furry);
-  else if (root.userData.finerSkin) made = opened(made);
+  else if (finer) made = opened(made);
 
   const skin = dress(root, { ...made, sources: [...sources], coat: coat as THREE.MeshStandardMaterial, bones });
   madeOf.set(skin, {
@@ -265,8 +269,9 @@ export function fuse(root: THREE.Object3D, outside = 0): THREE.SkinnedMesh | nul
 
 /** Its folds opened, on points of its own: what `make` gives is kept for the next one built alike. */
 function opened(drawnOut: Made): Made {
-  const made = { ...drawnOut, positions: drawnOut.positions.slice(), normals: drawnOut.normals.slice() };
+  const made = { ...drawnOut, positions: drawnOut.positions.slice(), normals: drawnOut.normals.slice(), colours: drawnOut.colours.slice() };
   unfold(made.indices, made.positions, made.normals);
+  righted(made.indices, made.positions, made.normals, made.colours);
   return made;
 }
 
@@ -493,6 +498,7 @@ function signature(shapes: readonly Shape[], h: number) {
     parts.push(s.kind, s.carve ? 1 : s.inCut ? 2 : 0, r(longOf(s)), ...s.bones, ...Array.from(s.a, r), ...Array.from(s.inv, r), ...s.colour.map(r), r(s.unit));
     if (s.profile) parts.push(...Array.from(s.profile, r));
     if (s.flow) parts.push(...s.flow.map(r));
+    if (s.bare) parts.push(-1);
   }
   return parts.join(",");
 }
@@ -525,7 +531,7 @@ function make(shapes: readonly Shape[], bounds: THREE.Box3, h: number): Made {
     // Its parts are measured against the skin as it was before anything was cut from it.
     const d = whole;
     byBone.clear();
-    let cr = 0, cg = 0, cb = 0, cw = 0, nearest = -1, fx = 0, fy = 0, fz = 0, sz = 0;
+    let cr = 0, cg = 0, cb = 0, cw = 0, nearest = -1, fx = 0, fy = 0, fz = 0, sz = 0, bare = 0;
     let cut = 0, wall: Shape | null = null, wallAt = 0, wallI = 0;
     for (let i = 0; i < list.length; i += 1) {
       const shape = shapes[list[i]];
@@ -560,6 +566,7 @@ function make(shapes: readonly Shape[], bounds: THREE.Box3, h: number): Made {
           cr += wc * (c[c0] + (c[c1] - c[c0]) * f); cg += wc * (c[c0 + 1] + (c[c1 + 1] - c[c0 + 1]) * f); cb += wc * (c[c0 + 2] + (c[c1 + 2] - c[c0 + 2]) * f);
         }
         cw += wc;
+        if (shape.bare) bare += wc;
         // Its fur's way: a tube's down it toward its tip, any other part's its own.
         if (shape.kind === Kind.Sweep && shape.profile) {
           const p = shape.profile, rings = p.length / 4 - 1, at = Math.min(rings - 1, Math.max(0, Math.floor(alongs[i] * rings)));
@@ -593,7 +600,8 @@ function make(shapes: readonly Shape[], bounds: THREE.Box3, h: number): Made {
         fx = way[0] / l; fy = way[1] / l; fz = way[2] / l;
       }
     }
-    const fl = Math.hypot(fx, fy, fz);
+    // Where its skin is bare, its flow is a quarter as long: the one number more its points need to carry.
+    const fl = Math.hypot(fx, fy, fz) / (1 - 0.75 * (cw > 0 ? bare / cw : 0));
     if (fl > 1e-6) { flows[n * 3] = fx / fl; flows[n * 3 + 1] = fy / fl; flows[n * 3 + 2] = fz / fl; }
     else { flows[n * 3] = FLOW[0]; flows[n * 3 + 1] = FLOW[1]; flows[n * 3 + 2] = FLOW[2]; }
     if (!byBone.size) byBone.set(shapes[list[nearest]].bones[0], 1);

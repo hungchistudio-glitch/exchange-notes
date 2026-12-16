@@ -6,8 +6,12 @@ import { real, realisable } from "./realism";
 import { finerSkin } from "./skin";
 import { coatMaterial } from "./skin/field";
 import { bell, bow, chimney, flower, grows, ladybird, leaf as leafOf, moonAndStar, pearls, pennant, porthole, put, sailorCap, sprout, tinyJelly, toadstool, twigNest, wreath } from "./keepsakes";
+import { setGem } from "./forms/jewels";
 import { jumpRing, rod, tubeClamp } from "./station33Outfit";
 import { animal, blink, crab, fish, furred, gaze, insect, Tendril, type Animal } from "./souls/creatures";
+import { dressOf as fishDress, goldfish } from "./souls/fishLook";
+import { bell as jellyBell, dewdrop, dressOf as jellyDress, hanging, heart as jellyHeart, onBell, type Bell } from "./souls/jellyShape";
+import { CORAL, cupGeometry, dressOf as octoDress, octoHead, thickness } from "./souls/octoShape";
 import { fox, foxFoot, foxHeadShape, tube } from "./souls/foxShape";
 import { gauzeMaterial, gauzeWing, HOOD, lacquer, lampMaterial, plateMaterial, segments, sheet, twoTone, wingCase } from "./souls/insectShape";
 import { Glow, Motes, Puffs, Ripple } from "./souls/props";
@@ -577,7 +581,7 @@ function buildFoxScarf(): NeckPiece {
 // --------------------------------------------------------------- necklaces
 
 /* 金魚玻璃球: the water stays level whatever she does. It is most put out about that. */
-export function buildGoldfishBowl(young?: Young<{ swimmer: THREE.Group; fish: THREE.Group; pendant: THREE.Group }>): THREE.Object3D {
+export function buildGoldfishBowl(stage: 0 | 1 = 0): THREE.Object3D {
   const gold = brass();
   const R = 0.185, LEVEL = 0.06;
   const pendant = group();
@@ -594,16 +598,16 @@ export function buildGoldfishBowl(young?: Young<{ swimmer: THREE.Group; fish: TH
   const stone5 = [0xf1e2c4, 0xd9b98a, 0xffffff, 0xe8907a, 0x9fc2d6].map(c => glaze(c, 0.4));
   const floor = bake(group(...Array.from({ length: 26 }, (_, i) => { const a = i * 2.4, r = Math.sqrt(i / 26) * 0.1; const stone = mesh(new THREE.SphereGeometry(0.015 + hash(i) * 0.009, 8, 6), stone5[i % 5], Math.cos(a) * r, -Math.sqrt(Math.max(0, (inner - 0.016) ** 2 - r * r)) + 0.004, Math.sin(a) * r); stone.scale.y = 0.7; return stone; })));
   const weed = [0, 1, 2].map(i => { const one = new Tendril(phys(0x4fae5a, { roughness: 0.4 }), 0.15 - i * 0.025, t => 0.0085 * (1 - t * 0.7), 10, 5); one.mesh.position.set(-0.075 + i * 0.018, -0.145 + i * 0.004, -0.035 + i * 0.03); one.pose(0.15, 0.3, i); return one; });
-  const one = fish({ body: 0xe03c08, belly: 0xffa64a, patch: 0xfff1dc, veil: 1.35, round: 1.18 });
-  const swimmer = group(one.group);
-  swimmer.scale.setScalar(0.15);
+  // Its shape and its scales are souls/fishShape.ts and fishLook.ts, the same at every age.
+  const one = goldfish(stage, fishDress({ lit: 0.5, scale: 0.019, much: 0.4, which: 2 }), { veil: stage ? 0.74 : 0.5, fine: 0.6, barbels: stage ? 0.22 : 0 });
+  const swimmer = group(finerSkin(one.group));
+  swimmer.scale.setScalar(stage ? 0.178 : 0.16);
   swimmer.position.set(0.0, -0.035, 0.055);
   swimmer.rotation.y = -0.35;
   const collar = mesh(new THREE.TorusGeometry(0.052, 0.013, 10, 28), gold, 0, R * 0.965, 0); collar.rotation.x = Math.PI / 2;
   const cork = mesh(new THREE.CylinderGeometry(0.046, 0.04, 0.05, 18), std(0xc99a64, 0, 0.9), 0, R + 0.012, 0);
   const bail = mesh(new THREE.TorusGeometry(0.03, 0.009, 8, 22), gold, 0, R + 0.055, 0);
   pendant.add(floor, ...weed.map(w => w.mesh), swimmer, water, glass, collar, cork, bail);
-  young?.({ swimmer, fish: one.group, pendant });
 
   return grows(alive(group(fineChain(gold), pendant), piece => {
     const bubbles = new Motes(piece, pendant, 12, new THREE.SphereGeometry(0.0075, 7, 5), phys(0xf2fcff, { roughness: 0.05, clearcoat: 1 }));
@@ -673,24 +677,28 @@ export function buildGoldfishBowl(young?: Young<{ swimmer: THREE.Group; fish: TH
 // ---------------------------------------------------------------- earrings
 
 /* 水母: it goes nowhere in particular, beautifully. */
-export function buildJellyfish(young?: Young<{ dome: THREE.Group; frill: THREE.Mesh; threads: Tendril[]; arms: Tendril[] }>): THREE.Object3D {
-  const silver = std(0xdfe6ee, 0.9, 0.2);
-  const bellMat = phys(0xbfe6ff, { roughness: 0.06, clearcoat: 1, transparent: true, opacity: 0.5, iridescence: 1, iridescenceIOR: 1.5, side: THREE.DoubleSide, depthWrite: false, emissive: 0x6fb6ff, emissiveIntensity: 0.22 });
-  const heartMat = phys(0xffa9d8, { roughness: 0.2, clearcoat: 0.8, emissive: 0xff7cc4, emissiveIntensity: 0.4 });
-  const profile: THREE.Vector2[] = [];
-  for (let i = 0; i <= 16; i += 1) { const t = i / 16, a = t * 1.85; profile.push(new THREE.Vector2(Math.max(0.0001, Math.sin(a) * 0.15), Math.cos(a) * 0.13)); }
-  const bell = mesh(new THREE.LatheGeometry(profile, 36), bellMat);
+export function buildJellyfish(stage: 0 | 1 = 0): THREE.Object3D {
+  const silver = std(0xdfe6ee, 0.9, 0.2), d = jellyDress({ clear: 0.5, lit: stage ? 1 : 0.85 });
+  const shape: Bell = { r: 0.146, tall: 0.15, lobes: 16, flare: 0.07, deep: 0.13, rows: 14, cols: 64 };
+  const bell = jellyBell(shape, d.bell), lining = jellyBell({ ...shape, r: 0.124, tall: 0.128, flare: -0.04, deep: 0.04, plain: true, rows: 8, cols: 32 }, d.lining);
   bell.renderOrder = 2;
-  const heart = group(...[0, 1, 2, 3].map(i => { const a = (i / 4) * TAU + 0.4; const lobe = mesh(new THREE.TorusGeometry(0.026, 0.0115, 8, 18), heartMat, Math.cos(a) * 0.042, 0.05, Math.sin(a) * 0.042); lobe.rotation.set(Math.PI / 2, 0, 0); return lobe; }));
-  const frill = mesh(new THREE.TorusGeometry(0.1435, 0.0075, 8, 48), phys(0xffffff, { roughness: 0.15, clearcoat: 1, transparent: true, opacity: 0.8 }), 0, -0.036, 0);
-  frill.rotation.x = Math.PI / 2;
-  const dome = group(heart, frill, bell);
-  const arms = Array.from({ length: 4 }, (_, i) => { const a = (i / 4) * TAU; const one = new Tendril(phys(0xffd3ec, { roughness: 0.25, clearcoat: 0.6, transparent: true, opacity: 0.85 }), 0.36, t => 0.017 * (1 - t * 0.75) * (1 + Math.sin(t * 34) * 0.35), 20, 7); one.mesh.position.set(Math.cos(a) * 0.028, -0.01, Math.sin(a) * 0.028); one.mesh.rotation.set(Math.PI, a, 0); one.pose(0.1, 0.35, i * 1.3); return one; });
-  const threads = Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * TAU + 0.2; const one = new Tendril(phys(0xd6f0ff, { roughness: 0.2, transparent: true, opacity: 0.75 }), 0.42 + (i % 3) * 0.05, () => 0.0035, 14, 4); one.mesh.position.set(Math.cos(a) * 0.134, -0.035, Math.sin(a) * 0.134); one.mesh.rotation.set(Math.PI, a, 0); one.pose(0.1, 0.3, i); return one; });
-  const body = group(dome, ...arms.map(a => a.mesh), ...threads.map(t => t.mesh));
+  lining.renderOrder = 1;
+  const heart = jellyHeart(0.082, d.heart);
+  heart.position.y = 0.074;
+  const dome = group(heart, lining, bell);
+  dome.position.y = -0.02;
+  // Older, a light stands at each lappet of its rim and a stone on its crown.
+  if (stage) {
+    dome.add(...Array.from({ length: 16 }, (_, i) => { const [x, y, z] = onBell(shape, 0.99, ((i + 0.5) / 16) * 2 - 1); return mesh(new THREE.SphereGeometry(0.0062, 8, 6), i % 2 ? d.lamp : d.pearl, x, y, z); }));
+    const jewel = put(setGem(0.019, d.crystal, d.metal, { sides: 8, claws: 5 }), 0, 0.156, 0);
+    jewel.rotation.x = -Math.PI / 2;
+    dome.add(jewel, ...Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * TAU; return put(dewdrop(0.0085, d.glass), Math.cos(a) * 0.148, -0.034, Math.sin(a) * 0.148); }));
+  }
+  const below = hanging(d, 0.134, stage ? 0.44 : 0.4, { threads: stage ? 14 : 12, arms: 4, wide: stage ? 0.075 : 0.066, fine: 1.2 });
+  below.all.position.y = -0.03;
+  const body = group(dome, below.all);
   body.position.y = -0.3;
   const line = mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.13, 6), silver, 0, -0.11, 0);
-  young?.({ dome, frill, threads, arms });
 
   return grows(alive(group(jumpRing(0.028, 0.009, silver), line, body), piece => {
     const glow = new Glow(piece, dome, 0x8fd0ff, 0.8, [0, 0.02, 0]);
@@ -709,22 +717,18 @@ export function buildJellyfish(young?: Young<{ dome: THREE.Group; frill: THREE.M
       piece.turn(body, wander(f.c * 0.3, 1) * 0.14, f.c * 0.1, wander(f.c * 0.33, 9) * 0.14);
       const r = 1 - squeeze * 0.24;
       piece.size(dome, r, 1 + squeeze * 0.22, r);
-      piece.size(frill, 1 - squeeze * 0.05, 1 - squeeze * 0.05, 1 + Math.sin(f.t * 6) * 0.15);
       piece.size(heart, 1 + Math.sin(f.t * 2.4) * 0.06);
-      // What trails hears of it late.
-      const lag = k * TAU;
-      arms.forEach((arm, i) => arm.pose(0.06 + Math.sin(lag - 1.5) * 0.12, 0.34, f.t * 1.5 + i * 1.5, 0.35, 1 - squeeze * 0.12));
-      threads.forEach((one, i) => {
-        one.mesh.position.x = Math.cos((i / 10) * TAU + 0.2) * 0.134 * r; one.mesh.position.z = Math.sin((i / 10) * TAU + 0.2) * 0.134 * r;
-        one.pose(0.16 - squeeze * 0.5 * Math.cos(lag * 0.5), 0.3, f.t * 1.3 + i * 0.7, 0.4, 1 + squeeze * 0.08);
-      });
+      // What trails hears of it late, and its threads go in and out with its rim.
+      const late = smooth(clamp01((k - 0.1) / 0.3)) * (1 - smooth(clamp01((k - 0.45) / 0.5)));
+      below.wave(f.t, f.joy, late);
+      below.threads.forEach((one, i) => { const a = (i / below.threads.length) * TAU + 0.3; one.mesh.position.x = Math.sin(a) * 0.134 * r; one.mesh.position.z = Math.cos(a) * 0.134 * r; });
       // Touched, a light runs down it from the crown.
       const alarm = 1 - f.joy;
       spots.show();
       for (let i = 0; i < 18; i += 1) {
         const ring = Math.floor(i / 6), a = (i / 6) * TAU + ring * 0.5, t = 0.35 + ring * 0.42;
         const on = f.joy > 0.02 ? bump(clamp01((alarm * 2.2 - ring * 0.35) / 0.8)) * 1.7 : 0;
-        spots.set(i, Math.cos(a) * Math.sin(t) * 0.151, Math.cos(t) * 0.132, Math.sin(a) * Math.sin(t) * 0.151, 0.45 + 0.4 * Math.sin(f.t * 2 + i) + on);
+        spots.set(i, Math.cos(a) * Math.sin(t) * 0.15, Math.cos(t) * 0.154, Math.sin(a) * Math.sin(t) * 0.15, 0.45 + 0.4 * Math.sin(f.t * 2 + i) + on);
       }
       /* Brightest at the full moon, as the sea is; never so bright that the
          bell in front of it goes white (2026-12-11, seen close up at night). */
@@ -959,34 +963,28 @@ function gazeTurn(f: SoulFrame) { seen.x = Math.sin(Math.floor(f.c * 1.1) * 2.3)
 // ------------------------------------------------------------------ charms
 
 /* 章魚: eight arms, and all of them are fond of you. */
-export function buildOctopus(young?: Young<{ mantle: THREE.Mesh; suckers: THREE.InstancedMesh; body: THREE.Group }>): THREE.Object3D {
-  const silver = std(0xd8dee6, 0.9, 0.22);
-  const CORAL = 0xf0665a;
-  // Wet skin, mottled, under water's film (realism/).
-  const skin = real(phys(CORAL, { roughness: 0.28, clearcoat: 0.9, clearcoatRoughness: 0.15 }), { skin: { kind: "wet" } });
-  const pale = real(phys(0xffd0bd, { roughness: 0.35, clearcoat: 0.6 }), { skin: { kind: "wet" } });
-  const mantle = mesh(new THREE.SphereGeometry(0.15, 30, 22), skin, 0, 0.08, -0.01); mantle.scale.set(0.95, 1.12, 0.92);
-  const brow = mesh(new THREE.SphereGeometry(0.12, 24, 16), skin, 0, -0.05, 0.02); brow.scale.set(1.15, 0.72, 1);
-  const eyes = [-1, 1].map(side => {
-    const bulge = mesh(new THREE.SphereGeometry(0.048, 18, 14), skin);
-    const ball = mesh(new THREE.SphereGeometry(0.04, 18, 14), phys(0xffc23a, { roughness: 0.08, clearcoat: 1 }), 0, 0, 0.02);
-    const slot = mesh(new THREE.SphereGeometry(0.021, 14, 10), std(0x0a0a0c, 0.1, 0.08), 0, 0, 0.047); slot.scale.set(1.35, 0.72, 0.6);
-    const shine = mesh(new THREE.SphereGeometry(0.007, 6, 5), std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.8 }), -0.012, 0.013, 0.058);
-    const eye = group(bulge, group(ball, slot, shine));
-    eye.position.set(side * 0.078, 0.0, 0.1); eye.rotation.y = side * 0.35;
-    return eye;
-  });
-  const smile = mesh(new THREE.TorusGeometry(0.026, 0.0055, 6, 16, 2.3), std(0x8a2f2a, 0, 0.5), 0, -0.048, 0.137); smile.rotation.z = Math.PI + 0.42;
-  const cheeks = [-1, 1].map(side => { const c = mesh(new THREE.SphereGeometry(0.02, 10, 8), pale, side * 0.105, -0.055, 0.095); c.scale.set(1, 0.65, 0.4); return c; });
-  const dots = [[-0.06, 0.17, 0.09], [0.05, 0.2, 0.07], [0.09, 0.13, 0.085], [-0.1, 0.1, 0.075], [0.0, 0.225, 0.035]].map(([x, y, z], i) => mesh(new THREE.SphereGeometry(0.011 + (i % 2) * 0.005, 8, 6), pale, x, y, z));
-  const body = group(mantle, brow, ...eyes, smile, ...cheeks, ...dots);
+export function buildOctopus(stage: 0 | 1 = 0): THREE.Object3D {
+  const silver = std(0xd8dee6, 0.9, 0.22), d = octoDress({ lit: 0.62, scale: 0.0125 }), skin = d.flesh(CORAL);
+  const head = octoHead(stage, d, { scale: 0.31, at: [0, -0.015, 0.005] }), { mantle } = head;
+  const body = group(head.face);
+  // A stone on its crown, a little brass about it: older, it has begun to collect.
+  if (stage) {
+    const jewel = setGem(0.1, d.crystal, d.brass, { sides: 10, claws: 6 });
+    jewel.position.set(...head.crown([0, 0.35, 1], 0.015));
+    jewel.rotation.x = -0.34;
+    mantle.add(jewel);
+  }
+  // (No finer at its tip than its skin can be drawn.)
+  const thick = (t: number) => thickness(0.036, t, 0.28);
   const arms = Array.from({ length: 8 }, (_, i) => {
-    const one = new Tendril(skin, i === 1 || i === 6 ? 0.42 : 0.36, t => 0.034 * (1 - t * 0.86), 18, 9);
+    const one = new Tendril(skin, i === 1 || i === 6 ? 0.44 : 0.38, thick, 20, 9);
     const a = -1.35 + (i / 7) * 2.7;
-    one.mesh.position.set(Math.sin(a) * 0.1, -0.085 - Math.cos(a) * 0.012, 0.03 * Math.cos(a * 2));
+    one.mesh.position.set(Math.sin(a) * 0.085, -0.075 - Math.cos(a) * 0.012, 0.03 * Math.cos(a * 2));
     return { one, a };
   });
-  const suckers = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0095, 6, 5), pale, 48);
+  // Two rows of cups to each, one a half step behind the other.
+  const CUPS = 9;
+  const suckers = new THREE.InstancedMesh(cupGeometry(6), stage ? d.glass : d.cup, 8 * CUPS);
   suckers.instanceMatrix.setUsage(THREE.DynamicDrawUsage); suckers.frustumCulled = false;
   const at = new THREE.Vector3(), m = new THREE.Matrix4(), euler = new THREE.Euler();
   /** `curl` per arm, in their own plane facing the reader; the two that hold the ring reach up. */
@@ -1004,13 +1002,13 @@ export function buildOctopus(young?: Young<{ mantle: THREE.Mesh; suckers: THREE.
         one.pose(side * (0.5 + idle * 0.35) * -1 - f.joy * side * 0.8, 0.22 + f.awake * 0.12, f.c * 1.3 + i * 1.1, 0.12, 1 - f.joy * 0.12, -side * (1.6 + idle * 1.1 + f.joy * 2));
       }
       euler.copy(one.mesh.rotation);
-      for (let n = 0; n < 6; n += 1) {
-        const t = 0.18 + n * 0.14;
+      for (let n = 0; n < CUPS; n += 1) {
+        const t = 0.2 + ((n + 0.5) / CUPS) ** 0.86 * 0.74, wide = thick(t);
         one.along(t, at);
         at.applyEuler(euler).add(one.mesh.position);
-        const s = 1.25 - t;
-        m.makeScale(s, s, s * 0.7).setPosition(at.x, at.y, at.z + 0.034 * (1 - t * 0.86));
-        suckers.setMatrixAt(i * 6 + n, m);
+        const s = wide * 0.42;
+        m.makeScale(s, s, s).setPosition(at.x + (n % 2 ? 1 : -1) * wide * 0.4, at.y, at.z + wide * 0.98);
+        suckers.setMatrixAt(i * CUPS + n, m);
       }
     });
     suckers.instanceMatrix.needsUpdate = true;
@@ -1018,17 +1016,17 @@ export function buildOctopus(young?: Young<{ mantle: THREE.Mesh; suckers: THREE.
   reach({ t: 0, c: 1.2, joy: 0, awake: 1 });
   const creature = group(body, ...arms.map(({ one }) => one.mesh), suckers);
   creature.position.set(0, -0.42, 0.02);
-  young?.({ mantle, suckers, body });
 
   return grows(alive(group(jumpRing(0.045, 0.011, silver), creature), piece => {
     const ink = new Puffs(piece, creature, 7, 0x1d2233, 0.2);
     const pearl = piece.bring(creature, mesh(new THREE.SphereGeometry(0.024, 18, 14), phys(0xfff6ee, { roughness: 0.12, clearcoat: 1, iridescence: 0.9 })));
     const COLOURS = [CORAL, 0xe88a3c, 0xc65ac0, 0x4f86d8, 0x35a898].map(c => new THREE.Color(c));
     const pose = { t: 0, c: 0, joy: 0, awake: 1 };
-    const want = { x: 0, y: 0 }, now = { x: 0, y: 0 };
-    const tint = new THREE.Color(CORAL);
+    const tint = new THREE.Color(CORAL), plain = new THREE.Color(CORAL), feeling = new THREE.Color(CORAL);
     let flee = -1, was = false;
-    piece.whenStill(() => { skin.color.set(CORAL); skin.emissiveIntensity = 0; });
+    // Its skin, of one piece, has its own colours in its points: what it feels is laid over them.
+    const worn = creature.parent!, coat = () => (worn.getObjectByName("skin") as THREE.Mesh | undefined)?.material as THREE.MeshStandardMaterial | undefined;
+    piece.whenStill(() => { coat()?.color.set(0xffffff); feeling.copy(plain); });
     return f => {
       if (f.joy > 0.6 && !was) flee = 0;
       was = f.joy > 0.3;
@@ -1039,16 +1037,14 @@ export function buildOctopus(young?: Young<{ mantle: THREE.Mesh; suckers: THREE.
       const mood = f.c * 0.11, n = Math.floor(mood);
       tint.copy(COLOURS[n % 5]).lerp(COLOURS[(n + 1) % 5], smooth((mood - n - 0.75) * 4));
       if (flee >= 0) tint.lerp(fright, bump(flee) * 0.85);
-      skin.color.lerp(tint, 1 - Math.exp(-f.dt * 7));
+      feeling.lerp(tint, 1 - Math.exp(-f.dt * 7));
+      coat()?.color.setRGB(Math.min(1.3, feeling.r / plain.r), Math.min(2.6, feeling.g / plain.g), Math.min(2.6, feeling.b / plain.b));
       const breath = Math.sin(f.t * 1.7);
       piece.size(mantle, 1 + breath * 0.03 + f.joy * 0.08, 1 - breath * 0.025 + (flee >= 0 ? bump(flee) * 0.18 : 0), 1 + breath * 0.03);
       piece.move(creature, Math.sin(f.c * 0.6) * 0.012, breath * 0.006 + (flee >= 0 ? bump(flee) * 0.07 : 0), 0);
-      gaze(f, body, 4, want);
-      const k = 1 - Math.exp(-f.dt * 8);
-      now.x += (want.x - now.x) * k; now.y += (want.y - now.y) * k;
-      piece.turn(body, -now.y * 0.12, now.x * 0.25, Math.sin(f.c * 0.7) * 0.06 + (1 - f.awake) * 0.12);
-      const lid = Math.max(0.08, f.awake * (1 - blink(f, 6)));
-      eyes.forEach(eye => { const ball = eye.children[1]; ball.scale.y = lid; ball.position.x = now.x * 0.008; ball.position.y = now.y * 0.008; });
+      head.look.live(f, 4, f.awake);
+      head.mouth.set(clamp01(f.say * 2));
+      piece.turn(body, 0, 0, Math.sin(f.c * 0.7) * 0.06 + (1 - f.awake) * 0.12);
       // One arm has found a pearl, and turns it over and over.
       const { one } = arms[5];
       at.copy(one.tip).applyEuler(one.mesh.rotation).add(one.mesh.position);
@@ -1459,10 +1455,10 @@ export const COMPANION_HEAD: Record<string, () => THREE.Object3D> = {
   "pal-hermit-crab": buildHermitCrab,
 };
 export const COMPANION_NECK: Record<string, () => NeckPiece> = { "pal-fox": buildFoxScarf };
-export const COMPANION_NECKLACE: Record<string, () => THREE.Object3D> = { "pal-goldfish": buildGoldfishBowl };
-export const COMPANION_EARRINGS: Record<string, () => THREE.Object3D> = { "pal-jellyfish": buildJellyfish, "pal-bat": buildBat };
+export const COMPANION_NECKLACE: Record<string, () => THREE.Object3D> = { "pal-goldfish": () => buildGoldfishBowl() };
+export const COMPANION_EARRINGS: Record<string, () => THREE.Object3D> = { "pal-jellyfish": () => buildJellyfish(), "pal-bat": buildBat };
 export const COMPANION_PIN: Record<string, () => THREE.Object3D> = { "pal-hummingbird": buildHummingbird };
-export const COMPANION_CHARM: Record<string, () => THREE.Object3D> = { "pal-octopus": buildOctopus, "pal-firefly-jar": buildFireflyJar };
+export const COMPANION_CHARM: Record<string, () => THREE.Object3D> = { "pal-octopus": () => buildOctopus(), "pal-firefly-jar": buildFireflyJar };
 export const COMPANION_BROW: Record<string, () => THREE.Object3D> = { "pal-snail": buildSnail };
 export const COMPANION_MOUTH: Record<string, () => THREE.Object3D> = { "pal-caterpillar": buildCaterpillar };
 

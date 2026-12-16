@@ -13,7 +13,7 @@ import { COMPANION_ITEMS, HATCHLING_ITEMS } from "@/lib/shop/companionCollection
 const IDS = [...COMPANION_ITEMS, ...HATCHLING_ITEMS].map(item => item.id).filter(id => hasForm(id, 2));
 
 /** Where a coat is glass, shell or a jar, there is no skin. (The leader of the fireflies, out of the jar, has one.) */
-const BARE = new Set(["pal-jellyfish:0", "pal-jellyfish:1", "pal-jellyfish:2", "pal-hermit-crab:0", "pal-hermit-crab:1", "pal-firefly-jar:0"]);
+const BARE = new Set(["pal-jellyfish:0", "pal-jellyfish:1", "pal-hermit-crab:0", "pal-hermit-crab:1", "pal-firefly-jar:0"]);
 
 /** What Chi looked at, and what was worst: these are a single piece. */
 const WHOLE = ["hatch-axolotl:1", "hatch-axolotl:2", "pal-fox:2", "pal-red-panda:0", "pal-red-panda:2", "hatch-dragon:4", "hatch-star-whale:0", "pal-chameleon:3", "hatch-phoenix:2", "hatch-phoenix:4", "pal-firefly-jar:2", "pal-firefly-jar:4"];
@@ -124,7 +124,9 @@ describe("the one skin", () => {
       // Turn the bone holding most of it: points on it move, and the skin follows.
       const counts = new Map<number, number>();
       const index = skin.geometry.getAttribute("skinIndex"), weight = skin.geometry.getAttribute("skinWeight");
-      for (let i = 0; i < index.count; i += 1) if (weight.getX(i) > 0.9) counts.set(index.getX(i), (counts.get(index.getX(i)) ?? 0) + 1);
+      // (A jellyfish is one round head, its parts melted into one another: no point of it is all one bone's.)
+      for (const sure of [0.9, 0.4]) if (!counts.size) for (let i = 0; i < index.count; i += 1) if (weight.getX(i) > sure) counts.set(index.getX(i), (counts.get(index.getX(i)) ?? 0) + 1);
+      if (![...counts].length) throw new Error(`${id} ${stage} has no bones to speak of`);
       const [most] = [...counts].sort((a, b) => b[1] - a[1])[0];
       const bone = skin.skeleton.bones[most];
       const was = bone.position.clone();
@@ -133,7 +135,7 @@ describe("the one skin", () => {
       skin.skeleton.update();
       let moved = 0;
       for (let i = 0; i < position.count; i += 1) {
-        if (index.getX(i) !== most || weight.getX(i) < 0.9) continue;
+        if (index.getX(i) !== most) continue;
         p.fromBufferAttribute(position, i);
         skin.applyBoneTransform(i, q.copy(p));
         if (q.distanceTo(p) > size * 0.01) moved += 1;
