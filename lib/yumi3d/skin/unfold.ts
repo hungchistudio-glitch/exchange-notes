@@ -51,3 +51,55 @@ export function unfold(indices: Uint32Array, positions: Float32Array, normals: F
   }
   return left;
 }
+
+/**
+ * Puts right the points whose light is wrong, in place. Where a fillet fades
+ * quickly (a short neck, a shoulder) the field's slope can point into the body
+ * at a single point, which then shines like a chip out of the skin, and dark,
+ * since the shade is read along it. Each such point takes the way its own
+ * triangles face, and the place and the colour of those round it.
+ * Returns how many there were.
+ */
+export function righted(indices: Uint32Array, positions: Float32Array, normals: Float32Array, colours: Float32Array, rounds = 4): number {
+  const count = positions.length / 3, face = new Float32Array(count * 3);
+  let found = 0;
+  for (let round = 0; round < rounds; round += 1) {
+    face.fill(0);
+    for (let i = 0; i < indices.length; i += 3) {
+      const a = indices[i] * 3, b = indices[i + 1] * 3, c = indices[i + 2] * 3;
+      const ux = positions[b] - positions[a], uy = positions[b + 1] - positions[a + 1], uz = positions[b + 2] - positions[a + 2];
+      const vx = positions[c] - positions[a], vy = positions[c + 1] - positions[a + 1], vz = positions[c + 2] - positions[a + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      for (const v of [a, b, c]) { face[v] += nx; face[v + 1] += ny; face[v + 2] += nz; }
+    }
+    const wrong = new Map<number, number[]>();
+    for (let v = 0; v < count; v += 1) {
+      const x = face[v * 3], y = face[v * 3 + 1], z = face[v * 3 + 2], l = Math.hypot(x, y, z);
+      if (l > 0 && x * normals[v * 3] + y * normals[v * 3 + 1] + z * normals[v * 3 + 2] < l * ASKEW) wrong.set(v, [0, 0, 0, 0, 0, 0, 0]);
+    }
+    if (!wrong.size) break;
+    if (round === 0) found = wrong.size;
+    for (let i = 0; i < indices.length; i += 1) {
+      const into = wrong.get(indices[i]);
+      if (!into) continue;
+      const from = i - (i % 3);
+      for (let k = 0; k < 3; k += 1) {
+        const o = indices[from + k];
+        if (wrong.has(o)) continue;
+        for (let n = 0; n < 3; n += 1) { into[n] += positions[o * 3 + n]; into[3 + n] += colours[o * 3 + n]; }
+        into[6] += 1;
+      }
+    }
+    for (const [v, [x, y, z, r, g, b, n]] of wrong) {
+      const l = Math.hypot(face[v * 3], face[v * 3 + 1], face[v * 3 + 2]);
+      for (let k = 0; k < 3; k += 1) normals[v * 3 + k] = face[v * 3 + k] / l;
+      if (!n) continue;
+      [x, y, z].forEach((sum, k) => { positions[v * 3 + k] += (sum / n - positions[v * 3 + k]) * 0.6; });
+      [r, g, b].forEach((sum, k) => { colours[v * 3 + k] = sum / n; });
+    }
+  }
+  return found;
+}
+
+/** How far a point's light may lean from the way its triangles face (a cosine). */
+const ASKEW = 0.5;

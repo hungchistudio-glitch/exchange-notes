@@ -49,6 +49,8 @@ export type Shape = {
   carve?: boolean;
   /** Joined on after the cutting, so that it can grow in a cut (`growsIn`): the hair in an ear. */
   inCut?: boolean;
+  /** A fish's head: its skin has no scales (realism/skin.ts, `bare`). */
+  bare?: boolean;
 };
 
 /**
@@ -288,7 +290,7 @@ export function isCoat(material: THREE.Material | THREE.Material[]): material is
   if (!real) return false;
   if (real.fur) return true;
   const kind = real.skin?.kind;
-  return kind === "wet" || kind === "scales" || kind === "feather" || kind === "plumage";
+  return kind === "wet" || kind === "scales" || kind === "feather" || kind === "plumage" || kind === "koi" || kind === "slick";
 }
 
 /** Marks a material as the skin (or, with `false`, as never part of it). */

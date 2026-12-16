@@ -3,7 +3,7 @@
    for that. lib/yumi3d/thumbnails.ts draws the ones that are missing. */
 
 /** Bump when any piece's builder or the thumbnail pose changes. */
-export const THUMBNAIL_VERSION = 14;
+export const THUMBNAIL_VERSION = 15;
 
 /** The shipped picture of a piece. */
 export function shippedThumbnail(id: string): string {

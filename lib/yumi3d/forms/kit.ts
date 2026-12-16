@@ -207,14 +207,6 @@ export function beam(material: THREE.Material, from: V3, to: V3, width = 0.01) {
   return line;
 }
 
-/** A core of light in its chest, in a crystal setting (the fox's, as it was first made). */
-export function chestCore(radius: number, shell: THREE.Material, heart: THREE.Material) {
-  const setting = mesh(plateGeometry(), shell);
-  setting.scale.set(radius * 1.9, radius * 2.2, radius * 0.7);
-  const core = mesh(new THREE.IcosahedronGeometry(radius, 0), heart, 0, 0, radius * 0.55);
-  return group(setting, core);
-}
-
 /** A core as a jeweller sets it: crystal, a platinum bezel and six studs, a heart, rays of light. Faces +Z. */
 export function core(k: Kit, r: number, rays = 6) {
   const setting = mesh(plateGeometry(), k.shell);
@@ -493,12 +485,11 @@ export function head(k: Kit, look: AnimalLook, o: { stage: EyeStage; scale: numb
   return { look: one, mouth, face };
 }
 
-export type HelmKind = "cap" | "visor" | "hood" | "dive" | "crest";
+export type HelmKind = "cap" | "visor" | "hood" | "crest";
 
 /**
  * A helmet on a head of radius about 0.5: a crystal cap with a platinum
- * brow band and a crest; a visor of light across its eyes; a hood of leaves;
- * a diver's dome.
+ * brow band and a crest; a visor of light across its eyes; a hood of leaves.
  */
 export function helm(k: Kit, on: THREE.Object3D, kinds: readonly HelmKind[], o: { crest?: number; tint?: THREE.Material } = {}) {
   const cap = crystal(k.c.crystal, k.c.glow, 0.38, 0.74);
@@ -528,26 +519,13 @@ export function helm(k: Kit, on: THREE.Object3D, kinds: readonly HelmKind[], o: 
         on.add(leaf);
         on.add(at(turned(mesh(lineGeometry(0.28, 0.006), k.light), -0.3, 0, -a * 0.9), Math.sin(a) * 0.37, 0.31 + Math.cos(a) * 0.12, 0.03 + Math.cos(a) * 0.05));
       }
-    } else if (kind === "dive") {
-      const dome = phys(0xeef9ff, { roughness: 0.03, clearcoat: 1, transparent: true, opacity: 0.22, depthWrite: false, envMapIntensity: 1.6 });
-      on.add(mesh(new THREE.SphereGeometry(0.66, 25, 17), dome, 0, 0.02, 0));
-      const collar = mesh(new THREE.TorusGeometry(0.5, 0.05, 4, 24), k.trim, 0, -0.42, 0);
-      collar.rotation.x = Math.PI / 2;
-      on.add(collar);
-      for (let i = 0; i < 8; i += 1) {
-        const a = (i / 8) * TAU;
-        on.add(mesh(new THREE.SphereGeometry(0.022, 10, 8), k.trim, Math.cos(a) * 0.5, -0.38, Math.sin(a) * 0.5));
-      }
-      const lamp = at(gem(0.06, k.shell, k.trim, k.heart), 0, 0.5, 0.36);
-      lamp.rotation.x = -0.9;
-      on.add(lamp);
     }
   }
 }
 
 // --------------------------------------------------------------- weapons
 
-export type WeaponKind = "sword" | "rapier" | "spear" | "lance" | "trident" | "anchor" | "staff" | "whip" | "blades" | "bow" | "bolt" | "quill" | "leaf";
+export type WeaponKind = "rapier" | "spear" | "lance" | "whip" | "blades" | "bow" | "bolt" | "quill" | "leaf";
 export type Weapon = { object: THREE.Group; whip?: Tendril; string?: THREE.Object3D };
 
 /** A grip wound with platinum, a gem for a pommel. From the origin down. */
@@ -565,13 +543,6 @@ export function weapon(kind: WeaponKind, k: Kit, size = 1): Weapon {
   const s = size;
   const build = (): Weapon => {
     switch (kind) {
-      case "sword": {
-        const blade = sized(mesh(bladeGeometry(0.058, 0.84), k.shell, 0, 0.05, 0), 1, 1, 0.3);
-        const fuller = mesh(lineGeometry(0.62, 0.007), k.light, 0, 0.4, 0.012);
-        const guard = sized(mesh(new THREE.OctahedronGeometry(1, 0), k.trim, 0, 0.03, 0), 0.15, 0.032, 0.045);
-        const quillons = [-1, 1].map(side => turned(mesh(crystalGeometry(0.018, 0.08, 4), k.shell, side * 0.14, 0.03, 0), 0, 0, -side * 1.45));
-        return { object: group(blade, fuller, guard, ...quillons, at(gem(0.026, k.shell, k.trim, k.heart), 0, 0.035, 0.03), grip(k)) };
-      }
       case "rapier": {
         const blade = sized(mesh(bladeGeometry(0.026, 1.04), k.shell, 0, 0.04, 0), 1, 1, 0.45);
         const edge = mesh(lineGeometry(0.86, 0.005), k.light, 0, 0.5, 0.008);
@@ -595,38 +566,6 @@ export function weapon(kind: WeaponKind, k: Kit, size = 1): Weapon {
           parts.push(...[0.93, 0.89].map(y => turned(mesh(new THREE.TorusGeometry(0.03, 0.008, 4, 12), k.trim, 0, y, 0), Math.PI / 2)));
         }
         return { object: group(...parts) };
-      }
-      case "trident": {
-        const shaft = mesh(new THREE.CylinderGeometry(0.02, 0.022, 1.25, 10), k.trim, 0, 0.3, 0);
-        const bar = turned(mesh(new THREE.TorusGeometry(0.12, 0.014, 4, 12, Math.PI), k.trim, 0, 0.95, 0), 0, 0, 0);
-        bar.rotation.z = Math.PI;
-        bar.position.y = 1.06;
-        const prongs = [-1, 0, 1].map(i => litCrystal(0.035, i ? 0.24 : 0.32, k.shell, k.heart));
-        prongs.forEach((prong, i) => prong.position.set((i - 1) * 0.12, i === 1 ? 0.96 : 1.04, 0));
-        return { object: group(shaft, bar, ...prongs, at(gem(0.03, k.shell, k.trim, k.heart), 0, 0.95, 0.03), grip(k, 0.12)) };
-      }
-      case "anchor": {
-        const shaft = mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.9, 10), k.trim, 0, 0, 0);
-        const ring = mesh(new THREE.TorusGeometry(0.06, 0.016, 4, 12), k.trim, 0, 0.5, 0);
-        const stock = turned(mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.34, 8), k.trim, 0, 0.36, 0), 0, 0, Math.PI / 2);
-        const crown = mesh(new THREE.TorusGeometry(0.26, 0.032, 4, 24, Math.PI), k.shell, 0, -0.2, 0);
-        crown.rotation.z = Math.PI;
-        const flukes = [-1, 1].map(side => turned(mesh(bladeGeometry(0.05, 0.16), k.shell, side * 0.26, -0.2, 0), 0, 0, side * 0.5));
-        const glow = mesh(new THREE.TorusGeometry(0.26, 0.008, 4, 24, Math.PI), k.light, 0, -0.2, 0.03);
-        glow.rotation.z = Math.PI;
-        return { object: group(shaft, ring, stock, crown, glow, ...flukes, at(gem(0.035, k.shell, k.trim, k.heart), 0, -0.45, 0.02)) };
-      }
-      case "staff": {
-        const shaft = mesh(new THREE.CylinderGeometry(0.02, 0.026, 1.3, 10), k.dark, 0, 0.3, 0);
-        const bands = [0.2, 0.62, 0.9].map(y => turned(mesh(new THREE.TorusGeometry(0.026, 0.007, 4, 12), k.trim, 0, y, 0), Math.PI / 2));
-        const orb = mesh(new THREE.IcosahedronGeometry(0.075, 1), k.heart, 0, 1.06, 0);
-        const shell = sized(mesh(new THREE.IcosahedronGeometry(0.1, 0), k.clear, 0, 1.06, 0), 1, 1.15, 1);
-        const prongs = [0, 1, 2, 3].map(i => {
-          const a = (i / 4) * TAU + 0.4;
-          return turned(mesh(crystalGeometry(0.018, 0.22, 4), k.shell, Math.cos(a) * 0.08, 0.96, Math.sin(a) * 0.08), Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35);
-        });
-        const ring = turned(mesh(new THREE.TorusGeometry(0.14, 0.005, 4, 24), k.light, 0, 1.06, 0), 1.2, 0, 0.3);
-        return { object: group(shaft, ...bands, orb, shell, ...prongs, ring, at(litCrystal(0.03, 0.12, k.shell, k.heart), 0, 1.18, 0)) };
       }
       case "whip": {
         const lash = new Tendril(energy(k.c.glow, 1.6), 0.95, t => 0.014 * (1 - t * 0.7), 22, 6);
@@ -705,7 +644,7 @@ export function weapon(kind: WeaponKind, k: Kit, size = 1): Weapon {
 
 // --------------------------------------------------------------- shields
 
-export type ShieldKind = "hex" | "round" | "mirror" | "claw" | "lid" | "bubble" | "ring" | "rings" | "lantern" | "shell" | "leaf" | "smoke" | "sun" | "starmap" | "cloud" | "scroll";
+export type ShieldKind = "round" | "mirror" | "claw" | "ring" | "rings" | "lantern" | "shell" | "leaf" | "smoke" | "starmap" | "cloud" | "scroll";
 
 /** A shield facing +Z, about `r` across from its middle, its middle at the origin. */
 export function shield(kind: ShieldKind, k: Kit, r = 0.26, extra: { colours?: readonly number[] } = {}): THREE.Group {
@@ -718,11 +657,6 @@ export function shield(kind: ShieldKind, k: Kit, r = 0.26, extra: { colours?: re
   };
   const boss = (rr = r * 0.2) => at(core(k, rr, 0), 0, 0, 0.035);
   switch (kind) {
-    case "hex":
-      return group(face(6), ...rim(6), boss(), ...lines(k.light, [0, 1, 2, 3, 4, 5].map(i => {
-        const a = (i / 6) * TAU + Math.PI / 6;
-        return [Math.cos(a) * r * 0.55, Math.sin(a) * r * 0.55, 0.03, r * 0.42, a - Math.PI / 2] as const;
-      }), 0.005));
     case "round":
       return group(face(28), ...rim(28), turned(mesh(new THREE.TorusGeometry(r * 0.62, 0.008, 4, 24), k.trim, 0, 0, 0.03), 0), boss());
     case "mirror": {
@@ -740,23 +674,6 @@ export function shield(kind: ShieldKind, k: Kit, r = 0.26, extra: { colours?: re
       const teeth = [0, 1, 2, 3].map(i => turned(mesh(crystalGeometry(0.02, 0.08, 4), k.shell, r * (0.35 + i * 0.22), r * 0.32 - i * 0.012, 0.02), 0, 0, Math.PI));
       const plate = at(armour(k, r * 0.5, r * 0.38, 0.05), -r * 0.1, 0, r * 0.38);
       return group(palm, upper, lower, ...teeth, plate, at(gem(0.04, k.shell, k.trim, k.heart), -r * 0.1, 0, r * 0.44));
-    }
-    case "lid": {
-      const dome = mesh(new THREE.SphereGeometry(r * 1.4, 32, 8, 0, TAU, 0, 0.42), k.trim, 0, 0, -r * 1.24);
-      dome.rotation.x = Math.PI / 2;
-      const weave = Array.from({ length: 3 }, (_, i) => turned(mesh(new THREE.TorusGeometry(r * (0.36 + i * 0.24), 0.006, 4, 24), k.light, 0, 0, 0.07 - i * 0.02), 0));
-      const knob = mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.06, 12), k.dark, 0, 0, 0.12);
-      knob.rotation.x = Math.PI / 2;
-      const leaf = sized(mesh(new THREE.SphereGeometry(1, 10, 8), k.shell, 0.05, 0.04, 0.15), 0.025, 0.07, 0.01);
-      leaf.rotation.z = -0.7;
-      return group(dome, ...weave, knob, leaf);
-    }
-    case "bubble": {
-      const film = phys(0xeef9ff, { roughness: 0.02, clearcoat: 1, transparent: true, opacity: 0.28, iridescence: 1, iridescenceIOR: 1.4, depthWrite: false, side: THREE.DoubleSide });
-      const cap = mesh(new THREE.SphereGeometry(r * 1.3, 28, 14, 0, TAU, 0, 0.75), film, 0, 0, -r * 0.95);
-      cap.rotation.x = Math.PI / 2;
-      const beads = [0, 1, 2, 3, 4].map(i => mesh(new THREE.SphereGeometry(0.018 + hash(i) * 0.02, 10, 8), film, Math.cos(i * 1.7) * r * 0.6, Math.sin(i * 2.3) * r * 0.6, 0.12));
-      return group(cap, ...rim(32, r * 0.95), ...beads, boss());
     }
     case "ring":
       return group(mesh(new THREE.TorusGeometry(r, 0.02, 4, 40), k.light), mesh(new THREE.TorusGeometry(r * 0.82, 0.03, 4, 8), k.shell), mesh(new THREE.TorusGeometry(r * 1.05, 0.01, 4, 40), k.trim), boss());
@@ -792,14 +709,6 @@ export function shield(kind: ShieldKind, k: Kit, r = 0.26, extra: { colours?: re
       const rings = [1, 0.66].map((t, i) => mesh(new THREE.TorusGeometry(r * t, r * 0.2 * t, 4, 24), puff, 0, 0, -i * 0.03));
       return group(...rings, mesh(new THREE.TorusGeometry(r * 1.02, 0.007, 4, 40), k.light, 0, 0, 0.05), boss());
     }
-    case "sun": {
-      const disc = turned(mesh(new THREE.CylinderGeometry(r * 0.72, r * 0.72, 0.05, 28), k.shell), Math.PI / 2);
-      const rays = Array.from({ length: 12 }, (_, i) => {
-        const a = (i / 12) * TAU;
-        return at(turned(mesh(crystalGeometry(0.03, i % 2 ? r * 0.42 : r * 0.6, 4), k.shell), 0, 0, a - Math.PI / 2), Math.cos(a) * r * 0.7, Math.sin(a) * r * 0.7, 0);
-      });
-      return group(disc, ...rays, ...rim(28, r * 0.72), boss(r * 0.26));
-    }
     case "starmap": {
       const disc = turned(mesh(new THREE.CylinderGeometry(r, r, 0.05, 30), std(0x101a3a, 0.3, 0.3, { envMapIntensity: 1.2 })), Math.PI / 2);
       const stars: V3[] = Array.from({ length: 11 }, (_, i) => { const a = hash(i * 3.1) * TAU, rr = Math.sqrt(hash(i * 7.7)) * r * 0.82; return [Math.cos(a) * rr, Math.sin(a) * rr, 0.035]; });
@@ -828,7 +737,7 @@ export function shield(kind: ShieldKind, k: Kit, r = 0.26, extra: { colours?: re
 
 // ----------------------------------------------------------------- wings
 
-export type WingKind = "crystal" | "bat" | "membrane" | "insect" | "stained" | "jewel" | "flame" | "fin" | "cloud" | "star";
+export type WingKind = "crystal" | "bat" | "membrane" | "insect" | "stained" | "jewel" | "fin" | "cloud";
 
 /** A scalloped hand of a wing, shoulder at the origin, out along +X, in the X-Y plane. */
 function handShape(points: ReadonlyArray<readonly [number, number]>, wrist: readonly [number, number], scallop: number) {
@@ -965,18 +874,6 @@ export function wing(kind: WingKind, k: Kit, side: -1 | 1, span = 1, o: { colour
       out.add(at(gem(0.035, k.shell, k.trim, k.heart), 0.08, 0.02, 0.02));
       break;
     }
-    case "flame": {
-      const fire = std(0xfff2d8, 0, 0.3, { emissive: k.c.glow, emissiveIntensity: 1.25, transparent: true, opacity: 0.9 });
-      for (let i = 0; i < 6; i += 1) {
-        const a = 0.75 - i * 0.3;
-        const feather = mesh(flameGeometry(), i % 2 ? fire : k.shell, Math.cos(a) * (0.32 + i * 0.03), Math.sin(a) * (0.32 + i * 0.03), -i * 0.01);
-        feather.scale.set(0.14, 0.42 + Math.sin((i / 5) * Math.PI) * 0.12, 0.05);
-        feather.rotation.z = a - Math.PI / 2;
-        out.add(feather);
-      }
-      out.add(wingArm(k));
-      break;
-    }
     case "fin": {
       const webbing = mesh(new THREE.CircleGeometry(0.62, 24, -0.15, 1.35), k.clear);
       out.add(webbing);
@@ -997,15 +894,6 @@ export function wing(kind: WingKind, k: Kit, side: -1 | 1, span = 1, o: { colour
       out.add(at(gem(0.03, k.shell, k.trim, k.heart), 0.3, 0.06, 0.12));
       break;
     }
-    case "star": {
-      const points: V3[] = [[0.1, 0.05, 0], [0.34, 0.22, 0], [0.6, 0.3, 0], [0.88, 0.22, 0], [0.7, -0.02, 0], [0.5, -0.24, 0], [0.24, -0.2, 0]];
-      points.forEach(([x, y, z], i) => out.add(sized(mesh(new THREE.OctahedronGeometry(i === 3 ? 0.04 : 0.025, 0), k.heart, x, y, z), 1, 1, 0.5)));
-      for (let i = 0; i < points.length; i += 1) out.add(beam(k.light, points[i], points[(i + 1) % points.length], 0.005));
-      out.add(beam(k.light, points[1], points[5], 0.004), beam(k.light, points[2], points[4], 0.004));
-      const veil = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
-      out.add(mesh(new THREE.ShapeGeometry(veil), k.clear));
-      break;
-    }
   }
   out.scale.set(side * span, span, span);
   return out;
@@ -1024,15 +912,14 @@ export function wings(kind: WingKind, k: Kit, o: { at: V3; span: number; spread?
 
 // ----------------------------------------------------------------- crowns
 
-export type CrownKind = "spires" | "gem" | "prism" | "moon" | "tower" | "flower" | "horns" | "flame" | "bolt" | "stars";
+export type CrownKind = "gem" | "prism" | "moon" | "tower" | "flower" | "bolt" | "stars";
 
 /** A crown for a head of radius about 0.5. */
 export function crown(kind: CrownKind, k: Kit): THREE.Group {
   const band = turned(mesh(new THREE.TorusGeometry(0.3, 0.018, 4, 24), k.trim, 0, 0.36, 0.04), Math.PI / 2 - 0.35);
   switch (kind) {
-    case "spires":
     case "gem":
-      return group(band, ...[-2, -1, 0, 1, 2].map(i => turned(litCrystal(0.04, 0.2 + (2 - Math.abs(i)) * (kind === "spires" ? 0.09 : 0.05), k.shell, k.heart), 0, 0, -i * 0.22).translateX(i * 0.1).translateY(0.42 - Math.abs(i) * 0.03).translateZ(0.12)), at(gem(0.05, k.shell, k.trim, k.heart), 0, 0.34, 0.44));
+      return group(band, ...[-2, -1, 0, 1, 2].map(i => turned(litCrystal(0.04, 0.2 + (2 - Math.abs(i)) * 0.05, k.shell, k.heart), 0, 0, -i * 0.22).translateX(i * 0.1).translateY(0.42 - Math.abs(i) * 0.03).translateZ(0.12)), at(gem(0.05, k.shell, k.trim, k.heart), 0, 0.34, 0.44));
     case "prism":
       return group(band, ...[-3, -2, -1, 0, 1, 2, 3].map(i => {
         const prism = mesh(new THREE.CylinderGeometry(0, 0.05, 0.3 + (3 - Math.abs(i)) * 0.06, 3), crystal(new THREE.Color().setHSL(((i + 3) / 7) * 0.85, 0.75, 0.68).getHex(), k.c.glow, 0.5, 0.8));
@@ -1053,16 +940,6 @@ export function crown(kind: CrownKind, k: Kit): THREE.Group {
       )));
     case "flower":
       return group(band, ...[0, 1, 2, 3, 4].map(i => { const a = (i / 5) * TAU; return sized(mesh(new THREE.SphereGeometry(1, 10, 8), k.shell, Math.cos(a) * 0.08, 0.52 + Math.sin(a) * 0.08, 0.16), 0.06, 0.03, 0.02).rotateZ(a); }), at(gem(0.04, k.shell, k.trim, k.heart), 0, 0.52, 0.18));
-    case "horns":
-      return group(...[-1, 1].map(side => {
-        const horn = new THREE.Group();
-        for (let i = 0; i < 4; i += 1) horn.add(at(turned(mesh(crystalGeometry(0.06 - i * 0.012, 0.2), k.shell), 0, 0, -side * (0.3 + i * 0.25)), side * (0.2 + i * 0.07), 0.38 + i * 0.12, -0.04 - i * 0.04));
-        return horn;
-      }));
-    case "flame": {
-      const fire = std(0xfff2d8, 0, 0.3, { emissive: k.c.glow, emissiveIntensity: 1.3, transparent: true, opacity: 0.92 });
-      return group(band, ...[-2, -1, 0, 1, 2].map(i => sized(mesh(flameGeometry(), Math.abs(i) % 2 ? fire : k.shell, i * 0.09, 0.56 - Math.abs(i) * 0.04, 0.06), 0.09, 0.24 - Math.abs(i) * 0.03, 0.05).rotateZ(-i * 0.2)));
-    }
     case "bolt":
       return group(band, ...[-1, 1].map(side => at(turned(weapon("bolt", k, 0.28).object, 0, 0, -side * 0.5), side * 0.14, 0.4, 0.08)), at(gem(0.05, k.shell, k.trim, k.heart), 0, 0.36, 0.42));
     case "stars":
@@ -1072,20 +949,8 @@ export function crown(kind: CrownKind, k: Kit): THREE.Group {
 
 // ----------------------------------------------------------------- bodies
 
-export type Lower = "legs" | "tentacles" | "fishtail" | "foot";
+export type Lower = "legs" | "fishtail" | "foot";
 export type Limb = { tendril: Tendril; bend: number; wave: number; phase: number; curl?: number; sway?: number };
-
-/** Sucker cups down one side of a tentacle (a texture that runs along it). */
-function suckered(colour: number, cups: number) {
-  const stops: Array<[number, number]> = [];
-  for (let i = 0; i <= cups * 2; i += 1) stops.push([i / (cups * 2), i % 2 ? new THREE.Color(colour).lerp(new THREE.Color(0xffffff), 0.45).getHex() : colour]);
-  return stops;
-}
-
-/** A tentacle's material, banded with cups toward the tip, and a glow at it. */
-export function tentacleMaterial(k: Kit, cups = 9) {
-  return tailMaterial(suckered(k.c.body, cups), k.c.glow, 0.3);
-}
 
 export type Warrior = {
   front: THREE.Group;
@@ -1327,7 +1192,6 @@ export function warrior(k: Kit, o: {
   lower: Lower;
   weapon: THREE.Object3D;
   shield: THREE.Object3D;
-  legs?: number;
   /** Arms of the same soft stuff as its tentacles. */
   softArms?: boolean;
   limbMaterial?: THREE.Material;
@@ -1362,22 +1226,6 @@ export function warrior(k: Kit, o: {
       const toes = at(claws(k, stance === "beast" ? 0.07 : 0.052), side * fx, fy - 0.01, fz + 0.08);
       lowerGroup.add(foot, greave, knee, frost, toes);
     }
-  } else if (o.lower === "tentacles") {
-    const count = o.legs ?? 6;
-    const material = o.limbMaterial ?? tentacleMaterial(k);
-    for (let i = 0; i < count; i += 1) {
-      const a = ((i + 0.5) / count) * TAU;
-      const one = new Tendril(material, 0.78, taper(0.085, 0.12), 18, 10);
-      const root = group(one.mesh);
-      root.position.set(Math.cos(a) * 0.12, 0.66, Math.sin(a) * 0.1);
-      // Down, then out along the ground, curling at the tip.
-      root.rotation.set(0, -a + Math.PI / 2, Math.PI);
-      const limb: Limb = { tendril: one, bend: -1.5, wave: 0.06, phase: i * 0.9, curl: -2.4, sway: 0.08 };
-      one.pose(limb.bend, limb.wave, limb.phase, 0, 1, limb.curl);
-      lowerGroup.add(root);
-      limbs.push(limb);
-    }
-    lowerGroup.add(at(turned(mesh(new THREE.TorusGeometry(0.17, 0.024, 4, 24), k.trim), Math.PI / 2), 0, 0.68, 0));
   } else if (o.lower === "fishtail") {
     const material = o.limbMaterial ?? torsoMat;
     const one = new Tendril(material, 0.95, t => 0.17 * (1 - t * 0.78) * (t < 0.12 ? 0.9 + t : 1), 18, 14);

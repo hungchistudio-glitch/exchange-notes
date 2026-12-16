@@ -11,9 +11,11 @@ import { real } from "./realism";
 import { bell, bow, crown, flower as blossom, grows, pearls, put, starRing, wreath } from "./keepsakes";
 import { HATCH_NECK } from "./parrot";
 import { jumpRing, rod, tubeClamp } from "./station33Outfit";
+import { setGem } from "./forms/jewels";
 import { finerSkin } from "./skin";
 import type { Tail } from "./forms/kit";
 import { foldedWing, trail, type BirdHead } from "./souls/birdShape";
+import { axoHead, breathing, dressOf as axoDress, hand as axoHand, PALE, PINK, ROSE } from "./souls/axoShape";
 import { animal, blink, furred, gaze, Tendril, type Animal } from "./souls/creatures";
 import { ball, tube } from "./souls/foxShape";
 import { COAT, COVERT, coatOf, crestOf, FLAME, phoenixHead, quillsOf } from "./souls/phoenixLook";
@@ -551,56 +553,29 @@ export function buildForestFawn(young?: Young<{ look: Animal; antlers: THREE.Gro
 }
 
 /* 羽鰓六角恐龍: it has never once stopped smiling. */
-export function buildAxolotl(young?: Young<{ head: THREE.Group; eyes: THREE.Group[]; frill: THREE.Material; gills: Array<{ stalk: Tendril; barbs: THREE.InstancedMesh }>; tail: Tendril; keel: Tendril; all: THREE.Group }>): THREE.Object3D {
-  const PINK = 0xf59ab4;
-  // Wet skin all over, under a film of water; dark eyes under a cornea (realism/).
-  const skin = real(phys(PINK, { roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.2 }), { skin: { kind: "wet" } });
-  const belly = real(phys(0xffe0e6, { roughness: 0.35, clearcoat: 0.7 }), { skin: { kind: "wet" } });
-  const frill = real(phys(0xe23e74, { roughness: 0.4, clearcoat: 0.5 }), { skin: { kind: "wet", scale: 0.03 } });
-  const ink = real(phys(0x0b0b10, { roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.03 }), { skin: { kind: "eye" } }), shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.9 });
-  const head = group();
-  const skull = mesh(new THREE.SphereGeometry(0.15, 28, 20), skin); skull.scale.set(1.28, 0.82, 0.92);
-  const chin = mesh(new THREE.SphereGeometry(0.13, 22, 16), belly, 0, -0.035, 0.025); chin.scale.set(1.28, 0.68, 0.88);
-  const eyes = [-1, 1].map(side => { const eye = group(mesh(new THREE.SphereGeometry(0.022, 16, 12), ink), mesh(new THREE.SphereGeometry(0.0072, 8, 6), shine, -0.006, 0.009, 0.018)); eye.position.set(side * 0.118, 0.034, 0.105); return eye; });
-  // Drawn on the face itself, from cheek to cheek.
-  const onFace = (x: number, y: number) => Math.max(0.138 * Math.sqrt(Math.max(0, 1 - (x / 0.192) ** 2 - (y / 0.123) ** 2)), 0.025 + 0.114 * Math.sqrt(Math.max(0, 1 - (x / 0.166) ** 2 - ((y + 0.035) / 0.088) ** 2)));
-  const smile = rod(Array.from({ length: 13 }, (_, i): [number, number, number] => { const x = (i / 12 - 0.5) * 0.15, y = -0.046 + (x / 0.075) ** 2 * 0.032; return [x, y, onFace(x, y) + 0.0015]; }), 0.0042, std(0xa83a5c, 0, 0.6));
-  const cheeks = [-1, 1].map(side => { const c = mesh(new THREE.SphereGeometry(0.021, 12, 8), phys(0xff6f98, { roughness: 0.6 }), side * 0.135, -0.018, 0.103); c.scale.set(1.1, 0.65, 0.4); return c; });
-  // Three feathers a side, and every one of them breathes.
-  const gills = [-1, 1].flatMap(side => [0, 1, 2].map(i => {
-    const stalk = new Tendril(frill, 0.16 - Math.abs(i - 1) * 0.02, t => 0.0135 * (1 - t * 0.6), 9, 8);
-    const barbs = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.0042, 0.028, 2, 5), frill, 10);
-    barbs.instanceMatrix.setUsage(THREE.DynamicDrawUsage); barbs.frustumCulled = false;
-    stalk.mesh.add(barbs);
-    stalk.mesh.position.set(side * 0.155, 0.05 - i * 0.045 + 0.03, -0.03);
-    stalk.mesh.rotation.set(-0.2, 0, -side * (0.55 + i * 0.48));
-    head.add(stalk.mesh);
-    return { stalk, barbs, side, i };
-  }));
-  const at = new THREE.Vector3(), frond = new THREE.Matrix4();
-  const fan = (bend: number, phase: number, spread: number) => gills.forEach(({ stalk, barbs, side, i }) => {
-    stalk.pose(side * bend * (0.8 + i * 0.1), 0.12, phase + i * 0.9 + side, 0.1);
-    for (let n = 0; n < 10; n += 1) {
-      const t = 0.2 + (n >> 1) * 0.17, s = n % 2 ? 1 : -1, a = stalk.along(t, at);
-      at.x += s * Math.cos(a) * 0.015; at.y -= s * Math.sin(a) * 0.015;
-      barbs.setMatrixAt(n, frond.makeRotationZ(-a - s * spread).setPosition(at));
-    }
-    barbs.instanceMatrix.needsUpdate = true;
-  });
-  fan(0.3, 0, 0.95);
-  head.add(skull, chin, ...eyes, smile, ...cheeks);
-  const hat = group(eggShell("lid", 0.58), freckles("lid", 0.58)); hat.position.set(0.035, 0.092, -0.005); hat.rotation.z = -0.22; head.add(hat);
-  head.position.set(0, 0.125, 0.09);
-  const hands = [0, 1].map(() => group(mesh(new THREE.CapsuleGeometry(0.021, 0.045, 5, 10), skin, 0, -0.02, 0), ...[-1, 0, 1].map(i => { const f = mesh(new THREE.CapsuleGeometry(0.0075, 0.018, 4, 8), skin, i * 0.014, -0.056, 0.004); f.rotation.z = i * 0.4; return f; })));
+export function buildAxolotl(stage: 0 | 1 = 0): THREE.Object3D {
+  const d = axoDress({ lit: 0.6, scale: 0.0125 }), skin = d.flesh(PINK), belly = d.flesh(PALE), tips = d.flesh(ROSE);
+  const face = axoHead(stage, d, { scale: 0.345, at: [0, 0, 0], gills: stage ? 0.72 : 0.62 }), { smile } = face, breathe = breathing(face.gills);
+  const head = group(face.face);
+  const hat = group(eggShell("lid", 0.58), freckles("lid", 0.58)); hat.position.set(...face.crown([0.1, 1, -0.15], -0.12).map(v => v * 0.345) as [number, number, number]); hat.rotation.z = -0.2; head.add(hat);
+  head.position.set(0, 0.135, 0.07);
+  const hands = [-1, 1].map(side => group(tube(skin, [[side * -0.02, 0.05, -0.05], [0, 0.015, 0], [0, -0.03, 0.005]], [0.026, 0.021, 0.018], 6, 8), ...axoHand(skin, tips, 0.044)));
   hands.forEach((hand, i) => { hand.position.set((i ? 1 : -1) * 0.1, 0.045, 0.13); hand.rotation.x = -0.3; });
-  const body = mesh(new THREE.SphereGeometry(0.1, 20, 14), skin, 0, 0.055, -0.03); body.scale.set(1.15, 0.85, 1.3);
-  const tail = new Tendril(skin, 0.34, t => 0.056 * (1 - t) ** 0.75 + 0.006, 20, 12);
-  const keel = new Tendril(phys(0xffb9cb, { roughness: 0.3, clearcoat: 0.6, transparent: true, opacity: 0.8 }), 0.35, t => 0.075 * Math.sin(Math.PI * Math.min(1, 0.2 + t * 0.8)) + 0.002, 20, 10); keel.mesh.scale.z = 0.14;
+  const body = ball(skin, [0, 0.055, -0.03], [0.115, 0.088, 0.135]);
+  // Its hind feet, out to either side of it.
+  const feet = [-1, 1].map(side => { const foot = group(...axoHand(skin, tips, 0.042)); foot.position.set(side * 0.1, 0.02, -0.02); foot.rotation.set(-1.1, 0, side * 1.1, "YXZ"); return foot; });
+  const tail = new Tendril(skin, 0.36, t => 0.058 * (1 - t) ** 0.75 + 0.006, 20, 12);
+  const keel = new Tendril(phys(stage ? 0xc4ecff : 0xffb9cb, { roughness: 0.3, clearcoat: 0.6, transparent: true, opacity: 0.8 }), 0.38, t => 0.085 * Math.sin(Math.PI * Math.min(1, 0.2 + t * 0.8)) + 0.002, 20, 10); keel.mesh.scale.z = 0.1;
   const tailAt = group(tail.mesh, keel.mesh); tailAt.position.set(0.07, 0.06, -0.06); tailAt.rotation.z = -Math.PI / 2 + 0.25;
   tail.pose(-0.5, 0.1, 0); keel.pose(-0.5, 0.1, 0);
-  const all = group(body, tailAt, head, ...hands);
+  const all = finerSkin(group(body, ball(belly, [0, 0.04, 0.03], [0.08, 0.065, 0.085]), tailAt, head, ...hands, ...feet), 5600);
+  // Older, it wears a drop of the river's ice.
+  if (stage) {
+    const drop = setGem(0.1, d.ice, d.metal, { sides: 10, claws: 6 }), at = face.crown([0, 0.62, 1], 0.012);
+    drop.position.set(...at); drop.rotation.x = -0.55;
+    face.look.head.add(drop);
+  }
   all.scale.setScalar(1.18);
-  young?.({ head, eyes, frill, gills, tail, keel, all });
   // Out from the tube is up, toward the reader is forward.
   const perch = named("perch", group(all));
   perch.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)));
@@ -612,20 +587,15 @@ export function buildAxolotl(young?: Young<{ head: THREE.Group; eyes: THREE.Grou
     const drops = new Motes(piece, all, 8, new THREE.SphereGeometry(0.009, 8, 6), phys(0x8fd2f6, { roughness: 0.05, clearcoat: 1 }));
     const hearts = new Ripple(piece, all, 0xff9fc0, 0.05, 0.32, [0, 0.13, 0.2]);
     const snore = new Snore(piece, all, [0.16, 0.24, 0.1], 0.07);
-    const want = { x: 0, y: 0 }, now = { x: 0, y: 0 };
     return f => {
       const k = smooth(f.awake), glad = Math.max(f.joy, f.world.rain * 0.5);
-      gaze(f, all, 8, want);
-      const ease = 1 - Math.exp(-f.dt * 5);
-      now.x += (want.x - now.x) * ease; now.y += (want.y - now.y) * ease;
+      face.look.live(f, 8, f.awake);
+      face.mouth.set(clamp01(f.say * 2));
       piece.move(head, Math.sin(f.c * 0.8) * 0.008, -(1 - k) * 0.028 + Math.sin(f.t * 1.4) * 0.004, 0);
-      piece.turn(head, -now.y * 0.25 + (1 - k) * 0.18, now.x * 0.4, Math.sin(f.c * 0.62) * 0.12 + (1 - k) * 0.12 + f.joy * Math.sin(f.t * 12) * 0.14);
-      const lid = Math.max(0.1, (1 - blink(f, 2)) * smooth((f.awake - 0.15) / 0.5));
-      for (const eye of eyes) eye.scale.y = lid;
+      piece.turn(head, (1 - k) * 0.18, 0, Math.sin(f.c * 0.62) * 0.12 + (1 - k) * 0.12 + f.joy * Math.sin(f.t * 12) * 0.14);
       piece.size(smile, 1 + glad * 0.06, 1, 1 + glad * 0.01);
       // A breath is all six feathers swept back and let go.
-      const breath = Math.max(0, Math.sin(f.t * 1.5)) ** 3;
-      fan(0.3 + breath * 0.5 + glad * 0.35, f.t * 1.7, 0.95 + glad * 0.25 - breath * 0.3);
+      breathe(piece, f.t, glad);
       const wave = f.act(4, 8, 2.2), hi = wave >= 0 ? hold(wave, 0.2) * k : 0;
       hands.forEach((hand, i) => { piece.turn(hand, -(i ? hi : 0) * 1.9 - f.joy * 1.1, 0, (i ? 1 : -1) * (Math.sin(f.t * 1.1 + i) * 0.08) + (i ? hi * Math.sin(f.t * 11) * 0.5 : 0)); piece.move(hand, 0, (i ? hi : 0) * 0.04, (i ? hi : 0) * 0.02); });
       const swish = -0.5 + Math.sin(f.c * 1.1) * 0.45 + f.joy * Math.sin(f.t * 13) * 0.5;
@@ -653,7 +623,7 @@ export const HATCH_HEAD: Record<string, () => THREE.Object3D> = { "hatch-phoenix
 export const HATCH_EARRINGS: Record<string, () => THREE.Object3D> = { "hatch-star-whale": buildStarWhale };
 export const HATCH_PIN: Record<string, () => THREE.Object3D> = { "hatch-cloud-lamb": buildCloudLamb };
 export const HATCH_NECKLACE: Record<string, () => THREE.Object3D> = { "hatch-forest-fawn": buildForestFawn };
-export const HATCH_BROW: Record<string, () => THREE.Object3D> = { "hatch-axolotl": buildAxolotl };
+export const HATCH_BROW: Record<string, () => THREE.Object3D> = { "hatch-axolotl": () => buildAxolotl() };
 
 /** Every id here, for the catalogue's test. */
 export const HATCH_BUILDABLE: readonly string[] = [HATCH_CHARM, HATCH_HEAD, HATCH_EARRINGS, HATCH_PIN, HATCH_NECKLACE, HATCH_BROW, HATCH_NECK].flatMap(record => Object.keys(record));

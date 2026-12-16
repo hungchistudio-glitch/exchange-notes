@@ -125,7 +125,7 @@ const LITTLE_NAMES: Readonly<Record<string, ShopItem["names"]>> = {
   "pal-bat": n("小蝙蝠", "the bat", "la chauve-souris", "il pipistrello", "el murciélago", "コウモリ", "박쥐"),
   "pal-hummingbird": n("蜂鳥", "the hummingbird", "le colibri", "il colibrì", "el colibrí", "ハチドリ", "벌새"),
   "pal-octopus": n("章魚", "the octopus", "la pieuvre", "il polpo", "el pulpo", "タコ", "문어"),
-  "pal-firefly-jar": n("螢火蟲", "the fireflies", "la compagnie de lucioles", "lo sciame di lucciole", "el enjambre de luciérnagas", "ホタルたち", "반딧불이들"),
+  "pal-firefly-jar": n("螢火蟲", "the firefly", "la compagnie de lucioles", "lo sciame di lucciole", "el enjambre de luciérnagas", "ホタルたち", "반딧불이들"),
   "pal-snail": n("蝸牛", "the snail", "l’escargot", "la lumaca", "el caracol", "カタツムリ", "달팽이"),
   "pal-caterpillar": n("毛毛蟲", "the caterpillar", "la chenille", "il bruco", "la oruga", "イモムシ", "애벌레"),
   "hatch-dragon": n("小龍", "the dragonling", "le dragonnet", "il draghetto", "el dragoncito", "子ドラゴン", "아기 용"),

@@ -1,173 +1,111 @@
 import * as THREE from "three";
 
 import { buildJellyfish } from "../companions";
-import { group, mesh, phys } from "../outfitKit";
+import { group, mesh } from "../outfitKit";
+import { finerSkin } from "../skin";
 import { Tendril } from "../souls/creatures";
-import { hash, TAU } from "../souls/soul";
-import { gem, type FormPiece } from "./crystal";
-import {
-  at, behindForm, besideForm, core, crown, formLife, head, helm, kitOf, markings, ringForm, shield, turned, warrior,
-  weapon, type Colours, type Head, type Kit, type V3,
-} from "./kit";
-import { guardian } from "./majesty";
+import { ball, tube, type V3 } from "../souls/foxShape";
+import { beads } from "../souls/insectShape";
+import { AURORA, bell, BODY, PALE, dewdrop, dressOf, hanging, heart, jellyHead, onBell, skirt, VIOLET, type Bell, type Dress } from "../souls/jellyShape";
+import { ice, softArm, stood, surfaceOf, veil } from "../souls/seaShape";
+import { calmFor } from "./eyes";
+import { energy, type FormPiece } from "./crystal";
+import { collar, cutStone, growthCut, inlay, mirrored, rim, setGem } from "./jewels";
+import { at, behindForm, besideForm, formLife, ringForm, turned } from "./kit";
 
 /* =========================================================
    The jellyfish's forms (Chi, 2026-12-12): 極光術士 → 極光聖堂.
    It floats and keeps quiet, and its light grows into an aurora.
 
      0 寶寶   hanging from her earring (companions.ts)
-     1 少年   光邊水母: a ring of crystal beads round its bell's rim, light
-              in its threads
-     2 成年   浮空水母: floating over her ring, its threads hanging down
-              over the front of it, a core in its bell
-     3 完全體 極光術士: beside her, tentacles below, its bell a helm and a
-              visor, a whip of light, a ring of light for a shield
-     4 究極體 極光聖堂: behind her, its bell a great dome, its threads
-              curtains of aurora, a gem on its brow
+     1 少年   光邊水母: a light at every lappet of its rim, a stone on its
+              crown, more threads
+     2 成年   浮空水母: floating over her ring, a face under its bell, its arms
+              and its threads hanging down over the front of it
+     3 完全體 極光術士: beside her, a robe of clear skirts one over the other,
+              its bell a helm of glass, a whip of light, a shield of ice
+     4 究極體 極光聖堂: behind her, a great bell over it for a dome, its heart
+              the rose window, curtains of aurora hung from its rim
+
+   Made finer (Chi, 2026-12-15: 透明鐘罩頭盔、水晶盾): souls/jellyShape.ts is
+   its shape and what it is of. Its armour is bells of glass and ice in pale
+   silver: no plate of metal on it anywhere.
    ========================================================= */
 
-const COLOURS: Colours = { body: 0x8fd0ff, pale: 0xe8f6ff, dark: 0x3d6fa8, crystal: 0xd6b8ff, glow: 0x8a7bff, core: 0xf4f0ff, iris: 0x7d8cff, wet: true };
+const SIDES = [-1, 1] as const;
+const DARK = 0x6f8df0;
+/** Aurora, from where it hangs to its foot. */
+const CURTAIN = [0x8a62ff, 0x3fb0ff, AURORA] as const;
+type Turns = { size(part: THREE.Object3D, x: number, y?: number, z?: number): void };
 
-/** Its bell: clear, oil-on-water bright, a little light of its own. */
-const bellOf = (k: Kit) => phys(0xbfe6ff, {
-  roughness: 0.06, clearcoat: 1, transparent: true, opacity: 0.42, iridescence: 1, iridescenceIOR: 1.5, side: THREE.DoubleSide, depthWrite: false,
-  emissive: k.c.glow, emissiveIntensity: 0.18,
+/** How far its bell is squeezed at `t`: shut quickly, open again at leisure. */
+const beat = (t: number, rate: number) => { const k = (t * rate) % 1; return k < 0.26 ? Math.sin((k / 0.26) * Math.PI * 0.5) ** 2 : Math.cos(Math.min(1, (k - 0.26) / 0.6) * Math.PI * 0.5) ** 2; };
+const squeezes = (piece: Turns, part: THREE.Object3D, by: number) => (k: number) => piece.size(part, 1 - k * by, 1 + k * by * 0.9, 1 - k * by);
+
+/** A line of silver round a bell, `t` down it. */
+function band(o: Bell, t: number, r: number, d: Dress, sides = 44) {
+  const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 24 }, (_, i) => new THREE.Vector3(...onBell(o, t, (i / 24) * 2 - 1))), true), sides, r, 4, true);
+  g.deleteAttribute("uv");
+  return mesh(g, d.metal);
+}
+/** Ribs of silver down a bell, from `from` of it to `to`. */
+const ribs = (o: Bell, n: number, r: number, d: Dress, from: number, to: number) => Array.from({ length: n }, (_, i) => {
+  const v = ((i + 0.5) / n) * 2 - 1, g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([0, 0.25, 0.5, 0.75, 1].map(t => new THREE.Vector3(...onBell(o, from + (to - from) * t, v)))), 9, r, 3);
+  g.deleteAttribute("uv");
+  return mesh(g, d.metal);
 });
-/** Its threads: thin, clear, lit from within. */
-const threadOf = (k: Kit) => phys(0xd6f0ff, { roughness: 0.2, transparent: true, opacity: 0.8, emissive: k.c.glow, emissiveIntensity: 0.45 });
-const armOf = () => phys(0xffd3ec, { roughness: 0.25, clearcoat: 0.6, transparent: true, opacity: 0.85, emissive: 0xff9ad6, emissiveIntensity: 0.15 });
+/** Round the rim of a bell, one thing at every `n`th of it. */
+const round = (o: Bell, n: number, one: (i: number) => THREE.Object3D, t = 0.99, from = 0) => Array.from({ length: n }, (_, i) => { const thing = one(i); thing.position.set(...onBell(o, t, ((i + from) / n) * 2 - 1)); return thing; });
 
-/** A bell of `r`, its crown at y = r * 0.95 and its rim at y = 0, flaring a little at the rim. */
-function bellGeometry(r: number, segments = 32) {
-  const profile: THREE.Vector2[] = [];
-  for (let i = 0; i <= 14; i += 1) {
-    const t = i / 14, a = t * (Math.PI / 2);
-    profile.push(new THREE.Vector2(Math.max(0.0001, Math.sin(a) * r * (1 + t ** 6 * 0.08)), Math.cos(a) * r * 0.95));
-  }
-  return new THREE.LatheGeometry(profile, segments);
-}
-
-/** Its face under its bell: round and calm, the bell over it, its frill at the rim, its heart showing through. */
-function jellyHead(k: Kit, scale: number, place: V3, o: { visor?: boolean } = {}): Head & { bell: THREE.Group } {
-  const bell = group();
-  const made = head(k, { fur: k.c.body, pale: k.c.pale, ears: "none", muzzle: 0, eye: 0.085, wet: true, wide: 1.12 }, {
-    stage: k.g.stage, scale, at: place, visor: o.visor, mouth: [0, -0.22, 0.46], mouthSize: 0.06,
-    dress(look) {
-      look.head.scale.set(1.05, 0.88, 1);
-      const dome = mesh(bellGeometry(0.62), bellOf(k), 0, 0.02, 0);
-      dome.renderOrder = 2;
-      const frill = turned(mesh(new THREE.TorusGeometry(0.64, 0.025, 8, 48), phys(0xffffff, { roughness: 0.15, clearcoat: 1, transparent: true, opacity: 0.75, emissive: k.c.glow, emissiveIntensity: 0.3 }), 0, 0.02, 0), Math.PI / 2);
-      // Its heart, four rings over its crown, seen through the bell.
-      const heart = group(...[0, 1, 2, 3].map(i => {
-        const a = (i / 4) * TAU + 0.4;
-        return turned(mesh(new THREE.TorusGeometry(0.075, 0.028, 8, 16), phys(0xffa9d8, { roughness: 0.2, clearcoat: 0.8, emissive: 0xff7cc4, emissiveIntensity: 0.4 }), Math.cos(a) * 0.12, 0.46, Math.sin(a) * 0.12), Math.PI / 2);
-      }));
-      // Crystal beads round the rim, every one lit.
-      const beads = Array.from({ length: 16 }, (_, i) => {
-        const a = (i / 16) * TAU;
-        return mesh(new THREE.OctahedronGeometry(0.03, 0), i % 2 ? k.shell : k.light, Math.cos(a) * 0.65, -0.01, Math.sin(a) * 0.65);
-      });
-      bell.add(dome, frill, heart, ...beads);
-      look.head.add(bell);
-    },
-  });
-  return { ...made, bell };
-}
-
-/** Its threads and frilled arms hanging from a rim of `r` at the origin, only on the side toward +Z if `front`. */
-function hanging(k: Kit, r: number, length: number, o: { threads: number; arms: number; front?: boolean }) {
-  const span = o.front ? Math.PI * 0.9 : TAU;
-  const from = o.front ? Math.PI * 0.05 : 0;
-  const thread = threadOf(k), frilled = armOf();
-  const threads = Array.from({ length: o.threads }, (_, i) => {
-    const a = from + ((i + 0.5) / o.threads) * span;
-    const one = new Tendril(thread, length * (0.9 + (i % 3) * 0.12), () => 0.007, 16, 4);
-    one.mesh.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
-    one.mesh.rotation.set(Math.PI, a, 0);
-    one.pose(0.1, 0.3, i);
-    return one;
-  });
-  const arms = Array.from({ length: o.arms }, (_, i) => {
-    const a = from + ((i + 0.5) / o.arms) * span;
-    const one = new Tendril(frilled, length * 0.8, t => 0.03 * (1 - t * 0.75) * (1 + Math.sin(t * 30) * 0.35), 20, 7);
-    one.mesh.position.set(Math.cos(a) * r * 0.3, 0, Math.sin(a) * r * 0.3);
-    one.mesh.rotation.set(Math.PI, a, 0);
-    one.pose(0.1, 0.35, i * 1.3);
-    return one;
-  });
-  // Small lights strung down its threads (Chi: 觸手帶光點), hung where they rest.
-  const spots = threads.flatMap((one, i) => [0.3, 0.55, 0.8].map(t => {
-    const a = from + ((i + 0.5) / o.threads) * span;
-    return mesh(new THREE.SphereGeometry(0.014, 8, 6), k.light, Math.cos(a) * r, -t * length * 0.9, Math.sin(a) * r);
-  }));
-  return { threads, arms, spots, all: group(...threads.map(t => t.mesh), ...arms.map(a => a.mesh)) };
-}
-
-/** A gradient of aurora up a curtain: none at its foot, green, blue, violet, gone again at its top. */
-function auroraTexture() {
-  const H = 64, data = new Uint8Array(H * 4);
-  const stops = [new THREE.Color(0x5cf0c8), new THREE.Color(0x7fd8ff), new THREE.Color(0xb48cff)];
-  for (let i = 0; i < H; i += 1) {
-    const v = i / (H - 1);
-    const c = v < 0.5 ? stops[0].clone().lerp(stops[1], v / 0.5) : stops[1].clone().lerp(stops[2], (v - 0.5) / 0.5);
-    const alpha = Math.min(1, v / 0.25) * Math.min(1, (1 - v) / 0.3);
-    data.set([c.r * 255, c.g * 255, c.b * 255, alpha * 255], i * 4);
-  }
-  const texture = new THREE.DataTexture(data, 1, H);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.needsUpdate = true;
-  return texture;
+/** A tall crystal on a bell's crown, smaller ones round its foot, out of a cup of silver. */
+function finial(h: number, d: Dress) {
+  return group(
+    at(collar(h * 0.2, h * 0.12, d.metal, 10), 0, h * 0.02, 0),
+    mesh(growthCut(h * 0.13, h, 2), d.crystal),
+    ...[0, 1, 2, 3, 4].map(i => { const a = (i / 5) * Math.PI * 2 + 0.3; return turned(at(mesh(growthCut(h * 0.085, h * (0.46 + 0.12 * Math.sin(i * 2.1)), i), d.crystal), Math.sin(a) * h * 0.11, 0, Math.cos(a) * h * 0.11), Math.cos(a) * 0.55, 0, -Math.sin(a) * 0.55); }),
+  );
 }
 
 // ------------------------------------------------------------- 1 少年
 
-/* 光邊水母: a ring of crystal beads round its bell's rim, light in its threads. */
+/* 光邊水母: a light at every lappet of its rim, a stone on its crown. */
 function buildYoung(): FormPiece {
-  const k = kitOf(COLOURS, 1);
-  const jelly = buildJellyfish(({ dome, threads }) => {
-    // Crystal beads round the rim, lit and plain in turn.
-    dome.add(...Array.from({ length: 14 }, (_, i) => {
-      const a = (i / 14) * TAU;
-      return mesh(new THREE.OctahedronGeometry(0.0115, 0), i % 2 ? k.shell : k.light, Math.cos(a) * 0.152, -0.04, Math.sin(a) * 0.152);
-    }));
-    const lit = threadOf(k);
-    for (const one of threads) (one.mesh as THREE.Mesh).material = lit;
-    dome.add(at(gem(0.016, k.shell, k.trim, k.heart), 0, 0.14, 0));
-  });
   // A little bigger than the one it was (tests/yumiSouls.test.ts: never smaller).
-  const front = group(jelly);
+  const front = group(buildJellyfish(1));
   front.scale.setScalar(1.12);
   return { band: group(), front, alive: true };
 }
 
 // ------------------------------------------------------------- 2 成年
 
-/* 浮空水母: floating over her ring, its threads hanging over the front of it, a core in its bell. */
+/* 浮空水母: floating over her ring, a face under its bell, what hangs from it let down over the front of the ring. */
 function buildFloater(): FormPiece {
-  const k = kitOf(COLOURS, 2);
-  const face = jellyHead(k, 0.42, [0, 0.52, 0.14]);
+  const d = dressOf({ lit: 0.9 }), shape: Bell = { r: 0.68, tall: 0.62, flare: 0.16, deep: 0.11, lobes: 18 };
+  const face = jellyHead(2, d, { scale: 0.46, at: [0, 0.5, 0.12], calm: calmFor(2), bell: shape });
   const UP = [0, 0.03, 0.02] as const, DOWN = [0, -0.02, 0.04] as const;
   face.look.group.position.set(...UP);
-  // What hangs from it goes down over the front of her ring, never through it.
-  const below = hanging(k, 0.22, 0.75, { threads: 9, arms: 4, front: true });
-  below.all.position.set(0, 0.5, 0.2);
-  below.all.rotation.x = 0.35;
-  const spots = group(...below.spots);
-  spots.position.copy(below.all.position);
-  spots.rotation.copy(below.all.rotation);
-  const heart = at(core(k, 0.035), 0, 0.78, 0.14);
-  const jelly = group(face.face, below.all, spots, heart);
+  face.bell.add(band(shape, 0.86, 0.008, d), ...round(shape, 9, () => dewdrop(0.034, d.glass), 0.985, 0.5), turned(at(setGem(0.07, d.crystal, d.metal, { sides: 10, claws: 6 }), 0, shape.tall + 0.02, 0), -Math.PI / 2));
+  // A ruff under its chin, and what hangs from it.
+  const ruff = at(skirt({ top: 0.1, waist: 0.07, r: 0.2, lobes: 11, pleat: 0.07, deep: 0.14, rows: 7 }, d.lining), 0, 0.24, 0.12);
+  const below = hanging(d, 0.17, 0.78, { threads: 11, arms: 5, span: Math.PI * 1.1, wide: 0.13 });
+  // Down over the front of her ring, never through it.
+  below.all.position.set(0, 0.3, 0.2);
+  below.all.rotation.x = -0.3;
+  const body = group(
+    tube(d.flesh(BODY), [[0, 0.42, 0.11], [0, 0.32, 0.12], [0, 0.24, 0.14]], [0.11, 0.075, 0.05], 8, 10),
+    beads([[-0.09, 0.335, 0.14], [-0.055, 0.3, 0.2], [0, 0.288, 0.218], [0.055, 0.3, 0.2], [0.09, 0.335, 0.14]], 0.0115, 11, d.pearl),
+    turned(at(setGem(0.026, d.crystal, d.metal, { sides: 8, claws: 5 }), 0, 0.27, 0.226), 0.2),
+  );
+  const jelly = group(face.face, ruff, body, below.all);
   const front = group(jelly);
+  finerSkin(front);
   formLife(front, {
-    seed: 111, head: face, up: UP, down: DOWN, tilt: 0.1, body: face.bell,
+    seed: 111, head: face, up: UP, down: DOWN, tilt: 0.1,
     float: [{ part: jelly, amp: 0.035, speed: 0.6 }],
-    lights: [{ at: [0, 0.75, 0.2], colour: k.c.glow, size: 0.34, base: 0.55 }],
-    more: piece => f => {
-      // It pulses: the bell squeezes, and what hangs from it hears of it late.
-      const k2 = (f.t * (0.4 + f.joy * 0.6)) % 1, squeeze = k2 < 0.25 ? k2 / 0.25 : 1 - (k2 - 0.25) / 0.75;
-      piece.size(face.bell, 1 - squeeze * 0.12, 1 + squeeze * 0.12, 1 - squeeze * 0.12);
-      below.threads.forEach((one, i) => one.pose(0.12 + Math.sin(f.t * 1.1 + i) * 0.08 - squeeze * 0.2, 0.3, f.t * 1.3 + i * 0.7, 0.3, 1));
-      below.arms.forEach((one, i) => one.pose(0.08 + Math.sin(f.t * 0.9 + i * 1.5) * 0.1, 0.34, f.t * 1.5 + i * 1.5, 0.35, 1 - squeeze * 0.1));
+    lights: [{ parent: face.bell, at: [0, 0.42, 0.1], colour: VIOLET, size: 0.6, base: 0.5 }],
+    more: piece => {
+      const pulse = squeezes(piece, face.bell, 0.1), skirts = squeezes(piece, ruff, -0.12);
+      return f => { const k = beat(f.t, 0.34 + f.joy * 0.4); pulse(k); skirts(k); below.wave(f.t, f.joy, k); };
     },
   });
   return ringForm(front, 112, 1.6);
@@ -175,93 +113,196 @@ function buildFloater(): FormPiece {
 
 // ------------------------------------------------------------- 3 完全體
 
-/* 極光術士: beside her, tentacles below, its bell a helm and a visor, a whip of light, a ring of light for a shield. */
+/** A shield of ice, its face to +Z: six petals round a clover of light, silver at their edges, crystals grown between them. */
+function iceShield(r: number, d: Dress) {
+  const petal = mirrored([[0, r * 1.0], [r * 0.17, r * 0.86], [r * 0.27, r * 0.6], [r * 0.2, r * 0.36], [r * 0.08, r * 0.2]]), bend = { x: r * 2, y: r * 2.2 };
+  return group(
+    ...Array.from({ length: 6 }, (_, i) => turned(group(
+      mesh(cutStone(petal, r * 0.09, { bend, cuts: [[0.8, 0.7], [0.46, 1]], middle: [0, r * 0.6] }), i % 2 ? d.crystal : d.glass),
+      mesh(rim(petal, r * 0.03, r * 0.06, bend, true), d.metal),
+      mesh(inlay([[0, r * 0.28], [0, r * 0.56], [0, r * 0.88]], r * 0.02, r * 0.03, { bend, lift: r * 0.085, steps: 4 }), d.metal),
+    ), 0, 0, (i / 6) * Math.PI * 2)),
+    ...Array.from({ length: 6 }, (_, i) => { const a = ((i + 0.5) / 6) * Math.PI * 2; return turned(at(mesh(growthCut(r * 0.065, r * 0.42, i + 3), d.crystal), -Math.sin(a) * r * 0.5, Math.cos(a) * r * 0.5, -r * 0.03), 0, 0, a); }),
+    at(setGem(r * 0.2, d.crystal, d.metal, { sides: 12, claws: 6 }), 0, 0, r * 0.07),
+    at(turned(heart(r * 0.46, d.heart, 0.45), Math.PI / 2), 0, 0, r * 0.1),
+    turned(mesh(new THREE.CylinderGeometry(0.01, 0.01, r * 1.3, 6), d.metal, 0, 0, -0.03), 0, 0, 0.3),
+  );
+}
+
+/** A grip of ice and silver with a lash of light out of it, up +Y, held at the origin. */
+function lightWhip(d: Dress) {
+  const lash = new Tendril(energy(AURORA, 1.5), 1.05, t => 0.016 * (1 - t * 0.72) * (1 + 0.25 * Math.sin(t * 60) ** 2), 26, 6);
+  lash.pose(0.9, 0.12, 0);
+  // Out and away from its face.
+  const root = turned(at(group(lash.mesh), 0, 0.12, 0), 0, Math.PI, 0);
+  return { lash, object: group(
+    mesh(new THREE.CylinderGeometry(0.0135, 0.0155, 0.24, 8), d.glass), ...[-0.1, 0.0, 0.1].map((y, i) => at(collar(i === 2 ? 0.026 : 0.019, 0.026, d.metal, 8), 0, y, 0)),
+    ...SIDES.flatMap(side => [0, Math.PI].map(y => turned(at(mesh(inlay([[side * 0.012, 0], [side * 0.062, 0.02], [side * 0.07, 0.08], [side * 0.034, 0.112]], 0.011, 0.013, { steps: 8 }), d.metal), 0, 0.095, 0), 0, y))),
+    at(turned(mesh(growthCut(0.017, 0.09, 2), d.crystal), Math.PI), 0, -0.12, 0), root,
+  ) };
+}
+
+/* 極光術士: beside her in a robe of clear skirts, its bell a helm of glass, a whip of light, a shield of ice. */
 function buildAuroraMage(): FormPiece {
-  const k = kitOf(COLOURS, 3);
-  const whip = weapon("whip", k);
-  const halo = shield("ring", k, 0.27);
-  const clear = armOf();
-  const w = warrior(k, { lower: "tentacles", legs: 8, weapon: whip.object, shield: halo, hands: k.fur, front: k.pale, softArms: true, limbMaterial: clear });
-  const face = jellyHead(k, 0.56, [w.neck[0], w.neck[1] - 0.04, w.neck[2]], { visor: true });
-  helm(k, face.look.head, ["visor"]);
+  const d = dressOf({ lit: 0.95, scale: 0.036 }), main = d.flesh(BODY), pale = d.flesh(PALE);
+  const trunk = [
+    tube(main, [[0, 0.5, 0], [0, 0.72, 0], [0, 0.9, 0.0], [0, 1.08, 0.005], [0, 1.2, 0]], [0.1, 0.15, 0.158, 0.165, 0.12], 14, 10),
+    ball(pale, [0, 0.98, 0.05], [0.12, 0.17, 0.115]),
+    ball(main, [0, 1.08, 0], [0.18, 0.125, 0.14]),
+    ...SIDES.map(side => ball(main, [side * 0.165, 1.16, 0], [0.07, 0.07, 0.068])),
+    tube(main, [[0, 1.16, 0], [0, 1.26, 0.005], [0, 1.38, 0.02]], [0.12, 0.1, 0.13], 7, 8),
+  ];
+  // Its robe: skirts of jelly, the longest within, each with its own lights at its hem.
+  const robe = [
+    at(skirt({ top: 0.83, waist: 0.15, r: 0.43, lobes: 14, pleat: 0.07, deep: 0.1, seed: 1, rows: 9, cols: 42 }, d.bell), 0, 0.06, 0),
+    at(skirt({ top: 0.56, waist: 0.158, r: 0.365, lobes: 13, pleat: 0.06, deep: 0.12, seed: 2, rows: 7, cols: 39 }, d.lining), 0, 0.33, 0),
+    at(skirt({ top: 0.3, waist: 0.163, r: 0.285, lobes: 12, pleat: 0.05, deep: 0.14, seed: 3, rows: 6, cols: 36 }, d.bell), 0, 0.585, 0),
+  ];
+  const below = hanging(d, 0.16, 0.72, { threads: 8, arms: 5, wide: 0.13, fine: 0.8 });
+  below.all.position.set(0, 0.74, 0);
+  const on = surfaceOf(trunk);
+  const brooch = group(setGem(0.046, d.crystal, d.metal, { sides: 10, claws: 6 }), ...SIDES.flatMap(side => [[0.1, 0.04, 0.13, 0.12], [0.085, -0.035, 0.1, -0.1]].map(([x, y, u, v]) => mesh(inlay([[side * 0.035, y * 0.5], [side * x, y], [side * u, (y + v) / 2], [side * (u - 0.03), v * 0.9]], 0.0085, 0.011, { steps: 8 }), d.metal))));
+  brooch.position.set(...on([0, 1.04, 0], [0, 0, 1], 0.6, 0.02));
+  // Petals of ice under its throat, a string of pearls over them, a girdle of silver and drops of glass.
+  const leaf = mirrored([[0, 0], [0.03, -0.03], [0.034, -0.085], [0, -0.15]]);
+  const petals = [-1.15, 1.15, -0.6, 0.6].map(a => {
+    const way: V3 = [Math.sin(a), 0.1, Math.cos(a)], p = on([0, 1.205, 0], way, 0.6, 0.012);
+    return stood(at(group(mesh(cutStone(leaf, 0.013, { bend: { x: 0.09 }, middle: [0, -0.07] }), d.crystal), mesh(rim(leaf, 0.005, 0.011, { x: 0.09 }, true), d.metal)), ...p), [-Math.sin(a) * 0.6, 1, -Math.cos(a) * 0.3], way);
+  });
+  const ring = (y: number, r: number, n = 9) => Array.from({ length: n }, (_, i) => { const a = (i / (n - 1)) * Math.PI * 2; return [Math.sin(a) * r, y, Math.cos(a) * r] as V3; });
+  const girdle = [beads(ring(0.895, 0.168), 0.015, 16, d.pearl), ...Array.from({ length: 7 }, (_, i) => { const a = (i / 6 - 0.5) * 2.6; return at(dewdrop(0.017 - Math.abs(i - 3) * 0.0015, d.glass), Math.sin(a) * 0.178, 0.888, Math.cos(a) * 0.178); })];
+  // A ruff of jelly round its neck, under its chin.
+  const ruff = at(skirt({ top: 0.1, waist: 0.1, r: 0.235, lobes: 12, pleat: 0.07, deep: 0.16, rows: 5, cols: 36, seed: 6 }, d.lining), 0, 1.185, 0.01);
+  const necklace = beads(ring(1.27, 0.115, 5).slice(0, 5), 0.014, 11, d.pearl);
+  const body = group(...trunk, brooch, ...petals, ...girdle, necklace, ruff);
+  const arms = SIDES.map(side => {
+    // A small bell for each shoulder, another for its cuff.
+    const cap: Bell = { r: 0.12, tall: 0.1, lobes: 10, flare: 0.14, deep: 0.16, rows: 6, cols: 24, seed: side + 4 };
+    const shoulder = turned(at(group(bell(cap, d.bell), band(cap, 0.8, 0.0035, d, 18), turned(at(setGem(0.021, d.crystal, d.metal, { sides: 8, claws: 5 }), 0, 0.1, 0), -Math.PI / 2)), side * 0.012, 0.0, 0), 0, 0, side * -0.42);
+    const cuff = at(turned(skirt({ top: 0.15, waist: 0.042, r: 0.098, lobes: 8, pleat: 0.07, deep: 0.2, rows: 5, cols: 24, seed: side + 10 }, d.bell), -0.75, 0, side * 0.1), side * 0.018, -0.375, 0.085);
+    const arm = group(...softArm(main, pale, side, [0.056, 0.045, 0.038, 0.034]), shoulder, cuff, at(turned(collar(0.043, 0.018, d.metal, 9), -0.6, 0, 0), side * 0.04, -0.262, 0.0));
+    arm.position.set(side * 0.205, 1.165, 0);
+    arm.rotation.z = side * 0.32;
+    return arm;
+  });
+  const [swordArm, shieldArm] = arms;
+  const { object: whip, lash } = lightWhip(d);
+  whip.position.set(0, -0.435, 0.152);
+  whip.rotation.set(0.1, 0, 0.3);
+  swordArm.add(whip);
+  const shield = iceShield(0.24, d);
+  shield.position.set(0.03, -0.4, 0.21);
+  shield.rotation.set(-0.06, 0.28, -0.32);
+  shieldArm.add(shield);
+
+  const shape: Bell = { r: 0.7, tall: 0.66, flare: 0.14, deep: 0.1, lobes: 18, rows: 9, cols: 54 };
+  const face = jellyHead(3, d, { scale: 0.64, at: [0, 1.5, 0.045], calm: calmFor(3), bell: shape, tilt: -0.16 });
+  face.face.rotation.y = 0.16;
   const UP = [0, 0.05, 0.03] as const, DOWN = [0, -0.04, 0.1] as const;
   face.look.group.position.set(...UP);
-  // Threads of light down its back from under the bell.
-  const below = hanging(k, 0.26, 0.6, { threads: 7, arms: 0 });
-  below.all.position.set(w.neck[0], w.neck[1] - 0.06, w.neck[2] - 0.1);
-  w.front.add(face.face, below.all);
-  formLife(w.front, {
-    seed: 113, head: face, up: UP, down: DOWN, body: w.body, swordArm: w.swordArm, shieldArm: w.shieldArm, weapon: whip.object, whip: whip.whip, limbs: w.limbs,
-    lights: [{ at: [0, 1.05, 0.3], colour: k.c.glow, size: 0.32, base: 0.7 }, { parent: face.look.head, at: [0, 0.06, 0.56], colour: 0xd6c8ff, size: 0.4, base: 0.5 }],
-    more: piece => f => {
-      const squeeze = Math.max(0, Math.sin(f.t * 1.6)) * 0.5;
-      piece.size(face.bell, 1 - squeeze * 0.08, 1 + squeeze * 0.08, 1 - squeeze * 0.08);
-      below.threads.forEach((one, i) => one.pose(0.2 + Math.sin(f.t + i) * 0.08, 0.3, f.t * 1.2 + i, 0.3, 1));
+  // Its helm: four ribs of silver over the glass to a tall crystal, a band, a stone over its brow.
+  face.bell.add(
+    band(shape, 0.84, 0.011, d), at(finial(0.3, d), 0, shape.tall - 0.02, 0),
+    ...ribs(shape, 6, 0.0085, d, 0.05, 0.84),
+    ...round(shape, 12, () => mesh(new THREE.SphereGeometry(0.02, 6, 4), d.lamp), 0.985, 0.5),
+    ...[-2, -1, 0, 1, 2].map(i => { const v = i * 0.075, p = onBell(shape, 0.8, v); return stood(at(setGem(i ? 0.03 : 0.052, d.crystal, d.metal, { sides: i ? 6 : 10, claws: i ? 0 : 5 }), ...p), [0, 1, 0], [Math.sin(v * Math.PI), 0.3, Math.cos(v * Math.PI)]); }),
+  );
+  const front = group(...robe, below.all, body, ...arms, face.face);
+  finerSkin(front);
+  formLife(front, {
+    seed: 113, head: face, up: UP, down: DOWN, swordArm, shieldArm, weapon: whip, whip: lash,
+    lights: [{ at: [0, 1.1, 0.26], colour: VIOLET, size: 0.3, base: 0.6 }, { parent: face.bell, at: [0, 0.46, 0.1], colour: 0xffa8e0, size: 0.6, base: 0.4 }, { parent: shield, at: [0, 0, 0.12], colour: 0xd8d0ff, size: 0.4, base: 0.4 }],
+    more: piece => {
+      const pulse = squeezes(piece, face.bell, 0.06), tiers = robe.map((one, i) => squeezes(piece, one, -0.05 - i * 0.015));
+      return f => { const k = beat(f.t, 0.3 + f.joy * 0.4); pulse(k); tiers.forEach((tier, i) => tier(beat(f.t - 0.12 * (3 - i), 0.3 + f.joy * 0.4))); below.wave(f.t, f.joy, k); };
     },
   });
-  return besideForm(w.front, 1.6);
+  return besideForm(front, 1.6);
 }
 
 // ------------------------------------------------------------- 4 究極體
 
-/* 極光聖堂: behind her, its bell a great dome, its threads curtains of aurora, a gem on its brow. */
+/* 極光聖堂: behind her under the dome of its own great bell, its heart a rose window, aurora hung from its rim. */
 function buildAuroraSanctum(): FormPiece {
-  const k = kitOf(COLOURS, 4);
-  const { body, neck, heartAt } = guardian(k, { build: "jelly", tall: 0.88, chest: k.fur, ruff: k.pale, mane: false });
-  const face = jellyHead(k, 0.77, neck);
-  face.look.head.add(crown("gem", k));
+  const d = dressOf({ lit: 1.05, clear: 0.46, scale: 0.05 }), main = d.flesh(BODY), low = d.flesh(DARK);
+  const trunk = [
+    ball(main, [0, 0.22, 0.05], [0.27, 0.27, 0.22]),
+    ...SIDES.map(side => ball(main, [side * 0.2, 0.36, 0.03], [0.13, 0.12, 0.12])),
+    tube(main, [[0, 0.3, 0.05], [0, 0.48, 0.06], [0, 0.64, 0.1], [0, 0.84, 0.2]], [0.24, 0.2, 0.165, 0.17], 12, 12),
+    tube(low, [[0, 0.14, 0.04], [0, -0.14, 0.0], [0, -0.42, 0.04], [0, -0.66, 0.0]], [0.22, 0.2, 0.13, 0.04], 12, 12),
+  ];
+  const on = surfaceOf(trunk);
+  // Skirts of jelly from its breast down, and out from under them its arms.
+  const robe = [
+    at(skirt({ top: 0.74, waist: 0.2, r: 0.66, lobes: 16, pleat: 0.06, deep: 0.1, seed: 1, rows: 8, cols: 48 }, d.bell), 0, -0.66, 0.02),
+    at(skirt({ top: 0.46, waist: 0.21, r: 0.5, lobes: 13, pleat: 0.06, deep: 0.12, seed: 2, rows: 6, cols: 39 }, d.lining), 0, -0.34, 0.03),
+  ];
+  // Ruffs of it, one over another, from its shoulders up to its chin.
+  const ruffs = [
+    at(skirt({ top: 0.2, waist: 0.17, r: 0.42, lobes: 13, pleat: 0.06, deep: 0.12, seed: 5, rows: 6, cols: 39 }, d.bell), 0, 0.42, 0.05),
+    at(turned(skirt({ top: 0.17, waist: 0.15, r: 0.31, lobes: 11, pleat: 0.07, deep: 0.14, seed: 6, rows: 5, cols: 33 }, d.lining), 0.12), 0, 0.575, 0.09),
+  ];
+  const below = hanging(d, 0.4, 0.86, { threads: 7, arms: 6, wide: 0.26, fine: 0.8 });
+  below.all.position.set(0, -0.2, 0.02);
+  // The dome: its bell grown over all of it, tipped back so that one looks up into it.
+  const shape: Bell = { r: 1.18, tall: 0.98, lobes: 24, flare: 0.08, deep: 0.07, rows: 9, cols: 72 }, TILT = -0.42, AT: V3 = [0, 0.82, -0.3];
+  const inner: Bell = { r: 1.0, tall: 0.86, lobes: 24, flare: 0, deep: 0.04, plain: true, rows: 7, cols: 32 };
+  // The rose window: its heart in a wheel of silver, a petal of glass in each of the spaces.
+  const pane = mirrored([[0, 0.9], [0.1, 0.86], [0.17, 0.75], [0.155, 0.65], [0.11, 0.56], [0, 0.53]]), rosy = ice(0xffa6dc, 0xc02c8c, { lit: 1.05, frost: 0.12 }), panes = [d.crystal, d.glass, rosy];
+  const wheel = (r: number, thick: number) => { const g = new THREE.TorusGeometry(r, thick, 4, 40); g.deleteAttribute("uv"); return mesh(g, d.metal); };
+  const rose = at(group(
+    wheel(0.51, 0.013), wheel(0.92, 0.018),
+    ...Array.from({ length: 12 }, (_, i) => turned(group(
+      mesh(cutStone(pane, 0.026, { middle: [0, 0.71], cuts: [[0.82, 1]] }), panes[i % 3]),
+      mesh(inlay([[0.135, 0.5], [0.178, 0.66], [0.216, 0.81], [0.24, 0.89]], 0.013, 0.02, { steps: 4 }), d.metal),
+    ), 0, 0, (i / 12) * Math.PI * 2)),
+  ), 0, 1.06, -0.12);
+  const dome = group(bell(shape, d.bell), bell(inner, d.lining), ...ribs(shape, 8, 0.0125, d, 0.24, 0.88), band(shape, 0.88, 0.016, d, 48), at(finial(0.34, d), 0, shape.tall - 0.02, 0),
+    ...round(shape, 16, i => (i % 2 ? dewdrop(0.036, d.glass) : mesh(new THREE.SphereGeometry(0.026, 6, 4), d.lamp)), 0.985, 0.5));
+  dome.children.slice(0, 2).forEach(one => { one.renderOrder = 2; });
+  dome.position.set(...AT);
+  dome.rotation.x = TILT;
+  // Curtains of aurora from its rim, round its sides and its back: none before its face.
+  const hung = (v: number): V3 => { const [x, y, z] = onBell(shape, 0.95, v); return [x + AT[0], y * Math.cos(TILT) - z * Math.sin(TILT) + AT[1], y * Math.sin(TILT) + z * Math.cos(TILT) + AT[2]]; };
+  const curtains = Array.from({ length: 8 }, (_, i) => {
+    const span = 1.42, a = 0.29 + (i / 8) * span, b = 0.29 + ((i + 1.12) / 8) * span, p = hung(a > 1 ? a - 2 : a), q = hung(b > 1 ? b - 2 : b), from = new THREE.Vector3(...p), to: V3 = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
+    const pivot = group(veil({ root: [[0, 0, 0], to], from: [p[0] * 0.12, -1, 0.02], to: [q[0] * 0.12, -1, 0.02], length: u => 1.12 + 0.2 * Math.sin(i * 1.7 + u * 2), fall: [0, -0.04, -0.05], ruffle: 0.06, folds: 2.2, rays: 17, seed: i + 2, colours: CURTAIN, rows: 6, cols: 13 }, d.aurora));
+    pivot.position.copy(from);
+    return pivot;
+  });
+  // Two more, wide, from its shoulders: its arms of light.
+  const wings = SIDES.map(side => at(group(veil({ from: [side, 0.5, 0.1], to: [side * 0.36, -1, 0.2], length: u => 1.0 + 0.12 * Math.sin(u * 3), fall: [0, -0.12, 0.05], ruffle: 0.06, folds: 3, rays: 19, seed: side + 14, colours: [0xd8ccff, 0x8fdcff, AURORA], rows: 8, cols: 18 }, d.aurora)), side * 0.2, 0.34, 0.06));
+  const core = turned(at(group(
+    setGem(0.074, d.crystal, d.metal, { sides: 12, claws: 8 }),
+    ...Array.from({ length: 8 }, (_, i) => { const p = mirrored([[0, 0.185], [0.03, 0.15], [0.034, 0.11], [0.018, 0.088]]); return turned(mesh(cutStone(p, 0.016, { middle: [0, 0.135], cuts: [[0.7, 1]] }), i % 2 ? d.glass : d.crystal), 0, 0, (i / 8) * Math.PI * 2); }),
+  ), ...on([0, 0.26, 0], [0, 0.05, 1], 0.8, 0.02)), -0.08);
+  const necklace = [[0.43, 0.22, 0.022, 14]].map(([y, r, s, n]) => beads([-1.5, -0.8, 0, 0.8, 1.5].map(a => on([0, y - 0.05 * Math.cos(a), 0], [Math.sin(a) * r, 0.02, Math.cos(a) * r], 0.8, s * 0.4)), s, n, d.pearl));
+  const body = group(...trunk, core, ...necklace);
+
+  const cap: Bell = { r: 0.6, tall: 0.5, flare: 0.14, deep: 0.1, lobes: 12, rows: 7, cols: 36 };
+  const face = jellyHead(4, d, { scale: 0.86, at: [0, 0.98, 0.28], calm: calmFor(4), bell: cap, heart: 0.36, lining: false, tilt: -0.24, up: 0.16 });
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;
   face.look.group.position.set(...UP);
-  // The great dome, high behind it, ribbed in platinum, beads of crystal round its rim.
-  const R = 1.35;
-  const dome = mesh(bellGeometry(R, 48), bellOf(k));
-  dome.renderOrder = 2;
-  const ribs = Array.from({ length: 8 }, (_, i) => {
-    const a = (i / 8) * TAU;
-    const rib = mesh(new THREE.TorusGeometry(R * 0.98, 0.012, 4, 24, Math.PI / 2), k.trim);
-    rib.rotation.set(0, -a, Math.PI / 2);
-    rib.scale.y = 0.97;
-    return rib;
-  });
-  const rim = turned(mesh(new THREE.TorusGeometry(R * 1.02, 0.035, 8, 72), k.trim), Math.PI / 2);
-  const beads = Array.from({ length: 24 }, (_, i) => {
-    const a = (i / 24) * TAU;
-    return mesh(new THREE.OctahedronGeometry(0.05, 0), i % 2 ? k.shell : k.light, Math.cos(a) * R * 1.04, -0.02, Math.sin(a) * R * 1.04);
-  });
-  const sanctum = group(dome, ...ribs, rim, ...beads);
-  sanctum.position.set(0, 0.55, -0.75);
-  // Curtains of aurora hanging from the rim, folding as they sway.
-  const aurora = new THREE.MeshBasicMaterial({ map: auroraTexture(), transparent: true, side: THREE.DoubleSide, depthWrite: false, opacity: 0.6 });
-  const curtains = Array.from({ length: 9 }, (_, i) => {
-    // Round the back of the dome only: in front they would hang over her.
-    const a = Math.PI * (1.08 + (i / 8) * 0.84);
-    const sheet = new THREE.PlaneGeometry(0.42, 1.9, 1, 10);
-    // Folded a little along its fall.
-    const p = sheet.attributes.position;
-    for (let j = 0; j < p.count; j += 1) p.setZ(j, Math.sin(p.getY(j) * 3 + i) * 0.06);
-    sheet.computeVertexNormals();
-    const one = mesh(sheet, aurora, 0, -0.95, 0);
-    const hung = group(one);
-    hung.position.set(Math.cos(a) * R, 0, Math.sin(a) * R);
-    hung.rotation.y = -a + Math.PI / 2;
-    return hung;
-  });
-  sanctum.add(...curtains);
-  const heart = at(core(k, 0.09), heartAt[0], heartAt[1], heartAt[2] + 0.05);
-  const lit = markings(k, [[-0.4, 0.2, 0.42, 0.2, 1.1], [0.4, 0.2, 0.42, 0.2, 2.0]], 0.014);
-  const front = group(sanctum, body, heart, ...lit, face.face);
+  face.bell.add(band(cap, 0.84, 0.0095, d, 36), at(finial(0.22, d), 0, cap.tall - 0.02, 0),
+    ...[-2, -1, 0, 1, 2].map(i => { const v = i * 0.085, p = onBell(cap, 0.82, v); return stood(at(setGem(i ? 0.03 : 0.056, d.crystal, d.metal, { sides: i ? 6 : 10, claws: i ? 0 : 5 }), ...p), [0, 1, 0], [Math.sin(v * Math.PI), 0.3, Math.cos(v * Math.PI)]); }));
+
+  const front = group(dome, rose, ...ruffs, ...curtains, ...wings, ...robe, below.all, body, face.face);
+  finerSkin(front);
   formLife(front, {
     seed: 117, head: face, up: UP, down: DOWN, body,
-    spin: [{ part: sanctum, speed: 0.05, axis: "y" }],
-    lights: [{ at: [heartAt[0], heartAt[1], heartAt[2] + 0.2], colour: 0xe4dcff, size: 0.7, base: 0.85 }, { parent: sanctum, at: [0, R * 0.55, 0], colour: k.c.glow, size: 0.9, base: 0.5 }],
-    more: piece => f => {
-      curtains.forEach((one, i) => piece.turn(one, Math.sin(f.t * 0.5 + i * 0.8) * 0.08, Math.sin(f.t * 0.3 + hash(i) * 6) * 0.25, 0));
-      const squeeze = Math.max(0, Math.sin(f.t * 0.9)) * 0.4;
-      piece.size(dome, 1 - squeeze * 0.04, 1 + squeeze * 0.05, 1 - squeeze * 0.04);
+    wings: wings.map((pivot, i) => ({ pivot, side: i ? 1 : -1, amp: 0.1, speed: 0.5, joy: 0.3 })),
+    lights: [{ at: [0, 0.26, 0.5], colour: 0xd8ccff, size: 0.6, base: 0.7 }, { parent: dome, at: [0, shape.tall * 0.7, 0.1], colour: 0xff9ade, size: 0.9, base: 0.45 }],
+    more: piece => {
+      const pulse = squeezes(piece, dome, 0.035), cap2 = squeezes(piece, face.bell, 0.05), tiers = robe.map(one => squeezes(piece, one, -0.05));
+      return f => {
+        const k = beat(f.t, 0.2 + f.joy * 0.3);
+        pulse(k); cap2(k); tiers.forEach(tier => tier(k)); below.wave(f.t, f.joy, k);
+        curtains.forEach((one, i) => piece.turn(one, Math.sin(f.t * 0.5 + i * 0.8) * 0.07, 0, Math.sin(f.t * 0.37 + i * 1.3) * 0.05));
+        piece.turn(rose, 0, 0, Math.sin(f.t * 0.2) * 0.12);
+      };
     },
   });
   return behindForm(front);
 }
 
 export const JELLYFISH_FORMS: Record<1 | 2 | 3 | 4, () => FormPiece> = { 1: buildYoung, 2: buildFloater, 3: buildAuroraMage, 4: buildAuroraSanctum };
-
