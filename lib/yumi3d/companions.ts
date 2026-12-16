@@ -19,6 +19,7 @@ import { dressOf as grubDress, grubHead, ring, wingPair, type Dress as GrubDress
 import { COAT as HUMMER, COVERT as COVERT_GREEN, CREAM, dressOf as hummerDress, FLIGHT, hummerHead, sweptBy, TAIL, trumpet, type Dress as HummerDress, type HummerHead } from "./souls/hummingbirdLook";
 import { BACK, bands, chamHead, changing, coiledTail, dressOf as chamDress, GREEN, LIME, mitten, MOSS, spines, watching, type ChamHead, type Dress as ChamDress } from "./souls/chameleonShape";
 import { blush, jade, jadeLump, leaf as jadeLeafOf, vine } from "./souls/leafShape";
+import { bambooShoot, PANDA, PANDA_EYES, pandaBrush, pandaHeadShape, pandaRings, pandaTail } from "./souls/pandaShape";
 import { gauzeMaterial, gauzeWing, HOOD, lacquer, lampMaterial, plateMaterial, segments, sheet, twoTone, wingCase } from "./souls/insectShape";
 import { Glow, Motes, Puffs, Ripple } from "./souls/props";
 import { moonLit } from "./souls/world";
@@ -165,48 +166,46 @@ export function drowse(f: SoulFrame, look: Animal, mouth: Mouth | null, seed: nu
 /** What a young form changes in the first one's own body (forms/; Chi, 2026-12-12: 少年). */
 export type Young<T> = (parts: T) => void;
 
-/* 小貓熊: asleep across the top of her like a hat, its ringed tail over the edge. */
-export function buildRedPanda(young?: Young<{ look: Animal; face: THREE.Group; tail: Tendril; ringed: Array<[number, number]>; paws: THREE.Object3D[] }>): THREE.Object3D {
-  const rust = furred(0xc4582b), dark = furred(0x3a211b), cream = furred(0xfff4e4);
-  const look = animal({ fur: 0xc4582b, pale: 0xfff6ea, ears: "round", inner: 0xfff1df, muzzle: 0.23, nose: 0x1b0f0c, eye: 0.074, wide: 1.16 });
-  for (const side of [-1, 1]) {
-    const brow = mesh(new THREE.SphereGeometry(0.085, 14, 10), cream, side * 0.22, 0.23, 0.375); brow.scale.set(1.15, 0.62, 0.5);
-    const cheek = mesh(new THREE.SphereGeometry(0.16, 16, 12), cream, side * 0.39, -0.12, 0.2); cheek.scale.set(0.8, 0.82, 0.75);
-    const tear = mesh(new THREE.SphereGeometry(0.07, 12, 10), rust, side * 0.255, -0.1, 0.375); tear.scale.set(0.62, 1.25, 0.6);
-    look.head.add(brow, cheek, tear);
-  }
-  const mouth = new Mouth(look.head, [0, -0.235, 0.55], 0.085);
+/* 小貓熊: asleep across the top of her like a hat, its ringed tail over the edge. (Made finer, Chi, 2026-12-15: souls/pandaShape.ts.) */
+export function buildRedPanda(young?: Young<{ look: Animal; face: THREE.Group; front: (x: number, y: number) => number; held: THREE.Group; tail: Tendril; paws: THREE.Object3D[]; root: THREE.Group }>): THREE.Object3D {
+  const rust = fox(PANDA.fur), dark = fox(PANDA.dark, 0.7), black = fox(PANDA.dark, 0.5);
+  const made = pandaHeadShape({ coat: PANDA, eyes: PANDA_EYES[young ? 1 : 0], grown: young ? 0.35 : 0, ears: young ? 0.46 : 0.42, ruff: young ? 0.75 : 0.6 }), { look } = made;
+  const mouth = new Mouth(look.head, made.mouth, 0.07);
   const face = group(look.group);
   face.scale.setScalar(0.54);
   face.position.set(-0.24, 0.02, 0.1);
   const UP = [0, 0.66, 0.2] as const, DOWN = [-0.04, 0.5, 0.3] as const;
   look.group.position.set(...UP);
 
-  const body = mesh(new THREE.SphereGeometry(0.3, 26, 18), rust, 0.14, 0.25, -0.02);
-  body.scale.set(1.32, 0.76, 0.95);
-  const haunch = mesh(new THREE.SphereGeometry(0.2, 22, 16), rust, 0.42, 0.22, 0.1);
-  haunch.scale.set(1, 0.98, 1.05);
-  const chest = mesh(new THREE.SphereGeometry(0.17, 18, 14), dark, -0.14, 0.17, 0.14);
-  const paws = [-0.42, -0.1].map(x => { const paw = mesh(new THREE.SphereGeometry(0.085, 16, 12), dark, x, 0.1, 0.37); paw.scale.set(1, 0.74, 1.35); return paw; });
-  const hind = mesh(new THREE.CapsuleGeometry(0.062, 0.14, 6, 14), dark, 0.36, 0.03, 0.37);
-  hind.rotation.set(-0.35, 0, 0.12);
-  const stops: Array<[number, number]> = [];
-  for (let i = 0; i <= 12; i += 1) stops.push([i / 13, i === 12 ? 0x2c1813 : i % 2 ? 0xf0b077 : 0xb84e24]);
-  stops.push([1, 0x2c1813]);
-  const tail = new Tendril(real(mapped(std(0xffffff, 0, 0.82), along(stops, 0.45)), { fur: {} }), 0.86, brush(0.108, 0.8), 22, 14);
+  // Lying on its belly: its back round, its flanks rust, black underneath.
+  const body = group(
+    tube(rust, [[-0.36, 0.02, 0.02], [-0.2, 0.03, 0], [0.1, 0.03, -0.01], [0.32, -0.02, 0.02]], [0.165, 0.205, 0.232, 0.19], 12),
+    ball(rust, [-0.28, 0.03, 0.03], [0.18, 0.18, 0.2]),
+    tube(dark, [[-0.36, -0.13, 0.12], [-0.04, -0.135, 0.15], [0.26, -0.13, 0.12]], [0.12, 0.125, 0.11], 8),
+  );
+  body.position.set(0.14, 0.25, -0.02);
+  const haunch = group(ball(rust, [0, 0.0, 0], [0.19, 0.2, 0.2]), ball(dark, [-0.02, -0.1, 0.1], [0.15, 0.1, 0.12]));
+  haunch.position.set(0.42, 0.23, 0.09);
+  const chest = ball(dark, [-0.17, 0.2, 0.15], [0.19, 0.16, 0.15]);
+  const foot = (size: number, x: number, y: number) => { const one = foxFoot(black, size); one.rotation.set(x, y, 0); return one; };
+  const paws = [-0.42, -0.1].map((x, i) => {
+    const side = i ? 1 : -1, paw = group(tube(black, [[side * -0.02, 0.07, -0.2], [0, 0.03, -0.08], [0, 0, 0.0]], [0.084, 0.07, 0.062], 7), foot(0.084, 0.1, -side * 0.2));
+    paw.position.set(x, 0.1, 0.35);
+    return paw;
+  });
+  const hind = group(tube(black, [[0.03, 0.12, -0.1], [0.01, 0.05, -0.02], [0, 0, 0]], [0.09, 0.07, 0.058], 7), foot(0.082, 0.35, 0.15));
+  hind.position.set(0.36, 0.05, 0.35);
+  hind.rotation.set(-0.1, 0, 0.12);
+  const tail = new Tendril(pandaBrush(pandaRings(5)), 0.88, pandaTail(0.1), 24, 12);
   const held = group(tail.mesh);
-  held.position.set(0.5, 0.2, 0.35);
+  held.position.set(0.5, 0.2, 0.3);
   held.rotation.set(-0.42, 0, -2.75);
   tail.pose(-0.25, 0.08, 0.6);
+  const root = finerSkin(group(body, haunch, chest, ...paws, hind, held, face));
+  young?.({ look, face, front: made.face, held, tail, paws, root });
+  const bamboo = named("life-bamboo", realNow(bambooShoot(0.36, 0.021), 0.25));
 
-  young?.({ look, face, tail, ringed: stops, paws });
-
-  const shoot = std(0x8fbf4a, 0, 0.5), joint = std(0x5f8f2f, 0, 0.6);
-  const bamboo = named("life-bamboo", group(mesh(new THREE.CylinderGeometry(0.02, 0.022, 0.34, 10), shoot), ...[-0.1, 0.02, 0.12].map(y => mesh(new THREE.TorusGeometry(0.0215, 0.005, 6, 14), joint, 0, y, 0))));
-  for (const j of bamboo.children.slice(1)) j.rotation.x = Math.PI / 2;
-  for (const [y, a] of [[0.14, 0.9], [0.17, -0.7], [0.1, -1.3]] as const) { const leaf = mesh(new THREE.SphereGeometry(0.06, 10, 8), joint, Math.sin(a) * 0.055, y + 0.03, 0); leaf.scale.set(0.2, 1, 0.08); leaf.rotation.z = -a; bamboo.add(leaf); }
-
-  return grows(alive(group(body, haunch, chest, ...paws, hind, held, face), piece => {
+  return grows(alive(root, piece => {
     piece.bring(face, bamboo);
     const snore = new Snore(piece, face, [0.42, 0.75, 0.35], 0.2);
     const wag = new Spring(-0.25, 0.9, 0.35);
@@ -235,7 +234,7 @@ export function buildRedPanda(young?: Young<{ look: Animal; face: THREE.Group; t
     };
   }), {
     keep(stage) {
-      look.head.add(put(sprout(), 0.34, 0.4, 0.16, 0.72, 0.2, 0, -0.5));
+      look.head.add(put(sprout(), 0.2, 0.43, 0.12, 0.72, 0.2, 0, -0.3));
       if (stage > 1) face.add(put(wreath(0.46, [0xffffff, 0xff9fb8, 0xffd25a], 0.2, 11), 0, 0.28, 0.14, 1, 0.5));
     },
   });

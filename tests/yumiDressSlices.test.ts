@@ -71,7 +71,8 @@ describe("dressed a piece at a time", () => {
       rig.apply({});
       expect(on()).toEqual([]);
     }
-  });
+    // (A dozen dressings, a finer little one in each: four seconds alone, more beside the other tests.)
+  }, 20_000);
 
   it("is never without a pupil: her own stands in until the new one can be drawn", () => {
     canvas();

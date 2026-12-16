@@ -253,6 +253,21 @@ Every piece Yumi can wear is built in code. There are no model files.
     back and another as they turn: `shine`), `chameleonShape.ts` (kind
     `chroma`). Leaves carry their own colours in their points (`blush`), so
     all of one pet's are one material.
+  - **An animal of wood** (2026-12-16) is dressed in lacquered wood and gold;
+    `souls/woodShape.ts` has what they share (`wood`, `painted`, a plate
+    carved from an outline, bamboo `slats` bent round a body), and each has its
+    own file: `pandaShape.ts` (bamboo, a moon), `deerShape.ts` (cherry wood,
+    its antlers a tree that flowers). The shader is the kind `wood`: its grain
+    runs along the part's own long way, and a part carries its own stain in its
+    points, so every wooden part of a pet is one material. Give each a `color`
+    and delete its `uv`, or it is drawn by itself.
+  - **The fawn's face is Chi's own dog's** (Chi, 2026-12-16: 可以讓小鹿的臉更像
+    我的狗的臉，但要保持小鹿的型): chocolate, a white blaze that is narrow between
+    its eyes and opens into a white muzzle, a cream spot over each eye, tan
+    cheeks, a liver nose, wide dark eyes. Keep them in all five forms, the cream
+    guardian's too, and keep the deer under them: its wedge of a face, leaf ears,
+    antlers and plum blossoms. A mark in a coat is a ball nearly all sunk
+    (`mark`, `dapple`), so it is one skin with it and only its colour shows.
   - **The chameleon changes** (Chi: 會慢慢變色的鱗甲): `changing` runs a colour
     of what she wears along its grain from its nose to its tail, its edge
     every colour at once, lets go of it again, and dyes its mail's four rows

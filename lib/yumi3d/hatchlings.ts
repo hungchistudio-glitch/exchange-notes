@@ -11,16 +11,19 @@ import { real } from "./realism";
 import { bell, bow, crown, flower as blossom, grows, pearls, put, starRing, wreath } from "./keepsakes";
 import { HATCH_NECK } from "./parrot";
 import { jumpRing, rod, tubeClamp } from "./station33Outfit";
-import { setGem } from "./forms/jewels";
+import { gold as jewelGold, setGem } from "./forms/jewels";
 import { finerSkin } from "./skin";
 import type { Tail } from "./forms/kit";
 import { foldedWing, trail, type BirdHead } from "./souls/birdShape";
 import { axoHead, breathing, dressOf as axoDress, hand as axoHand, PALE, PINK, ROSE } from "./souls/axoShape";
 import { animal, blink, furred, gaze, Tendril, type Animal } from "./souls/creatures";
-import { ball, tube } from "./souls/foxShape";
+import { antlers, bough, dapple, DEER, DEER_EYES, deerHeadShape, hoof, horn, onFront, petalSkin, sakura, sakuraPetal, sprig, type Tine } from "./souls/deerShape";
+import { ball, fox, tube } from "./souls/foxShape";
+import { jade } from "./souls/leafShape";
 import { COAT, COVERT, coatOf, crestOf, FLAME, phoenixHead, quillsOf } from "./souls/phoenixLook";
 import { Glow, Motes, Puffs, Ripple } from "./souls/props";
 import { bump, clamp01, hash, hold, mix, smooth, Spring, TAU } from "./souls/soul";
+import { wood } from "./souls/woodShape";
 
 /* =========================================================
    會孵化的蛋 · the egg and six of the seven that come out of it
@@ -475,49 +478,48 @@ export function buildCloudLamb(young?: Young<{ look: Animal; horns: THREE.Mesh[]
   });
 }
 
-/* 開花小鹿: a word for every blossom. */
-export function buildForestFawn(young?: Young<{ look: Animal; antlers: THREE.Group; tips: Array<[number, number, number]>; spots: THREE.Mesh[]; pendant: THREE.Group }>): THREE.Object3D {
-  const gold = brass();
-  const green = phys(0x4f9a56, { roughness: 0.45, clearcoat: 0.35 }), pale = phys(0x86c274, { roughness: 0.45, clearcoat: 0.35 }), bark = std(0x8a6038, 0, 0.75);
+/* 開花小鹿: a word for every blossom. (Made finer, Chi, 2026-12-15: souls/deerShape.ts.) */
+export function buildForestFawn(young?: Young<{ look: Animal; front: (x: number, y: number) => number; tines: Tine[]; blooms: THREE.Object3D[]; pendant: THREE.Group; R: number; petals: THREE.Material; green: THREE.Material; metal: THREE.Material }>): THREE.Object3D {
+  const gold = brass(), metal = jewelGold(0xe2ac52), bark = wood({ dust: 0.05, lit: 0.75 }), green = jade({ gilded: 0.3 }), petalOf = petalSkin();
   const R = 0.2, pendant = group();
   pendant.position.set(0, -0.36, 0.09);
-  const hoop = mesh(new THREE.TorusGeometry(R, 0.0105, 6, 44), bark);
-  const twig = mesh(new THREE.TorusGeometry(R * 1.015, 0.006, 5, 44), gold); twig.rotation.x = 0.07;
-  const leaves = Array.from({ length: 18 }, (_, i) => { const a = (i / 18) * TAU + 0.1, side = i % 2 ? 1 : -1; const one = mesh(new THREE.SphereGeometry(0.034 + hash(i) * 0.008, 8, 6), i % 3 ? green : pale, 0, 0.03, 0); one.scale.set(0.42, 1, 0.16); const held = group(one); held.position.set(Math.cos(a) * (R + side * 0.012), Math.sin(a) * (R + side * 0.012), 0.012); held.rotation.set(0.35 * side, 0.3, a - Math.PI / 2 - side * 0.75 + (side < 0 ? 0 : Math.PI * 0.12)); return held; });
-  const look = animal({ fur: 0xb9713a, pale: 0xfff0da, ears: "none", inner: 0xf2b9a4, muzzle: 0.19, nose: 0x2a1712, eye: 0.1, wide: 0.92 });
-  for (const side of [-1, 1]) {
-    const shell = mesh(new THREE.SphereGeometry(0.19, 16, 12), furred(0xb9713a)); shell.scale.set(1.25, 0.52, 0.3);
-    const inner = mesh(new THREE.SphereGeometry(0.14, 14, 10), std(0xf4c3b0, 0, 0.7), side * 0.01, 0, 0.035); inner.scale.set(1.25, 0.46, 0.2);
-    const ear = group(group(shell, inner)); ear.children[0].position.x = side * 0.19; ear.position.set(side * 0.38, 0.2, -0.04); ear.rotation.z = side * 0.22; look.head.add(ear); look.ears.push(ear);
-    const brow = mesh(new THREE.SphereGeometry(0.045, 10, 8), furred(0xfff0da), side * 0.16, 0.25, 0.4); brow.scale.set(1.2, 0.7, 0.5); look.head.add(brow);
-  }
-  const spots: THREE.Mesh[] = [];
-  for (const [x, y] of [[0, 0.36], [-0.1, 0.42], [0.11, 0.43], [0, 0.48]]) { const spot = mesh(new THREE.SphereGeometry(0.027, 8, 6), furred(0xfff0da), x, y, 0.36 - (y - 0.36) * 1.5); spot.scale.z = 0.4; look.head.add(spot); spots.push(spot); }
-  const antlers = group();
-  const tips: Array<[number, number, number]> = [];
-  for (const side of [-1, 1]) {
-    const main: Array<[number, number, number]> = [[side * 0.14, 0.42, -0.02], [side * 0.24, 0.6, -0.05], [side * 0.42, 0.74, -0.04], [side * 0.46, 0.93, 0]];
-    const branch = (points: Array<[number, number, number]>, r: number) => mesh(taperedTube(new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z))), t => r * (1.1 - t * 0.45), 12, 7), bark);
-    antlers.add(branch(main, 0.027), branch([[side * 0.24, 0.6, -0.05], [side * 0.18, 0.74, -0.02], [side * 0.15, 0.86, 0.02]], 0.021), branch([[side * 0.42, 0.74, -0.04], [side * 0.56, 0.77, 0], [side * 0.65, 0.85, 0.03]], 0.02));
-    tips.push([side * 0.46, 0.95, 0], [side * 0.15, 0.88, 0.02], [side * 0.66, 0.87, 0.03], [side * 0.33, 0.68, 0.0]);
-  }
-  for (const [x, y, z] of tips) antlers.add(mesh(new THREE.SphereGeometry(0.036, 8, 6), pale, x, y, z));
-  bake(antlers);
-  look.head.add(antlers);
-  const face = group(look.group); face.scale.setScalar(0.215); face.position.set(0, -0.035, 0.04);
-  const chest = mesh(new THREE.SphereGeometry(0.085, 20, 14), furred(0xb9713a), 0, -0.145, -0.01); chest.scale.set(1.15, 0.9, 0.8);
-  const bib = mesh(new THREE.SphereGeometry(0.058, 16, 12), furred(0xfff0da), 0, -0.138, 0.03); bib.scale.set(1, 1, 0.8);
-  const hooves = [0, 1].map(() => group(mesh(new THREE.CapsuleGeometry(0.0165, 0.06, 5, 10), furred(0xb9713a), 0, -0.02, 0), mesh(new THREE.CylinderGeometry(0.017, 0.0205, 0.026, 12), std(0x3a241a, 0, 0.5), 0, -0.062, 0.003)));
-  hooves.forEach((hoof, i) => hoof.position.set((i ? 1 : -1) * 0.05, -0.16, 0.052));
-  const cup = group(eggShell("cup", 0.5), freckles("cup", 0.5)); cup.position.set(0.145, -0.15, 0.035); cup.rotation.z = -0.55;
+  // Its hoop: two twigs of cherry wound about each other.
+  const twine = (turn: number, r: number, wide: number) => bough(Array.from({ length: 25 }, (_, i) => { const a = -Math.PI / 2 + turn * 0.1 + (i / 24) * TAU * 1.02, w = a * 7 + turn * Math.PI, far = R + Math.cos(w) * wide; return [Math.cos(a) * far, Math.sin(a) * far, Math.sin(w) * wide] as const; }), r, bark, { segments: 44, around: 5, tip: 0.62, old: 0x6a3018, young: 0xa8552e });
+  const hoop = bake(group(twine(0, 0.0105, 0.0055), twine(1, 0.0078, 0.0085)));
+  const leaves = Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * TAU + 0.22, side = i % 2 ? 1 : -1, one = sprig(0.058 + hash(i) * 0.016, green, i), held = group(one); held.position.set(Math.cos(a) * (R + side * 0.008), Math.sin(a) * (R + side * 0.008), 0.01); held.rotation.set(0.3 * side, 0.3, a - Math.PI / 2 - side * 0.75 + (side < 0 ? 0 : Math.PI * 0.12)); return held; });
+  // Three buds open on it already.
+  const opened = bake(group(...([[2.5, 0.03], [2.82, 0.021], [0.5, 0.025]] as const).map(([a, r], i) => { const one = sakura(r, petalOf, metal, { seed: i }); one.position.set(Math.cos(a) * R, Math.sin(a) * R, 0.018); one.rotation.set(-0.2, 0.2, i); return one; })));
+
+  const coat = DEER, fur = fox(coat.fur, 0.5), pale = fox(coat.pale, 0.6), shin = fox(coat.leg, 0.3);
+  const made = deerHeadShape({ coat, eyes: DEER_EYES[young ? 1 : 0], grown: young ? 0.35 : 0, ears: young ? 0.52 : 0.5 }), { look } = made;
+  const horned = antlers(young ? 1 : 0, young ? 0.82 : 0.6, bark, young ? 0.036 : 0.033, { young: 0xb0623a });
+  look.head.add(horned.wood);
+  // A bud on each tine; its words open them.
+  if (!young) look.head.add(bake(group(...horned.tines.map(({ tip }, i) => { const one = sakura(0.042, petalOf, metal, { open: 0.12, seed: i }); one.position.set(...tip); one.rotation.set(-0.9, (i % 2 ? 1 : -1) * 0.4, i); return one; }))));
+  const face = group(look.group); face.scale.setScalar(0.205); face.position.set(0, -0.03, 0.05);
+  // Sitting on the hoop's foot: its chest white, plum blossoms on its haunches.
+  const torso = [tube(fur, [[0, -0.07, 0.012], [0, -0.115, 0.0], [0, -0.165, -0.018]], [0.044, 0.058, 0.064], 8), ...[-1, 1].map(side => ball(fur, [side * 0.07, -0.162, -0.004], [0.04, 0.046, 0.058]))];
+  const spotAt = onFront(torso);
+  const spots = ([[0.072, -0.135, 0.0085], [0.092, -0.152, 0.0075], [0.066, -0.16, 0.0075], [0.084, -0.176, 0.0065]] as const).flatMap(([x, y, r]) => [-1, 1].map(side => { const { at, out } = spotAt(side * x, y); return dapple(pale, at, out, r); }));
+  const chest = group(...torso, ball(pale, [0, -0.11, 0.034], [0.034, 0.05, 0.032]), ball(pale, [0, -0.15, 0.03], [0.03, 0.036, 0.03]), ...spots);
+  const hooves = [-1, 1].map(side => {
+    const foot = hoof(0.0135, horn(), young ? metal : undefined); foot.position.y = -0.072;
+    const leg = group(tube(fur, [[0, 0.004, -0.004], [0, -0.028, 0.002]], [0.021, 0.0145], 5), tube(shin, [[0, -0.026, 0.002], [0, -0.048, 0.001], [0, -0.056, 0]], [0.0145, 0.0112, 0.012], 6), foot);
+    leg.position.set(side * 0.03, -0.122, 0.048);
+    return leg;
+  });
+  const hind = [-1, 1].map(side => { const foot = hoof(0.0128, horn(), young ? metal : undefined); foot.position.set(side * 0.088, -0.195, 0.05); foot.rotation.y = side * 0.3; return group(tube(shin, [[side * 0.078, -0.186, 0.0], [side * 0.087, -0.178, 0.048]], [0.018, 0.0125], 5), foot); });
+  const scut = ball(pale, [-0.096, -0.142, -0.05], [0.022, 0.027, 0.022]);
+  const fawn = finerSkin(group(chest, ...hooves, ...hind, scut, face));
+  const cup = group(eggShell("cup", 0.5), freckles("cup", 0.5)); cup.position.set(0.15, -0.15, 0.02); cup.rotation.z = -0.55;
   const bail = mesh(new THREE.TorusGeometry(0.026, 0.008, 8, 20), gold, 0, R + 0.028, 0);
-  pendant.add(hoop, twig, ...leaves, chest, bib, ...hooves, face, cup, bail);
-  young?.({ look, antlers, tips, spots, pendant });
+  pendant.add(hoop, ...leaves, opened, fawn, cup, bail);
+  const kept: THREE.Object3D[] = [];
+  young?.({ look, front: made.face, tines: horned.tines, blooms: kept, pendant, R, petals: petalOf, green, metal });
   return grows(alive(group(fineChain(gold), pendant), piece => {
-    const pink = phys(0xff9fc0, { roughness: 0.5, side: THREE.DoubleSide }), white = phys(0xfff3f7, { roughness: 0.5, side: THREE.DoubleSide }), eye = std(0xffd25a, 0, 0.5);
-    const flower = (material: THREE.Material) => bake(group(...Array.from({ length: 5 }, (_, i) => { const a = (i / 5) * TAU; const petal = mesh(new THREE.SphereGeometry(0.045, 6, 4), material, Math.cos(a) * 0.052, Math.sin(a) * 0.052, 0); petal.scale.set(1, 0.72, 0.28); petal.rotation.z = a; return petal; }), mesh(new THREE.SphereGeometry(0.026, 8, 6), eye, 0, 0, 0.014)));
-    const blooms = tips.map(([x, y, z], i) => { const one = piece.bring(antlers, flower(i % 2 ? white : pink)); one.position.set(x, y, z + 0.04); return { one, spring: new Spring(0, 1.6, 0.42) }; });
-    const petals = new Motes(piece, pendant, 10, new THREE.CircleGeometry(0.0095, 8), pink);
+    // (The next form's are its own, on it from the first: `kept`.)
+    const blooms = (kept.length ? kept : horned.tines.map(({ tip }, i) => { const one = piece.bring(look.head, sakura(0.1, petalOf, metal, { seed: i + 3 })); one.position.set(tip[0], tip[1], tip[2] + 0.03); return one; })).map(one => ({ one, spring: new Spring(kept.length ? 1 : 0, 1.6, 0.42) }));
+    const petals = new Motes(piece, pendant, 10, sakuraPetal(0.02, petalOf).geometry, petalOf);
     const snore = new Snore(piece, face, [0.5, 0.4, 0.5], 0.24);
     const breeze = new Glow(piece, pendant, 0xffe0a0, 0.5);
     return f => {
@@ -526,13 +528,14 @@ export function buildForestFawn(young?: Young<{ look: Animal; antlers: THREE.Gro
       piece.move(face, 0, -(1 - k) * 0.045 + f.joy * 0.012, (1 - k) * 0.012);
       look.head.rotation.x += (1 - k) * 0.3;
       look.head.rotation.z += Math.sin(f.c * 0.5) * 0.06 + (1 - k) * 0.16;
-      look.ears.forEach((ear, i) => { const flick = f.act(3 + i * 4, 4.5 + i, 0.5); ear.rotation.z = (i ? 1 : -1) * (0.22 - (1 - k) * 0.5 + (flick >= 0 ? Math.sin(flick * Math.PI * 4) * 0.3 * k : 0) + f.joy * 0.3); });
+      look.ears.forEach((ear, i) => { const flick = f.act(3 + i * 4, 4.5 + i, 0.5); ear.rotation.z = (i ? 1 : -1) * (-(1 - k) * 0.42 + (flick >= 0 ? Math.sin(flick * Math.PI * 4) * 0.3 * k : 0) + f.joy * 0.3); });
       // Two are always out; the day's words open the rest. A finger opens them all.
-      const open = 2 + f.world.study * 6;
+      const open = 2 + f.world.study * (blooms.length - 2);
       blooms.forEach(({ one, spring }, i) => {
         const out = Math.max(0, spring.to(Math.max(clamp01(open - i), smooth(f.joy * 2 - i * 0.08)) * (0.62 + k * 0.38), f.dt));
+        if (kept.length) { piece.size(one, 0.66 + Math.min(1.1, out) * 0.34); return; }
         one.visible = out > 0.02; one.scale.setScalar(Math.max(0.01, out) * 1.15);
-        one.rotation.set(Math.sin(f.t * 1.1 + i) * 0.14, Math.sin(f.t * 0.8 + i * 2) * 0.2, f.t * 0.08 + i);
+        one.rotation.set(-0.2 + Math.sin(f.t * 1.1 + i) * 0.14, Math.sin(f.t * 0.8 + i * 2) * 0.2, f.t * 0.08 + i);
       });
       leaves.forEach((held, i) => piece.turn(held, Math.sin(f.t * 1.5 + i * 0.7) * 0.08, 0, Math.sin(f.t * 1.2 + i * 0.9) * 0.07 + f.joy * Math.sin(f.t * 15 + i) * 0.12));
       const stamp = f.act(8, 8, 1.6);

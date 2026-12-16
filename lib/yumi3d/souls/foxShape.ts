@@ -59,7 +59,7 @@ const SIDES = [-1, 1] as const;
 const turned = <T extends THREE.Object3D>(object: T, x: number, y = 0, z = 0): T => { object.rotation.set(x, y, z); return object; };
 
 /** A shape turned round its own middle line: (radius, height) pairs, flattened front to back. */
-function leaf(material: THREE.Material, profile: ReadonlyArray<readonly [number, number]>, flat: number) {
+export function leaf(material: THREE.Material, profile: ReadonlyArray<readonly [number, number]>, flat: number) {
   const one = mesh(new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 10), material);
   one.scale.z = flat;
   return one;
@@ -99,7 +99,7 @@ function ear(coat: FoxCoat, tall: number, tip: number, dark: number, side: numbe
 }
 
 /** Its nose: broad and flat at its top, drawn in below, a nostril at each side and the line down to its lip. */
-function noseGeometry(r: number) {
+export function noseGeometry(r: number) {
   const g = new THREE.SphereGeometry(r, 16, 11);
   g.deleteAttribute("uv");
   const at = g.attributes.position as THREE.BufferAttribute;
