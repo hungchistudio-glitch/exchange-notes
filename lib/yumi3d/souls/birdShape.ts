@@ -37,11 +37,11 @@ export type Stops = ReadonlyArray<readonly [at: number, colour: THREE.ColorRepre
  * comes up between them, `scale` how big they are beside the whole of it.
  * The skin is one material, its biggest part's: give every part the same.
  */
-export function plumage(colour: THREE.ColorRepresentation, o: { edge?: THREE.ColorRepresentation; glow?: THREE.ColorRepresentation; lit?: number; scale?: number; flow?: V3; /** How far they throw colours back as they turn, 0..1: a hummingbird's. */ shine?: number } = {}) {
+export function plumage(colour: THREE.ColorRepresentation, o: { edge?: THREE.ColorRepresentation; glow?: THREE.ColorRepresentation; lit?: number; scale?: number; flow?: V3; /** How far they throw colours back as they turn, 0..1: a hummingbird's. */ shine?: number; /** How plainly each is edged where the coat is dark, 0..1: a budgerigar's. */ barred?: number } = {}) {
   return real(phys(colour, {
     roughness: 0.74, sheen: 0.14, sheenRoughness: 0.5, sheenColor: new THREE.Color(colour).lerp(new THREE.Color(0xffffff), 0.2), envMapIntensity: 0.65,
     emissive: 0xffffff, emissiveIntensity: o.lit ?? 0.5,
-  }), { skin: { kind: "plumage", scale: o.scale, tint: o.edge, glow: o.glow, flow: o.flow ?? [0, -1, -0.3], ...(o.shine ? { pupil: [o.shine, 0] as const } : {}) } });
+  }), { skin: { kind: "plumage", scale: o.scale, tint: o.edge, glow: o.glow, flow: o.flow ?? [0, -1, -0.3], ...(o.shine || o.barred ? { pupil: [o.shine ?? 0, o.barred ?? 0] as const } : {}) } });
 }
 
 /** What every feather of a bird is drawn with: its colours are in its points, `glow` is the light along its shaft and edges. */
@@ -353,15 +353,15 @@ export const beakMouth = (lower: THREE.Group) => ({ group: lower, set(k: number)
  * from `shank` (its heel, in the foot's own frame) down to it, three toes
  * before and one behind, each in two joints, a talon at its end.
  */
-export function birdFoot(skin: THREE.Material, claw: THREE.Material, size: number, shank?: V3, grip = 0) {
+export function birdFoot(skin: THREE.Material, claw: THREE.Material, size: number, shank?: V3, grip = 0, /** Of fewer triangles, where it is small. */ plain = false) {
   const toe = (angle: number, long: number, back = false) => {
     const s = Math.sin(angle), c = Math.cos(angle), r = size * 0.15;
     const on = (far: number, up: number): V3 => [s * far, up, c * far];
     const line = [on(0, r * 1.5), on(long * 0.42, r * 1.9), on(long * 0.78, r * (1.2 - grip * 2)), on(long, r * (0.95 - grip * 5))];
-    const joint = taperedTube(new THREE.CatmullRomCurve3(line.map(p => new THREE.Vector3(...p))), t => r * (1 - t * 0.34) * (1 + 0.12 * Math.cos(t * Math.PI * 6)), back ? 4 : 6, 5);
+    const joint = taperedTube(new THREE.CatmullRomCurve3(line.map(p => new THREE.Vector3(...p))), t => r * (1 - t * 0.34) * (1 + 0.12 * Math.cos(t * Math.PI * 6)), back || plain ? 4 : 6, plain ? 4 : 5);
     joint.deleteAttribute("uv");
     const end = line[3], tip = long + size * 0.36;
-    const nail = taperedTube(new THREE.CatmullRomCurve3([end, on(long + size * 0.16, r * (1.15 - grip * 6)), on(tip, r * (0.1 - grip * 9))].map(p => new THREE.Vector3(...(p as [number, number, number])))), t => r * 0.62 * (1 - t * 0.94), 3, 4);
+    const nail = taperedTube(new THREE.CatmullRomCurve3([end, on(long + size * 0.16, r * (1.15 - grip * 6)), on(tip, r * (0.1 - grip * 9))].map(p => new THREE.Vector3(...(p as [number, number, number])))), t => r * 0.62 * (1 - t * 0.94), plain ? 2 : 3, plain ? 3 : 4);
     nail.deleteAttribute("uv");
     return [mesh(joint, skin), mesh(nail, claw)];
   };

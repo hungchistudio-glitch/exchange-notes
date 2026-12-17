@@ -372,7 +372,7 @@ describe("an egg (Chi, 2026-12-10)", () => {
     expect(eggShelf()).toHaveTextContent("7");
     expect(within(eggShelf()).queryByRole("button", { name: "Hatch it" })).toBeNull();
     // Two thirds in: their colour is on the shell and they can be heard, and still no name.
-    expect(eggShelf().querySelector("[data-egg-tone]")).toHaveAttribute("data-egg-tone", "#4fb7a0");
+    expect(eggShelf().querySelector("[data-egg-tone]")).toHaveAttribute("data-egg-tone", "#cf2f3c");
     expect(within(eggShelf()).getByRole("button", { name: "Listen" })).toBeInTheDocument();
     expect(eggShelf().textContent).not.toContain("dragonling");
     vi.restoreAllMocks();

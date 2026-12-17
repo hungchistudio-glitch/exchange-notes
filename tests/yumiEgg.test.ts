@@ -9,6 +9,9 @@ import { LANGUAGE_CODES } from "@/lib/languages";
    same stairs and the same clues, each on its own side. */
 const folder = join(process.cwd(), "supabase/migrations");
 const rule = readFileSync(join(folder, readdirSync(folder).find(name => name.endsWith("_yumi_shop_seventh_egg.sql"))!), "utf8");
+/** The clues as the database was last told them: the dragon's colour changed on 2026-12-16. */
+const clues = readdirSync(folder).filter(name => name.endsWith(".sql")).sort().map(name => readFileSync(join(folder, name), "utf8"))
+  .filter(sql => sql.includes("function private.yumi_egg_clue(p_item_id text) returns")).at(-1)!;
 
 describe("an egg by threes", () => {
   it("takes 3 words, then 9, 27, and 81 for every one after", () => {
@@ -39,7 +42,7 @@ describe("an egg by threes", () => {
     expect(Object.keys(EGG_CLUES).sort()).toEqual(HATCHLING_ITEMS.map(({ id }) => id).sort());
     expect(Object.values(EGG_CLUES).map(({ voice }) => voice).sort()).toEqual([...EGG_VOICES].sort());
     expect(new Set(Object.values(EGG_CLUES).map(({ tone }) => tone)).size).toBe(7);
-    const said = [...rule.matchAll(/\('(hatch-[a-z-]+)', '(#[0-9a-f]{6})', '([a-z]+)'\)/g)].map(([, id, tone, voice]) => [id, { tone, voice }]);
+    const said = [...clues.matchAll(/\('(hatch-[a-z-]+)', '(#[0-9a-f]{6})', '([a-z]+)'\)/g)].map(([, id, tone, voice]) => [id, { tone, voice }]);
     expect(Object.fromEntries(said)).toEqual(EGG_CLUES);
   });
 });

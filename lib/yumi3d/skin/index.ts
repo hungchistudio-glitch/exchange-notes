@@ -13,6 +13,8 @@ const painted = new THREE.Color();
 
 /** Which way fur lies when a part does not say (realism/fur.ts, DEFAULTS.flow), as a unit. */
 const FLOW = [0, -1 / Math.hypot(1, 0.4), -0.4 / Math.hypot(1, 0.4)] as const;
+/** Kinds whose own `flow` says which way they lie. */
+const OWN_FLOW: ReadonlySet<string> = new Set(["plumage", "koi", "night", "dragon", "fleece"]);
 
 /* =========================================================
    One skin for each little one (Chi, 2026-12-13: 我們要專心把寵物質感外觀
@@ -166,7 +168,7 @@ export function fuse(root: THREE.Object3D, outside = 0): THREE.SkinnedMesh | nul
     }
     // Its fur lies as it did on the part: the part's own flow, turned into the animal's frame.
     const marks = (mesh.material as THREE.Material).userData.real as { fur?: { flow?: readonly number[] }; skin?: { kind?: string; flow?: readonly number[]; bare?: boolean } } | undefined;
-    const flow = marks?.fur?.flow ?? (marks?.skin?.kind === "plumage" || marks?.skin?.kind === "koi" ? marks.skin.flow : undefined) ?? FLOW;
+    const flow = marks?.fur?.flow ?? (OWN_FLOW.has(marks?.skin?.kind ?? "") ? marks?.skin?.flow : undefined) ?? FLOW;
     const turned = new THREE.Vector3(flow[0], flow[1], flow[2]).transformDirection(local);
     for (const one of made) if (one.kind !== Kind.Sweep) one.flow = [turned.x, turned.y, turned.z];
     if (marks?.skin?.bare) for (const one of made) one.bare = true;

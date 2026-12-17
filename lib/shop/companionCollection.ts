@@ -57,7 +57,7 @@ const COMPANIONS: Row[] = [
 ];
 
 const HATCHLINGS: Row[] = [
-  ["hatch-dragon", "charm", 99, "#4fb7a0", n("噴煙圈小龍", "Smoke-ring dragonling", "Dragonnet aux ronds de fumée", "Draghetto dagli anelli di fumo", "Dragoncito de los aros de humo", "けむりの輪の子ドラゴン", "연기 고리 아기 용")],
+  ["hatch-dragon", "charm", 99, "#d9483b", n("噴煙圈小龍", "Smoke-ring dragonling", "Dragonnet aux ronds de fumée", "Draghetto dagli anelli di fumo", "Dragoncito de los aros de humo", "けむりの輪の子ドラゴン", "연기 고리 아기 용")],
   ["hatch-phoenix", "head", 99, "#f2662c", n("餘燼小鳳凰", "Ember phoenix chick", "Poussin phénix de braise", "Pulcino di fenice ardente", "Polluelo de fénix en ascuas", "残り火のひなフェニックス", "불씨 아기 불사조")],
   ["hatch-star-whale", "earrings", 99, "#2d4fa8", n("星空小鯨魚", "Starry whale calf", "Baleineau étoilé", "Balenottero stellato", "Ballenato estrellado", "星空の子クジラ", "별하늘 아기 고래")],
   ["hatch-cloud-lamb", "pin", 99, "#eef4fb", n("雲朵小羊", "Cloud lamb", "Agneau nuage", "Agnellino nuvola", "Corderito nube", "雲の子ヒツジ", "구름 아기 양")],
@@ -72,7 +72,8 @@ export type EggVoice = (typeof EGG_VOICES)[number];
 export type EggClue = { tone: string | null; voice: EggVoice | null };
 /** The colour each shows through the shell, and its voice; the same seven lines stand in `private.yumi_egg_clue`. */
 export const EGG_CLUES: Readonly<Record<string, { tone: string; voice: EggVoice }>> = {
-  "hatch-dragon": { tone: "#4fb7a0", voice: "puff" },
+  // Redder than its own coral: through a white shell that would pass for the phoenix.
+  "hatch-dragon": { tone: "#cf2f3c", voice: "puff" },
   "hatch-phoenix": { tone: "#f2662c", voice: "cheep" },
   "hatch-star-whale": { tone: "#2d4fa8", voice: "song" },
   // The sky it came from: its own white would not show on a white shell.

@@ -275,6 +275,25 @@ Every piece Yumi can wear is built in code. There are no model files.
     `hung`): the smile of one the right way up is a sad one upside down. Its
     cloak is `BatWing`, posed on the CPU from shut (0) to open (1); a wing held
     open for good is `spreadWing`, its bones and skin one piece.
+  - **An animal of the divine** (2026-12-16) is dressed in white silver, star
+    sapphire and enamel; `souls/silverShape.ts` has what they share (`plate`,
+    `edge`, `framed`, `line`, `gemStar`, `moon`, `galaxy`, `constellation`),
+    and each has its own file: `whaleShape.ts` (kind `night`: the sky is in its
+    back, a galaxy in its breastplate), `lambShape.ts` (kind `fleece`: wool that
+    is cloud, with lightning in it), `dragonShape.ts` (kind `dragon`: scales
+    edged in gold, plates down its front), `parrotShape.ts` (`plumage` with
+    `barred`; what it is known by is speech, so its silver is speech bubbles, a
+    quill for a sword and a scroll in seven colours for a shield). Silver needs
+    a horizon to reflect, or it is grey clay: the kind `silver` brings its own.
+  - **The dragon is warm** (Chi, 2026-12-16: 龍想換暖色系): coral red to amber,
+    gold at the edges of its scales, cream plates. The phoenix keeps orange. It
+    carries no pearl (Chi: 拿掉龍珠), and no cord of its nest crosses its face.
+  - A parrot's seven tail feathers are the app's seven languages, `TONGUES`, in
+    that order in every form; nothing may stand in front of a guardian's fan of
+    them. A hooked beak hides the mouth from the front, so it speaks with its
+    lower beak and its crest.
+  - Plates laid on a belly need to stand out from the skin by some seven tenths
+    of their base (`lift`), or the skin shows through them in specks.
   - Nothing inside a shell's mouth carries the lines of its growing: squeezed
     into a few triangles they were teeth of a saw. A patch of colour in an opal
     goes out toward its edges; cut off short it looked like torn paper.

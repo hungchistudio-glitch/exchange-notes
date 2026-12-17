@@ -322,6 +322,8 @@ export type Spread = {
   bone: THREE.Material;
   boneColour?: THREE.ColorRepresentation;
   thick?: number;
+  /** Into how many lengths a finger is cut, 11 where it is seen close. */
+  joints?: number;
 };
 export function spreadWing(o: Spread) {
   const { span, side } = o, wrist = o.wrist ?? [0.32, 0.34], elbow = o.elbow ?? [0.15, 0.02], body = o.body ?? [[0.0, -0.3], [0.03, -0.56]];
@@ -347,7 +349,7 @@ export function spreadWing(o: Spread) {
   const r = (o.thick ?? 0.019) * span, along = (f: (t: number) => Flat, n = 8, z = 0.006) => Array.from({ length: n + 1 }, (_, i) => solid(f(i / n), z));
   const bones = [
     rod(along(arm), t => r * (1.5 - t * 0.3), 8),
-    ...fingers.map((_, k) => rod(along(t => bone(k + 1, t)), t => r * (1.08 - t * 0.84) * (1 + 0.42 * Math.exp(-(((t - 0.48) / 0.07) ** 2))), 11)),
+    ...fingers.map((_, k) => rod(along(t => bone(k + 1, t)), t => r * (1.08 - t * 0.84) * (1 + 0.42 * Math.exp(-(((t - 0.48) / 0.07) ** 2))), o.joints ?? 11)),
   ];
   return { skin: group(...cells), bones: group(...bones), /** A place on its arm, or on its `k`th finger. */ at: (k: number, t: number, z = 0) => solid(k ? bone(k, t) : arm(t), z), wrist: solid(wrist) };
 }
