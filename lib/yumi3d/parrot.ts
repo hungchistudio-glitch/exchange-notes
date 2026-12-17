@@ -1,17 +1,19 @@
 import * as THREE from "three";
 
 import { cjkSansFor } from "@/lib/fonts/cjkFaces";
-import type { LanguageCode } from "@/lib/languages";
 
 import { alive, Snore, type Young } from "./companions";
-import { eggShell, freckles } from "./eggShell";
 import { bow, crown, grows, put } from "./keepsakes";
-import { bake, brass, clothBand, group, mesh, named, phys, std, taperedTube, type NeckPiece } from "./outfitKit";
-import { real } from "./realism";
-import { rod } from "./station33Outfit";
-import { blink, furred, gaze, Tendril } from "./souls/creatures";
+import { clothBand, group, named, phys, std, type NeckPiece } from "./outfitKit";
+import { finerSkin } from "./skin";
+import { birdFoot, plume, trail } from "./souls/birdShape";
+import { blink, gaze, LID, LID_SHUT } from "./souls/creatures";
+import { ball, tube } from "./souls/foxShape";
+import { CREST, parrotDress, parrotHead, sideWing, tongue, TONGUES, type ParrotDress, type ParrotHead } from "./souls/parrotShape";
 import { Glow, Motes, Ripple } from "./souls/props";
-import { bump, clamp01, hash, hold, mix, smooth, Spring, TAU } from "./souls/soul";
+import { bump, clamp01, hash, hold, mix, smooth, Spring } from "./souls/soul";
+
+export { TONGUES };
 
 /* =========================================================
    七語小鸚鵡 · the seventh hatchling, for the seven languages (Chi,
@@ -26,58 +28,10 @@ import { bump, clamp01, hash, hold, mix, smooth, Spring, TAU } from "./souls/sou
 
    Grown, its tail is longer, and at the last it greets in all seven, one
    after another.
+
+   Made finer (2026-12-16): its shape, its feathers and its colours are
+   souls/parrotShape.ts's, as all its later forms' are.
    ========================================================= */
-
-/** The seven, from the reader's left: a feather each, and how each says hello. */
-export const TONGUES: ReadonlyArray<readonly [code: LanguageCode, colour: number, hello: string]> = [
-  ["zh-TW", 0xee3f52, "你好"],
-  ["es", 0xff8b2e, "¡Hola!"],
-  ["ko", 0xffcf33, "안녕"],
-  ["it", 0x3fbf6b, "Ciao!"],
-  ["en", 0x27b7c9, "Hello!"],
-  ["fr", 0x3b6df0, "Bonjour"],
-  ["ja", 0xb457e6, "こんにちは"],
-];
-
-const VIOLET = 0x8f7be8, DEEP = 0x5b45b8;
-
-/** A tail feather's own cloth: violet at the root, then its colour; a pale quill, and barbs off it. */
-function vane(colour: number): THREE.DataTexture {
-  const W = 32, H = 128;
-  const data = new Uint8Array(W * H * 4);
-  const root = new THREE.Color(DEEP), own = new THREE.Color(colour), tip = new THREE.Color(colour).lerp(new THREE.Color(0xffffff), 0.22), white = new THREE.Color(0xffffff), c = new THREE.Color();
-  for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
-    const t = y / (H - 1);
-    // Round the feather its flat front is a quarter of the way, and its back three.
-    const off = Math.abs(((x / W) * 2) % 1 - 0.5) * 2;
-    c.copy(root).lerp(own, smooth((t - 0.06) / 0.26)).lerp(tip, smooth((t - 0.78) / 0.22));
-    c.multiplyScalar(0.92 - 0.2 * Math.max(0, Math.sin((t * 26 + off * 2.2) * TAU)) * smooth(off * 3));
-    c.lerp(white, (1 - smooth((off - 0.02) / 0.09)) * 0.5 * (1 - t * 0.7));
-    c.convertLinearToSRGB();
-    data.set([clamp01(c.r) * 255, clamp01(c.g) * 255, clamp01(c.b) * 255, 255], (y * W + x) * 4);
-  }
-  return cloth(data, W, H);
-}
-
-/** Its coat: the small feathers laid over each other. On the body they pale over the breast; on a wing each has a pale edge. */
-function down(wing = false): THREE.DataTexture {
-  const W = 128, H = 64;
-  const data = new Uint8Array(W * H * 4);
-  const coat = new THREE.Color(wing ? DEEP : VIOLET), pale = new THREE.Color(0xd8cfff), c = new THREE.Color();
-  for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
-    // The front of a lathe is where it begins and ends.
-    const u = Math.min(x, W - x) / (W / 2), v = y / (H - 1);
-    const breast = Math.exp(-((u / 0.27) ** 2) - ((v - 0.46) / 0.26) ** 2);
-    const rows = wing ? 7 : 15, round = wing ? 10 : 22;
-    const row = Math.floor(v * rows), k = ((x / W) * round + (row % 2) / 2) % 1, rim = Math.abs(k - 0.5) * 2, at = v * rows - row;
-    const edge = wing ? smooth((0.14 + rim * rim * 0.62 - at) / 0.14) : smooth((1 - at - (1 - rim * rim) * 0.42) / 0.3);
-    if (wing) c.copy(coat).multiplyScalar(0.8 + at * 0.35).lerp(pale, edge * 0.62);
-    else c.copy(coat).lerp(pale, breast * 0.85).multiplyScalar(1 - 0.16 * edge * (0.35 + breast * 0.65));
-    c.convertLinearToSRGB();
-    data.set([clamp01(c.r) * 255, clamp01(c.g) * 255, clamp01(c.b) * 255, 255], (y * W + x) * 4);
-  }
-  return cloth(data, W, H);
-}
 
 /** A texture from pixels, smooth near and far; `times` round where it repeats. */
 function cloth(data: Uint8Array, W: number, H: number, times = 1): THREE.DataTexture {
@@ -106,9 +60,6 @@ function silk(): THREE.DataTexture {
   }
   return cloth(data, W, H, 7);
 }
-
-/** A long feather's width along it: narrow, wide past the middle, and a round end. */
-const plume = (wide: number) => (t: number) => wide * (0.3 + 0.7 * smooth(t / 0.62)) * (t > 0.8 ? Math.sqrt(Math.max(0.0006, 1 - ((t - 0.8) / 0.2) ** 2)) : 1);
 
 // ---------------------------------------------------------- what it says
 
@@ -142,75 +93,51 @@ function bubble(word: string, colour: number): Uint8ClampedArray | null {
 
 const FAN = 0.145;
 
-export function buildParrot(young?: Young<{ head: THREE.Group; bird: THREE.Group }>): NeckPiece {
-  // Feathers of barbs on vanes; dark eyes under a cornea (realism/).
-  const plumage = { skin: { kind: "feather" as const, flow: [0, -1, -0.3] as const } };
-  const coat = real(furred(VIOLET), plumage), cream = real(furred(0xfffaf0), plumage);
-  const ink = real(phys(0x0a0a10, { roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.03 }), { skin: { kind: "eye" } }), shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.9 });
-  const honey = phys(0xf3b65c, { roughness: 0.28, clearcoat: 0.9 }), rosy = phys(0xc99aa8, { roughness: 0.55 });
-
-  // Its body: one round shape from the neck to where the tail comes out.
-  const outline = new THREE.CatmullRomCurve3([[0.004, -0.262], [0.078, -0.24], [0.142, -0.172], [0.176, -0.07], [0.168, 0.03], [0.134, 0.11], [0.09, 0.16], [0.004, 0.185]].map(([x, y]) => new THREE.Vector3(x, y, 0)));
-  const body = mesh(new THREE.LatheGeometry(outline.getPoints(22).map(p => new THREE.Vector2(Math.max(0.0001, p.x), p.y)), 32), real(phys(0xffffff, { map: down(), roughness: 0.86, sheen: 0.6, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xcfc5ff) }), plumage));
-  body.scale.z = 0.94;
-// Its breast paler, as if the light came up through the down.
-
-  // Wings: pale-edged scales over long dark feathers.
-  const feathered = real(phys(0xffffff, { map: down(true), roughness: 0.8, sheen: 0.5, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xa795f5) }), plumage);
+export function buildParrot(young?: Young<{ d: ParrotDress; head: ParrotHead; bird: THREE.Group }>): NeckPiece {
+  const grown = young ? 1 : 0, d = parrotDress({ scale: 0.03, metalScale: 0.02 });
+  // Its body: round, its breast paler, drawn out behind to where its tail is set.
+  const body = group(
+    tube(d.main, [[0, -0.245, -0.035], [0, -0.17, -0.005], [0, -0.07, 0.005], [0, 0.04, 0.0], [0, 0.14, 0.01]], [0.07, 0.146, 0.17, 0.142, 0.115], 14, 10),
+    ball(d.breast, [0, -0.06, 0.066], [0.142, 0.17, 0.132]),
+    ball(d.back, [0, 0.0, -0.06], [0.15, 0.17, 0.11]),
+    ...[-1, 1].map(side => ball(d.main, [side * 0.07, -0.2, 0.055], [0.056, 0.062, 0.056])),
+  );
+  // Wings folded down its sides: dark feathers, each edged in white.
   const wings = [-1, 1].map(side => {
-    const long = real(furred(0x3b2c86), plumage);
-    const shoulder = mesh(new THREE.SphereGeometry(0.1, 22, 16), feathered, side * 0.012, -0.05, 0); shoulder.scale.set(0.3, 1.05, 0.95);
-    const quills = [0, 1, 2].map(i => { const q = mesh(new THREE.SphereGeometry(0.06, 14, 10), long, side * (0.006 - i * 0.005), -0.17 - i * 0.026, -0.032 - i * 0.018); q.scale.set(0.2, 1.7 - i * 0.12, 0.52); q.rotation.x = 0.28; return q; });
-    const wing = named(side < 0 ? "wing0" : "wing1", group(bake(group(shoulder, ...quills))));
-    wing.position.set(side * 0.162, 0.052, 0.03);
-    wing.rotation.set(0.1, side * -0.5, side * 0.1);
+    const wing = named(side < 0 ? "wing0" : "wing1", sideWing(side, 0.33, d));
+    wing.position.set(side * 0.142, 0.05, 0.05);
+    wing.rotation.set(0.2, side * -0.72, side * 0.12);
     return wing;
   });
 
-  // Its head: a pale face, a violet crown, and the shell it listens in.
-  const head = group();
-  const skull = mesh(new THREE.SphereGeometry(0.172, 28, 22), coat); skull.scale.set(1.06, 0.97, 0.97);
-  const mask = mesh(new THREE.SphereGeometry(0.154, 24, 18), cream, 0, -0.016, 0.037); mask.scale.set(1.04, 0.97, 0.98);
-  const cheeks = [-1, 1].map(side => { const c = mesh(new THREE.SphereGeometry(0.034, 14, 10), phys(0x8465f5, { roughness: 0.5 }), side * 0.113, -0.07, 0.127); c.scale.set(1, 0.7, 0.4); c.rotation.set(0.3, side * 0.66, side * -0.25); return c; });
-  const eyes = [-1, 1].map(side => {
-    const eye = bake(group(mesh(new THREE.SphereGeometry(0.0335, 20, 16), ink), mesh(new THREE.SphereGeometry(0.0112, 10, 8), shine, -0.009, 0.013, 0.0262), mesh(new THREE.SphereGeometry(0.005, 8, 6), shine, 0.011, -0.011, 0.0285)));
-    eye.position.set(side * 0.092, 0.006, 0.157); eye.rotation.y = side * 0.4;
-    return eye;
-  });
-  const cere = [-1, 1].map(side => { const c = mesh(new THREE.SphereGeometry(0.0165, 14, 10), phys(0x8fc3f7, { roughness: 0.35, clearcoat: 0.6 }), side * 0.0125, 0.003, 0.187); c.scale.set(1.05, 0.72, 0.75); return c; });
-  // Short, broad, and turned straight down.
-  const upper = group(mesh(taperedTube(new THREE.CatmullRomCurve3([[0, 0.014, -0.012], [0, 0.012, 0.016], [0, -0.008, 0.031], [0, -0.034, 0.024]].map(([x, y, z]) => new THREE.Vector3(x, y, z))), t => 0.0295 * Math.sqrt(Math.max(0.0004, 1 - t ** 1.7 * 0.99)), 20, 16), honey));
-  upper.position.set(0, -0.027, 0.18);
-  const chin = mesh(new THREE.SphereGeometry(0.0185, 14, 10), honey, 0, -0.006, 0.006); chin.scale.set(0.9, 0.6, 1);
-  const tongue = mesh(new THREE.SphereGeometry(0.0125, 10, 8), phys(0xd8707e, { roughness: 0.4 }), 0, 0.003, 0.008); tongue.scale.set(0.8, 0.5, 1);
-  const lower = group(chin, tongue); lower.position.set(0, -0.051, 0.172);
-  // Three feathers standing up on its crown, not yet combed down.
-  const tufts = [-1, 0, 1].map(i => { const one = mesh(new THREE.ConeGeometry(0.014, 0.075, 8), coat, i * 0.018, 0.188 - Math.abs(i) * 0.008, 0.014); one.rotation.set(0.35, 0, -i * 0.42); return one; });
-  // Two halves of the shell it came out of, on a gold wire: it wears them to listen.
-  const gold = brass();
-  const S = 0.42;
-  const cans = [-1, 1].map(side => { const cup = group(eggShell("cup", S), freckles("cup", S), mesh(new THREE.TorusGeometry(0.0485, 0.0095, 6, 22), furred(0xf6f2ff), 0, 0.01, 0)); cup.children[2].rotation.x = Math.PI / 2; cup.position.set(side * 0.196, 0.0, 0.012); cup.rotation.z = side * (Math.PI / 2 - 0.08); return cup; });
-  const wire = rod(Array.from({ length: 7 }, (_, i): [number, number, number] => { const a = (i / 6 - 0.5) * Math.PI * 1.06; return [Math.sin(a) * 0.196, Math.cos(a) * 0.182 + 0.002, 0.004]; }), 0.0062, gold);
-  head.add(bake(group(skull, mask, ...cheeks, ...cere, ...tufts, ...cans, wire)), ...eyes, upper, lower);
-  head.position.set(0, 0.242, 0.026);
+  // Its head: a face of cream, a barred crown, and the shell it listens in.
+  const face = parrotHead(grown, d, { scale: 0.465, at: [0, 0, 0], count: young ? 5 : 3, crest: young ? 0.44 : 0.2, shells: "egg" });
+  const head = group(face.face), eyes = face.look.eyes;
+  head.position.set(0, 0.218, 0.026);
 
-  const feet = bake(group(...[-1, 1].flatMap(side => [-1, 0, 1].map(i => { const toe = mesh(new THREE.CapsuleGeometry(0.0105, 0.044, 4, 8), rosy, side * 0.062 + i * 0.02, 0, 0); toe.rotation.set(0.5, 0, i * 0.22); return toe; }))));
-  feet.position.set(0, -0.246, 0.086);
+  const feet = group(...[-1, 1].map(side => {
+    const foot = birdFoot(d.leg, d.claw, 0.05, undefined, 0.3);
+    foot.position.set(side * 0.062, 0, 0);
+    foot.rotation.y = side * 0.2;
+    return foot;
+  }));
+  feet.position.set(0, -0.256, 0.08);
 
   // The seven, hung where a scarf's ends would be: the middle ones the longest.
   const feathers = TONGUES.map(([code, colour], i) => {
-    const map = vane(colour), off = Math.abs(i - 3);
-    const material = phys(0xffffff, { map, roughness: 0.5, clearcoat: 0.25, emissive: colour, emissiveMap: map, emissiveIntensity: 0.06 });
-    const one = new Tendril(material, 0.66 - off * 0.052, plume(0.05), 21, 8);
-    one.mesh.scale.z = 0.17;
+    const off = Math.abs(i - 3), material = d.tongues[i], far = 0.66 - off * 0.052;
+    const one = plume(material, { length: far, width: 0.105, stops: tongue(colour), point: 0.12, seed: i + 2, segments: 16 });
     const root = group(one.mesh);
     root.position.set((i - 3) * 0.0155, -0.195, -0.018 - off * 0.012);
     root.rotation.set(0.06, 0, Math.PI + (i - 3) * FAN);
     one.pose((i - 3) * 0.05, 0.03, i * 0.7, 0.02);
-    return { code, colour, one, root, material, lit: 0, kept: 0, heard: -1, far: 0.66 - off * 0.052 };
+    return { code, colour, one, root, material, rest: material.emissiveIntensity, lit: 0, kept: 0, heard: -1, far };
   });
+  // Two small violet ones over their roots.
+  const cover = group();
+  for (const side of [-1, 0, 1]) trail(cover, d.quills, { length: side ? 0.2 : 0.24, width: 0.085, stops: CREST, point: 0.3, seed: side + 5, segments: 6 }, [side * 0.034, -0.18, 0.002 + (side ? 0 : 0.008)], Math.PI + side * 0.26, 0, side, { lean: 0.02, wave: 0.01 });
 
-  const bird = group(body, ...wings, head, feet, ...feathers.map(f => f.root));
+  const bird = group(body, ...wings, head, feet, ...feathers.map(f => f.root), cover);
   const perched = group(bird);
   perched.scale.setScalar(1.16);
   perched.position.set(-0.02, 0.19, 0.13);
@@ -222,12 +149,15 @@ export function buildParrot(young?: Young<{ head: THREE.Group; bird: THREE.Group
   let reach = 1, speaks = false;
   // Grown into its first form (forms/parrot.ts): its tail as long as it grew, and all seven to say.
   if (young) {
-    young({ head, bird });
+    young({ d, head: face, bird });
     reach = 1.13;
     speaks = true;
     feathers.forEach(({ one }, i) => one.pose((i - 3) * 0.05, 0.03, i * 0.7, 0.02, reach));
   }
+  finerSkin(bird);
   grows(alive(front, piece => {
+    piece.whenStill(() => { for (const one of feathers) one.material.emissiveIntensity = one.rest; });
+    const { upper, lower } = face;
     const rise = new Motes(piece, bird, 21, new THREE.OctahedronGeometry(0.0125, 0), std(0xffffff, 0, 0.4, { emissive: 0xfff4d6, emissiveIntensity: 1 }));
     const glows = feathers.map(f => new Glow(piece, f.root, f.colour, 0.34, [0, f.far * 0.88, 0]));
     const hears = new Ripple(piece, head, 0xcfc0ff, 0.08, 0.27, [0, 0, -0.02]);
@@ -293,7 +223,12 @@ export function buildParrot(young?: Young<{ head: THREE.Group; bird: THREE.Group
       piece.move(head, tidy * side * 0.028, -(1 - k) * 0.05 + bob - tidy * 0.012, -(1 - k) * 0.004);
       piece.turn(head, (1 - k) * 0.42 - now.y * 0.2 * (1 - tidy) + tidy * 0.42 + nibble * 0.1, now.x * (spoken >= 0 ? 0.16 : 0.5) * (1 - tidy) + tidy * side * 1.25, roll * (1 - tidy * 0.6) + (1 - k) * 0.16);
       const lid = Math.max(0.08, (1 - blink(f, 9)) * smooth((f.awake - 0.18) / 0.5) * (1 - tidy * 0.45));
-      for (const eye of eyes) eye.scale.y = lid;
+      for (const eye of eyes) {
+        const upperLid = eye.getObjectByName(LID);
+        if (upperLid) upperLid.rotation.x = (1 - lid) / 0.92 * ((upperLid.userData.shut as number | undefined) ?? LID_SHUT);
+        else eye.scale.y = lid;
+      }
+      face.crest.forEach((one, i) => one.tail.pose(one.bend, one.wave + f.joy * 0.1, f.t * 1.4 + i * 1.1, 0.08, 1 + f.joy * 0.14));
       const breath = Math.sin(f.t * 1.6);
       piece.size(body, 1 + breath * 0.012 + (1 - k) * 0.05, 1, 1 + breath * 0.016 + (1 - k) * 0.05);
       piece.turn(bird, 0, 0, Math.sin(f.c * 0.7) * 0.035 + f.joy * Math.sin(f.t * 9) * 0.06);
@@ -303,8 +238,8 @@ export function buildParrot(young?: Young<{ head: THREE.Group; bird: THREE.Group
       const loud = spoken >= 0 ? Math.max(0, Math.sin(hello * Math.PI * 5)) * hold(hello, 0.12) : 0;
       const back = saying > 0 ? Math.max(0, Math.sin(saying * Math.PI * 7)) * hold(clamp01(saying), 0.15) : 0;
       const say = Math.max(chatter, loud, back, nibble * 0.5);
-      piece.turn(upper, -say * 0.24, 0, 0);
-      piece.turn(lower, say * 0.5, 0, 0);
+      piece.turn(upper, -say * 0.1, 0, 0);
+      piece.turn(lower, say * 0.44, 0, 0);
 
       // The tail: closed like a scarf's ends, and all seven thrown open when it is glad.
       const spread = open.to(f.joy * 1.5 + (spoken >= 0 ? 0.55 : 0) + (hearing >= 0 ? 0.28 : 0) + f.world.study * 0.12, f.dt);
@@ -322,7 +257,7 @@ export function buildParrot(young?: Young<{ head: THREE.Group; bird: THREE.Group
         const aurora = f.night * (0.22 + 0.2 * Math.sin(f.t * 0.75 - i * 0.85)) * (0.35 + 0.65 * k);
         const target = Math.max(one.kept ? 0.34 : 0, aurora, up >= 0 ? hold(up, 0.12) * 1.5 : 0, spoken === i ? 1.4 : 0, f.joy * Math.max(0, Math.sin(f.t * 7 - i * 0.9)) * 1.1);
         one.lit += (target - one.lit) * (1 - Math.exp(-f.dt * 7));
-        one.material.emissiveIntensity = 0.06 + one.lit * mix(0.75, 1.15, f.night);
+        one.material.emissiveIntensity = one.rest * (0.9 + Math.sin(f.t * 0.8 + i) * 0.1) + one.lit * mix(0.9, 1.3, f.night);
         piece.turn(one.root, -raise * 0.42 - spread * 0.05, 0, o * FAN * spread * 1.15);
         one.one.pose(o * (0.05 + spread * 0.1) + Math.sin(f.c * 0.55 * flow) * mix(0.1, 0.22, f.night), mix(0.035, 0.1, f.night) + f.awake * 0.02 + f.world.study * 0.02, f.t * flow * (0.9 + f.awake * 0.7) - i * 0.5, mix(0.03, 0.09, f.night), reach, Math.sin(f.c * 0.4 + i * 0.6) * 0.1);
         glows[i].sprite.position.copy(one.one.tip).multiplyScalar(0.88);

@@ -1,7 +1,7 @@
 import type { GrowthStage } from "./growth";
 
 /** Bump when the shadows are drawn again (tests/petShadows.test.ts). */
-const VERSION = 6;
+const VERSION = 7;
 
 /**
  * One of her little ones in the form it has, as a shadow: white on nothing,

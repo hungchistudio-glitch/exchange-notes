@@ -5,24 +5,29 @@ import { eggShade } from "@/lib/shop/companionCollection";
 
 import { breakAt, EGG_A as A, EGG_B as B, eggPoint, eggShell, freckles, shellMaterial } from "./eggShell";
 import { life } from "./livingPieces";
-import { alive, along, fineChain, mapped, Membrane, Mouth, Snore, type Young } from "./companions";
+import { alive, fineChain, Snore, type Young } from "./companions";
 import { bake, brass, group, mesh, named, phys, std, taperedTube } from "./outfitKit";
-import { real } from "./realism";
 import { bell, bow, crown, flower as blossom, grows, pearls, put, starRing, wreath } from "./keepsakes";
 import { HATCH_NECK } from "./parrot";
 import { jumpRing, rod, tubeClamp } from "./station33Outfit";
 import { gold as jewelGold, setGem } from "./forms/jewels";
 import { finerSkin } from "./skin";
+import { growsOut } from "./skin/field";
 import type { Tail } from "./forms/kit";
+import { BatWing } from "./souls/batShape";
 import { foldedWing, trail, type BirdHead } from "./souls/birdShape";
 import { axoHead, breathing, dressOf as axoDress, hand as axoHand, PALE, PINK, ROSE } from "./souls/axoShape";
-import { animal, blink, furred, gaze, Tendril, type Animal } from "./souls/creatures";
+import { blink, gaze, Tendril, type Animal } from "./souls/creatures";
 import { antlers, bough, dapple, DEER, DEER_EYES, deerHeadShape, hoof, horn, onFront, petalSkin, sakura, sakuraPetal, sprig, type Tine } from "./souls/deerShape";
+import { bellyPlates, dragonDress, dragonFoot, dragonHead, SKIN, tailFan, THIN, type DragonDress, type DragonHead } from "./souls/dragonShape";
 import { ball, fox, tube } from "./souls/foxShape";
+import { cloudStuff, lambDress, lambHead, lambLeg, ramHorn, type LambDress, type LambHead } from "./souls/lambShape";
 import { jade } from "./souls/leafShape";
 import { COAT, COVERT, coatOf, crestOf, FLAME, phoenixHead, quillsOf } from "./souls/phoenixLook";
 import { Glow, Motes, Puffs, Ripple } from "./souls/props";
+import { surfaceOf } from "./souls/seaShape";
 import { bump, clamp01, hash, hold, mix, smooth, Spring, TAU } from "./souls/soul";
+import { whaleBody, whaleDress, whaleHead, type WhaleBody, type WhaleDress, type WhaleHead } from "./souls/whaleShape";
 import { wood } from "./souls/woodShape";
 
 /* =========================================================
@@ -41,7 +46,7 @@ import { wood } from "./souls/woodShape";
    ========================================================= */
 
 /** A nest of gold wire, hung from three of them. */
-function nest(y: number, radius: number, top: number): THREE.Object3D {
+function nest(y: number, radius: number, top: number, /** Where its three cords are, round it. */ cords = [0, 1, 2].map(i => (i / 3) * TAU + Math.PI / 6)): THREE.Object3D {
   const gold = brass(), pale = std(0xf2dca2, 0.85, 0.3);
   const g = group();
   for (let i = 0; i < 11; i += 1) {
@@ -49,8 +54,7 @@ function nest(y: number, radius: number, top: number): THREE.Object3D {
     turn.rotation.set(Math.PI / 2 + (hash(i + 1) - 0.5) * 0.34, (hash(i + 2) - 0.5) * 0.34, 0);
     g.add(turn);
   }
-  for (let i = 0; i < 3; i += 1) {
-    const a = (i / 3) * TAU + Math.PI / 6;
+  for (const a of cords) {
     const x = Math.sin(a) * radius, z = Math.cos(a) * radius;
     g.add(rod([[0, top, 0], [x * 0.62, mix(top, y, 0.3), z * 0.62], [x * 1.02, mix(top, y, 0.66), z * 1.02], [x, y, z]], 0.0052, gold));
   }
@@ -156,47 +160,38 @@ function buildEgg(): THREE.Object3D {
 }
 
 /* 噴煙圈小龍: it has been practising. */
-export function buildDragon(young?: Young<{ look: Animal; hornTips: THREE.Mesh[]; spade: THREE.Mesh; dragon: THREE.Group }>): THREE.Object3D {
-  const JADE = 0x2a9a80;
-  // Real scales on its back, soft skin on its belly, keratin horns (realism/).
-  const scale = real(phys(JADE, { roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.2 }), { skin: { kind: "scales" } });
-  const cream = real(phys(0xffe7b0, { roughness: 0.45 }), { skin: { kind: "skin", scale: 0.06 } });
-  const horn = real(phys(0xe9b04a, { roughness: 0.3, clearcoat: 0.6 }), { skin: { kind: "shell", flow: [0, 1, 0] } });
+export function buildDragon(young?: Young<{ d: DragonDress; head: DragonHead; spade: THREE.Group; dragon: THREE.Group }>): THREE.Object3D {
+  // The same dragon its later forms are (souls/dragonShape.ts): coral scales edged in gold, cream plates down its front.
+  const d = dragonDress({ scale: 0.017, gilt: 0.4, metalScale: 0.03 });
   const Y = -0.47;
   const cup = group(eggShell("cup"), freckles("cup"));
   cup.position.y = Y;
-  const look = animal({ fur: JADE, pale: 0xffe7b0, ears: "none", muzzle: 0.25, nose: JADE, eye: 0.098, wet: true, wide: 1.04 });
-  const hornTips: THREE.Mesh[] = [];
-  for (const side of [-1, 1]) {
-    const h = mesh(taperedTube(new THREE.CatmullRomCurve3([[0, 0, 0], [side * 0.05, 0.13, -0.04], [side * 0.02, 0.25, -0.13]].map(([x, y, z]) => new THREE.Vector3(x, y, z))), t => 0.056 * (1 - t) + 0.006, 16, 10), horn, side * 0.23, 0.34, -0.05);
-    const frill = mesh(new THREE.ConeGeometry(0.1, 0.26, 4), scale, side * 0.5, 0.04, -0.08); frill.rotation.z = -side * 1.35; frill.scale.z = 0.3;
-    const nostril = mesh(new THREE.SphereGeometry(0.026, 8, 6), std(0x1d4a40, 0, 0.6), side * 0.075, -0.06, 0.665);
-    look.head.add(h, frill, nostril);
-    hornTips.push(h);
-  }
-  for (let i = 0; i < 3; i += 1) { const spine = mesh(new THREE.ConeGeometry(0.052 - i * 0.008, 0.12, 4), cream, 0, 0.46 - i * 0.11, -0.12 - i * 0.14); spine.rotation.x = -0.5 - i * 0.45; look.head.add(spine); }
-  const mouth = new Mouth(look.head, [0, -0.25, 0.55], 0.1);
-  const face = group(look.group); face.scale.setScalar(0.215);
-  const body = mesh(new THREE.SphereGeometry(0.085, 20, 16), scale, 0, 0, -0.012); body.scale.y = 1.35;
-  const belly = mesh(new THREE.SphereGeometry(0.066, 18, 14), cream, 0, -0.004, 0.03); belly.scale.y = 1.35;
-  const paws = [0, 1].map(() => group(mesh(new THREE.SphereGeometry(0.024, 12, 10), scale), ...[-1, 0, 1].map(i => mesh(new THREE.ConeGeometry(0.0055, 0.018, 6), horn, i * 0.012, -0.012, 0.019))));
-  paws.forEach((paw, i) => paw.position.set((i ? 1 : -1) * 0.062, 0.055, 0.112));
-  const wings = [-1, 1].map(side => { const wing = new Membrane(side, 0.2, 0.15, 0.09, [222, 168, 92], [38, 104, 88]); wing.mesh.position.set(side * 0.05, 0.1, -0.06); wing.mesh.rotation.x = 0.15; wing.pose(0.85, -0.5); return wing; });
-  const tail = new Tendril(scale, 0.3, t => 0.03 * (1 - t) ** 0.8 + 0.006, 20, 10);
-  const spade = mesh(new THREE.ConeGeometry(0.028, 0.055, 4), cream); spade.scale.z = 0.35;
+  const UP = [0, 0.2, 0.035] as const, DOWN = [0, 0.12, 0.085] as const;
+  const head = dragonHead(young ? 1 : 0, d, { scale: 0.222, at: [0, 0, 0], horns: young ? undefined : 0.3, tines: 1, fine: 0.7 }), { look, mouth, face } = head;
+  const trunk = [ball(d.coat, [0, 0, -0.012], [0.085, 0.115, 0.085]), tube(d.coat, [[0, 0.05, -0.005], [0, 0.1, 0.005], [0, 0.16, 0.02]], [0.066, 0.055, 0.055], 7, 9), ball(d.back, [0, 0.01, -0.055], [0.06, 0.1, 0.052])];
+  const belly = bellyPlates(d, surfaceOf(trunk), [[[0, 0.115, 0], [0, -0.1, 1]], [[0, 0.05, 0], [0, 0, 1]], [[0, -0.06, 0], [0, 0.1, 1]]], 6, { wide: 0.92, far: 0.16, lift: 0.0045, cols: 6 });
+  const body = group(...trunk, belly);
+  const arms = [-1, 1].map(side => tube(d.coat, [[side * 0.058, 0.04, 0.03], [side * 0.08, 0.06, 0.075], [side * 0.066, 0.062, 0.104]], [0.026, 0.021, 0.018], 7, 7));
+  const paws = [0, 1].map(i => { const paw = dragonFoot(d, 0.0235, { open: 1.1 }); paw.position.set((i ? 1 : -1) * 0.064, 0.058, 0.112); return group(paw); });
+  // Skin on its own fingers, folded by its sides till it flaps them.
+  const wings = [-1, 1].map(side => { const wing = new BatWing({ side, width: 0.21, height: 0.17, wrap: 0.085, colours: [SKIN, THIN, 0xd9683a], rows: 6, cols: 5, bone: 0.03 }, d.web); wing.mesh.position.set(side * 0.04, 0.085, -0.055); wing.mesh.rotation.set(0.1, side * 0.5, side * 0.12); wing.pose(0.9, -0.3); return wing; });
+  const tail = new Tendril(d.coat, 0.3, t => 0.03 * (1 - t) ** 0.8 + 0.006, 20, 10);
+  const fan = tailFan(d, 0.085, { wide: 0.7, fine: 3 }), spade = group(fan);
+  fan.position.y -= 0.014;
   const tailAt = group(tail.mesh, spade); tailAt.position.set(0.085, 0.04, 0.02); tailAt.rotation.set(0.1, 0, -1.9);
   const sweep = (bend: number, t: number) => { tail.pose(bend, 0.12, t, 0.05, 1, bend * 0.5); spade.position.copy(tail.tip); spade.rotation.z = -(bend * 1.5); };
   sweep(-1.1, 0);
-  const UP = [0, 0.2, 0.035] as const, DOWN = [0, 0.12, 0.085] as const;
   face.position.set(...UP);
-  const dragon = group(body, belly, ...wings.map(w => w.mesh), tailAt, ...paws, face);
+  const dragon = group(body, ...arms, ...wings.map(w => w.mesh), tailAt, ...paws, face);
   dragon.position.y = Y;
-  young?.({ look, hornTips, spade, dragon });
-  return grows(alive(group(jumpRing(0.032, 0.01, brass()), nest(Y - 0.09, 0.128, -0.03), cup, dragon), piece => {
+  young?.({ d, head, spade, dragon });
+  finerSkin(dragon);
+  return grows(alive(group(jumpRing(0.032, 0.01, brass()), nest(Y - 0.09, 0.128, -0.03, [-1.5, 1.5, Math.PI]), cup, dragon), piece => {
     const snore = new Snore(piece, face, [0.45, 0.4, 0.4], 0.24);
-    const rings = [0, 1, 2].map(() => piece.bring(dragon, mesh(new THREE.TorusGeometry(1, 0.17, 6, 24), phys(0xffffff, { roughness: 1, transparent: true, opacity: 0.6, depthWrite: false }))));
-    const flame = new Motes(piece, dragon, 14, new THREE.SphereGeometry(0.02, 8, 6), std(0xff8a2c, 0, 0.5, { emissive: 0xff7a1c, emissiveIntensity: 0.95 }));
+    const rings = [0, 1, 2].map(() => piece.bring(dragon, mesh(new THREE.TorusGeometry(1, 0.17, 5, 18), phys(0xffffff, { roughness: 1, transparent: true, opacity: 0.6, depthWrite: false }))));
+    const flame = new Motes(piece, dragon, 14, new THREE.OctahedronGeometry(0.021, 1), std(0xff8a2c, 0, 0.5, { emissive: 0xff7a1c, emissiveIntensity: 0.95 }));
     const glow = new Glow(piece, dragon, 0xff9a3c, 0.4, [0, 0.16, 0.24]);
+    const drift = head.whiskers;
     let sneeze = -1, was = false;
     return f => {
       const k = smooth(f.awake);
@@ -216,7 +211,7 @@ export function buildDragon(young?: Young<{ look: Animal; hornTips: THREE.Mesh[]
         if (!on) return;
         const s = 0.012 + u * (0.045 + i * 0.008);
         ring.scale.set(s, s * (1 + Math.sin(f.t * 5 + i) * 0.08), s * (1 - u * 0.4));
-        ring.position.set(Math.sin(u * 3 + i) * 0.02, 0.15 + u * u * 0.2, 0.18 + u * 0.1);
+        ring.position.set(Math.sin(u * 3 + i) * 0.02, 0.185 + u * u * 0.2, 0.19 + u * 0.1);
         (ring.material as THREE.MeshStandardMaterial).opacity = 0.62 * (1 - smooth((u - 0.45) / 0.55));
       });
       flame.show(out > 0.01);
@@ -224,11 +219,12 @@ export function buildDragon(young?: Young<{ look: Animal; hornTips: THREE.Mesh[]
       glow.set(out * 0.9);
       const flap = f.act(5, 6.5, 1.6);
       const flying = Math.max(flap >= 0 ? hold(flap, 0.2) * f.awake : 0, f.joy);
-      wings.forEach(wing => wing.pose(mix(0.35, 0.85, Math.max(k * 0.9, flying)), -0.5 + Math.sin(f.t * 1.4) * 0.1 + Math.sin(f.t * 19) * 0.5 * flying));
+      wings.forEach(wing => wing.pose(mix(0.2, 0.95, Math.max(k * 0.9, flying)), -0.3 + Math.sin(f.t * 1.4) * 0.1 + Math.sin(f.t * 19) * 0.6 * flying));
       piece.move(dragon, 0, flying * (0.018 + Math.abs(Math.sin(f.t * 9.5)) * 0.016), 0);
       sweep(-1.1 + Math.sin(f.c * 0.9) * 0.4 + f.joy * Math.sin(f.t * 14) * 0.4, f.c * 1.6);
       paws.forEach((paw, i) => piece.turn(paw, Math.max(0, Math.sin(f.c * 1.3 + i * 2)) * 0.4, 0, 0));
       piece.size(body, 1 + Math.sin(f.t * 1.8) * 0.03);
+      drift.forEach((one, i) => piece.turn(one, Math.sin(f.t * 1.1 + i) * 0.1, (i ? 1 : -1) * out * 0.5, Math.sin(f.t * 0.8 + i * 2) * 0.12 + (i ? 1 : -1) * f.joy * 0.2));
       snore.update(f);
     };
   }), {
@@ -324,78 +320,72 @@ export function buildPhoenix(young?: Young<{ chick: THREE.Group; look: Animal; f
 const reborn = (k: number) => k <= 0 ? 0 : 1 + Math.exp(-k * 5) * -Math.cos(k * 14);
 
 /* 星空小鯨魚: the sky is in it; it only came up for air. */
-export function buildStarWhale(young?: Young<{ whale: THREE.Group; flukes: THREE.Group; fins: THREE.Group[]; onHide: (k: number, a: number) => [number, number, number] }>): THREE.Object3D {
-  const silver = std(0xdfe6ee, 0.9, 0.2);
-  // A whale's wet, smooth hide (realism/).
-  const hide = real(mapped(phys(0xffffff, { roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.15 }), along([[0, 0x13236b], [0.4, 0x22418f], [0.62, 0x3b6fc4], [0.7, 0xdfeaff], [1, 0xf6f9ff]])), { skin: { kind: "wet", scale: 0.12 } });
-  const navy = real(phys(0x1c357f, { roughness: 0.22, clearcoat: 1 }), { skin: { kind: "wet", scale: 0.12 } });
-  // Nose toward -X; its back is dark and its belly pale, by how high each point is.
-  const trunk = mesh(taperedTube(new THREE.CatmullRomCurve3([[-0.2, 0, 0], [-0.1, 0.006, 0], [0.04, 0.0, 0], [0.16, 0.03, 0], [0.25, 0.085, 0]].map(([x, y, z]) => new THREE.Vector3(x, y, z))), t => 0.118 * Math.sqrt(Math.max(0.0005, 1 - Math.max(0, (0.3 - t) / 0.3) ** 2.4)) * (1 - smooth((t - 0.34) / 0.66) * 0.83), 60, 28), hide);
-  const at = trunk.geometry.attributes.position, uv = trunk.geometry.attributes.uv, nor = trunk.geometry.attributes.normal;
-  for (let i = 0; i < at.count; i += 1) uv.setXY(i, 0.5, 0.5 - nor.getY(i) * 0.5);
-  const fluke = (side: number) => { const f = mesh(new THREE.SphereGeometry(0.075, 18, 10), navy, 0.035, 0, side * 0.05); f.scale.set(0.62, 0.16, 1.05); f.rotation.y = side * 0.6; return f; };
-  const flukes = group(fluke(-1), fluke(1)); flukes.position.set(0.25, 0.087, 0); flukes.rotation.z = 0.35;
-  const fins = [-1, 1].map(side => { const blade = mesh(new THREE.SphereGeometry(0.07, 16, 10), navy, 0.02, 0, side * 0.055); blade.scale.set(0.5, 0.15, 1.05); blade.rotation.y = side * -0.45; const fin = group(blade); fin.position.set(-0.05, -0.052, side * 0.085); fin.rotation.x = side * 0.55; return fin; });
-  const eyes = [-1, 1].map(side => { const eye = group(mesh(new THREE.SphereGeometry(0.0165, 14, 10), std(0x07080c, 0.1, 0.08)), mesh(new THREE.SphereGeometry(0.0055, 8, 6), std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.9 }), -0.004, 0.006, side * 0.013)); eye.position.set(-0.137, -0.012, side * 0.1); return eye; });
-  /** A point on its side: `k` nose to tail, `a` round from its back. */
-  const onHide = (k: number, a: number): [number, number, number] => {
-    const n = Math.round(k * 60) * 29, c = new THREE.Vector3(), v = new THREE.Vector3();
-    for (let j = 0; j < 28; j += 1) c.add(v.fromBufferAttribute(at as THREE.BufferAttribute, n + j));
-    c.divideScalar(28);
-    const r = v.fromBufferAttribute(at as THREE.BufferAttribute, n).distanceTo(c) * 1.008;
-    return [c.x, c.y + Math.cos(a) * r, Math.sin(a) * r];
-  };
-  const grin = std(0x16285e, 0, 0.6);
-  const smile = [-1, 1].map(side => rod([[0.034, 1.78], [0.05, 1.9], [0.084, 1.96], [0.134, 1.9], [0.167, 1.74]].map(([k, a]) => onHide(k, side * a)), 0.0032, grin));
-  const cheeks = [-1, 1].map(side => { const c = mesh(new THREE.SphereGeometry(0.014, 10, 8), phys(0xffa7c4, { roughness: 0.6 }), -0.107, -0.034, side * 0.106); c.scale.set(1.2, 0.7, 0.4); return c; });
-  // The sky's own: constellations, down its back.
+export function buildStarWhale(young?: Young<{ d: WhaleDress; head: WhaleHead; body: WhaleBody; whale: THREE.Group }>): THREE.Object3D {
+  const silver = std(0xdfe6ee, 0.9, 0.2), grown = young ? 1 : 0;
+  // The same whale its later forms are (souls/whaleShape.ts), all head and throat: the stars are in its back.
+  const d = whaleDress({ scale: 0.062, stars: 0.5, pleats: 0.75, lit: 0.75, metalScale: 0.03 });
+  const head = whaleHead(grown, d, { scale: 0.252, at: [0, 0, 0.075], blush: true });
+  const body = whaleBody(0.335, 0.122, d, { flukes: 0.14, arms: 0.14, rise: 0.26, sweep: 0.6 });
+  // Its flukes lifted, so whoever it passes sees the whole of them.
+  body.tail.rotation.x = 0.62;
+  // Swimming toward -X, its face turned to whoever it passes.
+  const fish = group(body.trunk, body.tail, ...body.fins, head.face);
+  fish.rotation.y = -Math.PI / 2;
+  head.face.rotation.y = 0.62;
+  const UP = [0, 0.02, 0] as const, DOWN = [0, -0.05, 0.02] as const;
+  // The brightest of its stars, down its back.
   const lit = std(0xffffff, 0, 0.4, { emissive: 0xfff4cf, emissiveIntensity: 0.95 });
-  const sky = Array.from({ length: 34 }, (_, i) => onHide(0.12 + hash(i * 3) * 0.75, (hash(i * 3 + 1) - 0.5) * 2.5));
-  const stars = bake(group(...sky.map((star, i) => mesh(new THREE.OctahedronGeometry(i % 6 ? 0.0032 + hash(i) * 0.002 : 0.0075, 0), lit, ...star))));
+  const sky = Array.from({ length: 11 }, (_, i) => body.spine(0.04 + hash(i * 3) * 0.86, (hash(i * 3 + 1) - 0.5) * 2.3, 0.0004).at);
+  const stars = bake(group(...sky.map((star, i) => mesh(new THREE.OctahedronGeometry(i % 4 ? 0.0034 + hash(i) * 0.0014 : 0.0062, 0), lit, ...star))));
+  body.trunk.add(growsOut(stars));
   // A bit of shell for a hat.
-  const hat = group(eggShell("lid", 0.5), freckles("lid", 0.5)); hat.position.set(-0.112, 0.067, 0); hat.rotation.z = 0.2;
-  const whale = group(trunk, flukes, ...fins, ...eyes, ...smile, ...cheeks, stars, hat);
-  whale.position.set(0, -0.36, 0.03); whale.rotation.y = 0.3; whale.scale.setScalar(1.12);
-  young?.({ whale, flukes, fins, onHide });
+  const hat = group(eggShell("lid", 0.5), freckles("lid", 0.5)); hat.position.set(0, 0.36, 0.06); hat.rotation.x = 0.14; hat.scale.setScalar(3.9);
+  head.look.head.add(hat);
+  head.look.group.position.set(...UP);
+  const whale = group(fish);
+  whale.position.set(0, -0.36, 0.03); whale.rotation.y = 0.3; whale.scale.setScalar(1.06);
+  const { look } = head;
+  young?.({ d, head, body, whale });
+  finerSkin(fish);
   const sickle = new THREE.Shape(); sickle.absarc(0, 0, 0.034, 0.75, TAU - 0.75, false); sickle.absarc(0.0178, 0, 0.0242, TAU - 1.27, 1.27, true);
   const moon = mesh(new THREE.ExtrudeGeometry(sickle, { depth: 0.007, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 2, curveSegments: 24 }), std(0xffe3a0, 0.3, 0.3, { emissive: 0xffd98a, emissiveIntensity: 0.35 }), 0.004, -0.068, 0.006);
   const line = mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.16, 6), silver, 0, -0.18, 0.012);
   return grows(alive(group(jumpRing(0.028, 0.009, silver), moon, line, whale), piece => {
-    const spout = new Motes(piece, whale, 20, new THREE.OctahedronGeometry(0.0095, 0), std(0xfff2c0, 0, 0.4, { emissive: 0xffe9a8, emissiveIntensity: 0.95 }));
-    const twinkle = new Motes(piece, whale, 10, new THREE.OctahedronGeometry(0.011, 0), lit);
+    const spout = new Motes(piece, fish, 20, new THREE.OctahedronGeometry(0.0095, 0), std(0xfff2c0, 0, 0.4, { emissive: 0xffe9a8, emissiveIntensity: 0.95 }));
+    const twinkle = new Motes(piece, fish, 10, new THREE.OctahedronGeometry(0.011, 0), lit);
     const glow = new Glow(piece, whale, 0x7fa8ff, 0.7);
-    const calf = new Spring(0, 0.9, 0.5);
-    const want = { x: 0, y: 0 };
+    const calf = new Spring(0, 0.9, 0.5), [, blowY, blowZ] = head.blow.map(v => v * 0.252);
     let blow = -1, was = false;
     return f => {
       if (f.joy > 0.6 && !was) blow = 0;
       was = f.joy > 0.3;
       const own = blow < 0 && f.awake > 0.6 ? f.act(2, 12, 2.6) : -1;
       if (blow >= 0) { blow += f.dt / 2; if (blow > 1) blow = -1; }
-      const jet = blow >= 0 ? blow : own;
+      const jet = blow >= 0 ? blow : own, k = smooth(f.awake);
       const swim = f.t * mix(0.9, 1.9, f.awake) * (1 + f.joy * 0.7);
       const dive = calf.to(Math.sin(f.c * 0.5) * 0.2 + f.joy * -0.35, f.dt);
       piece.move(whale, Math.sin(f.c * 0.33) * 0.035, Math.sin(swim * 0.7) * 0.014, 0);
       piece.turn(whale, Math.sin(f.c * 0.41) * 0.14, Math.sin(f.c * 0.29) * 0.4, dive);
       // Its tail is what moves it: up, and slowly down.
-      piece.turn(flukes, 0, 0, Math.sin(swim * 1.6) * 0.5);
-      fins.forEach((fin, i) => piece.turn(fin, (i ? 1 : -1) * (Math.sin(swim * 0.8 - 0.8) * 0.4 + f.joy * 0.5), 0, 0));
-      piece.size(trunk, 1, 1 + Math.sin(swim * 0.8) * 0.025, 1 + Math.sin(swim * 0.8) * 0.02);
-      gaze(f, whale, 4, want);
-      const lid = Math.max(0.1, (1 - blink(f, 7)) * smooth((f.awake - 0.15) / 0.5));
-      eyes.forEach(eye => { eye.scale.y = lid; eye.rotation.set(want.y * 0.2, want.x * 0.3, 0); });
-      piece.turn(hat, 0, 0, Math.sin(f.t * 1.3) * 0.05 + (jet >= 0 && jet < 0.3 ? bump(jet / 0.3) * 0.5 : 0));
+      piece.turn(body.tail, Math.sin(swim * 1.6) * 0.5, 0, 0);
+      body.fins.forEach((fin, i) => piece.turn(fin, 0, 0, (i ? 1 : -1) * (Math.sin(swim * 0.8 - 0.8) * 0.34 + f.joy * 0.5)));
+      piece.size(body.trunk, 1 + Math.sin(swim * 0.8) * 0.02, 1 + Math.sin(swim * 0.8) * 0.025, 1);
+      // It looks about, blinks and sleeps (souls/creatures.ts); it hums as it blows.
+      look.live(f, 4, f.awake > 0.2 ? smooth((f.awake - 0.2) / 0.5) : 0);
+      piece.move(look.group, 0, (DOWN[1] - UP[1]) * (1 - k), (DOWN[2] - UP[2]) * (1 - k));
+      head.mouth.set(Math.max(jet >= 0 && jet < 0.35 ? bump(jet / 0.35) * 0.5 : 0, clamp01(f.say * 2)));
+      piece.turn(hat, Math.sin(f.t * 1.3) * 0.05 - (jet >= 0 && jet < 0.3 ? bump(jet / 0.3) * 0.5 : 0), 0, 0);
       lit.emissiveIntensity = 0.75 + Math.sin(f.t * 2.1) * 0.2 + f.night * 0.4;
       twinkle.show();
-      for (let i = 0; i < 10; i += 1) { const [x, y, z] = sky[i * 3], u = Math.max(0, Math.sin(f.t * (0.7 + hash(i) * 0.8) + i * 2)) ** 8; twinkle.set(i, x, y + 0.004, z * 1.03, u, 0, 0, f.t); }
+      for (let i = 0; i < 10; i += 1) { const [x, y, z] = sky[i], u = Math.max(0, Math.sin(f.t * (0.7 + hash(i) * 0.8) + i * 2)) ** 8; twinkle.set(i, x * 1.03, y + 0.004, z, u, 0, 0, f.t); }
       spout.show(jet >= 0);
-      for (let i = 0; i < 20; i += 1) { const u = clamp01(jet * 1.5 - hash(i) * 0.35), a = hash(i + 2) * TAU, r = u * (0.05 + hash(i + 4) * 0.09); spout.set(i, -0.06 + Math.cos(a) * r, 0.12 + u * 0.42 - u * u * 0.34, Math.sin(a) * r, bump(u) * (0.6 + hash(i + 6) * 0.8), f.t * 4, i); }
+      for (let i = 0; i < 20; i += 1) { const u = clamp01(jet * 1.5 - hash(i) * 0.35), a = hash(i + 2) * TAU, r = u * (0.05 + hash(i + 4) * 0.09); spout.set(i, Math.sin(a) * r, blowY + u * 0.42 - u * u * 0.34, 0.075 + blowZ + Math.cos(a) * r, bump(u) * (0.6 + hash(i + 6) * 0.8), f.t * 4, i); }
       glow.set(0.12 + f.night * 0.4 + f.world.study * 0.12 + f.joy * 0.4);
       moon.rotation.z = Math.sin(f.t * 0.6) * 0.12;
     };
   }), {
     keep(stage) {
-      flukes.add(put(bow(0xff8fb3), -0.05, 0.02, 0, 0.13, 0, Math.PI / 2, 0));
+      body.tail.add(put(bow(0xff8fb3), 0, 0.02, 0.05, 0.13, 0, 0, 0));
       if (stage < 2) return;
       const ring = put(starRing(0.2, 16, 0.0105), -0.01, 0, 0, 1, 0.35, 0, 0.12);
       whale.add(ring);
@@ -405,28 +395,25 @@ export function buildStarWhale(young?: Young<{ whale: THREE.Group; flukes: THREE
 }
 
 /* 雲朵小羊: it makes its own weather, which is whatever yours is. */
-export function buildCloudLamb(young?: Young<{ look: Animal; horns: THREE.Mesh[]; fleece: THREE.Group; lamb: THREE.Group }>): THREE.Object3D {
-  // Fleece, not fur: short, curled and thick, darker deep down (realism/).
-  const fleece_ = { fur: { length: 0.07, spacing: 0.3, thickness: 0.8, curl: 1, clump: 0.35, lean: 0.4, root: 0.5 } };
-  const wool = real(furred(0xf4f8ff), fleece_), shade = real(furred(0xd3e0f2), fleece_);
-  const look = animal({ fur: 0x4b4660, pale: 0x6b6482, ears: "none", muzzle: 0.17, nose: 0xf0a6b6, eye: 0.09, iris: undefined });
-  look.head.scale.set(0.86, 1.02, 0.9);
-  const horns: THREE.Mesh[] = [];
-  for (const side of [-1, 1]) {
-    const ear = mesh(new THREE.SphereGeometry(0.16, 14, 10), furred(0x4b4660), side * 0.56, 0.06, -0.05); ear.scale.set(1.15, 0.5, 0.35); ear.rotation.z = side * -0.35; look.head.add(ear); look.ears.push(ear);
-    const horn = mesh(taperedTube(new THREE.CatmullRomCurve3(Array.from({ length: 12 }, (_, i) => { const a = i * 0.5; const r = 0.13 * (1 - i * 0.05); return new THREE.Vector3(side * (0.36 + Math.sin(a) * r + i * 0.004), 0.32 + Math.cos(a) * r, 0.02 + i * 0.014); })), t => 0.056 * (1 - t) + 0.01, 30, 10), phys(0xf6dfb4, { roughness: 0.4 })); look.head.add(horn); horns.push(horn);
-    
-  }
-  look.head.add(bake(group(...[[0, 0.42, 0.12, 0.24], [-0.22, 0.38, 0.06, 0.19], [0.22, 0.38, 0.06, 0.19], [0, 0.36, 0.3, 0.17], [0, 0.56, 0.02, 0.17]].map(([x, y, z, r]) => mesh(new THREE.SphereGeometry(r, 16, 12), wool, x, y, z)))));
-  const face = group(look.group); face.scale.setScalar(0.27); face.position.set(-0.13, 0.12, 0.2);
-  const fleece = group(...([[0.04, 0.06, 0.06, 0.15], [0.16, 0.08, 0.05, 0.13], [0.1, 0.17, 0.03, 0.12], [-0.04, 0.12, 0.05, 0.11], [0.22, 0.0, 0.05, 0.1], [0.02, -0.02, 0.1, 0.11], [0.14, -0.02, 0.12, 0.11], [0.2, 0.15, 0.02, 0.09]] as const).map(([x, y, z, r]) => mesh(new THREE.SphereGeometry(r, 16, 11), wool, x, y, z)));
-  const tail = mesh(new THREE.SphereGeometry(0.055, 14, 10), wool, 0.315, 0.06, 0.05);
-  const legs = [[-0.04, 0.17], [0.05, 0.19], [0.14, 0.17], [0.21, 0.13]].map(([x, z]) => { const leg = group(mesh(new THREE.CapsuleGeometry(0.021, 0.07, 5, 10), furred(0x4b4660), 0, -0.05, 0)); leg.position.set(x, -0.07, z); return leg; });
+export function buildCloudLamb(young?: Young<{ d: LambDress; head: LambHead; horns: THREE.Group[]; fleece: THREE.Group; lamb: THREE.Group }>): THREE.Object3D {
+  // The same lamb its later forms are (souls/lambShape.ts): a dark face, curls for a fleece.
+  const d = lambDress({ scale: 0.125, turns: 1.9, metalScale: 0.03 }), head = lambHead(young ? 1 : 0, d, { scale: 0.272, at: [-0.13, 0.125, 0.2], ears: 0.46, wool: 1.06 }), { look, face } = head;
+  const { wool } = d;
+  const horns = [-1, 1].map((side, i) => {
+    const one = group(ramHorn(side, 0.15, 0.62, d.horn, { thick: 0.42, rings: 7, flare: 0.5, young: true, around: 8 }).object);
+    one.position.set(...head.horns[i]);
+    return one;
+  });
+  if (!young) look.head.add(...horns);
+  const fleece = group(...([[0.06, 0.06, 0.06, 0.15], [0.17, 0.08, 0.05, 0.13], [0.1, 0.17, 0.03, 0.12], [-0.04, 0.12, 0.05, 0.11], [0.22, 0.0, 0.05, 0.1], [0.02, -0.02, 0.1, 0.11], [0.14, -0.02, 0.12, 0.11], [0.2, 0.15, 0.02, 0.09], [0.1, 0.09, 0.14, 0.11], [0.2, 0.08, 0.12, 0.08]] as const).map(([x, y, z, r]) => ball(wool, [x, y, z], [r, r, r])));
+  const tail = ball(wool, [0.315, 0.07, 0.05], [0.06, 0.05, 0.05]);
+  const legs = [[-0.04, 0.17], [0.05, 0.19], [0.14, 0.17], [0.21, 0.13]].map(([x, z]) => { const leg = lambLeg(d, 0.1, 0.0185); leg.position.set(x, -0.06, z); return leg; });
   const lamb = group(fleece, tail, ...legs, face);
-  young?.({ look, horns, fleece, lamb });
+  young?.({ d, head, horns, fleece, lamb });
+  finerSkin(lamb);
   // What it stands on, of the same stuff.
-  const cloudStuff = phys(0xffffff, { roughness: 0.95, sheen: 0.6, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xdfeaff) });
-  const cloud = group(...([[-0.22, -0.22, 0.09, 0.1], [-0.1, -0.2, 0.12, 0.13], [0.04, -0.21, 0.13, 0.135], [0.17, -0.2, 0.11, 0.125], [0.28, -0.22, 0.08, 0.095], [-0.02, -0.27, 0.11, 0.11], [0.12, -0.27, 0.1, 0.11]] as const).map(([x, y, z, r], i) => { const puff = mesh(new THREE.SphereGeometry(r, 16, 11), i > 4 ? shade : cloudStuff, x, y, z); puff.scale.y = 0.72; return puff; }));
+  const cloudy = cloudStuff(0xfafcff, { scale: 0.15 }), shade = cloudStuff(0xbccbea, { scale: 0.15 });
+  const cloud = group(...([[-0.22, -0.22, 0.09, 0.1], [-0.1, -0.2, 0.12, 0.13], [0.04, -0.21, 0.13, 0.135], [0.17, -0.2, 0.11, 0.125], [0.28, -0.22, 0.08, 0.095], [-0.02, -0.27, 0.11, 0.11], [0.12, -0.27, 0.1, 0.11], [-0.15, -0.265, 0.1, 0.085], [0.23, -0.265, 0.09, 0.08]] as const).map(([x, y, z, r], i) => { const puff = mesh(new THREE.SphereGeometry(r, 14, 10).deleteAttribute("uv"), i > 4 ? shade : cloudy, x, y, z); puff.scale.y = 0.72; return puff; }));
   const cup = group(eggShell("cup", 0.62), freckles("cup", 0.62)); cup.position.set(0.27, -0.12, 0.2); cup.rotation.set(0.35, 0, -0.5);
   return grows(alive(group(cloud, lamb, cup), piece => {
     const root = cloud.parent!;
@@ -437,8 +424,8 @@ export function buildCloudLamb(young?: Young<{ look: Animal; horns: THREE.Mesh[]
     const sun = piece.bring(root, bake(group(mesh(new THREE.SphereGeometry(0.062, 20, 14), warm), ...Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * TAU; const ray = mesh(new THREE.CapsuleGeometry(0.007, 0.024, 4, 8), warm, Math.cos(a) * 0.093, Math.sin(a) * 0.093, 0); ray.rotation.z = a - Math.PI / 2; return ray; }))));
     const stars = new Motes(piece, root, 7, new THREE.OctahedronGeometry(0.012, 0), std(0xfff3c4, 0, 0.4, { emissive: 0xffe9a8, emissiveIntensity: 0.95 }));
     const snore = new Snore(piece, root, [0.0, 0.32, 0.3], 0.075);
-    const mood = new THREE.Color(), calm = cloudStuff.color.clone(), storm = new THREE.Color(0x93a3b8);
-    piece.whenStill(() => cloudStuff.color.copy(calm));
+    const mood = new THREE.Color(), calm = cloudy.color.clone(), storm = new THREE.Color(0x93a3b8);
+    piece.whenStill(() => cloudy.color.copy(calm));
     return f => {
       const k = smooth(f.awake), wet = f.world.rain, cold = f.world.snow;
       look.live(f, 6, f.awake > 0.3 ? smooth((f.awake - 0.3) / 0.4) : 0);
@@ -455,7 +442,7 @@ export function buildCloudLamb(young?: Young<{ look: Animal; horns: THREE.Mesh[]
       piece.turn(face, (1 - k) * 0.35, 0, (1 - k) * 0.22 + Math.sin(f.c * 0.6) * 0.05 + shake * 0.5);
       piece.move(face, 0, -(1 - k) * 0.05, 0);
       piece.move(tail, Math.sin(f.t * 16) * 0.012 * Math.max(f.joy, spring >= 0 ? 1 : 0), 0, 0);
-      cloudStuff.color.lerp(mood.copy(calm).lerp(storm, wet * 0.75), 1 - Math.exp(-f.dt * 2));
+      cloudy.color.lerp(mood.copy(calm).lerp(storm, wet * 0.75), 1 - Math.exp(-f.dt * 2));
       rain.show(wet > 0.04);
       for (let i = 0; i < 16; i += 1) { const u = (f.t * 1.1 + hash(i)) % 1; rain.set(i, -0.24 + (i / 15) * 0.54, -0.32 - u * 0.26, 0.1 + (hash(i + 3) - 0.5) * 0.08, 1, 0, 0, 0, 0, 1); const on = (1 - smooth((u - 0.7) / 0.3)) * wet; rain.set(i, -0.24 + (i / 15) * 0.54, -0.31 - u * u * 0.28, 0.1 + (hash(i + 3) - 0.5) * 0.08, on, 0, 0, 0, on * 1.9, on); }
       snow.show(cold > 0.04);
