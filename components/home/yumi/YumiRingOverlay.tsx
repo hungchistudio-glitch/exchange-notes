@@ -15,7 +15,7 @@ import {
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { callEvolution } from "@/components/family/evolveCall";
 import { metFriends } from "@/lib/shop/family";
-import { useWornOutfit } from "@/lib/shop/wornOutfit";
+import { useBesideHer } from "@/lib/shop/besideHer";
 import { useLexiconSearchSheet } from "@/contexts/LexiconSearchContext";
 import { useOptionalInterfaceMode } from "@/contexts/InterfaceModeContext";
 import type { CSSProperties, ReactNode } from "react";
@@ -611,7 +611,9 @@ export default function YumiRingOverlay({
      loaded with her scene. */
   const feelRef = useRef<ReturnType<FeelModule["createYumiFeel"]> | null>(null);
   const feelModuleRef = useRef<FeelModule | null>(null);
-  const outfit = useWornOutfit();
+  /* At most three of her little ones here, the rest at home (lib/shop/besideHer.ts). */
+  const home = useBesideHer();
+  const outfit = home.outfit;
   const outfitRef = useRef(outfit);
   useEffect(() => { outfitRef.current = outfit; }, [outfit]);
   const cancelCanvasGestureRef = useRef<(() => void) | null>(null);
@@ -2107,6 +2109,7 @@ export default function YumiRingOverlay({
             <Suspense fallback={null}>
               <HomeFamily
                 outfit={outfit}
+                home={home}
                 piece={closePiece}
                 onPiece={setClosePiece}
                 lend={lendCanvas}

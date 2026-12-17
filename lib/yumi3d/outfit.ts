@@ -387,6 +387,14 @@ const SHELL_FINISHES: Record<string, ShellFinish> = {
   },
 };
 
+/**
+ * Yielded by `dress` once, just before the first of her little ones is
+ * begun: empty, so a reader that does not know it sees an ordinary pause.
+ * The scene waits there for their skins (skin/baked.ts) without holding
+ * back what she wears herself.
+ */
+export const LITTLE_ONES_NEXT: readonly THREE.Object3D[] = Object.freeze([]);
+
 export function isShellMaterial(id: string | undefined): boolean {
   return !!id && (id in SHELL_FINISHES || isLivingSkin(id));
 }
@@ -2818,13 +2826,22 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       }
     }
 
-    for (const slot of ["pupil", "iris", "eyewear", "head", "neck", "pin", "mouth", "charm", "earrings", "brow", "necklace"] as const) {
+    /* Her own pieces first, then her little ones (Chi, 2026-12-17: 好一隻就
+       先出現一隻): what she wears is on her before the first of them is
+       begun, and the scene may wait for their skins there (LITTLE_ONES_NEXT). */
+    const slots = (["pupil", "iris", "eyewear", "head", "neck", "pin", "mouth", "charm", "earrings", "brow", "necklace"] as const)
+      .map((slot, index) => ({ slot, later: outfit[slot] && isLittleOne(outfit[slot]!) ? 1 : 0, index }))
+      .sort((a, b) => a.later - b.later || a.index - b.index)
+      .map(one => one.slot);
+    let toldLittle = false;
+    for (const slot of slots) {
       const id = outfit[slot];
       const grown = (id && soulWorld().grown[id]) || 0;
       const now = worn.get(slot);
       if (now?.id === id && (now?.grown ?? 0) === grown) continue;
       remove(slot);
       if (!id || !shopItem(id)) continue;
+      if (!toldLittle && isLittleOne(id)) { toldLittle = true; yield LITTLE_ONES_NEXT; }
       yield [];
       const built = buildForSlot(slot, id, grown);
       if (!built) continue;

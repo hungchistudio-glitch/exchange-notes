@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { shopItem, type YumiOutfit } from "@/lib/shop/catalog";
-import { createOutfitRig } from "@/lib/yumi3d/outfit";
+import { createOutfitRig, LITTLE_ONES_NEXT } from "@/lib/yumi3d/outfit";
 
 /* 打開 App 不再定格 (Chi, 2026-12-11): she is dressed a piece at a time, with
    the page's frames in between, so she can be told to wear something else
@@ -50,10 +50,23 @@ describe("dressed a piece at a time", () => {
     canvas();
     const { rig, on } = yumi();
     const steps = [...rig.dress(FIRST)];
-    // The parrot is built, made real and brought to life in turns (2026-12-15).
-    expect(steps.filter(step => step.length === 0)).toHaveLength(Object.keys(FIRST).length + 2);
+    // The parrot is built, made real and brought to life in turns (2026-12-15), after a mark that her little ones come next (2026-12-17).
+    expect(steps.filter(step => step.length === 0)).toHaveLength(Object.keys(FIRST).length + 3);
     expect(steps.filter(step => step.length > 0)).toHaveLength(Object.keys(FIRST).length);
     expect(on()).toEqual(Object.keys(FIRST).sort());
+  });
+
+  it("puts on her own pieces first and her little ones after, behind one mark (好一隻就先出現一隻)", () => {
+    canvas();
+    const { rig } = yumi();
+    const steps = [...rig.dress(outfit("hatch-parrot", "beret", "pal-octopus", "croissant"))];
+    const mark = steps.indexOf(LITTLE_ONES_NEXT);
+    expect(steps.filter(step => step === LITTLE_ONES_NEXT)).toHaveLength(1);
+    const slotsOf = (from: readonly (readonly THREE.Object3D[])[]) => from.flat().map(object => object.userData.shopSlot as string);
+    expect(new Set(slotsOf(steps.slice(0, mark)))).toEqual(new Set(["head", "mouth"]));
+    expect(new Set(slotsOf(steps.slice(mark)))).toEqual(new Set(["neck", "charm"]));
+    // None at all: no mark.
+    expect([...yumi().rig.dress(outfit("beret"))]).not.toContain(LITTLE_ONES_NEXT);
   });
 
   it("ends in what she was told last, wherever the first was left off", () => {

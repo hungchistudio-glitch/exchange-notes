@@ -10,7 +10,9 @@ import { COACH_FINISHED, getCoachStep } from "@/lib/home/tutorialCoach";
 import { ELEMENT_ACCENT, ELEMENT_DAY, elementOf } from "@/lib/shop/elements";
 import { coverForm, familyNews, heardNews, readyEgg, ripePets, useFamily, type FamilyNews, type Grew } from "@/lib/shop/family";
 import { hatchlingItem } from "@/lib/shop/companionCollection";
+import { bringBeside, littleOnes, type Beside } from "@/lib/shop/besideHer";
 
+import BesideHer from "./BesideHer";
 import EggAtHome from "./EggAtHome";
 import { callEvolution, onEvolveCalled, setEvolving as tellEvolving } from "./evolveCall";
 import FamilyNotes from "./FamilyNotes";
@@ -35,8 +37,10 @@ const DRESS_PATIENCE = 1_800;
 /** Once the home has settled, not as it arrives. */
 const NEWS_AFTER = 2_200;
 
-export default function HomeFamily({ outfit, piece, onPiece, lend, scene, calm }: {
+export default function HomeFamily({ outfit, home: given, piece, onPiece, lend, scene, calm }: {
   outfit: YumiOutfit;
+  /** Who is beside her here and who rests at home (lib/shop/besideHer.ts); `outfit` has only those beside her. Left out: all she wears. */
+  home?: Omit<Beside, "outfit"> & { ripe: readonly string[] };
   piece: string | null;
   onPiece: (id: string | null) => void;
   lend: (slot: HTMLElement) => Lent | null;
@@ -53,6 +57,7 @@ export default function HomeFamily({ outfit, piece, onPiece, lend, scene, calm }
   const [couldNot, setCouldNot] = useState<string | null>(null);
   const reducedMotion = useReducedMotion();
   const worn = useMemo(() => piecesToSee(outfit), [outfit]);
+  const home = useMemo(() => given ?? { beside: littleOnes(outfit), resting: [], ripe: [] }, [given, outfit]);
   const ripe = useMemo(() => ripePets(family, worn), [family, worn]);
   const wornRef = useRef(worn);
   useEffect(() => { wornRef.current = worn; });
@@ -67,7 +72,14 @@ export default function HomeFamily({ outfit, piece, onPiece, lend, scene, calm }
     return () => window.clearTimeout(timer);
   }, [calm, piece, album, news, evolving, family]);
 
+  const homeRef = useRef(home);
+  useEffect(() => { homeRef.current = home; });
   const evolve = useCallback((one: Grew) => {
+    /* Beside her once it has evolved, so its new form is seen there: only the
+       first one waiting goes ahead of the reader's choice, and its new form
+       must not send it home. One resting comes over under the film's cover. */
+    const { beside, resting, ripe } = homeRef.current;
+    if (beside.includes(one.id) || resting.includes(one.id)) bringBeside(one.id, beside, ripe);
     if (!reducedMotion && elementOf(one.id) && couldNot !== `${one.id}@${one.stage}`) setEvolving(one);
     // Said as a note instead, which puts its new form on her.
     else setNews(one);
@@ -109,6 +121,7 @@ export default function HomeFamily({ outfit, piece, onPiece, lend, scene, calm }
       {calm && !piece && worn.length > 0 && (
         <button type="button" className={styles.lookKey} onClick={() => onPiece(worn[0])}>{t.family.look}</button>
       )}
+      <BesideHer beside={home.beside} resting={home.resting} ripe={home.ripe} shown={calm && !piece && !evolving} />
       <EggAtHome egg={egg} shown={calm && !piece} scene={scene} outfit={outfit} hatchlings={Object.keys(family.companions).filter(id => hatchlingItem(id)).length} />
       {piece && <PieceCloseUp piece={piece} outfit={outfit} lend={lend} onGone={() => onPiece(null)} onEvolve={callEvolution} />}
       <FamilyNotes

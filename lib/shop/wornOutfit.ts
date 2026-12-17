@@ -27,7 +27,8 @@ import { keptSizes, tellFamily } from "./family";
 
 const STORAGE_KEY = "exchange-notes:yumi-outfit";
 
-const SLOTS: readonly ShopSlot[] = ["material", "pupil", "iris", "eyewear", "head", "neck", "pin", "mouth", "charm", "earrings", "brow", "necklace"];
+/** Every slot she can wear something in, in the order the homes read them. */
+export const WORN_SLOTS: readonly ShopSlot[] = ["material", "pupil", "iris", "eyewear", "head", "neck", "pin", "mouth", "charm", "earrings", "brow", "necklace"];
 
 let outfit: YumiOutfit = {};
 let hydrated = false;
@@ -47,7 +48,7 @@ function notify() {
 function readOutfit(value: unknown): YumiOutfit {
   const next: YumiOutfit = {};
   if (!value || typeof value !== "object") return next;
-  for (const slot of SLOTS) {
+  for (const slot of WORN_SLOTS) {
     const id = (value as Record<string, unknown>)[slot];
     if (typeof id === "string" && id) next[slot] = id;
   }
@@ -55,7 +56,7 @@ function readOutfit(value: unknown): YumiOutfit {
 }
 
 function same(a: YumiOutfit, b: YumiOutfit) {
-  return SLOTS.every(slot => (a[slot] ?? null) === (b[slot] ?? null));
+  return WORN_SLOTS.every(slot => (a[slot] ?? null) === (b[slot] ?? null));
 }
 
 function hydrate() {
@@ -156,11 +157,12 @@ function getKnown() {
  * when the outfit does, so a frame loop can compare it cheaply and dress her
  * only when something changed.
  */
-export function useWornOutfit(): YumiOutfit {
+export function useWornOutfit({ skins = true }: { skins?: boolean } = {}): YumiOutfit {
   const worn = useSyncExternalStore(subscribe, getWornOutfit, getServerWornOutfit);
   useEffect(() => { refreshWornOutfit(); }, []);
   // Her little ones' skins, sent for before her scene's own code has come (skin/baked.ts).
-  useEffect(() => { void skinsFor(worn, keptSizes()); }, [worn]);
+  // The homes send for only those beside her (besideHer.ts).
+  useEffect(() => { if (skins) void skinsFor(worn, keptSizes()); }, [worn, skins]);
   return worn;
 }
 

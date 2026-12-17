@@ -3362,6 +3362,14 @@ export type TranslationDictionary = {
     ripeHere: string;
     ripeHereOff: string;
     ripeGo: string;
+    /** Who stays beside her on the homes (Chi, 2026-12-17: 身邊最多 3 隻，其他在家; components/family/BesideHer.tsx). */
+    besideMore: string;
+    besideKey: string;
+    besideTitle: string;
+    besideNote: string;
+    besideHere: string;
+    besideHome: string;
+    besideRipe: string;
     ripeCapsule: string;
     evolving: string;
     skipEvolution: string;
