@@ -24,7 +24,7 @@ import TodayTrainingCard from "@/components/pronunciation/lab/TodayTrainingCard"
 import { MasteryDot } from "@/components/pronunciation/lab/SoundTile";
 import { usePronunciationLab } from "@/contexts/PronunciationLabContext";
 import useTranslation from "@/hooks/i18n/useTranslation";
-import { fill, plural } from "@/lib/i18n/format";
+import { fill, fillLanguage, plural } from "@/lib/i18n/format";
 import { getLanguageName } from "@/lib/languages";
 import { buildDailyTraining } from "@/lib/pronunciation/lab/dailyTraining";
 import {
@@ -149,7 +149,7 @@ export default function LabLanding() {
         </div>
 
         <p className="px-1 text-[0.8125rem] text-ink-faint">
-          {fill(copy.learningLabel, { language: languageName })} ·{" "}
+          {fillLanguage(copy.learningLabel, languageName, interfaceLanguage)} ·{" "}
           {copy.switchLanguageHint}
         </p>
 

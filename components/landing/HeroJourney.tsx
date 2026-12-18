@@ -3,6 +3,7 @@
 import { useEffect, useMemo } from "react";
 
 import type { InterfaceLanguage } from "@/lib/appPreferences";
+import { characterBreaks } from "@/lib/i18n/phrases";
 import { holdIdleWork } from "@/lib/yumi3d/prepareWhenIdle";
 
 import { startHeroLife } from "./heroLife";
@@ -60,7 +61,7 @@ export const heroJourneyScript = `(function(){try{var s=document.currentScript&&
 // Closing marks that must stay with what they close (no line may start with them).
 const CLOSING = /^[，。、！？：；）」』》〉,.!?:;)\]]+$/u;
 
-type Unit = { text: string; space: boolean; word?: boolean; held?: boolean };
+export type Unit = { text: string; space: boolean; word?: boolean; held?: boolean };
 
 function graphemes(text: string): string[] {
   if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
@@ -111,6 +112,30 @@ export function titleUnits(title: string, word: string | undefined): Unit[] {
     }
   }
   return units;
+}
+
+/**
+ * Units in the groups a line may not break inside: a mark held to the word
+ * before it, and in Japanese or Chinese what `characterBreaks` keeps
+ * together (a Japanese phrase, Chinese's last two characters). Each unit is
+ * a box of its own, and a browser breaks between any two boxes, so the
+ * landing's titles split 「続けら／れる」 and About's greeting began a line
+ * with 「っ」 (the 2026-12-17 audit).
+ */
+export function breakGroups(units: Unit[]): Unit[][] {
+  const allowed = characterBreaks(units.map((unit) => unit.text).join(""));
+  const groups: Unit[][] = [];
+  let at = 0;
+  for (const unit of units) {
+    const start = at;
+    at += unit.text.length;
+    const previous = groups[groups.length - 1];
+    const last = previous?.[previous.length - 1];
+    const together = previous && !last.space && (unit.held || (allowed !== null && !allowed.has(start)));
+    if (together) previous.push(unit);
+    else groups.push([unit]);
+  }
+  return groups;
 }
 
 // Never at the end of a line: an opening mark. Never at the start of one:

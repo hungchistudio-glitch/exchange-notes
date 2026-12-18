@@ -7,6 +7,7 @@ import BottomSheet from "@/components/foundation/overlays/BottomSheet";
 import SettingsRow from "@/components/foundation/rows/SettingsRow";
 import useDisplayLanguages from "@/hooks/useDisplayLanguages";
 import useTranslation from "@/hooks/i18n/useTranslation";
+import { fillLanguage } from "@/lib/i18n/format";
 import {
   LANGUAGE_CODES,
   getLanguage,
@@ -222,13 +223,10 @@ export default function PronunciationSettingsButton() {
                       key={language}
                       className="text-[0.75rem] leading-5 text-[var(--accent-amber-deep)]"
                     >
-                      {copy.genderUnavailable
-                        .replace("{language}", nameOf(language))
-                        .replace(
-                          "{gender}",
-                          voiceGender === "female" ? copy.female : copy.male,
-                        )
-                        .replace("{fallback}", fallback)}
+                      {fillLanguage(copy.genderUnavailable, nameOf(language), interfaceLanguage, {
+                        gender: voiceGender === "female" ? copy.female : copy.male,
+                        fallback,
+                      })}
                     </p>
                   );
                 })}

@@ -273,6 +273,8 @@
 }
 
 .eyebrow {
+  /* No last line of one word ("…PARA LA VIDA / REAL", the 2026-12-17 audit). */
+  text-wrap-style: balance;
   display: flex;
   align-items: center;
   gap: 12px;

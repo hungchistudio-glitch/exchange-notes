@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 
 import { decodeElement } from "@/lib/motion/pageArrival";
+import Phrased from "@/components/foundation/text/Phrased";
 
 /**
  * Where a back arrow goes: a page (a link) or a step back within one.
@@ -83,7 +84,7 @@ export function TitleText({
   }, [text]);
   return (
     <span ref={ref} className={className} data-title-text="" data-title-clipped={clipped ? "" : undefined}>
-      {clipped ? <span data-title-real="">{text}</span> : text}
+      {clipped ? <span data-title-real=""><Phrased text={text} /></span> : <Phrased text={text} />}
     </span>
   );
 }
@@ -132,7 +133,7 @@ export default function PageTitle({
           </h1>
 
           {subtitle ? (
-            <p className="mt-1.5 text-[0.9375rem] leading-6 text-ink-soft">{subtitle}</p>
+            <p className="mt-1.5 text-[0.9375rem] leading-6 text-ink-soft">{typeof subtitle === "string" ? <Phrased text={subtitle} /> : subtitle}</p>
           ) : null}
         </div>
 

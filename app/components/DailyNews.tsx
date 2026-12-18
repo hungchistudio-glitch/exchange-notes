@@ -3,7 +3,7 @@
 
 import useDisplayLanguages from "@/hooks/useDisplayLanguages";
 import { getLanguage, getLanguageName, type LanguageCode } from "@/lib/languages";
-import { fill } from "@/lib/i18n/format";
+import { fill, fillLanguage } from "@/lib/i18n/format";
 import { STORES, readRecord, writeRecord } from "@/lib/offline/db";
 import { Headphones, Orbit, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
@@ -884,7 +884,7 @@ export default function DailyNews() {
           flush
           eyebrow={t.navigation.discover}
           title={copy.dailyNewsTitle}
-          subtitle={fill(copy.subtitle, { language: getLanguageName(learningLanguage, interfaceLanguage) })}
+          subtitle={fillLanguage(copy.subtitle, getLanguageName(learningLanguage, interfaceLanguage), interfaceLanguage)}
           action={
           <div className="flex items-center gap-1">
             <YumiSignalRadar controller={radar} copy={copy} />

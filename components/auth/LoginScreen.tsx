@@ -7,11 +7,12 @@ import GoogleIdentityButton from "@/components/auth/GoogleIdentityButton";
 import styles from "@/components/auth/LoginScreen.module.css";
 import LoginKey from "@/components/auth/LoginKey";
 import LoginYumi from "@/components/auth/LoginYumi";
+import Phrased from "@/components/foundation/text/Phrased";
 import { playLoginPrint } from "@/components/auth/loginPrint";
 import { playLoginArrival } from "@/components/landing/loginTransition";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { markSignInArrival } from "@/lib/auth/signInArrival";
-import { learningLanguageList } from "@/lib/languages";
+import { getLearningLanguages } from "@/lib/languages";
 
 type LoginScreenProps = {
   /** The last sign-in came back refused; see app/auth/google. */
@@ -83,7 +84,16 @@ export default function LoginScreen({ initialError = false }: LoginScreenProps) 
             the one screen every new reader sees before anything else.
           */}
           <p className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] leading-5 text-black">
-            {learningLanguageList()}
+            {/* Each name whole and in its own language (the 2026-12-17 audit:
+                at the large font 「한국／어」 and 「日本／語」 broke in two). */}
+            {getLearningLanguages().map((language, index) => (
+              <Fragment key={language.code}>
+                {index > 0 ? "\u00A0· " : null}
+                <span lang={language.htmlLang} className="whitespace-nowrap">
+                  {language.endonym}
+                </span>
+              </Fragment>
+            ))}
           </p>
 
           <h1 className="mt-3 text-4xl font-bold tracking-tight text-black" data-print-title="">
@@ -91,7 +101,7 @@ export default function LoginScreen({ initialError = false }: LoginScreenProps) 
           </h1>
 
           <p className="mt-3 leading-7 text-neutral-700">
-            {copy.googleSubtitle}
+            <Phrased text={copy.googleSubtitle} />
           </p>
 
           <div className="mt-8" data-print-key="">

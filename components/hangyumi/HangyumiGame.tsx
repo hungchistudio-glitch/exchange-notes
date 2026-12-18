@@ -17,7 +17,7 @@ import {
 } from "@/lib/hangyumi/rules";
 import { HangyumiClosedError, type HangyumiService, type SaveWord } from "@/lib/hangyumi/service";
 import { setSoundsOn, sounds, soundsOn, unlockSounds } from "@/lib/hangyumi/sounds";
-import { fill, plural } from "@/lib/i18n/format";
+import { fill, fillLanguage, plural } from "@/lib/i18n/format";
 import {
   INTERFACE_LANGUAGE_CODE, LANGUAGE_CODES, getLanguage, getLanguageName, resolveSupportLanguage, type LanguageCode,
 } from "@/lib/languages";
@@ -689,8 +689,8 @@ export default function HangyumiGame({
           type="button"
           className={styles.languageKey}
           onClick={() => setLanguageOpen(true)}
-          aria-label={fill(copy.language, { language: languageName })}
-          title={fill(copy.language, { language: languageName })}
+          aria-label={fillLanguage(copy.language, languageName, interfaceLanguage)}
+          title={fillLanguage(copy.language, languageName, interfaceLanguage)}
         >
           <Globe size={16} strokeWidth={1.8} aria-hidden="true" />
           <span>{getLanguage(shownLanguage).badge}</span>
@@ -900,7 +900,7 @@ export default function HangyumiGame({
         {/* Notices over the studio, never rows of their own: what comes next,
             and what was just paid. */}
         <div className={styles.notices}>
-          {queuedLanguage && <p className={styles.queued}>{fill(copy.nextLanguage, { language: getLanguageName(queuedLanguage, interfaceLanguage) })}</p>}
+          {queuedLanguage && <p className={styles.queued}>{fillLanguage(copy.nextLanguage, getLanguageName(queuedLanguage, interfaceLanguage), interfaceLanguage)}</p>}
           {queuedLevel && <p className={styles.queued}>{fill(copy.nextLevel, { level: queuedLevel })}</p>}
           <p className={styles.live} aria-live="polite" data-shown={notice.text ? "true" : "false"} data-run={notice.run % 2 ? "a" : "b"}>{notice.text}</p>
         </div>
@@ -952,7 +952,7 @@ export default function HangyumiGame({
 
         {phase === "missing" && (
           <div className={styles.panel}>
-            <p>{fill(copy.missing, { level, language: languageName })}</p>
+            <p>{fillLanguage(copy.missing, languageName, interfaceLanguage, { level })}</p>
             <p className={styles.muted}>{copy.missingNote}</p>
             {reviewer && <Link className={styles.secondary} href={reviewHref}>{copy.review}</Link>}
           </div>

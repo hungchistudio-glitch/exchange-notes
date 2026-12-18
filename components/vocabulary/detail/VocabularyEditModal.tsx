@@ -22,9 +22,9 @@ import {
   type LanguageCode,
 } from "@/lib/languages";
 import type { VocabularyItem } from "@/lib/types/app";
-import { insertValues } from "@/lib/utils";
 import { getVocabularyCardSides } from "@/lib/vocabulary/cardSides";
 import type { VocabularyEditFields } from "@/lib/vocabulary/editFields";
+import { fillLanguage } from "@/lib/i18n/format";
 
 export type VocabularyEditValues = VocabularyEditFields;
 
@@ -106,14 +106,14 @@ export default function VocabularyEditModal({
 
     if (!trimmedWord) {
       setError(
-        insertValues(edit.required, { language: primaryName }),
+        fillLanguage(edit.required, primaryName, interfaceLanguage),
       );
       return;
     }
 
     if (!trimmedTranslation) {
       setError(
-        insertValues(edit.required, { language: secondaryName }),
+        fillLanguage(edit.required, secondaryName, interfaceLanguage),
       );
       return;
     }
@@ -232,9 +232,7 @@ export default function VocabularyEditModal({
                     setWord(event.target.value)
                   }
                   className={`${inputClassName} pr-11`}
-                  placeholder={insertValues(edit.wordPlaceholder, {
-                    language: primaryName,
-                  })}
+                  placeholder={fillLanguage(edit.wordPlaceholder, primaryName, interfaceLanguage)}
                   lang={getLanguage(primaryLanguage).htmlLang}
                   autoFocus
                 />
@@ -253,9 +251,7 @@ export default function VocabularyEditModal({
                     )
                   }
                   className={`${inputClassName} pr-11`}
-                  placeholder={insertValues(edit.translationPlaceholder, {
-                    language: secondaryName,
-                  })}
+                  placeholder={fillLanguage(edit.translationPlaceholder, secondaryName, interfaceLanguage)}
                   lang={getLanguage(secondaryLanguage).htmlLang}
                 />
                 {translation && (
@@ -268,7 +264,7 @@ export default function VocabularyEditModal({
           <div className="h-px bg-neutral-100" />
 
           <label className="block text-sm font-medium text-neutral-800">
-            {insertValues(edit.exampleLabel, { language: primaryName })}
+            {fillLanguage(edit.exampleLabel, primaryName, interfaceLanguage)}
             <div className="relative">
               <textarea
                 value={exampleSentence}
@@ -278,9 +274,7 @@ export default function VocabularyEditModal({
                   )
                 }
                 className={`${inputClassName} min-h-28 resize-y pr-11`}
-                placeholder={insertValues(edit.examplePlaceholder, {
-                  language: primaryName,
-                })}
+                placeholder={fillLanguage(edit.examplePlaceholder, primaryName, interfaceLanguage)}
                 lang={getLanguage(primaryLanguage).htmlLang}
               />
               {exampleSentence && (
@@ -294,7 +288,7 @@ export default function VocabularyEditModal({
           </label>
 
           <label className="block text-sm font-medium text-neutral-800">
-            {insertValues(edit.exampleLabel, { language: secondaryName })}
+            {fillLanguage(edit.exampleLabel, secondaryName, interfaceLanguage)}
             <div className="relative">
               <textarea
                 value={translatedExample}
@@ -304,9 +298,7 @@ export default function VocabularyEditModal({
                   )
                 }
                 className={`${inputClassName} min-h-28 resize-y pr-11`}
-                placeholder={insertValues(edit.examplePlaceholder, {
-                  language: secondaryName,
-                })}
+                placeholder={fillLanguage(edit.examplePlaceholder, secondaryName, interfaceLanguage)}
                 lang={getLanguage(secondaryLanguage).htmlLang}
               />
               {translatedExample && (

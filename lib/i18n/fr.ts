@@ -866,7 +866,7 @@ const french: TranslationDictionary = {
       label: "OmniLexique de Yumi",
       placeholder: "Cherchez, parlez, scannez, ou montrez n'importe quoi à Yumi",
       placeholderUnreadable: "Quelque chose en {language} que vous ne savez pas lire ?",
-      placeholderHeard: "Du {language} que vous avez entendu ?",
+      placeholderHeard: "Quelque chose en {language} que vous avez entendu ?",
       inputText: "Écrire",
       inputVoice: "Voix",
       inputCamera: "Scanner",

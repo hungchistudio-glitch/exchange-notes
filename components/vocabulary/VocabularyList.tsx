@@ -31,6 +31,7 @@ import type {
   VocabularyStatus,
 } from "@/lib/types/app";
 import type { VocabularyViewMode } from "@/lib/vocabulary/viewMode";
+import { fillLanguage } from "@/lib/i18n/format";
 
 
 
@@ -165,12 +166,8 @@ function VocabularyList({
         <EmptyState
           className="rounded-[24px] py-8 shadow-md"
           icon={<LanguageOriginBadge language={languageFilter[0]} />}
-          title={insertValues(t.vocabulary.language.emptyTitle, {
-            language: languageName,
-          })}
-          description={insertValues(t.vocabulary.language.emptyDescription, {
-            language: languageName,
-          })}
+          title={fillLanguage(t.vocabulary.language.emptyTitle, languageName, interfaceLanguage)}
+          description={fillLanguage(t.vocabulary.language.emptyDescription, languageName, interfaceLanguage)}
           action={searchAction("")}
         />
       </div>
