@@ -1,6 +1,5 @@
 import * as THREE from "three";
 
-import { onlyDrawn } from "./drawTogether";
 import {
   FLOOR_LIFE,
   FLOOR_SPEED,
@@ -219,6 +218,21 @@ ${waterChunk}
 ${floorWaterChunk(RIPPLES)}
   vec4 tap(vec2 uv) { return texture2D(uMap, clamp(uv, uTexel * 0.5, 1.0 - uTexel * 0.5)); }
 
+  /* The pass holds what the screen shows: tone mapped already, in sRGB,
+     premultiplied. Back to linear, and the composite's own colours mapped
+     as the screen maps them, so nothing is mapped twice. */
+  vec3 mapped(vec3 c) {
+    #ifdef TONE_MAPPING
+      return toneMapping(c);
+    #else
+      return c;
+    #endif
+  }
+  vec4 shown(vec4 seen) {
+    if (seen.a <= 0.0) return vec4(0.0);
+    return vec4(sRGBTransferEOTF(vec4(seen.rgb / seen.a, 1.0)).rgb * seen.a, seen.a);
+  }
+
   /* A soft 3x3 Gaussian whose reach grows with distance from her. */
   vec4 soft(vec2 uv, float reach) {
     vec2 d = uTexel * reach;
@@ -267,7 +281,7 @@ ${floorWaterChunk(RIPPLES)}
       float contact = pow(1.0 - smoothstep(0.0, 1.0, length(c)), 1.7) * 0.5 * (1.0 - 0.8 * uLift) * uContact;
 
       float alpha = (1.0 - (1.0 - silhouette) * (1.0 - contact)) * uStrength * clipMask;
-      gl_FragColor = vec4(uShadowInk * alpha, alpha);
+      gl_FragColor = vec4(mapped(uShadowInk * alpha), alpha);
     } else {
       float below = px.y - uMirrorY;
       if (below < 0.0) discard;
@@ -302,7 +316,7 @@ ${floorWaterChunk(RIPPLES)}
       }
       /* The mirrored pass is upside down relative to this quad. */
       vec2 uv = vec2(vUv.x, 1.0 - vUv.y) + vec2(bend.x, -bend.y) / uRect.zw;
-      vec4 seen = melt(uv, mix(0.8, 5.0, depth));
+      vec4 seen = shown(melt(uv, mix(0.8, 5.0, depth)));
       /* Faded at the sides too, round, so the reflection never shows the
          square it is drawn in (Chi, 2026-12-01: 高質感). */
       float side = abs(px.x - uAnchor.x) / ((px.x > uAnchor.x ? uReachRight : 1.7) * r);
@@ -312,17 +326,16 @@ ${floorWaterChunk(RIPPLES)}
       float fall = uClip.z > 0.0 ? (1.0 - 0.4 * depth) * 1.4 : pow(1.0 - depth, 1.6);
       float fade = min(1.0, fall * 0.62) * uStrength * clipMask * rounded;
       /* Obsidian: darker than she is, and a little of the room's ice in it. */
-      vec3 colour = mix(seen.rgb * uShade, uTint * seen.a, 0.12);
+      vec3 colour = mix(seen.rgb * uShade, mapped(uTint) * seen.a, 0.12);
       float glint = clamp(shine, 0.0, 1.0) * 0.22 * uStrength * clipMask * (1.0 - depth);
       /* Where she meets the floor, a soft contact shade under her reflection,
          so she stands on it rather than hanging over a picture of herself. */
       vec2 c = (px - vec2(uAnchor.x, uFloorY)) / (vec2(0.95, 0.95 * ${TILT.toFixed(2)} * 1.4) * r);
       float contact = pow(1.0 - smoothstep(0.0, 1.0, length(c)), 2.2) * 0.32 * uContact * uStrength * clipMask;
-      vec4 mirror = vec4(colour * fade + uTint * glint, seen.a * fade + glint);
-      vec4 shade = vec4(uShadowInk * contact, contact);
+      vec4 mirror = vec4(colour * fade + mapped(uTint * glint), seen.a * fade + glint);
+      vec4 shade = vec4(mapped(uShadowInk * contact), contact);
       gl_FragColor = mirror + shade * (1.0 - mirror.a);
     }
-    #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
 `;
@@ -475,6 +488,19 @@ export function createYumiGround(
   target.texture.minFilter = THREE.LinearFilter;
   target.texture.magFilter = THREE.LinearFilter;
   target.texture.generateMipmaps = false;
+  /* The pass draws with the screen's own programs (2026-12-18). Into any
+     other target three.js leaves out tone mapping and draws in linear
+     colour: a second program for every material, linked the first time she
+     was reflected in it, and every pass switched each of her materials to it
+     and back. A target marked as WebXR's is drawn as the screen is (tone
+     mapped, in the texture's colour space; WebGLRenderer setProgram,
+     WebGLPrograms getParameters), so it holds what the screen would show,
+     sRGB in a half float, and the composite below takes it back to linear.
+     Nothing else in three.js reads the mark on a target it did not make
+     (its internal format, which half float settles, and the fog's and the
+     clear colour's space, which then match the screen's too). */
+  target.texture.colorSpace = THREE.SRGBColorSpace;
+  (target as THREE.WebGLRenderTarget & { isXRRenderTarget: boolean }).isXRRenderTarget = true;
 
   const passCamera = new THREE.PerspectiveCamera();
   passCamera.matrixWorldAutoUpdate = false;
@@ -618,9 +644,10 @@ export function createYumiGround(
   /* Ripples on the floor: where (CSS px), when (s), how hard. */
   const ripples: { x: number; at: number; strength: number }[] = [];
   /* The reflection's pass is drawn every other frame (it moves a few px a
-     second); the frame between composites the last one. Each pass switches
-     every one of her materials to its render-target program and back, and
-     that switch, not the drawing, was most of what it cost. */
+     second); the frame between composites the last one. Until 2026-12-18
+     each pass also switched every one of her materials to its render-target
+     program and back, most of what it cost; now it draws with the screen's
+     own (the target, above). */
   let passFrame = 0;
   let lastRegion: { x: number; y: number; w: number; h: number } | null = null;
   const hidden: THREE.Object3D[] = [];
@@ -692,24 +719,6 @@ export function createYumiGround(
     set(next: YumiGround | null) {
       ground = next ? { ...next } : null;
       if (!ground) { quad.visible = false; waterQuad.visible = false; floorQuad.visible = false; floorView = null; }
-    },
-
-    /** Builds the programs the pass draws \`object\` with into its target,
-        where three.js draws without tone mapping and in linear colour: other
-        programs than on screen, which compileAsync on screen never builds,
-        so a piece's first reflected frame linked each of them on the spot
-        (2026-12-07). Null while there is no ground. Call it after the
-        on-screen compile has settled: compileAsync watches each material's
-        latest program, and this one replaces it. */
-    compile(object: THREE.Object3D): Promise<unknown> | null {
-      if (!ground) return null;
-      const previous = renderer.getRenderTarget();
-      renderer.setRenderTarget(target);
-      try {
-        return renderer.compileAsync(onlyDrawn(object), passCamera, scene).catch(() => {});
-      } finally {
-        renderer.setRenderTarget(previous);
-      }
     },
 
     /** Not this frame (the film, or YU and MI apart); kept for the next. */

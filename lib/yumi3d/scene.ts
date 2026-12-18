@@ -653,7 +653,7 @@ export function createYumiScene(
     const current = () => !disposed && giving === mine;
     const compileFor = ({ brought, begin }: { brought: readonly THREE.Object3D[]; begin(): void }) => {
       void Promise.all(brought.map(object => {
-        const compile = renderer.compileAsync(onlyDrawn(object), camera, scene).catch(() => {}).then(() => ground.compile(object))
+        const compile = renderer.compileAsync(onlyDrawn(object), camera, scene).catch(() => {})
           .finally(() => { compiles.delete(object); });
         compiles.set(object, compile);
         return compile;
@@ -1395,8 +1395,7 @@ export function createYumiScene(
       readyPromise ??= renderer
         .compileAsync(onlyDrawn(scene), camera, scene)
         .catch(() => undefined)
-        // And what her reflection draws, where the ground is already set.
-        .then(() => ground.compile(scene))
+        // Her reflection draws with the same programs (ground.ts, its target).
         .then(() => {
           // Every part, wherever she happens to be: one culled now would
           // pay all of this on its first real frame instead.
@@ -1496,9 +1495,9 @@ export function createYumiScene(
           piece.visible = true;
           compiling.add(piece);
           pieces.push(piece);
-          // compileAsync gathers what it needs now, while the piece is visible.
-          // Then the programs her reflection draws it with (ground.compile).
-          const compiled = renderer.compileAsync(onlyDrawn(piece), camera, scene).catch(() => {}).then(() => ground.compile(piece));
+          // compileAsync gathers what it needs now, while the piece is visible;
+          // her reflection draws it with the same programs (ground.ts).
+          const compiled = renderer.compileAsync(onlyDrawn(piece), camera, scene).catch(() => {});
           waits.push(compiled);
           // A piece still painting a texture elsewhere (an X-ray skin's veins,
           // livingSkins.ts) says so in userData.ready, and is waited for too.
@@ -1517,7 +1516,7 @@ export function createYumiScene(
         const ready = pieces.map(piece => compiles.get(piece)).filter(Boolean) as Promise<unknown>[];
         /* The shell's new look, compiled before the ring shows it. */
         const shell = scan?.shellToCompile();
-        if (shell) ready.push(renderer.compileAsync(shell, camera, scene).catch(() => {}).then(() => ground.compile(shell)));
+        if (shell) ready.push(renderer.compileAsync(shell, camera, scene).catch(() => {}));
         scan?.arm(Promise.all(ready));
         over();
         giveSouls();
@@ -1828,7 +1827,7 @@ export function createYumiScene(
           besideHolder.visible = true;
           for (const piece of built) {
             compiling.add(piece);
-            const compile = renderer.compileAsync(onlyDrawn(piece), camera, scene).catch(() => {}).then(() => ground.compile(piece))
+            const compile = renderer.compileAsync(onlyDrawn(piece), camera, scene).catch(() => {})
               .finally(() => { compiling.delete(piece); compiles.delete(piece); piece.visible = true; });
             compiles.set(piece, compile);
             piece.visible = false;
@@ -1890,7 +1889,7 @@ export function createYumiScene(
       for (const light of outfit.setRipe(next)) {
         compiling.add(light);
         light.visible = true;
-        void renderer.compileAsync(onlyDrawn(light), camera, scene).catch(() => {}).then(() => ground.compile(light)).finally(() => { compiling.delete(light); });
+        void renderer.compileAsync(onlyDrawn(light), camera, scene).catch(() => {}).finally(() => { compiling.delete(light); });
       }
     },
 
