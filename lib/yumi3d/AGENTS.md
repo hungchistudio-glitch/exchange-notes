@@ -583,8 +583,10 @@ Every piece Yumi can wear is built in code. There are no model files.
   ground's target is marked as WebXR's (`isXRRenderTarget`, sRGB), which
   three.js draws exactly as the screen, so the on-screen `compileAsync`
   builds all she needs and there is no `ground.compile` any more. The
-  composite in `ground.ts` takes the pass back to linear (`shown`) and tone
-  maps only its own colours (`mapped`). A new render target that should
+  composite in `ground.ts` takes the pass back to the light she was lit with
+  (`shown`: sRGB to linear, then three.js's ACES undone, `unmapped`), so it
+  is darkened, faded and tone mapped as before; faded after the tone mapping
+  the obsidian floor came out lighter. A new render target that should
   share the screen's programs is made the same way; one that must stay
   linear (the evolution studio's, `formShadow.ts`) must not be.
 - **What the tests enforce** (`tests/yumiStation33.test.ts` and the other

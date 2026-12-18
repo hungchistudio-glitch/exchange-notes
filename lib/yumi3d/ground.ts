@@ -219,18 +219,30 @@ ${floorWaterChunk(RIPPLES)}
   vec4 tap(vec2 uv) { return texture2D(uMap, clamp(uv, uTexel * 0.5, 1.0 - uTexel * 0.5)); }
 
   /* The pass holds what the screen shows: tone mapped already, in sRGB,
-     premultiplied. Back to linear, and the composite's own colours mapped
-     as the screen maps them, so nothing is mapped twice. */
-  vec3 mapped(vec3 c) {
-    #ifdef TONE_MAPPING
-      return toneMapping(c);
-    #else
-      return c;
-    #endif
-  }
+     premultiplied. It is taken back to the light she was lit with, so the
+     reflection is darkened, tinted and faded before it is tone mapped, as
+     it always was: faded after, the obsidian floor came out a little
+     lighter (ACES's toe). three.js's ACES undone: its output matrix, its
+     curve (a quadratic for each channel), its input matrix, the exposure.
+     What it clipped to white stays as bright as the curve allows. */
+  uniform mat3 uUnOut;     // the inverse of ACESOutputMat
+  uniform mat3 uUnIn;      // the inverse of ACESInputMat
+  #if defined(TONE_MAPPING) && UNMAP_ACES == 1
+    vec3 unmapped(vec3 shownLinear) {
+      vec3 y = clamp(uUnOut * shownLinear, 0.0, 0.999);
+      vec3 a = y * 0.983729 - 1.0;
+      vec3 b = y * 0.4329510 - 0.0245786;
+      vec3 c = y * 0.238081 + 0.000090537;
+      vec3 v = (-b - sqrt(b * b - 4.0 * a * c)) / (2.0 * a);
+      return max(uUnIn * v, 0.0) / (toneMappingExposure / 0.6);
+    }
+  #else
+    vec3 unmapped(vec3 shownLinear) { return shownLinear; }
+  #endif
   vec4 shown(vec4 seen) {
     if (seen.a <= 0.0) return vec4(0.0);
-    return vec4(sRGBTransferEOTF(vec4(seen.rgb / seen.a, 1.0)).rgb * seen.a, seen.a);
+    vec3 linear = sRGBTransferEOTF(vec4(seen.rgb / seen.a, 1.0)).rgb;
+    return vec4(unmapped(linear) * seen.a, seen.a);
   }
 
   /* A soft 3x3 Gaussian whose reach grows with distance from her. */
@@ -281,7 +293,7 @@ ${floorWaterChunk(RIPPLES)}
       float contact = pow(1.0 - smoothstep(0.0, 1.0, length(c)), 1.7) * 0.5 * (1.0 - 0.8 * uLift) * uContact;
 
       float alpha = (1.0 - (1.0 - silhouette) * (1.0 - contact)) * uStrength * clipMask;
-      gl_FragColor = vec4(mapped(uShadowInk * alpha), alpha);
+      gl_FragColor = vec4(uShadowInk * alpha, alpha);
     } else {
       float below = px.y - uMirrorY;
       if (below < 0.0) discard;
@@ -326,16 +338,17 @@ ${floorWaterChunk(RIPPLES)}
       float fall = uClip.z > 0.0 ? (1.0 - 0.4 * depth) * 1.4 : pow(1.0 - depth, 1.6);
       float fade = min(1.0, fall * 0.62) * uStrength * clipMask * rounded;
       /* Obsidian: darker than she is, and a little of the room's ice in it. */
-      vec3 colour = mix(seen.rgb * uShade, mapped(uTint) * seen.a, 0.12);
+      vec3 colour = mix(seen.rgb * uShade, uTint * seen.a, 0.12);
       float glint = clamp(shine, 0.0, 1.0) * 0.22 * uStrength * clipMask * (1.0 - depth);
       /* Where she meets the floor, a soft contact shade under her reflection,
          so she stands on it rather than hanging over a picture of herself. */
       vec2 c = (px - vec2(uAnchor.x, uFloorY)) / (vec2(0.95, 0.95 * ${TILT.toFixed(2)} * 1.4) * r);
       float contact = pow(1.0 - smoothstep(0.0, 1.0, length(c)), 2.2) * 0.32 * uContact * uStrength * clipMask;
-      vec4 mirror = vec4(colour * fade + mapped(uTint * glint), seen.a * fade + glint);
-      vec4 shade = vec4(mapped(uShadowInk * contact), contact);
+      vec4 mirror = vec4(colour * fade + uTint * glint, seen.a * fade + glint);
+      vec4 shade = vec4(uShadowInk * contact, contact);
       gl_FragColor = mirror + shade * (1.0 - mirror.a);
     }
+    #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
 `;
@@ -473,6 +486,17 @@ export type GroundFrame = {
   reachRight?: number;
 };
 
+/* three.js's ACES matrices (tonemapping_pars_fragment, written there as
+   columns), inverted once, for the composite's unmapped(). */
+const ACES_UNDO = (() => {
+  const columns = (c: number[][]) =>
+    new THREE.Matrix3().set(c[0][0], c[1][0], c[2][0], c[0][1], c[1][1], c[2][1], c[0][2], c[1][2], c[2][2]);
+  return {
+    in: columns([[0.59719, 0.076, 0.0284], [0.35458, 0.90834, 0.13383], [0.04823, 0.01566, 0.83777]]).invert(),
+    out: columns([[1.60475, -0.10208, -0.00327], [-0.53108, 1.10813, -0.07276], [-0.07367, -0.00605, 1.07602]]).invert(),
+  };
+})();
+
 export function createYumiGround(
   renderer: THREE.WebGLRenderer,
   scene: THREE.Scene,
@@ -534,6 +558,8 @@ export function createYumiGround(
     uEndless: { value: 0 },
     uHorizon: { value: 0 },
     uVanishX: { value: 0 },
+    uUnOut: { value: ACES_UNDO.out },
+    uUnIn: { value: ACES_UNDO.in },
   };
   /* Drawn first of everything (in the opaque list, so before her), with
      premultiplied blending of its own: a transparent material would be
@@ -542,6 +568,7 @@ export function createYumiGround(
     uniforms,
     vertexShader,
     fragmentShader,
+    defines: { UNMAP_ACES: renderer.toneMapping === THREE.ACESFilmicToneMapping ? 1 : 0 },
     transparent: false,
     depthTest: false,
     depthWrite: false,
