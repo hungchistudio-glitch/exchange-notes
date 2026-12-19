@@ -43,6 +43,12 @@ export type WardrobeState = {
   companions: Record<string, Companionship>;
   /** The friendships seen (lib/yumi3d/souls/friends.ts), in the order they were met. */
   friends: string[];
+  /**
+   * The highest form each little one has been watched evolving into, kept
+   * with the account (private.yumi_forms_seen, 2026-12-18); absent for one
+   * nobody has watched since then, and on a database that does not know it.
+   */
+  formsSeen: Record<string, number>;
 };
 
 export type BuyStatus = "bought" | "owned" | "insufficient";
@@ -60,6 +66,8 @@ export type ShopWallet = {
   hatch(eggId: string): Promise<HatchResult>;
   /** Keeps friendships seen; answers with every one met so far. */
   meet(pairs: readonly string[]): Promise<string[]>;
+  /** Keeps the form a little one was watched evolving into; answers the form kept. */
+  see(itemId: string, stage: number): Promise<number>;
 };
 
 /** The database functions are not there yet: try-on works, buying waits. */
@@ -91,6 +99,16 @@ function readCompanions(value: unknown): Record<string, Companionship> {
   return companions;
 }
 
+function readFormsSeen(value: unknown): Record<string, number> {
+  const seen: Record<string, number> = {};
+  if (!value || typeof value !== "object" || Array.isArray(value)) return seen;
+  for (const [id, one] of Object.entries(value as Record<string, { seen?: unknown } | null>)) {
+    const stage = Number(one?.seen);
+    if (isLittleOne(id) && one?.seen !== null && one?.seen !== undefined && Number.isInteger(stage) && stage >= 0 && stage <= 4) seen[id] = stage;
+  }
+  return seen;
+}
+
 function readState(value: unknown): WardrobeState {
   const row = (value ?? {}) as Record<string, unknown>;
   const number = (key: string) => {
@@ -112,6 +130,7 @@ function readState(value: unknown): WardrobeState {
     // Absent on a database that does not know them yet.
     companions: readCompanions(row.companions),
     friends: readFriends(row.friends),
+    formsSeen: readFormsSeen(row.companions),
   };
 }
 
@@ -156,6 +175,9 @@ export function createSupabaseWallet(supabase: SupabaseClient): ShopWallet {
     async meet(pairs) {
       return readFriends(await call("meet_yumi_friends", { p_pairs: pairs }));
     },
+    async see(itemId, stage) {
+      return Number(await call("see_yumi_form", { p_item: itemId, p_stage: stage })) || 0;
+    },
   };
 }
 
@@ -177,6 +199,7 @@ export function createPreviewWallet(startingBalance = 240, startOwned: readonly 
     egg: startOwned.includes(EGG_ID) ? lay(startOwned) : null,
     companions: Object.fromEntries(startOwned.filter(isLittleOne).map(id => [id, { since: Date.now(), words: 0 }])),
     friends: [],
+    formsSeen: {},
   };
   const settle = () => new Promise(resolve => setTimeout(resolve, 260));
 
@@ -225,6 +248,12 @@ export function createPreviewWallet(startingBalance = 240, startOwned: readonly 
       await settle();
       state = { ...state, friends: [...new Set([...state.friends, ...pairs])] };
       return state.friends;
+    },
+    async see(itemId, stage) {
+      await settle();
+      const kept = Math.max(state.formsSeen[itemId] ?? 0, stage);
+      state = { ...state, formsSeen: { ...state.formsSeen, [itemId]: kept } };
+      return kept;
     },
   };
 }

@@ -139,7 +139,7 @@ const STAND_SMALLEST = 0.6;
 const SHELF_SIZE = 12;
 const NEW_SHELF_SIZE = 16;
 
-const EMPTY_STATE: WardrobeState = { earned: 0, paid: 0, game: 0, spent: 0, balance: 0, owned: [], outfit: {}, egg: null, companions: {}, friends: [] };
+const EMPTY_STATE: WardrobeState = { earned: 0, paid: 0, game: 0, spent: 0, balance: 0, owned: [], outfit: {}, egg: null, companions: {}, friends: [], formsSeen: {} };
 
 /** Takes one choice back out of the filters in force. */
 const without = (group: FilterGroup, option: string) => (current: ShopFilters) => choose(current, group, option);
