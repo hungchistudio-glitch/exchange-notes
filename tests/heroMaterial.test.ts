@@ -131,4 +131,35 @@ describe("the font that draws the word", () => {
     // A character no face of the page's takes is the system's.
     expect(facesFor(style, "ꙮ")).toEqual([]);
   });
+
+  /*
+   * The CJK stylesheets add some hundreds of faces after the first screen
+   * is drawn. Reading every face's ranges again then was 178 ms of a
+   * 4×-slowed phone's opening (2026-12-19): a face is read once, and only
+   * when its family is asked about.
+   */
+  it("finds faces that come later, reading each face's ranges only once and only for the families asked", () => {
+    const reads: string[] = [];
+    const face = (family: string, unicodeRange: string, status = "loaded") => {
+      const made = { family, status, weight: "400", style: "normal" } as unknown as FontFace;
+      Object.defineProperty(made, "unicodeRange", { get: () => (reads.push(family), unicodeRange) });
+      return made;
+    };
+    const latin = face("Noto Sans", "U+0000-00FF");
+    const faces: FontFace[] = [latin];
+    Object.defineProperty(document, "fonts", {
+      configurable: true,
+      value: { forEach: (run: (face: FontFace) => void) => faces.forEach(run), get size() { return faces.length; } },
+    });
+    const style = { fontFamily: '"Noto Sans", "Noto Sans KR", sans-serif', fontWeight: "400", fontStyle: "normal" } as CSSStyleDeclaration;
+    expect(facesFor(style, "word")).toEqual([latin]);
+
+    const krHangul = face("Noto Sans KR", "U+AC00-D7A3");
+    const jpHan = face("Noto Sans JP", "U+4E00-9FFF");
+    faces.push(krHangul, jpHan);
+    expect(facesFor(style, "단어")).toEqual([krHangul]);
+    expect(facesFor(style, "word")).toEqual([latin]);
+    // Noto Sans read once, Korean once, Japanese (never in the list) never.
+    expect(reads).toEqual(["Noto Sans", "Noto Sans KR"]);
+  });
 });

@@ -62,6 +62,10 @@ export type HangyumiStudio = {
       to the camera; then `onShown` (at once under reduced motion). Another
       word dealt before then drops it, and `onShown` is never called. */
   present(itemId: string, onShown: () => void): void;
+  /** Resolves once every program the studio draws with has been compiled
+      off the main thread and drawn once unseen; until then nothing is drawn
+      and the line does not start lowering. */
+  ready(): Promise<void>;
   dispose(): void;
 };
 
@@ -709,6 +713,8 @@ export function createHangyumiStudio(
   let frame = 0;
   let last = performance.now();
   let disposed = false;
+  /** Set once the programs are compiled and drawn once unseen (`ready`): nothing is drawn before. */
+  let warm = false;
   /* Seconds since the first line began lowering, until the page is told
      it has come to rest; then null. Counted in frames drawn, so a slow
      first frame does not tell the page before anyone has seen the line
@@ -1003,7 +1009,7 @@ export function createHangyumiStudio(
   }
 
   function wake() {
-    if (disposed || frame || document.hidden) return;
+    if (disposed || frame || document.hidden || !warm) return;
     last = performance.now();
     frame = requestAnimationFrame(tick);
   }
@@ -1020,8 +1026,44 @@ export function createHangyumiStudio(
     camera.position.set(target.x + distance * 0.2, target.y + distance * 0.16, distance);
     camera.lookAt(target);
     camera.updateProjectionMatrix();
-    renderer.render(scene, camera);
+    if (warm) renderer.render(scene, camera);
   }
+
+  /*
+   * Compiled before the first draw (2026-12-19 check: the first visit froze
+   * for 2.6 s at 4x CPU while every program was linked inside the first
+   * render, on a cold GPU). As Wordvault and Starweaver do: compileAsync with
+   * everything shown, so the pieces a miss hangs later are compiled too, then
+   * one unseen draw where buffers and textures go up and the driver finishes
+   * linking; only then does the line start to lower.
+   */
+  function showingAll<T>(work: () => T): T {
+    const hidden: THREE.Object3D[] = [];
+    const culled: THREE.Object3D[] = [];
+    scene.traverse(object => {
+      if (!object.visible) { hidden.push(object); object.visible = true; }
+      if (object.frustumCulled) { culled.push(object); object.frustumCulled = false; }
+    });
+    try {
+      return work();
+    } finally {
+      for (const object of hidden) object.visible = false;
+      for (const object of culled) object.frustumCulled = true;
+    }
+  }
+  /* The first compile while it is in flight: nothing is disposed under it (`dispose`). */
+  let firstCompile: Promise<unknown> = Promise.resolve();
+  const readyPromise: Promise<void> = (async () => {
+    await new Promise<void>(resolve => window.setTimeout(resolve, 0));
+    if (disposed) return;
+    firstCompile = showingAll(() => renderer.compileAsync(scene, camera)).catch(() => undefined);
+    await firstCompile;
+    if (disposed) return;
+    showingAll(() => renderer.render(scene, camera));
+    warm = true;
+    fit();
+    wake();
+  })();
 
   const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
   observer?.observe(canvas);
@@ -1031,6 +1073,9 @@ export function createHangyumiStudio(
   fit();
 
   return {
+    ready() {
+      return readyPromise;
+    },
     present(itemId, onShown) {
       dropGift(false);
       if (disposed) return;
@@ -1100,21 +1145,27 @@ export function createHangyumiStudio(
       if (frame) cancelAnimationFrame(frame);
       observer?.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
-      rig.dispose();
-      grains.dispose();
-      const geometries = new Set<THREE.BufferGeometry>();
-      const materials = new Set<THREE.Material>();
-      scene.traverse(object => {
-        const mesh = object as THREE.Mesh;
-        if (!mesh.isMesh) return;
-        geometries.add(mesh.geometry);
-        for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) materials.add(material);
+      /* Nothing goes while the first compile is in flight: three polls every
+         material until it is ready, and one disposed under it throws from
+         that poll (lib/yumi3d/AGENTS.md). A mode switch rebuilds the studio
+         at once, so this can come before the compile is done. */
+      void firstCompile.finally(() => {
+        rig.dispose();
+        grains.dispose();
+        const geometries = new Set<THREE.BufferGeometry>();
+        const materials = new Set<THREE.Material>();
+        scene.traverse(object => {
+          const mesh = object as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          geometries.add(mesh.geometry);
+          for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) materials.add(material);
+        });
+        geometries.forEach(geometry => geometry.dispose());
+        materials.forEach(material => material.dispose());
+        dressingTextures.forEach(texture => texture.dispose());
+        environment.dispose();
+        renderer.dispose();
       });
-      geometries.forEach(geometry => geometry.dispose());
-      materials.forEach(material => material.dispose());
-      dressingTextures.forEach(texture => texture.dispose());
-      environment.dispose();
-      renderer.dispose();
     },
   };
 }

@@ -94,9 +94,13 @@ export type WordOverlay = MaterialOverlay & {
   capture(): boolean;
 };
 
+// One segmenter for every call: the print asks for each text node of the
+// first screen, and each new one was a fresh ICU break iterator.
+let segmenter: Intl.Segmenter | null = null;
+
 export function graphemes(text: string): string[] {
   if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
-    const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+    segmenter ??= new Intl.Segmenter(undefined, { granularity: "grapheme" });
     return Array.from(segmenter.segment(text), (part) => part.segment);
   }
   return Array.from(text);
@@ -131,22 +135,49 @@ function parseRanges(range: string): Array<[number, number]> {
  * screen's print asks about every line of it (2026-12-05: 131 ms of a
  * phone's opening, re-reading them all for each line). Read again when
  * the set changes.
+ *
+ * Only the families asked about are read, and each face only once
+ * (`parsedFaces`): the set grows when the CJK stylesheets arrive, and
+ * reading all 395 faces' ranges again then was 178 ms of the dolphin's
+ * word being prepared on a 4×-slowed phone (2026-12-19), almost all of it
+ * the Chinese, Japanese and Korean faces' long unicode-ranges, for a word
+ * in Latin letters.
  */
-let index: { set: FontFaceSet; size: number | undefined; byFamily: Map<string, IndexedFace[]>; answers: Map<string, FontFace[]> } | null = null;
+let index: { set: FontFaceSet; size: number | undefined; byFamily: Map<string, FontFace[]>; read: Map<string, IndexedFace[]>; answers: Map<string, FontFace[]> } | null = null;
+
+const parsedFaces = new WeakMap<FontFace, IndexedFace>();
+
+function indexedFace(face: FontFace): IndexedFace {
+  let entry = parsedFaces.get(face);
+  if (!entry) {
+    const [low, high = low] = face.weight.split(/\s+/).map((n) => parseFloat(n) || 400);
+    entry = { face, italic: face.style !== "normal", low, high, ranges: parseRanges(face.unicodeRange) };
+    parsedFaces.set(face, entry);
+  }
+  return entry;
+}
 
 function faceIndex(set: FontFaceSet) {
   const size = (set as { size?: number }).size;
   if (index && index.set === set && index.size === size) return index;
-  const byFamily = new Map<string, IndexedFace[]>();
+  const byFamily = new Map<string, FontFace[]>();
   set.forEach((face) => {
     const family = unquote(face.family);
-    const [low, high = low] = face.weight.split(/\s+/).map((n) => parseFloat(n) || 400);
-    const list = byFamily.get(family) ?? [];
-    list.push({ face, italic: face.style !== "normal", low, high, ranges: parseRanges(face.unicodeRange) });
-    byFamily.set(family, list);
+    const list = byFamily.get(family);
+    if (list) list.push(face);
+    else byFamily.set(family, [face]);
   });
-  index = { set, size, byFamily, answers: new Map() };
+  index = { set, size, byFamily, read: new Map(), answers: new Map() };
   return index;
+}
+
+function familyFaces(at: NonNullable<typeof index>, family: string): IndexedFace[] {
+  let faces = at.read.get(family);
+  if (!faces) {
+    faces = (at.byFamily.get(family) ?? []).map(indexedFace);
+    at.read.set(family, faces);
+  }
+  return faces;
 }
 
 /**
@@ -160,7 +191,8 @@ function faceIndex(set: FontFaceSet) {
  */
 export function facesFor(style: CSSStyleDeclaration, text: string): FontFace[] {
   if (typeof document === "undefined" || !document.fonts) return [];
-  const { byFamily, answers } = faceIndex(document.fonts);
+  const at = faceIndex(document.fonts);
+  const { answers } = at;
   const families = style.fontFamily.split(",").map(unquote);
   const weight = parseFloat(style.fontWeight) || 400;
   const italic = style.fontStyle !== "normal";
@@ -172,7 +204,7 @@ export function facesFor(style: CSSStyleDeclaration, text: string): FontFace[] {
     if (!found) {
       found = [];
       for (const family of families) {
-        const faces = (byFamily.get(family) ?? []).filter((entry) => entry.italic === italic
+        const faces = familyFaces(at, family).filter((entry) => entry.italic === italic
           && entry.ranges.some(([low, high]) => code >= low && code <= high));
         if (!faces.length) continue;
         const exact = faces.filter((entry) => weight >= entry.low && weight <= entry.high);
