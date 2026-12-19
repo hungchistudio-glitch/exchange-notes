@@ -3570,7 +3570,7 @@ const spanish: TranslationDictionary = {
     besideMore: "+{count}",
     besideKey: "{count} más en casa: elige quién se queda junto a Yumi",
     besideTitle: "Junto a Yumi",
-    besideNote: "En el inicio se quedan hasta tres junto a ella; los demás descansan en casa, y en todo lo demás los sigue llevando. Toca uno para traerlo o mandarlo a casa.",
+    besideNote: "En el inicio y en la tienda se quedan hasta tres junto a ella; los demás descansan en casa, y los sigue llevando. Toca uno para traerlo o mandarlo a casa.",
     besideHere: "Junto a ella",
     besideHome: "Descansando en casa",
     besideRipe: "Esperando para evolucionar",

@@ -3574,7 +3574,7 @@ const english: TranslationDictionary = {
     besideMore: "+{count}",
     besideKey: "{count} more at home: choose who stays beside Yumi",
     besideTitle: "Beside Yumi",
-    besideNote: "Up to three stay beside her on the home; the others rest at home, and she still wears them everywhere else. Tap one to bring it over or send it home.",
+    besideNote: "Up to three stay beside her, on the home and in the shop; the others rest at home, and she still wears them. Tap one to bring it over or send it home.",
     besideHere: "Beside her",
     besideHome: "Resting at home",
     besideRipe: "Waiting to evolve",

@@ -3362,7 +3362,7 @@ const italian: TranslationDictionary = {
     besideMore: "+{count}",
     besideKey: "Altri {count} a casa: scegli chi resta accanto a Yumi",
     besideTitle: "Accanto a Yumi",
-    besideNote: "Nella home ne restano al massimo tre accanto a lei; gli altri riposano a casa, e altrove lei li indossa come sempre. Toccane uno per farlo venire o rimandarlo a casa.",
+    besideNote: "Nella home e nel negozio ne restano al massimo tre accanto a lei; gli altri riposano a casa, e lei li indossa come sempre. Toccane uno per farlo venire o rimandarlo a casa.",
     besideHere: "Accanto a lei",
     besideHome: "A riposo a casa",
     besideRipe: "In attesa di evolversi",

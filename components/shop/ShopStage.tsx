@@ -107,6 +107,8 @@ export default function ShopStage({
   arrival = "beam",
   light = null,
   compare = null,
+  pets = null,
+  onDressed,
 }: {
   outfit: YumiOutfit;
   isCosmic: boolean;
@@ -115,8 +117,10 @@ export default function ShopStage({
   scene: Scene;
   /** Changes once per purchase, for the sky's celebration. */
   celebrateKey: number;
-  /** The shop's way in is playing: her scene is not built until it is
-      over, so its compile never lands on a frame of the scan. */
+  /** What she wears is not known yet (the wardrobe is loading): her scene
+      waits for it, so her first dress is her own and not an empty one with
+      a try-on ring after it. Built behind the shop's doors since
+      2026-12-19 (Chi: 門後先做好 Yumi): the doors are the compositor's. */
   holdScene?: boolean;
   /** How she comes onto the stand: her beam, or (the boutique way in) she is
       simply drawn under the velvet the shop's entrance lifts off her. */
@@ -127,6 +131,10 @@ export default function ShopStage({
   light?: LivingFamilyKey | null;
   /** Two looks side by side, or none. */
   compare?: StageComparison | null;
+  /** The paw key, who of her little ones stands beside her: over the reset key. */
+  pets?: ReactNode;
+  /** Once, when she is drawn with all she wears (or would have been). */
+  onDressed?: () => void;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -163,6 +171,8 @@ export default function ShopStage({
   };
   const onDressScanRef = useRef(onDressScan);
   useEffect(() => { onDressScanRef.current = onDressScan; });
+  const onDressedRef = useRef(onDressed);
+  useEffect(() => { onDressedRef.current = onDressed; });
   const mountedAt = useRef(0);
   /* Her scene's construction, waiting while the way in plays. */
   const holdRef = useRef(holdScene);
@@ -299,7 +309,7 @@ export default function ShopStage({
     void loadYumiScene()
       .then(({ createYumiScene }) => {
         if (cancelled) return;
-        /* Downloaded during the way in; built once it is over. */
+        /* Built behind the doors once what she wears is known. */
         if (holdRef.current) {
           startRef.current = () => { startRef.current = null; start(createYumiScene); };
           return;
@@ -349,6 +359,12 @@ export default function ShopStage({
           /* Held out of sight until her beam comes for her. */
           if (!reduced && arrivalRef.current === "beam") setBeam("wait");
           raf = requestAnimationFrame(loop);
+          /* Her little ones come one by one after her: the shop's moving
+             cards wait for the last, so their work never lands on hers. */
+          let told = false;
+          const tell = () => { if (!told && !cancelled) { told = true; onDressedRef.current?.(); } };
+          void (handle.outfitReady?.() ?? Promise.resolve()).then(tell, tell);
+          window.setTimeout(tell, 8_000);
         };
         const compiled = handle.ready?.();
         if (compiled) void compiled.then(go);
@@ -424,7 +440,7 @@ export default function ShopStage({
     };
   }, []);
 
-  /* The way in is over: build her now if she was waiting for it. */
+  /* What she wears is known: build her now if she was waiting for it. */
   useEffect(() => {
     holdRef.current = holdScene;
     if (!holdScene) startRef.current?.();
@@ -699,6 +715,8 @@ export default function ShopStage({
           <button type="button" className={`${styles.roundKey} ${styles.resetKey}`} aria-label={labels.resetView} onClick={resetView}>
             <RotateCcw size={17} strokeWidth={1.8} aria-hidden="true" />
           </button>
+
+          {pets && !compare && <div className={styles.petKeys}>{pets}</div>}
 
           <p className={styles.hint} data-hidden={turned ? "true" : "false"} aria-hidden="true">
             {labels.hint}

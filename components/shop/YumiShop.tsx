@@ -87,6 +87,8 @@ import { hasSoul } from "@/lib/shop/soulPieces";
 import { markScrolling } from "@/lib/shop/scrollQuiet";
 import { ShopClosedError, type HatchResult, type ShopWallet, type WardrobeState } from "@/lib/shop/wallet";
 import { setWornOutfit } from "@/lib/shop/wornOutfit";
+import { useBesideFor, withoutResting } from "@/lib/shop/besideHer";
+import BesideHer from "@/components/family/BesideHer";
 import { familyForPreview, FRIENDSHIPS_IN_ALL, getFamily, tellFamily, useFamily } from "@/lib/shop/family";
 import { tellSky } from "@/lib/shop/soulSigns";
 
@@ -259,10 +261,12 @@ export default function YumiShop({
      gives the screen its frames while it runs, so the sign's scramble and
      Yumi's beam are not held up by it (2026-11-29). */
   const endHolo = useCallback(() => startTransition(() => setHolo("done")), []);
-  /* Yumi's scene waits for the doors (BoutiqueEntrance): built under the
-     velvet once they are open, so its compile never lands on their frames. */
-  const [doorsOpen, setDoorsOpen] = useState(false);
-  const openDoors = useCallback(() => setDoorsOpen(true), []);
+  /* Yumi is built behind the doors (Chi, 2026-12-19: 門後先做好 Yumi), as
+     soon as what she wears is known: the doors and the lights are the
+     compositor's, so her build does not catch them. The shop's moving
+     cards wait until she is dressed (LiveCards). */
+  const [dressed, setDressed] = useState(false);
+  const onDressed = useCallback(() => setDressed(true), []);
   const topRef = useRef<HTMLDivElement>(null);
   const catalogRef = useRef<HTMLElement>(null);
   useShopReveal(catalogRef, `.${styles.grid} > li, .${styles.shelfRow} > li`);
@@ -522,6 +526,15 @@ export default function YumiShop({
     const on = (piece: ShopItem | null) => (piece ? { ...base, [piece.slot]: piece.id } : base);
     return { left: on(comparePick.left), right: on(comparePick.right) };
   }, [comparePick, draft, worn]);
+  /* The same three beside her as on the homes (Chi, 2026-12-19: 進入商店時
+     yumi 也應該保持相同寵物佩戴設置); one tried on or picked comes first. */
+  const stand = useBesideFor(draft, worn, selectedId);
+  const compared = useMemo(() => {
+    if (!comparison || !comparePick) return null;
+    const keep = new Set([comparePick.left?.id, comparePick.right.id]);
+    const resting = stand.resting.filter(id => !keep.has(id));
+    return { left: withoutResting(comparison.left, resting), right: withoutResting(comparison.right, resting) };
+  }, [comparison, comparePick, stand.resting]);
   const stageLight = livingSkinFamily((comparison ? comparison.right.material ?? comparison.left.material : draft.material) ?? "") ?? null;
 
   function startCompare(item: ShopItem) {
@@ -1067,7 +1080,7 @@ export default function YumiShop({
 
   return (
     <div ref={pageRef} className={styles.page} data-own-arrival="" data-holo={scanning ? "scan" : "done"}>
-      {scanning && <BoutiqueEntrance title={copy.title} cosmic={isCosmic} onDoorsOpen={openDoors} onDone={endHolo} />}
+      {scanning && <BoutiqueEntrance title={copy.title} cosmic={isCosmic} onDone={endHolo} />}
       <div ref={topRef} className={styles.top} data-shrunk="false">
         <header className={styles.header}>
           <button type="button" className={styles.iconKey} aria-label={copy.goBack} onClick={() => void goBack()}>
@@ -1114,16 +1127,18 @@ export default function YumiShop({
         </header>
 
         <ShopStage
-          outfit={draft}
+          outfit={stand.outfit}
           isCosmic={isCosmic}
           scene={scene}
           celebrateKey={celebrateKey}
-          holdScene={scanning && !doorsOpen}
+          holdScene={availability === "loading"}
+          onDressed={onDressed}
           arrival={entrance ? "velvet" : "beam"}
           light={stageLight}
-          compare={comparison && comparePick ? {
-            left: comparison.left,
-            right: comparison.right,
+          pets={<BesideHer place="stand" className={styles.petKey} beside={stand.beside} resting={stand.resting} ripe={stand.ripe} shown />}
+          compare={compared && comparePick ? {
+            left: compared.left,
+            right: compared.right,
             leftLabel: comparePick.left ? name(comparePick.left) : copy.specimen.now,
             rightLabel: name(comparePick.right),
             onChoose: chooseSide,
@@ -1628,7 +1643,7 @@ export default function YumiShop({
         );
       })()}
 
-      {availability === "open" && !scanning && !reducedMotion && <LiveCards />}
+      {availability === "open" && !scanning && !reducedMotion && dressed && <LiveCards />}
       {availability === "open" && <FamilyNotes onAlbum={() => setAlbumOpen(true)} />}
       {albumOpen && <FriendsAlbum onClose={() => setAlbumOpen(false)} />}
 

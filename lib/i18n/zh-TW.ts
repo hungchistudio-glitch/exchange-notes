@@ -3530,7 +3530,7 @@ const traditionalChinese: TranslationDictionary = {
     besideMore: "+{count}",
     besideKey: "還有 {count} 隻在家：選誰陪在 Yumi 身邊",
     besideTitle: "陪在 Yumi 身邊",
-    besideNote: "主頁上最多三隻陪著她，其他在家休息，在別的地方她照樣戴著。點一隻，叫牠過來或回家。",
+    besideNote: "主頁和商店裡最多三隻陪著她，其他在家休息，她照樣戴著。點一隻，叫牠過來或回家。",
     besideHere: "在身邊",
     besideHome: "在家休息",
     besideRipe: "等著進化",

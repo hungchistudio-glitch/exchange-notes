@@ -16,9 +16,11 @@ import { useWornOutfit, WORN_SLOTS } from "./wornOutfit";
    wherever it is drawn: with eight around her only three or four were on
    the screen, one stood right behind her, and every one of them was built
    and compiled on the phone before any could be seen (six seconds and more
-   in WebKit). So the homes show at most three. The others are still worn,
-   in the shop and everywhere else she appears; on the homes they rest, and
-   the "+N" key beside her (components/family/BesideHer.tsx) brings one over.
+   in WebKit). So the homes show at most three, and so does the shop's stand
+   (Chi, 2026-12-19: 進入商店時 yumi 也應該保持相同寵物佩戴設置). The others
+   are still worn; there they rest, and the paw key (components/family/
+   BesideHer.tsx, bottom left on the homes, on the stand in the shop) brings
+   one over.
 
    Who the three are:
    1. the first one ready to evolve, which waits there to be tapped
@@ -165,19 +167,34 @@ const list = (key: string): readonly string[] => (key ? key.split(",") : []);
  */
 export function useBesideHer(): Beside & { ripe: readonly string[] } {
   const worn = useWornOutfit({ skins: false });
+  return useBesideFor(worn, worn);
+}
+
+/**
+ * The same, over an outfit in hand (the shop's, while trying pieces on):
+ * a little one tried on that she does not wear yet comes beside her first,
+ * so a try-on is always seen, and so does one picked in the catalogue
+ * (`looking`). `worn` is what she wears.
+ */
+export function useBesideFor(outfit: YumiOutfit, worn: YumiOutfit, looking: string | null = null): Beside & { ripe: readonly string[] } {
   const family = useFamily();
   const picked = useSyncExternalStore(subscribe, read, () => NO_CHOICE);
   const { besideKey, restingKey, ripeKey } = useMemo(() => {
-    const little = littleOnes(worn);
+    const little = littleOnes(outfit);
+    const own = new Set(littleOnes(worn));
+    const trying = little.filter(id => !own.has(id) || id === looking);
+    const choice: Choice = trying.length
+      ? { brought: [...trying, ...picked.brought.filter(id => !trying.includes(id))], home: picked.home.filter(id => !trying.includes(id)) }
+      : picked;
     const ripe = ripePets(family, little).map(one => one.id).filter(id => little.includes(id)).slice(0, 1);
-    const { beside, resting } = besideHer(worn, picked, ripe, formOf);
+    const { beside, resting } = besideHer(outfit, choice, ripe, formOf);
     return { besideKey: beside.join(), restingKey: resting.join(), ripeKey: ripe.join() };
-  }, [worn, family, picked]);
-  const outfit = useMemo(() => withoutResting(worn, list(restingKey)), [worn, restingKey]);
+  }, [outfit, worn, looking, family, picked]);
+  const shown = useMemo(() => withoutResting(outfit, list(restingKey)), [outfit, restingKey]);
   const beside = useMemo(() => list(besideKey), [besideKey]);
   const resting = useMemo(() => list(restingKey), [restingKey]);
   const ripe = useMemo(() => list(ripeKey), [ripeKey]);
   // Their skins, before her scene's own code has come (skin/baked.ts): only those she will wear here.
-  useEffect(() => { void skinsFor(outfit, keptSizes()); }, [outfit]);
-  return useMemo(() => ({ outfit, beside, resting, ripe }), [outfit, beside, resting, ripe]);
+  useEffect(() => { void skinsFor(shown, keptSizes()); }, [shown]);
+  return useMemo(() => ({ outfit: shown, beside, resting, ripe }), [shown, beside, resting, ripe]);
 }
