@@ -2117,11 +2117,17 @@
 }
 
 .revealStage {
+  /* Its size and margins as variables, so the chooser below can take
+     back what it shrinks by, whichever kind of reveal this is. */
+  --reveal-stage: min(72vw, 19rem);
+  --reveal-above: 0px;
+  --reveal-below: 0.5rem;
   position: relative;
-  width: min(72vw, 19rem);
+  width: var(--reveal-stage);
   aspect-ratio: 1;
-  margin-bottom: 0.5rem;
+  margin-block: var(--reveal-above) var(--reveal-below);
   animation: reveal-rise 760ms cubic-bezier(.2, .8, .2, 1) 80ms both;
+  transition: scale 380ms cubic-bezier(.2, .8, .2, 1), margin 380ms cubic-bezier(.2, .8, .2, 1);
 }
 
 .revealThumb {
@@ -2366,8 +2372,25 @@
    picture's edge, so the flash never shows the square it is drawn in. */
 .reveal[data-collection="companion"] .revealStage {
   flex: none;
-  width: min(94vw, 25rem);
-  margin-block: -1.5rem -0.75rem;
+  --reveal-stage: min(94vw, 25rem);
+  --reveal-above: -1.5rem;
+  --reveal-below: -0.75rem;
+}
+
+/* Asked who goes home (Chi, 2026-12-19: 選擇時縮小寶寶): the creature
+   shrinks to a little over half, the room it gave up taken back by the
+   margins, so the question, the three faces and both keys stand on the
+   screen with it, a long language and a short phone too. Scaled, not
+   resized, so its canvas is not drawn again at a new size; `scale`, not
+   `transform`, so it does not fight the rise's keyframes. After the
+   companion's rule, whose margins it adds to. */
+.reveal[data-choosing="true"] .revealStage {
+  scale: 0.56;
+  margin-block: calc(var(--reveal-above) - var(--reveal-stage) * 0.22) calc(var(--reveal-below) - var(--reveal-stage) * 0.22);
+}
+
+.reveal[data-reduced="true"] .revealStage {
+  transition: none;
 }
 
 .reveal[data-collection="companion"] .revealCanvas {

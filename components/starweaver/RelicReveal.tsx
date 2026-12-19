@@ -195,9 +195,30 @@ export default function RelicReveal({ item, collection, language, labels, wear, 
   const note = !isWorn && wear !== "worn" ? labels.wearNote : null;
   useEffect(() => {
     if (!mounted || waiting) return;
-    if (choosing) dialogRef.current?.querySelector<HTMLElement>("[data-seats] button:not([disabled])")?.focus({ preventScroll: true });
-    else firstRef.current?.focus({ preventScroll: true });
-  }, [mounted, waiting, choosing]);
+    if (!choosing) {
+      firstRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    const dialog = dialogRef.current;
+    dialog?.querySelector<HTMLElement>("[data-seats] button:not([disabled])")?.focus({ preventScroll: true });
+    /* The creature shrinks to make room (data-choosing, 380 ms); on a short
+       screen or in a long language the question, the faces and both keys
+       may still run past the foot, so once it has, the whole chooser is
+       brought into view (Chi, 2026-12-19: 選擇時縮小寶寶). Measured before
+       the shrink, it scrolled by the room the shrink was about to give. */
+    const bring = () => {
+      const seats = dialog?.querySelector<HTMLElement>("[data-seats]");
+      if (!seats || !dialog) return;
+      const below = seats.getBoundingClientRect().bottom - dialog.getBoundingClientRect().bottom;
+      if (below > 0) dialog.scrollBy({ top: below + 16, behavior: reducedMotion ? "auto" : "smooth" });
+    };
+    if (reducedMotion) {
+      bring();
+      return;
+    }
+    const timer = window.setTimeout(bring, 420);
+    return () => window.clearTimeout(timer);
+  }, [mounted, waiting, choosing, reducedMotion]);
 
   if (!mounted) return null;
   return createPortal(
@@ -212,6 +233,7 @@ export default function RelicReveal({ item, collection, language, labels, wear, 
       data-reduced={reducedMotion ? "true" : "false"}
       data-collection={collection}
       data-waiting={waiting ? "true" : undefined}
+      data-choosing={choosing ? "true" : undefined}
       {...(covering ? { [COVERS_ALL]: "" } : {})}
     >
       <div className={styles.revealBurst} aria-hidden="true" />
