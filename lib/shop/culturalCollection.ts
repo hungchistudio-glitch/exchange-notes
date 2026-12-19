@@ -132,7 +132,7 @@ const ITEMS: readonly FiveNamedItem<CulturalItem>[] = [
     "price": 24,
     "tone": "#d54c48",
     "names": {
-      "traditional-chinese": "雙十紀念郵票・10月10日",
+      "traditional-chinese": "雙十紀念郵票·10月10日",
       "english": "Double Tenth stamp · 10 Oct",
       "french": "Timbre Double Dix · 10 oct.",
       "italian": "Francobollo Doppio Dieci · 10 ott.",
@@ -282,7 +282,7 @@ const ITEMS: readonly FiveNamedItem<CulturalItem>[] = [
     "price": 24,
     "tone": "#4c6299",
     "names": {
-      "traditional-chinese": "獨立日紀念郵票・7月4日",
+      "traditional-chinese": "獨立日紀念郵票·7月4日",
       "english": "Independence stamp · 4 Jul",
       "french": "Timbre de l’Indépendance · 4 juil.",
       "italian": "Francobollo dell’Indipendenza · 4 lug.",
@@ -432,7 +432,7 @@ const ITEMS: readonly FiveNamedItem<CulturalItem>[] = [
     "price": 24,
     "tone": "#3c5992",
     "names": {
-      "traditional-chinese": "國慶紀念郵票・7月14日",
+      "traditional-chinese": "國慶紀念郵票·7月14日",
       "english": "National Day stamp · 14 Jul",
       "french": "Timbre du 14 Juillet",
       "italian": "Francobollo festa nazionale · 14 lug.",
@@ -582,7 +582,7 @@ const ITEMS: readonly FiveNamedItem<CulturalItem>[] = [
     "price": 24,
     "tone": "#438469",
     "names": {
-      "traditional-chinese": "共和國日郵票・6月2日",
+      "traditional-chinese": "共和國日郵票·6月2日",
       "english": "Republic Day stamp · 2 Jun",
       "french": "Timbre de la République · 2 juin",
       "italian": "Francobollo Festa della Repubblica · 2 giu.",
@@ -732,7 +732,7 @@ const ITEMS: readonly FiveNamedItem<CulturalItem>[] = [
     "price": 24,
     "tone": "#c65843",
     "names": {
-      "traditional-chinese": "國慶紀念郵票・10月12日",
+      "traditional-chinese": "國慶紀念郵票·10月12日",
       "english": "National Day stamp · 12 Oct",
       "french": "Timbre de fête nationale · 12 oct.",
       "italian": "Francobollo festa nazionale · 12 ott.",

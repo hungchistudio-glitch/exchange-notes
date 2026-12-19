@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import Screen from "@/components/foundation/layout/Screen";
 import useTranslation from "@/hooks/i18n/useTranslation";
-import { fill } from "@/lib/i18n/format";
+import { fill, fillLanguage } from "@/lib/i18n/format";
 import { getLanguage, getLanguageName, type LanguageCode } from "@/lib/languages";
 import { SpokenText } from "@/components/speech/Spoken";
 import { playSpoken, stopSpoken } from "@/lib/spokenWords";
@@ -131,9 +131,7 @@ export default function SpeakPageClient({
           </div>
 
           <p className="mt-7 text-xs font-bold uppercase tracking-[0.22em] text-cyan-100/70">
-            {fill(copy.eyebrow, {
-              language: getLanguageName(language, interfaceLanguage),
-            })}
+            {fillLanguage(copy.eyebrow, getLanguageName(language, interfaceLanguage), interfaceLanguage)}
           </p>
 
           <h1

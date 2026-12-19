@@ -197,6 +197,24 @@ export default function YumiOriginStory({
   const wordRef = useRef<StoryWord>("none");
 
   const [act, setAct] = useState(0);
+  const chaptersRef = useRef<HTMLOListElement>(null);
+  /*
+   * The current act's key is brought whole into the row, which scrolls
+   * sideways: French, Italian and Spanish names are wider, and act five's
+   * key was cut by its edge (the 2026-12-17 audit). The row only, never
+   * the page.
+   */
+  useEffect(() => {
+    const list = chaptersRef.current;
+    const key = list?.children[act] as HTMLElement | undefined;
+    if (!list || !key || list.scrollWidth <= list.clientWidth) return;
+    const left = key.offsetLeft - list.offsetLeft;
+    const right = left + key.offsetWidth;
+    if (left >= list.scrollLeft && right <= list.scrollLeft + list.clientWidth) return;
+    const target = left < list.scrollLeft ? left : right - list.clientWidth;
+    const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    list.scrollTo({ left: Math.max(0, target), behavior: smooth ? "smooth" : "auto" });
+  }, [act]);
   /** The act whose words are fading out under the new act's. */
   const [leaving, setLeaving] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -1094,7 +1112,7 @@ export default function YumiOriginStory({
             <span>{playing ? copy.pause : ended ? copy.replay : copy.play}</span>
           </button>
 
-          <ol className={styles.chapters} aria-label={copy.chaptersLabel}>
+          <ol ref={chaptersRef} className={styles.chapters} aria-label={copy.chaptersLabel}>
             {acts.map((item, index) => (
               <li key={item.name}>
                 <button

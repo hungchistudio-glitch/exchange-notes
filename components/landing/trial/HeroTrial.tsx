@@ -58,6 +58,7 @@ import {
 import styles from "./HeroTrial.module.css";
 import { phraseCardFor } from "./phraseCard";
 import ActText from "@/components/motion/ActText";
+import { fillLanguage } from "@/lib/i18n/format";
 
 /* =========================================================
    The hero's trial: the app's four steps, done for real on one phrase
@@ -239,7 +240,7 @@ function VoiceControls({
       </details>
 
       {anyVoices && !voices.length ? (
-        <p className={styles.listenNote}>{fill(copy.noVoice, { language: languageName })}</p>
+        <p className={styles.listenNote}>{fillLanguage(copy.noVoice, languageName, language)}</p>
       ) : null}
     </div>
   );

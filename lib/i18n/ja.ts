@@ -945,7 +945,7 @@ const japanese: TranslationDictionary = {
     radarError: "スキャンに失敗しました。",
     radarOffline: "オフライン。",
     refreshAction: "更新",
-    playFullStory: "ストーリー全体を再生",
+    playFullStory: "全文を再生",
     stopStory: "停止",
     playFullStoryAriaLabel: "ストーリー全体を読み上げる",
     languageEnglish: "English",
@@ -1499,7 +1499,7 @@ const japanese: TranslationDictionary = {
     playAgain: "もう一度再生",
     openLab: "発音ラボを開く",
     backToVocabulary: "単語帳に戻る",
-    badge: "Yumi Voice",
+    badge: "Yumi の声",
   },
   pronunciation: {
     backToVocabulary: "単語に戻る",
@@ -2276,7 +2276,7 @@ const japanese: TranslationDictionary = {
         removeWordAriaLabel: "コレクションから単語を外す",
         word: "語",
         words: "語",
-        inCollection: "このコレクション内",
+        countLine: "このコレクションに{count}{word}",
       },
     },
     detail: {

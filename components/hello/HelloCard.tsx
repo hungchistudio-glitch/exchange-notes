@@ -7,7 +7,7 @@ import { useSyncExternalStore } from "react";
 
 import useHelloSpeech, { type SpeakerPhase } from "@/hooks/hello/useHelloSpeech";
 import useTranslation from "@/hooks/i18n/useTranslation";
-import { fill } from "@/lib/i18n/format";
+import { fill, fillLanguage } from "@/lib/i18n/format";
 import {
   choicesFor,
   isOriginal,
@@ -211,7 +211,7 @@ function SideView({
   missingNote?: string;
   missingStatus?: "failed" | "exhausted";
 }) {
-  const { t } = useTranslation();
+  const { t, language: interfaceLanguage } = useTranslation();
   const copy = t.hello;
   const meta = getLanguage(language);
 
@@ -221,8 +221,8 @@ function SideView({
         <p className={styles.sideLanguage}>{languageName}</p>
         <p className={styles.missing} role="status">
           {missingStatus === "exhausted"
-            ? fill(copy.fillExhausted, { language: languageName })
-            : (missingNote ?? fill(copy.missing, { language: languageName }))}
+            ? fillLanguage(copy.fillExhausted, languageName, interfaceLanguage)
+            : (missingNote ?? fillLanguage(copy.missing, languageName, interfaceLanguage))}
           {missingStatus === "failed" && !retrying ? ` ${copy.fillFailed}` : null}
         </p>
         {onRetry && missingStatus !== "exhausted" ? (
@@ -271,7 +271,7 @@ function SideView({
         className={styles.speaker}
         onClick={onSpeak}
         disabled={!canSpeak}
-        aria-label={fill(copy.play, { language: languageName })}
+        aria-label={fillLanguage(copy.play, languageName, interfaceLanguage)}
         data-phase={phase}
       >
         {phase === "loading" ? (
@@ -305,7 +305,7 @@ function VoiceMenu({
   languages: readonly LanguageCode[];
   nameOf: (code: LanguageCode) => string;
 }) {
-  const { t } = useTranslation();
+  const { t, language: interfaceLanguage } = useTranslation();
   const copy = t.hello;
   useSyncExternalStore(subscribeToVoices, getVoicesVersion, getInitialVoicesVersion);
   const settings = useSyncExternalStore(subscribeToSpeechSettings, getSpeechSettings, getDefaultSpeechSettings);
@@ -324,7 +324,7 @@ function VoiceMenu({
       <summary>{copy.voiceMenu}</summary>
       {rows.map(({ language, tag, voices }) => (
         <label key={language} className={styles.voiceRow}>
-          <span>{fill(copy.voiceFor, { language: nameOf(language) })}</span>
+          <span>{fillLanguage(copy.voiceFor, nameOf(language), interfaceLanguage)}</span>
           <select
             className={styles.select}
             value={settings.voiceURIs[tag] ?? voices[0].voiceURI}

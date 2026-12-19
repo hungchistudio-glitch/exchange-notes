@@ -139,8 +139,12 @@
 
 /* ---------- The line to act on ---------- */
 
+/* The key drops under the title when the title would be squeezed: Italian
+   and French took three and four lines beside it, Japanese broke mid-word
+   (the 2026-12-17 audit, more at the large font). */
 .bottom {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -148,7 +152,9 @@
 }
 
 .title {
+  flex: 1 1 6.5em;
   min-width: 0;
+  text-wrap-style: balance;
   font-size: 1.25rem;
   font-weight: 600;
   line-height: 1.15;

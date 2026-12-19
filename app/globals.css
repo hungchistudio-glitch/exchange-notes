@@ -988,6 +988,15 @@ html:lang(ja) {
   text-wrap-style: pretty;
 }
 
+/* Japanese and Chinese broken only between phrases (components/foundation/
+   text/Phrased.tsx, lib/i18n/phrases.ts; the 2026-12-17 audit's 「毎日のニュー／
+   ス」 and 「學英／文。」). Its <wbr>s are the only places a line breaks, unless
+   one phrase alone is wider than the line. */
+.phrased {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
 /* Chinese and Japanese have no italic. A browser slants the characters
    instead, which reads as a mistake (the shop's dedication, a missing
    meaning, a part of speech). Latin in the same run keeps its real italic. */

@@ -319,9 +319,14 @@ describe("what the heaviest tabs drag in with them", () => {
    * come (lib/yumi3d/skin/baked.ts and its table of 3 KB, no three.js in
    * either), and a tap on one that is ready to evolve asks for that first
    * (components/family/evolveCall.ts, which imports nothing).
+   *
+   * Raised vocabulary 194 → 196 (2026-12-18): Japanese and Chinese titles
+   * break between phrases (components/foundation/text/Phrased.tsx over
+   * lib/i18n/phrases.ts, pure functions with no imports), worn by
+   * PageTitle and the Daily Focus card.
    */
   it.each([
-    ["vocabulary", TABS.vocabulary, 194],
+    ["vocabulary", TABS.vocabulary, 196],
     ["home", TABS.home, 212],
   ] as const)(
     "keeps %s's static graph inside its ceiling",

@@ -11,6 +11,7 @@ import FeatureMark from "@/components/features/FeatureMark";
 import { flyIntoFeature } from "@/lib/motion/featureFlight";
 
 import styles from "./DailyFocusCard.module.css";
+import Phrased from "@/components/foundation/text/Phrased";
 
 type DailyFocusCardProps = {
   due: number;
@@ -190,7 +191,7 @@ export default function DailyFocusCard({
       </div>
 
       <div className={styles.bottom}>
-        <h2 className={styles.title}>{sessionTitle}</h2>
+        <h2 className={styles.title}><Phrased text={sessionTitle} /></h2>
         {hasReviews ? (
           <Link href={reviewHref} className={styles.go} onClick={openReview}>
             <FeatureMark feature="review" size="sm" flightSource />

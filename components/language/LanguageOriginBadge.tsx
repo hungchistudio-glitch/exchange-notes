@@ -3,7 +3,7 @@
 import LanguageFlag from "@/components/language/LanguageFlag";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { getLanguage, getLanguageName, type LanguageCode } from "@/lib/languages";
-import { insertValues } from "@/lib/utils";
+import { fillLanguage } from "@/lib/i18n/format";
 
 /* =========================================================
    Which language is this card in
@@ -47,9 +47,7 @@ export default function LanguageOriginBadge({
   const meta = getLanguage(language);
   const name = getLanguageName(language, interfaceLanguage);
 
-  const accessibleName = insertValues(t.vocabulary.language.badgeAriaLabel, {
-    language: name,
-  });
+  const accessibleName = fillLanguage(t.vocabulary.language.badgeAriaLabel, name, interfaceLanguage);
 
   /*
    * The pointer tooltip names the language twice — once as the reader's

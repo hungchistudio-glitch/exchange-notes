@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 
-import { mayBreakBetween, titleUnits } from "@/components/landing/HeroJourney";
+import { breakGroups, mayBreakBetween, titleUnits } from "@/components/landing/HeroJourney";
 import { startWatermarks } from "@/components/landing/sections/watermark";
 import { NOISE_STEP_MS } from "@/lib/motion/scramble";
 
@@ -42,13 +42,10 @@ export function FocusWords({ text, second, secondClassName, word }: {
   const own = word && text.includes(word.text) ? word : undefined;
   const units = useMemo(() => titleUnits(text, own?.text), [text, own?.text]);
   const secondUnits = useMemo(() => (second ? titleUnits(second, undefined) : []), [second]);
-  // A mark after the turning word is held to it, so no line starts with it (as HeroTitle does).
+  // A mark after the turning word is held to it, so no line starts with it (as HeroTitle does),
+  // and a Japanese phrase stays whole (breakGroups).
   const render = (list: ReturnType<typeof titleUnits>) => {
-    const groups: Array<typeof list> = [];
-    for (const unit of list) {
-      if (unit.held && groups.length) groups[groups.length - 1].push(unit);
-      else groups.push([unit]);
-    }
+    const groups = breakGroups(list);
     // Keyed by its text, so a new language makes new spans rather than
     // updating ones titleLife.ts has cut into letters or turned.
     return groups.map((group, index) => {

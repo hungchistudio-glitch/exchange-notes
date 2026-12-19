@@ -21,6 +21,38 @@ export function fill(
 }
 
 /**
+ * Fills a sentence that names a language, `{language}`, with the name as it
+ * is written there.
+ *
+ * The language table holds each name as a label ("Inglés", "Anglais",
+ * "Inglese"), which is right on a menu or a badge. Spanish, French and
+ * Italian write a language's name in lower case inside a sentence ("en
+ * inglés", "en anglais", "in inglese"), so a name that does not open the
+ * sentence loses its capital there; the other four languages keep theirs.
+ * The 2026-12-17 audit found "Du Anglais" and "Pronunciación en Inglés".
+ */
+const LOWER_CASE_NAMES: ReadonlySet<string> = new Set(["spanish", "french", "italian"]);
+const OPENS_WITH_LANGUAGE = /^[\s¿¡«"“]*\{language\}/;
+
+export function languageInSentence(
+  template: string,
+  name: string,
+  displayIn: string,
+): string {
+  if (!LOWER_CASE_NAMES.has(displayIn) || OPENS_WITH_LANGUAGE.test(template)) return name;
+  return name.charAt(0).toLocaleLowerCase() + name.slice(1);
+}
+
+export function fillLanguage(
+  template: string,
+  name: string,
+  displayIn: string,
+  values: Record<string, string | number> = {},
+): string {
+  return fill(template, { ...values, language: languageInSentence(template, name, displayIn) });
+}
+
+/**
  * The form of a counted phrase that this language uses for this number.
  *
  * English picks the singular for 1 and nothing else; French picks it for 0

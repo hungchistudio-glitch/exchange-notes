@@ -38,7 +38,7 @@ import useVoiceInput, { type VoiceAudioOutcome } from "@/hooks/useVoiceInput";
 import { getLanguage, getLanguageName } from "@/lib/languages";
 import { hearText, transcribeSpeech, warmVoiceLookup } from "@/lib/lexicon/voiceLookup";
 import type { VocabularyItem } from "@/lib/types/app";
-import { insertValues } from "@/lib/utils";
+import { fillLanguage } from "@/lib/i18n/format";
 
 /* The listening sea is its own chunk: none of it is needed until a
    microphone opens (tests/routeImportWeight.test.ts). */
@@ -185,9 +185,7 @@ export default function LexiconSearchSheet({
   if (!motion.rendered) return null;
 
   const learningName = getLanguageName(pair[0], interfaceLanguage);
-  const placeholder = insertValues(copy.fieldPlaceholderLanguage, {
-    language: learningName,
-  });
+  const placeholder = fillLanguage(copy.fieldPlaceholderLanguage, learningName, interfaceLanguage);
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();

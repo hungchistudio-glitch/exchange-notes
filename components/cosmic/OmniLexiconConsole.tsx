@@ -32,9 +32,9 @@ import {
   isUnreadableScript,
 } from "@/lib/languages";
 import type { VocabularyItem } from "@/lib/types/app";
-import { insertValues } from "@/lib/utils";
 
 import styles from "./OmniLexiconConsole.module.css";
+import { fillLanguage } from "@/lib/i18n/format";
 
 /* The listening sea is its own chunk: none of it is needed until a
    microphone opens (tests/routeImportWeight.test.ts). */
@@ -172,11 +172,12 @@ export default function OmniLexiconConsole({
    */
   const learningLanguage = languagePair[0];
 
-  const placeholder = insertValues(
+  const placeholder = fillLanguage(
     isUnreadableScript(learningLanguage)
       ? copy.placeholderUnreadable
       : copy.placeholderHeard,
-    { language: getLanguageName(learningLanguage, interfaceLanguage) },
+    getLanguageName(learningLanguage, interfaceLanguage),
+    interfaceLanguage,
   );
 
   function openSavedWord(item: VocabularyItem) {

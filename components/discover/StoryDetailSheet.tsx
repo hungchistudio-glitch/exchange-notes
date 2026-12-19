@@ -22,7 +22,7 @@ import BottomSheet from "@/components/foundation/overlays/BottomSheet";
 import useKnownWords from "@/hooks/useKnownWords";
 import { SpeakKey, SpokenText, WordByWordSwitch } from "@/components/speech/Spoken";
 import useTranslation from "@/hooks/i18n/useTranslation";
-import { fill, plural } from "@/lib/i18n/format";
+import { fill, fillLanguage, plural } from "@/lib/i18n/format";
 import type { TranslationDictionary } from "@/lib/i18n/types";
 
 import { DISCOVER_COLORS, type DailyNewsCard } from "./types";
@@ -242,7 +242,7 @@ export default function StoryDetailSheet({
               text={card.titles[primaryLanguage] ?? ""}
               lang={primarySpeech}
               rate={speechRate}
-              label={fill(copy.readEnglishAriaLabel, { language: getLanguageName(primaryLanguage, interfaceLanguage) })}
+              label={fillLanguage(copy.readEnglishAriaLabel, getLanguageName(primaryLanguage, interfaceLanguage), interfaceLanguage)}
               iconSize={13}
               className={titleKey}
             />
@@ -257,7 +257,7 @@ export default function StoryDetailSheet({
               text={card.titles[secondaryLanguage] ?? ""}
               lang={secondarySpeech}
               rate={speechRate}
-              label={fill(copy.readChineseAriaLabel, { language: getLanguageName(secondaryLanguage, interfaceLanguage) })}
+              label={fillLanguage(copy.readChineseAriaLabel, getLanguageName(secondaryLanguage, interfaceLanguage), interfaceLanguage)}
               iconSize={13}
               className={titleKey}
             />
@@ -282,7 +282,7 @@ export default function StoryDetailSheet({
               text={card.summaries[primaryLanguage] ?? ""}
               lang={primarySpeech}
               rate={speechRate}
-              label={fill(copy.readEnglishAriaLabel, { language: getLanguageName(primaryLanguage, interfaceLanguage) })}
+              label={fillLanguage(copy.readEnglishAriaLabel, getLanguageName(primaryLanguage, interfaceLanguage), interfaceLanguage)}
               iconSize={12}
               className={summaryKey}
             />
@@ -297,7 +297,7 @@ export default function StoryDetailSheet({
               text={card.summaries[secondaryLanguage] ?? ""}
               lang={secondarySpeech}
               rate={speechRate}
-              label={fill(copy.readChineseAriaLabel, { language: getLanguageName(secondaryLanguage, interfaceLanguage) })}
+              label={fillLanguage(copy.readChineseAriaLabel, getLanguageName(secondaryLanguage, interfaceLanguage), interfaceLanguage)}
               iconSize={12}
               className={summaryKey}
             />

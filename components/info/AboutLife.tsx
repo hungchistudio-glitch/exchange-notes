@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { mayBreakBetween, titleUnits } from "@/components/landing/HeroJourney";
+import { breakGroups, mayBreakBetween, titleUnits } from "@/components/landing/HeroJourney";
 import { isLand } from "@/components/landing/globe/landMask";
 import { Pen } from "@/components/notes/NotesPenArrival";
 import Yumi3DFigure from "@/components/yumi3d/Yumi3DFigure";
@@ -42,21 +42,29 @@ export const aboutLifeScript = `(function(){try{var s=document.currentScript&&do
 
 /** Text cut into words (characters where there are no spaces) to be said or focused. */
 export function SaidWords({ text, mark }: { text: string; mark: "say" | "focus" }) {
-  const units = useMemo(() => titleUnits(text, undefined), [text]);
+  // A Japanese phrase is held together (breakGroups): each unit is a box of
+  // its own, and a line began 「ってみましょう」 between two of them.
+  const groups = useMemo(() => breakGroups(titleUnits(text, undefined)), [text]);
   return (
     <>
       <span className="sr-only">{text}</span>
       <span aria-hidden="true">
-        {units.map((unit, index) => (
-          <span key={index}>
-            {/* Where a line may break with no space to break at (mayBreakBetween says why). */}
-            {index > 0 && mayBreakBetween(units[index - 1], unit) ? <wbr /> : null}
-            <span data-about-unit={mark} style={{ display: "inline-block", whiteSpace: "pre-wrap" }}>
+        {groups.map((group, index) => {
+          const units = group.map((unit, part) => (
+            <span key={part} data-about-unit={mark} style={{ display: "inline-block", whiteSpace: "pre-wrap" }}>
               {unit.text}
             </span>
-            {unit.space ? " " : null}
-          </span>
-        ))}
+          ));
+          const before = index > 0 ? groups[index - 1][groups[index - 1].length - 1] : undefined;
+          return (
+            <span key={index}>
+              {/* Where a line may break with no space to break at (mayBreakBetween says why). */}
+              {before && mayBreakBetween(before, group[0]) ? <wbr /> : null}
+              {group.length > 1 ? <span style={{ whiteSpace: "nowrap" }}>{units}</span> : units}
+              {group[group.length - 1].space ? " " : null}
+            </span>
+          );
+        })}
       </span>
     </>
   );

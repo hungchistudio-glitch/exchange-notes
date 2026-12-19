@@ -29,8 +29,8 @@ import { getLanguage, getLanguageName } from "@/lib/languages";
 import { announceHomeMoment } from "@/lib/home/homeMoments";
 import { hearText, transcribeSpeech, warmVoiceLookup } from "@/lib/lexicon/voiceLookup";
 import type { VocabularyItem } from "@/lib/types/app";
-import { insertValues } from "@/lib/utils";
 import { stopSpeech } from "@/lib/speech";
+import { fillLanguage } from "@/lib/i18n/format";
 
 /* The listening sea is its own chunk: none of it is needed until a
    microphone opens (tests/routeImportWeight.test.ts). */
@@ -90,9 +90,7 @@ export default function UniversalSearchField({
     onTerm: (term, options) => search.submit(term, "image", options),
   });
 
-  const placeholder = insertValues(copy.fieldPlaceholderLanguage, {
-    language: getLanguageName(pair[0], interfaceLanguage),
-  });
+  const placeholder = fillLanguage(copy.fieldPlaceholderLanguage, getLanguageName(pair[0], interfaceLanguage), interfaceLanguage);
 
   /*
    * Every recording goes to the model now, which hears the whole sentence

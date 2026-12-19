@@ -150,11 +150,11 @@ describe("the home search field's placeholder", () => {
   });
 
   it("keeps the two axes independent in every interface language", () => {
-    expect(placeholderFor("spanish", "en")).toContain("Inglés");
-    expect(placeholderFor("french", "it")).toContain("Italien");
+    expect(placeholderFor("spanish", "en")).toContain("inglés");
+    expect(placeholderFor("french", "it")).toContain("italien");
 
     const italian = placeholderFor("italian", "zh-TW", "it");
-    expect(italian).toContain("Cinese tradizionale");
+    expect(italian).toContain("cinese tradizionale");
     expect(italian).not.toContain("Chinese");
   });
 
