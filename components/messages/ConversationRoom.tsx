@@ -791,12 +791,15 @@ export default function ConversationRoom({
 
   // Ephemeral "is typing" presence: broadcast-only, never written to the
   // database. Listens for the other participant's broadcast events and shows
-  // a transient indicator that auto-clears after a short silence.
+  // a transient indicator that auto-clears after a short silence. A private
+  // channel (2026-12-18): only the conversation's members may hear or send
+  // it (realtime.messages policies, *_security_attachments_email_typing.sql);
+  // on a public one anyone who knew the id could watch or fake it.
   useEffect(() => {
     if (!currentUserId) return;
 
     const channel = supabase.channel(`typing:${conversationId}`, {
-      config: { broadcast: { self: false } },
+      config: { broadcast: { self: false }, private: true },
     });
     typingChannelRef.current = channel;
 

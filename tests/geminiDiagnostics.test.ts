@@ -48,6 +48,8 @@ function request(query = "") {
 
 beforeEach(() => {
   process.env.GEMINI_API_KEY = "test-key-that-is-long-enough";
+  // The route is the owner's alone (tests/geminiDiagnosticsOwnerOnly.test.ts).
+  process.env.NEWS_OWNER_USER_ID = "reader-1";
   mocks.signedIn = true;
   mocks.list.mockReset();
   mocks.generateContent.mockReset().mockResolvedValue({ text: '{"ok":true}' });

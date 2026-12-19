@@ -6,6 +6,7 @@ import {
   getVisionModelCandidates,
 } from "@/lib/ai/modelConfig";
 import { generateJson, getErrorStatus } from "@/lib/ai/modelRequest";
+import { isAppOwner } from "@/lib/reports";
 import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -156,6 +157,16 @@ export async function GET(request: Request) {
       { error: "Please sign in before running diagnostics." },
       { status: 401 },
     );
+  }
+
+  /*
+   * The owner's alone (2026-12-18), as /reports and the news source line
+   * are: each call spends up to three requests of the one shared Gemini key,
+   * whose free tier is a few dozen a day, and any reader refreshing this
+   * page could have spent everyone's lookups, photos and news for the day.
+   */
+  if (!isAppOwner(user.id)) {
+    return new NextResponse(null, { status: 404 });
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
