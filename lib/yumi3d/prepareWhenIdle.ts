@@ -158,3 +158,20 @@ export function prepareWhenIdle(task: () => Promise<unknown>): () => void {
     cancelled = true;
   };
 }
+
+/* =========================================================
+   Something laid over the whole screen (Chi, 2026-12-19: 打開蛋時的動畫有點卡)
+
+   The reveal of a piece or of who hatched is a night over the whole screen,
+   blurred behind: drawn on behind it, the home's Yumi cost every frame what
+   the reveal's own creature needed, and the blur had to be worked out again
+   each time she moved. Such a layer marks itself with `data-covers-all`
+   once it has faded in, and both homes go on stepping her without drawing
+   her until it goes, so she is exactly where she would have been. Here, in
+   a module both homes already load, so it adds nothing to Home's graph.
+   ========================================================= */
+
+export const COVERS_ALL = "data-covers-all";
+
+/** Whether a layer covers the whole screen now. */
+export const coveredWhole = () => typeof document !== "undefined" && document.querySelector(`[${COVERS_ALL}]`) !== null;

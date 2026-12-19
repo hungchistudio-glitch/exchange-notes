@@ -5,7 +5,7 @@ import { useOptionalInterfaceMode } from "@/contexts/InterfaceModeContext";
 import { callEvolution } from "@/components/family/evolveCall";
 import { metFriends } from "@/lib/shop/family";
 import { useBesideHer } from "@/lib/shop/besideHer";
-import { makeYumiScene, sendAheadFor } from "@/lib/yumi3d/prepareWhenIdle";
+import { coveredWhole, makeYumiScene, sendAheadFor } from "@/lib/yumi3d/prepareWhenIdle";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { parkYumiScene, relayedOptions, takeParkedYumiScene, type YumiSceneRelay } from "@/lib/yumi3d/sceneCache";
 import { openMicGuide, voiceSignal, voiceStage } from "@/lib/voice/signal";
@@ -390,7 +390,8 @@ export default function CosmicHomeYumi({
         place();
       }
 
-      handle.frame(now);
+      // Under a reveal over the whole screen she is stepped, not drawn (coveredWhole, lib/yumi3d/prepareWhenIdle.ts).
+      handle.frame(now, !coveredWhole());
       if (state.shrink && !reduced) {
         floorFloat.step(state.glowRef?.current ?? null, handle.floorWaveAt, canvas.getBoundingClientRect().left);
       } else floorFloat.settle();

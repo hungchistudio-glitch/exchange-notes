@@ -3370,6 +3370,12 @@ export type TranslationDictionary = {
     besideHere: string;
     besideHome: string;
     besideRipe: string;
+    /** A new little one put on with every seat beside her taken (Chi, 2026-12-19). */
+    roomAsk: string;
+    roomKeep: string;
+    roomBack: string;
+    /** On the Wear it key: what it takes off, and from where. */
+    replaces: string;
     ripeCapsule: string;
     evolving: string;
     skipEvolution: string;

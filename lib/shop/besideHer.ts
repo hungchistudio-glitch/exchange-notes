@@ -198,3 +198,85 @@ export function useBesideFor(outfit: YumiOutfit, worn: YumiOutfit, looking: stri
   useEffect(() => { void skinsFor(shown, keptSizes()); }, [shown]);
   return useMemo(() => ({ outfit: shown, beside, resting, ripe }), [shown, beside, resting, ripe]);
 }
+
+// ------------------------------------------------------------ a new one put on
+
+/* Chi, 2026-12-19: 新蛋打開按 Wear it 時，如果已佩戴三個寵物在身邊，應該要
+   有選擇替換掉哪個寵物 (chosen: on the reveal card; the shop's Put on asks
+   the same). A little one put on for the first time used to rank below the
+   grown ones and rest at home at once: the reader pressed Wear it and saw
+   nobody new on the home. Now its seat is settled as it is put on. */
+
+/** Who is beside her on the homes now, as the homes work it out, outside React. */
+export function besideNow(outfit: YumiOutfit): Omit<Beside, "outfit"> & { ripe: readonly string[] } {
+  const little = littleOnes(outfit);
+  const ripe = ripePets(undefined, little).map(one => one.id).filter(id => little.includes(id)).slice(0, 1);
+  return { ...besideHer(outfit, read(), ripe, formOf), ripe };
+}
+
+export type Seat = {
+  /** The new one. */
+  id: string;
+  /** Who stays beside her once it is on (the one it takes the place of gone), first first. */
+  others: readonly string[];
+  /** The one waiting to evolve, who cannot be sent home. */
+  ripe: readonly string[];
+  /** Every seat is taken: the reader chooses who goes home, or keeps the new one at home. */
+  full: boolean;
+};
+
+/**
+ * The seat for each little one `after` puts on that `before` did not have,
+ * first first. A one that takes the slot of one beside her takes its seat;
+ * the next is asked about only once the one before it is seated (`seat`).
+ */
+export function seatsFor(before: YumiOutfit, after: YumiOutfit): Seat[] {
+  const had = new Set(littleOnes(before));
+  const coming = littleOnes(after).filter(id => !had.has(id));
+  if (!coming.length) return [];
+  const now = besideNow(before);
+  const still = new Set(littleOnes(after));
+  const others = now.beside.filter(id => still.has(id));
+  return coming.map(id => ({ id, others, ripe: now.ripe, full: others.length >= BESIDE_HER }));
+}
+
+/** Who is beside her once `seat` is seated so: nothing is kept by this. */
+export function seated(seat: Seat, goingHome: string | null = null): readonly string[] {
+  if (seat.full && !goingHome) return seat.others;
+  return [seat.id, ...seat.others.filter(id => id !== goingHome)].slice(0, BESIDE_HER);
+}
+
+/**
+ * Seats a new one: beside her, with `goingHome` (one of `others`) sent home
+ * to make room when every seat is taken; or, `goingHome` null on a full
+ * row, kept at home for now. Returns who is beside her after.
+ */
+export function seat(seat: Seat, goingHome: string | null = null): readonly string[] {
+  hydrate();
+  const now = seated(seat, goingHome);
+  if (seat.full && !goingHome) {
+    sendHome(seat.id, now);
+    return now;
+  }
+  // Those brought before and taken off since are remembered behind them, for when they are worn again.
+  const remembered = choice.brought.filter(id => !now.includes(id) && id !== goingHome);
+  const home = goingHome ? [goingHome] : [];
+  keep({ brought: [...now, ...remembered], home: [...choice.home.filter(id => id !== seat.id && id !== goingHome), ...home] });
+  return now;
+}
+
+/** The next new one's seat, once the one before it has been seated beside `now`. */
+export const after = (next: Seat, now: readonly string[]): Seat => ({ ...next, others: now, full: now.length >= BESIDE_HER });
+
+/**
+ * Seats each in turn where nobody has to be asked, and returns the rest from
+ * the first that has: every seat taken, the reader chooses.
+ */
+export function seatInTurn(list: readonly Seat[]): Seat[] {
+  let rest = [...list];
+  while (rest.length && !rest[0].full) {
+    const now = seat(rest[0]);
+    rest = rest.slice(1).map(next => after(next, now));
+  }
+  return rest;
+}

@@ -48,6 +48,8 @@ function withoutYumi(piece: THREE.Object3D) {
 
 export type Hatching = {
   object: THREE.Group;
+  /** Whoever hatched, in its nest: compiled on its own, so no one task makes every program. */
+  young: THREE.Object3D;
   /** Once everything is compiled: from here only the egg is drawn. */
   begin(): void;
   update(seconds: number, dt: number): void;
@@ -69,11 +71,18 @@ function framed(piece: THREE.Object3D, focus?: readonly [number, number, number,
   return holder;
 }
 
-export function createHatching(itemId: string, reducedMotion: boolean): Hatching | null {
+/** Who hatched and the shell, each built in its own task by the showcase (relicShowcase.ts). */
+export function buildHatchling(itemId: string) { return buildThumbnailObject(itemId); }
+export function buildShell(reducedMotion: boolean) { return reducedMotion ? null : buildThumbnailObject(EGG_ID); }
+
+export function createHatching(
+  itemId: string,
+  reducedMotion: boolean,
+  built: { young: THREE.Object3D | null; egg: THREE.Object3D | null } = { young: buildHatchling(itemId), egg: buildShell(reducedMotion) },
+): Hatching | null {
   const tone = EGG_CLUES[itemId]?.tone ?? "#dcecf8";
-  const young = buildThumbnailObject(itemId);
-  const egg = reducedMotion ? null : buildThumbnailObject(EGG_ID);
-  if (!young) return null;
+  const { young, egg } = built;
+  if (!young) { if (egg) disposeObject(egg); return null; }
   withoutYumi(young);
   // The silk it sits on goes round Yumi; with nobody in it here, it would be a loop in the air.
   const band = young.getObjectByName("hatch-band");
@@ -116,6 +125,7 @@ export function createHatching(itemId: string, reducedMotion: boolean): Hatching
   let knocks = 0, hatched = !egg, greeted = !egg;
   const hatching: Hatching = {
     object,
+    young: nest,
     flash: 0,
     begin() {
       if (!egg) return;
