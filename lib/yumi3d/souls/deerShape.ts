@@ -3,6 +3,7 @@ import * as THREE from "three";
 import type { EyeStage } from "../forms/eyes";
 import { bake, group, mesh, phys, std, taperedTube } from "../outfitKit";
 import { real } from "../realism";
+import { shapes } from "../shapes";
 import { carved, growsIn, growsOut } from "../skin/field";
 import { animal } from "./creatures";
 import { ball, eyeball, fox, frontOf, insideOf, leaf, lock, noseGeometry, stroke, tube, type FoxEyes, type FoxHead, type V3 } from "./foxShape";
@@ -179,7 +180,7 @@ export const sakuraPetal = (r: number, material: THREE.Material, seed = 0, fine 
 
 /** A cherry blossom looking along +Z, gold at its heart. */
 export function sakura(r: number, petals: THREE.Material, heart: THREE.Material, o: { open?: number; seed?: number; fine?: boolean } = {}) {
-  const middle = mesh(new THREE.IcosahedronGeometry(r * 0.2, 0).deleteAttribute("uv"), heart, 0, 0, r * 0.1);
+  const middle = mesh(shapes.icosahedron(r * 0.2, 0).deleteAttribute("uv"), heart, 0, 0, r * 0.1);
   return group(...Array.from({ length: 5 }, (_, i) => turned(group(turned(sakuraPetal(r, petals, i + (o.seed ?? 0), o.fine), (1 - (o.open ?? 0.84)) * 1.35)), 0, 0, (i / 5) * TAU)), middle);
 }
 /** A leaf of the cherry, young. */
@@ -261,7 +262,7 @@ export function flowering(one: Tine, r: number, petals: THREE.Material, heart: T
 /** A hoof, its sole at the origin, its two toes to +Z. */
 export function hoof(r: number, horn: THREE.Material, band?: THREE.Material) {
   const toe = (side: number) => {
-    const g = new THREE.CylinderGeometry(r * 0.5, r * 0.66, r * 1.5, 8, 1);
+    const g = shapes.cylinder(r * 0.5, r * 0.66, r * 1.5, 8, 1);
     g.deleteAttribute("uv");
     const at = g.attributes.position as THREE.BufferAttribute;
     // Drawn out to a point in front, upright behind, flat where the two meet.
@@ -272,8 +273,8 @@ export function hoof(r: number, horn: THREE.Material, band?: THREE.Material) {
     g.computeVertexNormals();
     return turned(mesh(g, horn, side * r * 0.4, 0, 0), 0, side * 0.08);
   };
-  const dew = SIDES.map(side => { const one = mesh(new THREE.ConeGeometry(r * 0.2, r * 0.42, 5).deleteAttribute("uv"), horn, side * r * 0.34, r * 1.75, -r * 0.74); one.rotation.x = Math.PI + 0.5; return one; });
-  const ring = band ? [mesh(new THREE.TorusGeometry(r * 0.84, r * 0.15, 4, 12).deleteAttribute("uv"), band, 0, r * 1.58, 0)] : [];
+  const dew = SIDES.map(side => { const one = mesh(shapes.cone(r * 0.2, r * 0.42, 5).deleteAttribute("uv"), horn, side * r * 0.34, r * 1.75, -r * 0.74); one.rotation.x = Math.PI + 0.5; return one; });
+  const ring = band ? [mesh(shapes.torus(r * 0.84, r * 0.15, 4, 12).deleteAttribute("uv"), band, 0, r * 1.58, 0)] : [];
   ring.forEach(one => { one.rotation.x = Math.PI / 2; });
   return bake(group(toe(-1), toe(1), ...dew, ...ring));
 }

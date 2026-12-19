@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { buildCaterpillar } from "../companions";
 import { group, mesh } from "../outfitKit";
+import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { dressOf, FORE_GLASS, GREEN, grubHead, LIME, PALE, ring, wingPair, type Dress } from "../souls/butterflyShape";
 import { ball, tube, type V3 } from "../souls/foxShape";
@@ -147,7 +148,7 @@ function leafHelm(d: Dress, face: ReturnType<typeof grubHead>, o: { r: number; l
 /** A sword up +Y from the hand at the origin: one long leaf, its veins in gold, a vine about its hilt. */
 function leafSword(d: Dress, length: number) {
   const blade = leafBlade({ length, width: length * 0.165, thick: 0.017, teeth: 13, bite: 0.09, broad: 0.36, colour: through(DEEP, JADE, SPRING, 0xd8f0a0), seed: 4 }, d.leaf);
-  const hilt = new THREE.CylinderGeometry(0.0155, 0.018, 0.2, 8);
+  const hilt = shapes.cylinder(0.0155, 0.018, 0.2, 8);
   hilt.deleteAttribute("uv");
   const wrap = Array.from({ length: 13 }, (_, i) => { const a = i * 1.15, r = 0.0215; return [Math.sin(a) * r, -0.09 + i * 0.0155, Math.cos(a) * r] as V3; });
   return group(

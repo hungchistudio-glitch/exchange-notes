@@ -9,6 +9,7 @@ import { COLLECTION03_FINISHES } from "./collection03Finishes";
 import { COLLECTION04_BROW, COLLECTION04_CHARM, COLLECTION04_EARRINGS, COLLECTION04_EYEWEAR, COLLECTION04_HEAD, COLLECTION04_IRISES, COLLECTION04_MOUTH, COLLECTION04_NECK, COLLECTION04_NECKLACE, COLLECTION04_PIN, COLLECTION04_PUPILS } from "./collection04Outfit";
 import { COLLECTION04_FINISHES } from "./collection04Finishes";
 import { collectCollection03Motion, updateCollection03Motion } from "./collection03Motion";
+import { shapes } from "./shapes";
 import { soulWorld } from "./souls/world";
 import { drawnTogether, drawTogether } from "./drawTogether";
 import { gather } from "./gather";
@@ -541,14 +542,14 @@ function buildPupil(id: string): THREE.Object3D {
 
   if (id === "diamond-pupil") {
     // A sapphire-blue brilliant on a dark setting: a clear stone on a white eye disappears.
-    const backing = mesh(new THREE.CircleGeometry(0.3, 48), std(0x0b1630, 0.2, 0.3), 0, 0, EYE_RADIUS * 0.985);
+    const backing = mesh(shapes.circle(0.3, 48), std(0x0b1630, 0.2, 0.3), 0, 0, EYE_RADIUS * 0.985);
     const gem = phys(0x5fb4ea, {
       metalness: 0.2, roughness: 0.02, clearcoat: 1, flatShading: true, envMapIntensity: 2.6,
       emissive: 0x15406b, emissiveIntensity: 0.45,
     });
-    const crown = new THREE.CylinderGeometry(0.13, 0.25, 0.08, 8);
+    const crown = shapes.cylinder(0.13, 0.25, 0.08, 8);
     crown.rotateX(Math.PI / 2);
-    const pavilion = new THREE.ConeGeometry(0.25, 0.14, 8);
+    const pavilion = shapes.cone(0.25, 0.14, 8);
     pavilion.rotateX(-Math.PI / 2);
     const top = mesh(crown, gem, 0, 0, EYE_RADIUS * 1.06);
     const bottom = mesh(pavilion, gem, 0, 0, EYE_RADIUS * 0.98);
@@ -566,7 +567,7 @@ function buildPupil(id: string): THREE.Object3D {
       m.rotation.z = (k / 4) * Math.PI * 2 + Math.PI / 4;
       g.add(named(`leaf${k}`, m));
     }
-    g.add(mesh(new THREE.SphereGeometry(0.035, 12, 10), leaf, 0, 0, EYE_RADIUS * 1.04));
+    g.add(mesh(shapes.sphere(0.035, 12, 10), leaf, 0, 0, EYE_RADIUS * 1.04));
     return g;
   }
 
@@ -580,7 +581,7 @@ function buildPupil(id: string): THREE.Object3D {
       g.add(life(mesh(extrude(star4Shape(size, size * 0.28), 0.01, 0.004, 8), shine, x, y, EYE_RADIUS * 1.04),
         { kind: "breathe", amp: 0.3, speed: 0.7, phase: x * 20 }, { kind: "rock", axis: "z", amp: 0.3, speed: 0.35, phase: x * 20 }));
     }
-    const dot = mesh(new THREE.CircleGeometry(0.03, 16), shine, 0.1, 0.13, EYE_RADIUS * 1.04);
+    const dot = mesh(shapes.circle(0.03, 16), shine, 0.1, 0.13, EYE_RADIUS * 1.04);
     g.add(dot);
     return g;
   }
@@ -589,7 +590,7 @@ function buildPupil(id: string): THREE.Object3D {
   g.add(named("pupil", mesh(geometry, ink, 0, 0, EYE_RADIUS * 0.97)));
   if (id === "plum-pupil") {
     // The stamen: a bead of brass in the middle of the blossom.
-    g.add(named("stamen", mesh(new THREE.SphereGeometry(0.05, 16, 12), brass(), 0, 0, EYE_RADIUS * 1.04)));
+    g.add(named("stamen", mesh(shapes.sphere(0.05, 16, 12), brass(), 0, 0, EYE_RADIUS * 1.04)));
   }
   if (id === "cat-pupil") {
     // A cat's eye brings its own yellow-green iris, laid just above any other.
@@ -602,13 +603,13 @@ function buildPupil(id: string): THREE.Object3D {
 
 function buildMonocle(): THREE.Object3D {
   const metal = brass();
-  const rim = mesh(new THREE.TorusGeometry(0.5, 0.045, 14, 72), metal, 0, 0, 0.72);
+  const rim = mesh(shapes.torus(0.5, 0.045, 14, 72), metal, 0, 0, 0.72);
   const lens = mesh(
-    new THREE.CircleGeometry(0.48, 48),
+    shapes.circle(0.48, 48),
     phys(0xffffff, { roughness: 0.02, clearcoat: 1, transparent: true, opacity: 0.12, depthWrite: false }),
     0, 0, 0.74,
   );
-  const hinge = mesh(new THREE.SphereGeometry(0.06, 14, 10), metal, -0.34, -0.36, 0.72);
+  const hinge = mesh(shapes.sphere(0.06, 14, 10), metal, -0.34, -0.36, 0.72);
   const links = chain([
     new THREE.Vector3(-0.36, -0.38, 0.72),
     new THREE.Vector3(-0.55, -0.75, 0.6),
@@ -648,7 +649,7 @@ function buildVenetianMask(): THREE.Object3D {
     std(0x7d1f33, 0.3, 0.35),
   );
 
-  const jewel = mesh(new THREE.SphereGeometry(0.07, 18, 12), glaze(0xb3122d, 0.05), 0, 0.5, 0.66);
+  const jewel = mesh(shapes.sphere(0.07, 18, 12), glaze(0xb3122d, 0.05), 0, 0.5, 0.66);
 
   const featherShape = new THREE.Shape();
   featherShape.moveTo(0, 0);
@@ -669,13 +670,13 @@ function buildVenetianMask(): THREE.Object3D {
 
 function buildRoundGlasses(): THREE.Object3D {
   const acetate = glaze(0x2a2522, 0.18);
-  const rim = mesh(new THREE.TorusGeometry(0.5, 0.055, 16, 72), acetate, 0, 0, 0.74);
-  const lens = mesh(new THREE.CircleGeometry(0.48, 48), tintedLens(0xffffff, 0.1), 0, 0, 0.76);
-  const hinge = mesh(new THREE.BoxGeometry(0.1, 0.07, 0.06), acetate, -0.53, 0.06, 0.72);
+  const rim = mesh(shapes.torus(0.5, 0.055, 16, 72), acetate, 0, 0, 0.74);
+  const lens = mesh(shapes.circle(0.48, 48), tintedLens(0xffffff, 0.1), 0, 0, 0.76);
+  const hinge = mesh(shapes.box(0.1, 0.07, 0.06), acetate, -0.53, 0.06, 0.72);
   const temple = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
     new THREE.Vector3(-0.56, 0.06, 0.7), new THREE.Vector3(-0.8, 0.08, 0.45), new THREE.Vector3(-0.92, 0.04, 0.1),
   ]), 24, 0.025, 8), acetate);
-  const pins = [-0.38, 0.38].map(x => mesh(new THREE.SphereGeometry(0.022, 10, 8), brass(), x, 0.3, 0.77));
+  const pins = [-0.38, 0.38].map(x => mesh(shapes.sphere(0.022, 10, 8), brass(), x, 0.3, 0.77));
   return named("glasses", group(rim, lens, hinge, temple, ...pins));
 }
 
@@ -691,10 +692,10 @@ function buildCatEyeGlasses(): THREE.Object3D {
   hole.absellipse(0.02, 0, 0.45, 0.42, 0, Math.PI * 2, false, 0);
   outline.holes.push(hole);
   const frame = mesh(bendToEye(extrude(outline, 0.05, 0.014, 48), 0.22, 0.08), glaze(0x1c1a1b, 0.12), 0, 0, 0.75);
-  const lens = mesh(new THREE.CircleGeometry(0.44, 48), tintedLens(0xf3d6dc, 0.14), 0.02, 0, 0.76);
+  const lens = mesh(shapes.circle(0.44, 48), tintedLens(0xf3d6dc, 0.14), 0.02, 0, 0.76);
   const stones = group();
   for (const [x, y] of [[0.84, 0.44], [0.74, 0.36], [0.64, 0.3]] as const) {
-    stones.add(mesh(new THREE.SphereGeometry(0.03, 12, 8), brass(), x, y, 0.75 - 0.22 * x * x + 0.04));
+    stones.add(mesh(shapes.sphere(0.03, 12, 8), brass(), x, y, 0.75 - 0.22 * x * x + 0.04));
   }
   return named("glasses", group(named("frame", frame), lens, named("stones", stones)));
 }
@@ -710,7 +711,7 @@ function buildAviatorShades(): THREE.Object3D {
   const gold = brass();
   const wire = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(
     outline.getSpacedPoints(80).map(p => new THREE.Vector3(p.x, p.y, 0.78)), true), 160, 0.018, 6, true), gold);
-  const bar = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.7, 8), gold, -0.12, 0.42, 0.77);
+  const bar = mesh(shapes.cylinder(0.014, 0.014, 0.7, 8), gold, -0.12, 0.42, 0.77);
   bar.rotation.z = Math.PI / 2;
   const temple = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
     new THREE.Vector3(-0.56, 0.28, 0.76), new THREE.Vector3(-0.82, 0.3, 0.5), new THREE.Vector3(-0.92, 0.22, 0.12),
@@ -740,7 +741,7 @@ function buildPiratePatch(): THREE.Object3D {
   for (const [x0, y0, x1, y1] of [[-0.36, 0.28, -0.98, 0.72], [0.4, 0.26, 0.98, 0.62]] as const) {
     const a = new THREE.Vector3(x0, y0, 0.72);
     const b = new THREE.Vector3(x1, y1, 0.28);
-    const strap = mesh(new THREE.BoxGeometry(0.06, a.distanceTo(b), 0.015), leather);
+    const strap = mesh(shapes.box(0.06, a.distanceTo(b), 0.015), leather);
     strap.position.copy(a).add(b).multiplyScalar(0.5);
     strap.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
     straps.add(strap);
@@ -774,11 +775,11 @@ function buildLongLashes(): THREE.Object3D {
 
 function buildBeret(): THREE.Object3D {
   const felt = std(0xffffff, 0, 0.96, { map: feltTexture(5, "#3c3a3b", "#8a8789") });
-  const crown = mesh(new THREE.SphereGeometry(0.8, 48, 24), felt, 0, 0.1, 0);
+  const crown = mesh(shapes.sphere(0.8, 48, 24), felt, 0, 0.1, 0);
   crown.scale.set(1, 0.36, 1);
-  const band = mesh(new THREE.TorusGeometry(0.5, 0.07, 12, 56), std(0x2b2a2b, 0, 0.9), 0, -0.02, 0);
+  const band = mesh(shapes.torus(0.5, 0.07, 12, 56), std(0x2b2a2b, 0, 0.9), 0, -0.02, 0);
   band.rotation.x = Math.PI / 2;
-  const stalk = mesh(new THREE.CylinderGeometry(0.025, 0.04, 0.13, 12), felt, 0, 0.43, 0);
+  const stalk = mesh(shapes.cylinder(0.025, 0.04, 0.13, 12), felt, 0, 0.43, 0);
   const g = named("hat", group(crown, band, named("stalk", stalk)));
   g.rotation.set(0.06, 0, -0.2);
   return g;
@@ -786,17 +787,17 @@ function buildBeret(): THREE.Object3D {
 
 function buildBaseballCap(): THREE.Object3D {
   const cloth = std(0x26344f, 0, 0.85);
-  const crown = mesh(new THREE.SphereGeometry(0.55, 48, 20, 0, Math.PI * 2, 0, Math.PI / 2), cloth);
+  const crown = mesh(shapes.sphere(0.55, 48, 20, 0, Math.PI * 2, 0, Math.PI / 2), cloth);
   crown.scale.set(1.08, 0.9, 1.12);
   // Six panels, by their seams.
   const seams = group();
   for (let i = 0; i < 3; i += 1) {
-    const seam = mesh(new THREE.TorusGeometry(0.552, 0.007, 6, 48, Math.PI), std(0x1b253a, 0, 0.8));
+    const seam = mesh(shapes.torus(0.552, 0.007, 6, 48, Math.PI), std(0x1b253a, 0, 0.8));
     seam.rotation.y = (i / 3) * Math.PI;
     seam.scale.set(1.08, 0.9, 1.12);
     seams.add(seam);
   }
-  const button = mesh(new THREE.SphereGeometry(0.05, 14, 10), cloth, 0, 0.5, 0);
+  const button = mesh(shapes.sphere(0.05, 14, 10), cloth, 0, 0.5, 0);
   const brimShape = new THREE.Shape();
   brimShape.absellipse(0, 0, 0.56, 0.46, 0, Math.PI, false, 0);
   const brim = mesh(extrude(brimShape, 0.03, 0.012), std(0x1f2b42, 0, 0.8), 0, 0.03, 0.46);
@@ -827,18 +828,18 @@ function buildSteamerHat(): THREE.Object3D {
     }
   });
   const bamboo = std(0xffffff, 0, 0.7, { map: slats, side: THREE.DoubleSide });
-  const walls = mesh(new THREE.CylinderGeometry(0.6, 0.62, 0.3, 56, 1, true), bamboo, 0, 0.15, 0);
-  const lid = mesh(new THREE.CylinderGeometry(0.63, 0.63, 0.05, 56), [
+  const walls = mesh(shapes.cylinder(0.6, 0.62, 0.3, 56, 1, true), bamboo, 0, 0.15, 0);
+  const lid = mesh(shapes.cylinder(0.63, 0.63, 0.05, 56), [
     std(0xc9a46a, 0, 0.7), std(0xffffff, 0, 0.75, { map: weave }), std(0xc9a46a, 0, 0.7),
   ], 0, 0.32, 0);
   const rimMaterial = std(0xb8925a, 0, 0.6);
-  const rimTop = mesh(new THREE.TorusGeometry(0.63, 0.035, 10, 64), rimMaterial, 0, 0.3, 0);
+  const rimTop = mesh(shapes.torus(0.63, 0.035, 10, 64), rimMaterial, 0, 0.3, 0);
   rimTop.rotation.x = Math.PI / 2;
-  const rimBottom = mesh(new THREE.TorusGeometry(0.62, 0.035, 10, 64), rimMaterial, 0, 0.02, 0);
+  const rimBottom = mesh(shapes.torus(0.62, 0.035, 10, 64), rimMaterial, 0, 0.02, 0);
   rimBottom.rotation.x = Math.PI / 2;
   const red = glaze(0xc0262d, 0.3);
-  const knot = mesh(new THREE.SphereGeometry(0.06, 14, 10), red, 0.42, 0.14, 0.46);
-  const tassel = mesh(new THREE.ConeGeometry(0.05, 0.22, 12), std(0xc0262d, 0, 0.8), 0.42, -0.02, 0.46);
+  const knot = mesh(shapes.sphere(0.06, 14, 10), red, 0.42, 0.14, 0.46);
+  const tassel = mesh(shapes.cone(0.05, 0.22, 12), std(0xc0262d, 0, 0.8), 0.42, -0.02, 0.46);
   tassel.rotation.z = Math.PI;
   // Living (2026-12-09): a steamer still steaming: it rises through the lid's weave.
   life(lid,
@@ -850,24 +851,24 @@ function buildSteamerHat(): THREE.Object3D {
 
 function buildHeadphones(): THREE.Object3D {
   const metal = chrome();
-  const band = mesh(new THREE.TorusGeometry(0.64, 0.045, 12, 64, Math.PI), metal, 0, -0.08, 0);
+  const band = mesh(shapes.torus(0.64, 0.045, 12, 64, Math.PI), metal, 0, -0.08, 0);
   band.rotation.y = Math.PI / 2;
-  const pad = mesh(new THREE.TorusGeometry(0.66, 0.06, 12, 40, Math.PI * 0.5), std(0x2b2b2e, 0, 0.6), 0, -0.08, 0);
+  const pad = mesh(shapes.torus(0.66, 0.06, 12, 40, Math.PI * 0.5), std(0x2b2b2e, 0, 0.6), 0, -0.08, 0);
   pad.rotation.set(0, Math.PI / 2, Math.PI * 0.25);
   const cups = group();
   for (const side of [1, -1]) {
     const shellMat = std(0x2f3033, 0.3, 0.45);
-    const cup = mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.14, 40), shellMat, 0, -0.32, 0.68 * side);
+    const cup = mesh(shapes.cylinder(0.27, 0.27, 0.14, 40), shellMat, 0, -0.32, 0.68 * side);
     cup.rotation.x = Math.PI / 2;
-    const rim = mesh(new THREE.TorusGeometry(0.27, 0.025, 10, 48), metal, 0, -0.32, 0.75 * side);
-    const cushion = mesh(new THREE.TorusGeometry(0.2, 0.075, 14, 40), std(0x1c1c1e, 0, 0.75), 0, -0.32, 0.58 * side);
-    const yoke = mesh(new THREE.TorusGeometry(0.3, 0.02, 8, 32, Math.PI), metal, 0, -0.32, 0.68 * side);
+    const rim = mesh(shapes.torus(0.27, 0.025, 10, 48), metal, 0, -0.32, 0.75 * side);
+    const cushion = mesh(shapes.torus(0.2, 0.075, 14, 40), std(0x1c1c1e, 0, 0.75), 0, -0.32, 0.58 * side);
+    const yoke = mesh(shapes.torus(0.3, 0.02, 8, 32, Math.PI), metal, 0, -0.32, 0.68 * side);
     yoke.rotation.set(0, Math.PI / 2, 0);
     cups.add(cup, rim, cushion, yoke);
     // Living (2026-12-08): a level meter on each cup, jumping to the music.
     const lit = std(0x7fe9ff, 0, 0.3, { emissive: 0x3fd8ff, emissiveIntensity: 1.4 });
     for (let i = 0; i < 5; i += 1) {
-      const bar = mesh(new THREE.BoxGeometry(0.032, 0.16, 0.012), lit, -0.1 + i * 0.05, -0.32, 0.758 * side);
+      const bar = mesh(shapes.box(0.032, 0.16, 0.012), lit, -0.1 + i * 0.05, -0.32, 0.758 * side);
       bar.geometry.translate(0, 0.08, 0);
       bar.position.y -= 0.08;
       cups.add(life(bar, { kind: "level", speed: 2.2 + i * 0.37, phase: i * 1.3 + (side > 0 ? 0 : 0.6) }));
@@ -884,7 +885,7 @@ function buildHeadphones(): THREE.Object3D {
  * muffs, their surface pushed out by a little seeded noise, on a soft band.
  */
 function fluff(radius: number, seed: number, material: THREE.Material) {
-  const geometry = new THREE.IcosahedronGeometry(radius, 3);
+  const geometry = shapes.icosahedron(radius, 3);
   const rand = seeded(seed);
   const position = geometry.getAttribute("position");
   const point = new THREE.Vector3();
@@ -907,7 +908,7 @@ function buildEarmuffs(): THREE.Object3D {
   /* Facing the reader, as she is mostly seen: a muff either side of the top
      of her shell and the band arched between them, so it reads as earmuffs
      from the front rather than one pompom (a pair worn front and back). */
-  const band = mesh(new THREE.TorusGeometry(0.62, 0.055, 12, 56, Math.PI), std(0xe9a9bf, 0, 0.6), 0, 0.04, 0.1);
+  const band = mesh(shapes.torus(0.62, 0.055, 12, 56, Math.PI), std(0xe9a9bf, 0, 0.6), 0, 0.04, 0.1);
   const muffs = group();
   for (const side of [1, -1]) {
     const muff = fluff(0.36, side > 0 ? 71 : 72, plush);
@@ -962,7 +963,7 @@ function buildHairComb(): THREE.Object3D {
   const plate = mesh(extrude(s, 0.035, 0.01, 32), tortoise);
   const teeth = group();
   for (let i = 0; i < 9; i += 1) {
-    teeth.add(mesh(new THREE.BoxGeometry(0.035, 0.26, 0.03), tortoise, -0.4 + i * 0.1, -0.12, 0));
+    teeth.add(mesh(shapes.box(0.035, 0.26, 0.03), tortoise, -0.4 + i * 0.1, -0.12, 0));
   }
   const g = named("hat", group(plate, teeth));
   g.position.set(0.05, 0, -0.18);
@@ -979,7 +980,7 @@ function buildSilkScarf(): NeckPiece {
     side: THREE.DoubleSide,
   });
   const band = clothBand(silk, 0.34, 0.05);
-  const knot = mesh(new THREE.SphereGeometry(0.14, 20, 14), silk);
+  const knot = mesh(shapes.sphere(0.14, 20, 14), silk);
   knot.scale.set(1.2, 0.9, 0.7);
   const left = tail(0.62, 0.22, silk);
   left.rotation.set(-0.35, 0, 0.42);
@@ -1004,7 +1005,7 @@ function buildLeatherStrap(): NeckPiece {
   frameShape.holes.push(new THREE.Path(inner.getPoints()));
   const metal = brass();
   const buckle = mesh(extrude(frameShape, 0.03, 0.01), metal, 0, 0, 0.02);
-  const prong = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.24, 8), metal, 0, 0, 0.05);
+  const prong = mesh(shapes.cylinder(0.014, 0.014, 0.24, 8), metal, 0, 0, 0.05);
   prong.rotation.z = Math.PI / 2;
   const bandGroup = group(band, stitches);
   return { band: bandGroup, front: group(buckle, named("prong", prong)) };
@@ -1018,12 +1019,12 @@ function buildSilkKnot(): NeckPiece {
   const band = clothBand(silk, 0.24, 0.045);
   const loops = group();
   for (const side of [-1, 1]) {
-    const loop = mesh(new THREE.TorusGeometry(0.12, 0.045, 10, 28), silk, 0.14 * side, 0.02, 0);
+    const loop = mesh(shapes.torus(0.12, 0.045, 10, 28), silk, 0.14 * side, 0.02, 0);
     loop.scale.set(1.25, 0.75, 0.5);
     loop.rotation.z = 0.35 * side;
     loops.add(named(`loop${side < 0 ? 0 : 1}`, loop));
   }
-  const centre = mesh(new THREE.SphereGeometry(0.075, 16, 12), silk, 0, 0, 0.03);
+  const centre = mesh(shapes.sphere(0.075, 16, 12), silk, 0, 0, 0.03);
   const left = tail(0.34, 0.12, silk);
   left.rotation.set(-0.2, 0, 0.25);
   const right = tail(0.3, 0.12, silk);
@@ -1038,34 +1039,34 @@ function buildOrchidClip(): THREE.Object3D {
   const sepal = phys(0xcf94d8, { roughness: 0.4, sheen: 0.8, sheenColor: 0xffffff });
   const parts: THREE.Object3D[] = [];
   for (const side of [-1, 1]) {
-    const p = mesh(new THREE.SphereGeometry(0.16, 24, 16), petal, 0.15 * side, 0.03, 0.02);
+    const p = mesh(shapes.sphere(0.16, 24, 16), petal, 0.15 * side, 0.03, 0.02);
     p.scale.set(1, 0.92, 0.18);
     parts.push(named(side < 0 ? "petal0" : "petal1", p));
-    const s = mesh(new THREE.SphereGeometry(0.12, 20, 14), sepal, 0.1 * side, -0.14, 0);
+    const s = mesh(shapes.sphere(0.12, 20, 14), sepal, 0.1 * side, -0.14, 0);
     s.scale.set(0.55, 1.1, 0.16);
     s.rotation.z = 0.7 * side;
     parts.push(named(side < 0 ? "sepal0" : "sepal1", s));
   }
-  const top = mesh(new THREE.SphereGeometry(0.12, 20, 14), sepal, 0, 0.17, 0);
+  const top = mesh(shapes.sphere(0.12, 20, 14), sepal, 0, 0.17, 0);
   top.scale.set(0.6, 1.1, 0.16);
-  const lip = mesh(new THREE.SphereGeometry(0.075, 18, 12), glaze(0xa0306f, 0.3), 0, -0.06, 0.06);
+  const lip = mesh(shapes.sphere(0.075, 18, 12), glaze(0xa0306f, 0.3), 0, -0.06, 0.06);
   lip.scale.set(1, 0.85, 0.6);
-  const column = mesh(new THREE.SphereGeometry(0.035, 12, 10), std(0xf6eed8, 0, 0.4), 0, 0.03, 0.07);
-  const pollen = mesh(new THREE.SphereGeometry(0.02, 10, 8), std(0xf2c230, 0, 0.4), 0, 0.0, 0.09);
-  const clip = mesh(new THREE.BoxGeometry(0.42, 0.06, 0.03), brass(), 0, 0, -0.04);
+  const column = mesh(shapes.sphere(0.035, 12, 10), std(0xf6eed8, 0, 0.4), 0, 0.03, 0.07);
+  const pollen = mesh(shapes.sphere(0.02, 10, 8), std(0xf2c230, 0, 0.4), 0, 0.0, 0.09);
+  const clip = mesh(shapes.box(0.42, 0.06, 0.03), brass(), 0, 0, -0.04);
   return group(...parts, named("top", top), named("lip", lip), named("column", column), named("pollen", pollen), clip);
 }
 
 function buildLavenderBrooch(): THREE.Object3D {
   const stem = std(0x6f8a52, 0, 0.7);
   const buds = [std(0x8f7bc0, 0, 0.6), std(0x7461ab, 0, 0.6), std(0xa894d4, 0, 0.6)];
-  const budGeometry = new THREE.SphereGeometry(0.03, 10, 8);
+  const budGeometry = shapes.sphere(0.03, 10, 8);
   const g = group();
   for (const [angle, length] of [[-0.32, 0.5], [0, 0.58], [0.3, 0.52]] as const) {
     // Living (2026-12-09): the sprigs sway in a breeze, each a little behind the last.
     const sprig = life(group(), { kind: "rock", axis: "z", amp: 0.08, speed: 0.45, phase: angle * 6 }, { kind: "voice", sound: "rustle" });
     sprig.rotation.z = angle;
-    sprig.add(mesh(new THREE.CylinderGeometry(0.01, 0.012, length, 6), stem, 0, length / 2, 0));
+    sprig.add(mesh(shapes.cylinder(0.01, 0.012, length, 6), stem, 0, length / 2, 0));
     for (let i = 0; i < 11; i += 1) {
       const y = length * 0.55 + i * (length * 0.045);
       const side = i % 2 ? 1 : -1;
@@ -1077,51 +1078,51 @@ function buildLavenderBrooch(): THREE.Object3D {
   }
   const ribbon = std(0xf1e6cf, 0, 0.6);
   for (const side of [-1, 1]) {
-    const loop = mesh(new THREE.SphereGeometry(0.06, 16, 10), ribbon, 0.06 * side, 0.1, 0.03);
+    const loop = mesh(shapes.sphere(0.06, 16, 10), ribbon, 0.06 * side, 0.1, 0.03);
     loop.scale.set(1.2, 0.6, 0.35);
     loop.rotation.z = 0.5 * side;
-    const end = mesh(new THREE.SphereGeometry(0.04, 12, 8), ribbon, 0.035 * side, 0.03, 0.03);
+    const end = mesh(shapes.sphere(0.04, 12, 8), ribbon, 0.035 * side, 0.03, 0.03);
     end.scale.set(0.5, 1.4, 0.3);
     end.rotation.z = -0.4 * side;
     g.add(loop, end);
   }
-  g.add(mesh(new THREE.SphereGeometry(0.03, 10, 8), ribbon, 0, 0.08, 0.04));
+  g.add(mesh(shapes.sphere(0.03, 10, 8), ribbon, 0, 0.08, 0.04));
   g.position.y = -0.28;
   return group(g);
 }
 
 function buildLemonBrooch(): THREE.Object3D {
   const peel = glaze(0xf0d241, 0.25);
-  const lemon = mesh(new THREE.SphereGeometry(0.17, 32, 20), peel);
+  const lemon = mesh(shapes.sphere(0.17, 32, 20), peel);
   lemon.scale.set(1.25, 0.9, 0.7);
-  const tips = [-1, 1].map(side => mesh(new THREE.SphereGeometry(0.045, 12, 10), peel, 0.21 * side, 0, 0));
-  const leaf = mesh(new THREE.SphereGeometry(0.1, 20, 12), glaze(0x4f8a3c, 0.3), -0.1, 0.16, 0.03);
+  const tips = [-1, 1].map(side => mesh(shapes.sphere(0.045, 12, 10), peel, 0.21 * side, 0, 0));
+  const leaf = mesh(shapes.sphere(0.1, 20, 12), glaze(0x4f8a3c, 0.3), -0.1, 0.16, 0.03);
   leaf.scale.set(1.5, 0.5, 0.18);
   leaf.rotation.z = 0.5;
   const blossom = group();
   for (let i = 0; i < 5; i += 1) {
     const a = (i / 5) * Math.PI * 2;
-    const p = mesh(new THREE.SphereGeometry(0.03, 10, 8), std(0xfbf7ee, 0, 0.5), Math.cos(a) * 0.035, Math.sin(a) * 0.035, 0);
+    const p = mesh(shapes.sphere(0.03, 10, 8), std(0xfbf7ee, 0, 0.5), Math.cos(a) * 0.035, Math.sin(a) * 0.035, 0);
     p.scale.z = 0.4;
     blossom.add(p);
   }
-  blossom.add(mesh(new THREE.SphereGeometry(0.015, 8, 6), std(0xe8b923, 0, 0.5), 0, 0, 0.012));
+  blossom.add(mesh(shapes.sphere(0.015, 8, 6), std(0xe8b923, 0, 0.5), 0, 0, 0.012));
   blossom.position.set(0.06, 0.17, 0.06);
   return group(named("lemon", lemon), named("tip0", tips[0]), named("tip1", tips[1]), named("leaf", leaf), named("blossom", blossom));
 }
 
 function buildSunBrooch(): THREE.Object3D {
   const gold = brass();
-  const disc = mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 48), glaze(0xe7a531, 0.2));
+  const disc = mesh(shapes.cylinder(0.16, 0.16, 0.05, 48), glaze(0xe7a531, 0.2));
   disc.rotation.x = Math.PI / 2;
-  const ring = mesh(new THREE.TorusGeometry(0.165, 0.022, 10, 48), gold);
-  const centre = mesh(new THREE.SphereGeometry(0.08, 20, 14), glaze(0xd2491f, 0.2), 0, 0, 0.03);
+  const ring = mesh(shapes.torus(0.165, 0.022, 10, 48), gold);
+  const centre = mesh(shapes.sphere(0.08, 20, 14), glaze(0xd2491f, 0.2), 0, 0, 0.03);
   centre.scale.z = 0.5;
   const rays = group();
   for (let i = 0; i < 12; i += 1) {
     const a = (i / 12) * Math.PI * 2;
     const long = i % 2 === 0;
-    const ray = mesh(new THREE.ConeGeometry(0.045, long ? 0.17 : 0.11, 8), gold);
+    const ray = mesh(shapes.cone(0.045, long ? 0.17 : 0.11, 8), gold);
     const r = 0.18 + (long ? 0.085 : 0.055);
     ray.position.set(Math.cos(a) * r, Math.sin(a) * r, 0);
     ray.rotation.z = a - Math.PI / 2;
@@ -1142,26 +1143,26 @@ const CRUNCH: LifeMark = { kind: "voice", sound: "crunch" };
 
 function buildBubbleTea(): THREE.Object3D {
   const plastic = phys(0xffffff, { roughness: 0.05, transparent: true, opacity: 0.26, clearcoat: 1, depthWrite: false, side: THREE.DoubleSide });
-  const cup = mesh(new THREE.CylinderGeometry(0.22, 0.17, 0.6, 40, 1, true), plastic, 0, -0.42, 0);
-  const tea = mesh(new THREE.CylinderGeometry(0.205, 0.18, 0.4, 40), std(0xcfa47c, 0, 0.35), 0, -0.36, 0);
+  const cup = mesh(shapes.cylinder(0.22, 0.17, 0.6, 40, 1, true), plastic, 0, -0.42, 0);
+  const tea = mesh(shapes.cylinder(0.205, 0.18, 0.4, 40), std(0xcfa47c, 0, 0.35), 0, -0.36, 0);
   // The pearls sit in the bottom of the cup, against the plastic, where they can be seen.
-  const syrup = mesh(new THREE.CylinderGeometry(0.15, 0.14, 0.15, 32), std(0x7a4a2a, 0, 0.3), 0, -0.64, 0);
+  const syrup = mesh(shapes.cylinder(0.15, 0.14, 0.15, 32), std(0x7a4a2a, 0, 0.3), 0, -0.64, 0);
   const pearls = group();
   const pearl = glaze(0x231612, 0.15);
-  const pearlGeometry = new THREE.SphereGeometry(0.042, 12, 10);
+  const pearlGeometry = shapes.sphere(0.042, 12, 10);
   for (const [y, count, offset] of [[-0.68, 12, 0], [-0.6, 12, 0.26]] as const) {
     for (let i = 0; i < count; i += 1) {
       const a = (i / count) * Math.PI * 2 + offset;
       pearls.add(mesh(pearlGeometry, pearl, Math.cos(a) * 0.135, y, Math.sin(a) * 0.135));
     }
   }
-  const rim = mesh(new THREE.TorusGeometry(0.22, 0.015, 8, 48), plastic, 0, -0.12, 0);
+  const rim = mesh(shapes.torus(0.22, 0.015, 8, 48), plastic, 0, -0.12, 0);
   rim.rotation.x = Math.PI / 2;
-  const lid = mesh(new THREE.SphereGeometry(0.22, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), plastic, 0, -0.12, 0);
+  const lid = mesh(shapes.sphere(0.22, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), plastic, 0, -0.12, 0);
   lid.scale.y = 0.4;
-  const straw = mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.7, 12), std(0x161616, 0, 0.3), 0.06, -0.1, 0);
+  const straw = mesh(shapes.cylinder(0.028, 0.028, 0.7, 12), std(0x161616, 0, 0.3), 0.06, -0.1, 0);
   straw.rotation.z = -0.18;
-  const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), -0.2, -0.16, 0);
+  const loop = mesh(shapes.torus(0.06, 0.016, 8, 20), brass(), -0.2, -0.16, 0);
   // Living (2026-12-08): the pearls drift round and bob; bubbles rise in the tea.
   life(pearls, { kind: "spin", axis: "y", speed: 0.7 }, { kind: "bob", amp: 0.012, speed: 0.55 });
   life(tea, { kind: "emit", what: "bubbles", at: [0.05, -0.12, 0.12], size: 0.028, colour: 0xfff3e0, rate: 0.8 });
@@ -1195,12 +1196,12 @@ function buildPineappleCake(): THREE.Object3D {
   const face = std(0xffffff, 0, 0.55, { map: top });
   const cake = mesh(extrude(roundedRect(0.44, 0.44, 0.07), 0.16, 0.035, 12), [face, crust], 0.08, -0.36, 0);
   cake.rotation.set(0.25, -0.35, 0.12);
-  const loop = mesh(new THREE.TorusGeometry(0.07, 0.018, 8, 20), brass(), -0.14, -0.12, 0);
+  const loop = mesh(shapes.torus(0.07, 0.018, 8, 20), brass(), -0.14, -0.12, 0);
   return life(group(named("cake", cake), loop), CRUNCH);
 }
 
 function buildSoupDumpling(): THREE.Object3D {
-  const geometry = new THREE.SphereGeometry(0.22, 64, 32);
+  const geometry = shapes.sphere(0.22, 64, 32);
   const p = geometry.attributes.position;
   const v = new THREE.Vector3();
   for (let i = 0; i < p.count; i += 1) {
@@ -1218,12 +1219,12 @@ function buildSoupDumpling(): THREE.Object3D {
   const dough = phys(0xf1dfc0, { roughness: 0.5, sheen: 0.6, sheenColor: 0xffffff });
   const dumpling = mesh(geometry, dough, 0.12, -0.32, 0.04);
   const porcelain = glaze(0x9fc2b3, 0.15);
-  const bowl = mesh(new THREE.SphereGeometry(0.26, 32, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), porcelain, 0.12, -0.4, 0);
+  const bowl = mesh(shapes.sphere(0.26, 32, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), porcelain, 0.12, -0.4, 0);
   bowl.scale.set(1.15, 0.45, 0.9);
   (bowl.material as THREE.Material).side = THREE.DoubleSide;
-  const handle = mesh(new THREE.BoxGeometry(0.34, 0.045, 0.07), porcelain, -0.18, -0.3, 0);
+  const handle = mesh(shapes.box(0.34, 0.045, 0.07), porcelain, -0.18, -0.3, 0);
   handle.rotation.z = -0.5;
-  const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), -0.32, -0.18, 0);
+  const loop = mesh(shapes.torus(0.06, 0.016, 8, 20), brass(), -0.32, -0.18, 0);
   // Living (2026-12-08): the dumpling breathes, its steam curls up.
   life(dumpling, { kind: "breathe", amp: 0.035, speed: 0.35 });
   return life(group(dumpling, bowl, handle, loop), { kind: "emit", what: "steam", at: [0.12, -0.08, 0.06], size: 0.05, colour: 0xffffff });
@@ -1231,7 +1232,7 @@ function buildSoupDumpling(): THREE.Object3D {
 
 function sesame(target: THREE.Object3D, count: number, place: (rand: Rand) => THREE.Vector3, seed: number) {
   const hull = std(0xf5ecd2, 0, 0.6);
-  const geometry = new THREE.SphereGeometry(0.012, 6, 4);
+  const geometry = shapes.sphere(0.012, 6, 4);
   const rand = seeded(seed);
   const seeds = new THREE.Group();
   for (let i = 0; i < count; i += 1) {
@@ -1246,7 +1247,7 @@ function sesame(target: THREE.Object3D, count: number, place: (rand: Rand) => TH
 
 function buildBagel(): THREE.Object3D {
   const crust = glaze(0xc98d4a, 0.45);
-  const ring = mesh(new THREE.TorusGeometry(0.21, 0.11, 24, 48), crust, 0.12, -0.32, 0);
+  const ring = mesh(shapes.torus(0.21, 0.11, 24, 48), crust, 0.12, -0.32, 0);
   ring.scale.z = 0.8;
   sesame(ring, 46, rand => {
     const a = rand() * Math.PI * 2;
@@ -1257,7 +1258,7 @@ function buildBagel(): THREE.Object3D {
       Math.cos(b) * 0.11 + 0.003,
     );
   }, 5);
-  const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), 0.12, -0.04, 0);
+  const loop = mesh(shapes.torus(0.06, 0.016, 8, 20), brass(), 0.12, -0.04, 0);
   return life(group(named("bagel", ring), loop), CRUNCH);
 }
 
@@ -1273,14 +1274,14 @@ function buildPretzel(): THREE.Object3D {
   const pretzel = mesh(new THREE.TubeGeometry(curve, 200, 0.055, 12, true), dough, 0.12, -0.34, 0);
   const salt = std(0xffffff, 0, 0.3);
   const rand = seeded(17);
-  const saltGeometry = new THREE.BoxGeometry(0.018, 0.018, 0.018);
+  const saltGeometry = shapes.box(0.018, 0.018, 0.018);
   for (let i = 0; i < 26; i += 1) {
     const point = curve.getPointAt(rand());
     const grain = mesh(saltGeometry, salt, point.x, point.y + 0.03, point.z + 0.045);
     grain.rotation.set(rand() * 3, rand() * 3, rand() * 3);
     pretzel.add(grain);
   }
-  const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), 0.06, -0.06, 0);
+  const loop = mesh(shapes.torus(0.06, 0.016, 8, 20), brass(), 0.06, -0.06, 0);
   return life(group(named("dough", pretzel), loop), CRUNCH);
 }
 
@@ -1289,21 +1290,21 @@ function buildPancakes(): THREE.Object3D {
   const cake = std(0xd59a52, 0, 0.6);
   const edge = std(0xecc98c, 0, 0.7);
   for (let i = 0; i < 3; i += 1) {
-    const c = mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.065, 40), [edge, cake, cake], 0, i * 0.07, 0);
+    const c = mesh(shapes.cylinder(0.25, 0.25, 0.065, 40), [edge, cake, cake], 0, i * 0.07, 0);
     g.add(c);
   }
-  const syrup = mesh(new THREE.SphereGeometry(0.2, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+  const syrup = mesh(shapes.sphere(0.2, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2),
     phys(0x9a4f12, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.8 }), 0, 0.17, 0);
   syrup.scale.y = 0.12;
-  const butter = mesh(new THREE.BoxGeometry(0.09, 0.05, 0.09), std(0xf5dd8a, 0, 0.4), 0.02, 0.21, 0.02);
+  const butter = mesh(shapes.box(0.09, 0.05, 0.09), std(0xf5dd8a, 0, 0.4), 0.02, 0.21, 0.02);
   butter.rotation.y = 0.4;
   // Living (2026-12-09): fresh off the griddle: steam rises and the butter slumps as it melts.
   life(butter, { kind: "breathe", amp: 0.08, speed: 0.35 }, { kind: "emit", what: "steam", at: [0, 0.06, 0], size: 0.06, colour: 0xfbf3e6, rate: 1.4 });
-  const plate = mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.025, 48), glaze(0xf7f4ee, 0.15), 0, -0.045, 0);
+  const plate = mesh(shapes.cylinder(0.32, 0.28, 0.025, 48), glaze(0xf7f4ee, 0.15), 0, -0.045, 0);
   g.add(syrup, butter, plate);
   g.position.set(0.18, -0.42, 0);
   g.rotation.set(0.55, 0, 0.1);
-  const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), -0.06, -0.12, 0);
+  const loop = mesh(shapes.torus(0.06, 0.016, 8, 20), brass(), -0.06, -0.12, 0);
   return group(g, loop);
 }
 
@@ -1321,16 +1322,16 @@ function buildCroissant(): THREE.Object3D {
   geometry.scale(1, 1, 0.82);
   const croissant = mesh(geometry, glaze(0xc77f36, 0.42), 0.2, -0.36, 0);
   croissant.rotation.z = 0.25;
-  const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), 0.0, -0.06, 0);
+  const loop = mesh(shapes.torus(0.06, 0.016, 8, 20), brass(), 0.0, -0.06, 0);
   return life(group(named("croissant", croissant), loop), CRUNCH);
 }
 
 function buildBaguette(): THREE.Object3D {
   const crust = glaze(0xc98b45, 0.5);
-  const bread = mesh(new THREE.CapsuleGeometry(0.075, 0.72, 8, 20), crust);
+  const bread = mesh(shapes.capsule(0.075, 0.72, 8, 20), crust);
   const scores = group();
   for (let i = 0; i < 4; i += 1) {
-    const s = mesh(new THREE.SphereGeometry(0.05, 12, 8), std(0xe9c48c, 0, 0.7), 0.045, -0.24 + i * 0.16, 0.05);
+    const s = mesh(shapes.sphere(0.05, 12, 8), std(0xe9c48c, 0, 0.7), 0.045, -0.24 + i * 0.16, 0.05);
     s.scale.set(0.45, 1.5, 0.4);
     s.rotation.z = 0.5;
     scores.add(s);
@@ -1342,11 +1343,11 @@ function buildBaguette(): THREE.Object3D {
     ctx.fillStyle = "#ffffff"; ctx.fillRect(0, h * 0.55 + 6, w, 6);
     ctx.fillStyle = "#c2263a"; ctx.fillRect(0, h * 0.55 + 12, w, 6);
   });
-  const sleeve = mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.36, 24, 1, true), std(0xffffff, 0, 0.85, { map: sleeveTex, side: THREE.DoubleSide }), 0, -0.2, 0);
+  const sleeve = mesh(shapes.cylinder(0.1, 0.11, 0.36, 24, 1, true), std(0xffffff, 0, 0.85, { map: sleeveTex, side: THREE.DoubleSide }), 0, -0.2, 0);
   const g = group(named("bread", group(bread, scores)), sleeve);
   g.position.set(0.22, -0.42, 0.02);
   g.rotation.z = 0.5;
-  const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), 0.0, -0.06, 0);
+  const loop = mesh(shapes.torus(0.06, 0.016, 8, 20), brass(), 0.0, -0.06, 0);
   return group(g, loop);
 }
 
@@ -1357,21 +1358,21 @@ function buildMacarons(): THREE.Object3D {
     const shell = phys(colour, { roughness: 0.55, sheen: 0.4, sheenColor: 0xffffff });
     const m = group();
     for (const side of [-1, 1]) {
-      const half = mesh(new THREE.SphereGeometry(0.14, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), shell, 0, 0.035 * side, 0);
+      const half = mesh(shapes.sphere(0.14, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), shell, 0, 0.035 * side, 0);
       half.scale.y = 0.5 * side;
       m.add(half);
       // The ruffled foot at each shell's rim.
-      const foot = mesh(new THREE.TorusGeometry(0.135, 0.016, 8, 32), shell, 0, 0.03 * side, 0);
+      const foot = mesh(shapes.torus(0.135, 0.016, 8, 32), shell, 0, 0.03 * side, 0);
       foot.rotation.x = Math.PI / 2;
       m.add(foot);
     }
-    m.add(mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.05, 28), std(0xfaf3e6, 0, 0.6)));
+    m.add(mesh(shapes.cylinder(0.12, 0.12, 0.05, 28), std(0xfaf3e6, 0, 0.6)));
     named(`macaron${i}`, m).position.set(0.06 * i, -0.17 * i, 0.03 * i);
     m.rotation.set(0.38, 0, 0.12 - i * 0.12);
     g.add(m);
   });
   g.position.set(0.16, -0.24, 0);
-  const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), -0.04, -0.06, 0);
+  const loop = mesh(shapes.torus(0.06, 0.016, 8, 20), brass(), -0.04, -0.06, 0);
   return group(g, loop);
 }
 
@@ -1381,14 +1382,14 @@ function cupAndSaucer(cupColour: THREE.ColorRepresentation, coffee: THREE.ColorR
   const k = small ? 0.78 : 1;
   const cup = mesh(lathe([[0.001, 0], [0.11 * k, 0], [0.15 * k, 0.04], [0.18 * k, 0.16 * k], [0.19 * k, 0.24 * k], [0.18 * k, 0.24 * k], [0.17 * k, 0.16 * k], [0.14 * k, 0.05], [0.001, 0.05]]), outer);
   (cup.material as THREE.Material).side = THREE.DoubleSide;
-  const surface = mesh(new THREE.CircleGeometry(0.168 * k, 32), std(coffee, 0, 0.2), 0, 0.2 * k, 0);
+  const surface = mesh(shapes.circle(0.168 * k, 32), std(coffee, 0, 0.2), 0, 0.2 * k, 0);
   surface.rotation.x = -Math.PI / 2;
-  const rim = mesh(new THREE.TorusGeometry(0.188 * k, 0.008, 6, 48), brass(), 0, 0.24 * k, 0);
+  const rim = mesh(shapes.torus(0.188 * k, 0.008, 6, 48), brass(), 0, 0.24 * k, 0);
   rim.rotation.x = Math.PI / 2;
-  const handle = mesh(new THREE.TorusGeometry(0.07 * k, 0.018, 8, 20, Math.PI * 1.3), outer, 0.2 * k, 0.12 * k, 0);
+  const handle = mesh(shapes.torus(0.07 * k, 0.018, 8, 20, Math.PI * 1.3), outer, 0.2 * k, 0.12 * k, 0);
   handle.rotation.z = -Math.PI * 0.65;
   const saucer = mesh(lathe([[0.001, -0.02], [0.18, -0.02], [0.3, 0.02], [0.31, 0.03], [0.001, 0.0]]), porcelain);
-  const saucerRim = mesh(new THREE.TorusGeometry(0.305, 0.007, 6, 64), brass(), 0, 0.028, 0);
+  const saucerRim = mesh(shapes.torus(0.305, 0.007, 6, 64), brass(), 0, 0.028, 0);
   saucerRim.rotation.x = Math.PI / 2;
   return group(cup, surface, rim, handle, saucer, saucerRim);
 }
@@ -1397,19 +1398,19 @@ function buildCafeCup(): THREE.Object3D {
   const g = cupAndSaucer(0xffffff, 0x3a2215, false);
   g.position.set(0.2, -0.4, 0);
   g.rotation.set(0.45, -0.3, 0.08);
-  const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), -0.08, -0.12, 0);
+  const loop = mesh(shapes.torus(0.06, 0.016, 8, 20), brass(), -0.08, -0.12, 0);
   // Living (2026-12-08): steam spiralling off the coffee.
   return life(group(g, loop), { kind: "emit", what: "steam", at: [0.2, -0.17, 0.1], size: 0.05, colour: 0xffffff });
 }
 
 function buildEspresso(): THREE.Object3D {
   const g = cupAndSaucer(0x5a3522, 0xb98552, true);
-  const spoon = mesh(new THREE.BoxGeometry(0.22, 0.01, 0.03), chrome(), 0.12, 0.035, 0.16);
+  const spoon = mesh(shapes.box(0.22, 0.01, 0.03), chrome(), 0.12, 0.035, 0.16);
   spoon.rotation.y = -0.5;
   g.add(spoon);
   g.position.set(0.2, -0.38, 0);
   g.rotation.set(0.45, -0.3, 0.08);
-  const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), -0.08, -0.12, 0);
+  const loop = mesh(shapes.torus(0.06, 0.016, 8, 20), brass(), -0.08, -0.12, 0);
   // Living (2026-12-08): the spoon stirs, the espresso steams.
   life(spoon, { kind: "rock", axis: "y", amp: 0.35, speed: 0.5 });
   return life(group(g, loop), { kind: "emit", what: "steam", at: [0.2, -0.22, 0.08], size: 0.042, colour: 0xffffff, rate: 1.2 });
@@ -1427,21 +1428,21 @@ function buildGelato(): THREE.Object3D {
     }
   });
   waffle.repeat.set(3, 2);
-  const cone = mesh(new THREE.ConeGeometry(0.16, 0.46, 32, 1, true), std(0xffffff, 0, 0.7, { map: waffle, side: THREE.DoubleSide }), 0, -0.55, 0);
+  const cone = mesh(shapes.cone(0.16, 0.46, 32, 1, true), std(0xffffff, 0, 0.7, { map: waffle, side: THREE.DoubleSide }), 0, -0.55, 0);
   cone.rotation.z = Math.PI;
-  const scoop = mesh(new THREE.SphereGeometry(0.19, 32, 20), phys(0xb2cb86, { roughness: 0.6, sheen: 0.5, sheenColor: 0xffffff }), 0, -0.26, 0);
+  const scoop = mesh(shapes.sphere(0.19, 32, 20), phys(0xb2cb86, { roughness: 0.6, sheen: 0.5, sheenColor: 0xffffff }), 0, -0.26, 0);
   scoop.scale.y = 0.9;
-  const lip = mesh(new THREE.TorusGeometry(0.16, 0.04, 10, 32), scoop.material as THREE.Material, 0, -0.33, 0);
+  const lip = mesh(shapes.torus(0.16, 0.04, 10, 32), scoop.material as THREE.Material, 0, -0.33, 0);
   lip.rotation.x = Math.PI / 2;
   const nuts = group();
   const rand = seeded(47);
   for (let i = 0; i < 10; i += 1) {
     const a = rand() * Math.PI * 2;
     const b = rand() * 1.1;
-    nuts.add(mesh(new THREE.BoxGeometry(0.025, 0.02, 0.02), std(0x6f9a3c, 0, 0.6),
+    nuts.add(mesh(shapes.box(0.025, 0.02, 0.02), std(0x6f9a3c, 0, 0.6),
       Math.cos(a) * Math.sin(b) * 0.18, -0.26 + Math.cos(b) * 0.17, Math.sin(a) * Math.sin(b) * 0.18));
   }
-  const wafer = mesh(new THREE.BoxGeometry(0.05, 0.22, 0.02), std(0xe8c27c, 0, 0.6), 0.09, -0.08, 0.05);
+  const wafer = mesh(shapes.box(0.05, 0.22, 0.02), std(0xe8c27c, 0, 0.6), 0.09, -0.08, 0.05);
   wafer.rotation.z = -0.35;
   // Living (2026-12-08): the scoop slumps a little as it melts; a drip runs off the lip.
   life(scoop, { kind: "breathe", amp: 0.018, speed: 0.22 });
@@ -1449,22 +1450,22 @@ function buildGelato(): THREE.Object3D {
   const g = group(cone, scoop, lip, nuts, wafer);
   g.position.x = 0.16;
   g.rotation.z = 0.12;
-  const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), 0.0, -0.06, 0);
+  const loop = mesh(shapes.torus(0.06, 0.016, 8, 20), brass(), 0.0, -0.06, 0);
   return group(g, loop);
 }
 
 function buildPastaTwirl(): THREE.Object3D {
   const steel = chrome();
   const fork = group();
-  fork.add(mesh(new THREE.BoxGeometry(0.05, 0.42, 0.015), steel, 0, 0.21, 0));
+  fork.add(mesh(shapes.box(0.05, 0.42, 0.015), steel, 0, 0.21, 0));
   for (let i = 0; i < 4; i += 1) {
-    fork.add(mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.2, 6), steel, -0.03 + i * 0.02, -0.08, 0));
+    fork.add(mesh(shapes.cylinder(0.008, 0.008, 0.2, 6), steel, -0.03 + i * 0.02, -0.08, 0));
   }
   const noodle = std(0xead07a, 0, 0.45);
   const rand = seeded(53);
   const nest = group();
   for (let i = 0; i < 9; i += 1) {
-    const r = mesh(new THREE.TorusGeometry(0.09 + rand() * 0.05, 0.016, 8, 40), noodle, 0, -0.1 + (rand() - 0.5) * 0.06, 0);
+    const r = mesh(shapes.torus(0.09 + rand() * 0.05, 0.016, 8, 40), noodle, 0, -0.1 + (rand() - 0.5) * 0.06, 0);
     r.rotation.set(Math.PI / 2 + (rand() - 0.5) * 0.7, rand(), (rand() - 0.5) * 0.7);
     nest.add(r);
   }
@@ -1478,9 +1479,9 @@ function buildPastaTwirl(): THREE.Object3D {
     ]);
     nest.add(mesh(new THREE.TubeGeometry(strand, 20, 0.014, 6), noodle));
   }
-  const sauce = mesh(new THREE.SphereGeometry(0.07, 16, 10), glaze(0xb3261e, 0.3), 0.03, -0.04, 0.08);
+  const sauce = mesh(shapes.sphere(0.07, 16, 10), glaze(0xb3261e, 0.3), 0.03, -0.04, 0.08);
   sauce.scale.set(1, 0.5, 0.6);
-  const basil = mesh(new THREE.SphereGeometry(0.05, 12, 8), glaze(0x3f7a32, 0.4), -0.05, -0.02, 0.1);
+  const basil = mesh(shapes.sphere(0.05, 12, 8), glaze(0x3f7a32, 0.4), -0.05, -0.02, 0.1);
   basil.scale.set(1.4, 0.4, 0.8);
   // Living (2026-12-08): the fork keeps winding the nest, which steams.
   life(nest, { kind: "spin", axis: "y", speed: 1.1 });
@@ -1488,7 +1489,7 @@ function buildPastaTwirl(): THREE.Object3D {
   life(fork, { kind: "emit", what: "steam", at: [0, -0.02, 0.1], size: 0.04, colour: 0xffffff, rate: 0.7 });
   fork.position.set(0.18, -0.42, 0);
   fork.rotation.z = 0.25;
-  const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), 0.0, -0.06, 0);
+  const loop = mesh(shapes.torus(0.06, 0.016, 8, 20), brass(), 0.0, -0.06, 0);
   return group(fork, loop);
 }
 
@@ -1509,29 +1510,29 @@ function buildFlamencoFan(): THREE.Object3D {
     pleat.rotation.y = (i % 2 ? 1 : -1) * 0.08;
     g.add(pleat);
   }
-  const lace = mesh(new THREE.TorusGeometry(0.55, 0.018, 6, 64, spread), std(0x151515, 0, 0.7));
+  const lace = mesh(shapes.torus(0.55, 0.018, 6, 64, spread), std(0x151515, 0, 0.7));
   lace.rotation.z = Math.PI / 2 - spread / 2;
   const guards = group();
   for (const a of [Math.PI / 2 - spread / 2, Math.PI / 2 + spread / 2]) {
-    const stick = mesh(new THREE.BoxGeometry(0.03, 0.56, 0.02), std(0x5a3520, 0, 0.5), Math.cos(a) * 0.28, Math.sin(a) * 0.28, 0.01);
+    const stick = mesh(shapes.box(0.03, 0.56, 0.02), std(0x5a3520, 0, 0.5), Math.cos(a) * 0.28, Math.sin(a) * 0.28, 0.01);
     stick.rotation.z = a - Math.PI / 2;
     guards.add(stick);
   }
-  const rivet = mesh(new THREE.SphereGeometry(0.035, 12, 8), brass(), 0, 0, 0.02);
+  const rivet = mesh(shapes.sphere(0.035, 12, 8), brass(), 0, 0, 0.02);
   g.add(lace, guards, rivet);
   g.scale.setScalar(0.85);
   g.position.set(0.18, -0.52, 0.02);
   g.rotation.z = 0.25;
   // Living (2026-12-09): the fan waves on its rivet, a flamenco flourish.
   life(g, { kind: "rock", axis: "z", amp: 0.26, speed: 0.55 }, { kind: "voice", sound: "rustle" });
-  const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), 0.05, -0.08, 0);
+  const loop = mesh(shapes.torus(0.06, 0.016, 8, 20), brass(), 0.05, -0.08, 0);
   return group(g, loop);
 }
 
 function buildChurros(): THREE.Object3D {
   const dough = glaze(0xb9772f, 0.5);
   const sugar = std(0xfbf6ea, 0, 0.4);
-  const sugarGeometry = new THREE.BoxGeometry(0.012, 0.012, 0.012);
+  const sugarGeometry = shapes.box(0.012, 0.012, 0.012);
   const rand = seeded(29);
   const g = group();
   [-0.07, 0.02, 0.11].forEach((x, i) => {
@@ -1556,12 +1557,12 @@ function buildChurros(): THREE.Object3D {
   });
   const cup = mesh(lathe([[0.001, 0], [0.12, 0], [0.15, 0.2], [0.14, 0.2], [0.11, 0.02], [0.001, 0.02]]), glaze(0x6b3b22, 0.2), 0.02, -0.75, 0);
   (cup.material as THREE.Material).side = THREE.DoubleSide;
-  const chocolate = mesh(new THREE.CircleGeometry(0.14, 24), glaze(0x2e140a, 0.1), 0.02, -0.57, 0);
+  const chocolate = mesh(shapes.circle(0.14, 24), glaze(0x2e140a, 0.1), 0.02, -0.57, 0);
   chocolate.rotation.x = -Math.PI / 2;
   g.add(named("cup", cup), named("chocolate", chocolate));
   g.position.x = 0.16;
   g.scale.setScalar(0.9);
-  const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), 0.14, -0.08, 0);
+  const loop = mesh(shapes.torus(0.06, 0.016, 8, 20), brass(), 0.14, -0.08, 0);
   return group(g, loop);
 }
 
@@ -1573,19 +1574,19 @@ function buildOliveTapas(): THREE.Object3D {
   const g = group(dish);
   const spots: Array<[number, number]> = [[0, 0], [0.11, 0.04], [-0.1, 0.06], [0.05, -0.11], [-0.07, -0.1], [0.14, -0.07], [-0.14, -0.03]];
   spots.forEach(([x, z], i) => {
-    const o = mesh(new THREE.SphereGeometry(0.06, 16, 12), olive, x, 0.07 + (i === 0 ? 0.04 : 0), z);
+    const o = mesh(shapes.sphere(0.06, 16, 12), olive, x, 0.07 + (i === 0 ? 0.04 : 0), z);
     o.scale.set(1, 0.8, 0.8);
     o.rotation.y = i;
     const whole = named(`olive${i}`, group(o));
-    if (i % 3 === 0) whole.add(mesh(new THREE.SphereGeometry(0.022, 10, 8), pimento, x + 0.05, 0.08 + (i === 0 ? 0.04 : 0), z));
+    if (i % 3 === 0) whole.add(mesh(shapes.sphere(0.022, 10, 8), pimento, x + 0.05, 0.08 + (i === 0 ? 0.04 : 0), z));
     g.add(whole);
   });
-  const pick = mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.26, 6), std(0xe8d3a8, 0, 0.7), 0, 0.2, 0);
+  const pick = mesh(shapes.cylinder(0.006, 0.006, 0.26, 6), std(0xe8d3a8, 0, 0.7), 0, 0.2, 0);
   pick.rotation.z = 0.3;
   g.add(named("pick", pick));
   g.position.set(0.2, -0.4, 0);
   g.rotation.set(0.85, 0, 0.12);
-  const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), -0.04, -0.1, 0);
+  const loop = mesh(shapes.torus(0.06, 0.016, 8, 20), brass(), -0.04, -0.1, 0);
   return group(g, loop);
 }
 
@@ -1605,7 +1606,7 @@ function buildPaellaPan(): THREE.Object3D {
       ctx.restore();
     }
   });
-  const rice = mesh(new THREE.CircleGeometry(0.3, 40), std(0xffffff, 0, 0.8, { map: riceTex }), 0, 0.045, 0);
+  const rice = mesh(shapes.circle(0.3, 40), std(0xffffff, 0, 0.8, { map: riceTex }), 0, 0.045, 0);
   rice.rotation.x = -Math.PI / 2;
   // Living (2026-12-08): the rice sizzles and steams.
   const g = life(group(pan, rice),
@@ -1614,18 +1615,18 @@ function buildPaellaPan(): THREE.Object3D {
   const shrimp = glaze(0xe8754a, 0.3);
   for (let i = 0; i < 3; i += 1) {
     const a = (i / 3) * Math.PI * 2 + 0.4;
-    const s = mesh(new THREE.TorusGeometry(0.05, 0.022, 8, 16, Math.PI * 1.3), shrimp, Math.cos(a) * 0.17, 0.07, Math.sin(a) * 0.17);
+    const s = mesh(shapes.torus(0.05, 0.022, 8, 16, Math.PI * 1.3), shrimp, Math.cos(a) * 0.17, 0.07, Math.sin(a) * 0.17);
     s.rotation.set(-Math.PI / 2, 0, a);
     g.add(s);
   }
   for (let i = 0; i < 2; i += 1) {
     const a = (i / 2) * Math.PI * 2 + 1.4;
-    const m = mesh(new THREE.SphereGeometry(0.05, 14, 10), std(0x1d1f2b, 0.3, 0.3), Math.cos(a) * 0.12, 0.06, Math.sin(a) * 0.12);
+    const m = mesh(shapes.sphere(0.05, 14, 10), std(0x1d1f2b, 0.3, 0.3), Math.cos(a) * 0.12, 0.06, Math.sin(a) * 0.12);
     m.scale.set(1.5, 0.45, 0.8);
     m.rotation.y = a;
     g.add(m);
   }
-  const lemon = mesh(new THREE.SphereGeometry(0.06, 14, 10, 0, Math.PI), glaze(0xf2d440, 0.3), 0, 0.07, 0);
+  const lemon = mesh(shapes.sphere(0.06, 14, 10, 0, Math.PI), glaze(0xf2d440, 0.3), 0, 0.07, 0);
   lemon.scale.set(1.3, 0.6, 1);
   g.add(lemon);
   const peas = std(0x5d9a3a, 0, 0.5);
@@ -1633,17 +1634,17 @@ function buildPaellaPan(): THREE.Object3D {
   for (let i = 0; i < 12; i += 1) {
     const a = rand() * Math.PI * 2;
     const r = rand() * 0.25;
-    g.add(mesh(new THREE.SphereGeometry(0.016, 8, 6), peas, Math.cos(a) * r, 0.055, Math.sin(a) * r));
+    g.add(mesh(shapes.sphere(0.016, 8, 6), peas, Math.cos(a) * r, 0.055, Math.sin(a) * r));
   }
   for (const side of [-1, 1]) {
-    const handle = mesh(new THREE.TorusGeometry(0.06, 0.014, 8, 20, Math.PI), steel, 0.35 * side, 0.05, 0);
+    const handle = mesh(shapes.torus(0.06, 0.014, 8, 20, Math.PI), steel, 0.35 * side, 0.05, 0);
     handle.rotation.set(Math.PI / 2, 0, side > 0 ? -Math.PI / 2 : Math.PI / 2);
     g.add(handle);
   }
   g.position.set(0.22, -0.4, 0);
   g.rotation.set(0.95, 0, 0.12);
   g.scale.setScalar(0.92);
-  const loop = mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 20), brass(), -0.08, -0.1, 0);
+  const loop = mesh(shapes.torus(0.06, 0.016, 8, 20), brass(), -0.08, -0.1, 0);
   return group(g, loop);
 }
 
@@ -1659,11 +1660,11 @@ function buildMarketBag(): THREE.Object3D {
     ctx.strokeStyle = "rgba(0,0,0,0.12)";
     for (let x = 0; x < w; x += 4) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
   });
-  const bag = mesh(new THREE.BoxGeometry(0.5, 0.4, 0.16), std(0xffffff, 0, 0.85, { map: pattern }), 0, -0.38, 0);
+  const bag = mesh(shapes.box(0.5, 0.4, 0.16), std(0xffffff, 0, 0.85, { map: pattern }), 0, -0.38, 0);
   const red = std(0xc8473f, 0, 0.6);
   const handles = group();
   for (const z of [-0.06, 0.06]) {
-    const h = mesh(new THREE.TorusGeometry(0.16, 0.018, 8, 32, Math.PI), red, 0, -0.18, z);
+    const h = mesh(shapes.torus(0.16, 0.018, 8, 32, Math.PI), red, 0, -0.18, z);
     handles.add(h);
   }
   return group(named("bag", bag), named("handles", handles));
@@ -1671,17 +1672,17 @@ function buildMarketBag(): THREE.Object3D {
 
 function buildTeapotCharm(): THREE.Object3D {
   const celadon = glaze(0x9fc2b3, 0.15);
-  const body = mesh(new THREE.SphereGeometry(0.2, 32, 20), celadon, 0, -0.34, 0);
+  const body = mesh(shapes.sphere(0.2, 32, 20), celadon, 0, -0.34, 0);
   body.scale.set(1.15, 0.85, 1.15);
-  const lid = mesh(new THREE.SphereGeometry(0.11, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), celadon, 0, -0.19, 0);
+  const lid = mesh(shapes.sphere(0.11, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), celadon, 0, -0.19, 0);
   lid.scale.y = 0.5;
-  const knob = mesh(new THREE.SphereGeometry(0.035, 12, 10), celadon, 0, -0.13, 0);
+  const knob = mesh(shapes.sphere(0.035, 12, 10), celadon, 0, -0.13, 0);
   const spout = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
     new THREE.Vector3(0.18, -0.38, 0), new THREE.Vector3(0.28, -0.32, 0), new THREE.Vector3(0.34, -0.22, 0),
   ]), 12, 0.03, 10), celadon);
-  const handle = mesh(new THREE.TorusGeometry(0.09, 0.022, 8, 20, Math.PI * 1.2), celadon, -0.22, -0.33, 0);
+  const handle = mesh(shapes.torus(0.09, 0.022, 8, 20, Math.PI * 1.2), celadon, -0.22, -0.33, 0);
   handle.rotation.z = Math.PI * 0.4;
-  const flower = mesh(new THREE.CircleGeometry(0.05, 5), std(0xf4f1ea, 0, 0.5), 0, -0.34, 0.235);
+  const flower = mesh(shapes.circle(0.05, 5), std(0xf4f1ea, 0, 0.5), 0, -0.34, 0.235);
   // Living (2026-12-08): the lid rattles, steam leaves the spout.
   const rattle = life(group(lid, knob), { kind: "rock", axis: "z", amp: 0.05, speed: 1.6, phase: 0 });
   return life(group(body, rattle, spout, handle, flower), { kind: "emit", what: "steam", at: [0.35, -0.2, 0], size: 0.045, colour: 0xffffff });
@@ -1715,13 +1716,13 @@ function buildSkyLantern(): THREE.Object3D {
   const paper = std(0xffffff, 0, 0.8, {
     map: paperTexture, emissive: 0xffffff, emissiveMap: paperTexture, emissiveIntensity: 0.55, side: THREE.DoubleSide,
   });
-  const lantern = mesh(new THREE.CylinderGeometry(0.23, 0.16, 0.52, 4, 1, true), paper, 0, -0.38, 0);
+  const lantern = mesh(shapes.cylinder(0.23, 0.16, 0.52, 4, 1, true), paper, 0, -0.38, 0);
   lantern.rotation.y = Math.PI / 4;
-  const top = mesh(new THREE.ConeGeometry(0.23, 0.07, 4), std(0xa8281c, 0, 0.8, { emissive: 0x5a120a, emissiveIntensity: 0.4 }), 0, -0.085, 0);
+  const top = mesh(shapes.cone(0.23, 0.07, 4), std(0xa8281c, 0, 0.8, { emissive: 0x5a120a, emissiveIntensity: 0.4 }), 0, -0.085, 0);
   top.rotation.y = Math.PI / 4;
-  const ring = mesh(new THREE.TorusGeometry(0.16, 0.012, 6, 4), std(0x6b4a2a, 0.2, 0.6), 0, -0.64, 0);
+  const ring = mesh(shapes.torus(0.16, 0.012, 6, 4), std(0x6b4a2a, 0.2, 0.6), 0, -0.64, 0);
   ring.rotation.set(Math.PI / 2, 0, Math.PI / 4);
-  const flame = mesh(new THREE.SphereGeometry(0.045, 12, 10), std(0xffd27a, 0, 0.4, { emissive: 0xffc04a, emissiveIntensity: 1.6 }), 0, -0.62, 0);
+  const flame = mesh(shapes.sphere(0.045, 12, 10), std(0xffd27a, 0, 0.4, { emissive: 0xffc04a, emissiveIntensity: 1.6 }), 0, -0.62, 0);
   flame.scale.y = 1.5;
   // Living (2026-12-08): the flame flickers and throws sparks; the lantern rises and sinks.
   life(flame, { kind: "flicker", amp: 0.28 }, { kind: "emit", what: "sparkles", at: [0, 0.02, 0], size: 0.03, colour: 0xffc04a, rate: 0.5 });
@@ -1736,12 +1737,12 @@ function buildJazzMic(): THREE.Object3D {
     ctx.fillStyle = "#3a3d41";
     for (let y = 4; y < h; y += 8) ctx.fillRect(0, y, w, 3);
   });
-  const body = mesh(new THREE.CapsuleGeometry(0.12, 0.16, 8, 24), std(0xffffff, 0.85, 0.25, { map: grille }), 0, -0.36, 0);
-  const holder = mesh(new THREE.TorusGeometry(0.15, 0.022, 10, 40), metal, 0, -0.36, 0);
+  const body = mesh(shapes.capsule(0.12, 0.16, 8, 24), std(0xffffff, 0.85, 0.25, { map: grille }), 0, -0.36, 0);
+  const holder = mesh(shapes.torus(0.15, 0.022, 10, 40), metal, 0, -0.36, 0);
   holder.rotation.y = Math.PI / 2;
-  const stem = mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.18, 12), metal, 0, -0.6, 0);
-  const base = mesh(new THREE.SphereGeometry(0.05, 12, 10), metal, 0, -0.7, 0);
-  const top = mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.1, 8), metal, 0, -0.14, 0);
+  const stem = mesh(shapes.cylinder(0.025, 0.03, 0.18, 12), metal, 0, -0.6, 0);
+  const base = mesh(shapes.sphere(0.05, 12, 10), metal, 0, -0.7, 0);
+  const top = mesh(shapes.cylinder(0.02, 0.02, 0.1, 8), metal, 0, -0.14, 0);
   // Living (2026-12-08): rings of sound spread from the grille.
   return life(group(body, holder, stem, base, top), { kind: "emit", what: "rings", at: [0, -0.36, 0.14], size: 0.1, colour: 0x9fd8ff, rate: 0.8 });
 }
@@ -1764,9 +1765,9 @@ function buildSkateboard(): THREE.Object3D {
   const wheelMaterial = std(0xf1ead6, 0, 0.5);
   const parts = group(deck);
   for (const y of [-0.22, -0.62]) {
-    parts.add(mesh(new THREE.BoxGeometry(0.18, 0.04, 0.04), truckMaterial, 0, y, -0.04));
+    parts.add(mesh(shapes.box(0.18, 0.04, 0.04), truckMaterial, 0, y, -0.04));
     for (const x of [-0.1, 0.1]) {
-      const wheel = mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.035, 16), wheelMaterial, x, y, -0.07);
+      const wheel = mesh(shapes.cylinder(0.035, 0.035, 0.035, 16), wheelMaterial, x, y, -0.07);
       wheel.rotation.z = Math.PI / 2;
       parts.add(wheel);
     }
@@ -1805,16 +1806,16 @@ function buildRoadSign(): THREE.Object3D {
 
 function buildPerfume(): THREE.Object3D {
   const glass = phys(0xe07f9c, { roughness: 0.04, clearcoat: 1, transparent: true, opacity: 0.84, flatShading: true });
-  const bottle = mesh(new THREE.CylinderGeometry(0.15, 0.2, 0.26, 8), glass, 0, -0.46, 0);
-  const shoulder = mesh(new THREE.ConeGeometry(0.15, 0.1, 8), glass, 0, -0.28, 0);
-  const base = mesh(new THREE.ConeGeometry(0.2, 0.08, 8), glass, 0, -0.63, 0);
+  const bottle = mesh(shapes.cylinder(0.15, 0.2, 0.26, 8), glass, 0, -0.46, 0);
+  const shoulder = mesh(shapes.cone(0.15, 0.1, 8), glass, 0, -0.28, 0);
+  const base = mesh(shapes.cone(0.2, 0.08, 8), glass, 0, -0.63, 0);
   base.rotation.x = Math.PI;
   const gold = brass();
-  const collar = mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.08, 16), gold, 0, -0.2, 0);
+  const collar = mesh(shapes.cylinder(0.045, 0.05, 0.08, 16), gold, 0, -0.2, 0);
   const tube = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, -0.17, 0), new THREE.Vector3(0.1, -0.12, 0), new THREE.Vector3(0.18, -0.15, 0),
   ]), 12, 0.012, 6), gold);
-  const bulb = mesh(new THREE.SphereGeometry(0.07, 20, 14), phys(0x7d1f33, { roughness: 0.7, sheen: 1, sheenColor: 0xffc0cc }), 0.24, -0.17, 0);
+  const bulb = mesh(shapes.sphere(0.07, 20, 14), phys(0x7d1f33, { roughness: 0.7, sheen: 1, sheenColor: 0xffc0cc }), 0.24, -0.17, 0);
   bulb.scale.y = 1.2;
   // Living (2026-12-08): the bulb is squeezed and a mist puffs out.
   life(bulb, { kind: "breathe", amp: 0.1, speed: 0.45 });
@@ -1823,14 +1824,14 @@ function buildPerfume(): THREE.Object3D {
 
 function buildMokaCharm(): THREE.Object3D {
   const aluminium = std(0xa7acb1, 0.85, 0.35, { flatShading: true });
-  const lower = mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.22, 8), aluminium, 0, -0.6, 0);
-  const waist = mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.04, 8), aluminium, 0, -0.47, 0);
-  const upper = mesh(new THREE.CylinderGeometry(0.16, 0.1, 0.22, 8), aluminium, 0, -0.34, 0);
-  const lid = mesh(new THREE.ConeGeometry(0.16, 0.07, 8), aluminium, 0, -0.2, 0);
-  const knob = mesh(new THREE.SphereGeometry(0.03, 10, 8), std(0x151515, 0, 0.5), 0, -0.15, 0);
-  const handle = mesh(new THREE.BoxGeometry(0.05, 0.2, 0.04), std(0x151515, 0, 0.5), -0.21, -0.34, 0);
+  const lower = mesh(shapes.cylinder(0.13, 0.16, 0.22, 8), aluminium, 0, -0.6, 0);
+  const waist = mesh(shapes.cylinder(0.1, 0.13, 0.04, 8), aluminium, 0, -0.47, 0);
+  const upper = mesh(shapes.cylinder(0.16, 0.1, 0.22, 8), aluminium, 0, -0.34, 0);
+  const lid = mesh(shapes.cone(0.16, 0.07, 8), aluminium, 0, -0.2, 0);
+  const knob = mesh(shapes.sphere(0.03, 10, 8), std(0x151515, 0, 0.5), 0, -0.15, 0);
+  const handle = mesh(shapes.box(0.05, 0.2, 0.04), std(0x151515, 0, 0.5), -0.21, -0.34, 0);
   handle.rotation.z = 0.15;
-  const spout = mesh(new THREE.ConeGeometry(0.04, 0.08, 4), aluminium, 0.16, -0.25, 0);
+  const spout = mesh(shapes.cone(0.04, 0.08, 4), aluminium, 0.16, -0.25, 0);
   spout.rotation.z = -Math.PI / 2.5;
   // Living (2026-12-09): coffee's up: steam from the spout, the lid bubbling.
   const top = life(group(lid, knob), { kind: "bob", amp: 0.006, speed: 2.8 });
@@ -1855,14 +1856,14 @@ function buildArtBook(): THREE.Object3D {
   const pages = std(0xffffff, 0, 0.8, { map: painting, side: THREE.DoubleSide });
   const cover = std(0x2f5d7c, 0, 0.6);
   const g = group();
-  const spread = mesh(new THREE.PlaneGeometry(0.56, 0.36, 8, 1), pages, 0, 0, 0.012);
+  const spread = mesh(shapes.plane(0.56, 0.36, 8, 1), pages, 0, 0, 0.012);
   const p = spread.geometry.attributes.position;
   for (let i = 0; i < p.count; i += 1) p.setZ(i, -Math.abs(p.getX(i)) * 0.25);
   spread.geometry.computeVertexNormals();
   for (const side of [-1, 1]) {
-    const board = mesh(new THREE.BoxGeometry(0.29, 0.38, 0.015), cover, 0.145 * side, 0, -0.035 * 1 - 0.03);
+    const board = mesh(shapes.box(0.29, 0.38, 0.015), cover, 0.145 * side, 0, -0.035 * 1 - 0.03);
     board.rotation.y = 0.25 * side;
-    const block = mesh(new THREE.BoxGeometry(0.27, 0.35, 0.03), std(0xf3ecdc, 0, 0.9), 0.135 * side, 0, -0.04);
+    const block = mesh(shapes.box(0.27, 0.35, 0.03), std(0xf3ecdc, 0, 0.9), 0.135 * side, 0, -0.04);
     block.rotation.y = 0.25 * side;
     g.add(board, block);
   }
@@ -1881,14 +1882,14 @@ function buildGuitarCharm(): THREE.Object3D {
   s.bezierCurveTo(-0.2, -0.04, -0.2, -0.24, 0, -0.24);
   const wood = glaze(0xc9894a, 0.25);
   const body = mesh(extrude(s, 0.07, 0.012, 32), [wood, std(0x7a4a26, 0, 0.5)], 0, -0.6, 0);
-  const hole = mesh(new THREE.CircleGeometry(0.05, 24), std(0x1d120a, 0, 0.9), 0, -0.56, 0.047);
-  const rosette = mesh(new THREE.TorusGeometry(0.058, 0.007, 6, 32), std(0x3a2414, 0, 0.6), 0, -0.56, 0.047);
-  const neck = mesh(new THREE.BoxGeometry(0.055, 0.34, 0.03), std(0x5a3520, 0, 0.5), 0, -0.25, 0.01);
-  const head = mesh(new THREE.BoxGeometry(0.08, 0.1, 0.03), std(0x3a2414, 0, 0.5), 0, -0.04, 0.01);
-  const bridge = mesh(new THREE.BoxGeometry(0.1, 0.02, 0.02), std(0x2a1a10, 0, 0.5), 0, -0.72, 0.045);
+  const hole = mesh(shapes.circle(0.05, 24), std(0x1d120a, 0, 0.9), 0, -0.56, 0.047);
+  const rosette = mesh(shapes.torus(0.058, 0.007, 6, 32), std(0x3a2414, 0, 0.6), 0, -0.56, 0.047);
+  const neck = mesh(shapes.box(0.055, 0.34, 0.03), std(0x5a3520, 0, 0.5), 0, -0.25, 0.01);
+  const head = mesh(shapes.box(0.08, 0.1, 0.03), std(0x3a2414, 0, 0.5), 0, -0.04, 0.01);
+  const bridge = mesh(shapes.box(0.1, 0.02, 0.02), std(0x2a1a10, 0, 0.5), 0, -0.72, 0.045);
   const strings = group();
   for (let i = 0; i < 4; i += 1) {
-    strings.add(mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.66, 4), chrome(), -0.015 + i * 0.01, -0.4, 0.04));
+    strings.add(mesh(shapes.cylinder(0.0025, 0.0025, 0.66, 4), chrome(), -0.015 + i * 0.01, -0.4, 0.04));
   }
   // Living (2026-12-08): the strings shiver; notes glint out of the sound hole.
   life(strings, { kind: "rock", axis: "y", amp: 0.06, speed: 6 });
@@ -1918,11 +1919,11 @@ function buildEspadrille(): THREE.Object3D {
   const sole = mesh(extrude(footprint, 0.06, 0.012), [std(0xd9c79f, 0, 0.9), std(0xffffff, 0, 0.9, { map: jute })]);
   sole.rotation.x = Math.PI / 2;
   const canvas = std(0xe9e1cf, 0, 0.85);
-  const toe = mesh(new THREE.SphereGeometry(0.11, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), canvas, 0, 0.03, 0.12);
+  const toe = mesh(shapes.sphere(0.11, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), canvas, 0, 0.03, 0.12);
   toe.scale.set(0.95, 0.8, 1.2);
-  const heel = mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.08, 24, 1, true, Math.PI * 0.5, Math.PI), canvas, 0, 0.07, -0.16);
+  const heel = mesh(shapes.cylinder(0.1, 0.1, 0.08, 24, 1, true, Math.PI * 0.5, Math.PI), canvas, 0, 0.07, -0.16);
   (heel.material as THREE.Material).side = THREE.DoubleSide;
-  const ribbon = mesh(new THREE.TorusGeometry(0.11, 0.008, 6, 32), std(0x26344f, 0, 0.6), 0, 0.1, -0.12);
+  const ribbon = mesh(shapes.torus(0.11, 0.008, 6, 32), std(0x26344f, 0, 0.6), 0, 0.1, -0.12);
   ribbon.rotation.x = Math.PI / 2;
   const shoe = group(sole, named("toe", toe), heel, named("ribbon", ribbon));
   shoe.position.set(0, -0.36, 0);
@@ -2245,7 +2246,7 @@ function necklaceSwing(piece: THREE.Object3D) {
 function necklaceStuds() {
   const fasteners = group();
   for (const side of [-1, 1]) {
-    const stud = mesh(new THREE.CylinderGeometry(.048, .048, .15, 12), brass(), side * .65, -SHELL_RADIUS + .30, TUBE_FRONT - .015);
+    const stud = mesh(shapes.cylinder(.048, .048, .15, 12), brass(), side * .65, -SHELL_RADIUS + .30, TUBE_FRONT - .015);
     stud.rotation.x = Math.PI / 2;
     fasteners.add(stud);
   }
@@ -3282,14 +3283,14 @@ function buildThumbnailPiece(id: string): THREE.Object3D | null {
     applyShellFinish(material, id);
     material.transparent = material.opacity < 1;
     const shell = new THREE.Mesh(
-      new THREE.TorusGeometry(SHELL_RADIUS, TUBE_RADIUS, 24, 96, Math.PI * 2 - GAP_HALF * 2),
+      shapes.torus(SHELL_RADIUS, TUBE_RADIUS, 24, 96, Math.PI * 2 - GAP_HALF * 2),
       material,
     );
     shell.rotation.z = GAP_HALF;
     shell.scale.z = SHELL_DEPTH;
     const g = group(shell);
     for (const angle of [GAP_HALF, -GAP_HALF]) {
-      const cap = mesh(new THREE.SphereGeometry(TUBE_RADIUS, 24, 16), material,
+      const cap = mesh(shapes.sphere(TUBE_RADIUS, 24, 16), material,
         Math.cos(angle) * SHELL_RADIUS, Math.sin(angle) * SHELL_RADIUS, 0);
       cap.scale.z = SHELL_DEPTH;
       g.add(cap);
@@ -3299,17 +3300,17 @@ function buildThumbnailPiece(id: string): THREE.Object3D | null {
 
   if (item.slot === "pupil" || item.slot === "iris" || item.slot === "eyewear") {
     const eye = group(
-      mesh(new THREE.SphereGeometry(EYE_RADIUS, 40, 28), std(0xf2f0e8, 0.03, 0.2)),
-      mesh(new THREE.TorusGeometry(0.4, 0.05, 16, 64), std(0x030405, 0.5, 0.26), 0, 0, EYE_RADIUS * 0.7),
+      mesh(shapes.sphere(EYE_RADIUS, 40, 28), std(0xf2f0e8, 0.03, 0.2)),
+      mesh(shapes.torus(0.4, 0.05, 16, 64), std(0x030405, 0.5, 0.26), 0, 0, EYE_RADIUS * 0.7),
     );
-    const arm = mesh(new THREE.CylinderGeometry(ARM_RADIUS, ARM_RADIUS, 0.9, 24), std(0x8d9399, 0.95, 0.23), -0.9, 0, 0);
+    const arm = mesh(shapes.cylinder(ARM_RADIUS, ARM_RADIUS, 0.9, 24), std(0x8d9399, 0.95, 0.23), -0.9, 0, 0);
     arm.rotation.z = Math.PI / 2;
     eye.add(arm);
     // `shopSlot` marks the piece itself, for a card that brings it to life (liveCard.ts).
     const own = (piece: THREE.Object3D) => { piece.userData.shopSlot = item.slot; return piece; };
     if (item.slot === "pupil") eye.add(own(STATION33_PUPILS[id]?.() ?? buildPupil(id)));
     else {
-      const round = mesh(new THREE.SphereGeometry(0.3, 28, 18), std(0x000000, 0.15, 0.07), 0, 0, EYE_RADIUS * 0.74);
+      const round = mesh(shapes.sphere(0.3, 28, 18), std(0x000000, 0.15, 0.07), 0, 0, EYE_RADIUS * 0.74);
       if (item.slot === "iris") {
         round.scale.setScalar(0.72);
         eye.add(own(STATION33_IRISES[id]?.() ?? buildIris(id)));
@@ -3323,7 +3324,7 @@ function buildThumbnailPiece(id: string): THREE.Object3D | null {
 
   if (item.slot === "neck") {
     const piece = STATION33_NECK[id]?.() ?? (NECK[id] ? NECK[id]() : buildCulturalScarf(id)!);
-    const tube = mesh(new THREE.CapsuleGeometry(TUBE_RADIUS, 0.7, 10, 32), std(0x17181b, 0.5, 0.4));
+    const tube = mesh(shapes.capsule(TUBE_RADIUS, 0.7, 10, 32), std(0x17181b, 0.5, 0.4));
     tube.scale.z = SHELL_DEPTH;
     const band = piece.band;
     band.rotation.x = Math.PI / 2;
@@ -3342,7 +3343,7 @@ function buildThumbnailPiece(id: string): THREE.Object3D | null {
     // On a short length of tube, as the scarves are, turned so the piece
     // across its front faces the card: on its own, the cuff is all a
     // reader would see.
-    const tube = mesh(new THREE.CapsuleGeometry(TUBE_RADIUS, 0.6, 10, 32), std(0x17181b, 0.5, 0.4));
+    const tube = mesh(shapes.capsule(TUBE_RADIUS, 0.6, 10, 32), std(0x17181b, 0.5, 0.4));
     tube.rotation.x = Math.PI / 2;
     tube.scale.set(1, 1, SHELL_DEPTH);
     const g = group(tube, browCuff(brass()), STATION33_BROW[id]());
@@ -3351,7 +3352,7 @@ function buildThumbnailPiece(id: string): THREE.Object3D | null {
     return group(g);
   }
   if (item.slot === "necklace" && STATION33_NECKLACE[id]) {
-    const studs = group(...[-1, 1].map(side => mesh(new THREE.SphereGeometry(.045, 14, 10), brass(), side * .65, .25, -.05)));
+    const studs = group(...[-1, 1].map(side => mesh(shapes.sphere(.045, 14, 10), brass(), side * .65, .25, -.05)));
     return group(STATION33_NECKLACE[id](), studs);
   }
 

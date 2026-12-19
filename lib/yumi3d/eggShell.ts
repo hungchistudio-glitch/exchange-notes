@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { bake, group, mesh, phys, std } from "./outfitKit";
+import { shapes } from "./shapes";
 import { hash, mix, TAU } from "./souls/soul";
 
 /* The egg's shell, whole and broken: the egg itself, and the bit of it each
@@ -58,7 +59,7 @@ export function freckles(part: "lid" | "cup", size = 1): THREE.Object3D {
     if (part === "lid" ? t > breakAt(a) - 0.07 : t < breakAt(a) + 0.07) continue;
     eggPoint(t, a, size, p);
     n.set(p.x / (A * A), p.y / (B * B), p.z / (A * A)).normalize();
-    const dot = mesh(new THREE.CircleGeometry((0.006 + hash(i) * 0.011) * size, size < 0.8 ? 6 : 9), i % 4 ? lilac : gold);
+    const dot = mesh(shapes.circle((0.006 + hash(i) * 0.011) * size, size < 0.8 ? 6 : 9), i % 4 ? lilac : gold);
     dot.position.copy(p).addScaledVector(n, 0.0012 * size);
     dot.quaternion.setFromUnitVectors(Z, n);
     dot.scale.y = 0.7 + hash(i + 5) * 0.3;

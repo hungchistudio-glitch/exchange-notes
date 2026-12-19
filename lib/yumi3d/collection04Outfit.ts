@@ -4,6 +4,7 @@ import { EYE_RADIUS } from "./anatomy";
 import { ball, block, brow, collar, disc, hanging, hat, necklace, pin, polygon, ring, wire } from "./collection03Outfit";
 import { life } from "./livingPieces";
 import { bake, brass, chrome, ellipseRing, extrude, glaze, group, irisCap, lathe, mesh, named, paint, phys, std, taperedTube, tintedLens, type NeckPiece } from "./outfitKit";
+import { shapes } from "./shapes";
 
 /* =========================================================
    Station 33 · Collection 04 — the 333 expansion's 89 accessories
@@ -87,15 +88,15 @@ function rib(points: Point[], radius: number, material: THREE.Material) {
 
 /** A plain box, for small marks where a rounded block's bevel would be wasted. */
 function tick(width: number, height: number, depth: number, material: THREE.Material, x = 0, y = 0, z = 0) {
-  return mesh(new THREE.BoxGeometry(width, height, depth), material, x, y, z);
+  return mesh(shapes.box(width, height, depth), material, x, y, z);
 }
 
 function cylinder(radiusTop: number, radiusBottom: number, height: number, material: THREE.Material, x = 0, y = 0, z = 0, segments = 28) {
-  return mesh(new THREE.CylinderGeometry(radiusTop, radiusBottom, height, segments), material, x, y, z);
+  return mesh(shapes.cylinder(radiusTop, radiusBottom, height, segments), material, x, y, z);
 }
 
 function arc(radius: number, tube: number, angle: number, material: THREE.Material, x = 0, y = 0, z = 0) {
-  return mesh(new THREE.TorusGeometry(radius, tube, 8, 32, angle), material, x, y, z);
+  return mesh(shapes.torus(radius, tube, 8, 32, angle), material, x, y, z);
 }
 
 function petal(width: number, height: number, depth: number, material: THREE.Material) {
@@ -277,9 +278,9 @@ export const COLLECTION04_EARRINGS: Record<string, Builder> = {
 
   /* A silver half sphere and a black curved shade: day and night. */
   "s33v4-space-mercury": () => {
-    const day = mesh(new THREE.SphereGeometry(0.14, 24, 16, 0, Math.PI), chrome());
+    const day = mesh(shapes.sphere(0.14, 24, 16, 0, Math.PI), chrome());
     day.rotation.y = -Math.PI / 2;
-    const night = mesh(new THREE.SphereGeometry(0.145, 24, 16, 0, Math.PI), std(PALETTE.night, 0.4, 0.4));
+    const night = mesh(shapes.sphere(0.145, 24, 16, 0, Math.PI), std(PALETTE.night, 0.4, 0.4));
     night.rotation.y = Math.PI / 2;
     return dangle(named("mercury", group(named("day", day), named("night", night), named("rim", ring(0.15, 0.008, brass())))));
   },
@@ -313,7 +314,7 @@ export const COLLECTION04_EARRINGS: Record<string, Builder> = {
   "s33v4-space-io": () => {
     /* The shell is open at the front (a sphere missing a wedge), so the
        amber drop inside shows through the seam as warm light. */
-    const shell = mesh(new THREE.SphereGeometry(0.13, 28, 18, Math.PI * 0.35, Math.PI * 1.3), std(PALETTE.night, 0.3, 0.35));
+    const shell = mesh(shapes.sphere(0.13, 28, 18, Math.PI * 0.35, Math.PI * 1.3), std(PALETTE.night, 0.3, 0.35));
     shell.scale.set(1, 1.3, 1);
     shell.rotation.y = Math.PI;
     const core = ball(0.1, lit(PALETTE.amber, 0.55), 0, -0.01, 0.0);
@@ -643,7 +644,7 @@ export const COLLECTION04_NECKLACE: Record<string, Builder> = {
   /* Nyx: a black faceted core in a three-petal silver cage. */
   "s33v4-space-nyx": () => {
     // Living (2026-12-09): the black core turns in its cage, catching the light on each face.
-    const core = life(mesh(new THREE.OctahedronGeometry(0.09), std(PALETTE.night, 0.7, 0.18)), { kind: "spin", axis: "y", speed: 0.6 });
+    const core = life(mesh(shapes.octahedron(0.09), std(PALETTE.night, 0.7, 0.18)), { kind: "spin", axis: "y", speed: 0.6 });
     const body = group(core);
     for (let index = 0; index < 3; index += 1) {
       const rib = ellipseRing(0.11, 0.15, 0.009, chrome());
@@ -656,9 +657,9 @@ export const COLLECTION04_NECKLACE: Record<string, Builder> = {
 
   /* Two materials fused off-centre: Mars red sand and Luma milk crystal. */
   "s33v4-space-confluence": () => {
-    const red = mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.04, 40, 1, false, 0, Math.PI), matte(0xc4401f, 0.6));
+    const red = mesh(shapes.cylinder(0.17, 0.17, 0.04, 40, 1, false, 0, Math.PI), matte(0xc4401f, 0.6));
     red.rotation.set(Math.PI / 2, 0, 0.3);
-    const milk = mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 40, 1, false, Math.PI, Math.PI), crystal(PALETTE.cream, 0.85));
+    const milk = mesh(shapes.cylinder(0.17, 0.17, 0.05, 40, 1, false, Math.PI, Math.PI), crystal(PALETTE.cream, 0.85));
     milk.rotation.set(Math.PI / 2, 0, 0.3);
     return necklace(named("meeting", group(named("red", red), named("milk", milk), named("rim", ring(0.175, 0.012, brass())))), -0.32);
   },
@@ -690,7 +691,7 @@ export const COLLECTION04_HEAD: Record<string, Builder> = {
   /* A copper observatory dome with a narrow slit and two sliding shutters. */
   "s33v4-orbital-observatory": () => {
     const copper = std(0xd2722e, 0.85, 0.3);
-    const dome = mesh(new THREE.SphereGeometry(0.42, 32, 16, 0.25, Math.PI * 2 - 0.5, 0, Math.PI / 2), copper, 0, 0.04);
+    const dome = mesh(shapes.sphere(0.42, 32, 16, 0.25, Math.PI * 2 - 0.5, 0, Math.PI / 2), copper, 0, 0.04);
     dome.rotation.y = Math.PI / 2;
     const slit = block(0.09, 0.38, 0.02, lit(PALETTE.sky, 0.3), 0, 0.27, 0.32);
     slit.rotation.x = -0.75;
@@ -954,7 +955,7 @@ export const COLLECTION04_PIN: Record<string, Builder> = {
         body.add(ball(0.012, matte(0xd9c49b), side * 0.18, -0.15 + index * 0.05, 0.01));
       }
     }
-    const globe = mesh(new THREE.SphereGeometry(0.12, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), enamel(PALETTE.cobalt), 0, 0, 0.02);
+    const globe = mesh(shapes.sphere(0.12, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), enamel(PALETTE.cobalt), 0, 0, 0.02);
     globe.rotation.x = Math.PI / 2;
     // Living (2026-12-08): the red mail route circles the globe.
     body.add(globe, ring(0.12, 0.007, brass(), 0, 0, 0.03), life(arc(0.15, 0.008, Math.PI * 0.8, enamel(PALETTE.vermilion), 0, -0.02, 0.09), { kind: "spin", axis: "z", speed: 0.8 }));
@@ -978,7 +979,7 @@ export const COLLECTION04_PIN: Record<string, Builder> = {
 
   /* Enceladus: a small ice dome firing three fine silver arcs. */
   "s33v4-space-enceladus": () => {
-    const dome = mesh(new THREE.SphereGeometry(0.13, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), enamel(PALETTE.snow), 0, -0.06);
+    const dome = mesh(shapes.sphere(0.13, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), enamel(PALETTE.snow), 0, -0.06);
     const body = group(dome, disc(0.18, 0.03, enamel(PALETTE.cobalt), 0, -0.06, -0.02));
     for (const [dx, height] of [[-0.06, 0.18], [0, 0.24], [0.06, 0.16]] as const) body.add(wire([[dx * 0.5, 0.05, 0.02], [dx, 0.05 + height * 0.6, 0.03], [dx * 2, 0.05 + height, 0.02]], 0.007, lit(PALETTE.ice, 0.4)));
     // Living (2026-12-09): the geysers blow, a plume of vapour and ice sparks above it.
@@ -1149,7 +1150,7 @@ export const COLLECTION04_CHARM: Record<string, Builder> = {
 
   /* Phobos: a lumpy rock in a three-claw metal sampling cradle. */
   "s33v4-space-phobos": () => {
-    const rock = mesh(new THREE.DodecahedronGeometry(0.12), matte(0x7a5c4b, 0.75));
+    const rock = mesh(shapes.dodecahedron(0.12), matte(0x7a5c4b, 0.75));
     rock.scale.set(1.3, 0.9, 1);
     const body = group(rock);
     for (let index = 0; index < 3; index += 1) {
@@ -1171,7 +1172,7 @@ export const COLLECTION04_CHARM: Record<string, Builder> = {
     tones.forEach((color, index) => {
       const angle = (index * Math.PI * 2) / 3;
       const length = 0.22 + index * 0.06;
-      const tube = mesh(new THREE.CylinderGeometry(0.022, 0.022, length, 16, 1, true), std(color, 0.85, 0.25), 0, -length / 2, 0);
+      const tube = mesh(shapes.cylinder(0.022, 0.022, length, 16, 1, true), std(color, 0.85, 0.25), 0, -length / 2, 0);
       const hook = life(group(tube), { kind: "rock", axis: index % 2 ? "x" : "z", amp: 0.12, speed: 0.9 - index * 0.12, phase: index * 2.1 });
       hook.position.set(Math.cos(angle) * 0.08, -0.02, Math.sin(angle) * 0.08);
       body.add(hook);
@@ -1203,7 +1204,7 @@ export const COLLECTION04_EYEWEAR: Record<string, Builder> = {
     const body = group(ring(0.56, 0.03, lead, 0, 0, 0.7));
     const panes = [PALETTE.ruby, PALETTE.saffron, PALETTE.emerald, PALETTE.cobalt, PALETTE.magenta, PALETTE.sky];
     panes.forEach((color, index) => {
-      const pane = mesh(new THREE.RingGeometry(0.3, 0.55, 12, 1, (index * Math.PI) / 3, Math.PI / 3), tintedLens(color, 0.42), 0, 0, 0.71);
+      const pane = mesh(shapes.ring(0.3, 0.55, 12, 1, (index * Math.PI) / 3, Math.PI / 3), tintedLens(color, 0.42), 0, 0, 0.71);
       const seam = block(0.012, 0.25, 0.012, lead, Math.cos((index * Math.PI) / 3) * 0.425, Math.sin((index * Math.PI) / 3) * 0.425, 0.715);
       seam.rotation.z = (index * Math.PI) / 3 - Math.PI / 2;
       body.add(named(`pane${index}`, pane), seam);

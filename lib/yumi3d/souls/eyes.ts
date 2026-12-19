@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { EYE_RADIUS } from "../anatomy";
 import { extrude, group, heartPath, IRIS_RADIUS, mesh, phys, radialShape, std } from "../outfitKit";
+import { shapes } from "../shapes";
 import { blink, fish, gaze, insect, MiniEye, penguin, Tendril, turtle } from "./creatures";
 import { Glow, Motes, Puffs, Ripple } from "./props";
 import { bump, clamp01, hash, hold, mix, smooth, Spring, TAU, wander, type Piece, type SoulBuilder, type SoulFrame } from "./soul";
@@ -47,7 +48,7 @@ class Fog {
   constructor(piece: Piece, parent: THREE.Object3D, private readonly radius: number, at: readonly [number, number, number]) {
     this.rings = 5;
     this.material = new THREE.MeshBasicMaterial({ color: 0xf4f8fb, transparent: true, opacity: 0, depthWrite: false });
-    this.mesh = new THREE.Mesh(new THREE.RingGeometry(0.001, radius, 40, this.rings), this.material);
+    this.mesh = new THREE.Mesh(shapes.ring(0.001, radius, 40, this.rings), this.material);
     this.mesh.position.set(...at);
     piece.bring(parent, this.mesh);
   }
@@ -80,15 +81,15 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
     const ROWS = 28, COLS = 8, R = 0.3;
     // The night side is her pupil; the lit side is the moon herself.
     const gold = std(0xf0c45e, 0, 0.6, { emissive: 0xd9a03a, emissiveIntensity: 0.4, side: THREE.DoubleSide });
-    const geometry = new THREE.PlaneGeometry(1, 1, COLS, ROWS);
+    const geometry = shapes.plane(1, 1, COLS, ROWS);
     const lit = piece.bring(root, mesh(geometry, gold));
     lit.frustumCulled = false;
-    const rim = piece.bring(root, mesh(new THREE.TorusGeometry(R, 0.007, 8, 64), std(0x2b3558, 0.3, 0.3), 0, 0, out(R, 1.03)));
+    const rim = piece.bring(root, mesh(shapes.torus(R, 0.007, 8, 64), std(0x2b3558, 0.3, 0.3), 0, 0, out(R, 1.03)));
     // The rest of her, by earthshine: the pupil always reads.
-    const shade = piece.bring(root, new THREE.Mesh(new THREE.SphereGeometry(EYE_RADIUS * 1.012, 40, 8, 0, TAU, 0, Math.asin(R / EYE_RADIUS)), std(0x0b0f1d, 0.2, 0.25, { envMapIntensity: 0.6 })));
+    const shade = piece.bring(root, new THREE.Mesh(shapes.sphere(EYE_RADIUS * 1.012, 40, 8, 0, TAU, 0, Math.asin(R / EYE_RADIUS)), std(0x0b0f1d, 0.2, 0.25, { envMapIntensity: 0.6 })));
     shade.rotation.x = Math.PI / 2;
     const halo = new Glow(piece, root, 0xdfe6ff, 0.95, [0, 0, EYE_RADIUS * 1.08]);
-    const stars = new Motes(piece, root, 5, new THREE.OctahedronGeometry(0.02, 0), lampMaterial(0x8fa6e6));
+    const stars = new Motes(piece, root, 5, shapes.octahedron(0.02, 0), lampMaterial(0x8fa6e6));
     let shown = 0.88;
     let drawn = -1;
     let extra = 0;
@@ -168,7 +169,7 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
     const root = gem.parent!;
     const pivot = piece.pivot([gem], [0, 0, EYE_RADIUS * 1.02]);
     const COLOURS = [0xff7d7d, 0xffe27a, 0x8dffb5, 0x8fd0ff, 0xd5a3ff];
-    const fire = COLOURS.map(colour => new Motes(piece, root, 4, new THREE.OctahedronGeometry(0.022, 0), lampMaterial(colour)));
+    const fire = COLOURS.map(colour => new Motes(piece, root, 4, shapes.octahedron(0.022, 0), lampMaterial(colour)));
     const flash = new Glow(piece, root, 0xe9f6ff, 0.7, [0.06, 0.08, EYE_RADIUS * 1.2]);
     const spin = new Spring(0, 1.1, 0.6);
     return f => {
@@ -230,9 +231,9 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
     const stamen = piece.part("stamen");
     const root = flower.parent!;
     const soft = piece.soft(flower);
-    const threads = new Motes(piece, root, 14, new THREE.CylinderGeometry(0.004, 0.006, 1, 5), std(0xf0d9a0, 0.2, 0.4));
-    const anthers = new Motes(piece, root, 14, new THREE.SphereGeometry(0.0125, 8, 6), lampMaterial(0xf6c95a));
-    const fall = new Motes(piece, root, 5, new THREE.SphereGeometry(0.05, 10, 8), phys(0xf0a7bd, { roughness: 0.5, sheen: 0.6 }));
+    const threads = new Motes(piece, root, 14, shapes.cylinder(0.004, 0.006, 1, 5), std(0xf0d9a0, 0.2, 0.4));
+    const anthers = new Motes(piece, root, 14, shapes.sphere(0.0125, 8, 6), lampMaterial(0xf6c95a));
+    const fall = new Motes(piece, root, 5, shapes.sphere(0.05, 10, 8), phys(0xf0a7bd, { roughness: 0.5, sheen: 0.6 }));
     const bloom = new Spring(0.4, 0.9, 0.55);
     return f => {
       const k = bloom.to(0.35 + f.awake * 0.4 + f.world.snow * 0.5 + f.joy * 0.45, f.dt);
@@ -271,8 +272,8 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
     const star = piece.part("pupil");
     const root = star.parent!;
     const soft = piece.soft(star);
-    const shoot = new Motes(piece, root, 12, new THREE.SphereGeometry(0.018, 10, 8), lampMaterial(0xffe9a8));
-    const twinkles = new Motes(piece, root, 7, new THREE.OctahedronGeometry(0.024, 0), lampMaterial(0xfff2c0));
+    const shoot = new Motes(piece, root, 12, shapes.sphere(0.018, 10, 8), lampMaterial(0xffe9a8));
+    const twinkles = new Motes(piece, root, 7, shapes.octahedron(0.024, 0), lampMaterial(0xfff2c0));
     const glow = new Glow(piece, root, 0xffe9b0, 0.55, [0, 0, EYE_RADIUS * 1.1]);
     const spin = new Spring(0, 0.9, 0.55);
     let turns = 0;
@@ -364,13 +365,13 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
     const pupil = piece.part("pupil");
     const cut = piece.part("cut");
     const root = pupil.parent!;
-    const flame = new THREE.ConeGeometry(0.018, 1, 5);
+    const flame = shapes.cone(0.018, 1, 5);
     flame.translate(0, 0.5, 0);
     const corona = new Motes(piece, root, 26, flame, new THREE.MeshBasicMaterial({ color: 0xffa94d, transparent: true, opacity: 0.7, depthWrite: false }));
     const ring = new Glow(piece, root, 0xffe9c4, 0.95, [0, 0, EYE_RADIUS * 0.98]);
     const diamond = new Glow(piece, root, 0xffffff, 0.34);
-    const spark = new Motes(piece, root, 1, new THREE.OctahedronGeometry(0.045, 1), lampMaterial(0xfffdf2));
-    const prominences = [0, 1, 2].map(i => ({ a: 0.7 + i * 2.1, one: piece.bring(root, mesh(new THREE.TorusGeometry(0.035, 0.007, 6, 16, Math.PI), lampMaterial(0xff6a4d))) }));
+    const spark = new Motes(piece, root, 1, shapes.octahedron(0.045, 1), lampMaterial(0xfffdf2));
+    const prominences = [0, 1, 2].map(i => ({ a: 0.7 + i * 2.1, one: piece.bring(root, mesh(shapes.torus(0.035, 0.007, 6, 16, Math.PI), lampMaterial(0xff6a4d))) }));
     return f => {
       const k = (f.c * 0.07) % 1;
       // Across, and off the far limb; totality; and back in on the near one.
@@ -410,7 +411,7 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
     const root = quill.parent!;
     const pen = piece.pivot([quill], [-0.115, -0.21, EYE_RADIUS]);
     const DOTS = 64;
-    const ink = new Motes(piece, root, DOTS, new THREE.SphereGeometry(0.0115, 8, 6), std(0x15306e, 0.1, 0.2));
+    const ink = new Motes(piece, root, DOTS, shapes.sphere(0.0115, 8, 6), std(0x15306e, 0.1, 0.2));
     const line: Array<{ x: number; y: number; born: number }> = Array.from({ length: DOTS }, () => ({ x: 0, y: 0, born: -99 }));
     let next = 0;
     let laid = new THREE.Vector2(9, 9);
@@ -486,7 +487,7 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
     const resin = piece.soft(iris);
     const fly = insect("bee");
     const guest = piece.bring(root, group(fly.group));
-    const bubbles = new Motes(piece, root, 16, new THREE.SphereGeometry(0.011, 8, 6), phys(0xffe2a0, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.75 }));
+    const bubbles = new Motes(piece, root, 16, shapes.sphere(0.011, 8, 6), phys(0xffe2a0, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.75 }));
     const warm = new Glow(piece, root, 0xffb347, 0.9, [0, 0, EYE_RADIUS * 0.9]);
     return f => {
       reflex(f, 5);
@@ -514,7 +515,7 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
     const root = iris.parent!;
     const cloud = piece.soft(iris);
     const N = 46;
-    const stars = new Motes(piece, root, N, new THREE.OctahedronGeometry(0.0115, 0), lampMaterial(0xf3e6ff));
+    const stars = new Motes(piece, root, N, shapes.octahedron(0.0115, 0), lampMaterial(0xf3e6ff));
     const born = new Glow(piece, root, 0xe3b8ff, 0.2);
     return f => {
       reflex(f, 7, 1.3);
@@ -551,7 +552,7 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
     const tube = new THREE.TubeGeometry(curve, SEGMENTS, 0.0068, 6);
     const vine = piece.bring(root, mesh(tube, std(0x2c6b3b, 0, 0.6)));
     const LEAVES = 16;
-    const leafShape = new THREE.SphereGeometry(0.034, 10, 8);
+    const leafShape = shapes.sphere(0.034, 10, 8);
     const leaves = new Motes(piece, root, LEAVES, leafShape, phys(0x8fe08a, { roughness: 0.4, sheen: 0.5 }));
     const flowers = new Motes(piece, root, 5, extrude(radialShape(40, (_i, a) => 0.016 + 0.018 * Math.abs(Math.cos(a * 2.5))), 0.006, 0.003, 6), phys(0xfff4f7, { roughness: 0.4 }));
     const grown = new Spring(0.2, 0.6, 0.8);
@@ -589,7 +590,7 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
     const iris = piece.part("iris");
     const root = iris.parent!;
     const tea = piece.soft(iris);
-    const leaf = new THREE.SphereGeometry(0.05, 12, 8);
+    const leaf = shapes.sphere(0.05, 12, 8);
     const leaves = new Motes(piece, root, 5, leaf, phys(0x5f7a35, { roughness: 0.5, sheen: 0.4 }));
     const steam = new Puffs(piece, root, 5, 0xffffff, 0.22);
     let swirl = 0;
@@ -619,7 +620,7 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
     const root = iris.parent!;
     const dial = piece.soft(iris);
     const N = 34;
-    const bubbles = new Motes(piece, root, N, new THREE.SphereGeometry(0.012, 10, 8), phys(0xfff6dc, { roughness: 0.03, clearcoat: 1, transparent: true, opacity: 0.8 }));
+    const bubbles = new Motes(piece, root, N, shapes.sphere(0.012, 10, 8), phys(0xfff6dc, { roughness: 0.03, clearcoat: 1, transparent: true, opacity: 0.8 }));
     const pops = [0, 1, 2].map(() => new Ripple(piece, root, 0xfff2cc, 0.008, 0.045));
     const gleam = new Glow(piece, root, 0xffefc0, 0.3);
     return f => {
@@ -685,7 +686,7 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
     const tide = piece.soft(iris);
     const one = turtle(0x7a6a33, 0x86b56a);
     const swimmer = piece.bring(root, group(one.group));
-    const bubbles = new Motes(piece, root, 6, new THREE.SphereGeometry(0.01, 8, 6), phys(0xe9fbff, { roughness: 0.04, clearcoat: 1, transparent: true, opacity: 0.8 }));
+    const bubbles = new Motes(piece, root, 6, shapes.sphere(0.01, 8, 6), phys(0xe9fbff, { roughness: 0.04, clearcoat: 1, transparent: true, opacity: 0.8 }));
     return f => {
       reflex(f, 15, 0.8);
       tide.redraw((r, a, o) => {
@@ -715,13 +716,13 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
     const root = iris.parent!;
     const wood = piece.soft(iris);
     const BEADS = 8;
-    const body = new Motes(piece, root, BEADS, new THREE.SphereGeometry(0.03, 14, 10), phys(0x9edb4f, { roughness: 0.4, clearcoat: 0.5 }));
-    const stripes = new Motes(piece, root, BEADS, new THREE.SphereGeometry(0.019, 10, 8), phys(0xf5f07a, { roughness: 0.4 }));
+    const body = new Motes(piece, root, BEADS, shapes.sphere(0.03, 14, 10), phys(0x9edb4f, { roughness: 0.4, clearcoat: 0.5 }));
+    const stripes = new Motes(piece, root, BEADS, shapes.sphere(0.019, 10, 8), phys(0xf5f07a, { roughness: 0.4 }));
     const skin = phys(0x7cc43a, { roughness: 0.4, clearcoat: 0.5 });
-    const head = piece.bring(root, group(mesh(new THREE.SphereGeometry(0.038, 16, 12), skin)));
+    const head = piece.bring(root, group(mesh(shapes.sphere(0.038, 16, 12), skin)));
     const eyes = [-1, 1].map((side, i) => new MiniEye(piece, head, [0.014, 0.026, side * 0.016], [0.35, 1, side * 0.3], 0.0155, i + 6, 0x3b5a1c));
-    const horns = [-1, 1].map(side => { const horn = mesh(new THREE.CapsuleGeometry(0.0035, 0.026, 3, 6), std(0x2c3a16, 0, 0.5), 0.016, 0.034, side * 0.022); horn.rotation.set(side * 0.7, 0, -0.9); head.add(horn); return horn; });
-    const leaves = new Motes(piece, root, 4, new THREE.SphereGeometry(0.04, 10, 8), phys(0xe0702c, { roughness: 0.5 }));
+    const horns = [-1, 1].map(side => { const horn = mesh(shapes.capsule(0.0035, 0.026, 3, 6), std(0x2c3a16, 0, 0.5), 0.016, 0.034, side * 0.022); horn.rotation.set(side * 0.7, 0, -0.9); head.add(horn); return horn; });
+    const leaves = new Motes(piece, root, 4, shapes.sphere(0.04, 10, 8), phys(0xe0702c, { roughness: 0.5 }));
     let along = 0;
     return f => {
       reflex(f, 17, 0.7);
@@ -756,9 +757,9 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
     const iris = piece.part("iris");
     const root = iris.parent!;
     const rock = piece.soft(iris);
-    const shard = new THREE.CylinderGeometry(0, 0.032, 0.07, 6);
+    const shard = shapes.cylinder(0, 0.032, 0.07, 6);
     shard.translate(0, 0.08, 0);
-    const prism = new THREE.CylinderGeometry(0.032, 0.024, 0.045, 6);
+    const prism = shapes.cylinder(0.032, 0.024, 0.045, 6);
     prism.translate(0, 0.0225, 0);
     const N = 18;
     const glassy = (colour: number) => phys(colour, { roughness: 0.06, clearcoat: 1, flatShading: true, emissive: colour, emissiveIntensity: 0.18 });
@@ -798,7 +799,7 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
   "round-glasses": piece => {
     const glasses = piece.part("glasses");
     const fog = new Fog(piece, glasses, 0.47, [0, 0, 0.772]);
-    const page = new Motes(piece, glasses, 12, new THREE.PlaneGeometry(0.1, 0.012), new THREE.MeshBasicMaterial({ color: 0x2b5fb8, transparent: true, opacity: 0.34, depthWrite: false }));
+    const page = new Motes(piece, glasses, 12, shapes.plane(0.1, 0.012), new THREE.MeshBasicMaterial({ color: 0x2b5fb8, transparent: true, opacity: 0.34, depthWrite: false }));
     const push = new Spring(0, 5, 0.5);
     let slide = 0;
     let breath = 0;
@@ -832,19 +833,19 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
     const patch = piece.part("patch");
     const flap = piece.pivot([patch], [-0.4, 0.3, 0.72]);
     const root = flap.parent!;
-    const coin = piece.bring(root, group(mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.016, 28), std(0xf0c14a, 0.9, 0.25)), mesh(new THREE.TorusGeometry(0.07, 0.006, 6, 24), std(0xd19a26, 0.9, 0.3), 0, 0.009, 0)));
+    const coin = piece.bring(root, group(mesh(shapes.cylinder(0.09, 0.09, 0.016, 28), std(0xf0c14a, 0.9, 0.25)), mesh(shapes.torus(0.07, 0.006, 6, 24), std(0xd19a26, 0.9, 0.3), 0, 0.009, 0)));
     coin.children[1].rotation.x = Math.PI / 2;
     const skull = piece.bring(patch, (() => {
       const bone = phys(0xf4efe2, { roughness: 0.4, clearcoat: 0.4 });
       const dark = std(0x0d0d0f, 0, 0.5);
-      const top = mesh(new THREE.SphereGeometry(0.1, 18, 14), bone);
+      const top = mesh(shapes.sphere(0.1, 18, 14), bone);
       top.scale.set(1, 0.9, 0.4);
-      const jaw = mesh(new THREE.BoxGeometry(0.09, 0.055, 0.04), bone, 0, -0.09, 0.004);
+      const jaw = mesh(shapes.box(0.09, 0.055, 0.04), bone, 0, -0.09, 0.004);
       const g = group(top, jaw);
       for (const side of [-1, 1]) {
-        const socket = mesh(new THREE.SphereGeometry(0.026, 12, 8), dark, side * 0.038, -0.008, 0.034);
+        const socket = mesh(shapes.sphere(0.026, 12, 8), dark, side * 0.038, -0.008, 0.034);
         socket.scale.z = 0.4;
-        const limb = mesh(new THREE.CapsuleGeometry(0.014, 0.26, 4, 8), bone, 0, -0.1, -0.02);
+        const limb = mesh(shapes.capsule(0.014, 0.26, 4, 8), bone, 0, -0.1, -0.02);
         limb.rotation.z = side * 1.05;
         g.add(socket, limb);
       }
@@ -885,8 +886,8 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
       const x = Math.cos(a) * 0.43, y = Math.sin(a) * 0.43, z = out(0.43, 1);
       return { a, pivot: piece.pivot([lashes[i]], [x, y, z]), tip: [Math.cos(a) * length, Math.sin(a) * length + length * 0.45, 0.08] as const };
     });
-    const drops = new Motes(piece, root, lashes.length, new THREE.SphereGeometry(0.022, 12, 8), phys(0xdff3ff, { roughness: 0.03, clearcoat: 1, transparent: true, opacity: 0.85 }));
-    const flakes = new Motes(piece, root, lashes.length, new THREE.IcosahedronGeometry(0.026, 0), phys(0xffffff, { roughness: 0.5 }));
+    const drops = new Motes(piece, root, lashes.length, shapes.sphere(0.022, 12, 8), phys(0xdff3ff, { roughness: 0.03, clearcoat: 1, transparent: true, opacity: 0.85 }));
+    const flakes = new Motes(piece, root, lashes.length, shapes.icosahedron(0.026, 0), phys(0xffffff, { roughness: 0.5 }));
     const at = new THREE.Vector3();
     return f => {
       // Batted, twice, when it is pleased; a wave along them now and then.
@@ -913,9 +914,9 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
     const glasses = piece.part("glasses");
     const white = phys(0xf6f8fb, { roughness: 0.25, clearcoat: 0.6 });
     const red = phys(0xe2483d, { roughness: 0.3, clearcoat: 0.6 });
-    const fuselage = mesh(new THREE.CapsuleGeometry(0.018, 0.13, 6, 12), white);
+    const fuselage = mesh(shapes.capsule(0.018, 0.13, 6, 12), white);
     fuselage.rotation.z = Math.PI / 2;
-    const prop = mesh(new THREE.BoxGeometry(0.004, 0.09, 0.008), std(0x2b2f36, 0.4, 0.4), 0.09, 0, 0);
+    const prop = mesh(shapes.box(0.004, 0.09, 0.008), std(0x2b2f36, 0.4, 0.4), 0.09, 0, 0);
     const plane = piece.bring(glasses, group(fuselage, box(0.045, 0.008, 0.2, red, 0.015, 0.012, 0), box(0.026, 0.006, 0.08, red, -0.072, 0.008, 0), box(0.026, 0.04, 0.006, red, -0.074, 0.024, 0), prop));
     const trail = new Puffs(piece, glasses, 9, 0xffffff, 0.07);
     const sun = new Glow(piece, glasses, 0xffc27a, 0.5);
@@ -949,10 +950,10 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
   "s33-titanium-visor": piece => {
     const glasses = piece.part("glasses");
     const light = std(0x9ff4ff, 0, 0.3, { emissive: 0x58e6ff, emissiveIntensity: 1.2 });
-    const eye = piece.bring(glasses, group(mesh(new THREE.SphereGeometry(0.5, 24, 16), light)));
+    const eye = piece.bring(glasses, group(mesh(shapes.sphere(0.5, 24, 16), light)));
     const smile = new Tendril(light, 0.36, t => 0.024 * Math.sqrt(Math.max(0.05, 1 - (2 * t - 1) ** 6)), 18, 8);
     piece.bring(glasses, smile.mesh);
-    const scan = new Motes(piece, glasses, 13, new THREE.BoxGeometry(0.03, 0.1, 0.006), light);
+    const scan = new Motes(piece, glasses, 13, shapes.box(0.03, 0.1, 0.006), light);
     const halo = new Glow(piece, glasses, 0x7cecff, 0.5);
     const want = { x: 0, y: 0 };
     const now = { x: 0, y: 0 };
@@ -994,10 +995,10 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
     const glass = piece.part("glass");
     const eyepiece = piece.pivot([glass], [-0.34, -0.36, 0.72]);
     const fog = new Fog(piece, glass, 0.465, [0, 0, 0.752]);
-    const cloth = mesh(new THREE.PlaneGeometry(0.26, 0.26, 8, 8), phys(0xfdfbf5, { roughness: 0.8, sheen: 0.6, side: THREE.DoubleSide }));
+    const cloth = mesh(shapes.plane(0.26, 0.26, 8, 8), phys(0xfdfbf5, { roughness: 0.8, sheen: 0.6, side: THREE.DoubleSide }));
     const soft = piece.soft(cloth);
     const rag = piece.bring(glass, group(cloth));
-    const gleam = new Motes(piece, glass, 2, new THREE.PlaneGeometry(0.05, 0.9), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4, depthWrite: false }));
+    const gleam = new Motes(piece, glass, 2, shapes.plane(0.05, 0.9), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4, depthWrite: false }));
     const pop = new Spring(0, 2, 0.28);
     return f => {
       const k = Math.max(-0.1, pop.to(f.joy > 0.3 ? 1 : 0, f.dt));
@@ -1082,7 +1083,7 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
     const steps = piece.all("step");
     const root = steps[0].parent!;
     const springs = steps.map(() => new Spring(0, 2.4, 0.5));
-    const rays = new Motes(piece, root, 16, new THREE.ConeGeometry(0.012, 0.16, 4), std(0xe3c587, 0.8, 0.25));
+    const rays = new Motes(piece, root, 16, shapes.cone(0.012, 0.16, 4), std(0xe3c587, 0.8, 0.25));
     const glow = new Glow(piece, root, 0xffe6b0, 0.9, [0, 0, 0.8]);
     const fan = new Spring(0, 1.4, 0.45);
     return f => {
@@ -1115,7 +1116,7 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
     const cars = [0xf2ead8, 0x2f6fd6].map(colour => piece.bring(glasses, group(car(colour))));
     const smoke = new Puffs(piece, glasses, 8, 0xe9e4da, 0.09);
     const lights = [0, 1, 2].map(i => new Glow(piece, glasses, 0xff4b3a, 0.16, [-0.1 + i * 0.1, 0.36, 0.86]));
-    const lamps = [0, 1, 2].map(i => piece.bring(glasses, mesh(new THREE.SphereGeometry(0.022, 12, 8), lampMaterial(0xff4b3a), -0.1 + i * 0.1, 0.36, 0.8)));
+    const lamps = [0, 1, 2].map(i => piece.bring(glasses, mesh(shapes.sphere(0.022, 12, 8), lampMaterial(0xff4b3a), -0.1 + i * 0.1, 0.36, 0.8)));
     const RX = 0.56, RY = 0.282;
     let race = 0;
     const gap = [0, 0];
@@ -1190,7 +1191,7 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
       return new Glow(piece, window_, COLOURS[i], 0.46, [Math.cos(a) * 0.43, Math.sin(a) * 0.43, 0.76]);
     });
     // Dust in the light, taking the colour it passes through.
-    const dust = COLOURS.map(colour => new Motes(piece, window_, 4, new THREE.OctahedronGeometry(0.012, 0), lampMaterial(colour)));
+    const dust = COLOURS.map(colour => new Motes(piece, window_, 4, shapes.octahedron(0.012, 0), lampMaterial(colour)));
     const turn = new Spring(0, 0.8, 0.6);
     return f => {
       const n = Math.floor(f.c / 4.5) + (f.joy > 0.4 ? 1 : 0);
@@ -1215,9 +1216,9 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
   /* A penguin has found the only snow for miles, and it is on your goggles. */
   "s33v4-orbital-snowgoggle": piece => {
     const mask = piece.part("mask");
-    const snow = new THREE.SphereGeometry(1, 28, 12);
+    const snow = shapes.sphere(1, 28, 12);
     const drift = piece.bring(mask, mesh(snow, phys(0xffffff, { roughness: 0.65, sheen: 0.5 }), 0, 0.385, 0.71));
-    const flakes = new Motes(piece, mask, 16, new THREE.IcosahedronGeometry(0.013, 0), phys(0xffffff, { roughness: 0.5 }));
+    const flakes = new Motes(piece, mask, 16, shapes.icosahedron(0.013, 0), phys(0xffffff, { roughness: 0.5 }));
     const pip = penguin();
     const walker = piece.bring(mask, group(pip.group));
     const deep = new Spring(0.4, 0.8, 0.7);
@@ -1259,8 +1260,8 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
     const glass = piece.part("glass");
     const root = visor.parent!;
     const brim = piece.pivot([visor], [0, 0.52, 0.5]);
-    const wind = new Motes(piece, root, 22, new THREE.CapsuleGeometry(0.005, 0.05, 3, 6), lampMaterial(0xffca7a));
-    const world = piece.bring(root, group(mesh(new THREE.SphereGeometry(0.06, 20, 14), std(0x9b9086, 0.2, 0.7)), mesh(new THREE.SphereGeometry(0.0615, 20, 14, 0, Math.PI), std(0xe9d8bd, 0.1, 0.6))));
+    const wind = new Motes(piece, root, 22, shapes.capsule(0.005, 0.05, 3, 6), lampMaterial(0xffca7a));
+    const world = piece.bring(root, group(mesh(shapes.sphere(0.06, 20, 14), std(0x9b9086, 0.2, 0.7)), mesh(shapes.sphere(0.0615, 20, 14, 0, Math.PI), std(0xe9d8bd, 0.1, 0.6))));
     const sun = new Glow(piece, root, 0xffc46a, 0.6);
     const down = new Spring(0, 1.1, 0.45);
     return f => {
@@ -1296,18 +1297,18 @@ export const EYE_SOULS: Record<string, SoulBuilder> = {
   "s33v4-space-neptune-depth": piece => {
     const inner = piece.part("inner");
     const root = inner.parent!;
-    const beam = piece.bring(root, group(new THREE.Mesh(new THREE.RingGeometry(0.3, 0.495, 18, 1, 0, 0.9), new THREE.MeshBasicMaterial({ color: 0x7fd4ff, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide })), box(0.2, 0.008, 0.006, lampMaterial(0xbfeaff), 0.395, 0, 0)));
+    const beam = piece.bring(root, group(new THREE.Mesh(shapes.ring(0.3, 0.495, 18, 1, 0, 0.9), new THREE.MeshBasicMaterial({ color: 0x7fd4ff, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide })), box(0.2, 0.008, 0.006, lampMaterial(0xbfeaff), 0.395, 0, 0)));
     beam.children[0].rotation.z = -0.9;
-    const blips = [0, 1, 2, 3].map(i => ({ a: hash(i * 2 + 1) * TAU, r: 0.35 + hash(i + 4) * 0.11, glow: new Glow(piece, root, 0x9be4ff, 0.16), dot: piece.bring(root, mesh(new THREE.SphereGeometry(0.014, 10, 8), lampMaterial(0xbfeaff))) }));
+    const blips = [0, 1, 2, 3].map(i => ({ a: hash(i * 2 + 1) * TAU, r: 0.35 + hash(i + 4) * 0.11, glow: new Glow(piece, root, 0x9be4ff, 0.16), dot: piece.bring(root, mesh(shapes.sphere(0.014, 10, 8), lampMaterial(0xbfeaff))) }));
     const deep = fish({ body: 0x2b3a6a, belly: 0x5468a6, round: 1.35, iris: 0xd8f6ff });
     const angler = piece.bring(root, group(deep.group));
     const rod = new Tendril(std(0x2b3a6a, 0, 0.5), 0.36, t => 0.018 * (1 - t * 0.6), 12, 6);
     rod.mesh.position.set(0.16, 0.16, 0);
     rod.mesh.rotation.z = -0.5;
-    const lure = mesh(new THREE.SphereGeometry(0.05, 12, 10), lampMaterial(0xc9fff0));
+    const lure = mesh(shapes.sphere(0.05, 12, 10), lampMaterial(0xc9fff0));
     angler.children[0].add(rod.mesh, lure);
     const shine = new Glow(piece, angler, 0x9dffe6, 0.7);
-    const bubbles = new Motes(piece, root, 8, new THREE.SphereGeometry(0.014, 8, 6), phys(0xdff5ff, { roughness: 0.04, clearcoat: 1, transparent: true, opacity: 0.75 }));
+    const bubbles = new Motes(piece, root, 8, shapes.sphere(0.014, 8, 6), phys(0xdff5ff, { roughness: 0.04, clearcoat: 1, transparent: true, opacity: 0.75 }));
     return f => {
       const sweep = -f.c * 1.15;
       piece.turn(inner, 0, 0, f.c * 0.2);

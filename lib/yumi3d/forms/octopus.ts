@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { TUBE_RADIUS } from "../anatomy";
 import { buildOctopus } from "../companions";
 import { group, mesh } from "../outfitKit";
+import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { ball, tube, type V3 } from "../souls/foxShape";
 import { beads } from "../souls/insectShape";
@@ -124,7 +125,7 @@ function buildHugger(): FormPiece {
 
 /** An anchor up +Y, held at the origin near its top: a brass shank, a stock across it, two arms of sea glass, a rope about it. */
 function anchorOf(d: Dress) {
-  const shank = new THREE.CylinderGeometry(0.0155, 0.021, 0.92, 10), stock = new THREE.CylinderGeometry(0.0125, 0.0125, 0.34, 8), eye = new THREE.TorusGeometry(0.044, 0.0095, 6, 18);
+  const shank = shapes.cylinder(0.0155, 0.021, 0.92, 10), stock = shapes.cylinder(0.0125, 0.0125, 0.34, 8), eye = shapes.torus(0.044, 0.0095, 6, 18);
   for (const g of [shank, stock, eye]) g.deleteAttribute("uv");
   // Half a crescent, from the foot of the shank up to its fluke.
   const crescent = [[0, -0.6], [0.11, -0.585], [0.205, -0.52], [0.262, -0.42], [0.275, -0.36], [0.31, -0.37], [0.285, -0.255], [0.19, -0.335], [0.226, -0.345], [0.205, -0.405], [0.155, -0.475], [0.08, -0.52], [0, -0.53]] as const;
@@ -141,16 +142,16 @@ function anchorOf(d: Dress) {
 
 /** A ship's porthole for a shield, its face to +Z: a bolted ring of brass on its hinge, thick glass, the deep sea in it. */
 function porthole(r: number, d: Dress) {
-  const glass = new THREE.SphereGeometry(r * 0.86, 20, 5, 0, Math.PI * 2, 0, Math.PI * 0.3).rotateX(Math.PI / 2), back = new THREE.CircleGeometry(r * 0.88, 24), bar = new THREE.CylinderGeometry(0.0125, 0.0125, r * 1.9, 8);
+  const glass = shapes.sphere(r * 0.86, 20, 5, 0, Math.PI * 2, 0, Math.PI * 0.3).rotateX(Math.PI / 2), back = shapes.circle(r * 0.88, 24), bar = shapes.cylinder(0.0125, 0.0125, r * 1.9, 8);
   for (const g of [glass, back, bar]) g.deleteAttribute("uv");
-  const line = new THREE.TorusGeometry(r * 0.8, r * 0.025, 4, 26);
+  const line = shapes.torus(r * 0.8, r * 0.025, 4, 26);
   line.deleteAttribute("uv");
   return group(
     boltedRing(r, r * 0.16, 10, d.brass), at(mesh(back, d.sea), 0, 0, -0.004), at(mesh(glass, d.bubble), 0, 0, -r * 0.52), at(mesh(line, d.dark), 0, 0, 0.004),
     // A ray of brass from the sea's light in the middle of it to each side, as a compass has.
     ...Array.from({ length: 8 }, (_, i) => turned(mesh(cutStone(mirrored([[0, r * (i % 2 ? 0.5 : 0.72)], [r * 0.065, r * 0.24], [0, r * 0.1]]), r * 0.05, { cuts: [[0.3, 1]] }), i % 2 ? d.brass : d.crystal), 0, 0, (i / 8) * Math.PI * 2)),
     at(setGem(r * 0.16, d.glass, d.brass, { sides: 12, claws: 6 }), 0, 0, r * 0.05),
-    ...SIDES.map(side => turned(mesh(new THREE.CylinderGeometry(r * 0.07, r * 0.07, r * 0.26, 8), d.brass, side * r * 1.17, 0, 0.0), 0, 0, 0)),
+    ...SIDES.map(side => turned(mesh(shapes.cylinder(r * 0.07, r * 0.07, r * 0.26, 8), d.brass, side * r * 1.17, 0, 0.0), 0, 0, 0)),
     mesh(bar, d.dark, 0, 0, -0.03),
   );
 }
@@ -191,9 +192,9 @@ function buildDeepKnight(): FormPiece {
     // Down, forward, and twice about what it holds: an octopus has no hand.
     const coil = Array.from({ length: 11 }, (_, i): V3 => { const a = (i / 10) * Math.PI * 2 * 1.4, r = 0.05; return [Math.sin(a) * r * -side, -0.4 - i * 0.0125, 0.152 - Math.cos(a) * r]; });
     const one = arm([[0, 0, 0], [side * 0.09, -0.14, -0.02], [side * 0.1, -0.29, 0.0], [side * 0.045, -0.39, 0.065], ...coil], 0.076, main, 46, 0.42);
-    const cap = new THREE.SphereGeometry(0.108, 16, 6, 0, Math.PI * 2, 0, Math.PI * 0.46);
+    const cap = shapes.sphere(0.108, 16, 6, 0, Math.PI * 2, 0, Math.PI * 0.46);
     cap.deleteAttribute("uv");
-    const lip = new THREE.TorusGeometry(0.107, 0.009, 4, 16);
+    const lip = shapes.torus(0.107, 0.009, 4, 16);
     lip.deleteAttribute("uv");
     const pauldron = turned(at(group(mesh(cap, d.brass), turned(mesh(lip, d.brass, 0, 0.012, 0), Math.PI / 2), ...Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * Math.PI * 2; return turned(at(rivet(0.0095, d.brass), Math.sin(a) * 0.106, 0.036, Math.cos(a) * 0.106), 0, a, 0); }), turned(at(setGem(0.03, d.glass, d.brass, { sides: 8 }), 0, 0.108, 0), -Math.PI / 2)), side * 0.02, -0.02, 0), 0, 0, side * -0.62);
     const shoulder = group(one.mesh, suckers(one, 6, () => new THREE.Vector3(-side * 0.4, 0, 1), d.cup, { from: 0.2, to: 0.62, size: 0.32 }), cuff(one, 0.3, d, [side, 0, 0.5]), pauldron);
@@ -216,7 +217,7 @@ function buildDeepKnight(): FormPiece {
   const UP = [0, 0.05, 0.03] as const, DOWN = [0, -0.04, 0.1] as const;
   face.look.group.position.set(...UP);
   // His helmet: a globe of glass, a window ring of brass before his face, one at each ear, a crown plate, a collar that it screws down on.
-  const globe = new THREE.SphereGeometry(0.69, 26, 14, 0, Math.PI * 2, 0, Math.PI * 0.82), plateTop = new THREE.SphereGeometry(0.705, 20, 4, 0, Math.PI * 2, 0, Math.PI * 0.14), low = new THREE.LatheGeometry([[0.36, -0.42], [0.46, -0.42], [0.48, -0.38], [0.46, -0.34], [0.43, -0.32]].map(([x, y]) => new THREE.Vector2(x, y)), 28);
+  const globe = shapes.sphere(0.69, 26, 14, 0, Math.PI * 2, 0, Math.PI * 0.82), plateTop = shapes.sphere(0.705, 20, 4, 0, Math.PI * 2, 0, Math.PI * 0.14), low = new THREE.LatheGeometry([[0.36, -0.42], [0.46, -0.42], [0.48, -0.38], [0.46, -0.34], [0.43, -0.32]].map(([x, y]) => new THREE.Vector2(x, y)), 28);
   for (const g of [globe, plateTop, low]) g.deleteAttribute("uv");
   const bar = (points: readonly V3[]) => { const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p))), 10, 0.021, 5); g.deleteAttribute("uv"); return mesh(g, d.brass); };
   const MID: V3 = [0, 0.16, -0.05], onGlobe = (a: number, b: number, r = 0.7): V3 => [MID[0] + Math.sin(a) * Math.cos(b) * r, MID[1] + Math.sin(b) * r, MID[2] + Math.cos(a) * Math.cos(b) * r];

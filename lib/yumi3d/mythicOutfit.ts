@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { TUBE_FRONT } from "./anatomy";
 import { life } from "./livingPieces";
+import { shapes } from "./shapes";
 import {
   SHELL_REPEAT, bendToEye, clothBand, extrude, group, irisCap, lathe, mesh, paint, phys,
   radialShape, roundedRect, std, tail, taperedTube, tintedLens,
@@ -367,7 +368,7 @@ function buildOwlSpectacles(): THREE.Object3D {
     g.add(mesh(extrude(tuft, 0.025, 0.006, 10), metal, x + side * 0.12, 0.22, frameZ(0.79, k, x)));
   }
   const bridge = rod([[-0.05, 0.05, 0.79], [0, 0.09, 0.8], [0.05, 0.05, 0.79]], 0.018, metal);
-  const owlEye = mesh(new THREE.SphereGeometry(0.035, 14, 10), enamel(0xe3c25e, 0.3), 0, 0.1, 0.81);
+  const owlEye = mesh(shapes.sphere(0.035, 14, 10), enamel(0xe3c25e, 0.3), 0, 0.1, 0.81);
   return group(g, bridge, owlEye);
 }
 
@@ -411,7 +412,7 @@ function buildLaurelCrown(): THREE.Object3D {
       }
     }
   }
-  const knot = mesh(new THREE.SphereGeometry(0.05, 16, 12), metal, 0, 0.02, 0);
+  const knot = mesh(shapes.sphere(0.05, 16, 12), metal, 0, 0.02, 0);
   return group(g, knot, tubeClamp(gold(), 0.02));
 }
 
@@ -444,8 +445,8 @@ function buildValkyrieWings(): THREE.Object3D {
     // Living (2026-12-09): the wings beat slowly, together.
     g.add(life(wing, { kind: "rock", axis: "x", amp: 0.16, speed: 0.5, phase: side > 0 ? 0 : Math.PI }));
   }
-  const gem = mesh(new THREE.OctahedronGeometry(0.07, 0), enamel(0x7fd3ff, 0.5, 0.15), 0, 0.12, 0);
-  const crest = mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.08, 16), metal, 0, 0.04, 0);
+  const gem = mesh(shapes.octahedron(0.07, 0), enamel(0x7fd3ff, 0.5, 0.15), 0, 0.12, 0);
+  const crest = mesh(shapes.cylinder(0.05, 0.07, 0.08, 16), metal, 0, 0.04, 0);
   return life(group(g, crest, gem, tubeClamp(metal, 0.024)), { kind: "voice", sound: "rustle" });
 }
 
@@ -479,10 +480,10 @@ function buildPhoenixCrown(): THREE.Object3D {
     // Living (2026-12-09): the plumes ripple back like flame.
     tails.add(life(mesh(taperedTube(path, t => 0.03 * (1 - t) + 0.006 + 0.025 * Math.sin(t * Math.PI), 60, 10), enamel(hue, 0.35, 0.3)),
       { kind: "ripple", along: "x", across: "y", amp: 0.03, waves: 1.1, speed: 0.6 + z * 3, from: "max" }));
-    const eye = mesh(new THREE.SphereGeometry(0.035, 12, 10), metal, pts[20].x, pts[20].y, pts[20].z);
+    const eye = mesh(shapes.sphere(0.035, 12, 10), metal, pts[20].x, pts[20].y, pts[20].z);
     tails.add(eye);
   }
-  const jewel = mesh(new THREE.SphereGeometry(0.05, 16, 12), jade(0x3fbf8f), 0, 0.14, 0.24);
+  const jewel = mesh(shapes.sphere(0.05, 16, 12), jade(0x3fbf8f), 0, 0.14, 0.24);
   // …and embers lift off the crest.
   life(crest, { kind: "emit", what: "embers", at: [0, 0.3, 0], size: 0.05, colour: 0xffa040, rate: 3 }, { kind: "voice", sound: "sizzle" });
   return group(base, crest, tails, jewel, tubeClamp(gold(), 0.02));
@@ -524,7 +525,7 @@ function buildGoldenFleece(): NeckPiece {
   right.rotation.z = -0.1;
   // A ram's-head clasp: a disc with two curled horns.
   const metal = divineGold(0.3);
-  const disc = mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.04, 24), metal, 0, 0, 0.05);
+  const disc = mesh(shapes.cylinder(0.07, 0.07, 0.04, 24), metal, 0, 0, 0.05);
   disc.rotation.x = Math.PI / 2;
   const horns = [-1, 1].map(side => {
     const pts: Array<[number, number, number]> = [];
@@ -543,8 +544,8 @@ function buildSelkieShawl(): NeckPiece {
   const band = clothBand(sealskin, 0.3, 0.06);
   const drape = tail(0.42, 0.22, sealskin);
   drape.rotation.set(-0.1, 0, 0.08);
-  const pearls = [-0.06, 0, 0.06].map((x, i) => mesh(new THREE.SphereGeometry(0.04 + (i === 1 ? 0.01 : 0), 18, 14), pearl(), x, -0.42 - (i === 1 ? 0.05 : 0), 0.03));
-  const clasp = mesh(new THREE.TorusGeometry(0.05, 0.015, 10, 28), silver(), 0, 0, 0.05);
+  const pearls = [-0.06, 0, 0.06].map((x, i) => mesh(shapes.sphere(0.04 + (i === 1 ? 0.01 : 0), 18, 14), pearl(), x, -0.42 - (i === 1 ? 0.05 : 0), 0.03));
+  const clasp = mesh(shapes.torus(0.05, 0.015, 10, 28), silver(), 0, 0, 0.05);
   return { band, front: group(drape, ...pearls, clasp) };
 }
 
@@ -571,7 +572,7 @@ function buildNuwaRibbon(): NeckPiece {
   // The five stones that mended the sky, set in an arc on the knot.
   const stones = [0xe84a5f, 0xffb347, 0xffe066, 0x4fd1a5, 0x5b8def].map((c, i) => {
     const a = Math.PI * (0.15 + (i / 4) * 0.7);
-    return mesh(new THREE.OctahedronGeometry(0.035, 1), enamel(c, 0.45, 0.15), Math.cos(a) * 0.1, Math.sin(a) * 0.05 - 0.02, 0.06);
+    return mesh(shapes.octahedron(0.035, 1), enamel(c, 0.45, 0.15), Math.cos(a) * 0.1, Math.sin(a) * 0.05 - 0.02, 0.06);
   });
   return { band, front: group(left, right, ...stones) };
 }
@@ -587,11 +588,11 @@ export const MYTHIC_NECK: Record<string, () => NeckPiece> = {
 function buildScarabPin(): THREE.Object3D {
   const metal = divineGold(0.3);
   // A lapis beetle with gold wings opened wide, holding a sun.
-  const body = mesh(new THREE.SphereGeometry(0.11, 24, 18), lapis(), 0, -0.02, 0.06);
+  const body = mesh(shapes.sphere(0.11, 24, 18), lapis(), 0, -0.02, 0.06);
   body.scale.set(0.85, 1.15, 0.55);
-  const head = mesh(new THREE.SphereGeometry(0.05, 16, 12), lapis(), 0, 0.12, 0.06);
+  const head = mesh(shapes.sphere(0.05, 16, 12), lapis(), 0, 0.12, 0.06);
   head.scale.z = 0.6;
-  const sun = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 24), divineGold(0.6), 0, 0.2, 0.05);
+  const sun = mesh(shapes.cylinder(0.05, 0.05, 0.03, 24), divineGold(0.6), 0, 0.2, 0.05);
   sun.rotation.x = Math.PI / 2;
   const wings = [-1, 1].map(side => {
     const s = new THREE.Shape();
@@ -611,9 +612,9 @@ function buildScarabPin(): THREE.Object3D {
 function buildTriskelePin(): THREE.Object3D {
   const metal = gold();
   const greenEnamel = enamel(0x3f9a6e, 0.25, 0.25);
-  const disc = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 48), greenEnamel, 0, 0, 0.02);
+  const disc = mesh(shapes.cylinder(0.2, 0.2, 0.04, 48), greenEnamel, 0, 0, 0.02);
   disc.rotation.x = Math.PI / 2;
-  const rim = mesh(new THREE.TorusGeometry(0.2, 0.018, 10, 56), metal, 0, 0, 0.04);
+  const rim = mesh(shapes.torus(0.2, 0.018, 10, 56), metal, 0, 0, 0.04);
   // Three arms spiralling out from the middle, in raised gold.
   const arms = [0, 1, 2].map(k => {
     const pts: Array<[number, number, number]> = [];
@@ -632,9 +633,9 @@ function buildTriskelePin(): THREE.Object3D {
 function buildQilinPin(): THREE.Object3D {
   const stone = jade(0x5fb39a);
   const metal = divineGold(0.3);
-  const disc = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 48), stone, 0, 0, 0.025);
+  const disc = mesh(shapes.cylinder(0.2, 0.2, 0.05, 48), stone, 0, 0, 0.025);
   disc.rotation.x = Math.PI / 2;
-  const hole = mesh(new THREE.TorusGeometry(0.06, 0.018, 10, 32), metal, 0, 0, 0.055);
+  const hole = mesh(shapes.torus(0.06, 0.018, 10, 32), metal, 0, 0, 0.055);
   // Cloud scrolls round the bi disc, and the qilin's single horn above.
   const scrolls = [0, 1, 2, 3].map(k => {
     const pts: Array<[number, number, number]> = [];
@@ -662,13 +663,13 @@ export const MYTHIC_PIN: Record<string, () => THREE.Object3D> = {
 function buildAmbrosiaCup(): THREE.Object3D {
   const metal = divineGold(0.3);
   const top = jumpRing(0.045, 0.012, metal);
-  const stem = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.1, 10), metal, 0, -0.1, 0);
+  const stem = mesh(shapes.cylinder(0.014, 0.014, 0.1, 10), metal, 0, -0.1, 0);
   // A wide kylix, its foot, and the ambrosia giving its own light.
   const cup = mesh(lathe([
     [0.0001, -0.42], [0.09, -0.42], [0.1, -0.4], [0.03, -0.36], [0.03, -0.3], [0.2, -0.24], [0.24, -0.16],
     [0.225, -0.16], [0.19, -0.225], [0.0001, -0.25],
   ], 48), metal);
-  const nectar = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 40), std(0xffe9a8, 0.1, 0.15, { emissive: 0xffc94a, emissiveIntensity: 1.2 }), 0, -0.19, 0);
+  const nectar = mesh(shapes.cylinder(0.2, 0.2, 0.02, 40), std(0xffe9a8, 0.1, 0.15, { emissive: 0xffc94a, emissiveIntensity: 1.2 }), 0, -0.19, 0);
   const handles = [-1, 1].map(side => rod([[side * 0.2, -0.2, 0], [side * 0.29, -0.2, 0], [side * 0.27, -0.25, 0], [side * 0.2, -0.24, 0]], 0.012, metal));
   // Living (2026-12-09): light rises off the ambrosia.
   life(nectar, { kind: "emit", what: "sparkles", at: [0, 0.02, 0], size: 0.04, colour: 0xffe7a0, rate: 2.5 }, { kind: "voice", sound: "chime" });
@@ -677,7 +678,7 @@ function buildAmbrosiaCup(): THREE.Object3D {
 
 function buildImmortalPeach(): THREE.Object3D {
   const top = jumpRing(0.045, 0.012, gold());
-  const stem = mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.12, 10), std(0x6b4a2a, 0, 0.7), 0, -0.1, 0);
+  const stem = mesh(shapes.cylinder(0.014, 0.018, 0.12, 10), std(0x6b4a2a, 0, 0.7), 0, -0.1, 0);
   const skin = std(0xffffff, 0, 0.45, {
     emissive: 0xff8fa3, emissiveIntensity: 0.15,
     map: paint(128, 128, 7131, (ctx, _rand, w, h) => {
@@ -690,11 +691,11 @@ function buildImmortalPeach(): THREE.Object3D {
     }),
   });
   // The peach of the Queen Mother's garden, its cleft and its tip.
-  const fruit = mesh(new THREE.SphereGeometry(0.18, 32, 24), skin, 0, -0.36, 0);
+  const fruit = mesh(shapes.sphere(0.18, 32, 24), skin, 0, -0.36, 0);
   fruit.scale.set(1, 1.05, 0.95);
-  const cleft = mesh(new THREE.TorusGeometry(0.18, 0.01, 8, 40, Math.PI), std(0xd9536b, 0, 0.5), 0, -0.36, 0);
+  const cleft = mesh(shapes.torus(0.18, 0.01, 8, 40, Math.PI), std(0xd9536b, 0, 0.5), 0, -0.36, 0);
   cleft.rotation.y = Math.PI / 2;
-  const tip = mesh(new THREE.ConeGeometry(0.05, 0.08, 16), skin, 0, -0.56, 0);
+  const tip = mesh(shapes.cone(0.05, 0.08, 16), skin, 0, -0.56, 0);
   tip.rotation.z = Math.PI;
   const leafMat = phys(0x5fae6b, { roughness: 0.3, clearcoat: 0.5 });
   const leaves = [-1, 1].map(side => {
@@ -734,16 +735,16 @@ const runes = (colour: string) => paint(256, 128, 7141, (ctx, rand, w, h) => {
 function buildMjolnir(): THREE.Object3D {
   const steel = std(0x8fa6c2, 0.9, 0.28, { envMapIntensity: 1.2 });
   const top = jumpRing(0.045, 0.012, silver());
-  const loop = mesh(new THREE.TorusGeometry(0.03, 0.01, 8, 20), std(0x3a2c22, 0, 0.7), 0, -0.1, 0);
-  const handle = mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.26, 16), std(0x5a3d28, 0, 0.6), 0, -0.25, 0);
+  const loop = mesh(shapes.torus(0.03, 0.01, 8, 20), std(0x3a2c22, 0, 0.7), 0, -0.1, 0);
+  const handle = mesh(shapes.cylinder(0.032, 0.036, 0.26, 16), std(0x5a3d28, 0, 0.6), 0, -0.25, 0);
   const wraps = [0, 1, 2, 3].map(i => {
-    const w = mesh(new THREE.TorusGeometry(0.036, 0.008, 6, 20), std(0x3a2c22, 0, 0.7), 0, -0.16 - i * 0.05, 0);
+    const w = mesh(shapes.torus(0.036, 0.008, 6, 20), std(0x3a2c22, 0, 0.7), 0, -0.16 - i * 0.05, 0);
     w.rotation.x = Math.PI / 2;
     return w;
   });
   const head = mesh(extrude(roundedRect(0.36, 0.18, 0.03), 0.18, 0.02, 8), steel, 0, -0.47, -0.09);
   // The runes on the face glow storm blue.
-  const face = mesh(new THREE.PlaneGeometry(0.3, 0.13), std(0xffffff, 0, 0.5, {
+  const face = mesh(shapes.plane(0.3, 0.13), std(0xffffff, 0, 0.5, {
     map: runes("#7fd3ff"), transparent: true, emissive: 0x4fb3ff, emissiveIntensity: 0.9,
     emissiveMap: runes("#ffffff"),
   }), 0, -0.47, 0.101);
@@ -762,15 +763,15 @@ function buildPandoraJar(): THREE.Object3D {
     [0.1, -0.18], [0.07, -0.18], [0.06, -0.22], [0.0001, -0.24],
   ], 40), clay);
   const bands = [-0.52, -0.38].map(y => {
-    const b = mesh(new THREE.TorusGeometry(0.19, 0.012, 8, 40), metal, 0, y, 0);
+    const b = mesh(shapes.torus(0.19, 0.012, 8, 40), metal, 0, y, 0);
     b.rotation.x = Math.PI / 2;
     return b;
   });
   // What escaped, and what stayed: a column of light, and one bright hope.
-  const light = mesh(new THREE.CylinderGeometry(0.01, 0.06, 0.12, 20, 1, true), std(0xfff3c4, 0, 0.3, {
+  const light = mesh(shapes.cylinder(0.01, 0.06, 0.12, 20, 1, true), std(0xfff3c4, 0, 0.3, {
     emissive: 0xffd36b, emissiveIntensity: 1.4, transparent: true, opacity: 0.75, side: THREE.DoubleSide,
   }), 0, -0.13, 0);
-  const hope = mesh(new THREE.SphereGeometry(0.03, 14, 10), std(0xffffff, 0, 0.2, { emissive: 0xfff3c4, emissiveIntensity: 1.6 }), 0, -0.07, 0.05);
+  const hope = mesh(shapes.sphere(0.03, 14, 10), std(0xffffff, 0, 0.2, { emissive: 0xfff3c4, emissiveIntensity: 1.6 }), 0, -0.07, 0.05);
   const bail = rod([[-0.08, -0.19, 0], [0, -0.09, 0], [0.08, -0.19, 0]], 0.01, metal);
   // Living (2026-12-09): the light wavers as it escapes; hope bobs above it, and motes drift up.
   life(light, { kind: "flicker", amp: 0.12 }, { kind: "emit", what: "sparkles", at: [0, 0.08, 0], size: 0.035, colour: 0xffe9a8, rate: 2 });
@@ -801,7 +802,7 @@ function buildDestinyTablet(): THREE.Object3D {
   const metal = gold();
   const top = jumpRing(0.045, 0.012, metal);
   const tablet = mesh(extrude(roundedRect(0.3, 0.38, 0.06), 0.06, 0.02, 10), std(0xb88a5a, 0, 0.75), 0, -0.36, -0.03);
-  const script = mesh(new THREE.PlaneGeometry(0.26, 0.33), std(0xffffff, 0, 0.6, {
+  const script = mesh(shapes.plane(0.26, 0.33), std(0xffffff, 0, 0.6, {
     map: cuneiform("#ffd77a"), transparent: true, emissive: 0xffc04a, emissiveIntensity: 1, emissiveMap: cuneiform("#ffffff"),
   }), 0, -0.36, 0.051);
   const bail = rod([[0, -0.09, 0], [0, -0.17, 0]], 0.012, metal);
@@ -849,7 +850,7 @@ function buildPegasusFeather(): THREE.Object3D {
 
 function buildDragonPearl(): THREE.Object3D {
   const metal = gold();
-  const orb = mesh(new THREE.SphereGeometry(0.13, 32, 24), phys(0xfff1e0, {
+  const orb = mesh(shapes.sphere(0.13, 32, 24), phys(0xfff1e0, {
     roughness: 0.15, clearcoat: 1, iridescence: 1, sheen: 1, sheenColor: 0xffd0a0, emissive: 0xff8a3d, emissiveIntensity: 0.3,
   }), 0, -0.4, 0);
   // The flames that always ring a dragon's pearl.
@@ -862,7 +863,7 @@ function buildDragonPearl(): THREE.Object3D {
     // Living (2026-12-09): the flames that ring the pearl flicker.
     return life(flame, { kind: "flicker", amp: 0.16 });
   });
-  const cap = mesh(new THREE.ConeGeometry(0.04, 0.06, 16, 1, true), metal, 0, -0.25, 0);
+  const cap = mesh(shapes.cone(0.04, 0.06, 16, 1, true), metal, 0, -0.25, 0);
   cap.rotation.z = Math.PI;
   const top = jumpRing(0.05, 0.012, metal);
   const link = jumpRing(0.022, 0.008, metal, -0.1);
@@ -921,7 +922,7 @@ function buildHermesWing(): THREE.Object3D {
     // Living (2026-12-09): the little wing flutters, feather after feather.
     g.add(life(f, { kind: "rock", axis: "z", amp: 0.1, speed: 1.3, phase: i * 0.6 }));
   }
-  const knot = mesh(new THREE.SphereGeometry(0.045, 14, 10), metal, ...onBrow(0, 0.08));
+  const knot = mesh(shapes.sphere(0.045, 14, 10), metal, ...onBrow(0, 0.08));
   return group(g, knot, browPost(metal, 0.06));
 }
 
@@ -932,7 +933,7 @@ function buildGungnirCuff(): THREE.Object3D {
   const shaft = rod([onBrow(-0.28, 0.07), onBrow(0.18, 0.07)], 0.018, std(0x5a3d28, 0, 0.6));
   // Living (2026-12-09): the rune bands pulse one after the other, toward the head.
   const bands = [-0.18, -0.06].map((z, index) => {
-    const b = mesh(new THREE.TorusGeometry(0.024, 0.008, 8, 20), glow, ...onBrow(z, 0.07));
+    const b = mesh(shapes.torus(0.024, 0.008, 8, 20), glow, ...onBrow(z, 0.07));
     return life(b, { kind: "breathe", amp: 0.25, speed: 0.8, phase: -index * 1.2 });
   });
   const blade = new THREE.Shape();

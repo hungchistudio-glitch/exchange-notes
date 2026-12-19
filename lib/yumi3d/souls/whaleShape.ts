@@ -6,6 +6,7 @@ import { stone } from "../forms/jewels";
 import type { Head } from "../forms/kit";
 import { group, mesh, phys, std } from "../outfitKit";
 import { real } from "../realism";
+import { shapes } from "../shapes";
 import { carved, coatMaterial, growsOut } from "../skin/field";
 import { animal } from "./creatures";
 import { turned } from "../forms/kit";
@@ -220,7 +221,7 @@ export function fountain(h: number, water: THREE.Material, n = 7) {
     const points: V3[] = [[0, 0, 0], [x * far * 0.06, top * 0.46, z * far * 0.06], [x * far * 0.34, top * 0.9, z * far * 0.34], [x * far * 0.74, top * 0.93, z * far * 0.74], [x * far, top * 0.74, z * far]];
     const stream = tube(water, points, [h * 0.019, h * 0.0165, h * 0.0135, h * 0.0095, h * 0.004], 18, 5);
     stream.geometry.deleteAttribute("uv");
-    const drop = mesh(new THREE.OctahedronGeometry(h * 0.04, 0), water, ...points[4]);
+    const drop = mesh(shapes.octahedron(h * 0.04, 0), water, ...points[4]);
     drop.geometry.deleteAttribute("uv");
     drop.scale.y = 1.4;
     return growsOut(group(stream, drop));

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { glaze, group, mesh, phys, std } from "../outfitKit";
+import { shapes } from "../shapes";
 import { insect, MiniEye, Tendril, toward, Turning } from "./creatures";
 import { Glow, grow, Motes, Puffs } from "./props";
 import { bump, clamp01, hash, hold, mix, smooth, Spring, TAU, wander, type SoulBuilder } from "./soul";
@@ -42,7 +43,7 @@ export const BLOOM_SOULS: Record<string, SoulBuilder> = {
       piece.bring(bow, one.mesh);
       return one;
     });
-    const dust = new Motes(piece, bow.parent!, 10, new THREE.OctahedronGeometry(0.008, 0), std(0xffe6a0, 0.6, 0.2, { emissive: 0xffd27a, emissiveIntensity: 0.6 }));
+    const dust = new Motes(piece, bow.parent!, 10, shapes.octahedron(0.008, 0), std(0xffe6a0, 0.6, 0.2, { emissive: 0xffd27a, emissiveIntensity: 0.6 }));
     const air = new Spring(0, 0.8, 0.9);
     let flap = 0;
     let flown = 99;
@@ -119,7 +120,7 @@ export const BLOOM_SOULS: Record<string, SoulBuilder> = {
     const lip = piece.part("lip");
     const turning = new Turning();
     const open = new Spring(1, 0.9, 0.6);
-    const pollen = new Motes(piece, face, 14, new THREE.SphereGeometry(0.009, 8, 6), std(0xf7cf4a, 0, 0.4, { emissive: 0xf2b630, emissiveIntensity: 0.5 }));
+    const pollen = new Motes(piece, face, 14, shapes.sphere(0.009, 8, 6), std(0xf7cf4a, 0, 0.4, { emissive: 0xf2b630, emissiveIntensity: 0.5 }));
     const glow = new Glow(piece, face, 0xf2b8ff, 0.8, [0, 0, 0.08]);
     return f => {
       // The butterfly on its way: it opens to meet it.
@@ -160,7 +161,7 @@ export const BLOOM_SOULS: Record<string, SoulBuilder> = {
     const holder = piece.bring(home, group(bee.group));
     bee.group.scale.setScalar(0.085);
     const eye = new MiniEye(piece, home, [0.05, -0.005, 0.117], [0.1, 0, 1], 0.045, 3, 0x7d6410);
-    const juice = new Motes(piece, home, 9, new THREE.SphereGeometry(0.012, 8, 6), phys(0xfff08a, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.85 }));
+    const juice = new Motes(piece, home, 9, shapes.sphere(0.012, 8, 6), phys(0xfff08a, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.85 }));
     const hop = new Spring(0, 2.6, 0.25);
     const last = new THREE.Vector3();
     return f => {
@@ -205,7 +206,7 @@ export const BLOOM_SOULS: Record<string, SoulBuilder> = {
     const leaves = piece.all("leaf");
     const turning = new Turning();
     const open = petals.map(() => new Spring(1, 1, 0.5));
-    const loose = new Motes(piece, flower.parent!, 4, new THREE.SphereGeometry(0.05, 12, 8), std(0xf6efe2, 0, 0.7, { emissive: 0xfff4e0, emissiveIntensity: 0.35 }));
+    const loose = new Motes(piece, flower.parent!, 4, shapes.sphere(0.05, 12, 8), std(0xf6efe2, 0, 0.7, { emissive: 0xfff4e0, emissiveIntensity: 0.35 }));
     const scent = new Glow(piece, flower, 0xfff0c9, 0.5, [0, 0, 0.06]);
     return f => {
       const o = opened(f);
@@ -237,7 +238,7 @@ export const BLOOM_SOULS: Record<string, SoulBuilder> = {
     const heart = piece.part("heart");
     const pendant = piece.part("pendant");
     const eye = new MiniEye(piece, pendant, [0, 0, 0.088], [0, 0, 1], 0.026, 7, 0x6b4a12);
-    const flakes = new Motes(piece, pendant, 12, new THREE.SphereGeometry(0.02, 10, 6), phys(0xe9b8d0, { roughness: 0.5, sheen: 1 }));
+    const flakes = new Motes(piece, pendant, 12, shapes.sphere(0.02, 10, 6), phys(0xe9b8d0, { roughness: 0.5, sheen: 1 }));
     const glow = new Glow(piece, pendant, 0xffc9e2, 0.7, [0, 0, 0.05]);
     const spread = new Spring(0, 1.2, 0.4);
     let turn = 0;
@@ -273,7 +274,7 @@ export const BLOOM_SOULS: Record<string, SoulBuilder> = {
     const pod = piece.part("pod");
     const bean = glaze(0x5b2d16, 0.3);
     const beans = [0, 1, 2].map(i => {
-      const body = mesh(new THREE.SphereGeometry(0.038, 16, 12), bean);
+      const body = mesh(shapes.sphere(0.038, 16, 12), bean);
       body.scale.set(0.85, 1.15, 0.8);
       const one = piece.bring(cacao, group(body));
       return { one, eye: new MiniEye(piece, one, [0, 0.008, 0.028], [0, 0, 1], 0.021, i + 2, 0x2b1208) };
@@ -343,7 +344,7 @@ export const BLOOM_SOULS: Record<string, SoulBuilder> = {
       mouth.add(one.mesh);
       return one;
     });
-    const head = mesh(new THREE.SphereGeometry(0.03, 14, 10), skin);
+    const head = mesh(shapes.sphere(0.03, 14, 10), skin);
     mouth.add(head);
     const eye = new MiniEye(piece, mouth, [0.004, 0.012, 0.027], [0, 0, 1], 0.022, 5, 0x7a3217);
     const out = new Spring(0, 1, 0.5);
@@ -413,7 +414,7 @@ export const BLOOM_SOULS: Record<string, SoulBuilder> = {
     const home = piece.part("case");
     const seeds = piece.all("seed");
     const green = phys(0x58b368, { roughness: 0.35, clearcoat: 0.4 });
-    const leafShape = new THREE.SphereGeometry(0.03, 12, 8);
+    const leafShape = shapes.sphere(0.03, 12, 8);
     const shoots = [-0.14, 0, 0.14].map((x, i) => {
       const stem = new Tendril(green, 0.17, t => 0.0075 * (1 - t * 0.35), 10, 6);
       const leaves = [-1, 1].map(side => {

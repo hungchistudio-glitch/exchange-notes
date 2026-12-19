@@ -9,6 +9,7 @@ import { alive, fineChain, Snore, type Young } from "./companions";
 import { bake, brass, group, mesh, named, phys, std, taperedTube } from "./outfitKit";
 import { bell, bow, crown, flower as blossom, grows, pearls, put, starRing, wreath } from "./keepsakes";
 import { HATCH_NECK } from "./parrot";
+import { shapes } from "./shapes";
 import { jumpRing, rod, tubeClamp } from "./station33Outfit";
 import { gold as jewelGold, setGem } from "./forms/jewels";
 import { finerSkin } from "./skin";
@@ -50,7 +51,7 @@ function nest(y: number, radius: number, top: number, /** Where its three cords 
   const gold = brass(), pale = std(0xf2dca2, 0.85, 0.3);
   const g = group();
   for (let i = 0; i < 11; i += 1) {
-    const turn = mesh(new THREE.TorusGeometry(radius * (0.9 + hash(i) * 0.16), 0.0062 + hash(i + 4) * 0.003, 5, 30), i % 3 ? gold : pale, 0, y + (i % 5) * 0.011 - 0.02, 0);
+    const turn = mesh(shapes.torus(radius * (0.9 + hash(i) * 0.16), 0.0062 + hash(i + 4) * 0.003, 5, 30), i % 3 ? gold : pale, 0, y + (i % 5) * 0.011 - 0.02, 0);
     turn.rotation.set(Math.PI / 2 + (hash(i + 1) - 0.5) * 0.34, (hash(i + 2) - 0.5) * 0.34, 0);
     g.add(turn);
   }
@@ -76,11 +77,11 @@ function buildEgg(): THREE.Object3D {
   const root = group(ring, cage, egg);
   return alive(root, piece => {
     // Inside: the dark, and two eyes in it.
-    const within = piece.bring(egg, mesh(new THREE.SphereGeometry(1, 24, 16), std(0x2a1c2e, 0, 0.9)));
+    const within = piece.bring(egg, mesh(shapes.sphere(1, 24, 16), std(0x2a1c2e, 0, 0.9)));
     const eyes = piece.bring(egg, group(...[0, 1].map(() => group(
-      mesh(new THREE.SphereGeometry(0.021, 16, 12), phys(0xffffff, { roughness: 0.1, emissive: 0xffffff, emissiveIntensity: 0.25 })),
-      mesh(new THREE.SphereGeometry(0.0135, 14, 10), std(0x08090b, 0.1, 0.08), 0, 0, 0.012),
-      mesh(new THREE.SphereGeometry(0.0042, 6, 5), std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.9 }), -0.005, 0.006, 0.024),
+      mesh(shapes.sphere(0.021, 16, 12), phys(0xffffff, { roughness: 0.1, emissive: 0xffffff, emissiveIntensity: 0.25 })),
+      mesh(shapes.sphere(0.0135, 14, 10), std(0x08090b, 0.1, 0.08), 0, 0, 0.012),
+      mesh(shapes.sphere(0.0042, 6, 5), std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.9 }), -0.005, 0.006, 0.024),
     ))));
     eyes.children.forEach((eye, i) => { eye.position.x = (i ? 1 : -1) * 0.034; });
     // Seven cracks, each a word's worth longer, with the light of what is in there.
@@ -104,8 +105,8 @@ function buildEgg(): THREE.Object3D {
        is the cracks' own, and a flat glow behind it looked unfinished there
        (Chi, 2026-12-11: 不應該有沒做好質感的漸層陰影). */
     const glow = root.userData.standing ? null : new Glow(piece, egg, 0xffb866, 0.62, [0, 0, 0.02]);
-    const bits = new Motes(piece, egg, 12, new THREE.TetrahedronGeometry(0.011, 0), phys(0xdcecf8, { roughness: 0.2, clearcoat: 1 }));
-    const rays = new Motes(piece, egg, 10, new THREE.OctahedronGeometry(0.008, 0), std(0xffe2a0, 0, 0.4, { emissive: 0xffd480, emissiveIntensity: 0.9 }));
+    const bits = new Motes(piece, egg, 12, shapes.tetrahedron(0.011, 0), phys(0xdcecf8, { roughness: 0.2, clearcoat: 1 }));
+    const rays = new Motes(piece, egg, 10, shapes.octahedron(0.008, 0), std(0xffe2a0, 0, 0.4, { emissive: 0xffd480, emissiveIntensity: 0.9 }));
     const peek = new Spring(0, 1.3, 0.5), knock = new Spring(0, 5, 0.12);
     const want = { x: 0, y: 0 };
     const skin = (cup.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>).material;
@@ -188,8 +189,8 @@ export function buildDragon(young?: Young<{ d: DragonDress; head: DragonHead; sp
   finerSkin(dragon);
   return grows(alive(group(jumpRing(0.032, 0.01, brass()), nest(Y - 0.09, 0.128, -0.03, [-1.5, 1.5, Math.PI]), cup, dragon), piece => {
     const snore = new Snore(piece, face, [0.45, 0.4, 0.4], 0.24);
-    const rings = [0, 1, 2].map(() => piece.bring(dragon, mesh(new THREE.TorusGeometry(1, 0.17, 5, 18), phys(0xffffff, { roughness: 1, transparent: true, opacity: 0.6, depthWrite: false }))));
-    const flame = new Motes(piece, dragon, 14, new THREE.OctahedronGeometry(0.021, 1), std(0xff8a2c, 0, 0.5, { emissive: 0xff7a1c, emissiveIntensity: 0.95 }));
+    const rings = [0, 1, 2].map(() => piece.bring(dragon, mesh(shapes.torus(1, 0.17, 5, 18), phys(0xffffff, { roughness: 1, transparent: true, opacity: 0.6, depthWrite: false }))));
+    const flame = new Motes(piece, dragon, 14, shapes.octahedron(0.021, 1), std(0xff8a2c, 0, 0.5, { emissive: 0xff7a1c, emissiveIntensity: 0.95 }));
     const glow = new Glow(piece, dragon, 0xff9a3c, 0.4, [0, 0.16, 0.24]);
     const drift = head.whiskers;
     let sneeze = -1, was = false;
@@ -265,14 +266,14 @@ export function buildPhoenix(young?: Young<{ chick: THREE.Group; look: Animal; f
   const cup = group(eggShell("cup", S), freckles("cup", S));
   cup.position.set(0, 0.225, 0); cup.scale.set(1.05, 0.72, 1.05);
   const ash = std(0x57505c, 0, 1), cinder = std(0x9a2f12, 0, 0.8, { emissive: 0xff5a1c, emissiveIntensity: 0.6 });
-  const coals = bake(group(...Array.from({ length: 22 }, (_, i) => { const a = i * 2.4, r = Math.sqrt(i / 22) * 0.175; const coal = mesh(new THREE.DodecahedronGeometry(0.022 + hash(i) * 0.016, 0), i % 3 ? ash : cinder, Math.sin(a) * r, 0.2 + hash(i + 4) * 0.012, Math.cos(a) * r); coal.rotation.set(i, i * 2, 0); return coal; })));
+  const coals = bake(group(...Array.from({ length: 22 }, (_, i) => { const a = i * 2.4, r = Math.sqrt(i / 22) * 0.175; const coal = mesh(shapes.dodecahedron(0.022 + hash(i) * 0.016, 0), i % 3 ? ash : cinder, Math.sin(a) * r, 0.2 + hash(i + 4) * 0.012, Math.cos(a) * r); coal.rotation.set(i, i * 2, 0); return coal; })));
   const roost = group(cup, coals, chick);
   roost.scale.setScalar(1.3);
   roost.position.y = -0.03;
   young?.({ chick, look, face, crest, tail, flames });
   finerSkin(chick);
   return grows(alive(group(tubeClamp(brass(), 0.02), roost), piece => {
-    const embers = new Motes(piece, chick, 18, new THREE.OctahedronGeometry(0.009, 0), std(0xffb23c, 0, 0.4, { emissive: 0xff8a1c, emissiveIntensity: 1 }));
+    const embers = new Motes(piece, chick, 18, shapes.octahedron(0.009, 0), std(0xffb23c, 0, 0.4, { emissive: 0xff8a1c, emissiveIntensity: 1 }));
     const smoke = new Puffs(piece, cup.parent!, 7, 0x6f6a78, 0.3);
     const glow = new Glow(piece, chick, 0xff8a2c, 0.95, [0, 0.02, 0]);
     const flash = new Glow(piece, chick, 0xfff0b0, 1.2, [0, 0, 0.1]);
@@ -336,7 +337,7 @@ export function buildStarWhale(young?: Young<{ d: WhaleDress; head: WhaleHead; b
   // The brightest of its stars, down its back.
   const lit = std(0xffffff, 0, 0.4, { emissive: 0xfff4cf, emissiveIntensity: 0.95 });
   const sky = Array.from({ length: 11 }, (_, i) => body.spine(0.04 + hash(i * 3) * 0.86, (hash(i * 3 + 1) - 0.5) * 2.3, 0.0004).at);
-  const stars = bake(group(...sky.map((star, i) => mesh(new THREE.OctahedronGeometry(i % 4 ? 0.0034 + hash(i) * 0.0014 : 0.0062, 0), lit, ...star))));
+  const stars = bake(group(...sky.map((star, i) => mesh(shapes.octahedron(i % 4 ? 0.0034 + hash(i) * 0.0014 : 0.0062, 0), lit, ...star))));
   body.trunk.add(growsOut(stars));
   // A bit of shell for a hat.
   const hat = group(eggShell("lid", 0.5), freckles("lid", 0.5)); hat.position.set(0, 0.36, 0.06); hat.rotation.x = 0.14; hat.scale.setScalar(3.9);
@@ -349,10 +350,10 @@ export function buildStarWhale(young?: Young<{ d: WhaleDress; head: WhaleHead; b
   finerSkin(fish);
   const sickle = new THREE.Shape(); sickle.absarc(0, 0, 0.034, 0.75, TAU - 0.75, false); sickle.absarc(0.0178, 0, 0.0242, TAU - 1.27, 1.27, true);
   const moon = mesh(new THREE.ExtrudeGeometry(sickle, { depth: 0.007, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 2, curveSegments: 24 }), std(0xffe3a0, 0.3, 0.3, { emissive: 0xffd98a, emissiveIntensity: 0.35 }), 0.004, -0.068, 0.006);
-  const line = mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.16, 6), silver, 0, -0.18, 0.012);
+  const line = mesh(shapes.cylinder(0.0035, 0.0035, 0.16, 6), silver, 0, -0.18, 0.012);
   return grows(alive(group(jumpRing(0.028, 0.009, silver), moon, line, whale), piece => {
-    const spout = new Motes(piece, fish, 20, new THREE.OctahedronGeometry(0.0095, 0), std(0xfff2c0, 0, 0.4, { emissive: 0xffe9a8, emissiveIntensity: 0.95 }));
-    const twinkle = new Motes(piece, fish, 10, new THREE.OctahedronGeometry(0.011, 0), lit);
+    const spout = new Motes(piece, fish, 20, shapes.octahedron(0.0095, 0), std(0xfff2c0, 0, 0.4, { emissive: 0xffe9a8, emissiveIntensity: 0.95 }));
+    const twinkle = new Motes(piece, fish, 10, shapes.octahedron(0.011, 0), lit);
     const glow = new Glow(piece, whale, 0x7fa8ff, 0.7);
     const calf = new Spring(0, 0.9, 0.5), [, blowY, blowZ] = head.blow.map(v => v * 0.252);
     let blow = -1, was = false;
@@ -413,16 +414,16 @@ export function buildCloudLamb(young?: Young<{ d: LambDress; head: LambHead; hor
   finerSkin(lamb);
   // What it stands on, of the same stuff.
   const cloudy = cloudStuff(0xfafcff, { scale: 0.15 }), shade = cloudStuff(0xbccbea, { scale: 0.15 });
-  const cloud = group(...([[-0.22, -0.22, 0.09, 0.1], [-0.1, -0.2, 0.12, 0.13], [0.04, -0.21, 0.13, 0.135], [0.17, -0.2, 0.11, 0.125], [0.28, -0.22, 0.08, 0.095], [-0.02, -0.27, 0.11, 0.11], [0.12, -0.27, 0.1, 0.11], [-0.15, -0.265, 0.1, 0.085], [0.23, -0.265, 0.09, 0.08]] as const).map(([x, y, z, r], i) => { const puff = mesh(new THREE.SphereGeometry(r, 14, 10).deleteAttribute("uv"), i > 4 ? shade : cloudy, x, y, z); puff.scale.y = 0.72; return puff; }));
+  const cloud = group(...([[-0.22, -0.22, 0.09, 0.1], [-0.1, -0.2, 0.12, 0.13], [0.04, -0.21, 0.13, 0.135], [0.17, -0.2, 0.11, 0.125], [0.28, -0.22, 0.08, 0.095], [-0.02, -0.27, 0.11, 0.11], [0.12, -0.27, 0.1, 0.11], [-0.15, -0.265, 0.1, 0.085], [0.23, -0.265, 0.09, 0.08]] as const).map(([x, y, z, r], i) => { const puff = mesh(shapes.sphere(r, 14, 10).deleteAttribute("uv"), i > 4 ? shade : cloudy, x, y, z); puff.scale.y = 0.72; return puff; }));
   const cup = group(eggShell("cup", 0.62), freckles("cup", 0.62)); cup.position.set(0.27, -0.12, 0.2); cup.rotation.set(0.35, 0, -0.5);
   return grows(alive(group(cloud, lamb, cup), piece => {
     const root = cloud.parent!;
-    const rain = new Motes(piece, root, 16, new THREE.SphereGeometry(0.008, 8, 6), phys(0x7fc4f2, { roughness: 0.05, clearcoat: 1 }));
-    const snow = new Motes(piece, root, 14, new THREE.OctahedronGeometry(0.0105, 0), phys(0xffffff, { roughness: 0.4 }));
-    const tufts = new Motes(piece, root, 10, new THREE.SphereGeometry(0.022, 9, 7), wool);
+    const rain = new Motes(piece, root, 16, shapes.sphere(0.008, 8, 6), phys(0x7fc4f2, { roughness: 0.05, clearcoat: 1 }));
+    const snow = new Motes(piece, root, 14, shapes.octahedron(0.0105, 0), phys(0xffffff, { roughness: 0.4 }));
+    const tufts = new Motes(piece, root, 10, shapes.sphere(0.022, 9, 7), wool);
     const warm = std(0xffc94a, 0, 0.5, { emissive: 0xffb02c, emissiveIntensity: 0.45 });
-    const sun = piece.bring(root, bake(group(mesh(new THREE.SphereGeometry(0.062, 20, 14), warm), ...Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * TAU; const ray = mesh(new THREE.CapsuleGeometry(0.007, 0.024, 4, 8), warm, Math.cos(a) * 0.093, Math.sin(a) * 0.093, 0); ray.rotation.z = a - Math.PI / 2; return ray; }))));
-    const stars = new Motes(piece, root, 7, new THREE.OctahedronGeometry(0.012, 0), std(0xfff3c4, 0, 0.4, { emissive: 0xffe9a8, emissiveIntensity: 0.95 }));
+    const sun = piece.bring(root, bake(group(mesh(shapes.sphere(0.062, 20, 14), warm), ...Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * TAU; const ray = mesh(shapes.capsule(0.007, 0.024, 4, 8), warm, Math.cos(a) * 0.093, Math.sin(a) * 0.093, 0); ray.rotation.z = a - Math.PI / 2; return ray; }))));
+    const stars = new Motes(piece, root, 7, shapes.octahedron(0.012, 0), std(0xfff3c4, 0, 0.4, { emissive: 0xffe9a8, emissiveIntensity: 0.95 }));
     const snore = new Snore(piece, root, [0.0, 0.32, 0.3], 0.075);
     const mood = new THREE.Color(), calm = cloudy.color.clone(), storm = new THREE.Color(0x93a3b8);
     piece.whenStill(() => cloudy.color.copy(calm));
@@ -499,7 +500,7 @@ export function buildForestFawn(young?: Young<{ look: Animal; front: (x: number,
   const scut = ball(pale, [-0.096, -0.142, -0.05], [0.022, 0.027, 0.022]);
   const fawn = finerSkin(group(chest, ...hooves, ...hind, scut, face));
   const cup = group(eggShell("cup", 0.5), freckles("cup", 0.5)); cup.position.set(0.15, -0.15, 0.02); cup.rotation.z = -0.55;
-  const bail = mesh(new THREE.TorusGeometry(0.026, 0.008, 8, 20), gold, 0, R + 0.028, 0);
+  const bail = mesh(shapes.torus(0.026, 0.008, 8, 20), gold, 0, R + 0.028, 0);
   pendant.add(hoop, ...leaves, opened, fawn, cup, bail);
   const kept: THREE.Object3D[] = [];
   young?.({ look, front: made.face, tines: horned.tines, blooms: kept, pendant, R, petals: petalOf, green, metal });
@@ -573,8 +574,8 @@ export function buildAxolotl(stage: 0 | 1 = 0): THREE.Object3D {
   // On its own it is on level ground, facing the reader (outfit.ts, buildCreature).
   perch.userData.stands = 0;
   return grows(alive(group(perch), piece => {
-    const bubbles = new Motes(piece, all, 12, new THREE.SphereGeometry(0.018, 11, 8), phys(0xeafaff, { roughness: 0.04, clearcoat: 1, transparent: true, opacity: 0.55, iridescence: 1 }));
-    const drops = new Motes(piece, all, 8, new THREE.SphereGeometry(0.009, 8, 6), phys(0x8fd2f6, { roughness: 0.05, clearcoat: 1 }));
+    const bubbles = new Motes(piece, all, 12, shapes.sphere(0.018, 11, 8), phys(0xeafaff, { roughness: 0.04, clearcoat: 1, transparent: true, opacity: 0.55, iridescence: 1 }));
+    const drops = new Motes(piece, all, 8, shapes.sphere(0.009, 8, 6), phys(0x8fd2f6, { roughness: 0.05, clearcoat: 1 }));
     const hearts = new Ripple(piece, all, 0xff9fc0, 0.05, 0.32, [0, 0.13, 0.2]);
     const snore = new Snore(piece, all, [0.16, 0.24, 0.1], 0.07);
     return f => {

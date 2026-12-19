@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { group, mesh, phys, std } from "../outfitKit";
 import { real } from "../realism";
+import { shapes } from "../shapes";
 
 /* =========================================================
    Armour as a jeweller would make it (Chi, 2026-12-15: 盔甲和寶石 — 倒角、
@@ -193,7 +194,7 @@ export function setGem(r: number, jewel: THREE.Material, metal: THREE.Material, 
   const round = Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2; return [Math.cos(a) * r * 1.08, Math.sin(a) * r * 1.08 * s] as const; });
   const claws = Array.from({ length: o.claws ?? 4 }, (_, i) => {
     const a = ((i + 0.5) / (o.claws ?? 4)) * Math.PI * 2;
-    const claw = mesh(new THREE.OctahedronGeometry(r * 0.17, 0), metal, Math.cos(a) * r * 1.04, Math.sin(a) * r * 1.04 * s, r * 0.24);
+    const claw = mesh(shapes.octahedron(r * 0.17, 0), metal, Math.cos(a) * r * 1.04, Math.sin(a) * r * 1.04 * s, r * 0.24);
     claw.geometry.deleteAttribute("uv");
     return claw;
   });

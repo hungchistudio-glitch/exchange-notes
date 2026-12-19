@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { buildGoldfishBowl } from "../companions";
 import { group, mesh } from "../outfitKit";
+import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { BODY, dressOf, FINS, goldfish, goldHead, PALE, SEA, type Dress } from "../souls/fishLook";
 import { barbel, veilTail } from "../souls/fishShape";
@@ -144,7 +145,7 @@ function buildRibbon(): FormPiece {
 
 /** A trident up +Y, held at the origin: a shaft wound with gold, three prongs of ice. */
 function trident(d: Dress, blade: THREE.Material) {
-  const shaft = new THREE.CylinderGeometry(0.0125, 0.0145, 1.5, 8);
+  const shaft = shapes.cylinder(0.0125, 0.0145, 1.5, 8);
   shaft.deleteAttribute("uv");
   const wound = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 34 }, (_, i) => { const a = i * 0.72, y = -0.5 + i * 0.0105; return new THREE.Vector3(Math.cos(a) * 0.0155, y, Math.sin(a) * 0.0155); })), 34, 0.003, 3);
   wound.deleteAttribute("uv");
@@ -167,19 +168,19 @@ function trident(d: Dress, blade: THREE.Material) {
 
 /** A bubble carried as a shield, its face to +Z: a dome of water in a ring of gold, waves breaking round it, small ones inside. */
 function bubbleShield(r: number, d: Dress, jewel: THREE.Material) {
-  const dome = new THREE.SphereGeometry(r, 24, 8, 0, Math.PI * 2, 0, Math.PI * 0.5);
+  const dome = shapes.sphere(r, 24, 8, 0, Math.PI * 2, 0, Math.PI * 0.5);
   dome.rotateX(Math.PI / 2);
-  const ring = new THREE.TorusGeometry(r, 0.0135, 5, 30);
+  const ring = shapes.torus(r, 0.0135, 5, 30);
   ring.deleteAttribute("uv");
   const bubbles = [[0.42, 0.3, 0.1], [-0.46, 0.16, 0.075], [0.2, -0.5, 0.085], [-0.3, -0.44, 0.055], [0.05, 0.56, 0.05]] as const;
   return group(
     at(sizedZ(mesh(dome, d.water), 0.42), 0, 0, 0.0), mesh(ring, d.metal),
-    ...bubbles.map(([x, y, s]) => mesh(new THREE.SphereGeometry(r * s, 8, 6), d.water, x * r, y * r, r * 0.1)),
+    ...bubbles.map(([x, y, s]) => mesh(shapes.sphere(r * s, 8, 6), d.water, x * r, y * r, r * 0.1)),
     ...Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return at(turned(crest(r * 0.3, 1, d.metal), 0, 0, a), Math.cos(a - Math.PI / 2) * r * 0.98, Math.sin(a - Math.PI / 2) * r * 0.98, 0.02); }),
     // Three fins of gold meet at the stone in its middle, over a bar it is held by.
     ...[0, 1, 2].map(i => turned(at(group(mesh(inlay([[0, r * 0.2], [r * 0.05, r * 0.55], [0, r * 0.96]], 0.008, 0.012, { steps: 6 }), d.metal)), 0, 0, 0.0), 0, 0, (i / 3) * Math.PI * 2)),
     at(setGem(r * 0.19, jewel, d.metal, { sides: 12, claws: 6 }), 0, 0, r * 0.4),
-    turned(mesh(new THREE.CylinderGeometry(0.01, 0.01, r * 1.96, 6), d.metal, 0, 0, -0.012), 0, 0, 0.3),
+    turned(mesh(shapes.cylinder(0.01, 0.01, r * 1.96, 6), d.metal, 0, 0, -0.012), 0, 0, 0.3),
   );
 }
 const sizedZ = <T extends THREE.Object3D>(one: T, z: number): T => { one.scale.z = z; return one; };

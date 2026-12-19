@@ -4,6 +4,7 @@ import { Mouth } from "../companions";
 import { gold } from "../forms/jewels";
 import type { Head } from "../forms/kit";
 import { bake, group, mesh, phys, std, taperedTube } from "../outfitKit";
+import { shapes } from "../shapes";
 import { animal } from "./creatures";
 import { ball, frontOf, tube, type FoxEyes, type V3 } from "./foxShape";
 import { bareHead, finFilm, ice, jelly, seaGlass, seatEyes, slick, smile, surfaceOf } from "./seaShape";
@@ -140,7 +141,7 @@ export function suckers(one: Arm, each: number, facing: (t: number, at: THREE.Ve
 
 /** A dome-headed bolt, its head to +Z. */
 export function rivet(r: number, material: THREE.Material) {
-  const g = new THREE.SphereGeometry(r, 6, 2, 0, Math.PI * 2, 0, Math.PI / 2);
+  const g = shapes.sphere(r, 6, 2, 0, Math.PI * 2, 0, Math.PI / 2);
   g.deleteAttribute("uv");
   g.rotateX(Math.PI / 2);
   return mesh(g, material);

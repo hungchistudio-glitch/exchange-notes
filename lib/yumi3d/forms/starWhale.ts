@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { buildStarWhale } from "../hatchlings";
 import { group, mesh } from "../outfitKit";
+import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { ball, tube, type V3 } from "../souls/foxShape";
 import { finFilm, softArm, stood, surfaceOf, veil } from "../souls/seaShape";
@@ -108,7 +109,7 @@ function buildCruising(): FormPiece {
 
 /** A lance up +Y, held at the origin: silver wound with light, its head a star with one ray drawn out into a blade. */
 function starLance(d: WhaleDress) {
-  const shaft = new THREE.CylinderGeometry(0.0125, 0.0145, 1.46, 10);
+  const shaft = shapes.cylinder(0.0125, 0.0145, 1.46, 10);
   const wound = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 40 }, (_, i) => { const a = i * 0.62, y = -0.12 + i * 0.017; return new THREE.Vector3(Math.cos(a) * 0.0155, y, Math.sin(a) * 0.0155); })), 44, 0.0026, 4);
   wound.deleteAttribute("uv");
   return group(

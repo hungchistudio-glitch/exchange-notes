@@ -4,6 +4,7 @@ import { cjkSansFor } from "@/lib/fonts/cjkFaces";
 
 import { alive, fineChain } from "./companions";
 import { brass, group, mesh, phys, std } from "./outfitKit";
+import { shapes } from "./shapes";
 import { jumpRing } from "./station33Outfit";
 import { Glow, Motes } from "./souls/props";
 import { bump, clamp01, hash, mix, smooth, type SoulFrame } from "./souls/soul";
@@ -87,17 +88,17 @@ function buildWordLocket(): THREE.Object3D {
     map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearFilter;
     map.needsUpdate = true;
     const face = phys(0xffffff, { map, roughness: 0.4, clearcoat: 0.6, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0 });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.94, 0.4), side);
-    const front = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), face); front.position.z = 0.204;
+    const body = new THREE.Mesh(shapes.box(0.94, 0.94, 0.4), side);
+    const front = new THREE.Mesh(shapes.plane(0.9, 0.9), face); front.position.z = 0.204;
     const block = group(body, front);
     return { block, map, face, shows: REST[i] ?? " " };
   });
-  const back = mesh(new THREE.BoxGeometry(1, 1, 0.012), night, 0, 0, -0.03);
-  const bars = [1, -1].map(() => { const bar = mesh(new THREE.CylinderGeometry(0.0115, 0.0115, 1, 12), gold); bar.rotation.z = Math.PI / 2; return bar; });
-  const ends = [-1, 1].map(() => group(mesh(new THREE.CylinderGeometry(0.0115, 0.0115, 1, 12), gold), mesh(new THREE.SphereGeometry(0.019, 16, 12), gold), mesh(new THREE.SphereGeometry(0.019, 16, 12), gold)));
+  const back = mesh(shapes.box(1, 1, 0.012), night, 0, 0, -0.03);
+  const bars = [1, -1].map(() => { const bar = mesh(shapes.cylinder(0.0115, 0.0115, 1, 12), gold); bar.rotation.z = Math.PI / 2; return bar; });
+  const ends = [-1, 1].map(() => group(mesh(shapes.cylinder(0.0115, 0.0115, 1, 12), gold), mesh(shapes.sphere(0.019, 16, 12), gold), mesh(shapes.sphere(0.019, 16, 12), gold)));
   const eyes = [-1, 1].map(() => jumpRing(0.017, 0.0055, gold, 0.012));
-  const links = [-1, 1].map(() => mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 1, 8), gold));
-  const bail = mesh(new THREE.TorusGeometry(0.024, 0.0075, 8, 22), gold, 0, 0.215, 0);
+  const links = [-1, 1].map(() => mesh(shapes.cylinder(0.0045, 0.0045, 1, 8), gold));
+  const bail = mesh(shapes.torus(0.024, 0.0075, 8, 22), gold, 0, 0.215, 0);
   const tray = group(back, ...blocks.map(b => b.block), ...bars, ...ends, ...eyes, ...links);
   pendant.add(tray, bail);
   /** Lays the tray out for `n` blocks (a fraction while it is changing). */
@@ -130,7 +131,7 @@ function buildWordLocket(): THREE.Object3D {
   lay(REST.length);
 
   return alive(group(fineChain(gold), pendant), piece => {
-    const sparks = new Motes(piece, pendant, 14, new THREE.OctahedronGeometry(0.0085, 0), std(0xffe7a8, 0, 0.4, { emissive: 0xffd98a, emissiveIntensity: 0.9 }));
+    const sparks = new Motes(piece, pendant, 14, shapes.octahedron(0.0085, 0), std(0xffe7a8, 0, 0.4, { emissive: 0xffd98a, emissiveIntensity: 0.9 }));
     const glow = new Glow(piece, pendant, 0xffe2a8, 0.9);
     const set = (i: number, letter: string, word: string) => {
       const block = blocks[i];

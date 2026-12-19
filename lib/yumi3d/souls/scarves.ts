@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { glaze, group, mesh, phys, std } from "../outfitKit";
+import { shapes } from "../shapes";
 import { animal, bird, furred, insect, MiniEye, Tendril, toward } from "./creatures";
 import { Glow, Motes, Puffs, Ripple } from "./props";
 import { bump, clamp01, hash, hold, mix, smooth, Spring, TAU, wander, type Piece, type SoulBuilder, type SoulFrame } from "./soul";
@@ -77,7 +78,7 @@ export const SCARF_SOULS: Record<string, SoulBuilder> = {
   "silk-scarf": piece => {
     const hands = new Hands(piece, 1, 1.15);
     const front = piece.part("front");
-    const hearts = new Motes(piece, front, 6, new THREE.SphereGeometry(0.02, 10, 8), phys(0xff8fa8, { roughness: 0.2, clearcoat: 1 }));
+    const hearts = new Motes(piece, front, 6, shapes.sphere(0.02, 10, 8), phys(0xff8fa8, { roughness: 0.2, clearcoat: 1 }));
     return f => {
       // A kiss blown now and then: hand to mouth, and away.
       const kiss = f.act(4, 11, 2.2);
@@ -99,7 +100,7 @@ export const SCARF_SOULS: Record<string, SoulBuilder> = {
     const clasp = piece.part("clasp");
     const front = piece.part("front");
     const ink = std(0x5a4c74, 0.1, 0.4);
-    const notes = [0, 1, 2, 3].map(i => piece.bring(front, group(mesh(new THREE.SphereGeometry(0.02, 10, 8), ink), mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.08, 6), ink, 0.017, 0.04, 0), box(0.028, 0.012, 0.006, ink, 0.03, 0.076 - (i % 2) * 0.012, 0))));
+    const notes = [0, 1, 2, 3].map(i => piece.bring(front, group(mesh(shapes.sphere(0.02, 10, 8), ink), mesh(shapes.cylinder(0.004, 0.004, 0.08, 6), ink, 0.017, 0.04, 0), box(0.028, 0.012, 0.006, ink, 0.03, 0.076 - (i % 2) * 0.012, 0))));
     return f => {
       const bar = f.c * 0.62;
       const beat = (bar * 3) % 3;
@@ -129,13 +130,13 @@ export const SCARF_SOULS: Record<string, SoulBuilder> = {
     const hide = phys(0x7a4a2a, { roughness: 0.55, clearcoat: 0.35 });
     const eyes = [-1, 1].map((side, i) => new MiniEye(piece, front, [side * 0.062, 0.075, 0.055], [0, 0, 1], 0.047, i + 3, 0x3c2413));
     const ears = [-1, 1].map(side => {
-      const flap = mesh(new THREE.SphereGeometry(0.07, 14, 10), hide, side * 0.012, -0.062, 0);
+      const flap = mesh(shapes.sphere(0.07, 14, 10), hide, side * 0.012, -0.062, 0);
       flap.scale.set(0.62, 1.1, 0.24);
       const ear = piece.bring(front, group(flap));
       ear.position.set(side * 0.145, 0.135, 0.03);
       return { ear, side };
     });
-    const nose = piece.bring(front, mesh(new THREE.SphereGeometry(0.036, 16, 12), glaze(0x17100c, 0.1), 0, 0.002, 0.085));
+    const nose = piece.bring(front, mesh(shapes.sphere(0.036, 16, 12), glaze(0x17100c, 0.1), 0, 0.002, 0.085));
     nose.scale.set(1.25, 0.9, 0.8);
     const pink = phys(0xf0808d, { roughness: 0.3, clearcoat: 0.8 });
     const tongue = new Tendril(pink, 0.15, t => 0.026 * Math.sqrt(Math.max(0.05, 1 - t ** 5)), 12, 8);
@@ -148,8 +149,8 @@ export const SCARF_SOULS: Record<string, SoulBuilder> = {
     rear.position.set(0.27, 0.2, -0.03);
     const tag = piece.bring(front, (() => {
       const metal = std(0xd9b35c, 0.9, 0.25);
-      const bone = group(mesh(new THREE.CapsuleGeometry(0.02, 0.07, 4, 10), metal, 0, -0.06, 0));
-      for (const sx of [-1, 1]) for (const sy of [-1, 1]) bone.add(mesh(new THREE.SphereGeometry(0.022, 10, 8), metal, sx * 0.016, -0.06 + sy * 0.045, 0));
+      const bone = group(mesh(shapes.capsule(0.02, 0.07, 4, 10), metal, 0, -0.06, 0));
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) bone.add(mesh(shapes.sphere(0.022, 10, 8), metal, sx * 0.016, -0.06 + sy * 0.045, 0));
       bone.children[0].scale.z = 0.5;
       return bone;
     })());
@@ -190,11 +191,11 @@ export const SCARF_SOULS: Record<string, SoulBuilder> = {
       const one = new Tendril(dark, 0.2, t => 0.007 * (1 - t * 0.4), 12, 5);
       piece.bring(front, one.mesh).position.set(side * 0.02, 0.06, 0.06);
       one.mesh.rotation.set(0.5, 0, -side * 0.35);
-      const tip = piece.bring(front, mesh(new THREE.SphereGeometry(0.014, 10, 8), dark));
+      const tip = piece.bring(front, mesh(shapes.sphere(0.014, 10, 8), dark));
       return { one, side, tip };
     });
     const eyes = [-1, 1].map((side, i) => new MiniEye(piece, front, [side * 0.032, 0.03, 0.095], [side * 0.3, 0.1, 1], 0.024, i + 8, 0x3d5226));
-    const dust = new Motes(piece, front, 10, new THREE.OctahedronGeometry(0.01, 0), lampMaterial(0xe9f5c4));
+    const dust = new Motes(piece, front, 10, shapes.octahedron(0.01, 0), lampMaterial(0xe9f5c4));
     let beat = 0;
     let rise = 0;
     return f => {
@@ -231,16 +232,16 @@ export const SCARF_SOULS: Record<string, SoulBuilder> = {
     const drop = piece.part("drop");
     const button = piece.part("button");
     const wood = std(0xd9a066, 0.05, 0.4);
-    const needles = [-1, 1].map(side => piece.bring(front, group(mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.4, 8), wood, 0, 0.12, 0), mesh(new THREE.ConeGeometry(0.008, 0.03, 8), wood, 0, -0.095, 0), mesh(new THREE.SphereGeometry(0.02, 12, 8), glaze(side < 0 ? 0xc8503c : 0x3d6f9c), 0, 0.33, 0))));
+    const needles = [-1, 1].map(side => piece.bring(front, group(mesh(shapes.cylinder(0.008, 0.008, 0.4, 8), wood, 0, 0.12, 0), mesh(shapes.cone(0.008, 0.03, 8), wood, 0, -0.095, 0), mesh(shapes.sphere(0.02, 12, 8), glaze(side < 0 ? 0xc8503c : 0x3d6f9c), 0, 0.33, 0))));
     for (const needle of needles) needle.children[1].rotation.x = Math.PI;
     const yarn = std(0xc3cba6, 0, 0.9);
-    const ball = piece.bring(front, group(mesh(new THREE.SphereGeometry(0.085, 20, 16), yarn)));
+    const ball = piece.bring(front, group(mesh(shapes.sphere(0.085, 20, 16), yarn)));
     for (let i = 0; i < 9; i += 1) {
-      const turn = mesh(new THREE.TorusGeometry(0.086, 0.0075, 6, 28), std(i % 2 ? 0xaab486 : 0xd3dbb8, 0, 0.9));
+      const turn = mesh(shapes.torus(0.086, 0.0075, 6, 28), std(i % 2 ? 0xaab486 : 0xd3dbb8, 0, 0.9));
       turn.rotation.set(hash(i) * 3, hash(i + 1) * 3, hash(i + 2) * 3);
       ball.add(turn);
     }
-    const thread = new Motes(piece, front, 26, new THREE.SphereGeometry(0.0075, 6, 5), yarn);
+    const thread = new Motes(piece, front, 26, shapes.sphere(0.0075, 6, 5), yarn);
     let row = 0;
     return f => {
       row += f.dt * (0.35 + f.awake * 1.5 + f.joy * 5);
@@ -279,9 +280,9 @@ export const SCARF_SOULS: Record<string, SoulBuilder> = {
     const LENGTHS = [0.2, 0.22, 0.18];
     const boots = legs.map((leg, i) => {
       const shine = glaze([0xb3322c, 0x2c2522, 0xb3322c][i], 0.12);
-      const toe = mesh(new THREE.SphereGeometry(0.04, 14, 10), shine, 0, -0.014, 0.035);
+      const toe = mesh(shapes.sphere(0.04, 14, 10), shine, 0, -0.014, 0.035);
       toe.scale.set(0.85, 0.65, 1.3);
-      return piece.bring(leg, group(mesh(new THREE.CylinderGeometry(0.03, 0.032, 0.06, 12), shine, 0, 0.014, 0), toe, box(0.04, 0.02, 0.03, std(0xd9c9a0, 0.1, 0.5), 0, -0.032, -0.012)));
+      return piece.bring(leg, group(mesh(shapes.cylinder(0.03, 0.032, 0.06, 12), shine, 0, 0.014, 0), toe, box(0.04, 0.02, 0.03, std(0xd9c9a0, 0.1, 0.5), 0, -0.032, -0.012)));
     });
     const taps = [0, 1, 2].map(() => new Ripple(piece, front, 0xffd9a0, 0.015, 0.09));
     // Shuffle, ball, change.
@@ -352,14 +353,14 @@ export const SCARF_SOULS: Record<string, SoulBuilder> = {
     const white = phys(0xf7f8fb, { roughness: 0.25, clearcoat: 0.7 });
     const red = glaze(0xd8433f), blue = glaze(0x2f5fae);
     const hull = mesh(new THREE.LatheGeometry([[0, 0.17], [0.02, 0.14], [0.032, 0.09], [0.034, 0], [0.028, -0.05], [0, -0.05]].map(([x, y]) => new THREE.Vector2(x, y)), 20), white);
-    const rocket = piece.bring(front, group(hull, mesh(new THREE.LatheGeometry([[0, 0.172], [0.021, 0.142], [0.031, 0.108]].map(([x, y]) => new THREE.Vector2(x, y)), 20), red), mesh(new THREE.TorusGeometry(0.0165, 0.005, 8, 18), blue, 0, 0.06, 0.03), mesh(new THREE.SphereGeometry(0.014, 12, 8), lampMaterial(0xbfe9ff), 0, 0.06, 0.028)));
+    const rocket = piece.bring(front, group(hull, mesh(new THREE.LatheGeometry([[0, 0.172], [0.021, 0.142], [0.031, 0.108]].map(([x, y]) => new THREE.Vector2(x, y)), 20), red), mesh(shapes.torus(0.0165, 0.005, 8, 18), blue, 0, 0.06, 0.03), mesh(shapes.sphere(0.014, 12, 8), lampMaterial(0xbfe9ff), 0, 0.06, 0.028)));
     for (let i = 0; i < 3; i += 1) {
       const fin = box(0.006, 0.055, 0.034, red, 0, -0.045, 0.045);
       const arm = group(fin);
       arm.rotation.y = (i / 3) * TAU + 0.4;
       rocket.add(arm);
     }
-    const flame = mesh(new THREE.ConeGeometry(0.024, 0.11, 12), lampMaterial(0xffb84a), 0, -0.11, 0);
+    const flame = mesh(shapes.cone(0.024, 0.11, 12), lampMaterial(0xffb84a), 0, -0.11, 0);
     flame.rotation.x = Math.PI;
     rocket.add(flame);
     const smoke = new Puffs(piece, front, 12, 0xf3f1ec, 0.15);
@@ -399,11 +400,11 @@ export const SCARF_SOULS: Record<string, SoulBuilder> = {
     const hands = new Hands(piece, 9, 0.9);
     const front = piece.part("front");
     const steel = std(0xe9eef2, 0.95, 0.15);
-    const needle = piece.bring(front, group(mesh(new THREE.CylinderGeometry(0.006, 0.0035, 0.2, 8), steel), mesh(new THREE.TorusGeometry(0.011, 0.0035, 6, 14), steel, 0, 0.11, 0)));
+    const needle = piece.bring(front, group(mesh(shapes.cylinder(0.006, 0.0035, 0.2, 8), steel), mesh(shapes.torus(0.011, 0.0035, 6, 14), steel, 0, 0.11, 0)));
     const red = std(0xd5263d, 0, 0.5);
     const STITCHES = 22;
-    const stitches = new Motes(piece, front, STITCHES, new THREE.CapsuleGeometry(0.0058, 0.011, 3, 6), red);
-    const thread = new Motes(piece, front, 24, new THREE.SphereGeometry(0.005, 6, 5), red);
+    const stitches = new Motes(piece, front, STITCHES, shapes.capsule(0.0058, 0.011, 3, 6), red);
+    const thread = new Motes(piece, front, 24, shapes.sphere(0.005, 6, 5), red);
     // A heart, on the round of the knot.
     const path = new THREE.CatmullRomCurve3(Array.from({ length: 28 }, (_, i) => {
       const a = (i / 28) * TAU;
@@ -445,7 +446,7 @@ export const SCARF_SOULS: Record<string, SoulBuilder> = {
   "riviera-knit-scarf": piece => {
     const hands = new Hands(piece, 10, 0.8);
     const front = piece.part("front");
-    const hull = mesh(new THREE.SphereGeometry(0.07, 20, 12, 0, TAU, Math.PI / 2, Math.PI / 2), phys(0xffffff, { roughness: 0.2, clearcoat: 1, side: THREE.DoubleSide }));
+    const hull = mesh(shapes.sphere(0.07, 20, 12, 0, TAU, Math.PI / 2, Math.PI / 2), phys(0xffffff, { roughness: 0.2, clearcoat: 1, side: THREE.DoubleSide }));
     hull.scale.set(1.5, 0.62, 0.62);
     const sail = (points: Array<[number, number]>, colour: number) => {
       const s = new THREE.Shape();
@@ -453,9 +454,9 @@ export const SCARF_SOULS: Record<string, SoulBuilder> = {
       return mesh(new THREE.ShapeGeometry(s), phys(colour, { roughness: 0.7, side: THREE.DoubleSide, sheen: 0.5 }));
     };
     const main = sail([[0.004, 0.03], [0.004, 0.25], [-0.085, 0.035]], 0xfff8ea), jib = sail([[0.012, 0.04], [0.012, 0.21], [0.09, 0.03]], 0xe5544b);
-    const boat = piece.bring(front, group(hull, mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.005, 24), std(0xc99562, 0, 0.6)), mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.26, 6), std(0x9a6b3c, 0, 0.6), 0, 0.13, 0), main, jib));
+    const boat = piece.bring(front, group(hull, mesh(shapes.cylinder(0.1, 0.1, 0.005, 24), std(0xc99562, 0, 0.6)), mesh(shapes.cylinder(0.004, 0.004, 0.26, 6), std(0x9a6b3c, 0, 0.6), 0, 0.13, 0), main, jib));
     boat.children[1].scale.set(1.04, 1, 0.42);
-    const foam = new Motes(piece, front, 18, new THREE.SphereGeometry(0.02, 10, 6), phys(0xeaf8ff, { roughness: 0.35, clearcoat: 1 }));
+    const foam = new Motes(piece, front, 18, shapes.sphere(0.02, 10, 6), phys(0xeaf8ff, { roughness: 0.35, clearcoat: 1 }));
     const gull = bird({ back: 0xd9dfe4, breast: 0xffffff, beak: 0xf2a23a });
     const wing = piece.bring(front, group(gull.group));
     return f => {
@@ -490,15 +491,15 @@ export const SCARF_SOULS: Record<string, SoulBuilder> = {
     const wood = glaze(0x7a2c1c, 0.15);
     const pairs = [0, 1].map(() => {
       const shells = [-1, 1].map(side => {
-        const shell = mesh(new THREE.SphereGeometry(0.06, 18, 12), wood, 0, -0.045, side * 0.012);
+        const shell = mesh(shapes.sphere(0.06, 18, 12), wood, 0, -0.045, side * 0.012);
         shell.scale.set(1, 0.9, 0.42);
         return group(shell);
       });
-      const cord = mesh(new THREE.TorusGeometry(0.02, 0.005, 6, 14), std(0xf2c230, 0, 0.6), 0, 0.012, 0);
+      const cord = mesh(shapes.torus(0.02, 0.005, 6, 14), std(0xf2c230, 0, 0.6), 0, 0.012, 0);
       return { shells, holder: piece.bring(front, group(...shells, cord)) };
     });
     const clacks = [0, 1].map(() => new Ripple(piece, front, 0xffc24a, 0.04, 0.17));
-    const bits = new Motes(piece, front, 18, new THREE.BoxGeometry(0.022, 0.014, 0.003), phys(0xffffff, { roughness: 0.5 }));
+    const bits = new Motes(piece, front, 18, shapes.box(0.022, 0.014, 0.003), phys(0xffffff, { roughness: 0.5 }));
     const COLOURS = [0xf2c230, 0xc9282d, 0xe8793a].map(colour => new THREE.Color(colour));
     for (let i = 0; i < 18; i += 1) bits.mesh.setColorAt(i, COLOURS[i % 3]);
     // Ta, ria-ria, pi.
@@ -538,11 +539,11 @@ export const SCARF_SOULS: Record<string, SoulBuilder> = {
     const reel = piece.bring(front, group(tape.mesh));
     tape.mesh.scale.z = 0.14;
     reel.position.set(-0.2, 0.08, 0.06);
-    const marks = new Motes(piece, reel, 13, new THREE.BoxGeometry(0.03, 0.005, 0.006), std(0x1d1d1f, 0, 0.6));
+    const marks = new Motes(piece, reel, 13, shapes.box(0.03, 0.005, 0.006), std(0x1d1d1f, 0, 0.6));
     const eye = new MiniEye(piece, reel, [0, 0, 0.02], [0, 0.2, 1], 0.034, 5, 0x4a3a0a);
     const out = new Spring(0, 1.4, 0.6);
     const point = new THREE.Vector3();
-    const chalk = new Motes(piece, front, 14, new THREE.BoxGeometry(0.022, 0.008, 0.003), std(0xf6f2ea, 0, 0.8));
+    const chalk = new Motes(piece, front, 14, shapes.box(0.022, 0.008, 0.003), std(0xf6f2ea, 0, 0.8));
     return f => {
       hands.update(f, [0, 0], true);
       const k = f.act(2, 7, 4.6);
@@ -581,11 +582,11 @@ export const SCARF_SOULS: Record<string, SoulBuilder> = {
       const s = new THREE.Shape();
       s.moveTo(0, 0.03); s.quadraticCurveTo(0.08, 0.09, 0.16, 0.05); s.quadraticCurveTo(0.13, 0.015, 0.14, -0.03); s.quadraticCurveTo(0.1, -0.005, 0.08, -0.035); s.quadraticCurveTo(0.05, -0.01, 0, -0.035);
       const wings = [-1, 1].map(side => { const w = group(mesh(new THREE.ShapeGeometry(s, 6), dark)); w.scale.x = side; return w; });
-      const head = mesh(new THREE.SphereGeometry(0.034, 14, 10), furred(0x3a2a45));
+      const head = mesh(shapes.sphere(0.034, 14, 10), furred(0x3a2a45));
       const g = group(head, ...wings);
       for (const side of [-1, 1]) {
-        const ear = mesh(new THREE.ConeGeometry(0.012, 0.03, 8), dark, side * 0.018, 0.035, 0);
-        g.add(ear, mesh(new THREE.SphereGeometry(0.007, 8, 6), lampMaterial(0xffd36a), side * 0.012, 0.006, 0.03));
+        const ear = mesh(shapes.cone(0.012, 0.03, 8), dark, side * 0.018, 0.035, 0);
+        g.add(ear, mesh(shapes.sphere(0.007, 8, 6), lampMaterial(0xffd36a), side * 0.012, 0.006, 0.03));
       }
       return { i, wings, holder: piece.bring(front, g) };
     });
@@ -623,11 +624,11 @@ export const SCARF_SOULS: Record<string, SoulBuilder> = {
     const white = phys(0xffffff, { roughness: 0.75, sheen: 0.6 });
     const clouds = rings.map((_, i) => {
       const puff = group();
-      for (const [x, y, r] of [[-0.055, 0, 0.035], [-0.01, 0.018, 0.05], [0.045, 0.004, 0.038], [0.0, -0.008, 0.035]] as const) { const ball = mesh(new THREE.SphereGeometry(r, 14, 10), white, x, y, 0); ball.scale.z = 0.55; puff.add(ball); }
+      for (const [x, y, r] of [[-0.055, 0, 0.035], [-0.01, 0.018, 0.05], [0.045, 0.004, 0.038], [0.0, -0.008, 0.035]] as const) { const ball = mesh(shapes.sphere(r, 14, 10), white, x, y, 0); ball.scale.z = 0.55; puff.add(ball); }
       return { puff: piece.bring(front, puff), i };
     });
-    const rain = new Motes(piece, front, 21, new THREE.CapsuleGeometry(0.0035, 0.028, 3, 5), phys(0x9fd4ff, { roughness: 0.05, clearcoat: 1 }));
-    const moon = piece.bring(front, mesh(new THREE.SphereGeometry(0.045, 18, 14), lampMaterial(0xffeab0)));
+    const rain = new Motes(piece, front, 21, shapes.capsule(0.0035, 0.028, 3, 5), phys(0x9fd4ff, { roughness: 0.05, clearcoat: 1 }));
+    const moon = piece.bring(front, mesh(shapes.sphere(0.045, 18, 14), lampMaterial(0xffeab0)));
     const halo = new Glow(piece, front, 0xffeab0, 0.34);
     return f => {
       hands.update(f, [0, 0]);
@@ -666,21 +667,21 @@ export const SCARF_SOULS: Record<string, SoulBuilder> = {
     const wool = phys(0xfffaf0, { roughness: 0.95, sheen: 1 });
     const fawn = furred(0xf1dcc0);
     const body = group();
-    for (const [x, y, r] of [[-0.05, 0, 0.056], [0.01, 0.008, 0.062], [0.06, -0.002, 0.05], [0.0, 0.032, 0.048]] as const) body.add(mesh(new THREE.SphereGeometry(r, 14, 12), wool, x, y, 0));
-    const neck = mesh(new THREE.CapsuleGeometry(0.029, 0.085, 6, 12), wool, 0.083, 0.07, 0);
+    for (const [x, y, r] of [[-0.05, 0, 0.056], [0.01, 0.008, 0.062], [0.06, -0.002, 0.05], [0.0, 0.032, 0.048]] as const) body.add(mesh(shapes.sphere(r, 14, 12), wool, x, y, 0));
+    const neck = mesh(shapes.capsule(0.029, 0.085, 6, 12), wool, 0.083, 0.07, 0);
     neck.rotation.z = -0.22;
     const look = animal({ fur: 0xf6e7cf, pale: 0xfffaf0, ears: "point", inner: 0xeab9a6, muzzle: 0.2 });
     for (const ear of look.ears) ear.scale.set(0.5, 1.15, 0.6);
-    const mop = mesh(new THREE.SphereGeometry(0.3, 16, 12), wool, 0, 0.36, 0.02);
+    const mop = mesh(shapes.sphere(0.3, 16, 12), wool, 0, 0.36, 0.02);
     look.head.add(mop);
     look.group.scale.setScalar(0.078);
     look.group.position.set(0.102, 0.148, 0.012);
     const legs = [-0.052, -0.024, 0.034, 0.062].map((x, i) => {
-      const leg = group(mesh(new THREE.CapsuleGeometry(0.0125, 0.045, 4, 8), fawn, 0, -0.03, 0));
+      const leg = group(mesh(shapes.capsule(0.0125, 0.045, 4, 8), fawn, 0, -0.03, 0));
       leg.position.set(x, -0.04, i % 2 ? 0.022 : -0.022);
       return leg;
     });
-    const blanket = mesh(new THREE.SphereGeometry(0.068, 20, 14, 0, TAU, 0, 1.2), glaze(0xd13c3c, 0.6), 0.004, 0.013, 0);
+    const blanket = mesh(shapes.sphere(0.068, 20, 14, 0, TAU, 0, 1.2), glaze(0xd13c3c, 0.6), 0.004, 0.013, 0);
     blanket.scale.set(0.72, 1, 1.04);
     const alpaca = piece.bring(front, group(body, neck, look.group, blanket, ...legs));
     let x = 0, goal = 0.15, wait = 2, face = 1, hop = 1;
@@ -728,10 +729,10 @@ export const SCARF_SOULS: Record<string, SoulBuilder> = {
     const N = 9;
     const STITCH = [[-0.26, 0.11], [0, -0.21], [0.26, 0.11]] as const;
     const spot = (u: number): [number, number] => u < 0.5 ? [mix(STITCH[0][0], STITCH[1][0], u * 2), mix(STITCH[0][1], STITCH[1][1], u * 2)] : [mix(STITCH[1][0], STITCH[2][0], u * 2 - 1), mix(STITCH[1][1], STITCH[2][1], u * 2 - 1)];
-    const petalShape = new THREE.SphereGeometry(0.019, 10, 8);
+    const petalShape = shapes.sphere(0.019, 10, 8);
     const petals = [0xf28bb0, 0xffd25e, 0x8bb4f2].map(colour => new Motes(piece, front, (N / 3) * 5, petalShape, phys(colour, { roughness: 0.5, sheen: 0.4 })));
-    const hearts = new Motes(piece, front, N, new THREE.SphereGeometry(0.015, 10, 8), std(0xfff3c4, 0, 0.5));
-    const stems = new Motes(piece, front, N, new THREE.CylinderGeometry(0.003, 0.004, 1, 5), std(0x58a04a, 0, 0.6));
+    const hearts = new Motes(piece, front, N, shapes.sphere(0.015, 10, 8), std(0xfff3c4, 0, 0.5));
+    const stems = new Motes(piece, front, N, shapes.cylinder(0.003, 0.004, 1, 5), std(0x58a04a, 0, 0.6));
     const at = new THREE.Vector3();
     let target = 4;
     return f => {

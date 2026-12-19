@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { group, mesh, phys, taperedTube } from "../outfitKit";
 import { real } from "../realism";
+import { shapes } from "../shapes";
 import { carved, growsOut } from "../skin/field";
 import type { Animal } from "./creatures";
 import { ball, eyeball, insideOf, stroke, tube, type FoxEyes, type V3 } from "./foxShape";
@@ -257,7 +258,7 @@ export function seatEyes(look: Animal, on: ReturnType<typeof surfaceOf>, o: Seat
     eye.rotation.y = side * turn;
     eye.add(eyeball(o.eyes, side, o.colour, o.lid));
     if (o.ring) {
-      const ring = mesh(new THREE.TorusGeometry(s * 1.04, s * 0.075, 4, 26), o.ring, 0, 0, s * 0.46);
+      const ring = mesh(shapes.torus(s * 1.04, s * 0.075, 4, 26), o.ring, 0, 0, s * 0.46);
       ring.geometry.deleteAttribute("uv");
       ring.scale.z = 0.7;
       eye.add(ring);

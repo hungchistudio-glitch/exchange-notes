@@ -3,6 +3,7 @@ import * as THREE from "three";
 import type { Bend, V2 } from "../forms/jewels";
 import { group, mesh, phys } from "../outfitKit";
 import { real } from "../realism";
+import { shapes } from "../shapes";
 
 /* =========================================================
    What wood is made of (Chi, 2026-12-15: 木 漆木鎏金). The red panda and the
@@ -196,4 +197,4 @@ export function crescentCut(r: number, wide: number, thick: number, open = 1.5, 
 }
 
 /** A bead of wood, on a cord. */
-export const bead = (r: number, stain: THREE.ColorRepresentation, material: THREE.Material, at: V3, fine = 6) => mesh(painted(new THREE.SphereGeometry(r, fine, Math.max(4, Math.round(fine * 0.7))), stain), material, ...at);
+export const bead = (r: number, stain: THREE.ColorRepresentation, material: THREE.Material, at: V3, fine = 6) => mesh(painted(shapes.sphere(r, fine, Math.max(4, Math.round(fine * 0.7))), stain), material, ...at);

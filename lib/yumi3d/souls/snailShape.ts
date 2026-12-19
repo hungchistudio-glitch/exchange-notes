@@ -4,6 +4,7 @@ import { Mouth } from "../companions";
 import { collar, gold, growthCut, inlay, rim, setGem, type Bend, type V2 } from "../forms/jewels";
 import type { Head } from "../forms/kit";
 import { bake, group, mesh, phys, std } from "../outfitKit";
+import { shapes } from "../shapes";
 import { animal } from "./creatures";
 import { cupEye } from "./crabShape";
 import { ball, frontOf, tube, type FoxEyes, type V3 } from "./foxShape";
@@ -158,7 +159,7 @@ export function honeyGeode(d: Dress, r: number, o: { outline?: readonly V2[]; be
 
 /** The face of a clock, or of a sundial, `r` across, looking along +Z: agate in bands, a ring of gold, an hour cut at each of twelve, a stone at every third. */
 export function hourFace(d: Dress, r: number, o: { seed?: number; from?: THREE.ColorRepresentation; to?: THREE.ColorRepresentation; stones?: boolean } = {}) {
-  const edge = round(r, 24), thin = new THREE.TorusGeometry(r * 0.6, r * 0.012, 3, 22);
+  const edge = round(r, 24), thin = shapes.torus(r * 0.6, r * 0.012, 3, 22);
   thin.deleteAttribute("uv");
   const marks = Array.from({ length: 12 }, (_, i) => {
     const a = (i / 12) * TAU, big = i % 3 === 0, one = big && o.stones !== false ? setGem(r * 0.066, d.crystal, d.gold, { sides: 6, claws: 0 }) : mesh(inlay([[0, r * -0.09], [0, 0], [0, r * 0.09]], r * (big ? 0.03 : 0.018), r * 0.03, { steps: 3 }), d.gold);
@@ -175,7 +176,7 @@ export function hourFace(d: Dress, r: number, o: { seed?: number; from?: THREE.C
 
 /** A hand of a clock up +Y from its boss at the origin: a shaft, a ring like a new moon near its end, a point of crystal. */
 export function clockHand(d: Dress, long: number, wide: number) {
-  const moon = new THREE.TorusGeometry(wide * 2.1, wide * 0.55, 4, 12), y = long * 0.66;
+  const moon = shapes.torus(wide * 2.1, wide * 0.55, 4, 12), y = long * 0.66;
   moon.deleteAttribute("uv");
   return group(
     mesh(inlay([[0, -long * 0.16], [0, 0], [0, y - wide * 2]], wide, wide * 1.2, { steps: 5 }), d.gold),
@@ -193,7 +194,7 @@ const plain = new THREE.MeshBasicMaterial();
 /** Over each of its eyes a hood of obsidian edged in gold, a splinter of crystal on it, rings of gold down the horn; on its brow its own shell, small, in gold. */
 export function visor(head: SnailHead, d: Dress, o: { crest?: number; rings?: number } = {}) {
   head.stalks.forEach((stalk, i) => {
-    const side = i ? 1 : -1, { at, r } = head.cups[i], was = new THREE.SphereGeometry(r * 1.13, 10, 3, 0, TAU, 0, Math.PI * 0.37), cap = was.toNonIndexed(), lip = new THREE.TorusGeometry(r * 1.04, r * 0.06, 3, 18).rotateX(Math.PI / 2);
+    const side = i ? 1 : -1, { at, r } = head.cups[i], was = shapes.sphere(r * 1.13, 10, 3, 0, TAU, 0, Math.PI * 0.37), cap = was.toNonIndexed(), lip = shapes.torus(r * 1.04, r * 0.06, 3, 18).rotateX(Math.PI / 2);
     was.dispose(); cap.computeVertexNormals(); cap.setIndex(Array.from({ length: cap.attributes.position.count }, (_, n) => n)); lip.deleteAttribute("uv");
     const crest = growths([[[0, r * 1.06, 0], [0, 1, -0.1], r * 0.16, r * (o.crest ?? 0.8)], [[side * r * 0.42, r * 0.95, -r * 0.1], [side * 0.5, 1, -0.2], r * 0.12, r * (o.crest ?? 0.8) * 0.6]], d.crystal, i + 2), worn = group(mesh(painted(cap, NIGHT), d.stone), mesh(lip, d.gold, 0, r * 0.44, 0), crest);
     worn.position.set(...at);

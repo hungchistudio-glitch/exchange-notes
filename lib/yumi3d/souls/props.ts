@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { shapes } from "../shapes";
 import { ambient, clamp01, type Piece } from "./soul";
 
 /* =========================================================
@@ -93,7 +94,7 @@ export class Ripple {
   private readonly material: THREE.MeshBasicMaterial;
   constructor(piece: Piece, parent: THREE.Object3D, colour: THREE.ColorRepresentation, private readonly from: number, private readonly to: number, at: readonly [number, number, number] = [0, 0, 0], flat = false) {
     this.material = new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
-    this.mesh = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 40), this.material);
+    this.mesh = new THREE.Mesh(shapes.ring(0.9, 1, 40), this.material);
     this.mesh.position.set(...at);
     if (flat) this.mesh.rotation.x = -Math.PI / 2;
     this.mesh.renderOrder = 3;

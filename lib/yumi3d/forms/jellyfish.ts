@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { buildJellyfish } from "../companions";
 import { group, mesh } from "../outfitKit";
+import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { Tendril } from "../souls/creatures";
 import { ball, tube, type V3 } from "../souls/foxShape";
@@ -125,7 +126,7 @@ function iceShield(r: number, d: Dress) {
     ...Array.from({ length: 6 }, (_, i) => { const a = ((i + 0.5) / 6) * Math.PI * 2; return turned(at(mesh(growthCut(r * 0.065, r * 0.42, i + 3), d.crystal), -Math.sin(a) * r * 0.5, Math.cos(a) * r * 0.5, -r * 0.03), 0, 0, a); }),
     at(setGem(r * 0.2, d.crystal, d.metal, { sides: 12, claws: 6 }), 0, 0, r * 0.07),
     at(turned(heart(r * 0.46, d.heart, 0.45), Math.PI / 2), 0, 0, r * 0.1),
-    turned(mesh(new THREE.CylinderGeometry(0.01, 0.01, r * 1.3, 6), d.metal, 0, 0, -0.03), 0, 0, 0.3),
+    turned(mesh(shapes.cylinder(0.01, 0.01, r * 1.3, 6), d.metal, 0, 0, -0.03), 0, 0, 0.3),
   );
 }
 
@@ -136,7 +137,7 @@ function lightWhip(d: Dress) {
   // Out and away from its face.
   const root = turned(at(group(lash.mesh), 0, 0.12, 0), 0, Math.PI, 0);
   return { lash, object: group(
-    mesh(new THREE.CylinderGeometry(0.0135, 0.0155, 0.24, 8), d.glass), ...[-0.1, 0.0, 0.1].map((y, i) => at(collar(i === 2 ? 0.026 : 0.019, 0.026, d.metal, 8), 0, y, 0)),
+    mesh(shapes.cylinder(0.0135, 0.0155, 0.24, 8), d.glass), ...[-0.1, 0.0, 0.1].map((y, i) => at(collar(i === 2 ? 0.026 : 0.019, 0.026, d.metal, 8), 0, y, 0)),
     ...SIDES.flatMap(side => [0, Math.PI].map(y => turned(at(mesh(inlay([[side * 0.012, 0], [side * 0.062, 0.02], [side * 0.07, 0.08], [side * 0.034, 0.112]], 0.011, 0.013, { steps: 8 }), d.metal), 0, 0.095, 0), 0, y))),
     at(turned(mesh(growthCut(0.017, 0.09, 2), d.crystal), Math.PI), 0, -0.12, 0), root,
   ) };
@@ -204,7 +205,7 @@ function buildAuroraMage(): FormPiece {
   face.bell.add(
     band(shape, 0.84, 0.011, d), at(finial(0.3, d), 0, shape.tall - 0.02, 0),
     ...ribs(shape, 6, 0.0085, d, 0.05, 0.84),
-    ...round(shape, 12, () => mesh(new THREE.SphereGeometry(0.02, 6, 4), d.lamp), 0.985, 0.5),
+    ...round(shape, 12, () => mesh(shapes.sphere(0.02, 6, 4), d.lamp), 0.985, 0.5),
     ...[-2, -1, 0, 1, 2].map(i => { const v = i * 0.075, p = onBell(shape, 0.8, v); return stood(at(setGem(i ? 0.03 : 0.052, d.crystal, d.metal, { sides: i ? 6 : 10, claws: i ? 0 : 5 }), ...p), [0, 1, 0], [Math.sin(v * Math.PI), 0.3, Math.cos(v * Math.PI)]); }),
   );
   const front = group(...robe, below.all, body, ...arms, face.face);
@@ -249,7 +250,7 @@ function buildAuroraSanctum(): FormPiece {
   const inner: Bell = { r: 1.0, tall: 0.86, lobes: 24, flare: 0, deep: 0.04, plain: true, rows: 7, cols: 32 };
   // The rose window: its heart in a wheel of silver, a petal of glass in each of the spaces.
   const pane = mirrored([[0, 0.9], [0.1, 0.86], [0.17, 0.75], [0.155, 0.65], [0.11, 0.56], [0, 0.53]]), rosy = ice(0xffa6dc, 0xc02c8c, { lit: 1.05, frost: 0.12 }), panes = [d.crystal, d.glass, rosy];
-  const wheel = (r: number, thick: number) => { const g = new THREE.TorusGeometry(r, thick, 4, 40); g.deleteAttribute("uv"); return mesh(g, d.metal); };
+  const wheel = (r: number, thick: number) => { const g = shapes.torus(r, thick, 4, 40); g.deleteAttribute("uv"); return mesh(g, d.metal); };
   const rose = at(group(
     wheel(0.51, 0.013), wheel(0.92, 0.018),
     ...Array.from({ length: 12 }, (_, i) => turned(group(
@@ -258,7 +259,7 @@ function buildAuroraSanctum(): FormPiece {
     ), 0, 0, (i / 12) * Math.PI * 2)),
   ), 0, 1.06, -0.12);
   const dome = group(bell(shape, d.bell), bell(inner, d.lining), ...ribs(shape, 8, 0.0125, d, 0.24, 0.88), band(shape, 0.88, 0.016, d, 48), at(finial(0.34, d), 0, shape.tall - 0.02, 0),
-    ...round(shape, 16, i => (i % 2 ? dewdrop(0.036, d.glass) : mesh(new THREE.SphereGeometry(0.026, 6, 4), d.lamp)), 0.985, 0.5));
+    ...round(shape, 16, i => (i % 2 ? dewdrop(0.036, d.glass) : mesh(shapes.sphere(0.026, 6, 4), d.lamp)), 0.985, 0.5));
   dome.children.slice(0, 2).forEach(one => { one.renderOrder = 2; });
   dome.position.set(...AT);
   dome.rotation.x = TILT;

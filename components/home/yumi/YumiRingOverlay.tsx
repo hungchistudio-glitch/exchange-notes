@@ -31,7 +31,7 @@ import { COACH_STEPS } from "@/components/tutorial/TutorialCoach";
 import { getCoachStep, getShownTip } from "@/lib/home/tutorialCoach";
 import { setYumiRingState } from "@/lib/home/yumiRing";
 import { openMicGuide, voiceSignal, voiceStage } from "@/lib/voice/signal";
-import { makeYumiScene } from "@/lib/yumi3d/prepareWhenIdle";
+import { makeYumiScene, sendAheadFor } from "@/lib/yumi3d/prepareWhenIdle";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { createFloorFloat, rippleFloorUnder, type FloorRippleDetail } from "@/lib/home/floorRipple";
 import type { YumiFeeling } from "@/lib/home/yumiFeel";
@@ -49,8 +49,11 @@ import {
 import styles from "./YumiRingOverlay.module.css";
 
 /* Up close, the notes of her little ones, and the egg (Chi, 2026-12-10):
-   after the home is drawn, never with it. */
-const HomeFamily = lazy(() => import("@/components/family/HomeFamily"));
+   after the home is drawn, never with it. Its code is sent for beside her
+   scene's, when the home mounts (Chi, 2026-12-19: 程式一次載完); only drawing
+   it waits for her first frame. */
+const loadFamily = () => import("@/components/family/HomeFamily");
+const HomeFamily = lazy(loadFamily);
 
 /* =========================================================
    Yumi, and the ring she opens
@@ -616,6 +619,8 @@ export default function YumiRingOverlay({
   const outfit = home.outfit;
   const outfitRef = useRef(outfit);
   useEffect(() => { outfitRef.current = outfit; }, [outfit]);
+  /* The souls of what she wears, and what friends do together, before she is dressed (sendAheadFor). */
+  useEffect(() => { sendAheadFor(outfit); }, [outfit]);
   const cancelCanvasGestureRef = useRef<(() => void) | null>(null);
   /* The camera close to one piece she wears (components/family/PieceCloseUp.tsx):
      her canvas is that layer's meanwhile, and the same size there. */
@@ -1152,6 +1157,7 @@ export default function YumiRingOverlay({
     const ready: Promise<YumiSceneHandle | null> = parked
       ? Promise.resolve(parked.handle)
       : makeYumiScene(canvas, relayedOptions(relay, reduced), () => !cancelled);
+    void loadFamily().catch(() => {});
 
     void ready
       .then((created) => {

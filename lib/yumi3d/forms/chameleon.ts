@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { buildChameleon } from "../companions";
 import { group, mesh } from "../outfitKit";
+import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { AMBER, BACK, bands, chamHead, changing, coiledTail, dressOf, GREEN, LIME, MAIL, mitten, MOSS, prism, rainbow, sail, scaleOf, SEVEN, seventh, TEAL, watching, type ChamHead, type Dress } from "../souls/chameleonShape";
 import { Tendril } from "../souls/creatures";
@@ -143,7 +144,7 @@ function buildCamouflage(): FormPiece {
 function tongueWhip(d: Dress) {
   const lash = new Tendril(d.tongue, 1.0, t => (t > 0.84 ? 0.04 * Math.sin(Math.PI * (0.11 + ((t - 0.84) / 0.16) * 0.889)) ** 0.7 : 0.0175 - t * 0.003), 30, 8);
   lash.pose(0.9, 0.12, 0);
-  const hilt = new THREE.CylinderGeometry(0.0155, 0.019, 0.22, 9);
+  const hilt = shapes.cylinder(0.0155, 0.019, 0.22, 9);
   hilt.deleteAttribute("uv");
   return {
     whip: lash,
@@ -158,10 +159,10 @@ function tongueWhip(d: Dress) {
 
 /** A mirror for a shield, its face to +Z: a drop of dew as wide as its head, rimmed in gold, leaves round it, and its seven colours in stones. */
 function mirrorShield(d: Dress, r: number, gems: readonly THREE.Material[]) {
-  const dome = new THREE.SphereGeometry(r * 1.3, 22, 6, 0, TAU, 0, Math.asin(1 / 1.3)).rotateX(Math.PI / 2).translate(0, 0, -r * 1.3 * Math.cos(Math.asin(1 / 1.3)));
-  const rimOf = (at: number, thick: number) => { const g = new THREE.TorusGeometry(at, thick, 5, 30); g.deleteAttribute("uv"); return g; };
+  const dome = shapes.sphere(r * 1.3, 22, 6, 0, TAU, 0, Math.asin(1 / 1.3)).rotateX(Math.PI / 2).translate(0, 0, -r * 1.3 * Math.cos(Math.asin(1 / 1.3)));
+  const rimOf = (at: number, thick: number) => { const g = shapes.torus(at, thick, 5, 30); g.deleteAttribute("uv"); return g; };
   dome.deleteAttribute("uv");
-  const behind = new THREE.CircleGeometry(r, 18).rotateY(Math.PI);
+  const behind = shapes.circle(r, 18).rotateY(Math.PI);
   behind.deleteAttribute("uv");
   return group(
     mesh(dome, d.mirror), mesh(behind, d.stem, 0, 0, -0.008), mesh(rimOf(r, r * 0.07), d.metal), at(mesh(rimOf(r * 0.84, r * 0.02), d.metal), 0, 0, r * 0.14),

@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { TUBE_FRONT } from "../anatomy";
 import { bake, glaze, group, mesh, phys, std } from "../outfitKit";
+import { shapes } from "../shapes";
 import { animal, MiniEye, Tendril } from "./creatures";
 import { box, car, lampMaterial } from "./toys";
 import { Glow, Motes, Puffs, Ripple } from "./props";
@@ -57,7 +58,7 @@ export const BROW_SOULS: Record<string, SoulBuilder> = {
     const holder = piece.bring(home, group(worm.mesh));
     // The limb grows along y and bends toward x: lie it along the brow (z), arching up it (x).
     holder.rotation.set(Math.PI / 2, 0, 0);
-    const head = piece.bring(holder, mesh(new THREE.SphereGeometry(0.028, 16, 12), skin));
+    const head = piece.bring(holder, mesh(shapes.sphere(0.028, 16, 12), skin));
     const eyes = [new MiniEye(piece, head, [0.008, 0.006, -0.021], [0.2, 0.2, -1], 0.0145, 2, 0x2c4a33)];
     return f => {
       // Along and back: a stride is an arch that rises, then is paid out forward.
@@ -150,7 +151,7 @@ export const BROW_SOULS: Record<string, SoulBuilder> = {
   "tw-signal-brow": piece => {
     const { beads, ring, home, place, at } = signal(piece);
     const paper = std(0xff9a5a, 0, 0.7, { emissive: 0xff7a35, emissiveIntensity: 0.7 });
-    const shape = new THREE.CylinderGeometry(0.026, 0.019, 0.044, 10);
+    const shape = shapes.cylinder(0.026, 0.019, 0.044, 10);
     const lanterns = [0, 1, 2].map(i => ({ one: piece.bring(home, mesh(shape, paper)), glow: new Glow(piece, home, 0xffb066, 0.17), i }));
     return f => {
       piece.turn(ring, 0, 0, Math.sin(f.c * 0.4) * 0.06);
@@ -172,8 +173,8 @@ export const BROW_SOULS: Record<string, SoulBuilder> = {
   /* America: a comet runs the ring, and goes off like the Fourth of July. */
   "us-signal-brow": piece => {
     const { beads, ring, home, place, at } = signal(piece);
-    const sparks = [new Motes(piece, home, 12, new THREE.OctahedronGeometry(0.011, 0), lampMaterial(0xff5c5c)), new Motes(piece, home, 12, new THREE.OctahedronGeometry(0.011, 0), lampMaterial(0x8fc4ff))];
-    const comet = new Motes(piece, home, 9, new THREE.SphereGeometry(0.02, 12, 8), lampMaterial(0xfff2d0));
+    const sparks = [new Motes(piece, home, 12, shapes.octahedron(0.011, 0), lampMaterial(0xff5c5c)), new Motes(piece, home, 12, shapes.octahedron(0.011, 0), lampMaterial(0x8fc4ff))];
+    const comet = new Motes(piece, home, 9, shapes.sphere(0.02, 12, 8), lampMaterial(0xfff2d0));
     const glow = new Glow(piece, home, 0xffe7b8, 0.24);
     return f => {
       piece.turn(ring, 0, 0, 0);
@@ -208,7 +209,7 @@ export const BROW_SOULS: Record<string, SoulBuilder> = {
     const striped = [0x355b9c, 0xf3ecdd, 0xd35455].map(colour => phys(colour, { roughness: 0.5, sheen: 0.6, side: THREE.DoubleSide }));
     const balloon = piece.bring(home, group());
     for (let i = 0; i < 9; i += 1) {
-      const gore = mesh(new THREE.SphereGeometry(0.055, 4, 12, (i / 9) * TAU, TAU / 9, 0, Math.PI * 0.8), striped[i % 3]);
+      const gore = mesh(shapes.sphere(0.055, 4, 12, (i / 9) * TAU, TAU / 9, 0, Math.PI * 0.8), striped[i % 3]);
       balloon.add(gore);
     }
     balloon.add(box(0.026, 0.02, 0.026, std(0x8a5c33, 0, 0.8), 0, -0.088));
@@ -240,7 +241,7 @@ export const BROW_SOULS: Record<string, SoulBuilder> = {
     const hull = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.085, 0.05, 0), new THREE.Vector3(-0.055, 0.008, 0), new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.055, 0.008, 0), new THREE.Vector3(0.085, 0.045, 0)]);
     const black = glaze(0x14161b, 0.15);
     const boat = piece.bring(home, group(mesh(new THREE.TubeGeometry(hull, 24, 0.014, 8, false), black), box(0.06, 0.008, 0.022, glaze(0xb4232a, 0.3), 0, 0.012)));
-    boat.add(mesh(new THREE.SphereGeometry(0.012, 10, 8), std(0xe0a77d, 0, 0.6), -0.05, 0.062), mesh(new THREE.CylinderGeometry(0.009, 0.013, 0.036, 8), std(0xf3ecdd, 0, 0.7), -0.05, 0.036), mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.004, 12), std(0xe5c777, 0, 0.7), -0.05, 0.072));
+    boat.add(mesh(shapes.sphere(0.012, 10, 8), std(0xe0a77d, 0, 0.6), -0.05, 0.062), mesh(shapes.cylinder(0.009, 0.013, 0.036, 8), std(0xf3ecdd, 0, 0.7), -0.05, 0.036), mesh(shapes.cylinder(0.018, 0.018, 0.004, 12), std(0xe5c777, 0, 0.7), -0.05, 0.072));
     const oar = group(box(0.004, 0.11, 0.004, std(0x8a5c33, 0, 0.6), 0, -0.03));
     oar.position.set(-0.04, 0.05, 0.02);
     boat.add(oar);
@@ -271,9 +272,9 @@ export const BROW_SOULS: Record<string, SoulBuilder> = {
     const { beads, ring, home, place, at } = signal(piece);
     const rings = [0, 1, 2].map(() => new Ripple(piece, home, 0xffb14a, 0.04, 0.13));
     const skirt = phys(0xc2262f, { roughness: 0.5, sheen: 1, side: THREE.DoubleSide });
-    const frill = mesh(new THREE.ConeGeometry(0.075, 0.1, 22, 3, true), skirt);
+    const frill = mesh(shapes.cone(0.075, 0.1, 22, 3, true), skirt);
     const soft = piece.soft(frill);
-    const dancer = piece.bring(home, group(frill, mesh(new THREE.CylinderGeometry(0.012, 0.022, 0.05, 10), glaze(0x1a1a1f), 0, 0.066), mesh(new THREE.SphereGeometry(0.016, 12, 10), std(0xd89b73, 0, 0.6), 0, 0.104), mesh(new THREE.SphereGeometry(0.011, 8, 6), std(0x171012, 0, 0.4), 0, 0.114, -0.012)));
+    const dancer = piece.bring(home, group(frill, mesh(shapes.cylinder(0.012, 0.022, 0.05, 10), glaze(0x1a1a1f), 0, 0.066), mesh(shapes.sphere(0.016, 12, 10), std(0xd89b73, 0, 0.6), 0, 0.104), mesh(shapes.sphere(0.011, 8, 6), std(0x171012, 0, 0.4), 0, 0.114, -0.012)));
     // Twelve quavers; the accents fall on 3, 6, 8, 10 and 12.
     const ACCENTS = [0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 1];
     let spin = 0;
@@ -316,7 +317,7 @@ export const BROW_SOULS: Record<string, SoulBuilder> = {
       const x = 0;
       const coach = group(box(0.126, 0.062, 0.04, paint, x, 0.01), box(0.127, 0.014, 0.041, green, x, -0.013));
       for (let w = 0; w < 3; w += 1) coach.add(box(0.026, 0.02, 0.042, window_, x - 0.037 + w * 0.037, 0.02));
-      for (const w of [-0.04, 0.04]) { const wheel = mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.042, 10), std(0x202428, 0.5, 0.4), x + w, -0.024); wheel.rotation.x = Math.PI / 2; coach.add(wheel); }
+      for (const w of [-0.04, 0.04]) { const wheel = mesh(shapes.cylinder(0.01, 0.01, 0.042, 10), std(0x202428, 0.5, 0.4), x + w, -0.024); wheel.rotation.x = Math.PI / 2; coach.add(wheel); }
       bake(coach);
       coach.position.x = -c * 0.135;
       train.add(coach);
@@ -350,10 +351,10 @@ export const BROW_SOULS: Record<string, SoulBuilder> = {
     const fur = { fur: 0xe39a4f, pale: 0xfff1dd, ears: "point" as const, muzzle: 0.17 };
     const head = animal(fur);
     const coat = phys(0xe39a4f, { roughness: 0.85, sheen: 0.8 });
-    const body = mesh(new THREE.CapsuleGeometry(0.026, 0.045, 6, 14), coat);
+    const body = mesh(shapes.capsule(0.026, 0.045, 6, 14), coat);
     body.rotation.z = Math.PI / 2;
     const legs = [-0.03, -0.018, 0.018, 0.03].map((x, i) => {
-      const leg = group(mesh(new THREE.CapsuleGeometry(0.0065, 0.022, 4, 8), coat, 0, -0.016));
+      const leg = group(mesh(shapes.capsule(0.0065, 0.022, 4, 8), coat, 0, -0.016));
       leg.position.set(x, -0.016, i % 2 ? 0.012 : -0.012);
       return leg;
     });
@@ -393,7 +394,7 @@ export const BROW_SOULS: Record<string, SoulBuilder> = {
     const world = piece.part("world");
     const head = piece.part("head");
     const line = piece.part("line");
-    const cells = new Motes(piece, world, 20, new THREE.BoxGeometry(0.02, 0.02, 0.008), std(0xaef2f5, 0, 0.3, { emissive: 0x74dfe8, emissiveIntensity: 0.9 }));
+    const cells = new Motes(piece, world, 20, shapes.box(0.02, 0.02, 0.008), std(0xaef2f5, 0, 0.3, { emissive: 0x74dfe8, emissiveIntensity: 0.9 }));
     const glow = new Glow(piece, world, 0xa4f1f6, 0.2);
     const bits = Array.from({ length: 20 }, (_, i) => (hash(i) > 0.5 ? 1 : 0));
     const lit = bits.slice();
@@ -483,7 +484,7 @@ export const BROW_SOULS: Record<string, SoulBuilder> = {
     const black = phys(0x191b1f, { roughness: 0.85, sheen: 0.5 });
     look.ears.forEach(ear => ear.traverse(child => { if (child instanceof THREE.Mesh) child.material = black; }));
     for (const side of [-1, 1]) {
-      const patch = mesh(new THREE.SphereGeometry(0.12, 14, 10), black, side * 0.22, 0.06, 0.37);
+      const patch = mesh(shapes.sphere(0.12, 14, 10), black, side * 0.22, 0.06, 0.37);
       patch.scale.set(0.85, 1.15, 0.5);
       patch.rotation.z = side * 0.4;
       look.head.add(patch);
@@ -492,10 +493,10 @@ export const BROW_SOULS: Record<string, SoulBuilder> = {
     look.paws.forEach(paw => { (paw as THREE.Mesh).material = black; });
     const panda = piece.bring(world, group(look.group));
     const green = phys(0x8bd450, { roughness: 0.35, clearcoat: 0.5 });
-    const shoot = mesh(new THREE.CylinderGeometry(0.0075, 0.0075, 0.1, 8), green);
+    const shoot = mesh(shapes.cylinder(0.0075, 0.0075, 0.1, 8), green);
     const snack = piece.bring(world, group(shoot));
     const leaves = [-1, 1].map(side => {
-      const leaf = mesh(new THREE.SphereGeometry(0.026, 10, 6), green, side * 0.02, 0.048, 0);
+      const leaf = mesh(shapes.sphere(0.026, 10, 6), green, side * 0.02, 0.048, 0);
       leaf.scale.set(1, 0.18, 0.4);
       leaf.rotation.z = side * 0.5;
       snack.add(leaf);
@@ -528,13 +529,13 @@ export const BROW_SOULS: Record<string, SoulBuilder> = {
   "s33v4-orbital-aqueduct": piece => {
     const world = piece.part("world");
     const water = phys(0x58c3dd, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.85 });
-    const channel = mesh(new THREE.BoxGeometry(0.5, 0.014, 0.05, 40, 1, 2), water, 0, 0.127, -0.02);
+    const channel = mesh(shapes.box(0.5, 0.014, 0.05, 40, 1, 2), water, 0, 0.127, -0.02);
     const soft = piece.soft(channel);
     piece.bring(world, channel);
-    const fall = new Motes(piece, world, 26, new THREE.SphereGeometry(0.0105, 8, 6), water);
-    const leaks = new Motes(piece, world, 6, new THREE.SphereGeometry(0.008, 8, 6), water);
+    const fall = new Motes(piece, world, 26, shapes.sphere(0.0105, 8, 6), water);
+    const leaks = new Motes(piece, world, 6, shapes.sphere(0.008, 8, 6), water);
     const splash = new Ripple(piece, world, 0x9ee6f5, 0.015, 0.07, [0.268, -0.14, 0.01]);
-    const boat = piece.bring(world, group(mesh(new THREE.ConeGeometry(0.02, 0.045, 4), std(0xfaf6ea, 0, 0.8)), mesh(new THREE.BoxGeometry(0.05, 0.01, 0.024), std(0xfaf6ea, 0, 0.8), 0, -0.02)));
+    const boat = piece.bring(world, group(mesh(shapes.cone(0.02, 0.045, 4), std(0xfaf6ea, 0, 0.8)), mesh(shapes.box(0.05, 0.01, 0.024), std(0xfaf6ea, 0, 0.8), 0, -0.02)));
     return f => {
       const full = 0.6 + f.world.rain * 0.6 + f.joy * 0.5;
       channel.visible = true;
@@ -572,7 +573,7 @@ export const BROW_SOULS: Record<string, SoulBuilder> = {
     const types = piece.all("type");
     const world = piece.part("world");
     const springs = types.map(() => new Spring(0, 4, 0.3));
-    const ink = new Motes(piece, world, 12, new THREE.SphereGeometry(0.007, 8, 6), std(0x1b2330, 0.1, 0.3));
+    const ink = new Motes(piece, world, 12, shapes.sphere(0.007, 8, 6), std(0x1b2330, 0.1, 0.3));
     const marks = types.map((type, i) => piece.bring(world, (() => {
       // What each has printed: a ghost of its own face, floating off.
       const face = type.children[1] as THREE.Mesh;
@@ -615,9 +616,9 @@ export const BROW_SOULS: Record<string, SoulBuilder> = {
     const warps = piece.all("warp");
     const softs = wefts.map(weft => piece.soft(weft.children[0]));
     const wood = glaze(0xa8652f, 0.3);
-    const boat = mesh(new THREE.SphereGeometry(0.03, 18, 12), wood);
+    const boat = mesh(shapes.sphere(0.03, 18, 12), wood);
     boat.scale.set(1.7, 0.6, 0.6);
-    const spool = mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.045, 12), std(0xd13c8a, 0.1, 0.5), 0, 0.006, 0.014);
+    const spool = mesh(shapes.cylinder(0.011, 0.011, 0.045, 12), std(0xd13c8a, 0.1, 0.5), 0, 0.006, 0.014);
     spool.rotation.z = Math.PI / 2;
     const shuttle = piece.bring(world, group(boat, spool));
     return f => {
@@ -652,11 +653,11 @@ export const BROW_SOULS: Record<string, SoulBuilder> = {
     const white = std(0xe9ecef, 0.3, 0.4);
     const dark = std(0x23272d, 0.3, 0.5);
     const wheels = [-0.026, 0, 0.026].flatMap(x => [-1, 1].map(side => {
-      const wheel = mesh(new THREE.CylinderGeometry(0.0115, 0.0115, 0.009, 10), dark, x, 0.0115, side * 0.02);
+      const wheel = mesh(shapes.cylinder(0.0115, 0.0115, 0.009, 10), dark, x, 0.0115, side * 0.02);
       wheel.rotation.x = Math.PI / 2;
       return wheel;
     }));
-    const neck = group(box(0.006, 0.034, 0.006, white, 0, 0.017), box(0.02, 0.013, 0.016, white, 0.003, 0.038), mesh(new THREE.SphereGeometry(0.0052, 10, 8), glaze(0x14171b, 0.05), 0.013, 0.038, 0.004));
+    const neck = group(box(0.006, 0.034, 0.006, white, 0, 0.017), box(0.02, 0.013, 0.016, white, 0.003, 0.038), mesh(shapes.sphere(0.0052, 10, 8), glaze(0x14171b, 0.05), 0.013, 0.038, 0.004));
     neck.position.set(0.02, 0.03, 0);
     const panel = box(0.052, 0.004, 0.038, glaze(0x1c3f7a, 0.15), -0.008, 0.039);
     const rover = piece.bring(world, group(box(0.062, 0.014, 0.026, white, 0, 0.026), panel, neck, ...wheels));
@@ -736,7 +737,7 @@ export const BROW_SOULS: Record<string, SoulBuilder> = {
     const segments = piece.all("segment");
     const glass = piece.part("glass");
     const glow = new Glow(piece, world, 0xffc9b0, 0.5, [0, 0.07, 0.06]);
-    const moths = new Motes(piece, world, 7, new THREE.OctahedronGeometry(0.009, 0), lampMaterial(0xffe2b8));
+    const moths = new Motes(piece, world, 7, shapes.octahedron(0.009, 0), lampMaterial(0xffe2b8));
     const lid = new Spring(0, 0.8, 0.5);
     return f => {
       const day = 0.5 + 0.5 * Math.sin(f.c * 0.55);

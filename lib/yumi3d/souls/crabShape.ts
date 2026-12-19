@@ -5,6 +5,7 @@ import { collar, gold, growthCut, rim, setGem, type Bend, type V2 } from "../for
 import type { Head } from "../forms/kit";
 import { group, mesh, phys, std, taperedTube } from "../outfitKit";
 import { realNow } from "../realism";
+import { shapes } from "../shapes";
 import { carved } from "../skin/field";
 import { animal } from "./creatures";
 import { ball, eyeball, frontOf, tube, type FoxEyes, type V3 } from "./foxShape";
@@ -171,7 +172,7 @@ export function claw(d: Dress, size: number, side: number, o: { fat?: number; te
   );
   finger.position.set(...K);
   const tip = (points: readonly V3[], r: number) => { const t = tube(d.stone, points, [r, r * 0.62, r * 0.12], 5, 6); t.geometry.deleteAttribute("uv"); painted(t.geometry, NIGHT); delete t.geometry.userData.sweep; return t; };
-  const teeth = (list: ReadonlyArray<V3>, r: number) => list.map(p => { const one = mesh(painted(new THREE.OctahedronGeometry(r, 0), 0xf6e6d2), d.stone, ...p); one.scale.z = 0.8; return one; });
+  const teeth = (list: ReadonlyArray<V3>, r: number) => list.map(p => { const one = mesh(painted(shapes.octahedron(r, 0), 0xf6e6d2), d.stone, ...p); one.scale.z = 0.8; return one; });
   finger.add(tip([M(-0.26 * fat, 2.43), M(-0.1 * fat, 2.55), M(0.06 * fat, 2.6)], 0.115 * s));
   const hand = group(...palm, tip([P(0.37 * fat, 2.41), P(0.22 * fat, 2.58), P(0.08 * fat, 2.68)], 0.125 * s), finger);
   if (o.teeth !== false) {
@@ -280,7 +281,7 @@ const nightly = (h: number, low: THREE.ColorRepresentation = NIGHT, high: THREE.
 
 /** A block of a battlement. */
 const merlon = (w: number, h: number, d: Dress) => {
-  const g = new THREE.BoxGeometry(w, h, w * 0.8).translate(0, h * 0.5, 0);
+  const g = shapes.box(w, h, w * 0.8).translate(0, h * 0.5, 0);
   // (It stands on something: no underside.)
   g.setIndex([...(g.index!.array as Uint16Array)].filter((_, i) => i < 18 || i >= 24)); g.clearGroups();
   return mesh(painted(g, SLATE), d.stone);
@@ -290,7 +291,7 @@ const merlon = (w: number, h: number, d: Dress) => {
 export function tower(d: Dress, r: number, h: number, o: { roof?: number; windows?: number; merlons?: number; seed?: number; foot?: number } = {}) {
   const foot = o.foot ?? 0.3, n = o.merlons ?? 6, roof = o.roof ?? 2.6;
   const shaft = turnedStone([[r * 1.2, -h * foot], [r * 1.16, 0], [r * 0.94, h * 0.2], [r * 0.86, h * 0.84], [r * 1.16, h * 0.97], [r * 1.16, h * 0.97 + r * 0.32], [r * 0.94, h * 0.97 + r * 0.32], [r * 0.94, h * 0.97 + r * 0.16], [0, h * 0.97 + r * 0.2]], nightly(h), d.stone, 7);
-  const band = new THREE.TorusGeometry(r * 1.17, r * 0.08, 3, 7).rotateX(Math.PI / 2);
+  const band = shapes.torus(r * 1.17, r * 0.08, 3, 7).rotateX(Math.PI / 2);
   band.deleteAttribute("uv");
   return group(
     shaft, mesh(band, d.gold, 0, h * 0.97, 0),
@@ -365,7 +366,7 @@ export const plate = (d: Dress, outline: readonly V2[], thick: number, o: { bend
 /** Over each of its eyes a cap of obsidian edged in gold, a splinter of crystal on it; on its brow a plate with a stone in it. */
 export function helmet(head: CrabHead, d: Dress, o: { crest?: number } = {}) {
   head.stalks.forEach((stalk, i) => {
-    const side = i ? 1 : -1, { at, r } = head.cups[i], was = new THREE.SphereGeometry(r * 1.13, 10, 3, 0, Math.PI * 2, 0, Math.PI * 0.37), cap = was.toNonIndexed(), lip = new THREE.TorusGeometry(r * 1.04, r * 0.06, 3, 18).rotateX(Math.PI / 2);
+    const side = i ? 1 : -1, { at, r } = head.cups[i], was = shapes.sphere(r * 1.13, 10, 3, 0, Math.PI * 2, 0, Math.PI * 0.37), cap = was.toNonIndexed(), lip = shapes.torus(r * 1.04, r * 0.06, 3, 18).rotateX(Math.PI / 2);
     was.dispose(); cap.computeVertexNormals(); cap.setIndex(Array.from({ length: cap.attributes.position.count }, (_, n) => n)); lip.deleteAttribute("uv");
     const worn = group(mesh(painted(cap, NIGHT), d.stone), mesh(lip, d.gold, 0, r * 0.44, 0), put0(mesh(growthCut(r * 0.17, r * (o.crest ?? 0.75), i + 4, 5), d.crystal), 0, r * 1.08, 0), put0(collar(r * 0.19, r * 0.14, d.gold, 7), 0, r * 1.06, 0));
     worn.position.set(...at);

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { brass, glaze, mesh, phys, std } from "../outfitKit";
+import { shapes } from "../shapes";
 import { MiniEye } from "./creatures";
 import { Glow, Motes, Ripple } from "./props";
 import { bump, clamp01, hash, hold, mix, smooth, Spring, TAU, wander, type Piece, type SoulBuilder, type SoulFrame } from "./soul";
@@ -32,7 +33,7 @@ export const SNACK_SOULS: Record<string, SoulBuilder> = {
     const cake = piece.part("cake");
     const eye = new MiniEye(piece, cake, [0, -0.085, 0.118], [0, 0, 1], 0.07, 3, 0x7a4312);
     const hop = new Spring(0, 2.6, 0.3);
-    const crumbs = new Motes(piece, cake, 7, new THREE.IcosahedronGeometry(0.016, 0), std(0xd59a49, 0, 0.7));
+    const crumbs = new Motes(piece, cake, 7, shapes.icosahedron(0.016, 0), std(0xd59a49, 0, 0.7));
     return f => {
       const up = bread(piece, cake, f, hop);
       const roll = f.act(1, 7, 1.5);
@@ -55,7 +56,7 @@ export const SNACK_SOULS: Record<string, SoulBuilder> = {
     const fruit = piece.all("fruit");
     const eyes = fruit.map((one, i) => new MiniEye(piece, one, [0, 0.01, 0.112], [0, 0, 1], 0.046, i * 2 + 1, 0x4d0f0a));
     const springs = fruit.map((_, i) => new Spring(0, 3.2 - i * 0.3, 0.22));
-    const shards = new Motes(piece, piece.roots[0].getObjectByName("fruit1")!, 8, new THREE.TetrahedronGeometry(0.022, 0),
+    const shards = new Motes(piece, piece.roots[0].getObjectByName("fruit1")!, 8, shapes.tetrahedron(0.022, 0),
       phys(0xffd9c9, { roughness: 0.08, clearcoat: 1, transparent: true, opacity: 0.75 }));
     const spark = new Glow(piece, fruit[1], 0xffd8b0, 0.5, [0, 0, 0.1]);
     return f => {
@@ -217,7 +218,7 @@ export const SNACK_SOULS: Record<string, SoulBuilder> = {
     const chocolate = piece.part("chocolate");
     const eyes = sticks.map((stick, i) => new MiniEye(piece, stick, [[-0.026, -0.25, 0.052], [0.094, -0.23, 0.052], [0.212, -0.25, 0.052]][i] as [number, number, number], [0, 0, 1], 0.034, i + 7, 0x4a2408));
     const springs = sticks.map(() => new Spring(0, 2, 0.3));
-    const splash = new Motes(piece, chocolate.parent!, 8, new THREE.SphereGeometry(0.014, 8, 6), glaze(0x2e140a, 0.1));
+    const splash = new Motes(piece, chocolate.parent!, 8, shapes.sphere(0.014, 8, 6), glaze(0x2e140a, 0.1));
     const rings = new Ripple(piece, chocolate.parent!, 0xb98565, 0.02, 0.13, [0.02, -0.555, 0], true);
     return f => {
       const who = Math.floor(f.c / 1.9) % 3;
@@ -377,7 +378,7 @@ export const SNACK_SOULS: Record<string, SoulBuilder> = {
   "s33v4-space-mars-ration": piece => {
     const berries = piece.all("berry");
     const eyes = berries.map((berry, i) => new MiniEye(piece, berry, [0, 0.004, 0.046], [0, 0, 1], 0.027, i + 1, 0x3c0510));
-    const dust = new Motes(piece, berries[0].parent!, 9, new THREE.SphereGeometry(0.009, 6, 5), std(0xd8704a, 0, 0.9));
+    const dust = new Motes(piece, berries[0].parent!, 9, shapes.sphere(0.009, 6, 5), std(0xd8704a, 0, 0.9));
     const high = [0.085, 0.06, 0.1];
     return f => {
       dust.show(f.awake > 0.2);
@@ -401,7 +402,7 @@ export const SNACK_SOULS: Record<string, SoulBuilder> = {
   /* A gilded crescent: a small star sleeps in its curve, and gets up to play. */
   "s33-crescent-pastry": piece => {
     const crescent = piece.part("crescent");
-    const star = mesh(new THREE.OctahedronGeometry(0.05, 0), std(0xffe9a8, 0.4, 0.2, { emissive: 0xffd56a, emissiveIntensity: 0.5 }));
+    const star = mesh(shapes.octahedron(0.05, 0), std(0xffe9a8, 0.4, 0.2, { emissive: 0xffd56a, emissiveIntensity: 0.5 }));
     star.scale.set(0.8, 1.2, 0.5);
     piece.bring(crescent, star);
     const glow = new Glow(piece, crescent, 0xffdf9a, 0.42);
@@ -423,7 +424,7 @@ export const SNACK_SOULS: Record<string, SoulBuilder> = {
   "tea-pearl-earrings": piece => {
     const pearls = piece.all("pearl");
     const cup = piece.part("pendant");
-    const rider = piece.bring(cup, mesh(new THREE.SphereGeometry(0.023, 14, 10), glaze(0x493735, 0.15)));
+    const rider = piece.bring(cup, mesh(shapes.sphere(0.023, 14, 10), glaze(0x493735, 0.15)));
     const pop = new Ripple(piece, cup, 0xfff0d8, 0.01, 0.09, [0.04, 0.3, 0]);
     return f => {
       pearls.forEach((pearl, i) => {
@@ -486,7 +487,7 @@ export const SNACK_SOULS: Record<string, SoulBuilder> = {
     const body = piece.part("pendant");
     const soft = piece.soft(scoop);
     const eye = new MiniEye(piece, scoop, [0, 0.02, 0.107], [0, 0.1, 1], 0.045, 3, 0x46572e);
-    const drop = piece.bring(body, mesh(new THREE.SphereGeometry(0.02, 12, 10), glaze(0xa6bd7c, 0.12)));
+    const drop = piece.bring(body, mesh(shapes.sphere(0.02, 12, 10), glaze(0xa6bd7c, 0.12)));
     const wobble = new Spring(0, 2.2, 0.16);
     return f => {
       const melt = mix(0.55, 0, f.awake);
@@ -518,7 +519,7 @@ export const SNACK_SOULS: Record<string, SoulBuilder> = {
     const body = piece.part("pendant");
     const seeds = piece.part("seeds");
     const eye = new MiniEye(piece, body, [0, 0.13, 0.036], [0, 0.1, 1], 0.032, 4, 0x4a2408);
-    const sugar = new Motes(piece, body, 10, new THREE.BoxGeometry(0.011, 0.011, 0.011), std(0xfdf8ee, 0, 0.4));
+    const sugar = new Motes(piece, body, 10, shapes.box(0.011, 0.011, 0.011), std(0xfdf8ee, 0, 0.4));
     let turn = 0;
     return f => {
       turn += f.dt * (0.5 + f.awake * 2 + f.joy * 5);
@@ -540,7 +541,7 @@ export const SNACK_SOULS: Record<string, SoulBuilder> = {
   "s33v3-canele-bell": piece => {
     const bell = piece.part("bell");
     const swing = piece.pivot([bell], [0, -0.1, 0]);
-    const clapper = piece.bring(swing, mesh(new THREE.SphereGeometry(0.032, 14, 10), brass()));
+    const clapper = piece.bring(swing, mesh(shapes.sphere(0.032, 14, 10), brass()));
     const rings = [0, 1, 2].map(() => new Ripple(piece, swing, 0xffe2a0, 0.12, 0.34, [0, -0.28, 0], true));
     const tongue = new Spring(0, 1.1, 0.12);
     const since = [9, 9, 9];

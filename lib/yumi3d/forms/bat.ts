@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { SHELL_DEPTH, SHELL_RADIUS, TUBE_RADIUS } from "../anatomy";
 import { buildBat } from "../companions";
 import { group, mesh } from "../outfitKit";
+import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { batHead, cave, dressOf, earTips, GUARDIAN, hangingFoot, leather, newMoon, NIGHT, plate, ringing, round, SLATE, spreadWing, talon, VIOLET, wingPair, type BatHead, type Dress } from "../souls/batShape";
 import { ball, foxFoot, lock, tube, type V3 } from "../souls/foxShape";
@@ -135,7 +136,7 @@ function tubeOf(d: Dress, points: readonly V3[], r: number) {
 /** 音鑼: rings of agate, one in another, in a rim of struck obsidian; at their middle what it is struck on. */
 function gong(d: Dress, r: number) {
   const outer: V2[] = Array.from({ length: 24 }, (_, i) => { const x = (i / 24) * TAU, far = r * (i % 2 ? 1.18 : 1.1); return [Math.sin(x) * far, Math.cos(x) * far] as const; });
-  const thin = (k: number) => { const g = new THREE.TorusGeometry(r * k, r * 0.016, 3, 26); g.deleteAttribute("uv"); return mesh(g, d.gold); };
+  const thin = (k: number) => { const g = shapes.torus(r * k, r * 0.016, 3, 26); g.deleteAttribute("uv"); return mesh(g, d.gold); };
   return group(
     at(flaked(outer, r * 0.14, NIGHT, d.stone, { seed: 5, middle: [0, 0] }), 0, 0, -r * 0.07), at(ringing(d, r * 0.94, 4), 0, 0, r * 0.05), at(mesh(rim(round(r * 0.94, 26), r * 0.06, r * 0.14, undefined, true), d.gold), 0, 0, r * 0.05),
     at(thin(0.66), 0, 0, r * 0.155), at(thin(0.46), 0, 0, r * 0.15), at(cave(d, r * 0.27, { n: 9, seed: 6, tall: 0.6 }), 0, 0, r * 0.15),
@@ -169,7 +170,7 @@ function buildAssassin(): FormPiece {
   const breast = stood(at(cave(d, 0.17, { outline: mouth, bend: { x: 0.2, y: 0.6 }, n: 15, seed: 5, tall: 0.42, wide: 0.5, hollow: 1.3, edge: 0.0095 }), ...round1(0, 1.03, 0.036)), [0, 1, 0], [0, 0.0, 1]);
   const ribs = SIDES.flatMap(side => [[1.0, 1.09, 0.86, 0.11], [0.92, 0.975, 0.98, 0.1], [0.78, 0.875, 1.1, 0.088]].map(([a, y, lean, size], i) => stood(at(plate(d, [[0.0, 0.6], [0.8, 0.42], [1.1, -0.12], [0.5, -0.5], [-0.5, -0.62], [-0.9, -0.1], [-0.6, 0.45]].map(([x, z]) => [side * x * size, z * size] as const), 0.022, { bend: { x: 0.19 }, seed: i + side * 3, edge: 0.0058 }), ...round1(side * a, y, 0.008)), [-side * 0.2 * lean, 1, 0.05], [side * Math.sin(a), -0.1, Math.cos(a)])));
   const belly = [0, 1].map(i => stood(at(plate(d, mirrored([[0, 0.05], [0.075, 0.042], [0.112, 0.012], [0.075, -0.04], [0, -0.066]]), 0.02, { bend: { x: 0.15 }, seed: i + 6, edge: 0.0055 }), ...round1(0, 0.855 - i * 0.078, 0.012 + i * 0.003)), [0, 1, 0.12], [0, -0.1, 1]));
-  const beltG = new THREE.TorusGeometry(0.176, 0.0165, 5, 30); beltG.deleteAttribute("uv");
+  const beltG = shapes.torus(0.176, 0.0165, 5, 30); beltG.deleteAttribute("uv");
   const belt = at(turned(mesh(beltG, d.gold), Math.PI / 2), 0, 0.728, -0.016);
   // A skirt of five, each cut as a wing's hem is.
   const skirts = [-2, -1, 0, 1, 2].map(i => {

@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { bake, group, mesh, phys, std } from "../outfitKit";
 import { real } from "../realism";
+import { shapes } from "../shapes";
 import { drawnByTendril } from "../skin/tendrils";
 import { clamp01, hash, mix, wander, type Piece, TAU, type SoulFrame } from "./soul";
 
@@ -60,17 +61,17 @@ export class MiniEye {
     piece: Piece, parent: THREE.Object3D, at: readonly [number, number, number], normal: readonly [number, number, number],
     size: number, private readonly seed = 1, line: THREE.ColorRepresentation = 0x3a1d0c,
   ) {
-    const white = mesh(new THREE.SphereGeometry(1, 22, 16), phys(0xfbfaf6, { roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04 }));
+    const white = mesh(shapes.sphere(1, 22, 16), phys(0xfbfaf6, { roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04 }));
     white.scale.z = 0.62;
-    const pupil = mesh(new THREE.SphereGeometry(1.03, 20, 12, 0, Math.PI * 2, 0, 0.62), std(0x07080a, 0.1, 0.06));
+    const pupil = mesh(shapes.sphere(1.03, 20, 12, 0, Math.PI * 2, 0, 0.62), std(0x07080a, 0.1, 0.06));
     pupil.rotation.x = Math.PI / 2;
-    const glint = mesh(new THREE.SphereGeometry(0.13, 8, 6), std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.9 }), -0.2, 0.26, 1);
+    const glint = mesh(shapes.sphere(0.13, 8, 6), std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.9 }), -0.2, 0.26, 1);
     this.look = group(pupil, glint);
     const squash = group(this.look);
     squash.scale.z = 0.64;
     this.ball = group(white, squash);
     // Asleep: the lid's line, curved down like a smile turned over a pillow.
-    this.line = mesh(new THREE.TorusGeometry(0.86, 0.13, 6, 18, Math.PI * 0.86), std(line, 0, 0.6), 0, 0.28, 0.16);
+    this.line = mesh(shapes.torus(0.86, 0.13, 6, 18, Math.PI * 0.86), std(line, 0, 0.6), 0, 0.28, 0.16);
     this.line.rotation.z = Math.PI * 1.07;
     this.group.add(this.ball, this.line);
     this.group.name = "life-eye";
@@ -158,7 +159,7 @@ export function animal(look: AnimalLook): Animal {
   const shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.8 });
   const head = group();
   const wide = look.wide ?? 1.08;
-  const skull = mesh(new THREE.SphereGeometry(0.5, 28, 20), fur);
+  const skull = mesh(shapes.sphere(0.5, 28, 20), fur);
   skull.scale.set(wide, 0.94, 0.94);
   head.add(skull);
 
@@ -169,25 +170,25 @@ export function animal(look: AnimalLook): Animal {
     const ear = group();
     if (kind === "round" || kind === "small") {
       const r = kind === "round" ? 0.21 : 0.13;
-      const shell = mesh(new THREE.SphereGeometry(r, 18, 12), fur, 0, r * 0.7, 0);
+      const shell = mesh(shapes.sphere(r, 18, 12), fur, 0, r * 0.7, 0);
       shell.scale.z = 0.42;
-      const hollow = mesh(new THREE.SphereGeometry(r * 0.68, 14, 10), inner, 0, r * 0.7, r * 0.24);
+      const hollow = mesh(shapes.sphere(r * 0.68, 14, 10), inner, 0, r * 0.7, r * 0.24);
       hollow.scale.z = 0.36;
       ear.add(shell, hollow);
       ear.position.set(side * (kind === "round" ? 0.36 : 0.34) * wide, 0.3, 0);
       ear.rotation.z = -side * 0.5;
     } else if (kind === "point" || kind === "tuft") {
-      const shell = mesh(new THREE.ConeGeometry(0.17, kind === "tuft" ? 0.46 : 0.36, 14), fur, 0, 0.16, 0);
+      const shell = mesh(shapes.cone(0.17, kind === "tuft" ? 0.46 : 0.36, 14), fur, 0, 0.16, 0);
       shell.scale.z = 0.5;
-      const hollow = mesh(new THREE.ConeGeometry(0.1, 0.24, 12), inner, 0, 0.13, 0.05);
+      const hollow = mesh(shapes.cone(0.1, 0.24, 12), inner, 0, 0.13, 0.05);
       hollow.scale.z = 0.4;
       ear.add(shell, hollow);
       ear.position.set(side * 0.27 * wide, 0.34, 0);
       ear.rotation.z = -side * 0.28;
     } else {
-      const shell = mesh(new THREE.CapsuleGeometry(0.11, 0.42, 6, 14), fur, 0, 0.3, 0);
+      const shell = mesh(shapes.capsule(0.11, 0.42, 6, 14), fur, 0, 0.3, 0);
       shell.scale.z = 0.5;
-      const hollow = mesh(new THREE.CapsuleGeometry(0.06, 0.32, 4, 10), inner, 0, 0.3, 0.05);
+      const hollow = mesh(shapes.capsule(0.06, 0.32, 4, 10), inner, 0, 0.3, 0.05);
       hollow.scale.z = 0.4;
       ear.add(shell, hollow);
       ear.position.set(side * 0.2 * wide, 0.36, -0.02);
@@ -202,15 +203,15 @@ export function animal(look: AnimalLook): Animal {
   for (const side of [-1, 1]) {
     const eye = group();
     if (look.iris !== undefined) {
-      const ball = mesh(new THREE.SphereGeometry(size, 18, 14), real(phys(look.iris, { roughness: 0.15, clearcoat: 1 }), { skin: { kind: "iris" } }));
-      const pupil = mesh(new THREE.SphereGeometry(size * 0.6, 14, 10), ink, 0, 0, size * 0.56);
+      const ball = mesh(shapes.sphere(size, 18, 14), real(phys(look.iris, { roughness: 0.15, clearcoat: 1 }), { skin: { kind: "iris" } }));
+      const pupil = mesh(shapes.sphere(size * 0.6, 14, 10), ink, 0, 0, size * 0.56);
       pupil.scale.z = 0.7;
       pupil.name = "life-pupil";
       eye.add(ball, pupil);
-    } else eye.add(mesh(new THREE.SphereGeometry(size, 16, 12), dark));
-    eye.add(mesh(new THREE.SphereGeometry(size * 0.24, 8, 6), shine, -size * 0.3, size * 0.36, size * (look.iris !== undefined ? 1 : 0.84)));
+    } else eye.add(mesh(shapes.sphere(size, 16, 12), dark));
+    eye.add(mesh(shapes.sphere(size * 0.24, 8, 6), shine, -size * 0.3, size * 0.36, size * (look.iris !== undefined ? 1 : 0.84)));
     if (look.eyesOnTop) {
-      const socket = mesh(new THREE.SphereGeometry(size * 1.25, 16, 12), fur, side * 0.27 * wide, 0.4, 0.12);
+      const socket = mesh(shapes.sphere(size * 1.25, 16, 12), fur, side * 0.27 * wide, 0.4, 0.12);
       head.add(socket);
       eye.position.set(side * 0.27 * wide, 0.42, 0.12 + size * 0.72);
     } else eye.position.set(side * (look.iris !== undefined ? 0.2 : 0.21) * wide, 0.07, 0.5 * 0.94 * Math.sqrt(1 - 0.17 - 0.02) - size * 0.12);
@@ -219,16 +220,16 @@ export function animal(look: AnimalLook): Animal {
   }
 
   if (look.beak !== undefined) {
-    const beak = mesh(new THREE.ConeGeometry(0.085, 0.22, 12), std(look.beak, 0.1, 0.4), 0, -0.05, 0.54);
+    const beak = mesh(shapes.cone(0.085, 0.22, 12), std(look.beak, 0.1, 0.4), 0, -0.05, 0.54);
     beak.rotation.x = Math.PI / 2;
     beak.scale.z = 0.7;
     head.add(beak);
   } else if ((look.muzzle ?? 0.2) > 0) {
     const r = look.muzzle ?? 0.2;
-    const muzzle = mesh(new THREE.SphereGeometry(r, 18, 14), pale, 0, -0.13, 0.4);
+    const muzzle = mesh(shapes.sphere(r, 18, 14), pale, 0, -0.13, 0.4);
     muzzle.scale.set(1.2, 0.85, 0.85);
     // Nose leather, cobbled and wet (realism/).
-    const nose = mesh(new THREE.SphereGeometry(0.052, 14, 10), real(phys(look.nose ?? 0x2a1512, { roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.2 }), { skin: { kind: "nose" } }), 0, -0.06, 0.4 + r * 0.82);
+    const nose = mesh(shapes.sphere(0.052, 14, 10), real(phys(look.nose ?? 0x2a1512, { roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.2 }), { skin: { kind: "nose" } }), 0, -0.06, 0.4 + r * 0.82);
     nose.scale.set(1.25, 0.8, 0.8);
     head.add(muzzle, nose);
   }
@@ -237,7 +238,7 @@ export function animal(look: AnimalLook): Animal {
   const paws: THREE.Object3D[] = [];
   if (look.paws) {
     for (const side of [-1, 1]) {
-      const paw = mesh(new THREE.SphereGeometry(0.12, 14, 10), pale, side * 0.33, -0.4, 0.42);
+      const paw = mesh(shapes.sphere(0.12, 14, 10), pale, side * 0.33, -0.4, 0.42);
       paw.scale.set(1, 0.72, 1.15);
       paws.push(paw);
       body.add(paw);
@@ -287,26 +288,26 @@ export function insect(kind: "bee" | "ladybird" | "moth"): Insect {
   if (kind === "ladybird") {
     const shell = phys(0xd02a22, { roughness: 0.15, clearcoat: 1 });
     for (const side of [-1, 1]) {
-      const half = group(mesh(new THREE.SphereGeometry(0.4, 20, 12, 0, Math.PI, 0, Math.PI / 2), shell));
+      const half = group(mesh(shapes.sphere(0.4, 20, 12, 0, Math.PI, 0, Math.PI / 2), shell));
       half.rotation.y = side < 0 ? Math.PI : 0;
       for (const [a, b] of [[0.6, 0.55], [1.5, 0.9], [2.4, 0.5]]) {
-        half.add(mesh(new THREE.SphereGeometry(0.07, 8, 6), dark, Math.cos(a) * Math.cos(b) * 0.39, Math.sin(b) * 0.39, Math.sin(a) * Math.cos(b) * 0.39));
+        half.add(mesh(shapes.sphere(0.07, 8, 6), dark, Math.cos(a) * Math.cos(b) * 0.39, Math.sin(b) * 0.39, Math.sin(a) * Math.cos(b) * 0.39));
       }
       const wing = bake(group(half));
       wings.push(wing);
       g.add(wing);
     }
-    g.add(mesh(new THREE.SphereGeometry(0.2, 14, 10), dark, 0.36, 0.1, 0));
+    g.add(mesh(shapes.sphere(0.2, 14, 10), dark, 0.36, 0.1, 0));
   } else {
-    const body = mesh(new THREE.SphereGeometry(0.3, 18, 14), phys(kind === "bee" ? 0xf0b429 : 0xc79a5a, { roughness: 0.6, sheen: 1 }), -0.05, 0, 0);
+    const body = mesh(shapes.sphere(0.3, 18, 14), phys(kind === "bee" ? 0xf0b429 : 0xc79a5a, { roughness: 0.6, sheen: 1 }), -0.05, 0, 0);
     body.scale.set(1.35, 1, 1);
-    g.add(body, mesh(new THREE.SphereGeometry(0.2, 14, 10), dark, 0.38, 0.04, 0));
+    g.add(body, mesh(shapes.sphere(0.2, 14, 10), dark, 0.38, 0.04, 0));
     if (kind === "bee") for (const x of [-0.24, 0.0]) {
-      const band = mesh(new THREE.TorusGeometry(Math.sqrt(1 - ((x + 0.05) / 0.405) ** 2) * 0.295, 0.045, 8, 20), dark, x, 0, 0);
+      const band = mesh(shapes.torus(Math.sqrt(1 - ((x + 0.05) / 0.405) ** 2) * 0.295, 0.045, 8, 20), dark, x, 0, 0);
       band.rotation.y = Math.PI / 2;
       g.add(band);
     }
-    const shape = new THREE.SphereGeometry(0.3, 14, 10);
+    const shape = shapes.sphere(0.3, 14, 10);
     for (const side of [-1, 1]) {
       const leaf = mesh(shape, veil, -0.04, 0, side * 0.3);
       leaf.scale.set(kind === "moth" ? 1.3 : 0.75, 0.06, 1.1);
@@ -317,7 +318,7 @@ export function insect(kind: "bee" | "ladybird" | "moth"): Insect {
     }
   }
   for (const side of [-1, 1]) {
-    const feeler = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.26, 5), dark, 0.5, 0.24, side * 0.08);
+    const feeler = mesh(shapes.cylinder(0.014, 0.014, 0.26, 5), dark, 0.5, 0.24, side * 0.08);
     feeler.rotation.z = -0.6;
     g.add(feeler);
   }
@@ -545,35 +546,35 @@ export function bird(look: { back: THREE.ColorRepresentation; breast: THREE.Colo
   const back = furred(look.back), breast = furred(look.breast);
   const ink = std(0x0a0b0c, 0.1, 0.08);
   const shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.8 });
-  const body = mesh(new THREE.SphereGeometry(0.32, 22, 16), breast, 0, 0.34, 0);
+  const body = mesh(shapes.sphere(0.32, 22, 16), breast, 0, 0.34, 0);
   body.scale.set(0.95, 1, 1.15);
-  const mantle = mesh(new THREE.SphereGeometry(0.31, 22, 16), back, 0, 0.39, -0.06);
+  const mantle = mesh(shapes.sphere(0.31, 22, 16), back, 0, 0.39, -0.06);
   mantle.scale.set(0.98, 0.98, 1.15);
-  const head = group(mesh(new THREE.SphereGeometry(0.22, 20, 14), back));
-  const chin = mesh(new THREE.SphereGeometry(0.17, 16, 12), breast, 0, -0.07, 0.07);
-  const beak = mesh(new THREE.ConeGeometry(0.045, 0.16, 10), std(look.beak, 0.1, 0.4), 0, -0.01, 0.27);
+  const head = group(mesh(shapes.sphere(0.22, 20, 14), back));
+  const chin = mesh(shapes.sphere(0.17, 16, 12), breast, 0, -0.07, 0.07);
+  const beak = mesh(shapes.cone(0.045, 0.16, 10), std(look.beak, 0.1, 0.4), 0, -0.01, 0.27);
   beak.rotation.x = Math.PI / 2;
   head.add(chin, beak);
   head.position.set(0, 0.76, 0.12);
   const eyes: THREE.Object3D[] = [];
   for (const side of [-1, 1]) {
-    const eye = group(mesh(new THREE.SphereGeometry(0.042, 12, 10), ink), mesh(new THREE.SphereGeometry(0.012, 6, 5), shine, side * 0.018, 0.016, 0.034));
-    if (look.ring !== undefined) eye.add(mesh(new THREE.TorusGeometry(0.05, 0.018, 8, 18), std(look.ring, 0, 0.6), 0, 0, 0.008));
+    const eye = group(mesh(shapes.sphere(0.042, 12, 10), ink), mesh(shapes.sphere(0.012, 6, 5), shine, side * 0.018, 0.016, 0.034));
+    if (look.ring !== undefined) eye.add(mesh(shapes.torus(0.05, 0.018, 8, 18), std(look.ring, 0, 0.6), 0, 0, 0.008));
     eye.position.set(side * 0.12, 0.04, 0.17);
     eye.rotation.y = side * 0.6;
     eyes.push(eye);
     head.add(eye);
   }
   const wings = [-1, 1].map(side => {
-    const leaf = mesh(new THREE.SphereGeometry(0.24, 16, 10), back, side * 0.05, -0.1, -0.08);
+    const leaf = mesh(shapes.sphere(0.24, 16, 10), back, side * 0.05, -0.1, -0.08);
     leaf.scale.set(0.28, 0.75, 1.25);
     const wing = group(leaf);
     wing.position.set(side * 0.27, 0.48, 0);
     return wing;
   });
-  const tail = mesh(new THREE.BoxGeometry(0.16, 0.03, 0.36), back, 0, 0.3, -0.46);
+  const tail = mesh(shapes.box(0.16, 0.03, 0.36), back, 0, 0.3, -0.46);
   tail.rotation.x = 0.3;
-  const legs = [-1, 1].map(side => mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.16, 6), std(look.beak, 0.1, 0.5), side * 0.1, 0.04, 0.03));
+  const legs = [-1, 1].map(side => mesh(shapes.cylinder(0.014, 0.014, 0.16, 6), std(look.beak, 0.1, 0.5), side * 0.1, 0.04, 0.03));
   const g = group(body, mantle, head, ...wings, tail, ...legs);
   const want = { x: 0, y: 0 };
   const now = { x: 0, y: 0 };
@@ -603,13 +604,13 @@ export function bird(look: { back: THREE.ColorRepresentation; breast: THREE.Colo
 /** A gecko or a lizard, lying in the x/y plane with its head toward +Y and its back to +Z, about one unit long. */
 export function lizard(colour: THREE.ColorRepresentation, spots: THREE.ColorRepresentation): Walker & { skin: THREE.MeshStandardMaterial; tail: Tendril } {
   const skin = furred(colour, true);
-  const body = mesh(new THREE.SphereGeometry(0.1, 18, 14), skin);
+  const body = mesh(shapes.sphere(0.1, 18, 14), skin);
   body.scale.set(0.95, 2, 0.7);
-  const head = group(mesh(new THREE.SphereGeometry(0.1, 18, 14), skin));
+  const head = group(mesh(shapes.sphere(0.1, 18, 14), skin));
   head.children[0].scale.set(1.05, 1.25, 0.72);
   head.position.set(0, 0.26, 0.01);
   const eyes = [-1, 1].map(side => {
-    const eye = group(mesh(new THREE.SphereGeometry(0.038, 14, 10), phys(0xf6d860, { roughness: 0.1, clearcoat: 1 })), mesh(new THREE.SphereGeometry(0.026, 10, 8), std(0x0a0a0a, 0, 0.1), side * 0.008, 0.006, 0.02));
+    const eye = group(mesh(shapes.sphere(0.038, 14, 10), phys(0xf6d860, { roughness: 0.1, clearcoat: 1 })), mesh(shapes.sphere(0.026, 10, 8), std(0x0a0a0a, 0, 0.1), side * 0.008, 0.006, 0.02));
     eye.position.set(side * 0.072, 0.045, 0.045);
     head.add(eye);
     return eye;
@@ -621,19 +622,19 @@ export function lizard(colour: THREE.ColorRepresentation, spots: THREE.ColorRepr
   const marks = group();
   const g = group(body, head, tail.mesh, marks);
   for (let i = 0; i < 6; i += 1) {
-    const spot = mesh(new THREE.SphereGeometry(0.02, 8, 6), mottle, (i % 2 ? 1 : -1) * 0.038, 0.12 - i * 0.05, 0.062);
+    const spot = mesh(shapes.sphere(0.02, 8, 6), mottle, (i % 2 ? 1 : -1) * 0.038, 0.12 - i * 0.05, 0.062);
     spot.scale.z = 0.4;
     marks.add(spot);
   }
   bake(marks);
   const legs = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([side, end]) => {
-    const upper = mesh(new THREE.CapsuleGeometry(0.026, 0.1, 4, 8), skin, side * 0.06, 0, 0);
+    const upper = mesh(shapes.capsule(0.026, 0.1, 4, 8), skin, side * 0.06, 0, 0);
     upper.rotation.z = Math.PI / 2;
     const foot = group();
     for (let t = -1; t <= 1; t += 1) {
-      const toe = mesh(new THREE.CapsuleGeometry(0.01, 0.04, 3, 6), skin, side * 0.135 + side * Math.cos(t * 0.7) * 0.02, Math.sin(t * 0.7) * 0.034, -0.01);
+      const toe = mesh(shapes.capsule(0.01, 0.04, 3, 6), skin, side * 0.135 + side * Math.cos(t * 0.7) * 0.02, Math.sin(t * 0.7) * 0.034, -0.01);
       toe.rotation.z = -side * (Math.PI / 2 - t * 0.7 * side * side);
-      foot.add(toe, mesh(new THREE.SphereGeometry(0.015, 8, 6), skin, side * 0.135 + side * Math.cos(t * 0.7) * 0.046, Math.sin(t * 0.7) * 0.052, -0.01));
+      foot.add(toe, mesh(shapes.sphere(0.015, 8, 6), skin, side * 0.135 + side * Math.cos(t * 0.7) * 0.046, Math.sin(t * 0.7) * 0.052, -0.01));
     }
     const leg = bake(group(upper, foot));
     leg.position.set(side * 0.06, end * 0.11, -0.02);
@@ -665,24 +666,24 @@ export function crab(colour: THREE.ColorRepresentation): Walker {
   const shell = real(phys(colour, { roughness: 0.3, clearcoat: 0.7 }), { skin: { kind: "chitin" } });
   const ink = std(0x08090b, 0.1, 0.08);
   const shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.8 });
-  const body = mesh(new THREE.SphereGeometry(0.28, 22, 14), shell, 0, 0.22, 0);
+  const body = mesh(shapes.sphere(0.28, 22, 14), shell, 0, 0.22, 0);
   body.scale.set(1.25, 0.6, 0.9);
   const g = group(body);
   const eyes = [-1, 1].map(side => {
-    const stalk = group(mesh(new THREE.CylinderGeometry(0.02, 0.026, 0.14, 8), shell, 0, 0.07, 0), mesh(new THREE.SphereGeometry(0.062, 14, 10), ink, 0, 0.16, 0), mesh(new THREE.SphereGeometry(0.018, 6, 5), shine, -0.016, 0.186, 0.05));
+    const stalk = group(mesh(shapes.cylinder(0.02, 0.026, 0.14, 8), shell, 0, 0.07, 0), mesh(shapes.sphere(0.062, 14, 10), ink, 0, 0.16, 0), mesh(shapes.sphere(0.018, 6, 5), shine, -0.016, 0.186, 0.05));
     stalk.position.set(side * 0.1, 0.34, 0.14);
     stalk.name = "eye-stalk";
     g.add(stalk);
     return stalk;
   });
   const claws = [-1, 1].map(side => {
-    const arm = mesh(new THREE.CapsuleGeometry(0.035, 0.12, 4, 8), shell, side * 0.07, 0.04, 0.02);
+    const arm = mesh(shapes.capsule(0.035, 0.12, 4, 8), shell, side * 0.07, 0.04, 0.02);
     arm.rotation.z = -side * 1.1;
-    const palm = mesh(new THREE.SphereGeometry(0.1, 14, 10), shell, side * 0.17, 0.14, 0.05);
+    const palm = mesh(shapes.sphere(0.1, 14, 10), shell, side * 0.17, 0.14, 0.05);
     palm.scale.set(0.8, 1.1, 0.6);
-    const finger = group(mesh(new THREE.ConeGeometry(0.035, 0.14, 8), shell, 0, 0.06, 0));
+    const finger = group(mesh(shapes.cone(0.035, 0.14, 8), shell, 0, 0.06, 0));
     finger.position.set(side * 0.2, 0.22, 0.05);
-    const thumb = mesh(new THREE.ConeGeometry(0.03, 0.12, 8), shell, side * 0.13, 0.27, 0.05);
+    const thumb = mesh(shapes.cone(0.03, 0.12, 8), shell, side * 0.13, 0.27, 0.05);
     const claw = group(bake(group(arm, palm, thumb)), finger);
     claw.position.set(side * 0.3, 0.2, 0.12);
     claw.userData.finger = finger;
@@ -692,7 +693,7 @@ export function crab(colour: THREE.ColorRepresentation): Walker {
   });
   const legs = [-1, 1].flatMap(side => [0, 1, 2].map(i => {
     const leg = group();
-    const shin = mesh(new THREE.CapsuleGeometry(0.02, 0.17, 4, 8), shell, side * 0.09, -0.04, 0);
+    const shin = mesh(shapes.capsule(0.02, 0.17, 4, 8), shell, side * 0.09, -0.04, 0);
     shin.rotation.z = side * 0.95;
     leg.add(shin);
     leg.position.set(side * 0.28, 0.18, 0.06 - i * 0.13);
@@ -740,15 +741,15 @@ export function fish(look: { body: THREE.ColorRepresentation; belly: THREE.Color
   const pale = real(phys(look.belly, { roughness: 0.25, clearcoat: 0.8 }), { skin: { kind: "scales", scale: 0.022, depth: 0.35 } });
   const film = phys(look.body, { roughness: 0.3, clearcoat: 0.5, transparent: true, opacity: 0.78, side: THREE.DoubleSide });
   const round = look.round ?? 1;
-  const body = mesh(new THREE.SphereGeometry(0.3, 26, 18), skin);
+  const body = mesh(shapes.sphere(0.3, 26, 18), skin);
   body.scale.set(1.15, 0.72 * round, 0.56 * round);
-  const belly = mesh(new THREE.SphereGeometry(0.27, 22, 16), pale, 0.04, -0.07 * round, 0);
+  const belly = mesh(shapes.sphere(0.27, 22, 16), pale, 0.04, -0.07 * round, 0);
   belly.scale.set(1.05, 0.62 * round, 0.55 * round);
   const g = group(body, belly);
   if (look.patch !== undefined) {
     const ink = phys(look.patch, { roughness: 0.22, clearcoat: 1 });
     for (const [x, y, z, r] of [[0.06, 0.14, 0.06, 0.13], [-0.14, 0.12, -0.05, 0.1]] as const) {
-      const spot = mesh(new THREE.SphereGeometry(r, 14, 10), ink, x, y * round, z * round);
+      const spot = mesh(shapes.sphere(r, 14, 10), ink, x, y * round, z * round);
       spot.scale.set(1.2, 0.72, 1);
       g.add(spot);
     }
@@ -770,7 +771,7 @@ export function fish(look: { body: THREE.ColorRepresentation; belly: THREE.Color
   });
   const ink = std(0x07080a, 0.1, 0.08);
   const eyes = [-1, 1].map(side => {
-    const eye = group(mesh(new THREE.SphereGeometry(0.052, 14, 10), real(phys(look.iris ?? 0xf4e3b0, { roughness: 0.1, clearcoat: 1 }), { skin: { kind: "iris" } })), mesh(new THREE.SphereGeometry(0.036, 12, 8), ink, 0.004, 0, side * 0.024));
+    const eye = group(mesh(shapes.sphere(0.052, 14, 10), real(phys(look.iris ?? 0xf4e3b0, { roughness: 0.1, clearcoat: 1 }), { skin: { kind: "iris" } })), mesh(shapes.sphere(0.036, 12, 8), ink, 0.004, 0, side * 0.024));
     eye.position.set(0.21, 0.05, side * 0.135 * round);
     return eye;
   });
@@ -800,25 +801,25 @@ export function turtle(shellColour: THREE.ColorRepresentation, skinColour: THREE
   const shell = phys(shellColour, { roughness: 0.25, clearcoat: 0.9 });
   const plate = phys(new THREE.Color(shellColour).offsetHSL(0.02, 0.05, 0.12), { roughness: 0.25, clearcoat: 0.9 });
   const skin = furred(skinColour, true);
-  const dome = mesh(new THREE.SphereGeometry(0.3, 24, 14, 0, TAU, 0, Math.PI / 2), shell);
+  const dome = mesh(shapes.sphere(0.3, 24, 14, 0, TAU, 0, Math.PI / 2), shell);
   dome.scale.set(1.15, 0.6, 0.95);
-  const under = mesh(new THREE.SphereGeometry(0.29, 20, 12), skin, 0, 0, 0);
+  const under = mesh(shapes.sphere(0.29, 20, 12), skin, 0, 0, 0);
   under.scale.set(1.1, 0.25, 0.9);
   const plates = group();
   const g = group(dome, under, plates);
   for (const [x, z] of [[0, 0], [0.16, 0.09], [0.16, -0.09], [0, 0.17], [0, -0.17], [-0.16, 0.09], [-0.16, -0.09]] as const) {
-    const scute = mesh(new THREE.CylinderGeometry(0.062, 0.075, 0.03, 6), plate, x, 0.17 - (x * x + z * z) * 1.5, z);
+    const scute = mesh(shapes.cylinder(0.062, 0.075, 0.03, 6), plate, x, 0.17 - (x * x + z * z) * 1.5, z);
     scute.rotation.set(z * 1.6, 0, -x * 1.3);
     plates.add(scute);
   }
   bake(plates);
-  const head = group(mesh(new THREE.SphereGeometry(0.095, 16, 12), skin));
+  const head = group(mesh(shapes.sphere(0.095, 16, 12), skin));
   head.children[0].scale.set(1.25, 0.9, 0.9);
   const ink = std(0x07080a, 0.1, 0.08);
-  for (const side of [-1, 1]) head.add(mesh(new THREE.SphereGeometry(0.02, 10, 8), ink, 0.06, 0.03, side * 0.065));
+  for (const side of [-1, 1]) head.add(mesh(shapes.sphere(0.02, 10, 8), ink, 0.06, 0.03, side * 0.065));
   head.position.set(0.42, 0.03, 0);
   const flippers = [[0.2, 1, 0.34], [0.2, -1, 0.34], [-0.24, 1, 0.18], [-0.24, -1, 0.18]].map(([x, side, long]) => {
-    const blade = mesh(new THREE.SphereGeometry(0.5, 14, 10), skin, -long * 0.2, 0, side * long * 0.5);
+    const blade = mesh(shapes.sphere(0.5, 14, 10), skin, -long * 0.2, 0, side * long * 0.5);
     blade.scale.set(long * 0.42, 0.05, long);
     blade.rotation.y = side * 0.5;
     const flipper = group(blade);
@@ -848,33 +849,33 @@ export function penguin(): Walker {
   const orange = std(0xf28a2e, 0, 0.5);
   const ink = std(0x07080a, 0.1, 0.08);
   const shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.8 });
-  const body = mesh(new THREE.CapsuleGeometry(0.27, 0.26, 10, 24), coat, 0, 0.42, 0);
-  const front = mesh(new THREE.CapsuleGeometry(0.23, 0.24, 8, 22), bib, 0, 0.39, 0.075);
-  const head = group(mesh(new THREE.SphereGeometry(0.22, 22, 16), coat));
+  const body = mesh(shapes.capsule(0.27, 0.26, 10, 24), coat, 0, 0.42, 0);
+  const front = mesh(shapes.capsule(0.23, 0.24, 8, 22), bib, 0, 0.39, 0.075);
+  const head = group(mesh(shapes.sphere(0.22, 22, 16), coat));
   for (const side of [-1, 1]) {
-    const cheek = mesh(new THREE.SphereGeometry(0.125, 16, 12), bib, side * 0.085, -0.02, 0.115);
+    const cheek = mesh(shapes.sphere(0.125, 16, 12), bib, side * 0.085, -0.02, 0.115);
     head.add(cheek);
   }
-  const beak = mesh(new THREE.ConeGeometry(0.048, 0.13, 10), orange, 0, -0.045, 0.265);
+  const beak = mesh(shapes.cone(0.048, 0.13, 10), orange, 0, -0.045, 0.265);
   beak.rotation.x = Math.PI / 2 + 0.15;
   beak.scale.set(1.2, 1, 0.8);
   head.add(beak);
   const eyes = [-1, 1].map(side => {
-    const eye = group(mesh(new THREE.SphereGeometry(0.037, 12, 10), ink), mesh(new THREE.SphereGeometry(0.011, 6, 5), shine, side * 0.01, 0.014, 0.032));
+    const eye = group(mesh(shapes.sphere(0.037, 12, 10), ink), mesh(shapes.sphere(0.011, 6, 5), shine, side * 0.01, 0.014, 0.032));
     eye.position.set(side * 0.095, 0.03, 0.215);
     head.add(eye);
     return eye;
   });
   head.position.set(0, 0.82, 0.02);
   const flippers = [-1, 1].map(side => {
-    const blade = mesh(new THREE.SphereGeometry(0.2, 14, 10), coat, side * 0.02, -0.17, 0);
+    const blade = mesh(shapes.sphere(0.2, 14, 10), coat, side * 0.02, -0.17, 0);
     blade.scale.set(0.2, 1, 0.5);
     const flipper = group(blade);
     flipper.position.set(side * 0.27, 0.58, 0.01);
     return flipper;
   });
-  const feet = [-1, 1].map(side => { const foot = mesh(new THREE.SphereGeometry(0.085, 12, 8), orange, side * 0.12, 0.03, 0.1); foot.scale.set(1, 0.35, 1.5); return foot; });
-  const tail = mesh(new THREE.ConeGeometry(0.06, 0.12, 8), coat, 0, 0.13, -0.27);
+  const feet = [-1, 1].map(side => { const foot = mesh(shapes.sphere(0.085, 12, 8), orange, side * 0.12, 0.03, 0.1); foot.scale.set(1, 0.35, 1.5); return foot; });
+  const tail = mesh(shapes.cone(0.06, 0.12, 8), coat, 0, 0.13, -0.27);
   tail.rotation.x = -2.0;
   const want = { x: 0, y: 0 };
   return {
