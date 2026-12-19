@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const supabaseState = vi.hoisted(() => ({
   client: null as unknown,
@@ -9,6 +9,12 @@ vi.mock("@/lib/supabase/client", () => ({
 }));
 
 import { getTodaysReview } from "@/lib/review/getTodaysReview";
+
+// A device nobody has signed in to, unless a test says otherwise: a
+// session read remembers its account (lib/supabase/deviceUser.ts).
+beforeEach(() => {
+  window.localStorage.clear();
+});
 
 afterEach(() => {
   vi.useRealTimers();
@@ -70,6 +76,21 @@ describe("today's review queue", () => {
     };
 
     await expect(getTodaysReview()).resolves.toEqual([]);
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it("calls a missing session on a device with an account offline, not empty", async () => {
+    // An expired token with no signal: review must not say there are no words.
+    window.localStorage.setItem("exchange-notes:device-user", "user-1");
+    const from = vi.fn();
+    supabaseState.client = {
+      auth: {
+        getUser: vi.fn().mockResolvedValue({ data: { user: null } }),
+      },
+      from,
+    };
+
+    await expect(getTodaysReview()).rejects.toBeInstanceOf(TypeError);
     expect(from).not.toHaveBeenCalled();
   });
 });
