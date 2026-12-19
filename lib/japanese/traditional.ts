@@ -59,3 +59,26 @@ export function japaneseInTraditional(text: string): string | null {
   const traditional = toTraditionalForms(written);
   return traditional === written ? null : traditional;
 }
+
+/*
+ * Forms that only Japan writes: neither Taiwan's (經) nor the mainland's
+ * simplified (经). 学, 国, 会, 体, 万, 来 and the rest that the mainland
+ * shares are left out, and so are forms seen in Taiwan's own handwriting
+ * (台, 画, 点, 豊) and characters Chinese uses for something else (芸, 糸,
+ * 缶, 浜):
+ * one of these in a word written in kanji alone says it is Japanese (the
+ * 2026-12-17 audit: 経験, 図書館 and 駅 were taken for Chinese).
+ */
+const JAPANESE_ONLY = new Set(
+  "亜悪圧囲隠壱栄営駅円塩縁艶応穏仮価壊懐拡殻覚渇巻陥勧寛関歓観気帰亀戯犠拠挙暁駆勲薫恵掲渓" +
+  "経蛍軽継鶏撃剣県倹険圏検権顕験厳広鉱黒砕済斎剤雑桟賛歯児実釈収従渋獣縦粛処渉焼証奨乗浄" +
+  "剰畳縄壌嬢譲醸図粋酔穂髄瀬斉摂専戦銭繊荘捜挿巣総騒増蔵臓続対帯滝択沢単団弾遅鋳庁徴聴逓" +
+  "鉄転伝稲闘徳読弐悩脳覇拝廃売発髪抜払仏辺変歩毎満黙訳薬揺様謡頼覧竜両猟緑涙塁戻霊齢" +
+  "暦歴労録説鋭閲姫郷呉娯値舎歳曽錬隣",
+);
+
+/** Whether `text` holds a kanji form only Japanese writes (経, 図, 駅). */
+export function hasJapaneseOnlyKanji(text: string): boolean {
+  for (const char of text) if (JAPANESE_ONLY.has(char)) return true;
+  return false;
+}

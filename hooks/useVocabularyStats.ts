@@ -6,6 +6,7 @@ import { buildReviewAnalytics } from "@/lib/review/analytics";
 
 import useTranslation from "@/hooks/i18n/useTranslation";
 import useDailyGoalWords from "@/hooks/preferences/useDailyGoalWords";
+import useMinuteTick from "@/hooks/useMinuteTick";
 
 import { LANGUAGE_CODES, type LanguageCode } from "@/lib/languages";
 import type {
@@ -33,6 +34,8 @@ export default function useVocabularyStats(items: VocabularyItem[]) {
    * without threading a parameter through.
    */
   const dailyGoal = useDailyGoalWords();
+  // Words fall due while the app stays open; see useMinuteTick.
+  const minute = useMinuteTick();
 
   return useMemo(() => {
     const totalWords = items.length;
@@ -114,5 +117,7 @@ export default function useVocabularyStats(items: VocabularyItem[]) {
       reviewStats,
       languageCounts: orderedLanguageCounts,
     };
-  }, [dailyGoal, items, search]);
+    // minute: the due count reads the clock (buildReviewAnalytics).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dailyGoal, items, search, minute]);
 }

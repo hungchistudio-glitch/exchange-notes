@@ -265,7 +265,8 @@ export default function ReviewPage() {
    * again then, so the page fills in under the closing sheet.
    */
   const noWords = !loading && !errorMessage && allWords.length === 0;
-  const savedCount = useOptionalVocabulary()?.items.length ?? 0;
+  const vocabulary = useOptionalVocabulary();
+  const savedCount = vocabulary?.items.length ?? 0;
   const [seenSaved, setSeenSaved] = useState(savedCount);
   if (savedCount !== seenSaved) {
     setSeenSaved(savedCount);
@@ -386,7 +387,15 @@ export default function ReviewPage() {
     setErrorMessage("");
 
     try {
-      await saveReviewResult(currentWord.id, grade, roundRef.current);
+      const update = await saveReviewResult(currentWord.id, grade, roundRef.current);
+      /*
+       * The app-wide library learns the new schedule at once, as the card
+       * book's grades do: Home's due count, the Daily Focus card and the
+       * library read it, and they still said 12 after twelve cards were
+       * reviewed until the app was opened again (the 2026-12-17 audit).
+       */
+      const known = vocabulary?.items.find((item) => item.id === currentWord.id);
+      if (known) vocabulary?.updateItem({ ...known, ...update });
       // The tour's second chapter waits for one card reviewed.
       announceHomeMoment("review-graded");
     } catch (error) {
@@ -439,7 +448,13 @@ export default function ReviewPage() {
         >
           <button
             type="button"
-            onClick={() => setPhase("landing")}
+            onClick={() => {
+              // The queue is read again, so the cards just graded are not
+              // dealt a second time (graded twice in a minute, a new word
+              // went from one day to six).
+              setLoadRound((round) => round + 1);
+              setPhase("landing");
+            }}
             aria-label={t.common.back}
             className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-soft transition hover:bg-black/[0.04]"
           >

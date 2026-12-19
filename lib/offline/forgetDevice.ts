@@ -57,6 +57,8 @@ const ACCOUNT_STORAGE_KEYS = [
   "exchange-notes:yumi-family",
   /** lib/shop/petWords — the words each little one keeps, its wish, its diary. */
   "exchange-notes:pet-words",
+  /** lib/supabase/deviceUser — whose copy this device holds. */
+  "exchange-notes:device-user",
 ] as const;
 
 function forgetAccountStorage(): void {

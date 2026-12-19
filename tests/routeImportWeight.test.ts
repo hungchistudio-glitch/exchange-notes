@@ -324,10 +324,19 @@ describe("what the heaviest tabs drag in with them", () => {
    * break between phrases (components/foundation/text/Phrased.tsx over
    * lib/i18n/phrases.ts, pure functions with no imports), worn by
    * PageTitle and the Daily Focus card.
+   *
+   * Raised vocabulary 196 → 199 and home 212 → 215 (2026-12-18): the words
+   * part of the 2026-12-17 audit. The library keeps the device's copy when
+   * an expired token cannot be refreshed offline, which needs to know whose
+   * device it is (lib/supabase/deviceUser.ts, over the client both tabs had
+   * already); the due count reads the clock once a minute
+   * (hooks/useMinuteTick.ts, React only); and the detector tells Japanese
+   * kanji from Chinese by the forms only Japan writes
+   * (lib/japanese/traditional.ts, which imports nothing).
    */
   it.each([
-    ["vocabulary", TABS.vocabulary, 196],
-    ["home", TABS.home, 212],
+    ["vocabulary", TABS.vocabulary, 199],
+    ["home", TABS.home, 215],
   ] as const)(
     "keeps %s's static graph inside its ceiling",
     (_tab, entry, ceiling) => {

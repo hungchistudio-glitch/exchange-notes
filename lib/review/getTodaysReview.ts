@@ -1,6 +1,7 @@
 import { DEFAULT_LEARNING_PAIR, isLanguageCode, type LanguageCode } from "@/lib/languages";
 import { createClient } from "@/lib/supabase/client";
 import { getSessionUser } from "@/lib/supabase/sessionUser";
+import { lastDeviceUser, noSessionOffline } from "@/lib/supabase/deviceUser";
 
 /* =========================================================
    Review words carry their own languages
@@ -148,6 +149,8 @@ export async function getTodaysReview(): Promise<
     await getCurrentUserId();
 
   if (!userId) {
+    // An account on this device but no session: offline, not empty.
+    if (lastDeviceUser()) throw noSessionOffline();
     return [];
   }
 
@@ -181,6 +184,8 @@ export async function getAllReviewWords(): Promise<
     await getCurrentUserId();
 
   if (!userId) {
+    // An account on this device but no session: offline, not empty.
+    if (lastDeviceUser()) throw noSessionOffline();
     return [];
   }
 
@@ -218,6 +223,8 @@ export async function getReviewWords(): Promise<{
   const { supabase, userId } = await getCurrentUserId();
 
   if (!userId) {
+    // An account on this device but no session: offline, not empty.
+    if (lastDeviceUser()) throw noSessionOffline();
     return { due: [], all: [] };
   }
 

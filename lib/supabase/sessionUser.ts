@@ -1,6 +1,7 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/client";
+import { rememberDeviceUser } from "@/lib/supabase/deviceUser";
 
 /**
  * The signed-in user, from the session this browser already holds.
@@ -29,7 +30,10 @@ export async function getSessionUser(
     const {
       data: { session },
     } = await supabase.auth.getSession();
-    if (session?.user) return session.user;
+    if (session?.user) {
+      rememberDeviceUser(session.user.id);
+      return session.user;
+    }
   } catch {
     /* Fall through to asking the server. */
   }
@@ -37,5 +41,6 @@ export async function getSessionUser(
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  if (user) rememberDeviceUser(user.id);
   return user;
 }
