@@ -426,3 +426,20 @@ describe("the language matrix", () => {
     });
   }
 });
+
+describe("kanji alone, answered as Japanese (2026-12-17 audit)", () => {
+  const japaneseLearner: LanguageRoles = { learning: "ja", support: "zh-TW", native: "zh-TW" };
+
+  it("does not ask which language a shared kanji word is when the dictionary says Japanese", () => {
+    for (const word of ["東京", "日本", "経験", "駅"]) {
+      const languages = settleLanguages(routeQuery(word, japaneseLearner), entry("ja", "zh-TW"));
+      expect(languages.queryLanguage).toBe("ja");
+      expect(languages.ambiguous).toBe(false);
+    }
+  });
+
+  it("still asks when the dictionary names a language the kanji cannot be", () => {
+    const languages = settleLanguages(routeQuery("日本", japaneseLearner), entry("en", "zh-TW"));
+    expect(languages.ambiguous).toBe(true);
+  });
+});

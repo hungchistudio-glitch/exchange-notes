@@ -1,3 +1,4 @@
+import { hasJapaneseOnlyKanji } from "@/lib/japanese/traditional";
 import { LANGUAGE_CODES, LANGUAGES, type LanguageCode } from "@/lib/languages";
 
 /* =========================================================
@@ -44,6 +45,13 @@ export type LanguageDetection = {
 
   /** Whether the caller should ask rather than decide. */
   ambiguous: boolean;
+
+  /**
+   * Set when the only evidence was that the text is written in Han
+   * characters, which Chinese and Japanese share: a dictionary that names
+   * either one is then not contradicting it (lexicon/languageRouting).
+   */
+  hanAlone?: true;
 };
 
 /**
@@ -290,6 +298,11 @@ export function detectLanguage(
   if (/\p{Script=Han}/u.test(trimmed)) {
     const han = HAN_LANGUAGES.filter((code) => allowed.has(code));
 
+    // 経, 図, 駅: forms only Japan writes settle it as kana would.
+    if (allowed.has("ja") && hasJapaneseOnlyKanji(trimmed)) {
+      return { language: "ja", confidence: 0.99, candidates: ["ja"], ambiguous: false };
+    }
+
     /*
      * Only a caller that named both — a reader who studies or speaks both
      * Chinese and Japanese — has a real question here, and is asked it.
@@ -304,6 +317,7 @@ export function detectLanguage(
         confidence: ambiguous ? 0.8 : 0.99,
         candidates: ambiguous ? han : [han[0]],
         ambiguous,
+        hanAlone: true,
       };
     }
   }

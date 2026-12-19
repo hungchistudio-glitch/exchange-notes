@@ -271,8 +271,18 @@ export function settleLanguages(
 
     const typed = settledByScript ? (detected.language as LanguageCode) : reportedQuery;
 
+    /*
+     * Kanji alone is shared by Chinese and Japanese: the detector's "Chinese"
+     * there is a default, not evidence, so a dictionary that says Japanese
+     * (or Chinese) is not contradicting it. Every lookup of 図書館 by a
+     * reader of Japanese opened "which language is this?" (2026-12-17 audit).
+     */
+    const sharedScript =
+      detected.hanAlone === true && (reportedQuery === "ja" || reportedQuery === "zh-TW");
+
     const contradicted =
       !settledByScript &&
+      !sharedScript &&
       detected.language !== null &&
       detected.language !== reportedQuery &&
       detected.confidence >= STRONG_DETECTION;
