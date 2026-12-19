@@ -6,6 +6,7 @@ import { buildCreature } from "../outfit";
 import { makeStudioEnvironment } from "../scene";
 import { cloneWithSkin } from "../skin";
 import { loadSkin, soon } from "../skin/baked";
+import { takePrepared } from "./prepare";
 import { lavaHeart, layerForm, makeCocoon, makeFlash, makeFloor, type Cocoon } from "./cocoons";
 import { makeGrains, type GrainField } from "./grains";
 import { beforeAces, makeLens, type Lens } from "./post";
@@ -138,9 +139,11 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
   const lens: Lens | null = light ? null : makeLens(renderer, night);
   const exposure = renderer.toneMappingExposure;
 
-  await soon([loadSkin(id, from), loadSkin(id, to)]);
-  const oldForm = buildCreature(id, from);
-  const newForm = buildCreature(id, to);
+  // Made while the home was idle (prepare.ts), or here when the tap came first.
+  const made = takePrepared(id, from, to);
+  if (!made) await soon([loadSkin(id, from), loadSkin(id, to)]);
+  const oldForm = made?.from ?? buildCreature(id, from);
+  const newForm = made?.to ?? buildCreature(id, to);
   if (!oldForm || !newForm) {
     environment.dispose();
     renderer.dispose();

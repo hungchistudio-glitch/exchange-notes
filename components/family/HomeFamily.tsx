@@ -6,7 +6,9 @@ import useTranslation from "@/hooks/i18n/useTranslation";
 import useReducedMotion from "@/hooks/useReducedMotion";
 import type { YumiOutfit } from "@/lib/shop/catalog";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
+import { speakingNow, stopWanting, want } from "@/lib/home/speaking";
 import { COACH_FINISHED, getCoachStep } from "@/lib/home/tutorialCoach";
+import { prepareEvolution } from "@/lib/yumi3d/evolution/prepare";
 import { ELEMENT_ACCENT, ELEMENT_DAY, elementOf } from "@/lib/shop/elements";
 import { coverForm, familyNews, heardNews, readyEgg, ripePets, useFamily, type FamilyNews, type Grew } from "@/lib/shop/family";
 import { hatchlingItem } from "@/lib/shop/companionCollection";
@@ -62,6 +64,28 @@ export default function HomeFamily({ outfit, home: given, piece, onPiece, lend, 
   const wornRef = useRef(worn);
   useEffect(() => { wornRef.current = worn; });
 
+  /* A day worth keeping says so before anything else comes by itself (the
+     evolution capsule, the egg's note): lib/home/speaking.ts. */
+  // familyNews reads what useFamily gives: read again whenever that changes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const due = useMemo(() => (calm ? familyNews(worn) : null), [calm, worn, family]);
+  const dueKey = due ? `${due.kind}:${due.id}` : "";
+  useEffect(() => {
+    if (!dueKey) return;
+    want("family-note");
+    return () => { if (speakingNow() !== "family-note") stopWanting("family-note"); };
+  }, [dueKey]);
+
+  /* The first one waiting that she wears: both its forms made while the home
+     is idle, so its film starts at once when it is tapped (prepare.ts). */
+  const nextUp = ripe.find(one => worn.includes(one.id) && elementOf(one.id));
+  const nextKey = nextUp && !reducedMotion ? `${nextUp.id}|${nextUp.from}|${nextUp.stage}` : "";
+  useEffect(() => {
+    if (!nextKey) return;
+    const [id, from, to] = nextKey.split("|");
+    return prepareEvolution(id, Number(from), Number(to));
+  }, [nextKey]);
+
   /* One thing at a time, when nobody is being taught or asked anything. */
   useEffect(() => {
     if (!calm || piece || album || news || evolving) return;
@@ -81,8 +105,8 @@ export default function HomeFamily({ outfit, home: given, piece, onPiece, lend, 
     const { beside, resting, ripe } = homeRef.current;
     if (beside.includes(one.id) || resting.includes(one.id)) bringBeside(one.id, beside, ripe);
     if (!reducedMotion && elementOf(one.id) && couldNot !== `${one.id}@${one.stage}`) setEvolving(one);
-    // Said as a note instead, which puts its new form on her.
-    else setNews(one);
+    // Said as a note instead, which puts its new form on her: asked for, so watched now.
+    else { heardNews(one); setNews(one); }
   }, [reducedMotion, couldNot]);
 
   /* Those she wears tremble where they are; a film playing is one of them already. */
@@ -155,8 +179,9 @@ export default function HomeFamily({ outfit, home: given, piece, onPiece, lend, 
               setEvolving(null);
               if (played) { heardNews(evolving); scene?.()?.greetPiece?.(id); }
               else {
-                // Said as a note instead.
+                // Said as a note instead: asked for, so watched now.
                 setCouldNot(`${id}@${evolving.stage}`);
+                heardNews(evolving);
                 setNews(evolving);
               }
             }}

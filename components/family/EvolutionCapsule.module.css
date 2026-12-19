@@ -402,3 +402,9 @@
   .pet { background: CanvasText; forced-color-adjust: none; }
   .go { border: 1px solid ButtonText; }
 }
+
+/* A review session (data-coach-tuck) keeps its keys where the small one
+   waits: it steps out of the way until the session ends (2026-12-17 audit). */
+:global(body:has([data-coach-tuck])) .waits {
+  visibility: hidden;
+}

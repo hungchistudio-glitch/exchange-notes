@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import useTranslation from "@/hooks/i18n/useTranslation";
+import { SEEN_AFTER_MS, useTurn } from "@/lib/home/speaking";
 import { fill, plural } from "@/lib/i18n/format";
 import { shopItem } from "@/lib/shop/catalog";
 import { littleName, sentence } from "@/lib/shop/companionCollection";
@@ -49,15 +50,27 @@ export default function FamilyNotes({ news = null, onHeard, onSee, canSee, onAlb
   }, []);
 
   const friendship = queue.length ? FRIENDSHIPS.find(one => one.id === queue[0]) ?? null : null;
-  const note: Note | null = friendship ? { kind: "found", id: friendship.id } : news;
+  const waitingNote: Note | null = friendship ? { kind: "found", id: friendship.id } : news;
+  /* One note at a time across the app, the anniversary first (lib/home/speaking.ts). */
+  const turn = useTurn("family-note", !!waitingNote);
+  const note = turn ? waitingNote : null;
   const key = note ? `${note.kind}:${note.id}` : null;
 
-  /* News counts as told once it has been on the screen, not when it goes:
-     a page turned half way through does not tell it again. */
+  /* News counts as told once it has been in view a moment, or answered:
+     drawn under something else, a seventh day was never seen (the
+     2026-12-17 audit). A page turned after that does not tell it again. */
+  const heardRef = useRef<string | null>(null);
+  const markHeard = useCallback(() => {
+    if (!key || heardRef.current === key || !news || friendship) return;
+    heardRef.current = key;
+    heardNews(news);
+  }, [key, news, friendship]);
   useEffect(() => {
     if (!key) return;
     if (friendship) interfaceSounds.reward();
-    else if (news) { heardNews(news); interfaceSounds.formed(false); }
+    else if (news) interfaceSounds.formed(false);
+    const timer = window.setTimeout(markHeard, SEEN_AFTER_MS);
+    return () => window.clearTimeout(timer);
     // Once for each note.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
@@ -125,8 +138,8 @@ export default function FamilyNotes({ news = null, onHeard, onSee, canSee, onAlb
         <span>{line}</span>
         {second && <span>{second}</span>}
       </span>
-      {go && <button type="button" className={styles.noteGo} onClick={() => { setLeaving(true); go?.(); }}>{goLabel}</button>}
-      <button type="button" className={styles.noteClose} aria-label={copy.dismiss} onClick={() => setLeaving(true)}>
+      {go && <button type="button" className={styles.noteGo} onClick={() => { markHeard(); setLeaving(true); go?.(); }}>{goLabel}</button>}
+      <button type="button" className={styles.noteClose} aria-label={copy.dismiss} onClick={() => { markHeard(); setLeaving(true); }}>
         <X size={16} strokeWidth={2} aria-hidden="true" />
       </button>
     </aside>,

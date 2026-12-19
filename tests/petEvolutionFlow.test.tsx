@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { doneSpeaking, resetSpeakingForTests, startSpeaking } from "@/lib/home/speaking";
 import { familyForPreview, formOf } from "@/lib/shop/family";
 import type { GrowthStage } from "@/lib/shop/growth";
 import { wearForPreview } from "@/lib/shop/wornOutfit";
@@ -35,6 +36,7 @@ const family = (words: number, seen: GrowthStage, id = "pal-fox") =>
 
 beforeEach(() => {
   window.localStorage.clear();
+  resetSpeakingForTests();
   Object.assign(page, { path: "/vocabulary", coach: 99, still: false });
   page.push.mockReset();
   page.film.mockReset();
@@ -101,6 +103,51 @@ describe("its capsule", () => {
     await capsule();
     await pass(5_000);
     expect(big() ?? small()).toBeNull();
+  });
+
+  /* The 2026-12-17 audit (Chi chose all of it): one note at a time, none
+     during the tour, told only once it has been seen. */
+  it("waits, small one too, until the tour is over", async () => {
+    page.coach = 2;
+    await capsule();
+    await pass(6_000);
+    expect(big() ?? small()).toBeNull();
+    page.coach = 99;
+    await pass(1_500);
+    expect(big()).not.toBeNull();
+  });
+
+  it("comes after a note already being said, not over it", async () => {
+    startSpeaking("family-note");
+    await capsule();
+    await pass(4_000);
+    expect(big()).toBeNull();
+    act(() => doneSpeaking("family-note"));
+    await pass(1_500);
+    expect(big()).not.toBeNull();
+  });
+
+  it("is not told when it was gone before it could be seen", async () => {
+    const first = await capsule();
+    await pass(1_300);
+    expect(big()).not.toBeNull();
+    await pass(1_000);
+    first.unmount();
+    await capsule();
+    await pass(1_300);
+    expect(big()).not.toBeNull();
+  });
+
+  it("gets out of the way of a dialog that opens over it", async () => {
+    await capsule();
+    await pass(1_300);
+    expect(big()).not.toBeNull();
+    const dialog = document.createElement("div");
+    dialog.setAttribute("aria-modal", "true");
+    await act(async () => { document.body.append(dialog); });
+    await pass(1_000);
+    expect(big()).toBeNull();
+    dialog.remove();
   });
 });
 

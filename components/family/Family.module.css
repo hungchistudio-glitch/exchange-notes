@@ -1497,6 +1497,34 @@
   transition: opacity 0.5s cubic-bezier(0.23, 1, 0.32, 1);
 }
 .evolution:not([data-part="loading"]) .evolutionCanvas { opacity: 1; }
+/* While the studio opens: its element's light gathers where the cocoon will be,
+   breathing, so a tap is answered at once. Transform and opacity only. */
+.evolutionGather {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(62vmin, 340px);
+  aspect-ratio: 1;
+  margin: calc(min(62vmin, 340px) / -2) 0 0 calc(min(62vmin, 340px) / -2);
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--element) 70%, transparent) 0%, color-mix(in srgb, var(--element) 22%, transparent) 38%, transparent 70%);
+  opacity: 0;
+  transform: scale(0.6);
+  pointer-events: none;
+  transition: opacity 0.4s cubic-bezier(0.23, 1, 0.32, 1), transform 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.evolution[data-part="loading"] .evolutionGather {
+  opacity: 0.85;
+  transform: scale(1);
+  animation: evolution-gather 1.6s ease-in-out 0.2s infinite alternate;
+}
+@keyframes evolution-gather {
+  from { transform: scale(0.82); opacity: 0.55; }
+  to { transform: scale(1.06); opacity: 0.95; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .evolution[data-part="loading"] .evolutionGather { animation: none; }
+}
 .evolutionCaption {
   position: absolute;
   top: max(1.25rem, env(safe-area-inset-top));
