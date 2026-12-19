@@ -4,6 +4,7 @@ import { gold, stone } from "../forms/jewels";
 import type { Head } from "../forms/kit";
 import { calmFor } from "../forms/eyes";
 import { group, phys, std } from "../outfitKit";
+import { shapes } from "../shapes";
 import { coatMaterial } from "../skin/field";
 import { beakMouth, birdHeadShape, featherMaterial, hackles, plumage, type BirdHead, type Stops } from "./birdShape";
 import { ball, type FoxEyes, type V3 } from "./foxShape";
@@ -136,7 +137,7 @@ const tube = (material: THREE.Material, points: readonly V3[], radii: readonly n
 
 /** Where a wing has been in one beat: a fan of `angle` from `from`, gone to nothing at its edges and at its root. */
 export function sweptBy(radius: number, from: number, angle: number) {
-  const fan = new THREE.RingGeometry(radius * 0.12, radius, 14, 5, from, angle), { position } = fan.attributes, seen = new Float32Array(position.count * 4);
+  const fan = shapes.ring(radius * 0.12, radius, 14, 5, from, angle), { position } = fan.attributes, seen = new Float32Array(position.count * 4);
   for (let i = 0; i < position.count; i += 1) {
     const x = position.getX(i), y = position.getY(i), out = Math.hypot(x, y) / radius;
     let round = Math.atan2(y, x) - from;

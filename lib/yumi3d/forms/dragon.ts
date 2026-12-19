@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { buildDragon } from "../hatchlings";
 import { group, mesh, phys } from "../outfitKit";
+import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { bellyPlates, dragonDress, dragonFoot, dragonHead, dragonHorn, dragonWing, fan, horn, flameMane, ribbon, spur, tailFan, type DragonDress, type DragonHead } from "../souls/dragonShape";
 import { ball, tube, type V3 } from "../souls/foxShape";
@@ -41,7 +42,7 @@ const bandOn = (d: DragonDress, p: V3, way: V3, r: number, h: number) => stood(a
 /** Smoke from its nose: three rings, the middle one the good one; its whiskers drift. */
 const smoking = (head: DragonHead, scale: number) => (piece: Piece) => {
   const puff = phys(0xfffaf4, { roughness: 1, transparent: true, opacity: 0.6, depthWrite: false });
-  const rings = [0, 1, 2].map(() => piece.bring(head.look.head, mesh(new THREE.TorusGeometry(1, 0.17, 6, 24), puff)));
+  const rings = [0, 1, 2].map(() => piece.bring(head.look.head, mesh(shapes.torus(1, 0.17, 6, 24), puff)));
   const breath = new Glow(piece, head.look.head, 0xff9a3c, 0.5, [head.nose[0], head.nose[1] - 0.05, head.nose[2] + 0.1]);
   return (f: SoulFrame) => {
     const smoke = f.awake > 0.4 ? f.act(2, 8, 5) : -1;
@@ -67,7 +68,7 @@ function buildYoung(): FormPiece {
   const egg = buildDragon(({ d, head, spade }) => {
     const { head: skull } = head.look;
     SIDES.forEach((side, i) => {
-      const h = 0.44, one = dragonHorn(side, h, d, { tines: 2, fine: 0.8 }), coal = mesh(new THREE.OctahedronGeometry(0.034, 0), d.ember, side * 0.335 * h, 1.02 * h, -0.385 * h);
+      const h = 0.44, one = dragonHorn(side, h, d, { tines: 2, fine: 0.8 }), coal = mesh(shapes.octahedron(0.034, 0), d.ember, side * 0.335 * h, 1.02 * h, -0.385 * h);
       coal.geometry.deleteAttribute("uv"); coal.scale.y = 1.7;
       one.add(coal, bandOn(d, [side * 0.05 * h, 0.1 * h, -0.05 * h], [side * 0.4, 1, -0.5], 0.062, 0.03));
       skull.add(at(turned(one, 0, 0, side * -0.1), ...head.horns[i]));
@@ -140,7 +141,7 @@ function scale(w: number, h: number, d: DragonDress, n = 0, bend?: Bend) {
 function flameSpear(d: DragonDress) {
   const wave = (t: number) => Math.sin(t * Math.PI * 2.1) * 0.016 * (0.4 + t);
   return group(
-    cast(new THREE.CylinderGeometry(0.0125, 0.0145, 1.44, 10), d.metal, 0xb4c0e0).translateY(0.03),
+    cast(shapes.cylinder(0.0125, 0.0145, 1.44, 10), d.metal, 0xb4c0e0).translateY(0.03),
     ...[-0.66, -0.2, 0.16, 0.5, 0.72].map((y, i) => at(cast(collar(i % 4 ? 0.0185 : 0.022, 0.03, d.metal, 10).geometry, d.metal), 0, y, 0)),
     at(mesh(bladeCut(0.5, [[0, 0.016], [0.12, 0.04], [0.26, 0.05], [0.42, 0.034], [0.6, 0.038], [0.8, 0.02]], 0.019, 0.2, wave), d.ember), 0, 0.82, 0),
     ...SIDES.flatMap(side => [
@@ -150,7 +151,7 @@ function flameSpear(d: DragonDress) {
     ]),
     ...[1, -1].map(z => turned(at(silvered(d)(setGem(0.023, d.ember, d.metal, { sides: 9, claws: 0 })), 0, 0.82, z * 0.016), 0, z > 0 ? 0 : Math.PI)),
     ...[-1, 0, 1].map(i => ribbon([[i * 0.008, 0.745, 0.018], [i * 0.042, 0.66, 0.034], [i * 0.04, 0.54, 0.028], [i * 0.085, 0.42, 0.034]], 0.062, d, { seed: i + 2, rows: 8 })),
-    at(cast(new THREE.ConeGeometry(0.02, 0.09, 8).rotateX(Math.PI), d.metal), 0, -0.735, 0),
+    at(cast(shapes.cone(0.02, 0.09, 8).rotateX(Math.PI), d.metal), 0, -0.735, 0),
   );
 }
 

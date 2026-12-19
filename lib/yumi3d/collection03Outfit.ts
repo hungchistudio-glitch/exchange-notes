@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { EYE_RADIUS, TUBE_FRONT, TUBE_RADIUS } from "./anatomy";
 import { life } from "./livingPieces";
 import { bake, brass, chrome, ellipseRing, extrude, glaze, group, irisCap, irisTexture, lathe, mesh, named, phys, roundedRect, std, type NeckPiece } from "./outfitKit";
+import { shapes } from "./shapes";
 
 /** Collection 03. Its small parts and attachment frames (block … collar)
  * are exported for Collection 04, which hangs from the same places.
@@ -16,13 +17,13 @@ export function block(w: number, h: number, d: number, mat: THREE.Material, x = 
   return mesh(extrude(roundedRect(w, h, Math.min(w, h) * .16), d, .006, 8), mat, x, y, z);
 }
 export function ball(r: number, mat: THREE.Material, x = 0, y = 0, z = 0) {
-  return mesh(new THREE.SphereGeometry(r, 20, 12), mat, x, y, z);
+  return mesh(shapes.sphere(r, 20, 12), mat, x, y, z);
 }
 export function ring(r: number, t: number, mat: THREE.Material, x = 0, y = 0, z = 0) {
-  return mesh(new THREE.TorusGeometry(r, t, 8, 32), mat, x, y, z);
+  return mesh(shapes.torus(r, t, 8, 32), mat, x, y, z);
 }
 export function disc(r: number, depth: number, mat: THREE.Material, x = 0, y = 0, z = 0) {
-  const o = mesh(new THREE.CylinderGeometry(r, r, depth, 40), mat, x, y, z);
+  const o = mesh(shapes.cylinder(r, r, depth, 40), mat, x, y, z);
   o.rotation.x = Math.PI / 2;
   return o;
 }
@@ -167,7 +168,7 @@ export const COLLECTION03_PIN: Record<string, Builder> = {
     const m=metal();const blades=group();
     // Living (2026-12-09): the three blades turn on, drawing the eye in (inside the old wobble).
     const swirl=life(group(),{ kind: "spin", axis: "z", speed: -.9 },{ kind: "voice", sound: "whir" });blades.add(swirl);
-    for(let i=0;i<3;i++){const arc=mesh(new THREE.TorusGeometry(.14,.023,8,24,Math.PI*.48),chrome());arc.rotation.z=i*Math.PI*2/3;swirl.add(arc);}
+    for(let i=0;i<3;i++){const arc=mesh(shapes.torus(.14,.023,8,24,Math.PI*.48),chrome());arc.rotation.z=i*Math.PI*2/3;swirl.add(arc);}
     blades.position.z=.045;motion(blades,"rotate");
     return pin(group(disc(.21,.055,m),blades,disc(.036,.06,ivory())));
   },
@@ -188,7 +189,7 @@ function bowlFood(kind: "ice" | "shake" | "bread" | "cake" | "pintxo") {
     const top=life(ball(.07,cream,0,.20),{ kind: "breathe", amp: .07, speed: .9 });
     g.add(top,life(wire([[.065,.10,0],[.09,.29,0],[.15,.31,0]],.012,gold),{ kind: "emit", what: "bubbles", at: [.15,.31,0], size: .018, colour: 0xf6d7da, rate: .5 }));
   } else if(kind==="bread") {
-    g.add(mesh(new THREE.CylinderGeometry(.18,.15,.22,24),std(0x956547),0,-.08),named("dome",ball(.18,glaze(0xbb874c,.5),0,.06)));
+    g.add(mesh(shapes.cylinder(.18,.15,.22,24),std(0x956547),0,-.08),named("dome",ball(.18,glaze(0xbb874c,.5),0,.06)));
     for(let i=0;i<12;i++){const a=i*2.4;g.add(named(`raisin${i}`,ball(.015,glaze(i%2?0x704936:0xc1743b),Math.sin(a)*.14,.10+Math.cos(i*1.1)*.07,Math.cos(a)*.14)));}
   } else if(kind==="cake") {
     const cake=named("shell",ball(.19,glaze(0xd1ab6a,.5)));cake.scale.set(.8,1,.45);g.add(cake);
@@ -212,7 +213,7 @@ export const COLLECTION03_MOUTH: Record<string, Builder> = {
 export const COLLECTION03_NECKLACE: Record<string, Builder> = {
   "s33v3-rice-parcel":()=>{
     const leaf=glaze(0x657e53,.43), gold=brass();
-    const parcel=mesh(new THREE.TetrahedronGeometry(.21),leaf);parcel.rotation.z=Math.PI/4;
+    const parcel=mesh(shapes.tetrahedron(.21),leaf);parcel.rotation.z=Math.PI/4;
     return necklace(named("parcel",group(named("leaf",parcel),named("string0",wire([[-.10,.07,.10],[.11,-.08,.10]],.007,gold)),named("string1",wire([[-.10,-.08,.10],[.10,.08,.10]],.007,gold)))),-.30);
   },
   "s33v3-skyline-pendant":()=>{
@@ -247,7 +248,7 @@ export const COLLECTION03_BROW: Record<string, Builder> = {
   "s33v3-loggia-cuff":()=>{
     const m=ivory(),g=named("world",group(block(.55,.055,.075,m,0,.14),block(.55,.045,.075,m,0,-.10)));
     for(let i=0;i<4;i++)g.add(block(.035,.22,.07,m,-.255+i*.17,.01));
-    for(let i=0;i<3;i++){const arch=mesh(new THREE.TorusGeometry(.068,.019,8,16,Math.PI),m,-.17+i*.17,.055);g.add(arch);}
+    for(let i=0;i<3;i++){const arch=mesh(shapes.torus(.068,.019,8,16,Math.PI),m,-.17+i*.17,.055);g.add(arch);}
     return brow(g);
   },
   "s33v3-memory-cuff":()=>{
@@ -355,7 +356,7 @@ export const COLLECTION03_IRISES: Record<string, Builder> = {
     const marks=group();
     // Living (2026-12-09): the scale ticks round, a mark at a time (inside the old wobble).
     const dial=life(group(),{ kind: "tick", axis: "z", step: -Math.PI/12, every: .9 },{ kind: "voice", sound: "tick" });marks.add(dial);
-    for(let i=0;i<24;i++){const a=i*Math.PI/12;const tick=mesh(new THREE.BoxGeometry(.009,i%4===0?.04:.018,.008),ivory(),Math.sin(a)*.35,Math.cos(a)*.35,Math.sqrt(EYE_RADIUS**2-.35**2)+.02);tick.rotation.z=-a;dial.add(tick);}
+    for(let i=0;i<24;i++){const a=i*Math.PI/12;const tick=mesh(shapes.box(.009,i%4===0?.04:.018,.008),ivory(),Math.sin(a)*.35,Math.cos(a)*.35,Math.sqrt(EYE_RADIUS**2-.35**2)+.02);tick.rotation.z=-a;dial.add(tick);}
     motion(marks,"rotate");g.add(marks);return g;
   },
 };

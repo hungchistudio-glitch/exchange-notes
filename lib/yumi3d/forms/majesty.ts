@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { group, mesh, taperedTube } from "../outfitKit";
+import { shapes } from "../shapes";
 import { litCrystal } from "./crystal";
 import { armour, at, claws, core, frostSleeve, limb, mane, markings, paw, plates, sized, turned, type Kit, type V3 } from "./kit";
 
@@ -35,7 +36,7 @@ export type Build = "beast" | "hoofed" | "bird" | "bat" | "insect" | "sea" | "sn
 const SIDES = [-1, 1] as const;
 
 const ball = (material: THREE.Material, [x, y, z]: V3, [rx, ry, rz]: V3) =>
-  sized(mesh(new THREE.SphereGeometry(1, 16, 12), material, x, y, z), rx, ry, rz);
+  sized(mesh(shapes.sphere(1, 16, 12), material, x, y, z), rx, ry, rz);
 
 /** A smooth tube through `points`, its radius running through `radii` along it. */
 export function trunk(material: THREE.Material, points: readonly V3[], radii: readonly number[], segments = 22, radial = 12) {

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { shapes } from "../shapes";
 import { furLength, furPart, furredCost, KEEP, partSize, type FurOptions, type Keep } from "./fur";
 import { skinMaterial, type SkinOptions } from "./skin";
 import { drawn, fuse, nearness } from "../skin";
@@ -216,11 +217,11 @@ function coarser(part: THREE.Mesh) {
   if (geometry instanceof THREE.SphereGeometry) {
     const p = geometry.parameters;
     if (p.widthSegments < 14) return;
-    part.geometry = new THREE.SphereGeometry(p.radius, Math.max(12, Math.round(p.widthSegments * 0.65)), Math.max(8, Math.round(p.heightSegments * 0.65)), p.phiStart, p.phiLength, p.thetaStart, p.thetaLength);
+    part.geometry = shapes.sphere(p.radius, Math.max(12, Math.round(p.widthSegments * 0.65)), Math.max(8, Math.round(p.heightSegments * 0.65)), p.phiStart, p.phiLength, p.thetaStart, p.thetaLength);
   } else if (geometry instanceof THREE.CapsuleGeometry) {
     const p = geometry.parameters;
     if (p.radialSegments < 10) return;
-    part.geometry = new THREE.CapsuleGeometry(p.radius, p.height, Math.max(3, p.capSegments - 1), Math.max(8, Math.round(p.radialSegments * 0.7)), p.heightSegments);
+    part.geometry = shapes.capsule(p.radius, p.height, Math.max(3, p.capSegments - 1), Math.max(8, Math.round(p.radialSegments * 0.7)), p.heightSegments);
   }
 }
 

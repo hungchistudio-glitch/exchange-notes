@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { CULTURAL_ITEMS } from "@/lib/shop/culturalCollection";
 import { life } from "./livingPieces";
 import { bake, named } from "./outfitKit";
+import { shapes } from "./shapes";
 
 /** Small, solid, inspectable souvenirs: shared geometries per piece, no frame loop. */
 const items = new Map(CULTURAL_ITEMS.map(item => [item.id, item]));
@@ -18,9 +19,9 @@ const enamel = (color: string) => new THREE.MeshPhysicalMaterial({ color, roughn
 function mesh(geometry: THREE.BufferGeometry, material: THREE.Material, x=0, y=0, z=0) {
   const m = new THREE.Mesh(geometry, material); m.position.set(x,y,z); return m;
 }
-function orb(r: number, m: THREE.Material, x=0,y=0,z=0) { return mesh(new THREE.SphereGeometry(r,16,12),m,x,y,z); }
-function hoop(r: number, tube: number, m: THREE.Material, x=0,y=0,z=0) { return mesh(new THREE.TorusGeometry(r,tube,8,32),m,x,y,z); }
-function box(w: number,h: number,d: number,m: THREE.Material,x=0,y=0,z=0) { return mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z); }
+function orb(r: number, m: THREE.Material, x=0,y=0,z=0) { return mesh(shapes.sphere(r,16,12),m,x,y,z); }
+function hoop(r: number, tube: number, m: THREE.Material, x=0,y=0,z=0) { return mesh(shapes.torus(r,tube,8,32),m,x,y,z); }
+function box(w: number,h: number,d: number,m: THREE.Material,x=0,y=0,z=0) { return mesh(shapes.box(w,h,d),m,x,y,z); }
 function wire(points: number[][], material: THREE.Material, radius=0.018) {
   const curve = new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p as [number,number,number])));
   return mesh(new THREE.TubeGeometry(curve,32,radius,6,false),material);
@@ -35,17 +36,17 @@ function star(material: THREE.Material) {
 function motif(country: keyof typeof DATES, food: boolean): THREE.Group {
   const g=new THREE.Group(), gold=metal(), cream=enamel("#f0e4ce");
   if(food && country==='tw') {
-    g.add(mesh(new THREE.CylinderGeometry(.12,.085,.25,20),enamel('#c8a57f'),0,-.01));
-    g.add(mesh(new THREE.CylinderGeometry(.018,.018,.25,8),gold,.04,.16));
+    g.add(mesh(shapes.cylinder(.12,.085,.25,20),enamel('#c8a57f'),0,-.01));
+    g.add(mesh(shapes.cylinder(.018,.018,.25,8),gold,.04,.16));
     let n=0;for(const x of [-.05,.03])for(const y of [-.08,-.02])g.add(named(`pearl${n++}`,orb(.025,enamel('#493735'),x,y,.095)));
   } else if(food && (country==='us'||country==='es')) {
     const seeds=named('seeds',new THREE.Group());g.add(hoop(.13,country==='us'?.054:.035,enamel('#c68d48')),seeds);
     for(let i=0;i<12;i++){const a=i*Math.PI/6;seeds.add(named(`seed${i}`,orb(.012,cream,Math.cos(a)*.13,Math.sin(a)*.13,.042)));}
   } else if(food && country==='fr') {
     for(const y of [-.05,.05]) {const half=orb(.145,enamel('#d995b0'),0,y);half.scale.y=.4;g.add(named(y<0?'lower':'upper',half));}
-    const filling=mesh(new THREE.CylinderGeometry(.135,.135,.034,24),cream); g.add(filling);
+    const filling=mesh(shapes.cylinder(.135,.135,.034,24),cream); g.add(filling);
   } else if(food && country==='it') {
-    const cone=mesh(new THREE.ConeGeometry(.09,.21,20),enamel('#cd9d62'),0,-.1);cone.rotation.z=Math.PI;g.add(cone,named('scoop',orb(.115,enamel('#a6bd7c'),0,.05)));
+    const cone=mesh(shapes.cone(.09,.21,20),enamel('#cd9d62'),0,-.1);cone.rotation.z=Math.PI;g.add(cone,named('scoop',orb(.115,enamel('#a6bd7c'),0,.05)));
   } else if(country==='tw') {
     g.add(named('jade',hoop(.14,.049,enamel('#69a28a'))),named('rim',hoop(.19,.012,gold)));
   } else if(country==='us') {g.add(named('star',star(metal('#cbd8e6'))));
@@ -70,8 +71,8 @@ function stamp(country: keyof typeof DATES) {
   ctx.font='600 29px monospace';ctx.fillText(DATES[country],128,276);
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
   const g=new THREE.Group();g.add(box(.43,.55,.045,enamel('#e8ddc8')));
-  const face=mesh(new THREE.PlaneGeometry(.41,.52),new THREE.MeshStandardMaterial({map:texture,roughness:.7}),0,0,.025);g.add(named('face',face));
-  const edge=enamel('#e8ddc8'), geo=new THREE.CylinderGeometry(.022,.022,.047,8), teeth=new THREE.Group();
+  const face=mesh(shapes.plane(.41,.52),new THREE.MeshStandardMaterial({map:texture,roughness:.7}),0,0,.025);g.add(named('face',face));
+  const edge=enamel('#e8ddc8'), geo=shapes.cylinder(.022,.022,.047,8), teeth=new THREE.Group();
   for(let i=0;i<9;i++)for(const side of [-1,1]){const p=mesh(geo,edge,side*.214,(i-4)*.057);p.rotation.x=Math.PI/2;teeth.add(p);}
   for(let i=0;i<7;i++)for(const side of [-1,1]){const p=mesh(geo,edge,(i-3)*.057,side*.274);p.rotation.x=Math.PI/2;teeth.add(p);}
   g.add(bake(teeth));
@@ -89,7 +90,7 @@ export function buildCulturalPiece(id: string): THREE.Group | null {
     if(id==='solar-fan-earrings')life(pendant,{ kind: "rock", axis: "y", amp: .38, speed: 1.1 });
     g.add(pendant,wire([[0,.14,0],[0,.06,.01],[0,.01,0]],gold,.013));
   } else if(item.slot==='brow') {
-    const ring=mesh(new THREE.TorusGeometry(.16,.025,10,32,Math.PI*1.52),gold);ring.rotation.z=-.78;g.add(named('ring',ring));
+    const ring=mesh(shapes.torus(.16,.025,10,32,Math.PI*1.52),gold);ring.rotation.z=-.78;g.add(named('ring',ring));
     colors.forEach((color,i)=>g.add(named(`bead${i}`,orb(.047,enamel(color),Math.cos(i*.65+.35)*.16,Math.sin(i*.65+.35)*.16,.02))));
   } else if(item.slot==='necklace') {
     g.add(wire([[-.65,.25,0],[-.5,-.03,.03],[0,-.3,.1],[.5,-.03,.03],[.65,.25,0]],gold,.022));
@@ -102,7 +103,7 @@ export function buildCulturalPiece(id: string): THREE.Group | null {
       for(let i=0;i<3;i++)pendant.add(named(`line${i}`,box(.12,.009,.005,gold,0,(i-1)*.05,.02)));
     } else if(country==='fr') {pendant.add(named('hoop',hoop(.16,.015,gold)),named('pearl',orb(.095,enamel('#f1e6d3'))));
     } else if(country==='it') {
-      const disc=mesh(new THREE.CylinderGeometry(.16,.16,.035,32),gold);disc.rotation.x=Math.PI/2;pendant.add(named('disc',disc),named('sun',orb(.07,enamel('#ddb467'),0,0,.03)));
+      const disc=mesh(shapes.cylinder(.16,.16,.035,32),gold);disc.rotation.x=Math.PI/2;pendant.add(named('disc',disc),named('sun',orb(.07,enamel('#ddb467'),0,0,.03)));
     } else {
       pendant.add(box(.26,.26,.04,gold));
       let n=0;for(const x of [-1,1])for(const y of [-1,1])pendant.add(named(`tile${n++}`,box(.104,.104,.015,enamel(x===y?'#4a7da5':'#efe1b7'),x*.058,y*.058,.03)));
@@ -113,12 +114,12 @@ export function buildCulturalPiece(id: string): THREE.Group | null {
     g.name='hat';
     const fabric=new THREE.MeshStandardMaterial({color:item.tone,roughness:.83});
     if(country==='us') {
-      const dome=mesh(new THREE.SphereGeometry(.48,32,16,0,Math.PI*2,0,Math.PI/2),fabric);dome.scale.y=1.08;
-      g.add(dome,mesh(new THREE.CylinderGeometry(.49,.49,.16,32),fabric,0,.04),named('pompom',orb(.11,fabric,0,.56)));
+      const dome=mesh(shapes.sphere(.48,32,16,0,Math.PI*2,0,Math.PI/2),fabric);dome.scale.y=1.08;
+      g.add(dome,mesh(shapes.cylinder(.49,.49,.16,32),fabric,0,.04),named('pompom',orb(.11,fabric,0,.56)));
     } else {
-      const brim=mesh(new THREE.CylinderGeometry(country==='tw'?.62:.73,country==='tw'?.67:.73,.07,40),fabric);brim.scale.z=.8;g.add(brim);
-      const crown=mesh(new THREE.CylinderGeometry(country==='tw'?.35:.43,country==='tw'?.49:.44,country==='it'?.42:.3,32),fabric,0,.19);crown.scale.z=.78;g.add(crown);
-      const band=mesh(new THREE.CylinderGeometry(.45,.455,.055,32),enamel(colors[0]),0,.09);band.scale.z=.8;g.add(band);
+      const brim=mesh(shapes.cylinder(country==='tw'?.62:.73,country==='tw'?.67:.73,.07,40),fabric);brim.scale.z=.8;g.add(brim);
+      const crown=mesh(shapes.cylinder(country==='tw'?.35:.43,country==='tw'?.49:.44,country==='it'?.42:.3,32),fabric,0,.19);crown.scale.z=.78;g.add(crown);
+      const band=mesh(shapes.cylinder(.45,.455,.055,32),enamel(colors[0]),0,.09);band.scale.z=.8;g.add(band);
     }
     colors.forEach((color,i)=>g.add(box(.06,.065,.035,enamel(color),(i-1)*.064,.11,.39)));
   } else if(item.slot==='pin') {g.add(stamp(country));
@@ -141,7 +142,7 @@ export function buildCulturalScarf(id: string) {
   ctx.globalAlpha=.15;ctx.fillStyle='#fff';for(let y=0;y<96;y+=4)ctx.fillRect(0,y,96,1);
   const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
   const mat=new THREE.MeshPhysicalMaterial({map,roughness:.67,sheen:.6,side:THREE.DoubleSide});
-  const band=mesh(new THREE.CylinderGeometry(.51,.51,.28,40,1,true),mat);band.rotation.x=Math.PI/2;band.scale.y=.72;
+  const band=mesh(shapes.cylinder(.51,.51,.28,40,1,true),mat);band.rotation.x=Math.PI/2;band.scale.y=.72;
   const front=new THREE.Group();front.add(orb(.12,mat));
   for(const side of [-1,1]) {const t=box(.18,side<0?.56:.42,.04,mat,side*.09,-.21,.015);t.rotation.z=side*.26;front.add(t);}
   return {band,front};

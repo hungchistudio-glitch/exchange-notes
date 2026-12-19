@@ -3,6 +3,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 
 import { GAP_HALF, SHELL_DEPTH, SHELL_RADIUS, TUBE_RADIUS } from "./anatomy";
 import { seeded, type Rand } from "./outfitKit";
+import { shapes } from "./shapes";
 import { paintVeins, VEIN_HEIGHT, VEIN_WIDTH, type VeinPalette } from "./veinPainting";
 import type { VeinReply, VeinRequest } from "./veinWorker";
 
@@ -152,12 +153,12 @@ function surfaceNormal(theta: number, phi: number, target = new THREE.Vector3())
 /** The C at a tube radius of its own, with its two rounded ends, as the shell is built (actor.ts). */
 function body(material: THREE.Material, tube = TUBE_RADIUS, radial = 32, tubular = 220) {
   const g = new THREE.Group();
-  const torus = new THREE.Mesh(new THREE.TorusGeometry(SHELL_RADIUS, tube, radial, tubular, ARC), material);
+  const torus = new THREE.Mesh(shapes.torus(SHELL_RADIUS, tube, radial, tubular, ARC), material);
   torus.rotation.z = GAP_HALF;
   torus.scale.z = SHELL_DEPTH;
   g.add(torus);
   for (const angle of [GAP_HALF, -GAP_HALF]) {
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(tube, 32, 20), material);
+    const cap = new THREE.Mesh(shapes.sphere(tube, 32, 20), material);
     cap.position.set(Math.cos(angle) * SHELL_RADIUS, Math.sin(angle) * SHELL_RADIUS, 0);
     cap.scale.z = SHELL_DEPTH;
     g.add(cap);
@@ -437,13 +438,13 @@ function daisyGeometry(petal: string) {
     return g;
   };
   for (let i = 0; i < 10; i += 1) {
-    const g = new THREE.CircleGeometry(1, 10);
+    const g = shapes.circle(1, 10);
     g.scale(0.3, 0.95, 1);
     g.translate(0, 1.05, 0);
     g.rotateZ((i / 10) * Math.PI * 2);
     parts.push(paintGeometry(g.toNonIndexed(), petal));
   }
-  const heart = new THREE.CircleGeometry(0.42, 14);
+  const heart = shapes.circle(0.42, 14);
   heart.translate(0, 0, 0.02);
   parts.push(paintGeometry(heart.toNonIndexed(), "#ffcf5a"));
   return mergeGeometries(parts)!;
@@ -530,9 +531,9 @@ function buildXray(p: XrayPalette, seed: number): LivingSkin {
       diffuseColor.a = opacity * mix(0.45, 1.0, lvF);
     `,
   });
-  const cells = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 18, 12), cellMaterial, CELLS);
+  const cells = new THREE.InstancedMesh(shapes.sphere(1, 18, 12), cellMaterial, CELLS);
   const nucleusMaterial = keep(new THREE.MeshStandardMaterial({ roughness: 0.35, transparent: true, depthWrite: false }), 0.85);
-  const nuclei = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), nucleusMaterial, CELLS);
+  const nuclei = new THREE.InstancedMesh(shapes.sphere(1, 12, 8), nucleusMaterial, CELLS);
   const ciliaMaterial = keep(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, side: THREE.DoubleSide }), 0.5);
   const cilia = new THREE.InstancedMesh(ciliaGeometry(), ciliaMaterial, CELLS);
   const cell = Array.from({ length: CELLS }, (_, i) => ({
@@ -906,13 +907,13 @@ function buildScan(p: ScanPalette, seed: number): LivingSkin {
       suckers.push({ at: surface(theta, phi), normal: surfaceNormal(theta, phi), size, u });
     }
   }
-  const rims = new THREE.InstancedMesh(new THREE.TorusGeometry(1, 0.3, 12, 36), rimMaterial, suckers.length);
-  const cups = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 36), cupMaterial, suckers.length);
+  const rims = new THREE.InstancedMesh(shapes.torus(1, 0.3, 12, 36), rimMaterial, suckers.length);
+  const cups = new THREE.InstancedMesh(shapes.circle(1, 36), cupMaterial, suckers.length);
   root.add(ordered(cups, 2), ordered(rims, 2));
 
   /* Tracking marks, moved on the GPU: aTrack is (start along the C, phi, speed, id). */
   const MARKS = 5;
-  const plane = new THREE.PlaneGeometry(1, 1);
+  const plane = shapes.plane(1, 1);
   const marksGeometry = new THREE.InstancedBufferGeometry();
   marksGeometry.index = plane.index;
   marksGeometry.setAttribute("position", plane.getAttribute("position"));
@@ -1096,7 +1097,7 @@ function dropGeometry() {
 /* A strand: a ribbon from its root (y 0) to its tip (y 1), `rows` long,
    which the shader bends, sways and turns to the camera. */
 function strandGeometry(rows: number) {
-  const g = new THREE.PlaneGeometry(1, 1, 1, rows);
+  const g = shapes.plane(1, 1, 1, rows);
   g.translate(0, 0.5, 0);
   return g;
 }
@@ -1151,7 +1152,7 @@ function buildSem(p: SemPalette, seed: number): LivingSkin {
 
   // Vertebra rings round the tube.
   const RINGS = 38;
-  const ringGeometry = new THREE.TorusGeometry(TUBE_RADIUS * 1.01, 0.022, 6, 56);
+  const ringGeometry = shapes.torus(TUBE_RADIUS * 1.01, 0.022, 6, 56);
   ringGeometry.rotateX(Math.PI / 2);
   ringGeometry.scale(1, 1, SHELL_DEPTH);
   const ringMaterial = keep(new THREE.MeshPhysicalMaterial({ color: p.body, roughness: p.roughness * 0.9, metalness: p.metalness, transparent: true }));

@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { buildCloudLamb } from "../hatchlings";
 import { group, mesh } from "../outfitKit";
+import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { onFlank } from "../souls/deerShape";
 import { ball, tube, type V3 } from "../souls/foxShape";
@@ -60,7 +61,7 @@ function buildYoung(): FormPiece {
   const lamb = buildCloudLamb(({ d, head }) => {
     const { head: skull } = head.look;
     for (const { one, h } of horned(d, head, 0.165, 0.86, { thick: 0.4, rings: 10, bands: [0.16] })) {
-      const { at: p, along } = h.round(0.93), tip = mesh(new THREE.OctahedronGeometry(0.036, 0).deleteAttribute("uv"), d.bolt, p.x, p.y, p.z);
+      const { at: p, along } = h.round(0.93), tip = mesh(shapes.octahedron(0.036, 0).deleteAttribute("uv"), d.bolt, p.x, p.y, p.z);
       tip.scale.y = 1.9; tip.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), along);
       one.add(tip);
     }
@@ -78,7 +79,7 @@ function cloudBed(l: number, h: number, scale: number, colours: readonly [number
   const top = cloudStuff(colours[0], { scale }), under = cloudStuff(colours[1], { scale });
   return group(...Array.from({ length: 13 }, (_, i) => {
     const u = (i / 12) * 2 - 1, low = i % 3 === 2, r = h * (low ? 0.8 : 0.96 + hash(i) * 0.36) * (1 - Math.abs(u) ** 3 * 0.45);
-    const one = mesh(new THREE.SphereGeometry(r, 12, 8).deleteAttribute("uv"), low ? under : top, u * l, (low ? -0.5 : -0.06 + hash(i + 4) * 0.2) * h, (hash(i + 8) - 0.35) * h * 1.1 + (low ? 0.1 * h : 0));
+    const one = mesh(shapes.sphere(r, 12, 8).deleteAttribute("uv"), low ? under : top, u * l, (low ? -0.5 : -0.06 + hash(i + 4) * 0.2) * h, (hash(i + 8) - 0.35) * h * 1.1 + (low ? 0.1 * h : 0));
     one.scale.y = 0.8;
     return one;
   }));
@@ -128,12 +129,12 @@ function buildCloudBed(): FormPiece {
 /** 閃電杖: a staff up +Y, held at the origin: silver, a cloud at its head, a bolt standing in it. */
 function boltStaff(d: LambDress) {
   return group(
-    cast(new THREE.CylinderGeometry(0.0125, 0.015, 1.4, 10), d.metal, 0xb4c0e0).translateY(0.02),
+    cast(shapes.cylinder(0.0125, 0.015, 1.4, 10), d.metal, 0xb4c0e0).translateY(0.02),
     ...[-0.62, -0.2, 0.18, 0.5, 0.68].map((y, i) => at(cast(collar(i % 4 ? 0.0185 : 0.022, 0.03, d.metal, 10).geometry, d.metal), 0, y, 0)),
     ...[0, 1].map(i => turned(at(silverCloud(0.135, d, { thick: 0.024, n: 26 }), 0, 0.785, i ? -0.004 : 0.004), 0, i * Math.PI)),
     at(boltStone(0.46, d, { wide: 0.4, thick: 0.034 }), -0.012, 1.0, 0),
     ...SIDES.map(side => at(turned(boltStone(0.17, d, { wide: 0.36 }), 0, 0, side * 0.32), side * 0.1, 0.665, 0)),
-    at(cast(new THREE.ConeGeometry(0.02, 0.09, 8).rotateX(Math.PI), d.metal), 0, -0.715, 0),
+    at(cast(shapes.cone(0.02, 0.09, 8).rotateX(Math.PI), d.metal), 0, -0.715, 0),
   );
 }
 
@@ -322,7 +323,7 @@ function buildStormRam(): FormPiece {
     seed: 57, head: face, up: UP, down: DOWN, body,
     lights: [{ at: [core.position.x, core.position.y, core.position.z + 0.2], colour: 0xffe9a8, size: 0.6, base: 0.6 }, { parent: head, at: [0, base + half, feet[0].z], colour: 0xe6ecff, size: 0.7, base: 0.3 }],
     more: piece => {
-      const rain = new Motes(piece, front, 12, new THREE.OctahedronGeometry(0.022, 0), d.bolt);
+      const rain = new Motes(piece, front, 12, shapes.octahedron(0.022, 0), d.bolt);
       return f => {
         // Now and then its fleece flashes; its storm rolls under it, a spark or two falling out of it.
         const flash = f.act(13, 6, 0.6), k = flash >= 0 ? Math.sin(flash * Math.PI) : 0;

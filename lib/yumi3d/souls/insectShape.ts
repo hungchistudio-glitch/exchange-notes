@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { group, mesh, phys, taperedTube } from "../outfitKit";
 import { real } from "../realism";
+import { shapes } from "../shapes";
 import { carved, coatMaterial, growsOut } from "../skin/field";
 import { animal, type Animal } from "./creatures";
 import { ball, eyeball, frontOf, stroke, type FoxEyes, type V3 } from "./foxShape";
@@ -225,7 +226,7 @@ const part = (points: readonly V3[], radius: (t: number) => number, along: numbe
   g.deleteAttribute("uv");
   return mesh(g, material);
 };
-const bead = (at: V3, r: number, material: THREE.Material, fine = 7) => { const one = mesh(new THREE.SphereGeometry(r, fine, fine - 2), material, ...at); one.geometry.deleteAttribute("uv"); return one; };
+const bead = (at: V3, r: number, material: THREE.Material, fine = 7) => { const one = mesh(shapes.sphere(r, fine, fine - 2), material, ...at); one.geometry.deleteAttribute("uv"); return one; };
 
 /**
  * A jointed leg through `points` (hip, knee, ankle, toe): a full thigh, a

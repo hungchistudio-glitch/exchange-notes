@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { growthCut, inlay, rim, type Bend, type V2 } from "../forms/jewels";
 import { group, mesh, phys } from "../outfitKit";
 import { real } from "../realism";
+import { shapes } from "../shapes";
 import { stroke, type V3 } from "./foxShape";
 import { flaked } from "./stoneShape";
 import { crescentCut, painted } from "./woodShape";
@@ -86,7 +87,7 @@ export const moon = (r: number, metal: THREE.Material, o: { wide?: number; thick
 
 /** A star of clear stone (its material a `gem` or a light) in a star of silver. */
 export const gemStar = (r: number, metal: THREE.Material, jewel: THREE.Material, o: { points?: number; heart?: number } = {}) => {
-  const heart = mesh(new THREE.OctahedronGeometry(r * (o.heart ?? 0.34), 0), jewel, 0, 0, r * 0.12);
+  const heart = mesh(shapes.octahedron(r * (o.heart ?? 0.34), 0), jewel, 0, 0, r * 0.12);
   heart.geometry.deleteAttribute("uv");
   heart.scale.z = 0.62;
   return group(star(r, metal, { points: o.points }), heart);
@@ -111,7 +112,7 @@ export function constellation(places: ReadonlyArray<{ at: V3; out: V3; r: number
 }
 
 /** Beads of silver along a line. */
-export const studs = (places: readonly V3[], r: number, metal: THREE.Material, colour?: THREE.ColorRepresentation) => group(...places.map(p => cast(new THREE.OctahedronGeometry(r, 1).translate(...p), metal, colour)));
+export const studs = (places: readonly V3[], r: number, metal: THREE.Material, colour?: THREE.ColorRepresentation) => group(...places.map(p => cast(shapes.octahedron(r, 1).translate(...p), metal, colour)));
 
 /** A galaxy worn as a brooch, its face to +Z: a round window, its arms in silver wound out from a star. */
 export function galaxy(r: number, metal: THREE.Material, jewel: THREE.Material, o: { bend?: Bend; arms?: number; seed?: number; thick?: number } = {}) {

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { bake, glaze, group, mesh, phys, std } from "../outfitKit";
+import { shapes } from "../shapes";
 import { animal, bird, blink, furred, MiniEye, Tendril } from "./creatures";
 import { Glow, Motes, Puffs, Ripple } from "./props";
 import { bump, clamp01, hash, hold, mix, smooth, Spring, TAU, wander, type Piece, type SoulBuilder, type SoulFrame } from "./soul";
@@ -37,7 +38,7 @@ function cut(points: Array<[number, number]>, depth: number, material: THREE.Mat
 function cloud(material: THREE.Material, size = 1) {
   const puff = group();
   for (const [x, y, r] of [[-0.055, 0, 0.033], [-0.012, 0.018, 0.046], [0.04, 0.004, 0.036], [0, -0.008, 0.034]] as const) {
-    const ball = mesh(new THREE.SphereGeometry(r * size, 12, 9), material, x * size, y * size, 0);
+    const ball = mesh(shapes.sphere(r * size, 12, 9), material, x * size, y * size, 0);
     ball.scale.z = 0.5;
     puff.add(ball);
   }
@@ -87,11 +88,11 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
     const white = phys(0xffffff, { roughness: 0.8 });
     const clouds = [0, 1].map(i => piece.bring(root, cloud(white, 0.95 - i * 0.25)));
     const coat = glaze(0xe0563f);
-    const climber = piece.bring(root, group(mesh(new THREE.CapsuleGeometry(0.011, 0.016, 4, 10), coat, 0, 0.022, 0), mesh(new THREE.SphereGeometry(0.0115, 12, 9), phys(0xf2cda6), 0, 0.046, 0), mesh(new THREE.SphereGeometry(0.0125, 12, 6, 0, TAU, 0, 1.4), glaze(0x27466b), 0, 0.049, 0), box(0.016, 0.02, 0.012, glaze(0x35644b), -0.012, 0.026, 0)));
-    const flag = piece.bring(root, group(mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.075, 6), std(0xcfd6da, 0.6, 0.3), 0, 0.037, 0)));
+    const climber = piece.bring(root, group(mesh(shapes.capsule(0.011, 0.016, 4, 10), coat, 0, 0.022, 0), mesh(shapes.sphere(0.0115, 12, 9), phys(0xf2cda6), 0, 0.046, 0), mesh(shapes.sphere(0.0125, 12, 6, 0, TAU, 0, 1.4), glaze(0x27466b), 0, 0.049, 0), box(0.016, 0.02, 0.012, glaze(0x35644b), -0.012, 0.026, 0)));
+    const flag = piece.bring(root, group(mesh(shapes.cylinder(0.0025, 0.0025, 0.075, 6), std(0xcfd6da, 0.6, 0.3), 0, 0.037, 0)));
     const cloth = cut([[0, 0.075], [0.05, 0.062], [0, 0.045]], 0.003, paper(FLAG));
     flag.add(cloth);
-    const snow = new Motes(piece, root, 16, new THREE.SphereGeometry(0.005, 6, 5), white);
+    const snow = new Motes(piece, root, 16, shapes.sphere(0.005, 6, 5), white);
     const PATH = [[-0.165, -0.15], [-0.06, 0.045], [0.0, -0.022], [0.08, 0.096]] as const;
     const along = (k: number): [number, number] => {
       const q = clamp01(k) * 3, i = Math.min(2, Math.floor(q));
@@ -141,7 +142,7 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
     const root = plate.parent!;
     const white = phys(0xffffff, { roughness: 0.25, clearcoat: 0.8 });
     const blue = glaze(0x2f64a8);
-    const hull = mesh(new THREE.CapsuleGeometry(0.016, 0.1, 8, 14), white);
+    const hull = mesh(shapes.capsule(0.016, 0.1, 8, 14), white);
     hull.rotation.z = Math.PI / 2;
     const wing = cut([[0.02, 0.012], [-0.028, 0.092], [-0.046, 0.092], [-0.022, 0], [-0.046, -0.092], [-0.028, -0.092], [0.02, -0.012]], 0.004, white);
     wing.rotation.x = -Math.PI / 2;
@@ -149,7 +150,7 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
     const rear = cut([[-0.044, 0.004], [-0.066, 0.036], [-0.076, 0.036], [-0.066, 0], [-0.076, -0.036], [-0.066, -0.036], [-0.044, -0.004]], 0.004, blue);
     rear.rotation.x = -Math.PI / 2;
     const plane = piece.bring(root, group(hull, wing, fin, rear));
-    const lights = new Motes(piece, root, 18, new THREE.SphereGeometry(0.0068, 8, 6), lampMaterial(0xffe7a0));
+    const lights = new Motes(piece, root, 18, shapes.sphere(0.0068, 8, 6), lampMaterial(0xffe7a0));
     const trail = new Puffs(piece, root, 10, 0xffffff, 0.06);
     const line = (n: number) => 0.034 - n * 0.052;
     const at = new THREE.Vector3(), ahead = new THREE.Vector3();
@@ -186,7 +187,7 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
   "s33-rosette-stamp": piece => {
     const petals = piece.all("petal"), heart = piece.part("heart"), rim = piece.part("rim");
     const root = heart.parent!;
-    const geometry = new THREE.SphereGeometry(0.03, 14, 10);
+    const geometry = shapes.sphere(0.03, 14, 10);
     const panes = [0xe8c15a, 0x4f86c6, 0xd56a86].map(colour => new Motes(piece, root, 8, geometry, phys(colour, { roughness: 0.08, clearcoat: 1, emissive: colour, emissiveIntensity: 0.25 })));
     const shine = new Glow(piece, root, 0xffd9c2, 0.55, [0, 0, 0.1]);
     const turn = new Spring(0, 0.8, 0.7);
@@ -229,8 +230,8 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
     const silk = [0xe95b4b, 0xf2a23a, 0xf6d36b, 0xe77fa0].map(colour => phys(colour, { roughness: 0.6, side: THREE.DoubleSide, emissive: colour, emissiveIntensity: 0.28 }));
     const lantern = new THREE.LatheGeometry([[0.03, -0.045], [0.04, -0.01], [0.042, 0.025], [0.028, 0.048], [0.0001, 0.054]].map(([x, y]) => new THREE.Vector2(x, y)), 14);
     const lamps = silk.map((material, i) => {
-      const flame = mesh(new THREE.SphereGeometry(0.009, 8, 6), lampMaterial(0xfff0b0), 0, -0.036, 0);
-      const hoop = mesh(new THREE.TorusGeometry(0.03, 0.0025, 6, 18), std(0x8a6a3a, 0.2, 0.5), 0, -0.045, 0);
+      const flame = mesh(shapes.sphere(0.009, 8, 6), lampMaterial(0xfff0b0), 0, -0.036, 0);
+      const hoop = mesh(shapes.torus(0.03, 0.0025, 6, 18), std(0x8a6a3a, 0.2, 0.5), 0, -0.045, 0);
       hoop.rotation.x = Math.PI / 2;
       const word = box(0.026, 0.004, 0.002, std(0x5a1a14, 0, 0.6), 0, 0.02, 0.043), word2 = box(0.018, 0.004, 0.002, std(0x5a1a14, 0, 0.6), 0, 0.008, 0.043);
       return { i, holder: piece.bring(root, group(mesh(lantern, material), flame, hoop, word, word2)), glow: new Glow(piece, root, 0xffa04a, 0.2) };
@@ -259,15 +260,15 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
     const root = piece.part("face").parent!;
     const suit = phys(0xffffff, { roughness: 0.45, clearcoat: 0.3 });
     const grey = std(0x9aa6b4, 0.3, 0.5);
-    const visor = mesh(new THREE.SphereGeometry(0.032, 18, 12), phys(0xe8a23a, { metalness: 0.75, roughness: 0.08, clearcoat: 1 }), 0, 0.072, 0.02);
+    const visor = mesh(shapes.sphere(0.032, 18, 12), phys(0xe8a23a, { metalness: 0.75, roughness: 0.08, clearcoat: 1 }), 0, 0.072, 0.02);
     visor.scale.set(1.02, 0.8, 0.95);
-    const limb = (x: number, y: number, length: number) => { const joint = group(mesh(new THREE.CapsuleGeometry(0.0145, length, 5, 10), suit, 0, -length / 2, 0), mesh(new THREE.SphereGeometry(0.017, 10, 8), grey, 0, -length - 0.006, 0)); joint.position.set(x, y, 0); return joint; };
+    const limb = (x: number, y: number, length: number) => { const joint = group(mesh(shapes.capsule(0.0145, length, 5, 10), suit, 0, -length / 2, 0), mesh(shapes.sphere(0.017, 10, 8), grey, 0, -length - 0.006, 0)); joint.position.set(x, y, 0); return joint; };
     const arms = [limb(-0.036, 0.032, 0.05), limb(0.036, 0.032, 0.05)];
     const legs = [limb(-0.016, -0.034, 0.05), limb(0.016, -0.034, 0.05)];
-    const chest = mesh(new THREE.CapsuleGeometry(0.034, 0.034, 8, 16), suit);
-    const person = piece.bring(root, group(chest, mesh(new THREE.SphereGeometry(0.041, 20, 14), suit, 0, 0.07, 0), visor, box(0.062, 0.07, 0.026, grey, 0, 0.005, -0.034), box(0.03, 0.02, 0.006, glaze(0x2f64a8), 0, 0.004, 0.034), box(0.007, 0.007, 0.005, lampMaterial(0xff5a4a), 0.008, 0.005, 0.037), ...arms, ...legs));
-    const cord = new Motes(piece, root, 26, new THREE.SphereGeometry(0.0052, 6, 5), std(0xe9edf2, 0.2, 0.4));
-    const stars = new Motes(piece, root, 9, new THREE.OctahedronGeometry(0.011, 0), lampMaterial(0xfff6d0));
+    const chest = mesh(shapes.capsule(0.034, 0.034, 8, 16), suit);
+    const person = piece.bring(root, group(chest, mesh(shapes.sphere(0.041, 20, 14), suit, 0, 0.07, 0), visor, box(0.062, 0.07, 0.026, grey, 0, 0.005, -0.034), box(0.03, 0.02, 0.006, glaze(0x2f64a8), 0, 0.004, 0.034), box(0.007, 0.007, 0.005, lampMaterial(0xff5a4a), 0.008, 0.005, 0.037), ...arms, ...legs));
+    const cord = new Motes(piece, root, 26, shapes.sphere(0.0052, 6, 5), std(0xe9edf2, 0.2, 0.4));
+    const stars = new Motes(piece, root, 9, shapes.octahedron(0.011, 0), lampMaterial(0xfff6d0));
     const spin = new Spring(0, 0.5, 0.5);
     let round = 0;
     return f => {
@@ -303,11 +304,11 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
     for (let i = 0; i < 12; i += 1) envelope.add(mesh(new THREE.LatheGeometry(outline, 3, (i / 12) * TAU, TAU / 12), gores[i % 4]));
     bake(envelope);
     const wicker = std(0xa8713d, 0, 0.8);
-    const basket = group(mesh(new THREE.CylinderGeometry(0.02, 0.016, 0.026, 14), wicker, 0, -0.112, 0), mesh(new THREE.TorusGeometry(0.02, 0.0035, 6, 18), glaze(0x7a4a22), 0, -0.099, 0));
+    const basket = group(mesh(shapes.cylinder(0.02, 0.016, 0.026, 14), wicker, 0, -0.112, 0), mesh(shapes.torus(0.02, 0.0035, 6, 18), glaze(0x7a4a22), 0, -0.099, 0));
     basket.children[1].rotation.x = Math.PI / 2;
-    for (let i = 0; i < 4; i += 1) { const a = (i / 4) * TAU + 0.4; const rope = mesh(new THREE.CylinderGeometry(0.0015, 0.0015, 0.046, 4), wicker, Math.cos(a) * 0.022, -0.077, Math.sin(a) * 0.022); basket.add(rope); }
-    const rider = mesh(new THREE.SphereGeometry(0.011, 10, 8), phys(0xf2cda6), 0.004, -0.085, 0);
-    const beret = mesh(new THREE.SphereGeometry(0.0125, 12, 6), glaze(0x1f2a44), 0.005, -0.076, 0);
+    for (let i = 0; i < 4; i += 1) { const a = (i / 4) * TAU + 0.4; const rope = mesh(shapes.cylinder(0.0015, 0.0015, 0.046, 4), wicker, Math.cos(a) * 0.022, -0.077, Math.sin(a) * 0.022); basket.add(rope); }
+    const rider = mesh(shapes.sphere(0.011, 10, 8), phys(0xf2cda6), 0.004, -0.085, 0);
+    const beret = mesh(shapes.sphere(0.0125, 12, 6), glaze(0x1f2a44), 0.005, -0.076, 0);
     beret.scale.y = 0.4;
     basket.add(rider, beret);
     bake(basket);
@@ -343,8 +344,8 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
     const floors: THREE.Group[] = [];
     for (let i = 0; i < 7; i += 1) {
       const r = i === 6 ? 0.044 : 0.056, h = i === 0 ? 0.05 : 0.042;
-      const floor = group(mesh(new THREE.CylinderGeometry(r * 0.82, r * 0.82, h, 20), shade, 0, h / 2, 0), mesh(new THREE.CylinderGeometry(r * 1.06, r * 1.06, 0.007, 24), stone, 0, h, 0));
-      for (let j = 0; j < 12; j += 1) { const a = (j / 12) * TAU; floor.add(mesh(new THREE.CylinderGeometry(0.0046, 0.0052, h, 6), stone, Math.cos(a) * r * 0.95, h / 2, Math.sin(a) * r * 0.95)); }
+      const floor = group(mesh(shapes.cylinder(r * 0.82, r * 0.82, h, 20), shade, 0, h / 2, 0), mesh(shapes.cylinder(r * 1.06, r * 1.06, 0.007, 24), stone, 0, h, 0));
+      for (let j = 0; j < 12; j += 1) { const a = (j / 12) * TAU; floor.add(mesh(shapes.cylinder(0.0046, 0.0052, h, 6), stone, Math.cos(a) * r * 0.95, h / 2, Math.sin(a) * r * 0.95)); }
       floors.push(bake(floor));
     }
     const bell = group(mesh(new THREE.LatheGeometry([[0.0001, 0.03], [0.009, 0.026], [0.012, 0.01], [0.018, 0]].map(([x, y]) => new THREE.Vector2(x, y)), 14), std(0xd8a441, 0.85, 0.25)));
@@ -395,12 +396,12 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
     const root = piece.part("face").parent!;
     const white = phys(0xfffdf5, { roughness: 0.7 });
     const slate = glaze(0x2c4a7a, 0.4), wood = std(0x8a5a34, 0, 0.7);
-    const mill = piece.bring(root, group(mesh(new THREE.CylinderGeometry(0.056, 0.078, 0.19, 24), white, 0, 0.095, 0), mesh(new THREE.ConeGeometry(0.068, 0.08, 24), slate, 0, 0.23, 0), box(0.034, 0.055, 0.01, glaze(0x7d3b22), 0, 0.028, 0.074), box(0.02, 0.022, 0.01, glaze(0x1d2f4d), 0.004, 0.13, 0.062)));
-    const sails = group(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.02, 12), wood));
+    const mill = piece.bring(root, group(mesh(shapes.cylinder(0.056, 0.078, 0.19, 24), white, 0, 0.095, 0), mesh(shapes.cone(0.068, 0.08, 24), slate, 0, 0.23, 0), box(0.034, 0.055, 0.01, glaze(0x7d3b22), 0, 0.028, 0.074), box(0.02, 0.022, 0.01, glaze(0x1d2f4d), 0.004, 0.13, 0.062)));
+    const sails = group(mesh(shapes.cylinder(0.012, 0.012, 0.02, 12), wood));
     sails.children[0].rotation.x = Math.PI / 2;
     const cloth: THREE.Mesh[] = [];
     for (let i = 0; i < 4; i += 1) {
-      const arm = group(mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.17, 6), wood, 0, 0.085, 0));
+      const arm = group(mesh(shapes.cylinder(0.0035, 0.0035, 0.17, 6), wood, 0, 0.085, 0));
       const sail = box(0.044, 0.115, 0.004, paper(0xfbe9c8), 0.024, 0.1, 0);
       cloth.push(sail);
       for (const y of [0.06, 0.09, 0.12]) arm.add(box(0.046, 0.003, 0.006, wood, 0.024, y, 0));
@@ -410,8 +411,8 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
     }
     sails.position.set(0, 0.185, 0.092);
     mill.add(sails);
-    const wisps = new Motes(piece, root, 14, new THREE.CapsuleGeometry(0.0022, 0.05, 3, 5), phys(0xffffff, { roughness: 0.4, emissive: 0xffffff, emissiveIntensity: 0.2 }));
-    const petals = new Motes(piece, root, 8, new THREE.SphereGeometry(0.011, 8, 6), phys(0xd8433f, { roughness: 0.5 }));
+    const wisps = new Motes(piece, root, 14, shapes.capsule(0.0022, 0.05, 3, 5), phys(0xffffff, { roughness: 0.4, emissive: 0xffffff, emissiveIntensity: 0.2 }));
+    const petals = new Motes(piece, root, 8, shapes.sphere(0.011, 8, 6), phys(0xd8433f, { roughness: 0.5 }));
     let turn = 0, speed = 0;
     return f => {
       const gust = 0.5 + 0.5 * wander(f.c * 0.3, 5) + f.world.rain + f.world.snow * 0.6 + f.joy * 5;
@@ -440,15 +441,15 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
     const ticket = piece.part("ticket");
     const line = new THREE.CatmullRomCurve3([[-0.23, -0.08, 0.06], [-0.09, 0.02, 0.06], [0.01, -0.01, 0.06], [0.1, 0.08, 0.06], [0.23, 0.04, 0.06]].map(p => new THREE.Vector3(p[0], p[1], p[2])));
     const black = glaze(0x23303c, 0.25), red = glaze(0xc23b30, 0.25), brassy = std(0xe0b252, 0.85, 0.25);
-    const wheel = new THREE.CylinderGeometry(0.0085, 0.0085, 0.028, 12);
+    const wheel = shapes.cylinder(0.0085, 0.0085, 0.028, 12);
     const wheels = (g: THREE.Group, xs: number[]) => { for (const x of xs) { const w = mesh(wheel, red, x, 0.0075, 0); w.rotation.x = Math.PI / 2; g.add(w); } return g; };
-    const boiler = mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.046, 14), black, 0.008, 0.026, 0);
+    const boiler = mesh(shapes.cylinder(0.013, 0.013, 0.046, 14), black, 0.008, 0.026, 0);
     boiler.rotation.z = Math.PI / 2;
-    const engine = wheels(group(boiler, box(0.02, 0.036, 0.028, red, -0.022, 0.032), box(0.062, 0.007, 0.026, black, -0.002, 0.012), mesh(new THREE.CylinderGeometry(0.0065, 0.0045, 0.02, 10), black, 0.022, 0.047, 0), mesh(new THREE.SphereGeometry(0.0055, 10, 8), brassy, 0.005, 0.041, 0), mesh(new THREE.SphereGeometry(0.005, 8, 6), lampMaterial(0xfff0b0), 0.032, 0.028, 0)), [-0.02, 0.002, 0.022]);
+    const engine = wheels(group(boiler, box(0.02, 0.036, 0.028, red, -0.022, 0.032), box(0.062, 0.007, 0.026, black, -0.002, 0.012), mesh(shapes.cylinder(0.0065, 0.0045, 0.02, 10), black, 0.022, 0.047, 0), mesh(shapes.sphere(0.0055, 10, 8), brassy, 0.005, 0.041, 0), mesh(shapes.sphere(0.005, 8, 6), lampMaterial(0xfff0b0), 0.032, 0.028, 0)), [-0.02, 0.002, 0.022]);
     const coach = (colour: number) => wheels(group(box(0.05, 0.026, 0.027, glaze(colour, 0.25), 0, 0.026), box(0.054, 0.005, 0.031, glaze(0xf3ead7), 0, 0.041), box(0.04, 0.009, 0.0285, lampMaterial(0xffe6a8), 0, 0.03)), [-0.016, 0.016]);
     const cars = [engine, coach(0x2f6f78), coach(0xc78a2c)].map(g => piece.bring(ticket, group(g)));
     const steam = new Puffs(piece, ticket, 12, 0xffffff, 0.075);
-    const signal = piece.bring(ticket, group(mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.06, 6), std(0x8b98a3, 0.6, 0.3), 0, 0.03, 0), box(0.03, 0.009, 0.004, red, 0.013, 0.056)));
+    const signal = piece.bring(ticket, group(mesh(shapes.cylinder(0.003, 0.003, 0.06, 6), std(0x8b98a3, 0.6, 0.3), 0, 0.03, 0), box(0.03, 0.009, 0.004, red, 0.013, 0.056)));
     const born: Array<{ x: number; y: number; at: number }> = Array.from({ length: 12 }, () => ({ x: 0, y: 0, at: -9 }));
     const at = new THREE.Vector3(), way = new THREE.Vector3();
     let s = 0.3, speed = 0, next = 0, clock = 0, n = 0;
@@ -491,23 +492,23 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
       const w = group(cut([[0, 0.016], [side * 0.05, 0.026], [side * 0.1, 0.02], [side * 0.132, 0.012], [side * 0.11, 0.006], [side * 0.13, -0.004], [side * 0.106, -0.005], [side * 0.118, -0.02], [side * 0.092, -0.014], [side * 0.05, -0.02], [0, -0.016]], 0.003, dark), cut([[side * 0.012, 0.004], [side * 0.06, 0.012], [side * 0.088, 0.008], [side * 0.05, -0.004]], 0.0045, phys(0xf1ece0, { roughness: 0.8, side: THREE.DoubleSide })));
       return w;
     });
-    const body = mesh(new THREE.SphereGeometry(0.016, 14, 10), dark, 0, -0.002, 0.002);
+    const body = mesh(shapes.sphere(0.016, 14, 10), dark, 0, -0.002, 0.002);
     body.scale.set(0.85, 0.85, 1.3);
-    const ruff = mesh(new THREE.SphereGeometry(0.0095, 12, 9), phys(0xffffff, { roughness: 0.8 }), 0, 0.006, 0.017);
-    const condor = piece.bring(card, group(body, ruff, mesh(new THREE.SphereGeometry(0.0062, 10, 8), glaze(0xd08a6a), 0, 0.011, 0.026), cut([[-0.01, 0], [0.01, 0], [0.017, -0.04], [0, -0.045], [-0.017, -0.04]], 0.003, dark), ...wings));
+    const ruff = mesh(shapes.sphere(0.0095, 12, 9), phys(0xffffff, { roughness: 0.8 }), 0, 0.006, 0.017);
+    const condor = piece.bring(card, group(body, ruff, mesh(shapes.sphere(0.0062, 10, 8), glaze(0xd08a6a), 0, 0.011, 0.026), cut([[-0.01, 0], [0.01, 0], [0.017, -0.04], [0, -0.045], [-0.017, -0.04]], 0.003, dark), ...wings));
     const shade = std(0x3a2018, 0, 0.8);
     // Sitting on the rim with its nose up.
     const coyote = piece.bring(card, group(cut([[-0.036, 0], [-0.03, 0.03], [-0.008, 0.052], [0.004, 0.05], [0.016, 0.03], [0.014, 0], [0.004, 0], [0.002, 0.018], [-0.008, 0]], 0.01, shade)));
     const snout = group(cut([[-0.014, -0.006], [-0.008, 0.016], [0.0, 0.016], [0.034, 0.02], [0.034, 0.013], [0.01, -0.008]], 0.01, shade), cut([[-0.01, 0.012], [-0.018, 0.034], [0.0, 0.015]], 0.006, shade));
     snout.position.set(0.0, 0.05, 0);
     coyote.add(snout);
-    const moon = piece.bring(card, mesh(new THREE.SphereGeometry(0.048, 20, 14), lampMaterial(0xfff0c4)));
+    const moon = piece.bring(card, mesh(shapes.sphere(0.048, 20, 14), lampMaterial(0xfff0c4)));
     moon.scale.z = 0.4;
     const shine = new Glow(piece, card, 0xffcf8a, 0.34);
     const song = [0, 1, 2].map(() => new Ripple(piece, card, 0xffe9b8, 0.012, 0.1));
     const weed = piece.bring(card, group());
     const straw = std(0xb98a4a, 0, 0.9);
-    for (let i = 0; i < 5; i += 1) { const hoop = mesh(new THREE.TorusGeometry(0.019, 0.0022, 5, 16), straw); hoop.rotation.set(hash(i) * 3, hash(i + 2) * 3, 0); weed.add(hoop); }
+    for (let i = 0; i < 5; i += 1) { const hoop = mesh(shapes.torus(0.019, 0.0022, 5, 16), straw); hoop.rotation.set(hash(i) * 3, hash(i + 2) * 3, 0); weed.add(hoop); }
     const brass = piece.rest(sun);
     return f => {
       const s = sunAt(f.world.hour);
@@ -544,15 +545,15 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
   /* Its heart beats, very slowly, and its moon has never once looked away. */
   "s33v4-space-pluto": piece => {
     const heart = piece.part("heart"), pluto = piece.part("pluto");
-    const charon = piece.bring(pluto, group(mesh(new THREE.SphereGeometry(0.055, 22, 16), phys(0xa9a3a0, { roughness: 0.85 }))));
-    const cap = mesh(new THREE.SphereGeometry(0.0555, 20, 8, 0, TAU, 0, 0.6), phys(0x9a5b48, { roughness: 0.9 }));
+    const charon = piece.bring(pluto, group(mesh(shapes.sphere(0.055, 22, 16), phys(0xa9a3a0, { roughness: 0.85 }))));
+    const cap = mesh(shapes.sphere(0.0555, 20, 8, 0, TAU, 0, 0.6), phys(0x9a5b48, { roughness: 0.9 }));
     charon.add(cap);
     const faces = [
       { eyes: [-1, 1].map((side, i) => new MiniEye(piece, pluto, [side * 0.05 + 0.02, 0.045, 0.1], [0, 0, 1], 0.021, i + 2, 0x3b1c18)) },
       { eyes: [-1, 1].map((side, i) => new MiniEye(piece, charon, [side * 0.018, 0.008, 0.05], [side * 0.2, 0, 1], 0.0125, i + 6, 0x2b2624)) },
     ];
-    const love = new Motes(piece, pluto, 6, new THREE.SphereGeometry(0.0125, 10, 8), phys(0xff8fb0, { roughness: 0.2, clearcoat: 1 }));
-    const frost = new Motes(piece, pluto, 14, new THREE.OctahedronGeometry(0.008, 0), lampMaterial(0xdff3ff));
+    const love = new Motes(piece, pluto, 6, shapes.sphere(0.0125, 10, 8), phys(0xff8fb0, { roughness: 0.2, clearcoat: 1 }));
+    const frost = new Motes(piece, pluto, 14, shapes.octahedron(0.008, 0), lampMaterial(0xdff3ff));
     const blush = new Glow(piece, pluto, 0xff9ab4, 0.4, [0.02, 0, 0.12]);
     return f => {
       // Lub, dub.
@@ -589,14 +590,14 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
     const root = piece.part("window");
     const star = piece.part("star"), orbit = piece.part("orbit");
     const shine = new Glow(piece, root, 0xffc65a, 0.34, [0.05, 0.05, 0.09]);
-    const world = piece.bring(root, group(mesh(new THREE.SphereGeometry(0.021, 18, 14), phys(0x2c6f9e, { roughness: 0.45, clearcoat: 0.6 }))));
+    const world = piece.bring(root, group(mesh(shapes.sphere(0.021, 18, 14), phys(0x2c6f9e, { roughness: 0.45, clearcoat: 0.6 }))));
     const land = std(0x4ea26a, 0, 0.7);
-    for (const [x, y, z, r] of [[0.011, 0.008, 0.013, 0.01], [-0.012, -0.004, 0.012, 0.009], [0.002, 0.012, -0.013, 0.011]] as const) world.add(mesh(new THREE.SphereGeometry(r, 10, 8), land, x, y, z));
-    const moon = piece.bring(root, mesh(new THREE.SphereGeometry(0.0062, 10, 8), phys(0xd9dde2)));
+    for (const [x, y, z, r] of [[0.011, 0.008, 0.013, 0.01], [-0.012, -0.004, 0.012, 0.009], [0.002, 0.012, -0.013, 0.011]] as const) world.add(mesh(shapes.sphere(r, 10, 8), land, x, y, z));
+    const moon = piece.bring(root, mesh(shapes.sphere(0.0062, 10, 8), phys(0xd9dde2)));
     const N = 34;
-    const curve = new Motes(piece, root, N, new THREE.SphereGeometry(0.0036, 8, 6), lampMaterial(0x9ff0d0));
-    const pen = piece.bring(root, mesh(new THREE.SphereGeometry(0.007, 10, 8), lampMaterial(0xffffff)));
-    const sky = new Motes(piece, root, 12, new THREE.OctahedronGeometry(0.005, 0), lampMaterial(0xcfe0ff));
+    const curve = new Motes(piece, root, N, shapes.sphere(0.0036, 8, 6), lampMaterial(0x9ff0d0));
+    const pen = piece.bring(root, mesh(shapes.sphere(0.007, 10, 8), lampMaterial(0xffffff)));
+    const sky = new Motes(piece, root, 12, shapes.octahedron(0.005, 0), lampMaterial(0xcfe0ff));
     const readings = new Float32Array(N).fill(1);
     let at = 0;
     return f => {
@@ -641,12 +642,12 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
     const cat = animal({ fur: 0xe39a4c, pale: 0xfff3e0, ears: "point", inner: 0xf2a7a0, paws: true });
     const kitty = piece.bring(root, group(cat.group));
     const leek = piece.bring(root, (() => {
-      const g = group(mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.2, 12), phys(0xf6f8ea, { roughness: 0.5 }), 0, 0, 0));
-      for (let i = 0; i < 5; i += 1) { const leaf = mesh(new THREE.SphereGeometry(0.05, 10, 8), phys([0x4f9a4a, 0x68b057, 0x3d8341][i % 3], { roughness: 0.55 }), (i - 2) * 0.014, 0.15 + (i % 2) * 0.02, (i % 2) * 0.01); leaf.scale.set(0.3, 1.7, 0.16); leaf.rotation.z = -(i - 2) * 0.26; g.add(leaf); }
+      const g = group(mesh(shapes.cylinder(0.018, 0.02, 0.2, 12), phys(0xf6f8ea, { roughness: 0.5 }), 0, 0, 0));
+      for (let i = 0; i < 5; i += 1) { const leaf = mesh(shapes.sphere(0.05, 10, 8), phys([0x4f9a4a, 0x68b057, 0x3d8341][i % 3], { roughness: 0.55 }), (i - 2) * 0.014, 0.15 + (i % 2) * 0.02, (i % 2) * 0.01); leaf.scale.set(0.3, 1.7, 0.16); leaf.rotation.z = -(i - 2) * 0.26; g.add(leaf); }
       return g;
     })());
-    const orange = piece.bring(root, group(mesh(new THREE.SphereGeometry(0.052, 20, 14), phys(0xf28a2e, { roughness: 0.5, clearcoat: 0.3 })), mesh(new THREE.SphereGeometry(0.012, 8, 6), std(0x4b8a3f), 0, 0.05, 0)));
-    const bread = piece.bring(root, (() => { const loaf = mesh(new THREE.CapsuleGeometry(0.027, 0.2, 8, 14), phys(0xd29a52, { roughness: 0.75 })); const g = group(loaf); for (let i = 0; i < 4; i += 1) { const slash = box(0.036, 0.006, 0.006, std(0xf4dca8, 0, 0.8), 0, -0.02 + i * 0.045, 0.026); slash.rotation.z = 0.6; g.add(slash); } return g; })());
+    const orange = piece.bring(root, group(mesh(shapes.sphere(0.052, 20, 14), phys(0xf28a2e, { roughness: 0.5, clearcoat: 0.3 })), mesh(shapes.sphere(0.012, 8, 6), std(0x4b8a3f), 0, 0.05, 0)));
+    const bread = piece.bring(root, (() => { const loaf = mesh(shapes.capsule(0.027, 0.2, 8, 14), phys(0xd29a52, { roughness: 0.75 })); const g = group(loaf); for (let i = 0; i < 4; i += 1) { const slash = box(0.036, 0.006, 0.006, std(0xf4dca8, 0, 0.8), 0, -0.02 + i * 0.045, 0.026); slash.rotation.z = 0.6; g.add(slash); } return g; })());
     const up = new Spring(0, 1.6, 0.5), toss = new Spring(0, 1, 0.4);
     return f => {
       const peek = f.act(2, 7, 4.6);
@@ -718,17 +719,17 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
   "art-book": piece => {
     const book = piece.part("book"), spread = piece.part("spread");
     const page = paper(0xfaf5e8);
-    const sheet = new THREE.PlaneGeometry(0.27, 0.35, 10, 1);
+    const sheet = shapes.plane(0.27, 0.35, 10, 1);
     sheet.translate(0.135, 0, 0);
     const base = Float32Array.from(sheet.attributes.position.array);
     const leaf = piece.bring(book, mesh(sheet, page));
-    const sun = piece.bring(book, mesh(new THREE.SphereGeometry(0.018, 16, 12), lampMaterial(0xf06a3c)));
+    const sun = piece.bring(book, mesh(shapes.sphere(0.018, 16, 12), lampMaterial(0xf06a3c)));
     const shine = new Glow(piece, book, 0xff9a5a, 0.15);
     // Sky, where the painter had put the sun.
-    const sky = piece.bring(book, mesh(new THREE.CircleGeometry(0.0265, 24), paper(0x8fb3d1), 0.179, 0.088, -0.031));
+    const sky = piece.bring(book, mesh(shapes.circle(0.0265, 24), paper(0x8fb3d1), 0.179, 0.088, -0.031));
     sky.rotation.y = 0.245;
-    const tree = piece.bring(book, group(mesh(new THREE.ConeGeometry(0.025, 0.14, 12), phys(0x3a6a34, { roughness: 0.8 }), 0, 0.07, 0)));
-    const gull = new Motes(piece, book, 6, new THREE.CapsuleGeometry(0.002, 0.016, 3, 5), std(0x2a3a44));
+    const tree = piece.bring(book, group(mesh(shapes.cone(0.025, 0.14, 12), phys(0x3a6a34, { roughness: 0.8 }), 0, 0.07, 0)));
+    const gull = new Motes(piece, book, 6, shapes.capsule(0.002, 0.016, 3, 5), std(0x2a3a44));
     const position = sheet.attributes.position as THREE.BufferAttribute;
     position.setUsage(THREE.DynamicDrawUsage);
     return f => {
@@ -780,9 +781,9 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
     }
     const scooter = piece.part("scooter");
     const smoke = new Puffs(piece, root, 9, 0xe6ebee, 0.12);
-    const lines = new Motes(piece, root, 8, new THREE.CapsuleGeometry(0.003, 0.09, 3, 5), phys(0xffffff, { roughness: 0.4 }));
+    const lines = new Motes(piece, root, 8, shapes.capsule(0.003, 0.09, 3, 5), phys(0xffffff, { roughness: 0.4 }));
     const beam = new Glow(piece, scooter, 0xfff0c0, 0.3, [0.26, -0.33, 0.03]);
-    const basket = piece.bring(scooter, (() => { const g = group(); for (let i = 0; i < 4; i += 1) { const hoop = mesh(new THREE.TorusGeometry(0.036 + i * 0.003, 0.0025, 5, 20), std(0xc79a56, 0, 0.8), 0, i * 0.013, 0); hoop.rotation.x = Math.PI / 2; g.add(hoop); } const loaf = mesh(new THREE.CapsuleGeometry(0.012, 0.09, 6, 10), phys(0xd29a52, { roughness: 0.75 }), 0.004, 0.06, 0); loaf.rotation.z = 0.3; g.add(loaf, mesh(new THREE.SphereGeometry(0.019, 12, 9), phys(0xe2493a, { roughness: 0.35 }), -0.014, 0.03, 0.01)); return g; })());
+    const basket = piece.bring(scooter, (() => { const g = group(); for (let i = 0; i < 4; i += 1) { const hoop = mesh(shapes.torus(0.036 + i * 0.003, 0.0025, 5, 20), std(0xc79a56, 0, 0.8), 0, i * 0.013, 0); hoop.rotation.x = Math.PI / 2; g.add(hoop); } const loaf = mesh(shapes.capsule(0.012, 0.09, 6, 10), phys(0xd29a52, { roughness: 0.75 }), 0.004, 0.06, 0); loaf.rotation.z = 0.3; g.add(loaf, mesh(shapes.sphere(0.019, 12, 9), phys(0xe2493a, { roughness: 0.35 }), -0.014, 0.03, 0.01)); return g; })());
     basket.position.set(0.215, -0.295, 0);
     const spokes = wheels.map(wheel => wheel.children.filter(child => child.userData.spoke));
     const wheelie = new Spring(0, 1.5, 0.4);
@@ -818,13 +819,13 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
     const chick = bird({ back: 0xf2b31f, breast: 0xfbd34f, beak: 0xe8651c });
     const nest = piece.bring(shoe, group());
     const straw = std(0xd9b56a, 0, 0.9);
-    for (let i = 0; i < 12; i += 1) { const twig = mesh(new THREE.TorusGeometry(0.06 + hash(i) * 0.018, 0.0035, 5, 20), straw, 0, hash(i + 3) * 0.02, 0); twig.rotation.set(Math.PI / 2 + (hash(i + 5) - 0.5) * 0.5, (hash(i + 7) - 0.5) * 0.4, 0); nest.add(twig); }
+    for (let i = 0; i < 12; i += 1) { const twig = mesh(shapes.torus(0.06 + hash(i) * 0.018, 0.0035, 5, 20), straw, 0, hash(i + 3) * 0.02, 0); twig.rotation.set(Math.PI / 2 + (hash(i + 5) - 0.5) * 0.5, (hash(i + 7) - 0.5) * 0.4, 0); nest.add(twig); }
     bake(nest);
     const shell = phys(0xbfe3ea, { roughness: 0.5 });
-    const egg = piece.bring(shoe, group(mesh(new THREE.SphereGeometry(0.032, 16, 12), shell)));
+    const egg = piece.bring(shoe, group(mesh(shapes.sphere(0.032, 16, 12), shell)));
     egg.children[0].scale.set(0.82, 1.1, 0.82);
     const little = piece.bring(shoe, group(chick.group));
-    const peeps = new Motes(piece, shoe, 5, new THREE.CapsuleGeometry(0.004, 0.02, 3, 5), lampMaterial(0xffc53d));
+    const peeps = new Motes(piece, shoe, 5, shapes.capsule(0.004, 0.02, 3, 5), lampMaterial(0xffc53d));
     const up = new Spring(0, 2, 0.4);
     return f => {
       const call = f.act(4, 5.5, 2.2);
@@ -852,7 +853,7 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
     const root = jar.parent!;
     const skin = phys(0xd9694a, { roughness: 0.28, clearcoat: 0.7, sheen: 0.5 });
     const pale = phys(0xf2a58a, { roughness: 0.4 });
-    const head = piece.bring(root, group(mesh(new THREE.SphereGeometry(0.072, 22, 16), skin, 0, 0.035, 0), mesh(new THREE.SphereGeometry(0.05, 18, 12), skin, 0, -0.005, 0)));
+    const head = piece.bring(root, group(mesh(shapes.sphere(0.072, 22, 16), skin, 0, 0.035, 0), mesh(shapes.sphere(0.05, 18, 12), skin, 0, -0.005, 0)));
     head.children[0].scale.set(0.92, 1.12, 0.92);
     const eyes = [-1, 1].map((side, i) => new MiniEye(piece, head, [side * 0.036, 0.012, 0.052], [side * 0.35, 0.1, 1], 0.021, i + 2, 0x4a1d12));
     const arms = [0, 1, 2, 3, 4].map(i => {
@@ -861,7 +862,7 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
       const hold_ = piece.bring(root, group(arm.mesh));
       return { arm, a, i, hold: hold_ };
     });
-    const bubbles = new Motes(piece, root, 12, new THREE.SphereGeometry(0.012, 10, 8), phys(0xd9f4ff, { roughness: 0.02, transmission: 0, clearcoat: 1, transparent: true, opacity: 0.55 }));
+    const bubbles = new Motes(piece, root, 12, shapes.sphere(0.012, 10, 8), phys(0xd9f4ff, { roughness: 0.02, transmission: 0, clearcoat: 1, transparent: true, opacity: 0.55 }));
     const out = new Spring(0, 1.1, 0.55);
     return f => {
       // Curious of you; gone in a moment if you are quick.
@@ -895,9 +896,9 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
   /* A little machine with a lot to say. Its bars are its mouth. */
   "tw-signal-module": piece => {
     const it = module(piece);
-    const eyes = [-1, 1].map(side => piece.bring(it.root, mesh(new THREE.CapsuleGeometry(0.016, 0.014, 6, 12), lampMaterial(0xbdf7ff), side * 0.07, 0.13, 0.118)));
-    const cheeks = [-1, 1].map(side => piece.bring(it.root, mesh(new THREE.CircleGeometry(0.017, 18), lampMaterial(0xff8fb0), side * 0.122, 0.092, 0.111)));
-    const hearts = new Motes(piece, it.root, 5, new THREE.SphereGeometry(0.014, 10, 8), lampMaterial(0xff7f9f));
+    const eyes = [-1, 1].map(side => piece.bring(it.root, mesh(shapes.capsule(0.016, 0.014, 6, 12), lampMaterial(0xbdf7ff), side * 0.07, 0.13, 0.118)));
+    const cheeks = [-1, 1].map(side => piece.bring(it.root, mesh(shapes.circle(0.017, 18), lampMaterial(0xff8fb0), side * 0.122, 0.092, 0.111)));
+    const hearts = new Motes(piece, it.root, 5, shapes.sphere(0.014, 10, 8), lampMaterial(0xff7f9f));
     return f => {
       it.live(f);
       const talk = f.act(2, 5, 3);
@@ -922,7 +923,7 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
   "us-signal-module": piece => {
     const it = module(piece);
     const N = 46;
-    const trace = new Motes(piece, it.root, N, new THREE.SphereGeometry(0.0052, 8, 6), lampMaterial(0x8dffb0));
+    const trace = new Motes(piece, it.root, N, shapes.sphere(0.0052, 8, 6), lampMaterial(0x8dffb0));
     const head = new Glow(piece, it.root, 0xb8ffd0, 0.09);
     const heard = new Float32Array(N);
     let at = 0, phase = 0;
@@ -948,21 +949,21 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
     const it = module(piece);
     const lens = piece.part("lens");
     const dark = std(0x10151c, 0.5, 0.25, { side: THREE.DoubleSide });
-    const glass = piece.bring(it.root, mesh(new THREE.SphereGeometry(0.082, 24, 12, 0, TAU, 0, 1.2), phys(0x16304a, { roughness: 0.04, clearcoat: 1, metalness: 0.3 })));
+    const glass = piece.bring(it.root, mesh(shapes.sphere(0.082, 24, 12, 0, TAU, 0, 1.2), phys(0x16304a, { roughness: 0.04, clearcoat: 1, metalness: 0.3 })));
     glass.rotation.x = Math.PI / 2; glass.scale.set(1, 0.45, 1);
     // Its diaphragm: a hole with six sides in a black disc, and the six edges of its blades.
     const STEPS = 36;
-    const leafs = new THREE.RingGeometry(0.02, 0.088, STEPS, 1);
+    const leafs = shapes.ring(0.02, 0.088, STEPS, 1);
     const shutter = piece.bring(it.root, mesh(leafs, dark, 0, 0, 0.143));
     const edge = std(0x59636e, 0.8, 0.3);
-    const edges = Array.from({ length: 6 }, () => piece.bring(it.root, mesh(new THREE.BoxGeometry(1, 0.0022, 0.002), edge, 0, 0, 0.1445)));
+    const edges = Array.from({ length: 6 }, () => piece.bring(it.root, mesh(shapes.box(1, 0.0022, 0.002), edge, 0, 0, 0.1445)));
     const hole = (r: number, a: number) => { const side = TAU / 6, w = ((a % side) + side) % side - side / 2; return r * Math.cos(side / 2) / Math.cos(w); };
     const flash = new Glow(piece, it.root, 0xffffff, 0.7, [0.1, 0.13, 0.2]);
     const photo = piece.bring(it.root, group(box(0.16, 0.19, 0.006, phys(0xffffff, { roughness: 0.5 })), box(0.13, 0.12, 0.004, glaze(0x9fd0ea, 0.3), 0, 0.018, 0.004)));
     // Yumi, as it saw her.
-    const her = mesh(new THREE.TorusGeometry(0.034, 0.011, 10, 24, 4.4), std(0x15171a, 0.3, 0.3), 0, 0.018, 0.009);
+    const her = mesh(shapes.torus(0.034, 0.011, 10, 24, 4.4), std(0x15171a, 0.3, 0.3), 0, 0.018, 0.009);
     her.rotation.z = 0.95;
-    photo.add(her, mesh(new THREE.SphereGeometry(0.012, 12, 8), phys(0xffffff), 0.0, 0.018, 0.012), mesh(new THREE.SphereGeometry(0.0055, 8, 6), std(0x0d0f12), 0.001, 0.018, 0.022));
+    photo.add(her, mesh(shapes.sphere(0.012, 12, 8), phys(0xffffff), 0.0, 0.018, 0.012), mesh(shapes.sphere(0.0055, 8, 6), std(0x0d0f12), 0.001, 0.018, 0.022));
     const focus = new Spring(0.5, 2.2, 0.35);
     let shot = 2, was = false;
     return f => {
@@ -1004,10 +1005,10 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
   "it-signal-module": piece => {
     const it = module(piece);
     const ball = piece.part("lens");
-    const iris = piece.bring(ball.parent!, group(mesh(new THREE.SphereGeometry(0.066, 24, 10, 0, TAU, 0, 0.62), phys(0x2f8f86, { roughness: 0.1, clearcoat: 1 })), mesh(new THREE.SphereGeometry(0.067, 20, 8, 0, TAU, 0, 0.32), std(0x0a0d10, 0.2, 0.08)), mesh(new THREE.SphereGeometry(0.0075, 8, 6), lampMaterial(0xffffff), -0.016, 0.062, -0.02)));
+    const iris = piece.bring(ball.parent!, group(mesh(shapes.sphere(0.066, 24, 10, 0, TAU, 0, 0.62), phys(0x2f8f86, { roughness: 0.1, clearcoat: 1 })), mesh(shapes.sphere(0.067, 20, 8, 0, TAU, 0, 0.32), std(0x0a0d10, 0.2, 0.08)), mesh(shapes.sphere(0.0075, 8, 6), lampMaterial(0xffffff), -0.016, 0.062, -0.02)));
     const lidMaterial = std(0x7f8c96, 0.75, 0.3, { side: THREE.DoubleSide });
-    const lids = [0, 1].map(() => piece.bring(ball.parent!, group(mesh(new THREE.SphereGeometry(0.0715, 24, 10, 0, TAU, 0, Math.PI / 2), lidMaterial))));
-    const brow = piece.bring(ball.parent!, mesh(new THREE.CapsuleGeometry(0.009, 0.085, 6, 10), std(0xd2a14a, 0.85, 0.3)));
+    const lids = [0, 1].map(() => piece.bring(ball.parent!, group(mesh(shapes.sphere(0.0715, 24, 10, 0, TAU, 0, Math.PI / 2), lidMaterial))));
+    const brow = piece.bring(ball.parent!, mesh(shapes.capsule(0.009, 0.085, 6, 10), std(0xd2a14a, 0.85, 0.3)));
     const look = { x: new Spring(0, 2.6, 0.45), y: new Spring(0, 2.6, 0.45) };
     const raise = new Spring(0, 2.4, 0.35);
     return f => {
@@ -1047,7 +1048,7 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
       return lines;
     });
     const glint = wings.map(() => new Glow(piece, it.root, 0xffe6a0, 0.19));
-    const sparks = new Motes(piece, it.root, 12, new THREE.OctahedronGeometry(0.011, 0), lampMaterial(0xffd65a));
+    const sparks = new Motes(piece, it.root, 12, shapes.octahedron(0.011, 0), lampMaterial(0xffd65a));
     const open = new Spring(1, 0.9, 0.5);
     let charge = 0.4;
     return f => {
@@ -1088,9 +1089,9 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
       flyer.add(half);
       return { side, half, cover };
     });
-    const words = new Motes(piece, stall, 14, new THREE.BoxGeometry(0.016, 0.005, 0.003), std(0x3a3f4a, 0, 0.7));
+    const words = new Motes(piece, stall, 14, shapes.box(0.016, 0.005, 0.003), std(0x3a3f4a, 0, 0.7));
     const cat = animal({ fur: 0x39414c, pale: 0xf2f0ea, ears: "point", inner: 0xc98f8f });
-    const loaf = mesh(new THREE.SphereGeometry(0.5, 20, 14), furred(0x39414c), 0.62, -0.18, -0.3);
+    const loaf = mesh(shapes.sphere(0.5, 20, 14), furred(0x39414c), 0.62, -0.18, -0.3);
     loaf.scale.set(1.35, 0.85, 0.85);
     const tom = piece.bring(stall, group(cat.group, loaf));
     const tail = new Tendril(std(0x39414c, 0, 0.8), 0.17, t => 0.013 * (1 - t * 0.3), 14, 7);
@@ -1141,12 +1142,12 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
     const rock = piece.part("rock"), beacon = piece.part("beacon");
     const eyes = [-1, 1].map((side, i) => new MiniEye(piece, rock, [side * 0.052, 0.022, 0.108], [side * 0.18, 0.05, 1], 0.031, i + 4, 0x2c1b14));
     const stone = phys(0x5f463a, { roughness: 0.85 });
-    const brows = [0, 1].map(() => piece.bring(rock, group(mesh(new THREE.CapsuleGeometry(0.0115, 0.044, 6, 10), stone))));
+    const brows = [0, 1].map(() => piece.bring(rock, group(mesh(shapes.capsule(0.0115, 0.044, 6, 10), stone))));
     const mouth = new Tendril(std(0x2a1812, 0, 0.6), 0.08, () => 0.0068, 12, 6);
     const lip = piece.bring(rock, group(mouth.mesh));
     const lander = piece.bring(rock, group(box(0.028, 0.018, 0.024, std(0xd9b04a, 0.7, 0.3), 0, 0.026, 0), box(0.05, 0.002, 0.02, glaze(0x2f64a8), 0, 0.038, 0)));
-    for (const x of [-0.013, 0.013]) lander.add(mesh(new THREE.CylinderGeometry(0.0018, 0.0018, 0.022, 5), std(0xc5cbd1, 0.8, 0.3), x, 0.011, 0));
-    const dust = new Motes(piece, rock, 9, new THREE.DodecahedronGeometry(0.009, 0), phys(0x7a5c4b, { roughness: 0.9 }));
+    for (const x of [-0.013, 0.013]) lander.add(mesh(shapes.cylinder(0.0018, 0.0018, 0.022, 5), std(0xc5cbd1, 0.8, 0.3), x, 0.011, 0));
+    const dust = new Motes(piece, rock, 9, shapes.dodecahedron(0.009, 0), phys(0x7a5c4b, { roughness: 0.9 }));
     const light = new Glow(piece, beacon.parent!, 0xff8a70, 0.2);
     let hop = 1, spot = 0, next = 1;
     const SPOTS = [[-0.07, 0.098], [0.02, 0.112], [0.09, 0.085]] as const;
@@ -1188,11 +1189,11 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
     const body = piece.part("crystal");
     const ice = phys(0x86cdf5, { roughness: 0.04, clearcoat: 1, metalness: 0.1, emissive: 0x3f9fe0, emissiveIntensity: 0.2, flatShading: true });
     const N = 14;
-    const buds = new Motes(piece, body, N, new THREE.ConeGeometry(0.016, 0.1, 6), ice);
+    const buds = new Motes(piece, body, N, shapes.cone(0.016, 0.1, 6), ice);
     const column = [0, 1, 2].map(() => new Glow(piece, body, 0x5fb8ff, 0.15));
     const geyser = new Puffs(piece, body, 10, 0xeaf6ff, 0.09);
-    const flakes = new Motes(piece, body, 18, new THREE.OctahedronGeometry(0.0075, 0), lampMaterial(0xe9f8ff));
-    const moon = piece.bring(body, mesh(new THREE.SphereGeometry(0.02, 16, 12), phys(0xe9c9c0, { roughness: 0.6 })));
+    const flakes = new Motes(piece, body, 18, shapes.octahedron(0.0075, 0), lampMaterial(0xe9f8ff));
+    const moon = piece.bring(body, mesh(shapes.sphere(0.02, 16, 12), phys(0xe9c9c0, { roughness: 0.6 })));
     let cold = 0;
     return f => {
       cold += f.dt * (0.08 + f.joy * 0.35 + f.world.snow * 0.12) * mix(0.4, 1, f.awake);

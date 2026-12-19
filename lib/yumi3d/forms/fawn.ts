@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { Mouth } from "../companions";
 import { buildForestFawn } from "../hatchlings";
 import { bake, group, mesh } from "../outfitKit";
+import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { ball, fox, lock, tube, type V3 } from "../souls/foxShape";
 import { blush, DEEP, jade, JADE, leaf as leafOf, leafBlade, SPRING, vine } from "../souls/leafShape";
@@ -210,7 +211,7 @@ function cherryBow(d: Dress, side: number) {
   return group(
     bough(line, 0.024, d.bark, { segments: 26, around: 6, tip: 0.5, knots: 9, old: BARK, young: 0xa8542e }),
     bough([...line].reverse().slice(0, 5), 0.021, d.bark, { segments: 12, around: 6, tip: 1, old: BARK, young: 0x7a3a22 }),
-    mesh(new THREE.CylinderGeometry(0.029, 0.029, 0.13, 8, 1).deleteAttribute("uv"), d.metal, side * 0.052, 0, 0),
+    mesh(shapes.cylinder(0.029, 0.029, 0.13, 8, 1).deleteAttribute("uv"), d.metal, side * 0.052, 0, 0),
     vine([line[0], [side * -0.1, 0, 0], line[8]], 0.0036, d.metal, { segments: 2, around: 4, tip: 1 }),
     ...blooms,
   );
@@ -245,14 +246,14 @@ function buildForestKnight(): FormPiece {
   const breast = carved(d, rounded(mirrored([[0, 0.085], [0.07, 0.128], [0.15, 0.158], [0.222, 0.09], [0.212, -0.04], [0.15, -0.14], [0.07, -0.185], [0, -0.215]]), 26), 0.034, { bend: { x: 0.215, y: 0.42 }, edge: 0.009, middle: [0, -0.01] });
   const lines = SIDES.flatMap(side => ([[[0.085, 0.045], [0.125, 0.085], [0.16, 0.135]], [[0.092, 0.0], [0.145, 0.018], [0.188, 0.055]], [[0.07, -0.062], [0.115, -0.075], [0.16, -0.06]], [[0.032, -0.09], [0.058, -0.13], [0.05, -0.165]]] as const).map(line => mesh(inlay(line.map(([x, y]) => [side * x, y] as const), 0.0075, 0.008, { bend: { x: 0.215, y: 0.42 }, lift: 0.034, steps: 6 }), d.metal)));
   const flower = at(rosette(d, 0.098, { n: 12 }), 0, 0.005, 0.036);
-  const waist = mesh(new THREE.TorusGeometry(0.2, 0.019, 5, 26).deleteAttribute("uv"), d.metal, 0, 0.852, -0.006);
+  const waist = mesh(shapes.torus(0.2, 0.019, 5, 26).deleteAttribute("uv"), d.metal, 0, 0.852, -0.006);
   waist.rotation.x = Math.PI / 2; waist.scale.x = 1.18;
   // Its skirt: leaves of jade, and over each gap a petal.
   const skirt = [...[-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].map(i => { const a = i * 0.6; return turned(at(leafOf({ length: 0.34 - Math.abs(i) * 0.014, width: 0.22, broad: 0.46, fold: 0.14, bend: 0.22, over: 1.1, down: true, rows: 8, cols: 4, seed: i, colour: blush(DEEP, SPRING, 0.2) }, d.green), Math.sin(a) * 0.262, 0.835, Math.cos(a) * 0.206 - 0.006), -0.2, a, 0); }),
     ...[-2, -1, 0, 1, 2].map(i => { const a = i * 0.6; return turned(at(petalPlate(d, 0.185, 0.172, 0.018, { bend: { x: 0.17 }, n: 12, edge: 0.005 }), Math.sin(a) * 0.272, 0.85, Math.cos(a) * 0.218 - 0.004), -0.2, a, 0); })];
   // Round its neck young leaves, as a ruff, from a ring of gold.
   const ruff = Array.from({ length: 9 }, (_, i) => { const a = (i - 4) * 0.46; return turned(at(leafOf({ length: 0.185, width: 0.12, broad: 0.46, fold: 0.16, over: 0.24, down: true, rows: 5, cols: 4, seed: i, colour: blush(DEEP, SPRING, 0.2) }, d.green), Math.sin(a) * 0.118, 1.315, 0.02 + Math.cos(a) * 0.112), -1.0 + Math.abs(i - 4) * 0.06, a, 0, ); });
-  const ring = mesh(new THREE.TorusGeometry(0.125, 0.012, 4, 24).deleteAttribute("uv"), d.metal, 0, 1.318, 0.018);
+  const ring = mesh(shapes.torus(0.125, 0.012, 4, 24).deleteAttribute("uv"), d.metal, 0, 1.318, 0.018);
   ring.rotation.x = Math.PI / 2 + 0.06;
   const body = group(torso, ...ruff, ring, at(group(breast, ...lines, flower), 0, 1.0, 0.212), waist, ...skirt);
   const arms = SIDES.map(side => {

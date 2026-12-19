@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 import { glaze, group, heartPath, mesh, phys, shareMaterials, std, taperedTube } from "../outfitKit";
+import { shapes } from "../shapes";
 import { visitingBat } from "./batShape";
 import { visitingCrab } from "./crabShape";
 import { animal, bird, furred, insect, Tendril } from "./creatures";
@@ -55,8 +56,8 @@ type Body = {
 };
 
 const ink = () => std(0x0a0b0c, 0.1, 0.08);
-const beadEyes = (x: number, y: number, z: number, r = 0.035) => [-1, 1].map(side => mesh(new THREE.SphereGeometry(r, 10, 8), ink(), side * x, y, z));
-const wheel = (r: number, w: number, x: number, y: number, z: number) => { const one = mesh(new THREE.CylinderGeometry(r, r, w, 16), std(0x1a1c20, 0.1, 0.7), x, y, z); one.rotation.x = Math.PI / 2; return one; };
+const beadEyes = (x: number, y: number, z: number, r = 0.035) => [-1, 1].map(side => mesh(shapes.sphere(r, 10, 8), ink(), side * x, y, z));
+const wheel = (r: number, w: number, x: number, y: number, z: number) => { const one = mesh(shapes.cylinder(r, r, w, 16), std(0x1a1c20, 0.1, 0.7), x, y, z); one.rotation.x = Math.PI / 2; return one; };
 
 const flat = (points: ReadonlyArray<readonly [number, number, number]>, material: THREE.Material) => {
   // A folded paper: triangles as given, each with its own face.
@@ -72,8 +73,8 @@ const TRAVELLERS: Record<Traveller, (colour?: THREE.ColorRepresentation) => Body
     pet.group.scale.setScalar(0.62);
     pet.group.position.set(0, 0.46, 0.18);
     const fur = furred(0xa8a3a0), pink = furred(0xe8a59c, true);
-    const body = mesh(new THREE.SphereGeometry(0.3, 20, 14), fur, 0, 0.26, -0.12); body.scale.set(0.9, 0.95, 1.2);
-    const feet = [-1, 1].map(side => { const foot = mesh(new THREE.SphereGeometry(0.075, 12, 8), pink, side * 0.16, 0.04, 0.06); foot.scale.set(0.8, 0.5, 1.5); return foot; });
+    const body = mesh(shapes.sphere(0.3, 20, 14), fur, 0, 0.26, -0.12); body.scale.set(0.9, 0.95, 1.2);
+    const feet = [-1, 1].map(side => { const foot = mesh(shapes.sphere(0.075, 12, 8), pink, side * 0.16, 0.04, 0.06); foot.scale.set(0.8, 0.5, 1.5); return foot; });
     const tail = new Tendril(pink, 0.6, t => 0.03 * (1 - t * 0.7), 14, 6);
     tail.mesh.position.set(0, 0.16, -0.42); tail.mesh.rotation.x = -1.2;
     return { object: group(body, pet.group, ...feet, tail.mesh), size: 0.5, side: false, gait: "hop", live(f, moving, busy) {
@@ -96,11 +97,11 @@ const TRAVELLERS: Record<Traveller, (colour?: THREE.ColorRepresentation) => Body
       for (let i = 1; i <= 8; i += 1) shape.lineTo(i % 2 ? 0.53 : 0.46, 0.4 - i * 0.1);
       shape.bezierCurveTo(0.26, -0.3, 0.12, -0.12, 0, -0.1);
       const leaf = mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.022, bevelEnabled: false, curveSegments: 8 }), pasta);
-      const fold = mesh(new THREE.CapsuleGeometry(0.022, 0.26, 4, 8), pasta, 0.2, 0, 0.02); fold.rotation.z = Math.PI / 2;
+      const fold = mesh(shapes.capsule(0.022, 0.26, 4, 8), pasta, 0.2, 0, 0.02); fold.rotation.z = Math.PI / 2;
       const wing = group(leaf, fold); wing.scale.x = side; return wing;
     });
-    const knot = mesh(new THREE.CapsuleGeometry(0.055, 0.16, 6, 12), pasta, 0, 0, 0.02);
-    const feelers = [-1, 1].map(side => { const one = mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.2, 5), std(0x5b3d12, 0, 0.5), side * 0.05, 0.22, 0.03); one.rotation.z = side * -0.4; return one; });
+    const knot = mesh(shapes.capsule(0.055, 0.16, 6, 12), pasta, 0, 0, 0.02);
+    const feelers = [-1, 1].map(side => { const one = mesh(shapes.cylinder(0.009, 0.009, 0.2, 5), std(0x5b3d12, 0, 0.5), side * 0.05, 0.22, 0.03); one.rotation.z = side * -0.4; return one; });
     return { object: group(...wings, knot, ...feelers), size: 0.5, side: false, gait: "fly", live(f, moving, busy) {
       const open = 0.15 + Math.abs(Math.sin(f.t * (busy > 0.4 ? 2.6 : 8 + moving * 3))) * 1.05;
       wings.forEach((wing, i) => { wing.rotation.y = (i ? -1 : 1) * open; });
@@ -109,15 +110,15 @@ const TRAVELLERS: Record<Traveller, (colour?: THREE.ColorRepresentation) => Body
   hummingbird() {
     const green = phys(0x1f9a6b, { roughness: 0.25, clearcoat: 0.9, iridescence: 1, iridescenceIOR: 1.8, metalness: 0.25 });
     const ruby = phys(0xe0245e, { roughness: 0.15, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.6, metalness: 0.3 });
-    const body = mesh(new THREE.SphereGeometry(0.17, 20, 14), green); body.scale.set(1.7, 1, 0.95); body.rotation.z = 0.4;
-    const belly = mesh(new THREE.SphereGeometry(0.15, 16, 12), furred(0xf6f5ef), 0.03, -0.045, 0); belly.scale.set(1.55, 0.92, 0.95); belly.rotation.z = 0.4;
-    const bill = mesh(new THREE.ConeGeometry(0.016, 0.36, 8), ink(), 0.55, 0.15, 0); bill.rotation.z = -Math.PI / 2;
-    const throat = mesh(new THREE.SphereGeometry(0.11, 14, 10), ruby, 0.29, 0.1, 0);
-    const eyes = [-1, 1].map(side => mesh(new THREE.SphereGeometry(0.028, 10, 8), ink(), 0.32, 0.18, side * 0.105));
-    const tail = mesh(new THREE.ConeGeometry(0.13, 0.32, 12), green, -0.36, -0.16, 0); tail.rotation.z = -1.2; tail.scale.z = 0.35;
+    const body = mesh(shapes.sphere(0.17, 20, 14), green); body.scale.set(1.7, 1, 0.95); body.rotation.z = 0.4;
+    const belly = mesh(shapes.sphere(0.15, 16, 12), furred(0xf6f5ef), 0.03, -0.045, 0); belly.scale.set(1.55, 0.92, 0.95); belly.rotation.z = 0.4;
+    const bill = mesh(shapes.cone(0.016, 0.36, 8), ink(), 0.55, 0.15, 0); bill.rotation.z = -Math.PI / 2;
+    const throat = mesh(shapes.sphere(0.11, 14, 10), ruby, 0.29, 0.1, 0);
+    const eyes = [-1, 1].map(side => mesh(shapes.sphere(0.028, 10, 8), ink(), 0.32, 0.18, side * 0.105));
+    const tail = mesh(shapes.cone(0.13, 0.32, 12), green, -0.36, -0.16, 0); tail.rotation.z = -1.2; tail.scale.z = 0.35;
     const blade = phys(0x2aa678, { roughness: 0.3, clearcoat: 0.6, iridescence: 1, side: THREE.DoubleSide, transparent: true, opacity: 0.8 });
-    const wings = [-1, 1].map(side => { const leaf = mesh(new THREE.SphereGeometry(0.24, 12, 8), blade, -0.06, 0.02, side * 0.24); leaf.scale.set(0.42, 0.04, 1); const wing = group(leaf); wing.position.set(0.02, 0.1, side * 0.1); return wing; });
-    return { object: group(body, belly, mesh(new THREE.SphereGeometry(0.13, 18, 12), green, 0.28, 0.15, 0), bill, throat, ...eyes, tail, ...wings), size: 0.44, side: true, gait: "fly", live(f, _m, busy) {
+    const wings = [-1, 1].map(side => { const leaf = mesh(shapes.sphere(0.24, 12, 8), blade, -0.06, 0.02, side * 0.24); leaf.scale.set(0.42, 0.04, 1); const wing = group(leaf); wing.position.set(0.02, 0.1, side * 0.1); return wing; });
+    return { object: group(body, belly, mesh(shapes.sphere(0.13, 18, 12), green, 0.28, 0.15, 0), bill, throat, ...eyes, tail, ...wings), size: 0.44, side: true, gait: "fly", live(f, _m, busy) {
       wings.forEach((wing, i) => { wing.rotation.x = (i ? -1 : 1) * Math.sin(f.t * 61) * 0.8; });
       throat.scale.setScalar(1 + busy * Math.max(0, Math.sin(f.t * 16)) * 0.15);
     } };
@@ -128,7 +129,7 @@ const TRAVELLERS: Record<Traveller, (colour?: THREE.ColorRepresentation) => Body
   },
   pigeon() {
     const one = bird({ back: 0x7f8b9c, breast: 0x9aa4b4, beak: 0xd98a7a, ring: 0xe86a3a });
-    const collar = mesh(new THREE.TorusGeometry(0.17, 0.045, 10, 24), phys(0x5fa58c, { roughness: 0.25, clearcoat: 0.8, iridescence: 1 }), 0, 0.6, 0.07); collar.rotation.x = Math.PI / 2 - 0.3;
+    const collar = mesh(shapes.torus(0.17, 0.045, 10, 24), phys(0x5fa58c, { roughness: 0.25, clearcoat: 0.8, iridescence: 1 }), 0, 0.6, 0.07); collar.rotation.x = Math.PI / 2 - 0.3;
     one.group.add(collar);
     return { object: one.group, size: 0.5, side: false, gait: "fly", live(f, moving, busy) { one.live(f, 9, 1, moving); one.group.rotation.x = busy * Math.max(0, Math.sin(f.t * 9)) * 0.55; } };
   },
@@ -148,70 +149,70 @@ const TRAVELLERS: Record<Traveller, (colour?: THREE.ColorRepresentation) => Body
   paw() {
     // Only as much of the cat as there is to see.
     const fur = furred(0xe79a4b), pale = furred(0xfff1df), pads = std(0xf0a0a0, 0, 0.6);
-    const foot = mesh(new THREE.SphereGeometry(0.24, 20, 14), pale, 0.04, 0, 0); foot.scale.set(1.05, 0.85, 0.95);
-    const toes = [-1, 0, 1].map(i => mesh(new THREE.SphereGeometry(0.1, 12, 10), pale, 0.2, 0.05 - Math.abs(i) * 0.03, i * 0.13));
-    const under = [mesh(new THREE.SphereGeometry(0.09, 12, 8), pads, 0.07, -0.16, 0), ...[-1, 0, 1].map(i => mesh(new THREE.SphereGeometry(0.045, 10, 8), pads, 0.23, -0.05, i * 0.12))];
-    const cuff = mesh(new THREE.SphereGeometry(0.2, 16, 12), fur, -0.16, 0.0, 0);
+    const foot = mesh(shapes.sphere(0.24, 20, 14), pale, 0.04, 0, 0); foot.scale.set(1.05, 0.85, 0.95);
+    const toes = [-1, 0, 1].map(i => mesh(shapes.sphere(0.1, 12, 10), pale, 0.2, 0.05 - Math.abs(i) * 0.03, i * 0.13));
+    const under = [mesh(shapes.sphere(0.09, 12, 8), pads, 0.07, -0.16, 0), ...[-1, 0, 1].map(i => mesh(shapes.sphere(0.045, 10, 8), pads, 0.23, -0.05, i * 0.12))];
+    const cuff = mesh(shapes.sphere(0.2, 16, 12), fur, -0.16, 0.0, 0);
     return { object: group(foot, ...toes, ...under, cuff), size: 0.6, side: true, gait: "drift" };
   },
   dumpling() {
     const dough = phys(0xfbf3e2, { roughness: 0.4, clearcoat: 0.5 });
-    const body = mesh(new THREE.SphereGeometry(0.4, 28, 18), dough, 0, 0.27, 0); body.scale.set(1.1, 0.78, 1.1);
-    const pleats = Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * TAU; const fold = mesh(new THREE.CapsuleGeometry(0.032, 0.2, 4, 8), dough, Math.cos(a) * 0.17, 0.53, Math.sin(a) * 0.17); fold.rotation.set(Math.sin(a) * -0.95, 0, Math.cos(a) * 0.95); return fold; });
-    const cheeks = [-1, 1].map(side => { const blush = mesh(new THREE.SphereGeometry(0.06, 10, 8), std(0xf6b3a4, 0, 0.8), side * 0.23, 0.22, 0.36); blush.scale.z = 0.3; return blush; });
-    return { object: group(body, ...pleats, mesh(new THREE.SphereGeometry(0.07, 12, 10), dough, 0, 0.6, 0), ...beadEyes(0.12, 0.3, 0.41), ...cheeks), size: 0.46, side: false, gait: "hop" };
+    const body = mesh(shapes.sphere(0.4, 28, 18), dough, 0, 0.27, 0); body.scale.set(1.1, 0.78, 1.1);
+    const pleats = Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * TAU; const fold = mesh(shapes.capsule(0.032, 0.2, 4, 8), dough, Math.cos(a) * 0.17, 0.53, Math.sin(a) * 0.17); fold.rotation.set(Math.sin(a) * -0.95, 0, Math.cos(a) * 0.95); return fold; });
+    const cheeks = [-1, 1].map(side => { const blush = mesh(shapes.sphere(0.06, 10, 8), std(0xf6b3a4, 0, 0.8), side * 0.23, 0.22, 0.36); blush.scale.z = 0.3; return blush; });
+    return { object: group(body, ...pleats, mesh(shapes.sphere(0.07, 12, 10), dough, 0, 0.6, 0), ...beadEyes(0.12, 0.3, 0.41), ...cheeks), size: 0.46, side: false, gait: "hop" };
   },
   train() {
     const red = glaze(0xb8322b), black = std(0x1c1f24, 0.4, 0.4), brass = std(0xd2a84e, 0.9, 0.25);
-    const boiler = mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.34, 20), red, 0.3, 0.2, 0); boiler.rotation.z = Math.PI / 2;
-    const engine = [boiler, box(0.18, 0.26, 0.2, red, 0.06, 0.23), box(0.22, 0.03, 0.24, black, 0.06, 0.375), mesh(new THREE.CylinderGeometry(0.04, 0.026, 0.13, 14), black, 0.4, 0.34, 0), mesh(new THREE.SphereGeometry(0.035, 12, 8), brass, 0.25, 0.31, 0), mesh(new THREE.SphereGeometry(0.035, 12, 8), lampMaterial(0xfff0c0), 0.475, 0.22, 0)];
+    const boiler = mesh(shapes.cylinder(0.1, 0.1, 0.34, 20), red, 0.3, 0.2, 0); boiler.rotation.z = Math.PI / 2;
+    const engine = [boiler, box(0.18, 0.26, 0.2, red, 0.06, 0.23), box(0.22, 0.03, 0.24, black, 0.06, 0.375), mesh(shapes.cylinder(0.04, 0.026, 0.13, 14), black, 0.4, 0.34, 0), mesh(shapes.sphere(0.035, 12, 8), brass, 0.25, 0.31, 0), mesh(shapes.sphere(0.035, 12, 8), lampMaterial(0xfff0c0), 0.475, 0.22, 0)];
     const cars = [0xe9dcc0, 0x3b7a6a].flatMap((colour, i) => [box(0.3, 0.2, 0.2, glaze(colour), -0.23 - i * 0.34, 0.2), box(0.32, 0.03, 0.22, black, -0.23 - i * 0.34, 0.315), box(0.22, 0.07, 0.206, lampMaterial(0xffe6a8), -0.23 - i * 0.34, 0.225)]);
     const wheels = [0.38, 0.22, 0.04, -0.14, -0.32, -0.48, -0.66].flatMap(x => [-0.09, 0.09].map(z => wheel(0.05, 0.03, x, 0.05, z)));
     return { object: group(...engine, ...cars, ...wheels), size: 0.62, side: true, gait: "drive", track: 0x8a6a45, live(f, moving) { for (const one of wheels) one.rotation.y = -f.t * 9 * moving; } };
   },
   tram() {
     const green = glaze(0x3d8f74), cream = glaze(0xf6ecd2), glass = lampMaterial(0xffe9b0);
-    const rod = mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.2, 8), std(0x2a2e34, 0.8, 0.3), 0, 0.5, 0);
+    const rod = mesh(shapes.cylinder(0.016, 0.016, 0.2, 8), std(0x2a2e34, 0.8, 0.3), 0, 0.5, 0);
     return { object: group(box(0.62, 0.2, 0.26, green, 0, 0.1), box(0.62, 0.17, 0.25, cream, 0, 0.28), ...[-0.21, 0, 0.21].map(x => box(0.15, 0.11, 0.262, glass, x, 0.29)), box(0.66, 0.04, 0.28, green, 0, 0.385), rod, wheel(0.04, 0.05, 0, 0.6, 0)), size: 0.5, side: true, gait: "drift" };
   },
   boat() {
     const black = glaze(0x15171c), gold = std(0xd8b25a, 0.9, 0.25), red = phys(0xb8322b, { roughness: 0.6, sheen: 1 });
     const hull = mesh(taperedTube(new THREE.CatmullRomCurve3([[-0.62, 0.3, 0], [-0.46, 0.08, 0], [-0.1, 0, 0], [0.28, 0.02, 0], [0.52, 0.14, 0], [0.62, 0.42, 0]].map(([x, y, z]) => new THREE.Vector3(x, y, z))), t => 0.02 + bump(t) * 0.085, 48, 14), black);
     const comb = [0, 1, 2, 3].map(i => box(0.07, 0.018, 0.02, gold, 0.665, 0.22 + i * 0.05));
-    const body = mesh(new THREE.CapsuleGeometry(0.055, 0.16, 6, 12), std(0xf4f1ea, 0, 0.8), -0.36, 0.28, 0);
-    const bars = [0.24, 0.3, 0.36].map(y => { const bar = mesh(new THREE.TorusGeometry(0.057, 0.011, 6, 18), std(0x24365e, 0, 0.8), -0.36, y, 0); bar.rotation.x = Math.PI / 2; return bar; });
-    const head = mesh(new THREE.SphereGeometry(0.06, 14, 10), std(0xe8b98f, 0, 0.7), -0.36, 0.46, 0);
-    const hat = group(mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.012, 20), std(0xe9cf8a, 0, 0.8), -0.36, 0.5, 0), mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.05, 16), std(0xe9cf8a, 0, 0.8), -0.36, 0.525, 0));
-    const oar = group(mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.62, 6), std(0xb98a52, 0, 0.6), 0, -0.1, 0)); oar.position.set(-0.28, 0.32, 0.08); oar.rotation.z = 0.5;
+    const body = mesh(shapes.capsule(0.055, 0.16, 6, 12), std(0xf4f1ea, 0, 0.8), -0.36, 0.28, 0);
+    const bars = [0.24, 0.3, 0.36].map(y => { const bar = mesh(shapes.torus(0.057, 0.011, 6, 18), std(0x24365e, 0, 0.8), -0.36, y, 0); bar.rotation.x = Math.PI / 2; return bar; });
+    const head = mesh(shapes.sphere(0.06, 14, 10), std(0xe8b98f, 0, 0.7), -0.36, 0.46, 0);
+    const hat = group(mesh(shapes.cylinder(0.1, 0.1, 0.012, 20), std(0xe9cf8a, 0, 0.8), -0.36, 0.5, 0), mesh(shapes.cylinder(0.05, 0.055, 0.05, 16), std(0xe9cf8a, 0, 0.8), -0.36, 0.525, 0));
+    const oar = group(mesh(shapes.cylinder(0.009, 0.009, 0.62, 6), std(0xb98a52, 0, 0.6), 0, -0.1, 0)); oar.position.set(-0.28, 0.32, 0.08); oar.rotation.z = 0.5;
     return { object: group(hull, ...comb, box(0.2, 0.05, 0.12, red, 0.02, 0.1), body, ...bars, head, hat, oar), size: 0.6, side: true, gait: "drift", trail: 0x9fd8ea, live(f, moving) { oar.rotation.z = 0.5 + Math.sin(f.t * 3.2) * 0.35 * (0.3 + moving); } };
   },
   rocket() {
     const white = glaze(0xf7f8fa), dark = std(0x23282f, 0.3, 0.4);
-    const body = mesh(new THREE.CapsuleGeometry(0.12, 0.42, 10, 20), white); body.rotation.z = Math.PI / 2;
-    const flame = mesh(new THREE.ConeGeometry(0.08, 0.36, 14), std(0xffb54a, 0, 0.4, { emissive: 0xff8a2a, emissiveIntensity: 1.4 }), -0.5, 0, 0); flame.rotation.z = Math.PI / 2;
+    const body = mesh(shapes.capsule(0.12, 0.42, 10, 20), white); body.rotation.z = Math.PI / 2;
+    const flame = mesh(shapes.cone(0.08, 0.36, 14), std(0xffb54a, 0, 0.4, { emissive: 0xff8a2a, emissiveIntensity: 1.4 }), -0.5, 0, 0); flame.rotation.z = Math.PI / 2;
     const wings = [-1, 1].map(side => { const wing = box(0.28, 0.02, 0.22, dark, -0.14, -0.04, side * 0.18); wing.rotation.y = side * -0.35; return wing; });
     return { object: group(body, box(0.2, 0.2, 0.02, dark, -0.24, 0.15), ...wings, box(0.07, 0.05, 0.14, phys(0x18242f, { roughness: 0.08, clearcoat: 1 }), 0.23, 0.07), flame), size: 0.5, side: true, gait: "fly", trail: 0xffd9a0, live(f, moving) { flame.scale.set(1, 0.6 + moving * 0.6 + Math.sin(f.t * 40) * 0.15, 1); } };
   },
   probe() {
     const gold = std(0xe2b24c, 0.8, 0.35), panel = phys(0x1f3f8a, { roughness: 0.15, clearcoat: 1, metalness: 0.3 });
-    const dish = mesh(new THREE.SphereGeometry(0.22, 24, 10, 0, TAU, 0, 1), std(0xf4f5f7, 0.1, 0.4, { side: THREE.DoubleSide }), 0.1, 0, 0); dish.rotation.z = Math.PI / 2;
+    const dish = mesh(shapes.sphere(0.22, 24, 10, 0, TAU, 0, 1), std(0xf4f5f7, 0.1, 0.4, { side: THREE.DoubleSide }), 0.1, 0, 0); dish.rotation.z = Math.PI / 2;
     const sails = [-1, 1].map(side => box(0.17, 0.012, 0.36, panel, -0.06, 0, side * 0.33));
-    return { object: group(box(0.18, 0.18, 0.18, gold, -0.06), dish, mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.24, 6), gold, 0.28, 0, 0).rotateZ(Math.PI / 2), mesh(new THREE.SphereGeometry(0.025, 10, 8), lampMaterial(0xff5a5a), 0.41, 0, 0), ...sails), size: 0.5, side: true, gait: "fly", trail: 0xbfe6ff, live(f) { for (const sail of sails) sail.rotation.x = Math.sin(f.t * 0.8) * 0.5; } };
+    return { object: group(box(0.18, 0.18, 0.18, gold, -0.06), dish, mesh(shapes.cylinder(0.008, 0.008, 0.24, 6), gold, 0.28, 0, 0).rotateZ(Math.PI / 2), mesh(shapes.sphere(0.025, 10, 8), lampMaterial(0xff5a5a), 0.41, 0, 0), ...sails), size: 0.5, side: true, gait: "fly", trail: 0xbfe6ff, live(f) { for (const sail of sails) sail.rotation.x = Math.sin(f.t * 0.8) * 0.5; } };
   },
   rover() {
     const white = std(0xeef0f2, 0.2, 0.45), grey = std(0x8f979f, 0.7, 0.35);
     const wheels = [-0.24, 0, 0.24].flatMap(x => [-0.17, 0.17].map(z => wheel(0.09, 0.07, x, 0.09, z)));
-    const mast = group(mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.24, 8), grey, 0, 0.12, 0), box(0.1, 0.09, 0.2, white, 0.02, 0.27), ...[-1, 1].map(side => mesh(new THREE.SphereGeometry(0.034, 12, 10), ink(), 0.07, 0.275, side * 0.055))); mast.position.set(0.18, 0.28, 0);
+    const mast = group(mesh(shapes.cylinder(0.016, 0.016, 0.24, 8), grey, 0, 0.12, 0), box(0.1, 0.09, 0.2, white, 0.02, 0.27), ...[-1, 1].map(side => mesh(shapes.sphere(0.034, 12, 10), ink(), 0.07, 0.275, side * 0.055))); mast.position.set(0.18, 0.28, 0);
     const deck = box(0.3, 0.018, 0.34, phys(0x1c2f5f, { roughness: 0.15, clearcoat: 1 }), -0.08, 0.3);
     return { object: group(box(0.52, 0.1, 0.26, white, 0, 0.22), deck, mast, ...wheels), size: 0.56, side: true, gait: "drive", track: 0xc97a4a, live(f, moving, busy) { for (const one of wheels) one.rotation.y = -f.t * 8 * moving; mast.rotation.y = Math.sin(f.t * 1.3) * 0.9 * busy; } };
   },
   scooter() {
     const red = glaze(0xd8342c), dark = std(0x1d2126, 0.2, 0.6), steel = std(0xc5cacf, 0.95, 0.18);
     const wheels = [wheel(0.1, 0.06, 0.28, 0.1, 0), wheel(0.1, 0.06, -0.26, 0.1, 0)];
-    const shield = mesh(new THREE.CapsuleGeometry(0.07, 0.24, 6, 12), red, 0.22, 0.32, 0); shield.rotation.z = 0.25; shield.scale.z = 1.4;
-    const rear = mesh(new THREE.SphereGeometry(0.17, 20, 14), red, -0.22, 0.25, 0); rear.scale.set(1.25, 0.85, 0.85);
-    const bars = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.28, 8), steel, 0.18, 0.5, 0); bars.rotation.x = Math.PI / 2;
-    const lamp = mesh(new THREE.SphereGeometry(0.045, 12, 10), lampMaterial(0xfff0c0), 0.26, 0.47, 0);
+    const shield = mesh(shapes.capsule(0.07, 0.24, 6, 12), red, 0.22, 0.32, 0); shield.rotation.z = 0.25; shield.scale.z = 1.4;
+    const rear = mesh(shapes.sphere(0.17, 20, 14), red, -0.22, 0.25, 0); rear.scale.set(1.25, 0.85, 0.85);
+    const bars = mesh(shapes.cylinder(0.014, 0.014, 0.28, 8), steel, 0.18, 0.5, 0); bars.rotation.x = Math.PI / 2;
+    const lamp = mesh(shapes.sphere(0.045, 12, 10), lampMaterial(0xfff0c0), 0.26, 0.47, 0);
     return { object: group(...wheels, shield, rear, box(0.3, 0.04, 0.16, red, 0.02, 0.15), box(0.26, 0.05, 0.14, dark, -0.18, 0.41), bars, lamp), size: 0.52, side: true, gait: "drive", track: 0xd8dde2, live(f, moving) { for (const one of wheels) one.rotation.y = -f.t * 12 * moving; } };
   },
   board() {
@@ -243,23 +244,23 @@ const TRAVELLERS: Record<Traveller, (colour?: THREE.ColorRepresentation) => Body
   lantern() {
     const paper = phys(0xffb45a, { roughness: 0.7, emissive: 0xff8a2a, emissiveIntensity: 0.75 });
     const dome = mesh(new THREE.LatheGeometry([[0.14, 0], [0.2, 0.12], [0.22, 0.3], [0.17, 0.46], [0, 0.52]].map(([x, y]) => new THREE.Vector2(x, y)), 24), paper); paper.side = THREE.DoubleSide;
-    const ring = mesh(new THREE.TorusGeometry(0.14, 0.01, 6, 24), std(0x8a5a2c, 0, 0.8)); ring.rotation.x = Math.PI / 2;
-    return { object: group(dome, ring, mesh(new THREE.SphereGeometry(0.05, 10, 8), lampMaterial(0xfff0b0), 0, 0.03, 0)), size: 0.62, side: false, gait: "drift", live(f) { paper.emissiveIntensity = 0.7 + Math.sin(f.t * 9) * 0.08 + Math.sin(f.t * 5.3) * 0.08; } };
+    const ring = mesh(shapes.torus(0.14, 0.01, 6, 24), std(0x8a5a2c, 0, 0.8)); ring.rotation.x = Math.PI / 2;
+    return { object: group(dome, ring, mesh(shapes.sphere(0.05, 10, 8), lampMaterial(0xfff0b0), 0, 0.03, 0)), size: 0.62, side: false, gait: "drift", live(f) { paper.emissiveIntensity = 0.7 + Math.sin(f.t * 9) * 0.08 + Math.sin(f.t * 5.3) * 0.08; } };
   },
   comet() {
     const ice = std(0xdff4ff, 0.1, 0.25, { emissive: 0x9fdcff, emissiveIntensity: 0.7 });
-    const nucleus = mesh(new THREE.IcosahedronGeometry(0.16, 1), ice);
+    const nucleus = mesh(shapes.icosahedron(0.16, 1), ice);
     return { object: group(nucleus), size: 0.5, side: true, gait: "fly", trail: 0xbfeaff, live(f) { nucleus.rotation.set(f.t * 1.3, f.t * 2, 0); } };
   },
   moonlet() {
     const sulphur = phys(0xf2d35a, { roughness: 0.55 });
-    const moon = group(mesh(new THREE.SphereGeometry(0.22, 24, 18), sulphur), ...[[0.4, 0.5], [2.2, -0.2], [4, 0.6], [5.2, -0.6]].map(([a, b]) => { const spot = mesh(new THREE.SphereGeometry(0.06, 12, 8), std(0xd8662e, 0, 0.7), Math.cos(a) * Math.cos(b) * 0.19, Math.sin(b) * 0.19, Math.sin(a) * Math.cos(b) * 0.19); return spot; }));
+    const moon = group(mesh(shapes.sphere(0.22, 24, 18), sulphur), ...[[0.4, 0.5], [2.2, -0.2], [4, 0.6], [5.2, -0.6]].map(([a, b]) => { const spot = mesh(shapes.sphere(0.06, 12, 8), std(0xd8662e, 0, 0.7), Math.cos(a) * Math.cos(b) * 0.19, Math.sin(b) * 0.19, Math.sin(a) * Math.cos(b) * 0.19); return spot; }));
     return { object: moon, size: 0.5, side: false, gait: "drift", trail: 0xffe08a, live(f) { moon.rotation.y = f.t * 0.9; } };
   },
   bagel() {
     const crust = phys(0xc98a45, { roughness: 0.4, clearcoat: 0.4 });
-    const ring = mesh(new THREE.TorusGeometry(0.2, 0.1, 16, 32), crust);
-    const seeds = Array.from({ length: 16 }, (_, i) => { const a = hash(i) * TAU, tilt = (hash(i + 9) - 0.5) * 1.6; const seed = mesh(new THREE.SphereGeometry(0.016, 8, 6), std(0xfbeecb, 0, 0.6), Math.cos(a) * (0.2 + Math.sin(tilt) * 0.095), Math.sin(a) * (0.2 + Math.sin(tilt) * 0.095), Math.cos(tilt) * 0.1); seed.scale.set(1.7, 0.8, 0.6); seed.rotation.z = a; return seed; });
+    const ring = mesh(shapes.torus(0.2, 0.1, 16, 32), crust);
+    const seeds = Array.from({ length: 16 }, (_, i) => { const a = hash(i) * TAU, tilt = (hash(i + 9) - 0.5) * 1.6; const seed = mesh(shapes.sphere(0.016, 8, 6), std(0xfbeecb, 0, 0.6), Math.cos(a) * (0.2 + Math.sin(tilt) * 0.095), Math.sin(a) * (0.2 + Math.sin(tilt) * 0.095), Math.cos(tilt) * 0.1); seed.scale.set(1.7, 0.8, 0.6); seed.rotation.z = a; return seed; });
     return { object: group(ring, ...seeds), size: 0.5, side: true, gait: "roll" };
   },
 };
@@ -277,24 +278,24 @@ function tokenShape(what: Token): { geometry: THREE.BufferGeometry; size: number
     case "heart": return { geometry: flatShape(s => heartPath(s, 1.4)), size: 0.13, rough: 0.2 };
     case "star": return { geometry: flatShape(s => { for (let i = 0; i < 10; i += 1) { const a = (i / 10) * TAU + Math.PI / 2, r = i % 2 ? 0.42 : 1; if (i) s.lineTo(Math.cos(a) * r, Math.sin(a) * r); else s.moveTo(Math.cos(a) * r, Math.sin(a) * r); } }), size: 0.085, light: 0.7 };
     case "note": {
-      const head = new THREE.SphereGeometry(0.42, 14, 10); head.scale(1.2, 0.85, 0.7); head.rotateZ(0.35); head.translate(-0.4, -0.8, 0);
-      const stem = new THREE.BoxGeometry(0.13, 1.7, 0.13); stem.translate(0.02, 0.05, 0);
-      const flag = new THREE.BoxGeometry(0.62, 0.2, 0.12); flag.rotateZ(-0.7); flag.translate(0.24, 0.66, 0);
+      const head = shapes.sphere(0.42, 14, 10); head.scale(1.2, 0.85, 0.7); head.rotateZ(0.35); head.translate(-0.4, -0.8, 0);
+      const stem = shapes.box(0.13, 1.7, 0.13); stem.translate(0.02, 0.05, 0);
+      const flag = shapes.box(0.62, 0.2, 0.12); flag.rotateZ(-0.7); flag.translate(0.24, 0.66, 0);
       return { geometry: mergeGeometries([head, stem, flag]), size: 0.09, light: 0.25 };
     }
-    case "spark": return { geometry: new THREE.OctahedronGeometry(1, 0), size: 0.055, light: 0.9 };
+    case "spark": return { geometry: shapes.octahedron(1, 0), size: 0.055, light: 0.9 };
     case "drop": return { geometry: new THREE.LatheGeometry([[0, -1], [0.7, -0.75], [0.95, -0.2], [0.6, 0.5], [0.15, 1.2], [0, 1.5]].map(([x, y]) => new THREE.Vector2(x, y)), 14), size: 0.042, rough: 0.06, clear: true };
-    case "leaf": case "petal": { const geometry = new THREE.SphereGeometry(1, 12, 8); geometry.scale(0.55, 1, 0.12); return { geometry, size: 0.085, rough: 0.5 }; }
-    case "bubble": return { geometry: new THREE.SphereGeometry(1, 18, 14), size: 0.08, rough: 0.04, clear: true };
-    case "bean": { const geometry = new THREE.SphereGeometry(1, 14, 10); geometry.scale(0.7, 1, 0.5); return { geometry, size: 0.05, rough: 0.35 }; }
-    case "letter": return { geometry: new THREE.BoxGeometry(2, 1.35, 0.1), size: 0.09, rough: 0.8 };
-    case "ball": return { geometry: new THREE.SphereGeometry(1, 20, 14), size: 0.085, rough: 0.6 };
-    case "pearl": return { geometry: new THREE.SphereGeometry(1, 20, 14), size: 0.06, rough: 0.12 };
-    case "tile": return { geometry: new THREE.BoxGeometry(1.4, 1.4, 1.6), size: 0.07, rough: 0.6 };
+    case "leaf": case "petal": { const geometry = shapes.sphere(1, 12, 8); geometry.scale(0.55, 1, 0.12); return { geometry, size: 0.085, rough: 0.5 }; }
+    case "bubble": return { geometry: shapes.sphere(1, 18, 14), size: 0.08, rough: 0.04, clear: true };
+    case "bean": { const geometry = shapes.sphere(1, 14, 10); geometry.scale(0.7, 1, 0.5); return { geometry, size: 0.05, rough: 0.35 }; }
+    case "letter": return { geometry: shapes.box(2, 1.35, 0.1), size: 0.09, rough: 0.8 };
+    case "ball": return { geometry: shapes.sphere(1, 20, 14), size: 0.085, rough: 0.6 };
+    case "pearl": return { geometry: shapes.sphere(1, 20, 14), size: 0.06, rough: 0.12 };
+    case "tile": return { geometry: shapes.box(1.4, 1.4, 1.6), size: 0.07, rough: 0.6 };
     case "clover": return { geometry: flatShape(s => { for (let i = 0; i <= 72; i += 1) { const a = (i / 72) * TAU, r = 0.35 + 0.65 * Math.abs(Math.cos(a * 2)) ** 0.6; if (i) s.lineTo(Math.cos(a) * r, Math.sin(a) * r); else s.moveTo(Math.cos(a) * r, Math.sin(a) * r); } }, 0.12), size: 0.1, rough: 0.5 };
-    case "ember": return { geometry: new THREE.SphereGeometry(1, 10, 8), size: 0.05, light: 1.2 };
-    case "sugar": return { geometry: new THREE.CapsuleGeometry(0.4, 1, 4, 8), size: 0.034, rough: 0.4 };
-    case "bamboo": return { geometry: new THREE.CylinderGeometry(0.42, 0.42, 2.6, 12), size: 0.065, rough: 0.5 };
+    case "ember": return { geometry: shapes.sphere(1, 10, 8), size: 0.05, light: 1.2 };
+    case "sugar": return { geometry: shapes.capsule(0.4, 1, 4, 8), size: 0.034, rough: 0.4 };
+    case "bamboo": return { geometry: shapes.cylinder(0.42, 0.42, 2.6, 12), size: 0.065, rough: 0.5 };
   }
 }
 
@@ -322,7 +323,7 @@ class Cord {
   private readonly q = new THREE.Quaternion();
   private readonly s = new THREE.Vector3();
   constructor(piece: Piece, root: THREE.Object3D, colour: THREE.ColorRepresentation, private readonly radius: number, private readonly count = 24) {
-    this.lengths = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 6), std(colour, 0.3, 0.5), count);
+    this.lengths = new THREE.InstancedMesh(shapes.cylinder(1, 1, 1, 6), std(colour, 0.3, 0.5), count);
     this.lengths.frustumCulled = false;
     this.lengths.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     piece.bring(root, this.lengths);
@@ -396,8 +397,8 @@ class Goer {
     this.body = TRAVELLERS[who](colour);
     this.inner = group(this.body.object);
     this.holder = piece.bring(root, group(this.inner));
-    this.sleepers = this.body.track === undefined ? null : new Motes(piece, root, 22, new THREE.BoxGeometry(0.035, 0.012, 0.17), std(this.body.track, 0, 0.8));
-    this.wake = this.body.trail === undefined ? null : new Motes(piece, root, 14, new THREE.SphereGeometry(1, 8, 6), std(this.body.trail, 0, 0.5, { emissive: this.body.trail, emissiveIntensity: 0.5 }));
+    this.sleepers = this.body.track === undefined ? null : new Motes(piece, root, 22, shapes.box(0.035, 0.012, 0.17), std(this.body.track, 0, 0.8));
+    this.wake = this.body.trail === undefined ? null : new Motes(piece, root, 14, shapes.sphere(1, 8, 6), std(this.body.trail, 0, 0.5, { emissive: this.body.trail, emissiveIntensity: 0.5 }));
     for (let i = 0; i < 14; i += 1) this.trail.push(new THREE.Vector3());
   }
   /** Put where it is: `size` 0..1 as it appears and goes, `u` along the way (for what is under its wheels). */
@@ -527,7 +528,7 @@ export class Bond {
         if (doing.who === "paw") return this.paw(way);
         const goer = new Goer(piece, root, doing.who);
         const walks = goer.body.gait === "hop" || goer.body.gait === "drive" || goer.body.gait === "roll";
-        const crumbs = doing.crumbs === undefined ? null : new Motes(piece, root, 12, new THREE.IcosahedronGeometry(1, 0), std(doing.crumbs, 0, 0.8));
+        const crumbs = doing.crumbs === undefined ? null : new Motes(piece, root, 12, shapes.icosahedron(1, 0), std(doing.crumbs, 0, 0.8));
         const steam = doing.who === "dumpling" ? new Puffs(piece, root, 3, 0xffffff, 0.22) : null;
         const smoke = doing.who === "train" ? new Puffs(piece, root, 5, 0xf3f1ee, 0.2) : null;
         const lamp = doing.who === "lantern" ? new Glow(piece, goer.holder, 0xffa44a, 1.6, [0, 0.25, 0]) : null;
@@ -588,7 +589,7 @@ export class Bond {
       case "gifts": {
         const N = 4;
         const { motes, size } = tokens(piece, root, doing.what, doing.colour, N);
-        const sparkle = new Motes(piece, root, 12, new THREE.OctahedronGeometry(1, 0), std(0xfff3cf, 0, 0.4, { emissive: 0xfff3cf, emissiveIntensity: 0.8 }));
+        const sparkle = new Motes(piece, root, 12, shapes.octahedron(1, 0), std(0xfff3cf, 0, 0.4, { emissive: 0xfff3cf, emissiveIntensity: 0.8 }));
         const START = [0.04, 0.2, 0.36, 0.66], LASTS = 0.24;
         return { seconds: 6.5, play: (k, f, ends) => {
           motes.show();
@@ -643,9 +644,9 @@ export class Bond {
       }
 
       case "nap": {
-        const dreams = new Motes(piece, root, 14, new THREE.SphereGeometry(1, 16, 12), phys(0xf3f0ff, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.5 }));
+        const dreams = new Motes(piece, root, 14, shapes.sphere(1, 16, 12), phys(0xf3f0ff, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.5 }));
         const heart = tokenShape("heart");
-        const dream = piece.bring(root, group(mesh(heart.geometry, phys(0xff8fa8, { roughness: 0.25, clearcoat: 0.8 })), mesh(new THREE.SphereGeometry(1.7, 28, 20), phys(0xf3f0ff, { roughness: 0.04, clearcoat: 1, transparent: true, opacity: 0.4, depthWrite: false }))));
+        const dream = piece.bring(root, group(mesh(heart.geometry, phys(0xff8fa8, { roughness: 0.25, clearcoat: 0.8 })), mesh(shapes.sphere(1.7, 28, 20), phys(0xf3f0ff, { roughness: 0.04, clearcoat: 1, transparent: true, opacity: 0.4, depthWrite: false }))));
         const middle = new THREE.Vector3();
         return { seconds: 12, play: (k, f, ends) => {
           this.once(1, k >= 0.01, () => cues.hush(10.4));
@@ -730,7 +731,7 @@ export class Bond {
       case "thread": {
         const N = 11;
         const cord = new Cord(piece, root, 0x3a3f46, 0.012);
-        const bulbs = [0, 1].map(i => new Motes(piece, root, N, new THREE.SphereGeometry(1, 14, 10), std(doing.colour, 0, 0.3, { emissive: doing.colour, emissiveIntensity: i ? 1.1 : 0.15 })));
+        const bulbs = [0, 1].map(i => new Motes(piece, root, N, shapes.sphere(1, 14, 10), std(doing.colour, 0, 0.3, { emissive: doing.colour, emissiveIntensity: i ? 1.1 : 0.15 })));
         const lights = [0, 1, 2].map(() => new Glow(piece, root, doing.colour, 0.55));
         const goer = doing.who ? new Goer(piece, root, doing.who) : null;
         return { seconds: doing.who ? 10 : 8, play: (k, f, ends) => {
@@ -766,10 +767,10 @@ export class Bond {
       }
 
       case "relay": {
-        const orb = piece.bring(root, mesh(new THREE.SphereGeometry(0.05, 16, 12), std(doing.colour, 0, 0.3, { emissive: doing.colour, emissiveIntensity: 1.2 })));
+        const orb = piece.bring(root, mesh(shapes.sphere(0.05, 16, 12), std(doing.colour, 0, 0.3, { emissive: doing.colour, emissiveIntensity: 1.2 })));
         const light = new Glow(piece, root, doing.colour, 0.7);
         const rings = [0, 1].map(() => new Ripple(piece, root, doing.colour, 0.1, 0.8));
-        const tail = new Motes(piece, root, 12, new THREE.SphereGeometry(1, 8, 6), std(doing.colour, 0, 0.4, { emissive: doing.colour, emissiveIntensity: 0.7 }));
+        const tail = new Motes(piece, root, 12, shapes.sphere(1, 8, 6), std(doing.colour, 0, 0.4, { emissive: doing.colour, emissiveIntensity: 0.7 }));
         const LEGS = 4;
         return { seconds: 6.5, play: (k, f, ends) => {
           way.set(ends.a, ends.b, 1.4);
@@ -788,7 +789,7 @@ export class Bond {
       }
 
       case "eclipse": {
-        const dark = piece.bring(root, mesh(new THREE.SphereGeometry(0.34, 36, 24), std(0x0b0e16, 0, 0.9)));
+        const dark = piece.bring(root, mesh(shapes.sphere(0.34, 36, 24), std(0x0b0e16, 0, 0.9)));
         const corona = [new Glow(piece, root, 0xfff1d0, 2.1), new Glow(piece, root, 0xffc46a, 1.35)];
         const ring = new Ripple(piece, root, 0xfff4dc, 0.35, 0.4);
         const diamond = new Glow(piece, root, 0xffffff, 0.75);
@@ -823,9 +824,9 @@ export class Bond {
     const { piece, root, cues } = this;
     const goer = new Goer(piece, root, "paw");
     const fur = furred(0xe79a4b);
-    const arm = piece.bring(root, mesh(new THREE.CylinderGeometry(0.75, 1, 1, 18).translate(0, 0.5, 0), fur));
-    const stripes = [0.2, 0.36, 0.52, 0.68].map(() => piece.bring(root, mesh(new THREE.TorusGeometry(1, 0.16, 8, 22), furred(0xb96a24))));
-    const splash = new Motes(piece, root, 10, new THREE.SphereGeometry(1, 10, 8), phys(0xc9efff, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.75 }));
+    const arm = piece.bring(root, mesh(shapes.cylinder(0.75, 1, 1, 18).translate(0, 0.5, 0), fur));
+    const stripes = [0.2, 0.36, 0.52, 0.68].map(() => piece.bring(root, mesh(shapes.torus(1, 0.16, 8, 22), furred(0xb96a24))));
+    const splash = new Motes(piece, root, 10, shapes.sphere(1, 10, 8), phys(0xc9efff, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.75 }));
     const tip = new THREE.Vector3(), along = new THREE.Vector3();
     return { seconds: 7.5, play: (k, f, ends) => {
       way.set(ends.a, ends.b, 0.4);

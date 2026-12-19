@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { buildFireflyJar } from "../companions";
 import { group, mesh } from "../outfitKit";
+import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { dressOf, fireflyHead, INK, LIGHT, RING, type Dress } from "../souls/fireflyLook";
 import { ball, tube, type V3 } from "../souls/foxShape";
@@ -83,7 +84,7 @@ function lantern(r: number, d: Dress, jewel: THREE.Material) {
     g.deleteAttribute("uv");
     return mesh(g, d.metal);
   });
-  const ring = mesh(new THREE.TorusGeometry(r * 0.17, r * 0.035, 5, 14), d.metal, 0, -r * 0.17, 0);
+  const ring = mesh(shapes.torus(r * 0.17, r * 0.035, 5, 14), d.metal, 0, -r * 0.17, 0);
   ring.geometry.deleteAttribute("uv");
   return group(
     paper, roof, ...ribs, ring,
@@ -170,7 +171,7 @@ function buildQueen(): FormPiece {
     seed: 141, head: face, up: UP, down: DOWN, tilt: 0.1, body,
     wings: wings.map((pivot, i) => ({ pivot, side: i ? 1 : -1, amp: 0.1, speed: 0.7, joy: 0.3 })),
     lights: [{ parent: hinge, at: [0, 0.2, -0.72], colour: LIGHT, size: 0.5, base: 0.7 }],
-    orbit: { geometry: new THREE.SphereGeometry(0.014, 8, 6), material: energy(LIGHT, 1.6), count: 6, r: 0.62, y: 0.34, z: 0.05, speed: 0.5, size: 1, tilt: 0.45, colour: LIGHT, x: -0.1 },
+    orbit: { geometry: shapes.sphere(0.014, 8, 6), material: energy(LIGHT, 1.6), count: 6, r: 0.62, y: 0.34, z: 0.05, speed: 0.5, size: 1, tilt: 0.45, colour: LIGHT, x: -0.1 },
     more: piece => {
       const lamp = breathes(piece, d), busy = feels(piece, face.feelers);
       return f => {
@@ -236,7 +237,7 @@ function buildLanternKnight(): FormPiece {
   const [swordArm, shieldArm] = arms;
   // A spear: a lacquered shaft ringed with gold, a leaf of amber for a blade, light down the hollow of it.
   const leaf = [[0, 0.016], [0.1, 0.03], [0.3, 0.052], [0.5, 0.044], [0.75, 0.024], [0.92, 0.009]] as const;
-  const shaft = new THREE.CylinderGeometry(0.0125, 0.0145, 1.55, 8);
+  const shaft = shapes.cylinder(0.0125, 0.0145, 1.55, 8);
   shaft.deleteAttribute("uv");
   const spear = group(
     mesh(shaft, d.shell, 0, 0.12, 0),
@@ -373,7 +374,7 @@ function buildConstellation(): FormPiece {
     seed: 147, head: face, up: UP, down: DOWN, body,
     wings: wings.map((pivot, i) => ({ pivot, side: i ? 1 : -1, amp: 0.08, speed: 0.45, joy: 0.28 })),
     lights: [{ parent: hinge, at: [0, -0.62, 0.4], colour: LIGHT, size: 0.95, base: 0.8 }, { at: [0, 0.17, 0.5], colour: 0xf4ffb0, size: 0.5, base: 0.6 }],
-    orbit: { geometry: new THREE.SphereGeometry(0.016, 8, 6), material: energy(LIGHT, 1.7), count: 8, r: 1.3, y: 0.4, z: 0.1, speed: 0.22, size: 1, tilt: 0.55, colour: LIGHT },
+    orbit: { geometry: shapes.sphere(0.016, 8, 6), material: energy(LIGHT, 1.7), count: 8, r: 1.3, y: 0.4, z: 0.1, speed: 0.22, size: 1, tilt: 0.55, colour: LIGHT },
     more: piece => {
       const breath = breathes(piece, d), busy = feels(piece, face.feelers, 0.7);
       return f => {

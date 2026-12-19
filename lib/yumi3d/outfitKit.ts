@@ -3,6 +3,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 
 import { EYE_RADIUS, TUBE_FRONT, TUBE_RADIUS, tubeCentre } from "./anatomy";
 import { seeded, type Rand } from "./seeded";
+import { shapes } from "./shapes";
 
 export { seeded, type Rand };
 
@@ -98,7 +99,7 @@ export function chain(points: THREE.Vector3[], material: THREE.Material, link = 
   const length = curve.getLength();
   const count = Math.max(2, Math.round(length / (link * 1.7)));
   const g = new THREE.Group();
-  const geometry = new THREE.TorusGeometry(link, link * 0.28, 6, 12);
+  const geometry = shapes.torus(link, link * 0.28, 6, 12);
   for (let i = 0; i <= count; i += 1) {
     const t = i / count;
     const ring = new THREE.Mesh(geometry, material);
@@ -235,7 +236,7 @@ export const IRIS_RADIUS = 0.39;
  *  may bring its own finish (metal, clearcoat); the map is set on it here. */
 export function irisCap(texture: THREE.Texture, lift = 1.006, finish?: THREE.MeshStandardMaterial) {
   const theta = Math.asin(IRIS_RADIUS / EYE_RADIUS);
-  const geometry = new THREE.SphereGeometry(EYE_RADIUS * lift, 56, 12, 0, Math.PI * 2, 0, theta);
+  const geometry = shapes.sphere(EYE_RADIUS * lift, 56, 12, 0, Math.PI * 2, 0, theta);
   geometry.rotateX(Math.PI / 2);
   const p = geometry.attributes.position;
   const uv = geometry.attributes.uv;
@@ -335,7 +336,7 @@ export function stripes(seed: number, base: string, stripe: string, every = 32, 
 
 /** A band of cloth around the tube, flattened to the tube's oval section. */
 export function clothBand(material: THREE.Material, width: number, thickness: number) {
-  const torus = new THREE.TorusGeometry(1, width / 2, 16, 72);
+  const torus = shapes.torus(1, width / 2, 16, 72);
   const band = mesh(torus, material);
   const rx = TUBE_RADIUS + thickness;
   const ry = TUBE_FRONT + thickness;
@@ -409,13 +410,23 @@ export function lookOf(material: THREE.Material): string {
  */
 export function shareMaterials(roots: readonly THREE.Object3D[]) {
   const looks = new Map<string, THREE.Material>();
+  // Most parts share a material already: each is read once, not once a part (it was a tenth of a form's build).
+  const known = new Map<THREE.Material, string>();
   for (const root of roots) root.traverse(child => {
     if (!(child instanceof THREE.Mesh) || !(child.material instanceof THREE.MeshStandardMaterial) || child.material.transparent) return;
-    const look = lookOf(child.material);
+    let look = known.get(child.material);
+    if (look === undefined) { look = lookOf(child.material); known.set(child.material, look); }
     const first = looks.get(look);
     if (first) child.material = first;
     else looks.set(look, child.material);
   });
+}
+
+/** 0, 1, 2 … as an index, made as numbers of its size, never a list turned into one. */
+function counting(n: number) {
+  const index = n > 65535 ? new Uint32Array(n) : new Uint16Array(n);
+  for (let i = 0; i < n; i += 1) index[i] = i;
+  return index;
 }
 
 /** Everything still under `root` as one mesh a material: a wreath, a nest, a floor of pebbles. Not for parts that move. */
@@ -428,7 +439,7 @@ export function bake<T extends THREE.Object3D>(root: T): T {
   root.traverse(child => {
     if (!(child instanceof THREE.Mesh) || Array.isArray(child.material)) return;
     const geometry = (child.geometry as THREE.BufferGeometry).clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(home, child.matrixWorld));
-    if (!geometry.index) geometry.setIndex(Array.from({ length: geometry.attributes.position.count }, (_, i) => i));
+    if (!geometry.index) geometry.setIndex(new THREE.BufferAttribute(counting(geometry.attributes.position.count), 1));
     byMaterial.set(child.material, [...(byMaterial.get(child.material) ?? []), geometry]);
     spent.push(child.geometry);
   });

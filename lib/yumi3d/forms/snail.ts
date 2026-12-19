@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { buildSnail } from "../companions";
 import { group, mesh } from "../outfitKit";
+import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { ball, tube, type V3 } from "../souls/foxShape";
 import { stood, surfaceOf } from "../souls/seaShape";
@@ -110,7 +111,7 @@ function buildClockSnail(): FormPiece {
 /** A clock's hand for a lance, up +Y, held at the origin: a shaft of obsidian collared in gold, a new moon near its end, a long point of honey crystal. */
 function handLance(d: Dress) {
   const night = (y: number, c: THREE.Color) => { c.set(NIGHT).lerp(new THREE.Color(SLATE), Math.min(1, Math.max(0, y + 0.3))); };
-  const moon = (r: number, wide: number) => { const g = new THREE.TorusGeometry(r, wide, 4, 16); g.deleteAttribute("uv"); return g; };
+  const moon = (r: number, wide: number) => { const g = shapes.torus(r, wide, 4, 16); g.deleteAttribute("uv"); return g; };
   return group(
     turnedStone([[0, -0.46], [0.0165, -0.44], [0.0145, -0.1], [0.0145, 0.2], [0.012, 0.52], [0, 0.52]], night, d.stone, 8),
     ...[[-0.2, 0.023], [0.13, 0.023], [0.36, 0.021], [0.5, 0.021]].map(([y, r]) => at(collar(r, 0.03, d.gold, 6), 0, y, 0)),

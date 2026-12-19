@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { SHELL_RADIUS, TUBE_RADIUS } from "../anatomy";
 import { measure, type PlaceKind } from "../crowd";
 import { group, mesh, phys, std, type NeckPiece } from "../outfitKit";
+import { shapes } from "../shapes";
 
 /* =========================================================
    What every form is made of (Chi, 2026-12-12)
@@ -110,9 +111,9 @@ export function gemGeometry(r: number, sides = 8) {
 export function gem(r: number, stone: THREE.Material, metal: THREE.Material, heart?: THREE.Material) {
   const cut = mesh(gemGeometry(r), stone);
   cut.rotation.x = Math.PI / 2;
-  const bezel = mesh(new THREE.TorusGeometry(r * 1.04, r * 0.15, 4, 12), metal, 0, 0, -r * 0.08);
+  const bezel = mesh(shapes.torus(r * 1.04, r * 0.15, 4, 12), metal, 0, 0, -r * 0.08);
   const parts: THREE.Object3D[] = [cut, bezel];
-  if (heart) parts.push(mesh(new THREE.OctahedronGeometry(r * 0.42, 0), heart, 0, 0, -r * 0.1));
+  if (heart) parts.push(mesh(shapes.octahedron(r * 0.42, 0), heart, 0, 0, -r * 0.1));
   return group(...parts);
 }
 
@@ -120,7 +121,7 @@ export function gem(r: number, stone: THREE.Material, metal: THREE.Material, hea
 export function litCrystal(radius: number, height: number, shell: THREE.Material, heart: THREE.Material, sides = 6) {
   return group(
     mesh(crystalGeometry(radius, height, sides), shell),
-    mesh(new THREE.OctahedronGeometry(radius * 0.5, 0), heart, 0, height * 0.32, 0),
+    mesh(shapes.octahedron(radius * 0.5, 0), heart, 0, height * 0.32, 0),
   );
 }
 
@@ -151,20 +152,20 @@ export function bladeGeometry(width: number, length: number) {
 
 /** An armour plate: a faceted stone, flattened. */
 export function plateGeometry() {
-  return new THREE.DodecahedronGeometry(1, 0);
+  return shapes.dodecahedron(1, 0);
 }
 
 /** A cap of crystal over the top and front of a head of radius r (a helmet). */
 export function helmetGeometry(r: number, down = 0.36) {
-  return new THREE.SphereGeometry(r, 9, 4, Math.PI * 0.08, Math.PI * 0.84, 0, Math.PI * down);
+  return shapes.sphere(r, 9, 4, Math.PI * 0.08, Math.PI * 0.84, 0, Math.PI * down);
 }
 
 /** A band of light across the eyes of a head of radius r (a visor), facing +Z. */
 export function visorGeometry(r: number, height: number) {
-  return new THREE.CylinderGeometry(r, r * 0.96, height, 12, 1, true, -1.15, 2.3);
+  return shapes.cylinder(r, r * 0.96, height, 12, 1, true, -1.15, 2.3);
 }
 
 /** A thin line of light along +Y, centred on the origin. */
 export function lineGeometry(length: number, width = 0.012) {
-  return new THREE.CapsuleGeometry(width, length, 2, 6);
+  return shapes.capsule(width, length, 2, 6);
 }

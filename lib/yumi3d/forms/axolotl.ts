@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { buildAxolotl } from "../hatchlings";
 import { group, mesh } from "../outfitKit";
+import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { axoHead, breathing, dressOf, FEATHERS, gill, hand, PALE, PINK, ROSE, ruff, WATER, type Dress } from "../souls/axoShape";
 import { ball, tube, type V3 } from "../souls/foxShape";
@@ -65,7 +66,7 @@ function coralCrown(d: Dress, crown: (way: V3, lift?: number) => V3, o: { count:
       one.rotation.set(-(o.lean ?? 0.3), 0, -u * 0.75);
       return one;
     }),
-    ...[-0.62, -0.31, 0.31, 0.62].map(u => { const p = crown(along(u), 0.02); return at(mesh(new THREE.SphereGeometry(0.026, 7, 5), d.pearl), p[0], p[1], p[2]); }),
+    ...[-0.62, -0.31, 0.31, 0.62].map(u => { const p = crown(along(u), 0.02); return at(mesh(shapes.sphere(0.026, 7, 5), d.pearl), p[0], p[1], p[2]); }),
     stood(at(setGem(o.gem, d.rose, d.metal, { sides: 12, claws: 6 }), ...gemAt), [0, 1, -0.75], [0, 0.75, 1]),
   );
 }
@@ -133,7 +134,7 @@ function buildRingLier(): FormPiece {
 
 /** A staff up +Y, held at the origin: a shaft of ice wound with rose gold, and at its head a hand of ice coral that holds a ball of the river. */
 function riverStaff(d: Dress) {
-  const shaft = new THREE.CylinderGeometry(0.0135, 0.0155, 1.36, 8), orb = new THREE.SphereGeometry(0.092, 16, 11);
+  const shaft = shapes.cylinder(0.0135, 0.0155, 1.36, 8), orb = shapes.sphere(0.092, 16, 11);
   for (const g of [shaft, orb]) g.deleteAttribute("uv");
   const wound = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 34 }, (_, i) => { const a = i * 0.72, y = 0.1 + i * 0.0135; return new THREE.Vector3(Math.cos(a) * 0.0165, y, Math.sin(a) * 0.0165); })), 36, 0.0034, 3);
   wound.deleteAttribute("uv");
@@ -148,7 +149,7 @@ function riverStaff(d: Dress) {
       one.rotation.set(Math.cos(a) * 0.62, 0, -Math.sin(a) * 0.62);
       return one;
     }),
-    mesh(orb, d.water, 0, top - 0.02, 0), at(mesh(growthCut(0.03, 0.1, 4), d.ice), 0, top - 0.075, 0), at(mesh(new THREE.SphereGeometry(0.018, 8, 6), d.lamp), 0.028, top + 0.02, 0.03),
+    mesh(orb, d.water, 0, top - 0.02, 0), at(mesh(growthCut(0.03, 0.1, 4), d.ice), 0, top - 0.075, 0), at(mesh(shapes.sphere(0.018, 8, 6), d.lamp), 0.028, top + 0.02, 0.03),
     at(collar(0.032, 0.03, d.metal, 10), 0, 0.655, 0),
     at(turned(mesh(growthCut(0.019, 0.11, 2), d.ice), Math.PI), 0, -0.67, 0),
   );
@@ -156,7 +157,7 @@ function riverStaff(d: Dress) {
 
 /** Water standing in a ring for a shield, its face to +Z: ripples in rose gold round a stone, ice coral about its edge. */
 function rippleShield(r: number, d: Dress) {
-  const dome = new THREE.SphereGeometry(r, 24, 7, 0, TAU, 0, Math.PI * 0.5).rotateX(Math.PI / 2), hoop = (at: number, thick: number) => { const g = new THREE.TorusGeometry(at, thick, at < r ? 3 : 4, at < r ? 18 : 24); g.deleteAttribute("uv"); return g; };
+  const dome = shapes.sphere(r, 24, 7, 0, TAU, 0, Math.PI * 0.5).rotateX(Math.PI / 2), hoop = (at: number, thick: number) => { const g = shapes.torus(at, thick, at < r ? 3 : 4, at < r ? 18 : 24); g.deleteAttribute("uv"); return g; };
   dome.deleteAttribute("uv");
   const water = mesh(dome, d.water); water.scale.z = 0.36;
   const deep = new THREE.LatheGeometry([[r * 0.97, 0], [r * 0.5, r * 0.07], [0, r * 0.1]].map(([x, y]) => new THREE.Vector2(x, y)), 18).rotateX(Math.PI / 2);
@@ -167,7 +168,7 @@ function rippleShield(r: number, d: Dress) {
     ...Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * TAU, one = twig(d, r * (i % 2 ? 0.34 : 0.5), 0.013, i % 2 ? 1 : -1, i, i % 2 ? 0 : 1); one.position.set(Math.sin(a) * r * 0.98, Math.cos(a) * r * 0.98, 0); one.rotation.z = -a; return one; }),
     ...[0, 1, 2, 3, 4, 5].map(i => turned(at(mesh(cutStone(mirrored([[0, r * 0.3], [r * 0.055, r * 0.2], [0, r * 0.1]]), r * 0.05, { cuts: [[0.3, 1]] }), d.ice), 0, 0, r * 0.35), 0, 0, (i / 6) * TAU)),
     at(setGem(r * 0.13, d.rose, d.metal, { sides: 12, claws: 6 }), 0, 0, r * 0.36),
-    turned(mesh(new THREE.CylinderGeometry(0.01, 0.01, r * 1.96, 6), d.metal, 0, 0, -0.012), 0, 0, 0.3),
+    turned(mesh(shapes.cylinder(0.01, 0.01, r * 1.96, 6), d.metal, 0, 0, -0.012), 0, 0, 0.3),
   );
 }
 
@@ -193,7 +194,7 @@ function buildWaterMage(): FormPiece {
   const tail = group(tube(main, path, radii, 26, 9), fin(1, 0.17, 2), fin(-1, 0.14, 5));
   // Its breastplate: ice cut all the way round it, bound in rose gold, coral grown up over it from a stone at its heart.
   const round = (a: number, r: number, y: number): V3 => [Math.sin(a) * r, y, Math.cos(a) * r * 0.9];
-  const ring = (r: number, y: number, thick: number) => { const g = new THREE.TorusGeometry(r, thick, 4, 20).rotateX(Math.PI / 2); g.deleteAttribute("uv"); const one = mesh(g, d.metal, 0, y, 0); one.scale.z = 0.9; return one; };
+  const ring = (r: number, y: number, thick: number) => { const g = shapes.torus(r, thick, 4, 20).rotateX(Math.PI / 2); g.deleteAttribute("uv"); const one = mesh(g, d.metal, 0, y, 0); one.scale.z = 0.9; return one; };
   const shell = new THREE.LatheGeometry(([[0.212, 0.79], [0.226, 0.82], [0.228, 0.93], [0.222, 1.03], [0.196, 1.12], [0.168, 1.17], [0.15, 1.18]] as const).map(([x, y]) => new THREE.Vector2(x, y)), 12);
   shell.deleteAttribute("uv");
   const plate = mesh(shell, d.glass); plate.scale.z = 0.9; plate.rotation.y = Math.PI / 12;
@@ -218,9 +219,9 @@ function buildWaterMage(): FormPiece {
   const body = group(...trunk, neck, plate, ring(0.229, 0.812, 0.011), ring(0.158, 1.175, 0.011), chest, collarSilk, belt, clasp);
   const arms = SIDES.map(side => {
     // A cap of ice on its shoulder, coral grown out of it.
-    const cap = new THREE.SphereGeometry(0.1, 9, 4, 0, TAU, 0, Math.PI * 0.46);
+    const cap = shapes.sphere(0.1, 9, 4, 0, TAU, 0, Math.PI * 0.46);
     cap.deleteAttribute("uv");
-    const lip = new THREE.TorusGeometry(0.099, 0.0085, 4, 16);
+    const lip = shapes.torus(0.099, 0.0085, 4, 16);
     lip.deleteAttribute("uv");
     const armour = turned(at(group(mesh(cap, d.ice), turned(mesh(lip, d.metal, 0, 0.012, 0), Math.PI / 2),
       ...([[0, 0, 0.25, 0.0], [0.045, 0.03, 0.19, 0.5], [-0.045, 0.02, 0.17, -0.5]] as const).map(([x, z, h, lean], i) => at(turned(group(twig(d, h, 0.019, side * (i === 2 ? -1 : 1), side * 2 + i, i ? 1 : 2)), 0.15 * i - 0.1, 0, -lean), x, 0.07 - Math.abs(x) * 0.6, z)),
@@ -321,7 +322,7 @@ function buildRiverGuardian(): FormPiece {
     seed: 77, head: face, up: UP, down: DOWN, body,
     lights: [{ at: [heartAt[0], heartAt[1], heartAt[2] + 0.2], colour: 0xc8f2ff, size: 0.8, base: 0.8 }],
     more: piece => {
-      const bubbles = new Motes(piece, front, 14, new THREE.SphereGeometry(0.045, 10, 8), d.water), beat = sways(piece, wings, 0.05, 0.6), swing = sways(piece, [tail], 0.03, 0.7, 2);
+      const bubbles = new Motes(piece, front, 14, shapes.sphere(0.045, 10, 8), d.water), beat = sways(piece, wings, 0.05, 0.6), swing = sways(piece, [tail], 0.03, 0.7, 2);
       return f => {
         breathe(piece, f.t * 0.7, f.joy); beat(f.t, f.joy); swing(f.t, f.joy);
         // Bubbles rising round it, as from a river bed.
