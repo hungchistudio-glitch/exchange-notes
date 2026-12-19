@@ -19,6 +19,7 @@ import {
   createVocabularyEntry,
 } from "@/lib/vocabulary/createEntry";
 import { getCurrentUser } from "@/lib/vocabulary/repository";
+import { lastDeviceUser } from "@/lib/supabase/deviceUser";
 
 /* =========================================================
    Keeping a word, once
@@ -195,8 +196,12 @@ export default function useLexiconSave({
 
       try {
         const { user } = await getCurrentUser();
+        // With no session but an account on this device (an expired token,
+        // no signal), the save goes to the outbox under that account rather
+        // than failing (lib/supabase/deviceUser.ts).
+        const userId = user?.id ?? lastDeviceUser();
 
-        if (!user) {
+        if (!userId) {
           setRecords((current) => ({
             ...current,
             [key]: { state: "error", duplicate: null },
@@ -219,14 +224,14 @@ export default function useLexiconSave({
 
         if (pending) {
           try {
-            media = await commitCapture(createClient(), user.id, pending);
+            media = await commitCapture(createClient(), userId, pending);
           } catch (imageError) {
             console.error("Could not keep that photo:", imageError);
           }
         }
 
         const { item } = await createVocabularyEntry({
-          userId: user.id,
+          userId,
           media,
           term: target.term,
           translation: target.translation,

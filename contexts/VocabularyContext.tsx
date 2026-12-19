@@ -36,6 +36,7 @@ import {
 import { applyLanguageFill } from "@/lib/vocabulary/applyLanguageFill";
 import { fetchVocabulary, getCurrentUser } from "@/lib/vocabulary/repository";
 import { subscribeToSavedWords } from "@/lib/vocabulary/savedWords";
+import { getDeviceUserId, lastDeviceUser, noSessionOffline } from "@/lib/supabase/deviceUser";
 
 /**
  * What went wrong with the library, as a kind rather than a sentence.
@@ -91,6 +92,10 @@ async function fetchVocabularySnapshot(): Promise<VocabularySnapshot> {
   const { user } = await getCurrentUser();
 
   if (!user) {
+    // No session but an account on this device: the token could not be
+    // refreshed, so this is the network failing, and the provider keeps
+    // the device's copy (lib/supabase/deviceUser.ts).
+    if (lastDeviceUser()) throw noSessionOffline();
     return { userId: null, serverItems: [], items: [], learningLanguage: null };
   }
 
@@ -138,12 +143,12 @@ async function readLocalSnapshot(): Promise<VocabularyItem[]> {
    * was already shown — but it is what stops one reader's words appearing
    * on the way in for the next one.
    */
-  const supabase = createClient();
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-
-  const userId = session?.user?.id;
+  /*
+   * With an expired token and no signal getSession reads as null, and on a
+   * weak one it waits for the refresh: the device's account answers then
+   * (lib/supabase/deviceUser.ts, the 2026-12-17 audit's empty library).
+   */
+  const userId = await getDeviceUserId();
   if (!userId) return [];
 
   const [mirror, pending] = await Promise.all([
@@ -259,6 +264,23 @@ export function VocabularyProvider({ children }: { children: ReactNode }) {
 
     window.addEventListener("online", handleOnline);
 
+    /*
+     * Back to the front after a while: read the server again. An iPhone keeps
+     * a home-screen app alive in the background for hours, and a word kept
+     * from the pocket lookup or a computer meanwhile only showed after the
+     * app was opened again (the 2026-12-17 audit). Five minutes apart at
+     * most, and the device's copy stays on screen while it reads.
+     */
+    let lastRead = Date.now();
+    function handleVisible() {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - lastRead < 5 * 60_000) return;
+      lastRead = Date.now();
+      void refresh();
+    }
+
+    document.addEventListener("visibilitychange", handleVisible);
+
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
@@ -321,6 +343,7 @@ export function VocabularyProvider({ children }: { children: ReactNode }) {
       active = false;
       ++epochRef.current;
       window.removeEventListener("online", handleOnline);
+      document.removeEventListener("visibilitychange", handleVisible);
       subscription.unsubscribe();
     };
   }, [refresh]);

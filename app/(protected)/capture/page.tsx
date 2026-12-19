@@ -57,6 +57,7 @@ import { stopSpoken } from "@/lib/spokenWords";
 import { insertValues } from "@/lib/utils";
 import { normalizePartOfSpeech } from "@/lib/vocabulary/partOfSpeech";
 import FeatureMark from "@/components/features/FeatureMark";
+import { lastDeviceUser } from "@/lib/supabase/deviceUser";
 
 type IdentificationResult = ObjectIdentificationResult;
 
@@ -659,8 +660,11 @@ function CaptureContent() {
       const supabase = createClient();
 
       const user = await getSessionUser(supabase);
+      // An expired token with no signal: the device's account, so the word
+      // is kept for later rather than refused (lib/supabase/deviceUser.ts).
+      const userId = user?.id ?? lastDeviceUser();
 
-      if (!user) {
+      if (!userId) {
         throw new Error(capture.errors.loginBeforeSave);
       }
 
@@ -676,7 +680,7 @@ function CaptureContent() {
       let media = null;
 
       try {
-        media = await commitCapture(supabase, user.id, built.capture);
+        media = await commitCapture(supabase, userId, built.capture);
       } catch (assetError) {
         /*
          * Offline, or out of storage. The word is saved without its
@@ -691,7 +695,7 @@ function CaptureContent() {
       }
 
       await createVocabularyEntry({
-        userId: user.id,
+        userId,
         term: result.term,
         translation: result.translation,
         partOfSpeech: result.partOfSpeech,
