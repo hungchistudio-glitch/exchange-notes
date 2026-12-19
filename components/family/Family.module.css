@@ -907,7 +907,9 @@
    Chi, 2026-12-19: 寵物佩戴按鈕重新設計 icon、放左下角 (the paw). On the
    homes, the screen's bottom left, its middle level with the capsules'
    pause key across from it (FloatingCookies.module.css: 44px at 25px) and
-   above their field; on the shop's stand the shop places it. */
+   on their layer (46): the tour's card at the foot (47) covers both, as
+   it should, rather than this covering its key; on the shop's stand the
+   shop places it. */
 .petKey {
   position: relative;
   display: inline-grid;
@@ -929,7 +931,7 @@
   position: fixed;
   left: calc(16px + env(safe-area-inset-left));
   bottom: calc(23px + env(safe-area-inset-bottom));
-  z-index: 47;
+  z-index: 46;
   animation: family-egg-in 620ms var(--spring-soft, cubic-bezier(0.2, 0.9, 0.3, 1)) both;
 }
 .petKey[data-shown="false"] {
