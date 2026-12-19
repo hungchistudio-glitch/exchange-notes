@@ -216,8 +216,8 @@ function getReactionText(reaction: HomeReactionMood, copy: YumiCopy) {
 const REVIEW_HREF = "/review";
 
 // The Home page's "little stage" for Yumi — same breathing eye-mark as
-// everywhere else, but here it roams a small ground, reacts to today's
-// word count, and drifts into a quieter mood after a few days away. Shares
+// everywhere else, but here it stands in the middle of a small ground,
+// reacts to today's word count, and drifts into a quieter mood after a few days away. Shares
 // the same yumi_pet_state row (and cookie tray) as the Vocabulary page's
 // YumiCompanion, so it's the same pet remembering the same history.
 export default function YumiHomeStage({
@@ -258,7 +258,6 @@ export default function YumiHomeStage({
   const [isWaking, setIsWaking] = useState(true);
   const [introMood, setIntroMood] = useState<HomeMood | null>(null);
   const [reaction, setReaction] = useState<HomeReactionMood | null>(null);
-  const [roamX, setRoamX] = useState(0);
   const [inView, setInView] = useState(true);
   const [pupilOffset, setPupilOffset] = useState<{ x: number; y: number } | null>(null);
 
@@ -268,10 +267,7 @@ export default function YumiHomeStage({
   const feedTargetRef = useRef<HTMLSpanElement>(null);
   const reactionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const introTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const roamTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wakeFallbackRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const reducedMotionRef = useRef(false);
-  const stateRef = useRef({ inView: true, eating: false, intro: false });
 
   const feeding = useYumiFeedingSequence({
     onConsume: handleCookieConsumed,
@@ -374,22 +370,7 @@ export default function YumiHomeStage({
 
   const widgetWord = widgetWordPayloads[0] ?? null;
 
-  // Kept in a ref (rather than read directly) so the roam-scheduling
-  // timer below always sees the latest values without needing to be torn
-  // down and rescheduled every time one of them changes.
   useEffect(() => {
-    stateRef.current = {
-      inView,
-      eating: feeding.isFeeding,
-      intro: Boolean(introMood),
-    };
-  }, [inView, feeding.isFeeding, introMood]);
-
-  useEffect(() => {
-    reducedMotionRef.current =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
     let cancelled = false;
 
     async function init() {
@@ -477,34 +458,13 @@ export default function YumiHomeStage({
     onMoodChange?.(displayMood);
   }, [displayMood, onMoodChange]);
 
-  // Gentle, occasional horizontal roam — paused off-screen, mid-interaction,
-  // during a one-shot intro, or when reduced-motion is requested.
-  useEffect(() => {
-    function scheduleRoam() {
-      const delay = 7000 + Math.random() * 6000;
-
-      roamTimerRef.current = setTimeout(() => {
-        const current = stateRef.current;
-
-        if (
-          current.inView &&
-          !reducedMotionRef.current &&
-          !current.eating &&
-          !current.intro
-        ) {
-          setRoamX((Math.random() - 0.5) * 64);
-        }
-
-        scheduleRoam();
-      }, delay);
-    }
-
-    scheduleRoam();
-
-    return () => {
-      if (roamTimerRef.current) clearTimeout(roamTimerRef.current);
-    };
-  }, []);
+  /*
+   * She no longer roams (Chi, 2026-12-19: 讓 Yumi 不再走動，全部置中). Every
+   * 7–13 s she used to step up to 32px to either side, and the ring's column
+   * (search, chips, her lines, Review) is placed from her figure each frame,
+   * so the whole column went off centre with her. She still breathes, turns
+   * and reaches for a cookie; she stays in the middle of the screen.
+   */
 
   useEffect(() => {
     const node = stageRef.current;
@@ -767,10 +727,7 @@ export default function YumiHomeStage({
         </div>
 
         <div className={styles.moverAnchor}>
-          <div
-            className={styles.mover}
-            style={{ transform: `translateX(${roamX}px)` }}
-          >
+          <div className={styles.mover}>
             {/*
               Only the 3D Yumi is ever drawn on this screen. The figure below
               stays as her anchor (the scene places her from its box) and
