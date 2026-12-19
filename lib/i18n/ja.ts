@@ -3311,7 +3311,7 @@ const japanese: TranslationDictionary = {
     besideMore: "+{count}",
     besideKey: "あと {count} 匹はおうち：Yumi のそばにいる子を選ぶ",
     besideTitle: "Yumi のそば",
-    besideNote: "ホームで Yumi のそばにいられるのは 3 匹まで。ほかの子はおうちで休んでいて、ほかの画面ではいつもどおり身につけています。タップで呼んだり、おうちに帰したりできます。",
+    besideNote: "ホームとショップで Yumi のそばにいられるのは 3 匹まで。ほかの子はおうちで休んでいて、いつもどおり身につけています。タップで呼んだり、おうちに帰したりできます。",
     besideHere: "そばにいる",
     besideHome: "おうちで休憩中",
     besideRipe: "進化を待っている",

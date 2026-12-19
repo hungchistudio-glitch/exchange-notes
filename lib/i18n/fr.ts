@@ -3362,7 +3362,7 @@ const french: TranslationDictionary = {
     besideMore: "+{count}",
     besideKey: "{count} de plus à la maison : choisis qui reste près de Yumi",
     besideTitle: "Près de Yumi",
-    besideNote: "Sur l’accueil, trois au plus restent près d’elle ; les autres se reposent à la maison, et elle les porte toujours partout ailleurs. Touches-en un pour le faire venir ou le renvoyer à la maison.",
+    besideNote: "Sur l’accueil et dans la boutique, trois au plus restent près d’elle ; les autres se reposent à la maison, et elle les porte toujours. Touches-en un pour le faire venir ou le renvoyer à la maison.",
     besideHere: "Près d’elle",
     besideHome: "Au repos à la maison",
     besideRipe: "Attend d’évoluer",

@@ -1469,7 +1469,10 @@ export function createYumiScene(
       pace.afresh();
       dressAgain = () => { this.setOutfit?.(next); };
       endDressing?.();
-      scan?.begin(drawnOnce);
+      /* The shop's try-on ring, which shows what comes at once behind it.
+         Her first dress is never one: it is put on as on the homes. */
+      const ringing = !!scan && drawnOnce;
+      scan?.begin(ringing);
       // Her little ones' skins, made ahead: sent for before anything is put on (skin/baked.ts).
       const skins = skinsFor(next, soulWorld().grown);
       let skinsIn = !skins;
@@ -1485,8 +1488,9 @@ export function createYumiScene(
          little ones are the exception (Chi, 2026-12-17: 好一隻就先出現一隻):
          each is a creature of its own and comes the moment it is ready, so
          the first is there long before the last, and she is never held
-         back for them. Not under the shop's scan, which shows what comes at
-         once, behind its ring. */
+         back for them. In the shop too, when she is first dressed (Chi,
+         2026-12-19: 寵物一隻隻出現); not under its try-on ring, which shows
+         what comes at once, behind it. */
       let together = () => {};
       const shown = new Promise<void>(resolve => { together = resolve; });
       const put = (added: readonly THREE.Object3D[]) => {
@@ -1502,7 +1506,7 @@ export function createYumiScene(
           // A piece still painting a texture elsewhere (an X-ray skin's veins,
           // livingSkins.ts) says so in userData.ready, and is waited for too.
           const slot = piece.userData.shopSlot as ShopSlot | undefined;
-          const alone = !scan && !!slot && slot !== "material" && isLittleOne(next[slot] ?? "");
+          const alone = !ringing && !!slot && slot !== "material" && isLittleOne(next[slot] ?? "");
           const compile = Promise.all([compiled, alone ? null : shown, (piece.userData.ready as Promise<unknown> | undefined)?.catch(() => {})])
             .finally(() => { compiling.delete(piece); compiles.delete(piece); });
           compiles.set(piece, compile);
@@ -1517,7 +1521,11 @@ export function createYumiScene(
         /* The shell's new look, compiled before the ring shows it. */
         const shell = scan?.shellToCompile();
         if (shell) ready.push(renderer.compileAsync(shell, camera, scene).catch(() => {}));
-        scan?.arm(Promise.all(ready));
+        /* The seam's overlays are drawn with programs of their own for each
+           kind of part they lie on, so they are compiled before the ring
+           comes too: made as it started, one froze the shop for six seconds
+           on a slowed phone, waiting behind her little ones' programs. */
+        scan?.arm(Promise.all(ready), overlays => Promise.all(overlays.map(overlay => renderer.compileAsync(overlay, camera, scene).catch(() => {}))));
         over();
         giveSouls();
       };
@@ -1540,7 +1548,7 @@ export function createYumiScene(
           if (step.done) { finish(); return; }
           if (step.value === LITTLE_ONES_NEXT) {
             // Her own pieces are all put on: they are seen together once they are compiled, not after the last of her little ones.
-            if (!scan) void Promise.all(waits).then(together, together);
+            if (!ringing) void Promise.all(waits).then(together, together);
             // Her little ones wait for their skins, which may still be coming.
             if (!skinsIn) { void skins!.then(() => window.setTimeout(work, 0, atOnce)); return; }
           }
@@ -1549,7 +1557,7 @@ export function createYumiScene(
         } while (atOnce || performance.now() < until);
         window.setTimeout(work, 0, false);
       };
-      const atOnce = !!scan && drawnOnce;
+      const atOnce = ringing;
       // The shop's scan needs the whole of it in one piece of work: there the skins come first.
       if (skins && atOnce) void skins.then(() => work(atOnce));
       else work(atOnce);

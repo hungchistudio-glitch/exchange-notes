@@ -68,6 +68,8 @@ type Transition = {
   shellArrives: boolean;
   ghost: THREE.Mesh | null;
   ghostTextures: THREE.Texture[];
+  /** The seam's overlays, made and compiled before the ring goes, hidden till then. */
+  prepared: THREE.Mesh[];
   run: Running | null;
 };
 
@@ -86,8 +88,11 @@ export type DressScan = {
   adopt(added: THREE.Object3D[]): void;
   /** The shell's mesh, if its new look needs compiling before the ring may pass. */
   shellToCompile(): THREE.Mesh | null;
-  /** Everything is compiled: the ring goes once `ready` settles. */
-  arm(ready: Promise<unknown>): void;
+  /**
+   * Everything is compiled: the ring goes once `ready` settles, and the
+   * seam's overlays, made now, once `compile` has built their programs.
+   */
+  arm(ready: Promise<unknown>, compile?: (overlays: THREE.Object3D[]) => Promise<unknown>): void;
   /** Per frame, after the outfit's own sync and before the ground and the render. */
   step(dt: number, shellPx: number): void;
   /** A scan still running ends where it would have. */
@@ -369,7 +374,7 @@ export function createDressScan(parts: {
   function fresh(active: boolean): Transition {
     return {
       active, phase: "pending", t: 0, arriving: [], leaving: [], slots: new Set(),
-      shellChanged: false, shellArrives: false, ghost: null, ghostTextures: [], run: null,
+      shellChanged: false, shellArrives: false, ghost: null, ghostTextures: [], prepared: [], run: null,
     };
   }
 
@@ -541,6 +546,32 @@ export function createDressScan(parts: {
     motes.visible = count > 0;
   }
 
+  /** The seam's overlays for a transition, hidden until its ring goes (start). */
+  function prepare(tr: Transition) {
+    // Sizes are read in the world: the pieces were only just put on.
+    model.updateMatrixWorld(true);
+    const made: THREE.Mesh[] = [];
+    buildOverlays(tr.arriving, "arrive", made);
+    if (tr.shellArrives && shellMesh) buildOverlays([shellMesh], "arrive", made);
+    const leaving = tr.leaving.map(l => l.object);
+    if (tr.ghost) leaving.push(tr.ghost);
+    buildOverlays(leaving, "leave", made);
+    if (tr.slots.has("material") && shellMesh) {
+      /* A skin's body is placed on the GPU, past an overlay's reach: its
+         seam is drawn on the shell it wraps, a hair proud of it. */
+      const skinSeam = new THREE.Mesh(shellMesh.geometry, seams.arrive.band);
+      skinSeam.userData.dressOverlay = true;
+      skinSeam.raycast = noRaycast;
+      skinSeam.scale.setScalar(1.025);
+      skinSeam.renderOrder = 4;
+      shellMesh.add(skinSeam);
+      made.push(skinSeam);
+    }
+    for (const overlay of made) overlay.visible = false;
+    tr.prepared = made;
+    return made;
+  }
+
   function start(tr: Transition) {
     model.updateMatrixWorld(true);
     inverse.copy(model.matrixWorld).invert();
@@ -594,22 +625,11 @@ export function createDressScan(parts: {
 
     band.value = Math.max(0.012, span * 0.012) * model.getWorldScale(v).x;
     if (tr.shellChanged) shellMaterial.visible = tr.shellArrives;
-    buildOverlays(tr.arriving, "arrive", run.overlays);
-    if (tr.shellArrives && shellMesh) buildOverlays([shellMesh], "arrive", run.overlays);
+    run.overlays = tr.prepared;
+    tr.prepared = [];
+    for (const overlay of run.overlays) overlay.visible = true;
     const leaving = tr.leaving.map(l => l.object);
     if (tr.ghost) leaving.push(tr.ghost);
-    buildOverlays(leaving, "leave", run.overlays);
-    if (tr.slots.has("material") && shellMesh) {
-      /* A skin's body is placed on the GPU, past an overlay's reach: its
-         seam is drawn on the shell it wraps, a hair proud of it. */
-      const skinSeam = new THREE.Mesh(shellMesh.geometry, seams.arrive.band);
-      skinSeam.userData.dressOverlay = true;
-      skinSeam.raycast = noRaycast;
-      skinSeam.scale.setScalar(1.025);
-      skinSeam.renderOrder = 4;
-      shellMesh.add(skinSeam);
-      run.overlays.push(skinSeam);
-    }
     setPlanes(leaving, LEAVE);
     sample(tr, run);
 
@@ -636,6 +656,9 @@ export function createDressScan(parts: {
     }
     for (const overlay of run?.overlays ?? []) overlay.parent?.remove(overlay);
     if (run) run.overlays = [];
+    // Made for a ring that never went.
+    for (const overlay of tr.prepared) overlay.parent?.remove(overlay);
+    tr.prepared = [];
     shellMaterial.clippingPlanes = PARKED;
     if (tr.shellChanged) shellMaterial.visible = tr.shellArrives;
     arrive.set(up, -1e5);
@@ -708,14 +731,16 @@ export function createDressScan(parts: {
       return tr.shellArrives ? shellMesh : null;
     },
 
-    arm(ready) {
+    arm(ready, compile) {
       const tr = collecting;
       collecting = null;
       if (!tr || !tr.active) return;
       if (!tr.arriving.length && !tr.leaving.length && !tr.shellChanged) return;
       if (tr.shellChanged) tr.shellArrives = !tr.arriving.some(object => object.userData.shopSlot === "material");
       current = tr;
-      void ready.then(() => { if (current === tr && tr.phase === "pending") start(tr); }, () => {
+      const overlays = prepare(tr);
+      const all = compile && overlays.length ? Promise.all([ready, compile(overlays)]) : ready;
+      void all.then(() => { if (current === tr && tr.phase === "pending") start(tr); }, () => {
         if (current === tr) finish();
       });
     },

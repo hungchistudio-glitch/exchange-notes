@@ -50,6 +50,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   window.sessionStorage.clear();
+  window.localStorage.clear();
 });
 
 describe("the shop's way in", () => {
@@ -60,7 +61,7 @@ describe("the shop's way in", () => {
       expect(page()).toHaveAttribute("data-holo", "scan");
       expect(overlay()?.querySelectorAll("[data-door]")).toHaveLength(2);
       expect(overlay()?.querySelector("[data-velvet]")).not.toBeNull();
-      // She is not drawn until the doors are open, and comes by velvet, not by her beam.
+      // She waits only for what she wears, and comes by velvet, not by her beam.
       expect(stand()).toHaveAttribute("data-hold", "yes");
       expect(stand()).toHaveAttribute("data-arrival", "velvet");
     } finally {
@@ -68,14 +69,29 @@ describe("the shop's way in", () => {
     }
   });
 
-  it("lets her be drawn once the doors have opened", () => {
-    vi.useFakeTimers();
+  it("builds her behind the doors as soon as what she wears is known (Chi, 2026-12-19: 門後先做好 Yumi)", async () => {
     const undo = withAnimations();
     try {
       render(<YumiShop wallet={createPreviewWallet(50)} isCosmic={false} onToggleMode={() => {}} preview />);
-      act(() => { vi.advanceTimersByTime(1000); });
-      expect(stand()).toHaveAttribute("data-hold", "no");
+      await waitFor(() => expect(stand()).toHaveAttribute("data-hold", "no"));
+      // The doors are still closed over her.
       expect(page()).toHaveAttribute("data-holo", "scan");
+    } finally {
+      undo();
+    }
+  });
+
+  it("plays the whole way in on the day's first visit, a short one after (一天第一次完整，之後短版)", () => {
+    const undo = withAnimations();
+    const now = vi.spyOn(performance, "now");
+    try {
+      now.mockReturnValue(1e7);
+      const first = render(<YumiShop wallet={createPreviewWallet(50)} isCosmic={false} onToggleMode={() => {}} preview />);
+      expect(overlay()).toHaveAttribute("data-length", "full");
+      first.unmount();
+      now.mockReturnValue(1e7 + 5_000);
+      render(<YumiShop wallet={createPreviewWallet(50)} isCosmic={false} onToggleMode={() => {}} preview />);
+      expect(overlay()).toHaveAttribute("data-length", "short");
     } finally {
       undo();
     }

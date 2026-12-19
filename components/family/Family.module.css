@@ -10,7 +10,7 @@
 .egg,
 .eggStanding,
 .lookKey,
-.besideKey,
+.petKey,
 .besideSheet {
   --f-ink: #0d1b2e;
   --f-muted: #55606f;
@@ -24,7 +24,7 @@
   --f-ground: radial-gradient(90% 56% at 50% 34%, #fdfeff 0%, #eaf1f8 58%, #dbe5f0 100%);
 }
 
-:global(html[data-interface-mode="yumi-cosmic"]) :is(.closeUp, .note, .album, .egg, .eggStanding, .lookKey, .besideKey, .besideSheet) {
+:global(html[data-interface-mode="yumi-cosmic"]) :is(.closeUp, .note, .album, .egg, .eggStanding, .lookKey, .petKey, .besideSheet) {
   --f-ink: var(--cosmic-ink, #e4ecee);
   --f-muted: var(--cosmic-muted, #a9b7bd);
   --f-card: #101820;
@@ -902,56 +902,69 @@
   line-height: 1.5;
 }
 
-/* ------------------------------------------------------------ who rests at home (BesideHer.tsx)
+/* ------------------------------------------------------------ the paw key (BesideHer.tsx)
 
-   At her feet on the side away from the egg: --beside-x is where its right
-   edge stands (Standard: from her eye; Cosmic sets it from the stage). */
-.besideKey {
-  position: absolute;
-  left: var(--beside-x, -82px);
-  top: calc(var(--her-floor, 76px) - 44px);
-  z-index: 3;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 14px 0 6px;
+   Chi, 2026-12-19: 寵物佩戴按鈕重新設計 icon、放左下角 (the paw). On the
+   homes, the screen's bottom left, its middle level with the capsules'
+   pause key across from it (FloatingCookies.module.css: 44px at 25px) and
+   on their layer (46): the tour's card at the foot (47) covers both, as
+   it should, rather than this covering its key; on the shop's stand the
+   shop places it. */
+.petKey {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
   border: 1px solid var(--f-line);
-  border-radius: 22px;
+  border-radius: 50%;
   background: var(--f-card);
   color: var(--f-ink);
   box-shadow: var(--f-shadow);
-  font-size: 0.875rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  translate: -100% 0;
+  cursor: pointer;
   pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
   transition: opacity 220ms ease, scale 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+.petKey[data-place="home"] {
+  position: fixed;
+  left: calc(16px + env(safe-area-inset-left));
+  bottom: calc(23px + env(safe-area-inset-bottom));
+  z-index: 46;
   animation: family-egg-in 620ms var(--spring-soft, cubic-bezier(0.2, 0.9, 0.3, 1)) both;
 }
-.besideKey[data-shown="false"] {
+.petKey[data-shown="false"] {
   opacity: 0;
   pointer-events: none;
 }
-.besideKey:active { scale: 0.95; }
-.besideKey:focus-visible {
+.petKey:active { scale: 0.94; }
+.petKey:focus-visible {
   outline: 2px solid var(--f-accent);
   outline-offset: 2px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .besideKey:hover { border-color: var(--f-accent); }
+  .petKey:hover { border-color: var(--f-accent); }
 }
-.besideFaces { display: flex; }
-.besideFaces img {
-  width: 30px;
-  height: 30px;
-  border: 1px solid var(--f-line);
-  border-radius: 50%;
-  background: var(--f-well);
-  object-fit: contain;
+/* How many rest at home. */
+.petCount {
+  position: absolute;
+  top: -5px;
+  right: -8px;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--f-accent);
+  color: var(--f-on-accent);
+  box-shadow: 0 0 0 2px var(--f-card);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
 }
-.besideFaces img + img { margin-left: -12px; }
-.besideCount { padding-left: 6px; }
 
 .besideSheet { color: var(--f-ink); }
 .besideSheet > p {
@@ -1066,7 +1079,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ground, .leave, .panel, .note, .egg, .meaning, .besideKey,
+  .ground, .leave, .panel, .note, .egg, .meaning, .petKey,
   .closeUp[data-leaving="true"] :is(.ground, .panel, .leave),
   .note[data-leaving="true"] { animation: none; }
   .closeUp[data-leaving="true"] :is(.panel, .leave) { opacity: 0; }

@@ -3311,7 +3311,7 @@ const korean: TranslationDictionary = {
     besideMore: "+{count}",
     besideKey: "집에 {count}마리 더: Yumi 곁에 있을 아이 고르기",
     besideTitle: "Yumi 곁에",
-    besideNote: "홈에서는 최대 세 마리가 Yumi 곁에 있어요. 나머지는 집에서 쉬고, 다른 곳에서는 그대로 착용하고 있어요. 탭해서 데려오거나 집으로 보내세요.",
+    besideNote: "홈과 상점에서는 최대 세 마리가 Yumi 곁에 있어요. 나머지는 집에서 쉬고, 그대로 착용하고 있어요. 탭해서 데려오거나 집으로 보내세요.",
     besideHere: "곁에 있음",
     besideHome: "집에서 쉬는 중",
     besideRipe: "진화를 기다리는 중",

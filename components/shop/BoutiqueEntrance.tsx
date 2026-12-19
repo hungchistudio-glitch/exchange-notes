@@ -21,9 +21,15 @@ import styles from "./BoutiqueEntrance.module.css";
        room lightens from the top down, and over each row of pieces a small
        spot comes on in turn, a glint crossing every piece it lights.
      絲絨布幕揭開 — Yumi's stand waits under a velvet cloth (her 3D scene is
-       built under it, so nothing hitches in sight); once she is drawn the
-       cloth is lifted away, with its weight and the sheen in its folds,
-       and she is there in a spotlight with dust turning in it.
+       built behind the doors and under it, so nothing hitches in sight);
+       once she is drawn the cloth is lifted away, with its weight and the
+       sheen in its folds, and she is there in a spotlight with dust
+       turning in it.
+
+   The whole of it the first visit of a day; after that a short way in,
+   about 0.6 s (Chi, 2026-12-19: 一天第一次完整，之後短版): the doors part
+   quickly, the room lightens in one sweep with no spot over each row, and
+   the cloth comes off as soon as she is drawn.
 
    Drawn with the page (the server's too), so the doors are there from the
    first paint; it begins once the page is alive. A tap, a scroll or a key
@@ -36,6 +42,8 @@ const NOTE = "exchange-notes:shop-from-key";
 const NOTE_LIFE_MS = 4_000;
 /** Velvet lifted no later than this after the doors, whether she is drawn or not. */
 const MOST_WAIT_FOR_YUMI_MS = 2_000;
+const MOST_WAIT_SHORT_MS = 1_400;
+const DAY = "exchange-notes:shop-doors-day";
 
 type Box = { x: number; y: number; w: number; h: number };
 
@@ -60,12 +68,29 @@ function takeFromKey(): Box | null {
   return lastTaken && performance.now() - lastTaken.at < 1000 ? lastTaken.box : null;
 }
 
-export default function BoutiqueEntrance({ title, cosmic, onDoorsOpen, onDone }: {
+/* The day's first visit gets the whole way in. Decided once a mount, and
+   for a moment after, for the development double mount as above. */
+let lastDecided: { full: boolean; at: number } | null = null;
+
+function firstVisitToday(): boolean {
+  if (lastDecided && performance.now() - lastDecided.at < 1000) return lastDecided.full;
+  const now = new Date();
+  const today = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+  let full = true;
+  try {
+    full = window.localStorage.getItem(DAY) !== today;
+    window.localStorage.setItem(DAY, today);
+  } catch {
+    full = true;
+  }
+  lastDecided = { full, at: performance.now() };
+  return full;
+}
+
+export default function BoutiqueEntrance({ title, cosmic, onDone }: {
   /** The shop's name, etched on the glass. */
   title: string;
   cosmic: boolean;
-  /** The doors are open: Yumi's scene may be built now, under the cloth. */
-  onDoorsOpen: () => void;
   /** It is over, or was cut short. */
   onDone: () => void;
 }) {
@@ -78,10 +103,11 @@ export default function BoutiqueEntrance({ title, cosmic, onDoorsOpen, onDone }:
     root.setAttribute("data-go", "");
     /* Without Web Animations (a test runner), it simply opens. */
     if (typeof root.animate !== "function") {
-      onDoorsOpen();
       onDone();
       return;
     }
+    const full = firstVisitToday();
+    root.setAttribute("data-length", full ? "full" : "short");
 
     const animations: Animation[] = [];
     const timers: number[] = [];
@@ -117,7 +143,8 @@ export default function BoutiqueEntrance({ title, cosmic, onDoorsOpen, onDone }:
        (2026-12-04: 0.3 s of a 4x-slowed phone). */
     const from = takeFromKey();
     const emblemBox = from ? emblem.getBoundingClientRect() : null;
-    const pieces = Array.from(page.querySelectorAll<HTMLElement>("[data-shop-catalog] li"))
+    // The short way in lights no row by row: nothing of the catalogue is measured.
+    const pieces = (full ? Array.from(page.querySelectorAll<HTMLElement>("[data-shop-catalog] li")) : [])
       .map((el) => ({ el, box: el.getBoundingClientRect() }))
       .filter(({ box }) => box.width > 20 && box.height > 20 && box.top < H && box.bottom > 0)
       .slice(0, 24);
@@ -136,7 +163,7 @@ export default function BoutiqueEntrance({ title, cosmic, onDoorsOpen, onDone }:
     const stageBox = stage?.getBoundingClientRect();
 
     /* ── the bag, from Home's key, becomes the emblem on the doors ── */
-    const BAG = from ? 420 : 0;
+    const BAG = from ? (full ? 420 : 260) : 0;
     if (from && emblemBox) {
       const box = emblemBox;
       const dx = from.x + from.w / 2 - (box.left + box.width / 2);
@@ -162,8 +189,8 @@ export default function BoutiqueEntrance({ title, cosmic, onDoorsOpen, onDone }:
     }
 
     /* ── the doors slide apart ───────────────────────────────── */
-    const OPEN = BAG + (from ? 140 : 220);
-    const OPEN_MS = 900;
+    const OPEN = BAG + (full ? (from ? 140 : 220) : 60);
+    const OPEN_MS = full ? 900 : 480;
     const glide = "cubic-bezier(0.65, 0, 0.25, 1)";
     play(left, [{ transform: "perspective(1400px) translateX(0) rotateY(0deg)" }, { transform: "perspective(1400px) translateX(-102%) rotateY(14deg)" }], {
       duration: OPEN_MS,
@@ -180,7 +207,7 @@ export default function BoutiqueEntrance({ title, cosmic, onDoorsOpen, onDone }:
     // A light passing across the glass as they move.
     root.querySelectorAll<HTMLElement>("[data-sheen]").forEach((sheen, i) =>
       play(sheen, [{ transform: "translateX(-120%)", opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: "translateX(160%)", opacity: 0 }], {
-        duration: 820,
+        duration: full ? 820 : 440,
         delay: OPEN - 120 + i * 60,
         easing: "cubic-bezier(0.4, 0, 0.3, 1)",
         fill: "both",
@@ -195,11 +222,10 @@ export default function BoutiqueEntrance({ title, cosmic, onDoorsOpen, onDone }:
     });
     play(emblem, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, delay: OPEN, fill: "forwards" });
     later(OPEN, () => interfaceSounds.reward());
-    later(OPEN + OPEN_MS * 0.7, onDoorsOpen);
 
     /* ── the lights come on, from the top, row by row ────────── */
-    const LIGHTS = OPEN + 420;
-    const LIGHTS_MS = 1100;
+    const LIGHTS = OPEN + (full ? 420 : 120);
+    const LIGHTS_MS = full ? 1100 : 480;
     /* The shade's clear top edge runs from just above the room to just
        below it (BoutiqueEntrance.module.css, .dim): by transform, so the
        compositor moves it. */
@@ -260,7 +286,7 @@ export default function BoutiqueEntrance({ title, cosmic, onDoorsOpen, onDone }:
         if (lifted || ended) return;
         lifted = true;
         watch?.disconnect();
-        const LIFT_MS = 1050;
+        const LIFT_MS = full ? 1050 : 620;
         interfaceSounds.page();
         play(
           velvet,
@@ -281,34 +307,36 @@ export default function BoutiqueEntrance({ title, cosmic, onDoorsOpen, onDone }:
             fill: "both",
           }),
         );
-        // The spot on her, and dust turning in it.
-        const spot = root.querySelector<HTMLElement>("[data-spot]")!;
-        const coneTop = Math.max(0, stageBox.top - 40);
-        Object.assign(spot.style, {
-          left: `${stageBox.left + stageBox.width * 0.15}px`,
-          top: `${coneTop}px`,
-          width: `${stageBox.width * 0.7}px`,
-          height: `${stageBox.bottom - coneTop}px`,
-          display: "block",
-        });
-        play(spot, [{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 0.8, offset: 0.7 }, { opacity: 0 }], {
-          duration: 2000,
-          delay: 160,
-          easing: "ease-in-out",
-          fill: "both",
-        });
-        for (let i = 0; i < 16; i++) {
-          const mote = add(spot, styles.mote, {
-            left: `${12 + ((i * 37) % 76)}%`,
-            top: `${20 + ((i * 53) % 70)}%`,
+        // The spot on her, and dust turning in it: the whole way in only.
+        if (full) {
+          const spot = root.querySelector<HTMLElement>("[data-spot]")!;
+          const coneTop = Math.max(0, stageBox.top - 40);
+          Object.assign(spot.style, {
+            left: `${stageBox.left + stageBox.width * 0.15}px`,
+            top: `${coneTop}px`,
+            width: `${stageBox.width * 0.7}px`,
+            height: `${stageBox.bottom - coneTop}px`,
+            display: "block",
           });
-          play(mote, [
-            { opacity: 0, transform: "translate(0, 0)" },
-            { opacity: 0.9, offset: 0.4 },
-            { opacity: 0, transform: `translate(${((i * 29) % 21) - 10}px, ${-14 - ((i * 17) % 20)}px)` },
-          ], { duration: 1500 + ((i * 41) % 600), delay: 300 + ((i * 61) % 500), easing: "ease-out", fill: "both" });
+          play(spot, [{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 0.8, offset: 0.7 }, { opacity: 0 }], {
+            duration: 2000,
+            delay: 160,
+            easing: "ease-in-out",
+            fill: "both",
+          });
+          for (let i = 0; i < 16; i++) {
+            const mote = add(spot, styles.mote, {
+              left: `${12 + ((i * 37) % 76)}%`,
+              top: `${20 + ((i * 53) % 70)}%`,
+            });
+            play(mote, [
+              { opacity: 0, transform: "translate(0, 0)" },
+              { opacity: 0.9, offset: 0.4 },
+              { opacity: 0, transform: `translate(${((i * 29) % 21) - 10}px, ${-14 - ((i * 17) % 20)}px)` },
+            ], { duration: 1500 + ((i * 41) % 600), delay: 300 + ((i * 61) % 500), easing: "ease-out", fill: "both" });
+          }
         }
-        later(LIFT_MS + 1500, end);
+        later(LIFT_MS + (full ? 1500 : 200), end);
       };
       // She is drawn: the stand's canvas says live.
       const canvas = stage?.querySelector("canvas");
@@ -323,9 +351,9 @@ export default function BoutiqueEntrance({ title, cosmic, onDoorsOpen, onDone }:
           watch.observe(canvas, { attributes: true, attributeFilter: ["data-live"] });
         }
       });
-      later(OPEN + OPEN_MS + MOST_WAIT_FOR_YUMI_MS, lift);
+      later(OPEN + OPEN_MS + (full ? MOST_WAIT_FOR_YUMI_MS : MOST_WAIT_SHORT_MS), lift);
     } else {
-      later(LIGHTS + LIGHTS_MS + 300, () => end());
+      later(LIGHTS + LIGHTS_MS + (full ? 300 : 0), () => end());
     }
 
     function end() {
@@ -335,7 +363,6 @@ export default function BoutiqueEntrance({ title, cosmic, onDoorsOpen, onDone }:
       timers.forEach((timer) => window.clearTimeout(timer));
       animations.forEach((a) => a.cancel());
       events.forEach((name) => window.removeEventListener(name, cut, { capture: true }));
-      onDoorsOpen();
       onDone();
     }
     const cut = () => end();

@@ -1,53 +1,61 @@
 "use client";
 
+import { PawPrint } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 
+import OverlayPortal from "@/components/foundation/overlays/OverlayPortal";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { fill } from "@/lib/i18n/format";
 
-import PiecePicture from "./PiecePicture";
 import styles from "./Family.module.css";
 
-/* The "+N" key on the homes (Chi, 2026-12-17: 身邊最多 3 隻，其他在家；點旁
-   邊的「+5」可以換人). At most three of Yumi's little ones stand beside her
-   there (lib/shop/besideHer.ts); this key, at her feet on the side away from
-   the egg, says how many are resting at home and opens the sheet that
-   brings one over or sends one home. Pictures and CSS only: nothing of the
+/* The paw key (Chi, 2026-12-17: 身邊最多 3 隻，其他在家; 2026-12-19:
+   寵物佩戴按鈕重新設計 icon、放左下角, the paw of the four drawn for her).
+   At most three of Yumi's little ones stand beside her, on the homes and
+   on the shop's stand (lib/shop/besideHer.ts); this key opens the sheet
+   that brings one over or sends one home, and its badge says how many are
+   resting. On the homes it sits in the screen's bottom left, across from
+   the capsules' pause key; in the shop, on the stand (`place`). Shown
+   whenever she wears a little one. Pictures and CSS only: nothing of the
    3D is made for it. */
 
 const BesideHerSheet = lazy(() => import("./BesideHerSheet"));
 
-export default function BesideHer({ beside, resting, ripe, shown }: {
+export default function BesideHer({ beside, resting, ripe, shown, place = "home", className }: {
   beside: readonly string[];
   resting: readonly string[];
   /** The one waiting to evolve, which stays beside her until it has. */
   ripe: readonly string[];
-  /** The home is at rest and nothing is up close. */
+  /** The home is at rest and nothing is up close (or the stand is drawn). */
   shown: boolean;
+  /** The screen's bottom left on the homes; in its place on the shop's stand. */
+  place?: "home" | "stand";
+  className?: string;
 }) {
   const { t, locale } = useTranslation();
   const copy = t.family;
   const [open, setOpen] = useState(false);
-  if (!resting.length && !open) return null;
+  const worn = beside.length + resting.length;
+  if (!worn && !open) return null;
   const count = resting.length.toLocaleString(locale);
+  const key = (
+    <button
+      type="button"
+      className={`${styles.petKey}${className ? ` ${className}` : ""}`}
+      data-place={place}
+      data-shown={shown && !open}
+      aria-label={resting.length ? fill(copy.besideKey, { count }) : copy.besideTitle}
+      aria-haspopup="dialog"
+      tabIndex={shown ? undefined : -1}
+      onClick={() => setOpen(true)}
+    >
+      <PawPrint size={22} strokeWidth={1.9} aria-hidden="true" />
+      {resting.length > 0 && <span className={styles.petCount} aria-hidden="true">{fill(copy.besideMore, { count })}</span>}
+    </button>
+  );
   return (
     <>
-      {resting.length > 0 && (
-        <button
-          type="button"
-          className={styles.besideKey}
-          data-shown={shown && !open}
-          aria-label={fill(copy.besideKey, { count })}
-          aria-haspopup="dialog"
-          tabIndex={shown ? undefined : -1}
-          onClick={() => setOpen(true)}
-        >
-          <span className={styles.besideFaces} aria-hidden="true">
-            {resting.slice(0, 2).map(id => <PiecePicture key={id} id={id} />)}
-          </span>
-          <span className={styles.besideCount} aria-hidden="true">{fill(copy.besideMore, { count })}</span>
-        </button>
-      )}
+      {worn > 0 && (place === "home" ? <OverlayPortal>{key}</OverlayPortal> : key)}
       {open && (
         <Suspense fallback={null}>
           <BesideHerSheet beside={beside} resting={resting} ripe={ripe} onClose={() => setOpen(false)} />

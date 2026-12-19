@@ -12,4 +12,4 @@
 /* The egg stands on her floor beside her, the "+N" key of those resting at
    home on her other side, and the close-up's key is over her head
    (components/family/Family.module.css). */
-.figure[data-fit="stage"] { --egg-x: calc(50% + var(--her-radius, 96px) * 0.86); --beside-x: calc(50% - var(--her-radius, 96px) * 0.86); --look-x: 50%; --look-y: 8px; }
+.figure[data-fit="stage"] { --egg-x: calc(50% + var(--her-radius, 96px) * 0.86); --look-x: 50%; --look-y: 8px; }

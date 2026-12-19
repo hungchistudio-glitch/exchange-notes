@@ -2,7 +2,7 @@ import { act, fireEvent, render, renderHook, screen } from "@testing-library/rea
 import { beforeEach, describe, expect, it } from "vitest";
 
 import BesideHer from "@/components/family/BesideHer";
-import { BESIDE_HER, besideHer, bringBeside, forgetBeside, littleOnes, sendHome, useBesideHer, withoutResting, type Choice } from "@/lib/shop/besideHer";
+import { BESIDE_HER, besideHer, bringBeside, forgetBeside, littleOnes, sendHome, useBesideFor, useBesideHer, withoutResting, type Choice } from "@/lib/shop/besideHer";
 import type { YumiOutfit } from "@/lib/shop/catalog";
 import { familyForPreview } from "@/lib/shop/family";
 import { GROWS_AT } from "@/lib/shop/growth";
@@ -107,6 +107,29 @@ describe("the reader's choice", () => {
     expect(result.current.beside[0]).toBe("pal-goldfish");
   });
 
+  it("puts the same three on the shop's stand, and one tried on or picked there first", () => {
+    wearForPreview(EIGHT);
+    familyForPreview({ companions: {} });
+    const home = show();
+    const three = home.result.current.beside;
+    const stand = renderHook(({ outfit, looking }) => useBesideFor(outfit, EIGHT, looking), {
+      initialProps: { outfit: EIGHT, looking: null as string | null },
+    });
+    expect(stand.result.current.beside).toEqual(three);
+    expect(stand.result.current.outfit).toEqual(home.result.current.outfit);
+    // A pet tried on that she does not wear yet comes beside her at once.
+    const trying: YumiOutfit = { ...EIGHT, necklace: "pal-bat" };
+    stand.rerender({ outfit: trying, looking: "pal-bat" });
+    expect(stand.result.current.beside[0]).toBe("pal-bat");
+    expect(stand.result.current.beside).toHaveLength(BESIDE_HER);
+    // One she wears that rests at home, picked in the catalogue, comes too.
+    const resting = home.result.current.resting[0];
+    stand.rerender({ outfit: EIGHT, looking: resting });
+    expect(stand.result.current.beside[0]).toBe(resting);
+    // Picking it is not choosing it: the homes keep their three.
+    expect(home.result.current.beside).toEqual(three);
+  });
+
   it("asks for nothing with three or fewer", () => {
     wearForPreview({ neck: "pal-fox", head: "pal-chameleon" });
     familyForPreview({ companions: {} });
@@ -116,7 +139,7 @@ describe("the reader's choice", () => {
   });
 });
 
-describe("the +N key", () => {
+describe("the paw key", () => {
   beforeEach(() => {
     window.localStorage.clear();
     forgetBeside();
@@ -137,8 +160,19 @@ describe("the +N key", () => {
     expect(buttons[3].getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("is not there when nobody is resting", () => {
-    const { container } = render(<BesideHer beside={["pal-fox"]} resting={[]} ripe={[]} shown />);
-    expect(container.innerHTML).toBe("");
+  it("is there whenever she wears a little one, with no count when nobody rests", () => {
+    render(<BesideHer beside={["pal-fox"]} resting={[]} ripe={[]} shown />);
+    const key = screen.getByRole("button", { name: "Beside Yumi" });
+    expect(key.getAttribute("data-place")).toBe("home");
+    // On the homes it is lifted out to the screen's corner.
+    expect(key.parentElement).toBe(document.body);
+    expect(key.textContent).toBe("");
+  });
+
+  it("is not there when she wears none, and stays on the stand in the shop", () => {
+    const { container, rerender } = render(<BesideHer beside={[]} resting={[]} ripe={[]} shown />);
+    expect(document.body.querySelector("[data-place]")).toBeNull();
+    rerender(<BesideHer beside={["pal-fox"]} resting={["pal-snail"]} ripe={[]} shown place="stand" />);
+    expect(container.querySelector("[data-place='stand']")?.textContent).toBe("+1");
   });
 });
