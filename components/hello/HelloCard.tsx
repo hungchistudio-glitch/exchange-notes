@@ -7,7 +7,7 @@ import { useSyncExternalStore } from "react";
 
 import useHelloSpeech, { type SpeakerPhase } from "@/hooks/hello/useHelloSpeech";
 import useTranslation from "@/hooks/i18n/useTranslation";
-import { fill, fillLanguage } from "@/lib/i18n/format";
+import { fillLanguage } from "@/lib/i18n/format";
 import {
   choicesFor,
   isOriginal,

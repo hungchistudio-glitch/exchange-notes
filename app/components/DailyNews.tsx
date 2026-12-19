@@ -3,7 +3,7 @@
 
 import useDisplayLanguages from "@/hooks/useDisplayLanguages";
 import { getLanguage, getLanguageName, type LanguageCode } from "@/lib/languages";
-import { fill, fillLanguage } from "@/lib/i18n/format";
+import { fillLanguage } from "@/lib/i18n/format";
 import { STORES, readRecord, writeRecord } from "@/lib/offline/db";
 import { Headphones, Orbit, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
