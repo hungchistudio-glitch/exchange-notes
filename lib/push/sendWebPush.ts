@@ -1,6 +1,6 @@
 import "server-only";
 
-import webPush from "web-push";
+import * as webPush from "web-push";
 
 import { normalizeTrustedPushEndpoint } from "@/lib/push/endpoint";
 
