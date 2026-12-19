@@ -6,7 +6,8 @@ const push = vi.hoisted(() => ({
 }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("web-push", () => ({ default: push }));
+// web-push 4 is ESM with named exports only (no default): mock those.
+vi.mock("web-push", () => push);
 
 import { sendWebPushNotification } from "@/lib/push/sendWebPush";
 
