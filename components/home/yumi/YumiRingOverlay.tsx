@@ -31,8 +31,7 @@ import { COACH_STEPS } from "@/components/tutorial/TutorialCoach";
 import { getCoachStep, getShownTip } from "@/lib/home/tutorialCoach";
 import { setYumiRingState } from "@/lib/home/yumiRing";
 import { openMicGuide, voiceSignal, voiceStage } from "@/lib/voice/signal";
-import { makeYumiScene } from "@/lib/yumi3d/prepareWhenIdle";
-import { sendAheadFor } from "@/lib/yumi3d/sendAhead";
+import { makeYumiScene, sendAheadFor } from "@/lib/yumi3d/prepareWhenIdle";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { createFloorFloat, rippleFloorUnder, type FloorRippleDetail } from "@/lib/home/floorRipple";
 import type { YumiFeeling } from "@/lib/home/yumiFeel";
@@ -620,7 +619,7 @@ export default function YumiRingOverlay({
   const outfit = home.outfit;
   const outfitRef = useRef(outfit);
   useEffect(() => { outfitRef.current = outfit; }, [outfit]);
-  /* The souls of what she wears, and what friends do together, before she is dressed (sendAhead.ts). */
+  /* The souls of what she wears, and what friends do together, before she is dressed (sendAheadFor). */
   useEffect(() => { sendAheadFor(outfit); }, [outfit]);
   const cancelCanvasGestureRef = useRef<(() => void) | null>(null);
   /* The camera close to one piece she wears (components/family/PieceCloseUp.tsx):

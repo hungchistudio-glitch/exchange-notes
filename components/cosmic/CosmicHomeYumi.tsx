@@ -5,8 +5,7 @@ import { useOptionalInterfaceMode } from "@/contexts/InterfaceModeContext";
 import { callEvolution } from "@/components/family/evolveCall";
 import { metFriends } from "@/lib/shop/family";
 import { useBesideHer } from "@/lib/shop/besideHer";
-import { makeYumiScene } from "@/lib/yumi3d/prepareWhenIdle";
-import { sendAheadFor } from "@/lib/yumi3d/sendAhead";
+import { makeYumiScene, sendAheadFor } from "@/lib/yumi3d/prepareWhenIdle";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { parkYumiScene, relayedOptions, takeParkedYumiScene, type YumiSceneRelay } from "@/lib/yumi3d/sceneCache";
 import { openMicGuide, voiceSignal, voiceStage } from "@/lib/voice/signal";
@@ -142,7 +141,7 @@ export default function CosmicHomeYumi({
   useEffect(() => {
     stateRef.current = { paused, mode, outfit, shrink, fit, attention, holdRest, glowRef };
   }, [paused, mode, outfit, shrink, fit, attention, holdRest, glowRef]);
-  /* The souls of what she wears, and what friends do together, before she is dressed (sendAhead.ts). */
+  /* The souls of what she wears, and what friends do together, before she is dressed (sendAheadFor). */
   useEffect(() => { sendAheadFor(outfit); }, [outfit]);
 
   useEffect(() => {
