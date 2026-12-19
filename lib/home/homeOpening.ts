@@ -212,7 +212,7 @@ export function playHomeOpening({ word, afterRelay = false }: Options): () => vo
     const tick = (now: number) => {
       const p = Math.min(1, Math.max(0, (now - begin) / length));
       const eased = 1 - Math.pow(1 - p, 3);
-      if (!borrowed.write(p >= 1 ? text : Math.round(target * eased).toLocaleString())) done = true;
+      if (!borrowed.write(p >= 1 ? text : Math.round(target * eased).toLocaleString(document.documentElement.lang || undefined))) done = true;
       if (p >= 1) done = true;
       if (!done && !ended) frames.add(requestAnimationFrame(tick));
     };

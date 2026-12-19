@@ -3,15 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f5f3ed" />
+    <meta name="theme-color" content="#e9eef4" />
     <title>Exchange Notes · Offline</title>
     <style>
       :root {
         color-scheme: light dark;
         font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
           "Segoe UI", sans-serif;
-        background: #f5f3ed;
-        color: #171717;
+        background: #e9eef4;
+        color: #0d1b2e;
       }
 
       body {
@@ -26,7 +26,7 @@
       }
 
       p:first-child {
-        color: #967022;
+        color: #2a57c2;
         font-size: 0.75rem;
         font-weight: 700;
         letter-spacing: 0.12em;
@@ -35,7 +35,7 @@
 
       h1 {
         margin: 0.75rem 0 0;
-        font-family: Georgia, serif;
+        font-family: inherit;
         font-size: clamp(2.4rem, 9vw, 4.5rem);
         font-weight: 500;
         letter-spacing: -0.05em;
@@ -43,7 +43,7 @@
       }
 
       p {
-        color: #5f5c55;
+        color: #43546b;
         line-height: 1.65;
       }
 
@@ -62,11 +62,11 @@
       @media (prefers-color-scheme: dark) {
         :root {
           background: #070b12;
-          color: #f5f2e8;
+          color: #e4ecee;
         }
 
         p {
-          color: #c8c3b8;
+          color: #b8c7d0;
         }
       }
     </style>
@@ -88,7 +88,8 @@
        * In the reader's display language. This page is a static file served
        * by the service worker with no app around it, so it reads the same
        * cookie and storage key the app writes (lib/appPreferences.ts) and
-       * carries its own five lines. English, like the app, when nothing has
+       * carries its own lines, in all seven languages (Japanese and Korean were
+       * missing until the 2026-12-17 audit). English, like the app, when nothing has
        * been chosen yet.
        */
       (function () {
@@ -127,6 +128,20 @@
             heading: "Sei offline.",
             body: "Le tue pagine private non sono state salvate nella cache del browser. Riconnettiti per continuare in sicurezza.",
             retry: "Riprova",
+          },
+          japanese: {
+            lang: "ja",
+            title: "Exchange Notes · オフライン",
+            heading: "オフラインです。",
+            body: "プライバシーを守るため、個人のページはブラウザのキャッシュに保存していません。ネットワークにつながったら、安全に続きから使えます。",
+            retry: "もう一度試す",
+          },
+          korean: {
+            lang: "ko",
+            title: "Exchange Notes · 오프라인",
+            heading: "오프라인 상태예요.",
+            body: "개인 페이지는 개인정보 보호를 위해 브라우저 캐시에 저장하지 않았어요. 다시 연결되면 안전하게 이어서 사용할 수 있어요.",
+            retry: "다시 시도",
           },
         };
         var KEY = "exchange-notes-interface-language";

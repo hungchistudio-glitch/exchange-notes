@@ -2429,7 +2429,7 @@ const english: TranslationDictionary = {
         removeWordAriaLabel: "Remove word from collection",
         word: "word",
         words: "words",
-        inCollection: "in this collection",
+        countLine: "{count} {word} in this collection",
       },
     },
 

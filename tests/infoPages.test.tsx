@@ -9,6 +9,10 @@ import { getInterfaceLanguageMeta } from "@/lib/languages";
 import { buildSettingsSearchIndex, matchSettingsEntries } from "@/components/settings/settingsSearchIndex";
 import { clearChosenBeforeSignIn, readChosenBeforeSignIn } from "@/lib/preferences/pendingChoices";
 
+// French sets its marks off with a narrow no-break space (U+202F); the page's
+// text is read with its spaces collapsed, so the expected text is too.
+const byText = (text: string) => screen.getByText(text.replace(/\s+/g, " ").trim());
+
 vi.mock("@/components/settings/TutorialSettingsButton", () => ({ default: () => <button>Tour</button> }));
 
 beforeAll(async () => {
@@ -38,23 +42,23 @@ describe("localized information pages", { timeout: 20_000 }, () => {
         expect(screen.getByRole("main")).toHaveAttribute("lang", htmlLang);
         expect(screen.getByRole("heading", { level: 1, name: copy.nav[page] })).toBeVisible();
         if (page === "about") {
-          for (const paragraph of copy.about.story) expect(screen.getByText(paragraph)).toBeVisible();
-          for (const feature of copy.about.features) expect(screen.getByText(feature.body)).toBeVisible();
-          expect(screen.getByText(copy.about.greeting)).toBeVisible();
+          for (const paragraph of copy.about.story) expect(byText(paragraph)).toBeVisible();
+          for (const feature of copy.about.features) expect(byText(feature.body)).toBeVisible();
+          expect(byText(copy.about.greeting)).toBeVisible();
         } else if (page === "community") {
-          for (const section of copy.community.rules) expect(screen.getByText(section.body)).toBeVisible();
+          for (const section of copy.community.rules) expect(byText(section.body)).toBeVisible();
         } else {
           const doc = legal[page];
-          expect(screen.getByText(formatEffective(legal, htmlLang))).toBeVisible();
-          expect(screen.getByText(doc.summaryTitle)).toBeVisible();
-          for (const point of doc.summary) expect(screen.getByText(point)).toBeVisible();
+          expect(byText(formatEffective(legal, htmlLang))).toBeVisible();
+          expect(byText(doc.summaryTitle)).toBeVisible();
+          for (const point of doc.summary) expect(byText(point)).toBeVisible();
           for (const section of doc.sections) {
             expect(screen.getByRole("heading", { level: 2, name: section.title })).toBeVisible();
             for (const text of [...(section.body ?? []), ...(section.points ?? []), ...(section.after ?? [])]) {
-              expect(screen.getByText(text)).toBeVisible();
+              expect(byText(text)).toBeVisible();
             }
           }
-          expect(screen.getByText(doc.contact)).toBeVisible();
+          expect(byText(doc.contact)).toBeVisible();
         }
         expect(screen.getByRole("link", { name: new RegExp(INFO_CONTACT_EMAIL) })).toHaveAttribute("href", `mailto:${INFO_CONTACT_EMAIL}`);
         const related = screen.getByRole("navigation", { name: copy.nav.related });
@@ -70,7 +74,7 @@ describe("localized information pages", { timeout: 20_000 }, () => {
       const copy = i18n.getTranslations(language)!.info;
       await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(copy.nav.privacy));
       const legal = await loadLegalCopy(language);
-      await waitFor(() => expect(screen.getByText(legal.privacy.intro)).toBeVisible());
+      await waitFor(() => expect(byText(legal.privacy.intro)).toBeVisible());
       expect(getInterfaceLanguage()).toBe(language);
     }
     expect(readChosenBeforeSignIn()).toContain("interfaceLanguage");
@@ -168,7 +172,7 @@ describe("where these pages sit in the app", () => {
     for (const page of ["about", "community", "privacy", "terms"] as const) {
       const view = render(<InfoPage page={page} />);
       const email = screen.getByRole("link", { name: new RegExp(INFO_CONTACT_EMAIL) });
-      const planet = screen.getByText(copy.about.planet);
+      const planet = byText(copy.about.planet);
 
       expect(planet).toBeVisible();
       expect(
@@ -222,6 +226,6 @@ describe("the privacy policy and terms", () => {
 
   it("renders the public terms page from the loaded copy", async () => {
     render(<InfoPage page="terms" publicView />);
-    expect(screen.getByText((await loadLegalCopy("english")).terms.intro)).toBeVisible();
+    expect(byText((await loadLegalCopy("english")).terms.intro)).toBeVisible();
   });
 });

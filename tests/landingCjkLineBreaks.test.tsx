@@ -70,8 +70,13 @@ describe("the titles carry their breaks", () => {
     const focus = render(<FocusWords text="你不必今天學會所有事情。" />);
     expect(focus.container.querySelectorAll("wbr").length).toBeGreaterThan(8);
     focus.unmount();
+    // About's words break between Japanese phrases only (breakGroups, the
+    // 2026-12-17 audit's 「っ」 at a line's start): ひとことを｜交換して、｜別の｜見方に｜出会う。
     const said = render(<SaidWords text="ひとことを交換して、別の見方に出会う。" mark="focus" />);
-    expect(said.container.querySelectorAll("wbr").length).toBeGreaterThan(10);
+    expect(said.container.querySelectorAll("wbr")).toHaveLength(4);
+    said.unmount();
+    const small = render(<SaidWords text="探ってみましょう。" mark="say" />);
+    expect(small.container.querySelectorAll("wbr")).toHaveLength(0);
   });
 });
 

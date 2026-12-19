@@ -84,7 +84,9 @@ export function TitleText({
   }, [text]);
   return (
     <span ref={ref} className={className} data-title-text="" data-title-clipped={clipped ? "" : undefined}>
-      {clipped ? <span data-title-real=""><Phrased text={text} /></span> : <Phrased text={text} />}
+      {/* A gilt name stays one run of text: iOS Safari does not repaint a
+          clipped background over a child (see `clipped` above). */}
+      {clipped ? <span data-title-real="">{text}</span> : <Phrased text={text} />}
     </span>
   );
 }
@@ -132,13 +134,17 @@ export default function PageTitle({
             <TitleText text={title} className="min-w-0" />
           </h1>
 
-          {subtitle ? (
-            <p className="mt-1.5 text-[0.9375rem] leading-6 text-ink-soft">{typeof subtitle === "string" ? <Phrased text={subtitle} /> : subtitle}</p>
-          ) : null}
         </div>
 
         {action ? <div className="shrink-0 pt-1">{action}</div> : null}
       </div>
+
+      {/* Under the title and its keys, across the whole width: beside the
+          news page's keys it was squeezed into a column a few words wide at
+          the large font (the 2026-12-17 audit). */}
+      {subtitle ? (
+        <p className="mt-1.5 text-[0.9375rem] leading-6 text-ink-soft">{typeof subtitle === "string" ? <Phrased text={subtitle} /> : subtitle}</p>
+      ) : null}
     </header>
   );
 }

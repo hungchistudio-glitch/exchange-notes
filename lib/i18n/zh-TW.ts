@@ -24,7 +24,7 @@ const traditionalChinese: TranslationDictionary = {
     voiceReady: "說出你剛聽到的字。",
     voiceStart: "開始說話",
     voiceUnavailable: "此環境無法使用語音，請改用輸入查字。",
-    preview: "本機試閱・內建字典，不會修改帳號或獎勵。",
+    preview: "本機試閱·內建字典，不會修改帳號或獎勵。",
     saveFailed: "無法收藏，請再試一次。"
   },
   info,
@@ -35,9 +35,9 @@ const traditionalChinese: TranslationDictionary = {
     pendingOne: "1 筆更動等待同步",
     pendingMany: "{count} 筆更動等待同步",
     savedLocally: "已存在這台裝置",
-    weakLabel: "訊號弱・先顯示手機上的資料",
-    keptOffline: "離線中・顯示 {when} 的內容",
-    keptWeak: "訊號弱・顯示 {when} 的內容",
+    weakLabel: "訊號弱·先顯示手機上的資料",
+    keptOffline: "離線中·顯示 {when} 的內容",
+    keptWeak: "訊號弱·顯示 {when} 的內容",
     keptToday: "今天 {time}",
   },
   meta: {
@@ -905,7 +905,7 @@ const traditionalChinese: TranslationDictionary = {
   },
 
   discover: {
-    knownWordsHint: "發光的是你學過的字・長按任何字可以查",
+    knownWordsHint: "發光的是你學過的字·長按任何字可以查",
     title: "探索",
     eyebrow: "Exchange Notes",
     subtitle: "從今日的重要新聞學{language}。",
@@ -1395,7 +1395,7 @@ const traditionalChinese: TranslationDictionary = {
   listen: {
     eyebrow: "通勤收聽",
     title: "收聽模式",
-    subtitle: "今天要複習的字和新聞，一個接一個念給你聽",
+    subtitle: "今天要複習的字和新聞，一個接一個念給你聽。",
     sources: "要聽什麼",
     words: "單字（{count}）",
     news: "新聞（{count}）",
@@ -1768,7 +1768,7 @@ const traditionalChinese: TranslationDictionary = {
         hiragana: "平假名",
         katakana: "片假名",
         basic: "清音",
-        voiced: "濁音・半濁音",
+        voiced: "濁音·半濁音",
         combined: "拗音",
         consonants: "子音",
         vowels: "母音",
@@ -2403,7 +2403,7 @@ const traditionalChinese: TranslationDictionary = {
         removeWordAriaLabel: "從收藏分類移除單字",
         word: "個單字",
         words: "個單字",
-        inCollection: "",
+        countLine: "{count} {word}",
       },
     },
 
@@ -3014,7 +3014,7 @@ const traditionalChinese: TranslationDictionary = {
 
     pocketKeys: {
 
-      rowTitle: "Yumi 隨行查字・分享",
+      rowTitle: "Yumi 隨行查字·分享",
 
       rowDescription: "從其他 App 分享時查字與收藏用的專屬鑰匙",
 
@@ -3366,7 +3366,7 @@ const traditionalChinese: TranslationDictionary = {
     },
     loading: "正在數膠囊…",
     toCosmic: "切換到 Cosmic 模式",
-    toStandard: "切換到 Standard 模式",
+    toStandard: "切換到標準模式",
     language: "介面語言",
     freeTryOn: "試戴免費",
     preview: "預覽 · 不會用掉真的膠囊",
@@ -3681,14 +3681,14 @@ const traditionalChinese: TranslationDictionary = {
       progressLabel: "距離下一件夜鱗飾品：已贏 {total} 個字中的 {count} 個；已解開 {size} 件中的 {held} 件。",
       collectionComplete: "24 件夜鱗全數解開",
       title: "贏下第三個字，解開了",
-      isNew: "夜鱗典藏・已收進衣櫥",
+      isNew: "夜鱗典藏·已收進衣櫥",
       allHeld: "夜鱗典藏已經全部是你的了。",
       wear: "穿戴",
       wearing: "穿戴中…",
       worn: "已穿上",
       wearFailed: "沒有穿上，但已收進衣櫥。",
       carryOn: "繼續",
-      revealSeal: "第 {seal} 號・夜鱗典藏",
+      revealSeal: "第 {seal} 號·夜鱗典藏",
     },
     close: "關閉",
     reviewPage: {
@@ -3749,8 +3749,8 @@ const traditionalChinese: TranslationDictionary = {
     rewardCookies: "額外 +{count} 顆膠囊，不計入每天 333",
     rewardItem: "已收進衣櫥",
     rewardLimited: "神話秘藏",
-    revealSeal: "{origin}・神話秘藏",
-    revealShelfSeal: "中等寶箱・Yumi 商店",
+    revealSeal: "{origin}·神話秘藏",
+    revealShelfSeal: "中等寶箱·Yumi 商店",
     revealShelfIntro: "寶箱為你帶來一件商店架上的飾品，已經收進衣櫥。",
     origins: {
       greek: "希臘神話",
@@ -3798,14 +3798,14 @@ const traditionalChinese: TranslationDictionary = {
     progressLabel: "距離下一件遺物：已完成 {total} 段中的 {count} 段；已找到 {size} 件遺物中的 {held} 件。",
     collectionComplete: "17 件遺物全數到手",
     relicTitle: "這趟航行帶回",
-    relicNew: "織星遺物・已收進衣櫥",
+    relicNew: "織星遺物·已收進衣櫥",
     wear: "穿戴",
     wearing: "穿戴中…",
     worn: "已穿上",
     wearFailed: "沒有穿上，但已收進衣櫥。",
     carryOn: "繼續",
     relicsAllHeld: "你已擁有全部遺物，這趟航行帶回的是旅程本身。",
-    revealSeal: "封印 {seal}・織星遺物",
+    revealSeal: "封印 {seal}·織星遺物",
     revealClose: "關閉",
   },
   games: {
@@ -3921,7 +3921,7 @@ const traditionalChinese: TranslationDictionary = {
     scanCaption: "掃描前往",
     fillOnCreate: "其他語言會在建立時翻好。",
     chooseWord: "先選一個字。",
-    previewBadge: "預覽・尚未公開",
+    previewBadge: "預覽·尚未公開",
     shareText: "{name} 的 Yumi 想送你一個字：{word}",
   },
 };

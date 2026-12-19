@@ -139,13 +139,18 @@
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  white-space: nowrap;
 }
 
+/* Two lines where the name is long, never cut ("POSTE DE COMMA…", "PUENTE
+   DE MA…" at the large font: the 2026-12-17 audit). */
 .identityName {
+  display: -webkit-box;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.35;
+  text-wrap-style: balance;
 }
 
 .identityDot {

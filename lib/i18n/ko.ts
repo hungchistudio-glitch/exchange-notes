@@ -1499,7 +1499,7 @@ const korean: TranslationDictionary = {
     playAgain: "다시 재생",
     openLab: "발음 랩 열기",
     backToVocabulary: "단어장으로 돌아가기",
-    badge: "Yumi Voice",
+    badge: "Yumi 목소리",
   },
   pronunciation: {
     backToVocabulary: "내 단어로 돌아가기",
@@ -2276,7 +2276,7 @@ const korean: TranslationDictionary = {
         removeWordAriaLabel: "컬렉션에서 단어 빼기",
         word: "단어",
         words: "단어",
-        inCollection: "이 컬렉션에",
+        countLine: "이 컬렉션에 {word} {count}개",
       },
     },
     detail: {

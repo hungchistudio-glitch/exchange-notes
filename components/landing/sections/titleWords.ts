@@ -58,7 +58,7 @@ export const SECTION_TITLE_WORDS: Record<SectionTitleKey, TitleWords> = {
     japanese: { word: "今日", lang: "ja" },
     korean: { word: "오늘", lang: "ko" },
     spanish: { word: "hoy", lang: "es" },
-    french: { word: "aujourd'hui", lang: "fr" },
+    french: { word: "aujourd’hui", lang: "fr" },
     italian: { word: "oggi", lang: "it" },
   },
 };

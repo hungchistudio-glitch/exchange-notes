@@ -2301,7 +2301,8 @@ export type TranslationDictionary = {
         removeWordAriaLabel: string;
         word: string;
         words: string;
-        inCollection: string;
+        /** The whole line, so each language orders it: {count} and {word} (the word or words). */
+        countLine: string;
       };
     };
 

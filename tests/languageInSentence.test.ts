@@ -16,7 +16,7 @@ describe("a language named inside a sentence", () => {
   it("is lower case in Spanish, French and Italian", () => {
     expect(fillLanguage(es.speakPage.eyebrow, getLanguageName("en", "spanish"), "spanish")).toBe("Pronunciación en inglés");
     expect(fillLanguage(fr.cosmic.omni.placeholderHeard, getLanguageName("en", "french"), "french")).toBe(
-      "Quelque chose en anglais que vous avez entendu ?",
+      "Quelque chose en anglais que vous avez entendu\u202f?",
     );
     expect(fillLanguage(it_.cosmic.omni.placeholderHeard, getLanguageName("en", "italian"), "italian")).toBe(
       "Qualcosa in inglese che hai sentito?",
@@ -28,7 +28,7 @@ describe("a language named inside a sentence", () => {
 
   it("keeps its capital where it opens the sentence", () => {
     expect(fillLanguage(es.discover.subtitle, getLanguageName("en", "spanish"), "spanish")).toMatch(/^Inglés: /);
-    expect(fillLanguage(fr.discover.subtitle, getLanguageName("ja", "french"), "french")).toMatch(/^Japonais : /);
+    expect(fillLanguage(fr.discover.subtitle, getLanguageName("ja", "french"), "french")).toMatch(/^Japonais\u202f: /);
   });
 
   it("keeps its capital in English", () => {

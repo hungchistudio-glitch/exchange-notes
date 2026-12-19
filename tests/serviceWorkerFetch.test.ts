@@ -18,7 +18,7 @@ type FakeFetchEvent = {
 
 const SOURCE = readFileSync(join(process.cwd(), "public/sw.js"), "utf8");
 const ORIGIN = "https://app.test";
-const STATIC_CACHE = "exchange-notes-v5";
+const STATIC_CACHE = "exchange-notes-v6";
 const PAGE_CACHE = "exchange-notes-pages-v1";
 
 let listeners: Map<string, Handler>;

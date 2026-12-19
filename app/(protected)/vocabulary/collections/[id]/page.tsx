@@ -10,7 +10,7 @@ import Screen from "@/components/foundation/layout/Screen";
 import SwipeActionRow from "@/components/foundation/interaction/SwipeActionRow";
 import VocabularyCard from "@/components/vocabulary/VocabularyCard";
 import useTranslation from "@/hooks/i18n/useTranslation";
-import { plural } from "@/lib/i18n/format";
+import { fill, plural } from "@/lib/i18n/format";
 import {
   listCollections,
   listCollectionWords,
@@ -118,8 +118,7 @@ export default function CollectionDetailPage() {
       <div className="px-4">
         {!loading && items.length > 0 && (
           <p className="mt-2 text-sm text-ink-faint">
-            {items.length} {plural(items.length, locale, copy.word, copy.words)}{" "}
-            {copy.inCollection}
+            {fill(copy.countLine, { count: items.length, word: plural(items.length, locale, copy.word, copy.words) })}
           </p>
         )}
 
