@@ -87,9 +87,11 @@ import { hasSoul } from "@/lib/shop/soulPieces";
 import { markScrolling } from "@/lib/shop/scrollQuiet";
 import { ShopClosedError, type HatchResult, type ShopWallet, type WardrobeState } from "@/lib/shop/wallet";
 import { setWornOutfit } from "@/lib/shop/wornOutfit";
-import { useBesideFor, withoutResting } from "@/lib/shop/besideHer";
+import { after as seatAfter, seat, seatInTurn, seatsFor, type Seat, useBesideFor, withoutResting } from "@/lib/shop/besideHer";
 import BesideHer from "@/components/family/BesideHer";
-import { familyForPreview, FRIENDSHIPS_IN_ALL, getFamily, tellFamily, useFamily } from "@/lib/shop/family";
+import SeatChooser, { replacesNote } from "@/components/family/SeatChooser";
+import { familyForPreview, formOf, FRIENDSHIPS_IN_ALL, getFamily, tellFamily, useFamily } from "@/lib/shop/family";
+import { formName } from "@/lib/shop/formNames";
 import { tellSky } from "@/lib/shop/soulSigns";
 
 import EnergyCookie from "./EnergyCookie";
@@ -218,6 +220,12 @@ export default function YumiShop({
     if (left && !preview) setWornOutfit(left.state.outfit);
   }, [preview]);
   const [hatchedWear, setHatchedWear] = useState<"wearing" | "worn" | "failed" | null>(null);
+  /* A little one put on here with every seat beside her taken (Chi,
+     2026-12-19: 商店穿上也一樣問): who goes home, asked over the reveal for
+     one just hatched (`hatchedSeat`, before it is put on) and in a sheet for
+     the rest (`seating`, once it is on: closing it keeps the new one home). */
+  const [hatchedSeat, setHatchedSeat] = useState<Seat | null>(null);
+  const [seating, setSeating] = useState<Seat[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [celebrateKey, setCelebrateKey] = useState(0);
@@ -631,11 +639,24 @@ export default function YumiShop({
     setDraft(worn);
   }
 
-  async function save(outfit: YumiOutfit, after: WardrobeState, message: string) {
+  async function save(outfit: YumiOutfit, after: WardrobeState, message: string, placed?: { seat: Seat; goingHome: string | null }) {
     const saved = await wallet.wear(outfitToKeep(outfit, after.outfit, new Set(after.owned)));
+    // Seated as she is dressed: the homes never show a new one resting for a moment first.
+    const coming = seatsFor(after.outfit, saved.outfit);
+    if (placed) {
+      const now = seat(placed.seat, placed.goingHome);
+      setSeating(seatInTurn(coming.filter(one => one.id !== placed.seat.id).map(one => seatAfter(one, now))));
+    } else setSeating(seatInTurn(coming));
     setState(saved);
     if (!preview) setWornOutfit(saved.outfit);
     setNotice(message);
+  }
+  /* The sheet's answer for its first: then the next, if one is still to be asked about. */
+  function seatChosen(goingHome: string | null) {
+    const [first, ...rest] = seating;
+    if (!first) return;
+    const now = seat(first, goingHome);
+    setSeating(seatInTurn(rest.map(one => seatAfter(one, now))));
   }
 
   function putOn() {
@@ -687,13 +708,17 @@ export default function YumiShop({
     if (!preview) setWornOutfit(result.state.outfit);
     if (result.item) setSelectedId(result.item);
   }
-  function wearHatched() {
+  function wearHatched(goingHome?: string | null) {
     const item = shopItem(hatchedId);
     if (!item || pendingWrite.current) return;
-    setHatchedWear("wearing");
     const withItem = { ...state.outfit, [item.slot]: item.id };
+    // Every seat beside her taken: asked on the reveal first.
+    const [first] = seatsFor(state.outfit, withItem);
+    if (first?.full && goingHome === undefined) { setHatchedSeat(first); return; }
+    setHatchedSeat(null);
+    setHatchedWear("wearing");
     void runWrite(async () => {
-      await save(withItem, state, copy.saved);
+      await save(withItem, state, copy.saved, first ? { seat: first, goingHome: goingHome ?? null } : undefined);
       setDraft(withItem);
     }).then(done => setHatchedWear(done ? "worn" : "failed"));
   }
@@ -1617,6 +1642,23 @@ export default function YumiShop({
         )}
       </BottomSheet>
 
+      <BottomSheet
+        open={seating.length > 0 && !hatchedId}
+        onClose={() => seatChosen(null)}
+        title={t.family.besideTitle}
+      >
+        {seating[0] && (
+          <SeatChooser
+            key={seating[0].id}
+            seat={seating[0]}
+            name={formName(seating[0].id, formOf(seating[0].id), language)}
+            on="sheet"
+            onPick={goingHome => seatChosen(goingHome)}
+            onKeepHome={() => seatChosen(null)}
+          />
+        )}
+      </BottomSheet>
+
       {hatchedId && (() => {
         const item = hatchlingItem(hatchedId);
         if (!item) return null;
@@ -1632,13 +1674,25 @@ export default function YumiShop({
               seal: fill(copy.egg.revealSeal, { count: (hatched.length + (owned.has(item.id) ? 0 : 1)).toLocaleString(locale), total: HATCHLING_ITEMS.length }),
               wear: words.wear, wearing: words.wearing, worn: words.worn, wearFailed: words.wearFailed, carryOn: words.carryOn,
               close: copy.egg.close,
+              wearNote: replacesNote(worn, item, { replaces: t.family.replaces, slots: copy.browse.departments }, language),
             }}
             wear={hatchedWear}
             isWorn={hatchedWear === "worn" || worn[item.slot] === item.id}
-            onWear={wearHatched}
+            onWear={() => wearHatched()}
             onHatched={tellHatched}
-            onCarryOn={() => setHatchedId(null)}
-            onClose={() => { tellHatched(); setHatchedId(null); }}
+            onCarryOn={() => { setHatchedSeat(null); setHatchedId(null); }}
+            onClose={() => { tellHatched(); setHatchedSeat(null); setHatchedId(null); }}
+            choose={hatchedSeat && (
+              <SeatChooser
+                seat={hatchedSeat}
+                name={formName(item.id, formOf(item.id), language)}
+                on="reveal"
+                busy={busy}
+                onPick={goingHome => wearHatched(goingHome)}
+                onKeepHome={() => wearHatched(null)}
+                onBack={() => setHatchedSeat(null)}
+              />
+            )}
           />
         );
       })()}

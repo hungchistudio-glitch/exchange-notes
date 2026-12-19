@@ -31,7 +31,7 @@ import { COACH_STEPS } from "@/components/tutorial/TutorialCoach";
 import { getCoachStep, getShownTip } from "@/lib/home/tutorialCoach";
 import { setYumiRingState } from "@/lib/home/yumiRing";
 import { openMicGuide, voiceSignal, voiceStage } from "@/lib/voice/signal";
-import { makeYumiScene, sendAheadFor } from "@/lib/yumi3d/prepareWhenIdle";
+import { coveredWhole, makeYumiScene, sendAheadFor } from "@/lib/yumi3d/prepareWhenIdle";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { createFloorFloat, rippleFloorUnder, type FloorRippleDetail } from "@/lib/home/floorRipple";
 import type { YumiFeeling } from "@/lib/home/yumiFeel";
@@ -1248,7 +1248,7 @@ export default function YumiRingOverlay({
         afterFrame.port1.onmessage = () => {
           if (cancelled || !handle) return;
           drawn = readPlaces();
-          covered = !lentRef.current && somethingElseIsUp() && hiddenUnderSheet(handle.eyeScreenPosition(), drawn);
+          covered = !lentRef.current && (coveredWhole() || (somethingElseIsUp() && hiddenUnderSheet(handle.eyeScreenPosition(), drawn)));
         };
         void import("@/lib/home/yumiFeel").then(module => {
           if (cancelled) return;

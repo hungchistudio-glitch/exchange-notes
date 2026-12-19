@@ -5,15 +5,18 @@ import { createPortal } from "react-dom";
 
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { fill } from "@/lib/i18n/format";
+import { seat, seatInTurn, seatsFor, type Seat } from "@/lib/shop/besideHer";
 import { EGG_ID, HATCHLING_ITEMS, hatchlingItem } from "@/lib/shop/companionCollection";
 import type { YumiOutfit } from "@/lib/shop/catalog";
-import { familyForPreview, familyIsPreview, getFamily, tellFamily } from "@/lib/shop/family";
+import { familyForPreview, familyIsPreview, formOf, getFamily, tellFamily } from "@/lib/shop/family";
+import { formName } from "@/lib/shop/formNames";
 import type { EggState, HatchResult } from "@/lib/shop/wallet";
-import { setWornOutfit, wearForPreview } from "@/lib/shop/wornOutfit";
+import { getWornOutfit, setWornOutfit, wearForPreview } from "@/lib/shop/wornOutfit";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 
 import EggShade from "./EggShade";
 import PiecePicture from "./PiecePicture";
+import SeatChooser, { replacesNote } from "./SeatChooser";
 import styles from "./Family.module.css";
 
 /* 蛋會在首頁告訴你 (Chi, 2026-12-10). Once the egg has had all its words it
@@ -63,6 +66,9 @@ export default function EggAtHome({ egg, shown, scene, outfit, hatchlings }: {
   const [phase, setPhase] = useState<"waiting" | "opening" | "failed">("waiting");
   const [hatched, setHatched] = useState<{ id: string; count: number } | null>(null);
   const [wear, setWear] = useState<"wearing" | "worn" | "failed" | null>(null);
+  /* Wear it pressed with every seat beside her taken: who goes home (Chi,
+     2026-12-19: 如果已佩戴三個寵物在身邊，應該要有選擇替換掉哪個寵物). */
+  const [choosing, setChoosing] = useState<Seat | null>(null);
   const unopened = useRef<HatchResult | null>(null);
   const keyRef = useRef<HTMLButtonElement | null>(null);
   const standing = !!egg && !hatched;
@@ -173,17 +179,35 @@ export default function EggAtHome({ egg, shown, scene, outfit, hatchlings }: {
     if (familyIsPreview()) familyForPreview(result.state);
     else { tellFamily(result.state); setWornOutfit(result.state.outfit); }
   }
-  async function putOn() {
+  /* What she wears now: all of it, the resting ones too (`outfit` has only those beside her). */
+  const wearing = () => (familyIsPreview() ? outfit : getWornOutfit());
+  function askToWear() {
     const item = hatchlingItem(hatched?.id);
     if (!item || wear === "wearing") return;
     tell();
+    const before = wearing();
+    const [first] = seatsFor(before, { ...before, [item.slot]: item.id });
+    if (first?.full) { setChoosing(first); return; }
+    void putOn(first ? { seat: first, goingHome: null } : null);
+  }
+  async function putOn(placed: { seat: Seat; goingHome: string | null } | null) {
+    const item = hatchlingItem(hatched?.id);
+    if (!item || wear === "wearing") return;
+    tell();
+    setChoosing(null);
     setWear("wearing");
+    // Seated as she is dressed, so the home never shows it resting for a moment first.
+    const place = () => { if (placed) seat(placed.seat, placed.goingHome); };
     try {
-      if (familyIsPreview()) wearForPreview({ ...outfit, [item.slot]: item.id });
+      if (familyIsPreview()) { place(); wearForPreview({ ...outfit, [item.slot]: item.id }); }
       else {
         const shop = await wallet();
         const { outfit: now } = await shop.load();
-        setWornOutfit((await shop.wear({ ...now, [item.slot]: item.id })).outfit);
+        const saved = await shop.wear({ ...now, [item.slot]: item.id });
+        // Another device may have dressed her since: who is new is worked out from what was there.
+        if (placed) place();
+        else seatInTurn(seatsFor(now, saved.outfit));
+        setWornOutfit(saved.outfit);
       }
       setWear("worn");
     } catch {
@@ -248,10 +272,21 @@ export default function EggAtHome({ egg, shown, scene, outfit, hatchlings }: {
               seal: fill(shop.egg.revealSeal, { count: hatched.count.toLocaleString(locale), total: HATCHLING_ITEMS.length }),
               wear: words.wear, wearing: words.wearing, worn: words.worn, wearFailed: words.wearFailed, carryOn: words.carryOn,
               close: shop.egg.close,
+              wearNote: replacesNote(wearing(), item, { replaces: copy.replaces, slots: shop.browse.departments }, language),
             }}
             wear={wear}
             isWorn={wear === "worn"}
-            onWear={() => void putOn()}
+            onWear={askToWear}
+            choose={choosing && (
+              <SeatChooser
+                seat={choosing}
+                name={formName(item.id, formOf(item.id), language)}
+                on="reveal"
+                onPick={goingHome => void putOn({ seat: choosing, goingHome })}
+                onKeepHome={() => void putOn({ seat: choosing, goingHome: null })}
+                onBack={() => setChoosing(null)}
+              />
+            )}
             onHatched={tell}
             onCarryOn={() => { tell(); setHatched(null); }}
             onClose={() => { tell(); setHatched(null); }}

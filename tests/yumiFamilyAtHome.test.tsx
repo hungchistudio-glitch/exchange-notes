@@ -23,9 +23,11 @@ vi.mock("@/lib/spokenWords", async original => ({ ...(await original<typeof impo
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({}) }));
 vi.mock("@/lib/shop/wallet", async original => ({ ...(await original<typeof import("@/lib/shop/wallet")>()), createSupabaseWallet: () => services.wallet }));
 vi.mock("@/components/starweaver/RelicReveal", () => ({
-  default: ({ item, onHatched, onWear, onCarryOn }: { item: { id: string }; onHatched: () => void; onWear: () => void; onCarryOn: () => void }) => (
-    <div data-testid="reveal" data-item={item.id}>
+  default: ({ item, labels, wear, onHatched, onWear, onCarryOn, choose }: { item: { id: string }; labels: { wearNote?: string | null }; wear: string | null; onHatched: () => void; onWear: () => void; onCarryOn: () => void; choose?: React.ReactNode }) => (
+    <div data-testid="reveal" data-item={item.id} data-wear={wear ?? ""}>
       <button onClick={onHatched}>shell opens</button><button onClick={onWear}>wear</button><button onClick={onCarryOn}>carry on</button>
+      {labels.wearNote && <span data-testid="note">{labels.wearNote}</span>}
+      {choose}
     </div>
   ),
 }));
@@ -109,6 +111,53 @@ describe("the egg at home", () => {
     expect(Object.keys(getFamily().companions)).toEqual(["hatch-dragon"]);
     fireEvent.click(screen.getByText("carry on"));
     expect(screen.queryByTestId("reveal")).toBeNull();
+  });
+
+  /* Chi, 2026-12-19: 如果已佩戴三個寵物在身邊，應該要有選擇替換掉哪個寵物. */
+  const THREE_BESIDE = { neck: "pal-fox", head: "pal-hermit-crab", earrings: "pal-bat" };
+  const before = told({ companions: { "pal-fox": { since: 0, words: 1 }, "pal-hermit-crab": { since: 0, words: 1 }, "pal-bat": { since: 0, words: 1 } } });
+  it("asks who goes home when every seat beside her is taken, and seats the new one", async () => {
+    const [{ default: EggAtHome }, { forgetBeside, besideNow }] = await Promise.all([import("@/components/family/EggAtHome"), import("@/lib/shop/besideHer")]);
+    window.localStorage.clear();
+    forgetBeside();
+    const state = { ...before, companions: { ...before.companions, "hatch-cloud-lamb": { since: Date.now(), words: 0 } }, outfit: THREE_BESIDE };
+    services.wallet.hatch.mockResolvedValue({ item: "hatch-cloud-lamb", state });
+    services.wallet.load.mockResolvedValue({ outfit: THREE_BESIDE });
+    services.wallet.wear.mockImplementation(async (outfit: object) => ({ outfit }));
+    render(<EggAtHome egg={ready} shown outfit={THREE_BESIDE} hatchlings={0} />);
+    fireEvent.click(screen.getByRole("button", { name: /rocking/ }));
+    fireEvent.click(await screen.findByText("shell opens"));
+    // Its slot is empty: nothing comes off.
+    expect(screen.queryByTestId("note")).toBeNull();
+    fireEvent.click(screen.getByText("wear"));
+    const faces = screen.getAllByRole("listitem").map(item => item.querySelector("button")!);
+    expect(faces).toHaveLength(3);
+    expect(services.wallet.wear).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Hermit/i }));
+    await waitFor(() => expect(screen.getByTestId("reveal")).toHaveAttribute("data-wear", "worn"));
+    expect(services.wallet.wear).toHaveBeenCalledWith({ ...THREE_BESIDE, pin: "hatch-cloud-lamb" });
+    const now = besideNow({ ...THREE_BESIDE, pin: "hatch-cloud-lamb" });
+    expect(now.beside[0]).toBe("hatch-cloud-lamb");
+    expect(now.beside).not.toContain("pal-hermit-crab");
+    expect(now.resting).toEqual(["pal-hermit-crab"]);
+  });
+
+  it("says what comes off where its slot is taken, and then takes that one's seat without asking", async () => {
+    const [{ default: EggAtHome }, { forgetBeside, besideNow }] = await Promise.all([import("@/components/family/EggAtHome"), import("@/lib/shop/besideHer")]);
+    window.localStorage.clear();
+    forgetBeside();
+    const state = { ...before, companions: { ...before.companions, "hatch-phoenix": { since: Date.now(), words: 0 } }, outfit: THREE_BESIDE };
+    services.wallet.hatch.mockResolvedValue({ item: "hatch-phoenix", state });
+    services.wallet.load.mockResolvedValue({ outfit: THREE_BESIDE });
+    services.wallet.wear.mockImplementation(async (outfit: object) => ({ outfit }));
+    render(<EggAtHome egg={ready} shown outfit={THREE_BESIDE} hatchlings={0} />);
+    fireEvent.click(screen.getByRole("button", { name: /rocking/ }));
+    fireEvent.click(await screen.findByText("shell opens"));
+    expect(screen.getByTestId("note").textContent).toMatch(/Hermit.*Hats/i);
+    fireEvent.click(screen.getByText("wear"));
+    expect(screen.queryAllByRole("listitem")).toHaveLength(0);
+    await waitFor(() => expect(screen.getByTestId("reveal")).toHaveAttribute("data-wear", "worn"));
+    expect(besideNow({ ...THREE_BESIDE, head: "hatch-phoenix" }).beside[0]).toBe("hatch-phoenix");
   });
 
   it("can be tried again when nothing answered", async () => {

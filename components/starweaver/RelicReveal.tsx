@@ -1,15 +1,18 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
 import ShopThumb from "@/components/shop/ShopThumb";
 import useReducedMotion from "@/hooks/useReducedMotion";
 import type { InterfaceLanguage } from "@/lib/appPreferences";
 import type { ShopItem } from "@/lib/shop/catalog";
+import { keptSizes } from "@/lib/shop/family";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 import type { RevealPalette } from "@/lib/starweaver/relicShowcase";
+import { COVERS_ALL } from "@/lib/yumi3d/prepareWhenIdle";
+import { skinsFor } from "@/lib/yumi3d/skin/baked";
 
 import styles from "@/components/hangyumi/Hangyumi.module.css";
 
@@ -36,6 +39,8 @@ type Props = {
     close: string;
     /** What the dialog is called until the egg has opened. */
     waiting?: string;
+    /** Under Wear it: what it takes off (Chi, 2026-12-19: 按鈕先說清楚). */
+    wearNote?: string | null;
   };
   /** How putting it on is going, for this round. */
   wear: "wearing" | "worn" | "failed" | null;
@@ -46,6 +51,8 @@ type Props = {
   onClose: () => void;
   /** The egg has opened: from now on the page behind may say who it is. */
   onHatched?: () => void;
+  /** In place of the keys, once Wear it is pressed with every seat beside her taken: who goes home (components/family/SeatChooser.tsx). */
+  choose?: ReactNode;
 };
 
 const subscribeNothing = () => () => {};
@@ -74,13 +81,20 @@ const subscribeNothing = () => () => {};
  * round's result and its relic card, not the next word, which Carry on
  * would deal (Chi chose 回到這一題的結果卡).
  */
-export default function RelicReveal({ item, collection, language, labels, wear, isWorn, onWear, onCarryOn, onClose, onHatched }: Props) {
+export default function RelicReveal({ item, collection, language, labels, wear, isWorn, onWear, onCarryOn, onClose, onHatched, choose }: Props) {
   const mounted = useSyncExternalStore(subscribeNothing, () => true, () => false);
   const reducedMotion = useReducedMotion();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const firstRef = useRef<HTMLButtonElement>(null);
   const [live, setLive] = useState(false);
+  /* Faded in over the whole screen: the home behind stops drawing (coveredWhole, lib/yumi3d/prepareWhenIdle.ts). */
+  const [covering, setCovering] = useState(false);
+  useEffect(() => {
+    if (!mounted) return;
+    const faded = window.setTimeout(() => setCovering(true), 340);
+    return () => window.clearTimeout(faded);
+  }, [mounted]);
   const hatches = collection === "companion";
   const [waiting, setWaiting] = useState(hatches);
   const nameId = useId();
@@ -109,7 +123,9 @@ export default function RelicReveal({ item, collection, language, labels, wear, 
     /* However slow the phone, its name is never kept for long: twelve
        seconds to bring the egg in, then five for it to open. */
     let late = window.setTimeout(hatched, 12_000);
-    void import("@/lib/starweaver/relicShowcase").then(({ createRelicShowcase }) => {
+    /* A little one's skin is read from the file made ahead, not worked out on
+       the spot: that alone was a second and more of a screen standing still. */
+    void Promise.all([import("@/lib/starweaver/relicShowcase"), skinsFor({ piece: item.id }, keptSizes())]).then(([{ createRelicShowcase }]) => {
       if (cancelled) return;
       const showcase = createRelicShowcase(canvas, item.id, {
         reducedMotion,
@@ -121,8 +137,9 @@ export default function RelicReveal({ item, collection, language, labels, wear, 
       });
       if (!showcase) { hatched(); return; }
       dispose = () => showcase.dispose();
-      void showcase.ready.then(() => {
+      void showcase.ready.then(drawn => {
         if (cancelled) return;
+        if (!drawn) { hatched(); return; }
         setLive(true);
         window.clearTimeout(late);
         late = window.setTimeout(hatched, 5000);
@@ -173,6 +190,15 @@ export default function RelicReveal({ item, collection, language, labels, wear, 
     firstRef.current?.focus({ preventScroll: true });
   }, [hatches, waiting]);
 
+  /* Asked who goes home: the first face has the focus; back from there, Wear it again. */
+  const choosing = !!choose;
+  const note = !isWorn && wear !== "worn" ? labels.wearNote : null;
+  useEffect(() => {
+    if (!mounted || waiting) return;
+    if (choosing) dialogRef.current?.querySelector<HTMLElement>("[data-seats] button:not([disabled])")?.focus({ preventScroll: true });
+    else firstRef.current?.focus({ preventScroll: true });
+  }, [mounted, waiting, choosing]);
+
   if (!mounted) return null;
   return createPortal(
     <div
@@ -186,6 +212,7 @@ export default function RelicReveal({ item, collection, language, labels, wear, 
       data-reduced={reducedMotion ? "true" : "false"}
       data-collection={collection}
       data-waiting={waiting ? "true" : undefined}
+      {...(covering ? { [COVERS_ALL]: "" } : {})}
     >
       <div className={styles.revealBurst} aria-hidden="true" />
       <button type="button" className={styles.revealClose} onClick={onClose} aria-label={labels.close} title={labels.close}>
@@ -201,7 +228,7 @@ export default function RelicReveal({ item, collection, language, labels, wear, 
         <p className={styles.revealSeal}>{labels.seal}</p>
         <h2 id={nameId} className={styles.revealName}>{item.names[language]}</h2>
         <p id={introId} className={styles.revealIntro}>{item.intro[language]}</p>
-        <div className={styles.revealActions}>
+        {choose ?? <div className={styles.revealActions}>
           {onWear && (
             <button
               ref={firstRef}
@@ -209,15 +236,17 @@ export default function RelicReveal({ item, collection, language, labels, wear, 
               className={styles.revealPrimary}
               disabled={isWorn || wear === "wearing"}
               data-worn={isWorn ? "true" : undefined}
+              data-note={note ? "true" : undefined}
               onClick={() => { woreHere.current = true; onWear(); }}
             >
-              {isWorn ? labels.worn : wear === "wearing" ? labels.wearing : labels.wear}
+              <span>{isWorn ? labels.worn : wear === "wearing" ? labels.wearing : labels.wear}</span>
+              {note && <small className={styles.revealNote}>{note}</small>}
             </button>
           )}
           <button ref={onWear ? undefined : firstRef} type="button" className={styles.revealSecondary} onClick={onCarryOn}>
             {labels.carryOn}
           </button>
-        </div>
+        </div>}
         {wear === "failed" && <p className={styles.revealError} role="alert">{labels.wearFailed}</p>}
       </div>
     </div>,
