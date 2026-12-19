@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { TUBE_FRONT, TUBE_RADIUS } from "./anatomy";
 import { bake, brass, clothBand, glaze, group, mesh, named, phys, shareMaterials, std, type NeckPiece } from "./outfitKit";
 import { real, realisable, realNow } from "./realism";
+import { shapes } from "./shapes";
 import { finerSkin } from "./skin";
 import { coatMaterial } from "./skin/field";
 import { bell, bow, chimney, flower, grows, ladybird, leaf as leafOf, moonAndStar, pearls, pennant, porthole, put, sailorCap, sprout, tinyJelly, toadstool, twigNest, wreath } from "./keepsakes";
@@ -98,7 +99,7 @@ export const brush = (r: number, tip = 0.82) => (t: number) => r * (0.42 + 0.58 
 export function fineChain(material: THREE.Material, low = -0.09): THREE.Object3D {
   const curve = new THREE.CatmullRomCurve3([[-0.65, 0.25, -0.05], [-0.45, 0.02, 0.02], [0, low, 0.07], [0.45, 0.02, 0.02], [0.65, 0.25, -0.05]].map(([x, y, z]) => new THREE.Vector3(x, y, z)));
   const link = 0.022, count = Math.round(curve.getLength() / (link * 1.7));
-  const geometry = new THREE.TorusGeometry(link, link * 0.28, 5, 10);
+  const geometry = shapes.torus(link, link * 0.28, 5, 10);
   return bake(group(...Array.from({ length: count + 1 }, (_, i) => {
     const ring = mesh(geometry, material, ...curve.getPointAt(i / count).toArray());
     ring.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), curve.getTangentAt(i / count));
@@ -112,9 +113,9 @@ export function fineChain(material: THREE.Material, low = -0.09): THREE.Object3D
 export class Mouth {
   readonly group: THREE.Group;
   constructor(head: THREE.Object3D, at: readonly [number, number, number] = [0, -0.24, 0.56], size = 0.1, fine = 16) {
-    const dark = mesh(new THREE.SphereGeometry(size, fine, Math.round(fine * 0.75)), std(0x5a1520, 0, 0.6));
+    const dark = mesh(shapes.sphere(size, fine, Math.round(fine * 0.75)), std(0x5a1520, 0, 0.6));
     dark.scale.z = 0.5;
-    const tongue = mesh(new THREE.SphereGeometry(size * 0.62, Math.round(fine * 0.75), Math.round(fine / 2)), phys(0xef8a93, { roughness: 0.4 }), 0, -size * 0.45, size * 0.2);
+    const tongue = mesh(shapes.sphere(size * 0.62, Math.round(fine * 0.75), Math.round(fine / 2)), phys(0xef8a93, { roughness: 0.4 }), 0, -size * 0.45, size * 0.2);
     tongue.scale.set(1, 0.5, 0.6);
     this.group = group(dark, tongue);
     this.group.position.set(...at);
@@ -295,7 +296,7 @@ export function buildChameleon(young?: Young<{ body: THREE.Group; head: ChamHead
     lash.position.set(from.x, from.y, 0);
     const moth = insect("moth");
     const prey = piece.bring(aim, group(moth.group));
-    const sparkle = new Motes(piece, aim, 8, new THREE.OctahedronGeometry(0.014, 0), std(0xfff0b0, 0, 0.4, { emissive: 0xfff0b0, emissiveIntensity: 0.8 }));
+    const sparkle = new Motes(piece, aim, 8, shapes.octahedron(0.014, 0), std(0xfff0b0, 0, 0.4, { emissive: 0xfff0b0, emissiveIntensity: 0.8 }));
     const gulp = new Spring(0, 3, 0.35);
     const colours = changing(piece, body.parent!, d), watch = watching(piece, face.turrets, 3);
     return f => {
@@ -354,7 +355,7 @@ export function buildHermitCrab(stage: 0 | 1 = 0): THREE.Object3D {
   const { shell } = home;
   // An anemone it has carried from house to house.
   const coral = phys(0xf2707a, { roughness: 0.4, clearcoat: 0.4 }), tips = phys(0xffc2bd, { roughness: 0.45 });
-  const anemone = group(mesh(new THREE.CylinderGeometry(0.036, 0.056, 0.075, 14), coral, 0, 0.004, 0), mesh(new THREE.SphereGeometry(0.038, 14, 8), tips, 0, 0.036, 0));
+  const anemone = group(mesh(shapes.cylinder(0.036, 0.056, 0.075, 14), coral, 0, 0.004, 0), mesh(shapes.sphere(0.038, 14, 8), tips, 0, 0.036, 0));
   anemone.children[1].scale.y = 0.4;
   const fronds = Array.from({ length: 12 }, (_, i) => { const one = new Tendril(i % 3 ? coral : tips, i % 2 ? 0.1 : 0.12, t => 0.0105 * (1 - t * 0.3) + 0.0035 * smooth((t - 0.7) * 4), 6, 6); const a = (i / 12) * TAU, r = i % 2 ? 0.034 : 0.026; one.mesh.position.set(Math.cos(a) * r, 0.036, Math.sin(a) * r); one.mesh.rotation.y = -a; one.pose(0.5, 0.1, i); anemone.add(one.mesh); return one; });
   const seat = home.on(0.862, -0.34, 0.012);
@@ -401,7 +402,7 @@ export function buildHermitCrab(stage: 0 | 1 = 0): THREE.Object3D {
     const lives = crabLives(piece, head, { arms, legs }, 6);
     const out = new Spring(1, 1.6, 0.6);
     const drop = new Spring(0, 2.4, 0.3);
-    const bubbles = new Motes(piece, all, 10, new THREE.SphereGeometry(0.02, 12, 9), phys(0xe6f8ff, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.6 }));
+    const bubbles = new Motes(piece, all, 10, shapes.sphere(0.02, 12, 9), phys(0xe6f8ff, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.6 }));
     const dust = new Puffs(piece, all, 4, 0xe9dcc6, 0.2);
     let hidden = 0, was = false, x = 0, goal = 0, wait = 3;
     return f => {
@@ -479,7 +480,7 @@ function buildFoxScarf(): NeckPiece {
   grows(alive(front, piece => {
     const snore = new Snore(piece, face, [0.45, 0.4, 0.5], 0.2);
     const wag = new Spring(-0.35, 1, 0.35);
-    const flakes = new Motes(piece, face, 6, new THREE.OctahedronGeometry(0.028, 0), phys(0xffffff, { roughness: 0.5 }));
+    const flakes = new Motes(piece, face, 6, shapes.octahedron(0.028, 0), phys(0xffffff, { roughness: 0.5 }));
     return f => {
       drowse(f, look, mouth, 5, UP, DOWN, -0.28);
       snore.update(f);
@@ -533,17 +534,17 @@ export function buildGoldfishBowl(stage: 0 | 1 = 0): THREE.Object3D {
   const R = 0.185, LEVEL = 0.06;
   const pendant = group();
   pendant.position.set(0, -0.35, 0.12);
-  const glass = mesh(new THREE.SphereGeometry(R, 40, 28), phys(0xf2fbff, { roughness: 0.02, clearcoat: 1, transparent: true, opacity: 0.1, depthWrite: false, envMapIntensity: 1.4 }));
+  const glass = mesh(shapes.sphere(R, 40, 28), phys(0xf2fbff, { roughness: 0.02, clearcoat: 1, transparent: true, opacity: 0.1, depthWrite: false, envMapIntensity: 1.4 }));
   glass.renderOrder = 3;
   const inner = R * 0.945;
   const sea = phys(0x3aa9de, { roughness: 0.03, clearcoat: 0.6, transparent: true, opacity: 0.24, depthWrite: false });
-  const bodyOfWater = mesh(new THREE.SphereGeometry(inner, 36, 18, 0, TAU, Math.acos(LEVEL / inner), Math.PI - Math.acos(LEVEL / inner)), sea);
-  const face = mesh(new THREE.CircleGeometry(Math.sqrt(inner * inner - LEVEL * LEVEL), 36), phys(0xc9f1ff, { roughness: 0.02, clearcoat: 1, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }), 0, LEVEL, 0);
+  const bodyOfWater = mesh(shapes.sphere(inner, 36, 18, 0, TAU, Math.acos(LEVEL / inner), Math.PI - Math.acos(LEVEL / inner)), sea);
+  const face = mesh(shapes.circle(Math.sqrt(inner * inner - LEVEL * LEVEL), 36), phys(0xc9f1ff, { roughness: 0.02, clearcoat: 1, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }), 0, LEVEL, 0);
   face.rotation.x = -Math.PI / 2;
   bodyOfWater.renderOrder = 1; face.renderOrder = 2;
   const water = group(bodyOfWater, face);
   const stone5 = [0xf1e2c4, 0xd9b98a, 0xffffff, 0xe8907a, 0x9fc2d6].map(c => glaze(c, 0.4));
-  const floor = bake(group(...Array.from({ length: 26 }, (_, i) => { const a = i * 2.4, r = Math.sqrt(i / 26) * 0.1; const stone = mesh(new THREE.SphereGeometry(0.015 + hash(i) * 0.009, 8, 6), stone5[i % 5], Math.cos(a) * r, -Math.sqrt(Math.max(0, (inner - 0.016) ** 2 - r * r)) + 0.004, Math.sin(a) * r); stone.scale.y = 0.7; return stone; })));
+  const floor = bake(group(...Array.from({ length: 26 }, (_, i) => { const a = i * 2.4, r = Math.sqrt(i / 26) * 0.1; const stone = mesh(shapes.sphere(0.015 + hash(i) * 0.009, 8, 6), stone5[i % 5], Math.cos(a) * r, -Math.sqrt(Math.max(0, (inner - 0.016) ** 2 - r * r)) + 0.004, Math.sin(a) * r); stone.scale.y = 0.7; return stone; })));
   const weed = [0, 1, 2].map(i => { const one = new Tendril(phys(0x4fae5a, { roughness: 0.4 }), 0.15 - i * 0.025, t => 0.0085 * (1 - t * 0.7), 10, 5); one.mesh.position.set(-0.075 + i * 0.018, -0.145 + i * 0.004, -0.035 + i * 0.03); one.pose(0.15, 0.3, i); return one; });
   // Its shape and its scales are souls/fishShape.ts and fishLook.ts, the same at every age.
   const one = goldfish(stage, fishDress({ lit: 0.5, scale: 0.019, much: 0.4, which: 2 }), { veil: stage ? 0.74 : 0.5, fine: 0.6, barbels: stage ? 0.22 : 0 });
@@ -551,16 +552,16 @@ export function buildGoldfishBowl(stage: 0 | 1 = 0): THREE.Object3D {
   swimmer.scale.setScalar(stage ? 0.178 : 0.16);
   swimmer.position.set(0.0, -0.035, 0.055);
   swimmer.rotation.y = -0.35;
-  const collar = mesh(new THREE.TorusGeometry(0.052, 0.013, 10, 28), gold, 0, R * 0.965, 0); collar.rotation.x = Math.PI / 2;
-  const cork = mesh(new THREE.CylinderGeometry(0.046, 0.04, 0.05, 18), std(0xc99a64, 0, 0.9), 0, R + 0.012, 0);
-  const bail = mesh(new THREE.TorusGeometry(0.03, 0.009, 8, 22), gold, 0, R + 0.055, 0);
+  const collar = mesh(shapes.torus(0.052, 0.013, 10, 28), gold, 0, R * 0.965, 0); collar.rotation.x = Math.PI / 2;
+  const cork = mesh(shapes.cylinder(0.046, 0.04, 0.05, 18), std(0xc99a64, 0, 0.9), 0, R + 0.012, 0);
+  const bail = mesh(shapes.torus(0.03, 0.009, 8, 22), gold, 0, R + 0.055, 0);
   pendant.add(floor, ...weed.map(w => w.mesh), swimmer, water, glass, collar, cork, bail);
 
   return grows(alive(group(fineChain(gold), pendant), piece => {
-    const bubbles = new Motes(piece, pendant, 12, new THREE.SphereGeometry(0.0075, 7, 5), phys(0xf2fcff, { roughness: 0.05, clearcoat: 1 }));
-    const drops = new Motes(piece, pendant, 10, new THREE.SphereGeometry(0.009, 7, 5), phys(0xbdeeff, { roughness: 0.05, clearcoat: 1 }));
+    const bubbles = new Motes(piece, pendant, 12, shapes.sphere(0.0075, 7, 5), phys(0xf2fcff, { roughness: 0.05, clearcoat: 1 }));
+    const drops = new Motes(piece, pendant, 10, shapes.sphere(0.009, 7, 5), phys(0xbdeeff, { roughness: 0.05, clearcoat: 1 }));
     const ring = new Ripple(piece, water, 0xffffff, 0.02, 0.13, [0, LEVEL + 0.002, 0], true);
-    const crumbs = new Motes(piece, pendant, 4, new THREE.SphereGeometry(0.0055, 6, 5), std(0xb5653a, 0, 0.7));
+    const crumbs = new Motes(piece, pendant, 4, shapes.sphere(0.0055, 6, 5), std(0xb5653a, 0, 0.7));
     const shine = new Glow(piece, pendant, 0xffffff, 0.12, [-0.075, 0.09, 0.15]);
     const tiltX = new Spring(0, 1.6, 0.16), tiltZ = new Spring(0, 1.6, 0.16);
     const up = new THREE.Vector3(), q = new THREE.Quaternion();
@@ -636,7 +637,7 @@ export function buildJellyfish(stage: 0 | 1 = 0): THREE.Object3D {
   dome.position.y = -0.02;
   // Older, a light stands at each lappet of its rim and a stone on its crown.
   if (stage) {
-    dome.add(...Array.from({ length: 16 }, (_, i) => { const [x, y, z] = onBell(shape, 0.99, ((i + 0.5) / 16) * 2 - 1); return mesh(new THREE.SphereGeometry(0.0062, 8, 6), i % 2 ? d.lamp : d.pearl, x, y, z); }));
+    dome.add(...Array.from({ length: 16 }, (_, i) => { const [x, y, z] = onBell(shape, 0.99, ((i + 0.5) / 16) * 2 - 1); return mesh(shapes.sphere(0.0062, 8, 6), i % 2 ? d.lamp : d.pearl, x, y, z); }));
     const jewel = put(setGem(0.019, d.crystal, d.metal, { sides: 8, claws: 5 }), 0, 0.156, 0);
     jewel.rotation.x = -Math.PI / 2;
     dome.add(jewel, ...Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * TAU; return put(dewdrop(0.0085, d.glass), Math.cos(a) * 0.148, -0.034, Math.sin(a) * 0.148); }));
@@ -645,12 +646,12 @@ export function buildJellyfish(stage: 0 | 1 = 0): THREE.Object3D {
   below.all.position.y = -0.03;
   const body = group(dome, below.all);
   body.position.y = -0.3;
-  const line = mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.13, 6), silver, 0, -0.11, 0);
+  const line = mesh(shapes.cylinder(0.004, 0.004, 0.13, 6), silver, 0, -0.11, 0);
 
   return grows(alive(group(jumpRing(0.028, 0.009, silver), line, body), piece => {
     const glow = new Glow(piece, dome, 0x8fd0ff, 0.8, [0, 0.02, 0]);
-    const spots = new Motes(piece, dome, 18, new THREE.SphereGeometry(0.006, 8, 6), std(0xe8fbff, 0, 0.3, { emissive: 0xbff0ff, emissiveIntensity: 1 }));
-    const bubbles = new Motes(piece, body, 8, new THREE.SphereGeometry(0.008, 8, 6), phys(0xeafaff, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.7 }));
+    const spots = new Motes(piece, dome, 18, shapes.sphere(0.006, 8, 6), std(0xe8fbff, 0, 0.3, { emissive: 0xbff0ff, emissiveIntensity: 1 }));
+    const bubbles = new Motes(piece, body, 8, shapes.sphere(0.008, 8, 6), phys(0xeafaff, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.7 }));
     const rise = new Spring(0, 0.8, 0.5);
     let phase = 0;
     return f => {
@@ -705,7 +706,7 @@ export class Membrane {
   private readonly position: THREE.BufferAttribute;
   /** `skin` and `bones` as sRGB bytes. */
   constructor(private readonly side: number, private readonly width: number, private readonly height: number, private readonly wrap: number, skin: readonly [number, number, number] = [150, 104, 172], bones: readonly [number, number, number] = [66, 44, 84]) {
-    const geometry = new THREE.PlaneGeometry(1, 1, 24, 6);
+    const geometry = shapes.plane(1, 1, 24, 6);
     this.position = geometry.attributes.position as THREE.BufferAttribute;
     this.position.setUsage(THREE.DynamicDrawUsage);
     // Its fingers, dark, running out from the wrist to each point of the hem.
@@ -812,7 +813,7 @@ export function buildBat(stage: 0 | 1 = 0): THREE.Object3D {
     keep(stage) {
       creature.add(put(bow(0xd8364a), 0, 0.272, 0.112, 0.15));
       if (stage < 2) return;
-      const charm = group(mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.07, 5), d.gold, 0, -0.035, 0), put(moonAndStar(), 0, -0.1, 0, 0.085));
+      const charm = group(mesh(shapes.cylinder(0.0025, 0.0025, 0.07, 5), d.gold, 0, -0.035, 0), put(moonAndStar(), 0, -0.1, 0, 0.085));
       perch.add(put(charm, 0.066, -0.076, 0.005));
       return f => { charm.rotation.z = Math.sin(f.t * 1.4) * 0.14 + f.joy * Math.sin(f.t * 9) * 0.3; };
     },
@@ -837,7 +838,7 @@ export function buildHummingbird(young?: Young<{ bird: THREE.Group; inner: THREE
   bloom.position.set(-0.17, 0.085, 0.13);
   bloom.rotation.set(-0.18, 0, -1.02);
 
-  const stemPin = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 8), brass(), -0.208, -0.17, -0.05);
+  const stemPin = mesh(shapes.cylinder(0.012, 0.012, 0.16, 8), brass(), -0.208, -0.17, -0.05);
   stemPin.rotation.x = Math.PI / 2;
 
   // The bird in its own frame, facing +Z; hovering, it stands half up, its tail under it.
@@ -872,7 +873,7 @@ export function buildHummingbird(young?: Young<{ bird: THREE.Group; inner: THREE
 
   return grows(alive(finerSkin(group(stemPin, stem, ...leafy, bloom, bird)), piece => {
     const blur = ([-1, 1] as const).map(side => { const disc = piece.bring(inner, mesh(sweptBy(0.27, side > 0 ? -0.2 : Math.PI - 1.3, 1.5), phys(0x58dcc0, { roughness: 0.4, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false, vertexColors: true }))); return disc; });
-    const nectar = new Motes(piece, bloom, 6, new THREE.SphereGeometry(0.008, 8, 6), phys(0xffd66b, { roughness: 0.05, clearcoat: 1 }));
+    const nectar = new Motes(piece, bloom, 6, shapes.sphere(0.008, 8, 6), phys(0xffd66b, { roughness: 0.05, clearcoat: 1 }));
     const flash = new Glow(piece, bird, 0xff5a8c, 0.16, [-0.1, 0.06, 0.06]);
     const at = AT.clone(), goal = AT.clone(), was = new THREE.Vector3();
     const PLACES = [AT, new THREE.Vector3(0.36, 0.25, 0.14), AT, new THREE.Vector3(0.1, 0.34, 0.2), AT, new THREE.Vector3(0.38, -0.08, 0.14)];
@@ -980,7 +981,7 @@ export function buildOctopus(stage: 0 | 1 = 0): THREE.Object3D {
 
   return grows(alive(group(jumpRing(0.045, 0.011, silver), creature), piece => {
     const ink = new Puffs(piece, creature, 7, 0x1d2233, 0.2);
-    const pearl = piece.bring(creature, mesh(new THREE.SphereGeometry(0.024, 18, 14), phys(0xfff6ee, { roughness: 0.12, clearcoat: 1, iridescence: 0.9 })));
+    const pearl = piece.bring(creature, mesh(shapes.sphere(0.024, 18, 14), phys(0xfff6ee, { roughness: 0.12, clearcoat: 1, iridescence: 0.9 })));
     const COLOURS = [CORAL, 0xe88a3c, 0xc65ac0, 0x4f86d8, 0x35a898].map(c => new THREE.Color(c));
     const pose = { t: 0, c: 0, joy: 0, awake: 1 };
     const tint = new THREE.Color(CORAL), plain = new THREE.Color(CORAL), feeling = new THREE.Color(CORAL);
@@ -1029,7 +1030,7 @@ export function buildFireflyJar(young?: Young<{ flies: THREE.Group[]; jar: THREE
   // Blown glass: round at its foot, full, its shoulder drawn in to its neck.
   const profile = [[0.0001, -H / 2 + 0.006], [R * 0.66, -H / 2], [R * 0.9, -H / 2 + 0.008], [R, -H / 2 + 0.034], [R * 1.02, -0.03], [R, H / 2 - 0.075], [R * 0.94, H / 2 - 0.044], [R * 0.8, H / 2 - 0.018], [R * 0.72, H / 2 + 0.002], [R * 0.72, H / 2 + 0.03]].map(([x, y]) => new THREE.Vector2(x, y));
   const glass = mesh(new THREE.LatheGeometry(profile, 28), phys(0xeaf7ff, { roughness: 0.03, clearcoat: 1, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.5 })); glass.renderOrder = 3;
-  const lipRing = mesh(new THREE.TorusGeometry(R * 0.72, 0.0075, 6, 24), phys(0xf2fbff, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.7 }), 0, H / 2 + 0.03, 0); lipRing.rotation.x = Math.PI / 2;
+  const lipRing = mesh(shapes.torus(R * 0.72, 0.0075, 6, 24), phys(0xf2fbff, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.7 }), 0, H / 2 + 0.03, 0); lipRing.rotation.x = Math.PI / 2;
   // Cork: its edges worn round, its bark's dark flecks lying along it.
   const bark = new Uint8Array(96 * 48 * 4);
   const flecks = Array.from({ length: 46 }, (_, i) => [hash(i * 11 + 3) * 96, hash(i * 13 + 5) * 48, 1 + hash(i * 17) * 3.4, 0.5 + hash(i * 19) * 0.9, 0.3 + hash(i * 23) * 0.5] as const);
@@ -1044,10 +1045,10 @@ export function buildFireflyJar(young?: Young<{ flies: THREE.Group[]; jar: THREE
   const cork = mesh(new THREE.LatheGeometry([[R * 0.62, -0.0375], [R * 0.685, 0.029], [R * 0.672, 0.0355], [R * 0.64, 0.0375], [R * 0.3, 0.0385], [0.0001, 0.0385]].map(([x, y]) => new THREE.Vector2(x, y)), 24), std(0xffffff, 0, 0.92, { map: grain }), 0, H / 2 + 0.045, 0);
   const rings = cork.geometry.attributes.uv as THREE.BufferAttribute;
   for (let i = 0; i < rings.count; i += 1) rings.setY(i, [0, 0.62, 0.7, 0.76, 0.92, 1][i % 6]);
-  const twine = [0, 1, 2].map(i => { const t = mesh(new THREE.TorusGeometry(R * 0.76, 0.0065, 5, 22), std(0xd9c39a, 0, 0.9), 0, H / 2 - 0.004 - i * 0.012, 0); t.rotation.x = Math.PI / 2; return t; });
-  const eyelet = mesh(new THREE.TorusGeometry(0.03, 0.009, 8, 22), gold, 0, H / 2 + 0.11, 0);
+  const twine = [0, 1, 2].map(i => { const t = mesh(shapes.torus(R * 0.76, 0.0065, 5, 22), std(0xd9c39a, 0, 0.9), 0, H / 2 - 0.004 - i * 0.012, 0); t.rotation.x = Math.PI / 2; return t; });
+  const eyelet = mesh(shapes.torus(0.03, 0.009, 8, 22), gold, 0, H / 2 + 0.11, 0);
   // Moss, in cushions, lighter where each is round.
-  const cushions = new THREE.SphereGeometry(R * 0.93, 18, 9, 0, TAU, 0, Math.PI / 2), soft = cushions.attributes.position as THREE.BufferAttribute, greens: number[] = [];
+  const cushions = shapes.sphere(R * 0.93, 18, 9, 0, TAU, 0, Math.PI / 2), soft = cushions.attributes.position as THREE.BufferAttribute, greens: number[] = [];
   for (let i = 0; i < soft.count; i += 1) {
     const x = soft.getX(i) / R, y = soft.getY(i) / R, z = soft.getZ(i) / R;
     const lump = Math.sin(x * 9 + z * 4) * Math.sin(z * 8 - x * 3 + 1) * 0.5 + Math.sin(x * 17 - z * 13) * 0.2, up = y > 0.04 ? lump : 0;
@@ -1058,7 +1059,7 @@ export function buildFireflyJar(young?: Young<{ flies: THREE.Group[]; jar: THREE
   cushions.setAttribute("color", new THREE.Float32BufferAttribute(greens, 3));
   cushions.computeVertexNormals();
   const moss = mesh(cushions, std(0xffffff, 0, 0.95, { vertexColors: true }), 0, -H / 2 + 0.008, 0); moss.scale.y = 0.34;
-  const stone = mesh(new THREE.SphereGeometry(0.035, 14, 10), std(0x9aa5ad, 0, 0.8), 0.06, -H / 2 + 0.045, 0.045); stone.scale.set(1.2, 0.7, 1);
+  const stone = mesh(shapes.sphere(0.035, 14, 10), std(0x9aa5ad, 0, 0.8), 0.06, -H / 2 + 0.045, 0.045); stone.scale.set(1.2, 0.7, 1);
   const blades = Array.from({ length: 11 }, (_, i) => { const a = i * 2.3, r = 0.03 + hash(i) * 0.07; const one = new Tendril(phys(i % 3 ? 0x3f8f3a : 0x6cae3e, { roughness: 0.5 }), 0.09 + hash(i + 3) * 0.1, t => 0.0062 * (1 - t * 0.9), 7, 4); one.mesh.position.set(Math.cos(a) * r, -H / 2 + 0.035, Math.sin(a) * r); one.pose((hash(i + 6) - 0.5) * 0.9, 0.05, i); return one; });
   const N = 9;
   // Each of them whole, small as it is (souls/insectShape.ts): cases of black lacquer lined with gold, an amber hood, a tail that is a lamp.
@@ -1096,9 +1097,9 @@ export function buildFireflyJar(young?: Young<{ flies: THREE.Group[]; jar: THREE
   const flies = Array.from({ length: N }, (_, i) => {
     // In the beetle's own frame, its head toward +Z, then turned to fly along +X.
     const tail = segments({ spine: [[0, 0, 0.004], [0, -0.0015, -0.012], [0, -0.004, -0.027]], radii: [0.0095, 0.0125, 0.0085], count: 3, lamps: 2, colour: ring, around: 8 }, plate, abdomen).whole;
-    const head = mesh(new THREE.SphereGeometry(0.0085, 8, 6), dark, 0, -0.001, 0.0125);
+    const head = mesh(shapes.sphere(0.0085, 8, 6), dark, 0, -0.001, 0.0125);
     const hood = mesh(sheet({ rows: 3, cols: 10, closed: true, picture: HOOD, seed: i, out: [0, 1, 0], at: (t, v) => { const a = v * Math.PI, p = t * 1.35; return [Math.sin(a) * Math.sin(p) * 0.0112, -0.001 + Math.cos(p) * 0.0105, 0.0095 + Math.cos(a) * Math.sin(p) * 0.0115]; }, colour: (t, _v, out) => { out.copy(amber).lerp(pale, t * t); } }), plate);
-    const eyes = [-1, 1].map(side => mesh(new THREE.SphereGeometry(0.0024, 5, 4), bright, side * 0.0052, -0.0006, 0.0186));
+    const eyes = [-1, 1].map(side => mesh(shapes.sphere(0.0024, 5, 4), bright, side * 0.0052, -0.0006, 0.0186));
     const cases = [-1, 1].map(side => { const one = wingCase({ length: 0.03, width: 0.0105, deep: 0.0095, side, colour: 0x0a1226, seed: i + side, rows: 5, cols: 4 }, plate); one.position.set(side * 0.001, 0.0035, 0.005); one.rotation.set(0.32, side * -0.3, side * -0.2); return one; });
     const body = group(tail, head, hood, ...eyes, ...cases);
     body.rotation.y = Math.PI / 2;
@@ -1210,8 +1211,8 @@ export function buildSnail(stage: 0 | 1 = 0): THREE.Object3D {
 
   return grows(alive(track, piece => {
     const lives = snailLives(piece, head, 5);
-    const slime = new Motes(piece, path, 26, new THREE.CircleGeometry(0.02, 10), phys(0xeafbff, { roughness: 0.02, clearcoat: 1, transparent: true, opacity: 0.5, iridescence: 1, depthWrite: false, side: THREE.DoubleSide }));
-    const drops = new Motes(piece, path, 5, new THREE.SphereGeometry(0.012, 10, 8), phys(0xaee4ff, { roughness: 0.03, clearcoat: 1 }));
+    const slime = new Motes(piece, path, 26, shapes.circle(0.02, 10), phys(0xeafbff, { roughness: 0.02, clearcoat: 1, transparent: true, opacity: 0.5, iridescence: 1, depthWrite: false, side: THREE.DoubleSide }));
+    const drops = new Motes(piece, path, 5, shapes.sphere(0.012, 10, 8), phys(0xaee4ff, { roughness: 0.03, clearcoat: 1 }));
     const glow = new Glow(piece, house, 0xffb48a, 0.28, [0, 0, 0.08]);
     const body = new Spring(1, 1.1, 0.6);
     let x = 0, dir = 1, turn = 1, shut = 0, was = false;
@@ -1338,12 +1339,12 @@ export function buildCaterpillar(young?: Young<{ grub: THREE.Group[]; worm: THRE
   return grows(alive(finerSkin(group(jumpRing(0.03, 0.009, brass()), stemRod, leaf, worm)), piece => {
     const root = worm.parent!;
     // What it turns into first: a green lamp with gold dots, hung under the leaf.
-    const pupa = piece.bring(root, realNow(group(mesh(new THREE.LatheGeometry(new THREE.SplineCurve([[0.0001, 0], [0.018, -0.018], [0.042, -0.07], [0.047, -0.11], [0.032, -0.17], [0.0001, -0.215]].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(22), 24), jadeLump(0x6fd08a, { glow: 0x58c070, scale: 0.16 })), ...Array.from({ length: 11 }, (_, i) => mesh(new THREE.SphereGeometry(0.0038, 8, 6), d.metal, Math.cos((i / 11) * TAU) * 0.043, -0.066, Math.sin((i / 11) * TAU) * 0.043))), 0.2));
+    const pupa = piece.bring(root, realNow(group(mesh(new THREE.LatheGeometry(new THREE.SplineCurve([[0.0001, 0], [0.018, -0.018], [0.042, -0.07], [0.047, -0.11], [0.032, -0.17], [0.0001, -0.215]].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(22), 24), jadeLump(0x6fd08a, { glow: 0x58c070, scale: 0.16 })), ...Array.from({ length: 11 }, (_, i) => mesh(shapes.sphere(0.0038, 8, 6), d.metal, Math.cos((i / 11) * TAU) * 0.043, -0.066, Math.sin((i / 11) * TAU) * 0.043))), 0.2));
     // And then: the wings it will have for good, as small as they begin.
     const wings = [-1, 1].map(side => group(wingPair(d, side, 0.17, { seed: 3 })));
-    const fly = piece.bring(root, realNow(group(...wings, mesh(new THREE.CapsuleGeometry(0.0085, 0.085, 5, 10), d.stem, 0, 0, 0.004), mesh(new THREE.SphereGeometry(0.0125, 10, 8), d.stem, 0, 0.058, 0.004)), 0.2));
-    const crumbs = new Motes(piece, root, 8, new THREE.CircleGeometry(0.007, 6), phys(0x7cc35a, { side: THREE.DoubleSide }));
-    const dust = new Motes(piece, root, 14, new THREE.OctahedronGeometry(0.006, 0), std(0xffe9a0, 0, 0.4, { emissive: 0xffe9a0, emissiveIntensity: 0.7 }));
+    const fly = piece.bring(root, realNow(group(...wings, mesh(shapes.capsule(0.0085, 0.085, 5, 10), d.stem, 0, 0, 0.004), mesh(shapes.sphere(0.0125, 10, 8), d.stem, 0, 0.058, 0.004)), 0.2));
+    const crumbs = new Motes(piece, root, 8, shapes.circle(0.007, 6), phys(0x7cc35a, { side: THREE.DoubleSide }));
+    const dust = new Motes(piece, root, 14, shapes.octahedron(0.006, 0), std(0xffe9a0, 0, 0.4, { emissive: 0xffe9a0, emissiveIntensity: 0.7 }));
     let life = 0.02, served = -1;
     piece.whenStill(() => { serve(0); served = -1; });
     return f => {

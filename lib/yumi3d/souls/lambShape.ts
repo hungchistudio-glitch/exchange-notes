@@ -6,6 +6,7 @@ import { collar, cutStone, stone, type Bend, type V2 } from "../forms/jewels";
 import type { Head } from "../forms/kit";
 import { bake, group, mesh, phys, std } from "../outfitKit";
 import { real } from "../realism";
+import { shapes } from "../shapes";
 import { carved, coatMaterial, growsOut } from "../skin/field";
 import { animal } from "./creatures";
 import { hoof } from "./deerShape";
@@ -225,7 +226,7 @@ export function cloudStuff(colour: number, o: { scale?: number; turns?: number }
 /** Light running through its wool: a crooked line on it, branching. */
 export function sparks(points: readonly V3[], r: number, light: THREE.Material) {
   return bake(group(...points.slice(1).map((p, i) => {
-    const a = new THREE.Vector3(...points[i]), b = new THREE.Vector3(...p), g = new THREE.CylinderGeometry(r * (1 - (i + 1) / points.length * 0.8), r * (1 - i / points.length * 0.8), a.distanceTo(b) + r, 5, 1, true);
+    const a = new THREE.Vector3(...points[i]), b = new THREE.Vector3(...p), g = shapes.cylinder(r * (1 - (i + 1) / points.length * 0.8), r * (1 - i / points.length * 0.8), a.distanceTo(b) + r, 5, 1, true);
     g.deleteAttribute("uv");
     const one = mesh(g, light);
     one.position.copy(a).lerp(b, 0.5); one.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), b.sub(a).normalize());

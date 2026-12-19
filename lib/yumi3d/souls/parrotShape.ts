@@ -6,6 +6,7 @@ import { at, turned, type Tail } from "../forms/kit";
 import type { LanguageCode } from "@/lib/languages";
 import { eggShell, freckles } from "../eggShell";
 import { brass, group, mesh, phys, std } from "../outfitKit";
+import { shapes } from "../shapes";
 import { coatMaterial, growsOut } from "../skin/field";
 import { beak, beakMouth, featherMaterial, feathers, foldedWing, plumage, trail, type Feather, type Placed, type Stops } from "./birdShape";
 import { animal, type Animal } from "./creatures";
@@ -111,7 +112,7 @@ export function parrotHead(stage: 0 | 1 | 2 | 3 | 4, d: ParrotDress, o: { scale:
   seatEyes(look, on, { eyes, at: [lerp(0.172, 0.165, k), 0.08], turn: 0.46, coat: d.cream, deep: d.deep, lid: d.lid, colour: CREAM, proud: -0.2, ring: d.ring });
   // Its necklace: six spots along the edge of its mask.
   head.add(growsOut(group(...[-1.15, -0.78, -0.36, 0.36, 0.78, 1.15].map(a => {
-    const way: V3 = [Math.sin(a), -0.86 + Math.abs(a) * 0.2, Math.cos(a)], p = on([0, -0.16, 0.1], way, 1, -0.003), one = mesh(new THREE.SphereGeometry(1, 6, 4), d.spot, ...p);
+    const way: V3 = [Math.sin(a), -0.86 + Math.abs(a) * 0.2, Math.cos(a)], p = on([0, -0.16, 0.1], way, 1, -0.003), one = mesh(shapes.sphere(1, 6, 4), d.spot, ...p);
     one.scale.set(0.027, 0.04, 0.012);
     return stood(one, [0, 1, 0.5], way);
   }))));
@@ -123,7 +124,7 @@ export function parrotHead(stage: 0 | 1 | 2 | 3 | 4, d: ParrotDress, o: { scale:
   head.add(growsOut(upper));
   made.lower.userData.speaksFrom = true;
   head.add(growsOut(group(...SIDES.flatMap(side => {
-    const p: V3 = [side * 0.04, rootY + 0.106, front(side * 0.04, rootY + 0.106) + 0.012], one = mesh(new THREE.SphereGeometry(1, 9, 6), d.cere, ...p), hole = mesh(new THREE.SphereGeometry(1, 6, 4), d.line, p[0] * 1.15, p[1] + 0.006, p[2] + 0.027);
+    const p: V3 = [side * 0.04, rootY + 0.106, front(side * 0.04, rootY + 0.106) + 0.012], one = mesh(shapes.sphere(1, 9, 6), d.cere, ...p), hole = mesh(shapes.sphere(1, 6, 4), d.line, p[0] * 1.15, p[1] + 0.006, p[2] + 0.027);
     one.scale.set(0.05, 0.037, 0.034); one.rotation.z = side * -0.25; hole.scale.set(0.011, 0.009, 0.006);
     return [one, hole];
   }))));
@@ -133,7 +134,7 @@ export function parrotHead(stage: 0 | 1 | 2 | 3 | 4, d: ParrotDress, o: { scale:
   const ears = SIDES.map(side => {
     const cup = silvered ? silverEar(0.15, d) : group(eggShell("cup", 1.06), freckles("cup", 1.06));
     if (!silvered) { cup.rotation.z = side * (Math.PI / 2 - 0.06); cup.position.x = side * -0.05; } else cup.rotation.y = side * Math.PI / 2;
-    const pad = mesh(new THREE.TorusGeometry(0.128, 0.03, 5, silvered ? 12 : 16).deleteAttribute("uv"), d.pad, 0, 0, 0);
+    const pad = mesh(shapes.torus(0.128, 0.03, 5, silvered ? 12 : 16).deleteAttribute("uv"), d.pad, 0, 0, 0);
     pad.rotation.y = Math.PI / 2;
     const held = group(cup, pad);
     held.position.set(side * (reach + 0.015), 0.0, -0.03);
@@ -225,7 +226,7 @@ export function quillSword(l: number, d: ParrotDress) {
     at(speech(0.072, d, { star: false }), 0.0, 0.042, 0.016),
     cast(new THREE.LatheGeometry([[0.0001, -0.15], [0.018, -0.145], [0.0145, -0.125], [0.0165, -0.09], [0.0145, -0.055], [0.0165, -0.02], [0.0135, 0.0], [0.02, 0.03]].map(([r, y]) => new THREE.Vector2(r, y)), 7), d.metal, 0x6a58c8),
     // The nib: gold, its slit and its eye dark.
-    at(group(plate(nib, 0.014, d.metal, { colour: 0xf3cf86, bend: { x: 0.03 } }), turned(plate(nib, 0.014, d.metal, { colour: 0xf3cf86, bend: { x: 0.03 } }), 0, Math.PI), line([[0, -0.055], [0, -0.1], [0, -0.16]], 0.004, 0.004, d.metal, { lift: 0.014, steps: 2, colour: 0x2a1c5c }), at(cast(new THREE.OctahedronGeometry(0.007, 0), d.metal, 0x2a1c5c), 0, -0.05, 0.015)), 0, -0.152, 0),
+    at(group(plate(nib, 0.014, d.metal, { colour: 0xf3cf86, bend: { x: 0.03 } }), turned(plate(nib, 0.014, d.metal, { colour: 0xf3cf86, bend: { x: 0.03 } }), 0, Math.PI), line([[0, -0.055], [0, -0.1], [0, -0.16]], 0.004, 0.004, d.metal, { lift: 0.014, steps: 2, colour: 0x2a1c5c }), at(cast(shapes.octahedron(0.007, 0), d.metal, 0x2a1c5c), 0, -0.05, 0.015)), 0, -0.152, 0),
   );
 }
 
@@ -239,17 +240,17 @@ export function scrollShield(w: number, h: number, d: ParrotDress) {
       // What is still rolled up, round its roller, a star at each end of it.
       cast(tube(d.metal, along(w * 0.455), [h * 0.062, h * 0.066, h * 0.062], 4, 7).geometry, d.metal, 0x3b4fc0),
       cast(tube(d.metal, along(w * 0.57), [h * 0.03, h * 0.03, h * 0.03], 4, 5).geometry, d.metal),
-      ...SIDES.flatMap(side => { const x = side * w * 0.585; return [at(cast(new THREE.OctahedronGeometry(h * 0.056, 1), d.metal), x, y, drop1(x))]; }),
+      ...SIDES.flatMap(side => { const x = side * w * 0.585; return [at(cast(shapes.octahedron(h * 0.056, 1), d.metal), x, y, drop1(x))]; }),
       at(star(h * 0.07, d.metal), 0, y, h * 0.068),
     ];
   };
   return group(
     sky(sheet, h * 0.03, d.metal, { bend, middle: [0, 0], size: h * 0.62, seed: 8, colour: 0x1b2f9c }), turned(plate(sheet, h * 0.02, d.metal, { bend: { x: -w * 1.15 }, colour: 0x8d9bd8 }), 0, Math.PI),
     edge(sheet, h * 0.02, h * 0.036, d.metal, { bend }),
-    ...ENAMEL.flatMap((_, i) => { const y = h * (0.345 - i * 0.115); return [at(cast(new THREE.OctahedronGeometry(h * 0.024, 0), d.metal, TONGUES[i][1]), -0.385 * w, y, h * 0.034 + drop1(0.385 * w)), ...words(i).map(([a, b]) => line([[a * w, y], [(a * 0.6 + b * 0.4) * w, y + h * 0.01], [b * w, y - h * 0.004]], h * 0.022, h * 0.026, d.metal, { bend, lift: h * 0.029, steps: 2, colour: TONGUES[i][1] }))]; }),
+    ...ENAMEL.flatMap((_, i) => { const y = h * (0.345 - i * 0.115); return [at(cast(shapes.octahedron(h * 0.024, 0), d.metal, TONGUES[i][1]), -0.385 * w, y, h * 0.034 + drop1(0.385 * w)), ...words(i).map(([a, b]) => line([[a * w, y], [(a * 0.6 + b * 0.4) * w, y + h * 0.01], [b * w, y - h * 0.004]], h * 0.022, h * 0.026, d.metal, { bend, lift: h * 0.029, steps: 2, colour: TONGUES[i][1] }))]; }),
     ...roller(h * 0.54), ...roller(-h * 0.54),
   );
 }
 
 /** Beads of the seven colours along a line, set in silver. */
-export const beads = (places: readonly V3[], r: number, d: ParrotDress) => group(...places.map((p, i) => cast(new THREE.OctahedronGeometry(r, 1).translate(...p), d.metal, i % 2 ? ENAMEL[((i - 1) / 2) % 7] : SILVER)));
+export const beads = (places: readonly V3[], r: number, d: ParrotDress) => group(...places.map((p, i) => cast(shapes.octahedron(r, 1).translate(...p), d.metal, i % 2 ? ENAMEL[((i - 1) / 2) % 7] : SILVER)));

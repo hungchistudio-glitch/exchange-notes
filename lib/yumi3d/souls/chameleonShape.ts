@@ -5,6 +5,7 @@ import { gold, growthCut } from "../forms/jewels";
 import type { Head } from "../forms/kit";
 import { group, mesh, phys, std } from "../outfitKit";
 import { real } from "../realism";
+import { shapes } from "../shapes";
 import { carved, coatMaterial, growsOut } from "../skin/field";
 import { animal, Tendril } from "./creatures";
 import { ball, eyeball, stroke, tube, type FoxEyes, type V3 } from "./foxShape";
@@ -174,7 +175,7 @@ export function chamHead(stage: 0 | 1 | 2 | 3 | 4, d: Dress, o: { scale: number;
 }
 /** A fold of skin round a turret's axis. */
 function turnedRing(material: THREE.Material, r: number, thick: number, z: number) {
-  return mesh(new THREE.TorusGeometry(r, thick, 6, 18), material, 0, 0, z);
+  return mesh(shapes.torus(r, thick, 6, 18), material, 0, 0, z);
 }
 
 /** Each eye looks for itself: one at the reader, the other at whatever it has heard. Now and then they agree. */
@@ -203,7 +204,7 @@ export function mitten(d: Dress, main: THREE.Material, s: number, o: { open?: nu
     ball(main, [0, -0.06 * s, 0], [0.34 * s, 0.34 * s, 0.34 * s]),
     ...fingers.map(([z, x]) => tube(main, finger(z, x), [0.25 * s, 0.215 * s, 0.18 * s, 0.1 * s], 6, 6)),
     ...(o.claws === false ? [] : fingers.map(([z, x]) => {
-      const end = finger(z, x)[3], claw = mesh(new THREE.ConeGeometry(0.065 * s, 0.24 * s, 5), d.claw, end[0], end[1] - 0.06 * s, end[2] - z * 0.03 * s);
+      const end = finger(z, x)[3], claw = mesh(shapes.cone(0.065 * s, 0.24 * s, 5), d.claw, end[0], end[1] - 0.06 * s, end[2] - z * 0.03 * s);
       claw.geometry.deleteAttribute("uv");
       claw.rotation.x = Math.PI - z * 0.5;
       return growsOut(claw);
@@ -225,7 +226,7 @@ export function sail(d: Dress, o: { count: number; at: (u: number) => V3; way: (
 /** Small spines in a row, as it is born with down its back. */
 export function spines(d: Dress, places: ReadonlyArray<readonly [V3, V3]>, tall: number) {
   return places.map(([p, way], i) => {
-    const g = new THREE.ConeGeometry(tall * 0.34, tall * (i % 2 ? 0.8 : 1), 5).translate(0, tall * 0.3, 0);
+    const g = shapes.cone(tall * 0.34, tall * (i % 2 ? 0.8 : 1), 5).translate(0, tall * 0.3, 0);
     g.deleteAttribute("uv");
     const one = laid(mesh(g, d.spine), way, [0, 0, 1]);
     one.position.set(...p);
@@ -236,7 +237,7 @@ export function spines(d: Dress, places: ReadonlyArray<readonly [V3, V3]>, tall:
 
 /** A cut crystal that has all its colours in it, standing up +Y in a ring of gold. */
 export function prism(d: Dress, r: number, height: number, seed = 1) {
-  const foot = new THREE.TorusGeometry(r * 1.02, r * 0.2, 4, 10).rotateX(Math.PI / 2);
+  const foot = shapes.torus(r * 1.02, r * 0.2, 4, 10).rotateX(Math.PI / 2);
   foot.deleteAttribute("uv");
   return group(mesh(growthCut(r, height, seed), d.prism), mesh(foot, d.metal, 0, height * 0.06, 0));
 }

@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { TUBE_FRONT, TUBE_RADIUS } from "./anatomy";
 import { life } from "./livingPieces";
+import { shapes } from "./shapes";
 import {
   SHELL_REPEAT, bendToEye, clothBand, ellipseRing, extrude, group, irisCap, lathe, mesh, paint, phys,
   roundedRect, std, tail, taperedTube, tintedLens,
@@ -100,7 +101,7 @@ const numeral = (text: string, colour: string, seed: number) => paint(256, 256, 
 
 /** A plane carrying a numeral, lit a little from within so it reads small. */
 function numeralFace(text: string, width: number, height: number, seed: number) {
-  return mesh(new THREE.PlaneGeometry(width, height), std(0xffffff, 0.6, 0.3, {
+  return mesh(shapes.plane(width, height), std(0xffffff, 0.6, 0.3, {
     map: numeral(text, "#e3c36e", seed), transparent: true, emissive: 0xc79a3c, emissiveIntensity: 0.35,
     emissiveMap: numeral(text, "#ffffff", seed), depthWrite: false,
   }));
@@ -257,9 +258,9 @@ function buildNightPracticeGoggles(): THREE.Object3D {
     const clip = mesh(extrude(roundedRect(0.1, 0.22, 0.035), 0.08, 0.012), frameMat, x, 0, z);
     const lines = [[0.035, purple()], [-0.035, gold()]] as const;
     for (const [y, material] of lines) {
-      g.add(mesh(new THREE.BoxGeometry(0.016, 0.022, 0.2), material, x * 1.02, y, z - 0.08));
+      g.add(mesh(shapes.box(0.016, 0.022, 0.2), material, x * 1.02, y, z - 0.08));
     }
-    const strap = mesh(new THREE.BoxGeometry(0.03, 0.15, 0.3), matteInk(), x * 1.02, 0, z - 0.2);
+    const strap = mesh(shapes.box(0.03, 0.15, 0.3), matteInk(), x * 1.02, 0, z - 0.2);
     g.add(clip, strap);
   }
   return g;
@@ -282,10 +283,10 @@ function buildFadeawayMonocle(): THREE.Object3D {
   }
   const flight = rod(arc, 0.014, metal);
   const end = arc[arc.length - 1];
-  const ball = mesh(new THREE.SphereGeometry(0.07, 20, 14), std(0x17181a, 0.3, 0.5), end[0], end[1] + 0.03, end[2]);
-  const seam = mesh(new THREE.TorusGeometry(0.071, 0.006, 6, 28), metal, end[0], end[1] + 0.03, end[2]);
+  const ball = mesh(shapes.sphere(0.07, 20, 14), std(0x17181a, 0.3, 0.5), end[0], end[1] + 0.03, end[2]);
+  const seam = mesh(shapes.torus(0.071, 0.006, 6, 28), metal, end[0], end[1] + 0.03, end[2]);
   seam.rotation.y = Math.PI / 2;
-  const seam2 = mesh(new THREE.TorusGeometry(0.071, 0.006, 6, 28), metal, end[0], end[1] + 0.03, end[2]);
+  const seam2 = mesh(shapes.torus(0.071, 0.006, 6, 28), metal, end[0], end[1] + 0.03, end[2]);
   seam2.rotation.x = Math.PI / 2;
   const cord = rod([[-0.57, -0.1, frameZ(0.76, k, -0.57)], [-0.62, -0.45, 0.6], [-0.56, -0.8, 0.52]], 0.012, metal);
   return group(frame, lens, flight, ball, seam, seam2, cord);
@@ -300,7 +301,7 @@ export const NIGHTSCALE_EYEWEAR: Record<string, () => THREE.Object3D> = {
 
 /** A band round the tube, as wide as `width` along it. */
 function tubeBand(material: THREE.Material, width: number, thickness: number) {
-  const band = mesh(new THREE.TorusGeometry(1, width / 2, 12, 64), material);
+  const band = mesh(shapes.torus(1, width / 2, 12, 64), material);
   // Squashed to the tube's oval; then turned to stand round it.
   band.scale.set(TUBE_FRONT + thickness, TUBE_RADIUS + thickness, 1);
   band.rotation.y = Math.PI / 2;
@@ -337,8 +338,8 @@ function buildFiveRingCirclet(): THREE.Object3D {
   const top = tubeTopAt(0) + 0.05;
   const at = [-0.34, -0.17, 0, 0.17, 0.34];
   const bar = rod([[-0.42, top, 0], [0.42, top, 0]], 0.026, ink());
-  const rings = at.map(x => mesh(new THREE.TorusGeometry(0.07, 0.018, 10, 36), metal, x, top + 0.098, 0));
-  const posts = at.map(x => mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.036, 8), metal, x, top + 0.022, 0));
+  const rings = at.map(x => mesh(shapes.torus(0.07, 0.018, 10, 36), metal, x, top + 0.098, 0));
+  const posts = at.map(x => mesh(shapes.cylinder(0.012, 0.012, 0.036, 8), metal, x, top + 0.022, 0));
   return group(bar, ...rings, ...posts, tubeClamp(ink(), 0.022));
 }
 
@@ -360,7 +361,7 @@ function buildWarmupCollar(): NeckPiece {
   const band = group(collar, pipeTop, pipeLow);
   // Its zip, done up to the top, and the pull hanging from it.
   const metal = gold();
-  const teeth = Array.from({ length: 9 }, (_, i) => mesh(new THREE.BoxGeometry(0.05, 0.014, 0.02), metal, 0, 0.13 - i * 0.032, 0.02));
+  const teeth = Array.from({ length: 9 }, (_, i) => mesh(shapes.box(0.05, 0.014, 0.02), metal, 0, 0.13 - i * 0.032, 0.02));
   const slider = mesh(extrude(roundedRect(0.06, 0.05, 0.012), 0.03, 0.006), metal, 0, 0.15, 0.04);
   const pull = mesh(extrude(roundedRect(0.04, 0.11, 0.015), 0.018, 0.005), metal, 0, 0.08, 0.06);
   return { band, front: group(...teeth, slider, pull) };
@@ -381,7 +382,7 @@ function buildCoiledScaleScarf(): NeckPiece {
   right.position.x = 0.08;
   right.rotation.z = -0.12;
   // A gold tip on the longer end, like the last scale of a tail.
-  const tip = mesh(new THREE.ConeGeometry(0.03, 0.07, 14), gold(), -0.06 - Math.sin(0.14) * 0.42, -0.44, 0.02);
+  const tip = mesh(shapes.cone(0.03, 0.07, 14), gold(), -0.06 - Math.sin(0.14) * 0.42, -0.44, 0.02);
   tip.rotation.z = Math.PI + 0.14;
   return { band, front: group(left, right, tip) };
 }
@@ -424,7 +425,7 @@ const ballSeams = () => paint(512, 256, 8141, (ctx, rand, w, h) => {
 
 function buildSeamPin(): THREE.Object3D {
   // The seams are turned, not the ball: from the front it stays round.
-  const geometry = new THREE.SphereGeometry(0.17, 40, 28);
+  const geometry = shapes.sphere(0.17, 40, 28);
   geometry.rotateY(-0.55);
   geometry.rotateX(0.4);
   const ball = mesh(geometry, std(0xffffff, 0.35, 0.5, { map: ballSeams(), envMapIntensity: 1 }), 0, 0, 0.07);
@@ -437,11 +438,11 @@ function buildEightyOneMedal(): THREE.Object3D {
   const metal = gold();
   // A ribbon of purple with a gold stripe, and the medal hung from it.
   const ribbon = mesh(extrude(roundedRect(0.16, 0.13, 0.01), 0.02, 0.004), purple(), 0, 0.17, 0.02);
-  const stripe = mesh(new THREE.BoxGeometry(0.03, 0.13, 0.03), metal, 0, 0.17, 0.025);
-  const loop = mesh(new THREE.TorusGeometry(0.025, 0.008, 8, 20), metal, 0, 0.09, 0.03);
-  const disc = mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.04, 48), metal, 0, -0.08, 0.03);
+  const stripe = mesh(shapes.box(0.03, 0.13, 0.03), metal, 0, 0.17, 0.025);
+  const loop = mesh(shapes.torus(0.025, 0.008, 8, 20), metal, 0, 0.09, 0.03);
+  const disc = mesh(shapes.cylinder(0.15, 0.15, 0.04, 48), metal, 0, -0.08, 0.03);
   disc.rotation.x = Math.PI / 2;
-  const enamelFace = mesh(new THREE.CylinderGeometry(0.118, 0.118, 0.045, 48), std(0x141416, 0.3, 0.35), 0, -0.08, 0.033);
+  const enamelFace = mesh(shapes.cylinder(0.118, 0.118, 0.045, 48), std(0x141416, 0.3, 0.35), 0, -0.08, 0.033);
   enamelFace.rotation.x = Math.PI / 2;
   const face = numeralFace("81", 0.2, 0.2, 8142);
   face.position.set(0, -0.08, 0.058);
@@ -459,19 +460,19 @@ function buildDawnEspresso(): THREE.Object3D {
   const metal = gold();
   const glaze = phys(0x141415, { roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05 });
   const top = jumpRing(0.045, 0.012, metal);
-  const stem = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.09, 10), metal, 0, -0.1, 0);
+  const stem = mesh(shapes.cylinder(0.012, 0.012, 0.09, 10), metal, 0, -0.1, 0);
   // A small cup on its saucer, its rim gold, the crema catching the light.
   const cup = mesh(lathe([
     [0.0001, -0.36], [0.07, -0.36], [0.1, -0.33], [0.12, -0.26], [0.125, -0.2], [0.112, -0.2], [0.106, -0.25], [0.0001, -0.27],
   ], 40), glaze);
-  const rim = mesh(new THREE.TorusGeometry(0.119, 0.008, 8, 40), metal, 0, -0.2, 0);
+  const rim = mesh(shapes.torus(0.119, 0.008, 8, 40), metal, 0, -0.2, 0);
   rim.rotation.x = Math.PI / 2;
   // Living (2026-12-09): steam off the crema, before dawn.
-  const crema = life(mesh(new THREE.CylinderGeometry(0.108, 0.108, 0.01, 36), std(0x8a5a2c, 0, 0.35), 0, -0.215, 0),
+  const crema = life(mesh(shapes.cylinder(0.108, 0.108, 0.01, 36), std(0x8a5a2c, 0, 0.35), 0, -0.215, 0),
     { kind: "emit", what: "steam", at: [0, 0.01, 0], size: 0.06, colour: 0xf1ebe4, rate: 1.4 }, { kind: "voice", sound: "clink" });
   const handle = rod([[0.12, -0.23, 0], [0.18, -0.24, 0], [0.18, -0.3, 0], [0.11, -0.31, 0]], 0.014, glaze);
   const saucer = mesh(lathe([[0.0001, -0.385], [0.2, -0.385], [0.22, -0.36], [0.2, -0.37], [0.0001, -0.372]], 40), glaze);
-  const saucerRim = mesh(new THREE.TorusGeometry(0.215, 0.006, 6, 44), metal, 0, -0.362, 0);
+  const saucerRim = mesh(shapes.torus(0.215, 0.006, 6, 44), metal, 0, -0.362, 0);
   saucerRim.rotation.x = Math.PI / 2;
   const hanger = rod([[0, -0.14, 0], [0, -0.2, 0]], 0.01, metal);
   return group(top, stem, hanger, cup, rim, crema, handle, saucer, saucerRim);
@@ -488,7 +489,7 @@ function buildFourthQuarterFlask(): THREE.Object3D {
   const bottle = mesh(lathe([
     [0.0001, -0.66], [0.11, -0.66], [0.125, -0.63], [0.125, -0.3], [0.08, -0.23], [0.065, -0.2], [0.0001, -0.2],
   ], 40), body);
-  const band = mesh(new THREE.CylinderGeometry(0.128, 0.128, 0.06, 40, 1, true), purple(), 0, -0.47, 0);
+  const band = mesh(shapes.cylinder(0.128, 0.128, 0.06, 40, 1, true), purple(), 0, -0.47, 0);
   return group(top, link, bail, cap, bottle, band);
 }
 
@@ -505,10 +506,10 @@ function buildFourOclockHourglass(): THREE.Object3D {
   const bail = rod([[0, -0.09, 0], [0, -0.14, 0]], 0.012, metal);
   // Two gold ends held apart by three posts; violet glass; black sand
   // mostly fallen.
-  const ends = [-0.16, -0.58].map(y => mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.03, 32), metal, 0, y, 0));
+  const ends = [-0.16, -0.58].map(y => mesh(shapes.cylinder(0.14, 0.14, 0.03, 32), metal, 0, y, 0));
   const posts = [0, 1, 2].map(i => {
     const a = (i / 3) * Math.PI * 2 + Math.PI / 6;
-    return mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.42, 8), metal, Math.cos(a) * 0.12, -0.37, Math.sin(a) * 0.12);
+    return mesh(shapes.cylinder(0.012, 0.012, 0.42, 8), metal, Math.cos(a) * 0.12, -0.37, Math.sin(a) * 0.12);
   });
   const glass = mesh(lathe([
     [0.0001, -0.565], [0.08, -0.555], [0.095, -0.5], [0.07, -0.42], [0.016, -0.37], [0.07, -0.32], [0.095, -0.24], [0.08, -0.185], [0.0001, -0.175],
@@ -517,7 +518,7 @@ function buildFourOclockHourglass(): THREE.Object3D {
   const below = mesh(lathe([[0.0001, -0.55], [0.08, -0.55], [0.07, -0.5], [0.0001, -0.45]], 28), sand);
   const above = mesh(lathe([[0.0001, -0.38], [0.04, -0.33], [0.05, -0.3], [0.0001, -0.3]], 24), sand);
   // Living (2026-12-09): the last of the sand runs through.
-  const stream = life(mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.08, 6), sand, 0, -0.41, 0),
+  const stream = life(mesh(shapes.cylinder(0.004, 0.004, 0.08, 6), sand, 0, -0.41, 0),
     { kind: "flicker", amp: 0.2 },
     { kind: "emit", what: "fall", at: [0, -0.02, 0], size: 0.014, colour: 0x2a2630, rate: 6 },
     { kind: "voice", sound: "glass" });
@@ -529,17 +530,17 @@ function buildEmptyGymKey(): THREE.Object3D {
   const top = jumpRing(0.045, 0.012, metal);
   // An old key: a round bow with scales cut into its face, a long shank,
   // and plain teeth.
-  const bow = mesh(new THREE.TorusGeometry(0.1, 0.022, 12, 40), metal, 0, -0.2, 0);
-  const face = mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.02, 36), std(0xffffff, 0.5, 0.45, {
+  const bow = mesh(shapes.torus(0.1, 0.022, 12, 40), metal, 0, -0.2, 0);
+  const face = mesh(shapes.cylinder(0.085, 0.085, 0.02, 36), std(0xffffff, 0.5, 0.45, {
     map: paint(256, 256, 8151, (ctx, rand, w, h) => drawScales(ctx, rand, w, h, { base: "#2a2418", deep: "#120f09", edge: "#e0bd6a", size: 44 })),
   }), 0, -0.2, 0);
   face.rotation.x = Math.PI / 2;
-  const shank = mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.42, 12), metal, 0, -0.51, 0);
-  const collar = mesh(new THREE.TorusGeometry(0.026, 0.01, 8, 20), metal, 0, -0.33, 0);
+  const shank = mesh(shapes.cylinder(0.02, 0.02, 0.42, 12), metal, 0, -0.51, 0);
+  const collar = mesh(shapes.torus(0.026, 0.01, 8, 20), metal, 0, -0.33, 0);
   collar.rotation.x = Math.PI / 2;
   const teeth = [
-    mesh(new THREE.BoxGeometry(0.09, 0.04, 0.025), metal, 0.055, -0.66, 0),
-    mesh(new THREE.BoxGeometry(0.06, 0.03, 0.025), metal, 0.04, -0.6, 0),
+    mesh(shapes.box(0.09, 0.04, 0.025), metal, 0.055, -0.66, 0),
+    mesh(shapes.box(0.06, 0.03, 0.025), metal, 0.04, -0.6, 0),
   ];
   return group(top, bow, face, shank, collar, ...teeth);
 }
@@ -555,7 +556,7 @@ function buildFangDrop(): THREE.Object3D {
   const metal = gold();
   const top = jumpRing(0.05, 0.012, metal);
   const link = jumpRing(0.022, 0.008, metal, -0.1);
-  const cap = mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.05, 20), metal, 0, -0.17, 0);
+  const cap = mesh(shapes.cylinder(0.035, 0.05, 0.05, 20), metal, 0, -0.17, 0);
   // One fang, curving forward as it falls, black enamel to a gold point.
   const pts: THREE.Vector3[] = [];
   for (let i = 0; i <= 16; i += 1) {
@@ -568,7 +569,7 @@ function buildFangDrop(): THREE.Object3D {
   const fang = mesh(taperedTube(whole, t => 0.048 * (1 - t) ** 0.8 + 0.004, 40, 14), phys(0x111213, { roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05 }));
   const tipAt = curve.getPointAt(0.86);
   const tipTo = curve.getPointAt(1);
-  const tip = mesh(new THREE.ConeGeometry(0.012, tipTo.distanceTo(tipAt) + 0.01, 12), metal, (tipAt.x + tipTo.x) / 2, (tipAt.y + tipTo.y) / 2, 0);
+  const tip = mesh(shapes.cone(0.012, tipTo.distanceTo(tipAt) + 0.01, 12), metal, (tipAt.x + tipTo.x) / 2, (tipAt.y + tipTo.y) / 2, 0);
   tip.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), tipTo.clone().sub(tipAt).normalize());
   return group(top, link, cap, fang, tip);
 }
@@ -580,7 +581,7 @@ function buildSwishNet(): THREE.Object3D {
   const link = jumpRing(0.022, 0.008, metal, -0.1);
   const hanger = rod([[0, -0.14, 0], [0, -0.2, -0.12]], 0.009, metal);
   // A little rim, and its net in diamonds, narrowing as it falls.
-  const rim = mesh(new THREE.TorusGeometry(0.12, 0.013, 8, 40), metal, 0, -0.2, 0);
+  const rim = mesh(shapes.torus(0.12, 0.013, 8, 40), metal, 0, -0.2, 0);
   rim.rotation.x = Math.PI / 2;
   const strands = group();
   const at = (a: number, t: number): [number, number, number] => {
@@ -598,7 +599,7 @@ function buildSwishNet(): THREE.Object3D {
         { kind: "ripple", along: "y", across: "x", amp: 0.012, waves: 0.7, speed: 0.7, from: "max" }));
     }
   }
-  const hem = mesh(new THREE.TorusGeometry(0.065, 0.005, 6, 32), cord, 0, -0.45, 0);
+  const hem = mesh(shapes.torus(0.065, 0.005, 6, 32), cord, 0, -0.45, 0);
   hem.rotation.x = Math.PI / 2;
   return group(top, link, hanger, rim, strands, life(hem, { kind: "slide", axis: "x", amp: 0.012, speed: 0.7 }, { kind: "voice", sound: "rustle" }));
 }
@@ -636,8 +637,8 @@ function buildTwentyNotches(): THREE.Object3D {
   // A black bar along the brow, with twenty gold notches round it.
   const bar = rod([onBrow(-0.27, 0.07), onBrow(0.27, 0.07)], 0.028, ink());
   const notches = Array.from({ length: 20 }, (_, i) =>
-    mesh(new THREE.TorusGeometry(0.031, 0.006, 6, 20), metal, ...onBrow(-0.24 + i * (0.48 / 19), 0.07)));
-  const ends = [-0.28, 0.28].map(z => mesh(new THREE.SphereGeometry(0.034, 14, 10), metal, ...onBrow(z, 0.07)));
+    mesh(shapes.torus(0.031, 0.006, 6, 20), metal, ...onBrow(-0.24 + i * (0.48 / 19), 0.07)));
+  const ends = [-0.28, 0.28].map(z => mesh(shapes.sphere(0.034, 14, 10), metal, ...onBrow(z, 0.07)));
   return group(bar, ...notches, ...ends, browPost(metal, 0.06));
 }
 
@@ -662,9 +663,9 @@ function buildCoiledSerpentChain(): THREE.Object3D {
   const path = new THREE.CurvePath<THREE.Vector3>();
   path.add(new THREE.CatmullRomCurve3(pts));
   const body = mesh(taperedTube(path, t => 0.012 + 0.022 * Math.sin(Math.min(1, t * 1.15) * Math.PI * 0.5), 90, 10), scaleLacquer(8161, 20));
-  const head = mesh(new THREE.SphereGeometry(0.05, 20, 14), ink(), 0, -0.26, 0.12);
+  const head = mesh(shapes.sphere(0.05, 20, 14), ink(), 0, -0.26, 0.12);
   head.scale.set(0.85, 1.25, 0.6);
-  const eyes = [-1, 1].map(side => mesh(new THREE.SphereGeometry(0.011, 10, 8), gold(), side * 0.026, -0.24, 0.145));
+  const eyes = [-1, 1].map(side => mesh(shapes.sphere(0.011, 10, 8), gold(), side * 0.026, -0.24, 0.145));
   const bail = jumpRing(0.03, 0.01, metal, -0.1);
   bail.position.z = 0.075;
   g.add(body, head, ...eyes, bail);

@@ -5,6 +5,7 @@ import { bladeCut, stone } from "../forms/jewels";
 import { at, turned, type Head } from "../forms/kit";
 import { group, mesh, phys, std, taperedTube } from "../outfitKit";
 import { real } from "../realism";
+import { shapes } from "../shapes";
 import { coatMaterial, growsOut } from "../skin/field";
 import { leather, spreadWing } from "./batShape";
 import { animal } from "./creatures";
@@ -188,7 +189,7 @@ export function dragonHead(stage: 0 | 1 | 2 | 3 | 4, d: DragonDress, o: { scale:
   const lay = (x: number, lift = 0.019): V3 => [x, lipY(x), front(x, lipY(x)) + lift];
   head.add(growsOut(stroke(d.line, Array.from({ length: 13 }, (_, i) => lay((i / 6 - 1) * lip)), 0.0105, 26)));
   for (const side of SIDES) {
-    const hole = growsOut(at(mesh(new THREE.SphereGeometry(1, 8, 6).deleteAttribute("uv"), d.line), ...on([side * 0.07, tipY + 0.05, tipZ - 0.13], [side * 0.34, 0.42, 0.85], 0.3, 0.002)));
+    const hole = growsOut(at(mesh(shapes.sphere(1, 8, 6).deleteAttribute("uv"), d.line), ...on([side * 0.07, tipY + 0.05, tipZ - 0.13], [side * 0.34, 0.42, 0.85], 0.3, 0.002)));
     hole.scale.set(0.024, 0.016, 0.014); hole.rotation.set(-0.45, side * 0.35, side * 0.4);
     head.add(hole);
     // Two teeth that show, small and quite clean.

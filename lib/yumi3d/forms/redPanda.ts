@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { buildRedPanda, Mouth } from "../companions";
 import { group, mesh } from "../outfitKit";
+import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { ball, fox, foxFoot, lock, tube, type V3 } from "../souls/foxShape";
 import { jade, vine } from "../souls/leafShape";
@@ -110,14 +111,14 @@ function buildYoung(): FormPiece {
     // Its tail hangs down, so what hangs from the tail's end stands upright.
     const one = { tail, root: held, bend: -0.25, phase: 0.6, wave: 0.08, segments: 24, around: 12 };
     tips = tipsOf(made.root, [one], () => {
-      const ring = turned(mesh(new THREE.TorusGeometry(0.03, 0.006, 5, 14), d.metal), 0, 0.5);
+      const ring = turned(mesh(shapes.torus(0.03, 0.006, 5, 14), d.metal), 0, 0.5);
       ring.geometry.deleteAttribute("uv");
       const lamp = group(
         ring,
         at(collar(0.042, 0.03, d.metal, 8), 0, -0.058, 0),
         at(cane({ length: 0.16, r: 0.052, joints: [0.16, 0.86], stain: HONEY, taper: 1, around: 9 }, d.bamboo), 0, -0.21, 0),
         // Its light: a window cut in its side, round it a rim of gold.
-        at(turned(mesh(new THREE.CircleGeometry(0.034, 14), d.light), 0), 0, -0.13, 0.0525),
+        at(turned(mesh(shapes.circle(0.034, 14), d.light), 0), 0, -0.13, 0.0525),
         at(mesh(rim(Array.from({ length: 14 }, (_, i) => [Math.cos((i / 14) * TAU) * 0.035, Math.sin((i / 14) * TAU) * 0.035] as const), 0.0055, 0.008, undefined, true), d.metal), 0, -0.13, 0.052),
         at(mesh(crescentCut(0.022, 0.011, 0.004, 1.8, 10), d.metal), 0, -0.13, 0.056),
         at(collar(0.05, 0.02, d.metal, 8), 0, -0.228, 0),
@@ -233,8 +234,8 @@ function crescentStaff(d: Dress) {
   return group(
     at(cane({ length: high - low, r: 0.021, joints: [0.07, 0.22, 0.375, 0.53, 0.685, 0.84, 0.95], stain: HONEY, taper: 0.92, around: 7 }, d.bamboo), 0, low, 0),
     // Wound with cord where it is held.
-    at(mesh(new THREE.CylinderGeometry(0.0245, 0.0245, 0.13, 7, 3, true).deleteAttribute("uv"), d.cord), 0, 0, 0),
-    turned(at(mesh(new THREE.ConeGeometry(0.024, 0.09, 7).deleteAttribute("uv"), d.metal), 0, low - 0.03, 0), Math.PI),
+    at(mesh(shapes.cylinder(0.0245, 0.0245, 0.13, 7, 3, true).deleteAttribute("uv"), d.cord), 0, 0, 0),
+    turned(at(mesh(shapes.cone(0.024, 0.09, 7).deleteAttribute("uv"), d.metal), 0, low - 0.03, 0), Math.PI),
     at(collar(0.03, 0.06, d.metal, 8), 0, high - 0.03, 0),
     head,
     at(setGem(0.05, d.moon, d.metal, { sides: 10, claws: 5 }), 0, high + 0.205, 0.004),
@@ -304,7 +305,7 @@ function buildMonk(): FormPiece {
     const top = lacquered(d, rounded([[-0.084, 0.036], [0, 0.044], [0.084, 0.036], [0.09, -0.012], [0, -0.044], [-0.09, -0.012]], 14), 0.02, { bend: { x: 0.22 }, edge: 0.006 });
     return [turned(at(group(one, at(top, 0, 0.004, 0.014)), Math.sin(a) * 0.268, 0.79, Math.cos(a) * 0.246 - 0.012), -0.2 + Math.abs(i) * 0.02, a, 0)];
   });
-  const belt = [mesh(new THREE.TorusGeometry(0.222, 0.019, 5, 34).deleteAttribute("uv"), d.cord)].map(one => { one.position.set(0, 0.838, -0.008); one.rotation.x = Math.PI / 2; one.scale.y = 0.92; return one; });
+  const belt = [mesh(shapes.torus(0.222, 0.019, 5, 34).deleteAttribute("uv"), d.cord)].map(one => { one.position.set(0, 0.838, -0.008); one.rotation.x = Math.PI / 2; one.scale.y = 0.92; return one; });
   // Its beads: a long string, every sixth a moonstone in gold.
   const string = new THREE.CatmullRomCurve3(([[-0.155, 1.275, 0.07], [-0.185, 1.17, 0.19], [-0.135, 1.04, 0.262], [0, 0.945, 0.29], [0.135, 1.04, 0.262], [0.185, 1.17, 0.19], [0.155, 1.275, 0.07]] as const).map(p => new THREE.Vector3(...p)));
   const beads = Array.from({ length: 19 }, (_, i) => {

@@ -6,6 +6,7 @@ import { callEvolution } from "@/components/family/evolveCall";
 import { metFriends } from "@/lib/shop/family";
 import { useBesideHer } from "@/lib/shop/besideHer";
 import { makeYumiScene } from "@/lib/yumi3d/prepareWhenIdle";
+import { sendAheadFor } from "@/lib/yumi3d/sendAhead";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { parkYumiScene, relayedOptions, takeParkedYumiScene, type YumiSceneRelay } from "@/lib/yumi3d/sceneCache";
 import { openMicGuide, voiceSignal, voiceStage } from "@/lib/voice/signal";
@@ -17,8 +18,11 @@ import YumiLoading from "@/components/yumi3d/YumiLoading";
 import styles from "./CosmicHomeYumi.module.css";
 
 /* Up close, the notes of her little ones, and the egg (Chi, 2026-12-10):
-   after the deck is drawn, never with it. */
-const HomeFamily = lazy(() => import("@/components/family/HomeFamily"));
+   after the deck is drawn, never with it. Its code is sent for beside her
+   scene's, when the deck mounts (Chi, 2026-12-19: 程式一次載完); only drawing
+   it waits for her first frame. */
+const loadFamily = () => import("@/components/family/HomeFamily");
+const HomeFamily = lazy(loadFamily);
 
 /** How far she draws in while the orbit of six is open around her. */
 const SHRUNK = 0.92;
@@ -138,6 +142,8 @@ export default function CosmicHomeYumi({
   useEffect(() => {
     stateRef.current = { paused, mode, outfit, shrink, fit, attention, holdRest, glowRef };
   }, [paused, mode, outfit, shrink, fit, attention, holdRest, glowRef]);
+  /* The souls of what she wears, and what friends do together, before she is dressed (sendAhead.ts). */
+  useEffect(() => { sendAheadFor(outfit); }, [outfit]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -410,6 +416,7 @@ export default function CosmicHomeYumi({
     document.addEventListener("visibilitychange", onVisibility);
 
     const ready = handle ? Promise.resolve(handle) : makeYumiScene(canvas, relayedOptions(relay, reduced), () => !cancelled);
+    void loadFamily().catch(() => {});
     void ready.then(created => {
       if (cancelled) { if (created && !parked) created.dispose(); return; }
       handle = created;

@@ -5,6 +5,7 @@ import { cjkSansFor } from "@/lib/fonts/cjkFaces";
 import { alive, Snore, type Young } from "./companions";
 import { bow, crown, grows, put } from "./keepsakes";
 import { clothBand, group, named, phys, std, type NeckPiece } from "./outfitKit";
+import { shapes } from "./shapes";
 import { finerSkin } from "./skin";
 import { birdFoot, plume, trail } from "./souls/birdShape";
 import { blink, gaze, LID, LID_SHUT } from "./souls/creatures";
@@ -158,7 +159,7 @@ export function buildParrot(young?: Young<{ d: ParrotDress; head: ParrotHead; bi
   grows(alive(front, piece => {
     piece.whenStill(() => { for (const one of feathers) one.material.emissiveIntensity = one.rest; });
     const { upper, lower } = face;
-    const rise = new Motes(piece, bird, 21, new THREE.OctahedronGeometry(0.0125, 0), std(0xffffff, 0, 0.4, { emissive: 0xfff4d6, emissiveIntensity: 1 }));
+    const rise = new Motes(piece, bird, 21, shapes.octahedron(0.0125, 0), std(0xffffff, 0, 0.4, { emissive: 0xfff4d6, emissiveIntensity: 1 }));
     const glows = feathers.map(f => new Glow(piece, f.root, f.colour, 0.34, [0, f.far * 0.88, 0]));
     const hears = new Ripple(piece, head, 0xcfc0ff, 0.08, 0.27, [0, 0, -0.02]);
     const snore = new Snore(piece, bird, [0.2, 0.42, 0.14], 0.075);

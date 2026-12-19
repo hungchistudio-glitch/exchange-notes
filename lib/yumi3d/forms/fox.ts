@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { alive, along, drowse, mapped, Mouth, Snore } from "../companions";
 import { clothBand, group, mesh, phys, std } from "../outfitKit";
 import { real } from "../realism";
+import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { coatMaterial } from "../skin/field";
 import type { Animal } from "../souls/creatures";
@@ -470,7 +471,7 @@ function buildFoxfireWarrior(): FormPiece {
   const shield = group(
     plate(field, 0.042, shell, metal, { bend: { x: 0.42, y: 0.6 }, edge: 0.0145, lines: fan, middle: [0, 0], keep: 0.84 }),
     at(setGem(0.046, heart, metal, { sides: 10, claws: 5 }), 0, 0, 0.038),
-    ...field.filter((_, i) => i % 3 === 1).map(([x, y]) => { const stud = mesh(new THREE.OctahedronGeometry(0.0135, 0), metal, x * 0.92, y * 0.92, 0.02 - (x * x) / 0.84 - (y * y) / 1.2); stud.geometry.deleteAttribute("uv"); return stud; }),
+    ...field.filter((_, i) => i % 3 === 1).map(([x, y]) => { const stud = mesh(shapes.octahedron(0.0135, 0), metal, x * 0.92, y * 0.92, 0.02 - (x * x) / 0.84 - (y * y) / 1.2); stud.geometry.deleteAttribute("uv"); return stud; }),
   );
   shield.position.set(0.05, -0.33, 0.2);
   shield.rotation.set(0, 0.35, -0.04);

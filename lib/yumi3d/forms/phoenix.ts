@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { buildPhoenix } from "../hatchlings";
 import { group, mesh } from "../outfitKit";
+import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { beakMouth, birdFoot, feathers, foldedWing, hackles, openWing, trail } from "../souls/birdShape";
 import { ball, stroke, tube, type V3 } from "../souls/foxShape";
@@ -395,7 +396,7 @@ function buildSunWheel(): FormPiece {
     tails: [...tails, ...under, ...face.crest],
     wings: wings.map((pivot, i) => ({ pivot, side: i ? 1 : -1, amp: 0.07, speed: 0.4, joy: 0.28 })),
     lights: [{ at: [0, 0.2, 0.68], colour: 0xffb050, size: 0.6, base: 0.7 }, { parent: head, at: [0, crownY + 0.12, 0.2], colour: 0xffc070, size: 0.5, base: 0.4 }],
-    orbit: { geometry: new THREE.OctahedronGeometry(0.016, 0), material: energy(0xffa040, 1.8), count: 9, r: 1.2, y: 0.5, z: 0.1, speed: 0.2, size: 1, tilt: 0.6, colour: EMBER },
+    orbit: { geometry: shapes.octahedron(0.016, 0), material: energy(0xffa040, 1.8), count: 9, r: 1.2, y: 0.5, z: 0.1, speed: 0.2, size: 1, tilt: 0.6, colour: EMBER },
     more: piece => breathes(piece, quills),
   });
   return behindForm(front);

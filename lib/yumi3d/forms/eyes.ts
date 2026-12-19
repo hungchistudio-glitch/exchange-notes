@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { group, mesh, phys, std } from "../outfitKit";
 import { real } from "../realism";
+import { shapes } from "../shapes";
 import { furred, type Animal } from "../souls/creatures";
 import { energy, lineGeometry } from "./crystal";
 
@@ -77,14 +78,14 @@ export function matureEyes(look: Animal, options: { stage: EyeStage; size: numbe
     const inner = group();
     /* The iris is a lens lying on the ball, the pupil on the iris: each
        stands just proud of the one under it across its whole face. */
-    inner.add(mesh(new THREE.SphereGeometry(s, 14, 8), lid));
-    const disc = mesh(new THREE.SphereGeometry(s * 0.88, 16, 10), iris, 0, 0, s * 0.62);
+    inner.add(mesh(shapes.sphere(s, 14, 8), lid));
+    const disc = mesh(shapes.sphere(s * 0.88, 16, 10), iris, 0, 0, s * 0.62);
     disc.scale.z = 0.5;
-    const pupil = mesh(new THREE.SphereGeometry(s * 0.46, 12, 10), ink, 0, 0, s * 0.94);
+    const pupil = mesh(shapes.sphere(s * 0.46, 12, 10), ink, 0, 0, s * 0.94);
     if (shape.pupil === "oval") pupil.scale.set(0.62, 1.22 / shape.h, 0.4);
     else pupil.scale.z = 0.4;
     pupil.name = "life-pupil";
-    inner.add(disc, pupil, mesh(new THREE.SphereGeometry(s * 0.22, 7, 5), shine, -s * 0.3, s * 0.36, s * 1.04), mesh(new THREE.SphereGeometry(s * 0.1, 5, 4), shine, s * 0.26, -s * 0.3, s * 1.06));
+    inner.add(disc, pupil, mesh(shapes.sphere(s * 0.22, 7, 5), shine, -s * 0.3, s * 0.36, s * 1.04), mesh(shapes.sphere(s * 0.1, 5, 4), shine, s * 0.26, -s * 0.3, s * 1.06));
     inner.scale.set(shape.w, shape.h, 0.66);
     eye.add(inner);
     eye.rotation.z = side * shape.slant;
@@ -102,7 +103,7 @@ export function matureEyes(look: Animal, options: { stage: EyeStage; size: numbe
     // A brow over it: level, arched a little up at its inner end, clear of the eye.
     if (shape.brow !== 0 && options.brows !== false) {
       const bx = x + side * half * 0.1, by = y + s * shape.h + 0.06;
-      const brow = mesh(new THREE.CapsuleGeometry(0.015, half * 0.8, 4, 10), browFur);
+      const brow = mesh(shapes.capsule(0.015, half * 0.8, 4, 10), browFur);
       brow.rotation.z = Math.PI / 2 + side * shape.brow;
       brow.scale.z = 0.6;
       lay(brow, bx, by, 0.01);

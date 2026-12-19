@@ -1,7 +1,6 @@
-import * as THREE from "three";
-
 import { buildHummingbird } from "../companions";
 import { group, mesh } from "../outfitKit";
+import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { birdFoot, foldedWing, hackles, openWing, trail, type Stops } from "../souls/birdShape";
 import { ball, tube, type V3 } from "../souls/foxShape";
@@ -135,7 +134,7 @@ function buildPerched(): FormPiece {
 /** A rapier up +Y from the hand at the origin: a blade as fine as its bill, its guard a flower, a bow of gold over the hand. */
 function rapier(d: Dress, length: number) {
   const guard = turned(at(blossom({ r: 0.1, petals: 5, open: 0.62, colour: ROSE, seed: 4 }, d.petal), 0, 0.072, 0), -Math.PI / 2);
-  const grip = new THREE.CylinderGeometry(0.0135, 0.0155, 0.16, 8);
+  const grip = shapes.cylinder(0.0135, 0.0155, 0.16, 8);
   grip.deleteAttribute("uv");
   return group(
     at(mesh(bladeCut(length, [[0, 0.022], [0.08, 0.0175], [0.45, 0.0125], [0.8, 0.0085]], 0.013, 0.14), d.needle), 0, 0.11, 0),

@@ -5,6 +5,7 @@ import { collar, gold, growthCut, rim, setGem, type Bend, type V2 } from "../for
 import type { Head } from "../forms/kit";
 import { group, mesh, phys, std, taperedTube } from "../outfitKit";
 import { real, realNow } from "../realism";
+import { shapes } from "../shapes";
 import { carved, growsIn, growsOut } from "../skin/field";
 import { animal } from "./creatures";
 import { ball, eyeball, fox, frontOf, leaf, lock, noseGeometry, stroke, tube, type FoxEyes, type V3 } from "./foxShape";
@@ -149,7 +150,7 @@ export function batHead(stage: 0 | 1 | 2 | 3 | 4, d: Dress, o: { scale: number; 
   head.add(stroke(d.line, [[0, tipY - 0.014, tipZ - 0.02], at(0, tipY - 0.044), at(0, tipY - 0.07)], 0.0075, 5));
   for (const side of SIDES) {
     head.add(stroke(d.line, o.hung ? [at(0, tipY - 0.064), at(side * 0.045, tipY - 0.07), at(side * 0.092, tipY - 0.092), at(side * 0.125, tipY - 0.135)] : [at(0, tipY - 0.066), at(side * 0.045, tipY - 0.086), at(side * 0.096, tipY - 0.078), at(side * 0.14, tipY - 0.04)], 0.009, 9));
-    const fang = new THREE.ConeGeometry(0.0185, 0.062, 7);
+    const fang = shapes.cone(0.0185, 0.062, 7);
     fang.deleteAttribute("uv");
     head.add(growsOut(put(turned(mesh(fang, d.tooth), Math.PI - 0.1), side * 0.06, tipY - (o.hung ? 0.1 : 0.106), front(side * 0.06, tipY - 0.092) + 0.004)));
   }
@@ -181,7 +182,7 @@ export function earTips(head: BatHead, d: Dress, o: { r?: number; h?: number; ri
     ear.add(put(band, 0, tall * 0.9, 0), put(point, 0, tall * 0.88, 0));
     // Rings in its outer edge.
     for (let n = 0; n < (o.rings ?? 0); n += 1) {
-      const ring = new THREE.TorusGeometry(0.05, 0.0125, 5, 14), side = i ? 1 : -1;
+      const ring = shapes.torus(0.05, 0.0125, 5, 14), side = i ? 1 : -1;
       ring.deleteAttribute("uv");
       ear.add(put(turned(mesh(ring, d.gold), 0, Math.PI / 2 - side * 0.5), side * (0.226 - n * 0.012), tall * (0.36 + n * 0.13), 0.02));
     }

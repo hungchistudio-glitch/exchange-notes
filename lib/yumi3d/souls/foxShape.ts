@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { bake, group, mesh, phys, std, taperedTube } from "../outfitKit";
 import { real } from "../realism";
+import { shapes } from "../shapes";
 import { carved, growsIn, growsOut } from "../skin/field";
 import { animal, LID, LID_SHUT, type Animal } from "./creatures";
 
@@ -34,7 +35,7 @@ export function fox(colour: THREE.ColorRepresentation, long = 1) {
 }
 
 export function ball(material: THREE.Material, [x, y, z]: V3, [rx, ry, rz]: V3) {
-  const one = mesh(new THREE.SphereGeometry(1, 10, 7), material, x, y, z);
+  const one = mesh(shapes.sphere(1, 10, 7), material, x, y, z);
   one.scale.set(rx, ry, rz);
   return one;
 }
@@ -100,7 +101,7 @@ function ear(coat: FoxCoat, tall: number, tip: number, dark: number, side: numbe
 
 /** Its nose: broad and flat at its top, drawn in below, a nostril at each side and the line down to its lip. */
 export function noseGeometry(r: number) {
-  const g = new THREE.SphereGeometry(r, 16, 11);
+  const g = shapes.sphere(r, 16, 11);
   g.deleteAttribute("uv");
   const at = g.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < at.count; i += 1) {
@@ -140,7 +141,7 @@ export function eyeball(o: FoxEyes, side: number, fur: THREE.ColorRepresentation
   const s = o.size, some = (n: number) => Math.max(4, Math.round(n * (o.fine ?? 1)));
   const glass = real(phys(o.iris, { roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, emissive: 0xffffff, emissiveIntensity: o.lit, envMapIntensity: 1.15 }), { skin: { kind: "glass-eye", tint: o.deep, pupil: o.pupil } });
   // Only the front of it: the rest is in its head. (Its pole looks along +Z, as the shader reads it.)
-  const look = group(mesh(new THREE.SphereGeometry(s, some(20), some(10), 0, Math.PI * 2, 0, Math.PI * 0.64).rotateX(Math.PI / 2), glass));
+  const look = group(mesh(shapes.sphere(s, some(20), some(10), 0, Math.PI * 2, 0, Math.PI * 0.64).rotateX(Math.PI / 2), glass));
   look.name = "life-pupil";
   // Lids in the colour of its coat, rimmed with dark wet skin: a fox's own liner.
   const rimmed = phys(0x21130f, { roughness: 0.34, clearcoat: 0.5, clearcoatRoughness: 0.25 });
@@ -150,7 +151,7 @@ export function eyeball(o: FoxEyes, side: number, fur: THREE.ColorRepresentation
     // Leant back, so its edge arches over the eye rather than cutting straight across.
     // (Round whatever its eye is: with fewer sides its flats let the eye's catchlight through.)
     const part = (material: THREE.Material, from: number, to: number, out: number, rows: number) =>
-      turned(mesh(new THREE.SphereGeometry(s * (r + out), 22, rows, 0, Math.PI * 2, from, to - from), material), over);
+      turned(mesh(shapes.sphere(s * (r + out), 22, rows, 0, Math.PI * 2, from, to - from), material), over);
     return group(part(rimmed, open - 0.13, open, 0.012, 1), part(skin, Math.max(0, open - back), open - 0.1, 0, 4));
   };
   // The upper one comes down over it as it blinks or sleeps (`LID`, souls/creatures.ts).
@@ -163,7 +164,7 @@ export function eyeball(o: FoxEyes, side: number, fur: THREE.ColorRepresentation
   const lower = lid(1.035, 1.44 + (o.low ?? 0), Math.PI + 0.47, 0.6);
   const shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.85 });
   const spark = (x: number, y: number, r: number) => {
-    const z = Math.sqrt(1 - x * x - y * y), one = mesh(new THREE.CircleGeometry(s * r, 12), shine, x * s * 1.012, y * s * 1.012, z * s * 1.012);
+    const z = Math.sqrt(1 - x * x - y * y), one = mesh(shapes.circle(s * r, 12), shine, x * s * 1.012, y * s * 1.012, z * s * 1.012);
     one.lookAt(x * s * 2, y * s * 2, z * s * 2);
     return one;
   };
@@ -330,7 +331,7 @@ export function foxFoot(sock: THREE.Material, size: number, claw: THREE.Material
     ...toes.flatMap(([x, z, r]) => {
       const toe = ball(sock, [x * size, -size * 0.17, z * size], [size * r * 0.92, size * 0.32, size * r * 1.35]);
       if (!claw) return [toe];
-      const nail = mesh(new THREE.ConeGeometry(size * 0.085, size * 0.34, 5), claw, x * size * 1.02, -size * 0.27, (z + r * 1.12) * size);
+      const nail = mesh(shapes.cone(size * 0.085, size * 0.34, 5), claw, x * size * 1.02, -size * 0.27, (z + r * 1.12) * size);
       nail.rotation.x = Math.PI / 2 + 0.5;
       return [toe, growsOut(nail)];
     }),
