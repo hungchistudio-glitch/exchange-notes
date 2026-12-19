@@ -6,7 +6,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { createPortal } from "react-dom";
 
 import useTranslation from "@/hooks/i18n/useTranslation";
-import { COACH_FINISHED, getCoachStep } from "@/lib/home/tutorialCoach";
+import { doneSpeaking, mayISpeak, onSpeaking, screenIsFree, SEEN_AFTER_MS, speakingNow, startSpeaking, stopWanting, want } from "@/lib/home/speaking";
+import { COACH_FINISHED, getCoachStep, getServerCoachStep, getShownTip, subscribeToCoach } from "@/lib/home/tutorialCoach";
 import { fill } from "@/lib/i18n/format";
 import { shopItem } from "@/lib/shop/catalog";
 import { littleName, sentence } from "@/lib/shop/companionCollection";
@@ -37,6 +38,12 @@ import styles from "./EvolutionCapsule.module.css";
    for as long as someone is ready. Never over a dialog, in the middle of the
    tour, or where the whole screen is one thing (a game, the camera, a chat).
 
+   2026-12-18 (the 2026-12-17 audit; Chi chose all of it): neither one while
+   the tour is on; the big one never over a first-time tip, after a pet's
+   anniversary or the egg's note (lib/home/speaking.ts), and out of the way
+   as soon as a dialog opens; told only once it has been in view a moment;
+   its shadow loaded before it opens, so it is never empty.
+
    Pictures and CSS only, transforms and opacity: the shadow is made ahead
    (lib/shop/petShadows.ts) and nothing of the 3D is loaded for it.
    ========================================================= */
@@ -63,6 +70,7 @@ function tell(key: string) {
 }
 
 const nobody = () => null;
+const nobodySpeaking = () => null;
 
 export default function EvolutionCapsule() {
   const { t, language } = useTranslation();
@@ -73,6 +81,8 @@ export default function EvolutionCapsule() {
   const outfit = useKeptOutfit();
   const worn = useMemo(() => Object.values(outfit).filter((id): id is string => !!id), [outfit]);
   const evolving = useSyncExternalStore(onEvolving, evolvingNow, nobody);
+  const coaching = useSyncExternalStore(subscribeToCoach, getCoachStep, getServerCoachStep) < COACH_FINISHED;
+  const speaking = useSyncExternalStore(onSpeaking, speakingNow, nobodySpeaking);
   const waiting = useMemo(() => ripePets(family, worn).filter(one => one.id !== evolving), [family, worn, evolving]);
   const home = pathname === "/home" || pathname.endsWith("/standard-home-review");
   const away = ELSEWHERE.some(path => pathname === path || pathname.startsWith(path.endsWith("/") ? path : `${path}/`));
@@ -86,26 +96,59 @@ export default function EvolutionCapsule() {
   const [hint, setHint] = useState(false);
   const fresh = waiting.find(one => !told.includes(keyOf(one))) ?? null;
   const freshKey = fresh ? keyOf(fresh) : null;
+  const freshShadow = fresh ? petShadow(fresh.id, fresh.from) : null;
 
   useEffect(() => {
-    if (!freshKey || away || big || evolving) return;
+    if (!freshKey || !freshShadow || away || big || evolving) return;
+    // Told on another day: the small one is enough.
+    if (toldAlready(freshKey)) { const timer = window.setTimeout(() => setTold(now => [...now, freshKey]), 0); return () => window.clearTimeout(timer); }
+    want("evolution-capsule");
     let timer = 0;
+    let gone = false;
     const look = () => {
-      // Not over something being asked or taught: a moment later.
-      if (document.hidden || getCoachStep() < COACH_FINISHED || document.querySelector('[aria-modal="true"]')) { timer = window.setTimeout(look, 3_000); return; }
-      setTold(now => [...now, freshKey]);
-      // Told on another day: the small one is enough.
-      if (toldAlready(freshKey)) return;
-      tell(freshKey);
-      setLeaving(false);
-      setBig(freshKey);
+      // Not over the tour, a tip or something being asked, and after the notes before it: a moment later.
+      if (!screenIsFree({ coaching: getCoachStep() < COACH_FINISHED, tip: !!getShownTip() }) || !mayISpeak("evolution-capsule")) { timer = window.setTimeout(look, 1_000); return; }
+      startSpeaking("evolution-capsule");
+      // Its shadow first, so it never opens empty.
+      const picture = new Image();
+      picture.src = freshShadow;
+      const loaded = typeof picture.decode === "function" ? picture.decode() : Promise.resolve();
+      void loaded.catch(() => undefined).then(() => {
+        if (gone) { doneSpeaking("evolution-capsule"); return; }
+        setTold(now => [...now, freshKey]);
+        setLeaving(false);
+        setBig(freshKey);
+      });
     };
     timer = window.setTimeout(look, AFTER_MS);
-    return () => window.clearTimeout(timer);
-  }, [freshKey, away, big, evolving]);
+    return () => {
+      gone = true;
+      window.clearTimeout(timer);
+      if (speakingNow() !== "evolution-capsule") stopWanting("evolution-capsule");
+    };
+  }, [freshKey, freshShadow, away, big, evolving]);
+
+  // Told on the device once it has been in view a moment; the turn goes with it.
+  useEffect(() => {
+    if (!big) return;
+    const timer = window.setTimeout(() => tell(big), SEEN_AFTER_MS);
+    return () => { window.clearTimeout(timer); doneSpeaking("evolution-capsule"); };
+  }, [big]);
+
+  // Out of the way of a dialog that opens over it (a close-up, a sheet).
+  useEffect(() => {
+    if (!big || leaving) return;
+    const watch = new MutationObserver(() => {
+      if (document.querySelector('[aria-modal="true"]')) setLeaving(true);
+    });
+    watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-modal"] });
+    return () => watch.disconnect();
+  }, [big, leaving]);
 
   const shown = big ? waiting.find(one => keyOf(one) === big) ?? null : null;
   const shrink = useCallback(() => setLeaving(true), []);
+  /* Answered: told, whether or not it was in view for long. */
+  const answer = useCallback(() => { if (big) tell(big); setLeaving(true); }, [big]);
   // By itself; and at once if it is evolving, or has on another page.
   const heldRef = useRef(false);
   useEffect(() => {
@@ -138,15 +181,16 @@ export default function EvolutionCapsule() {
     return () => timers.forEach(timer => window.clearTimeout(timer));
   }, [big]);
 
-  /* On the home the small one says what to do, for a while, each time the reader comes back to it. */
+  /* On the home the small one says what to do, for a while, each time the reader comes back to it, once nothing else is saying anything. */
   useEffect(() => {
-    if (!home || big || !key) return;
+    if (!home || big || !key || coaching || speaking) return;
     const show = window.setTimeout(() => setHint(true), 900);
     const hide = window.setTimeout(() => setHint(false), 9_000);
     return () => { window.clearTimeout(show); window.clearTimeout(hide); setHint(false); };
-  }, [home, big, key]);
+  }, [home, big, key, coaching, speaking]);
 
-  if (!first || away || evolving || typeof document === "undefined") return null;
+  // Not while the tour is on: it waits for the reader to have finished it.
+  if (!first || away || evolving || coaching || typeof document === "undefined") return null;
   const one = shown ?? first;
   const item = shopItem(one.id);
   if (!item) return null;
@@ -200,9 +244,9 @@ export default function EvolutionCapsule() {
           <strong>{call}</strong>
           <span>{home ? here : copy.ripeLine}</span>
         </span>
-        {!home && <button type="button" className={styles.go} onClick={() => { shrink(); go(); }}>{copy.ripeGo}</button>}
-        {home && <button type="button" className={styles.go} onClick={() => { shrink(); go(); }}>{copy.evolveKey}</button>}
-        <button type="button" className={styles.close} aria-label={copy.dismiss} onClick={shrink}>
+        {!home && <button type="button" className={styles.go} onClick={() => { answer(); go(); }}>{copy.ripeGo}</button>}
+        {home && <button type="button" className={styles.go} onClick={() => { answer(); go(); }}>{copy.evolveKey}</button>}
+        <button type="button" className={styles.close} aria-label={copy.dismiss} onClick={answer}>
           <X size={18} strokeWidth={2} aria-hidden="true" />
         </button>
       </aside>

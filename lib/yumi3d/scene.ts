@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { YumiOutfit } from "@/lib/shop/catalog";
+import type { ShopSlot, YumiOutfit } from "@/lib/shop/catalog";
 import { isLittleOne } from "@/lib/shop/companionCollection";
 
 import { EYE_RADIUS, SHELL_RADIUS, TUBE_RADIUS } from "./anatomy";
@@ -8,7 +8,7 @@ import { ARM_ROOT, EYE_REST, buildYumiActor } from "./actor";
 import { onlyDrawn } from "./drawTogether";
 import { createDressScan, type DressScanPhase } from "./dressScan";
 import { createYumiGround, type YumiGround } from "./ground";
-import { buildEarmuffsPiece, createOutfitRig } from "./outfit";
+import { buildEarmuffsPiece, createOutfitRig, LITTLE_ONES_NEXT } from "./outfit";
 import type { PieceSound } from "./livingPieces";
 import { ROTATION_CRUISE_SPEED, createYumiRotation } from "./rotation";
 import { skinsFor } from "./skin/baked";
@@ -653,7 +653,7 @@ export function createYumiScene(
     const current = () => !disposed && giving === mine;
     const compileFor = ({ brought, begin }: { brought: readonly THREE.Object3D[]; begin(): void }) => {
       void Promise.all(brought.map(object => {
-        const compile = renderer.compileAsync(onlyDrawn(object), camera, scene).catch(() => {}).then(() => ground.compile(object))
+        const compile = renderer.compileAsync(onlyDrawn(object), camera, scene).catch(() => {})
           .finally(() => { compiles.delete(object); });
         compiles.set(object, compile);
         return compile;
@@ -1395,8 +1395,7 @@ export function createYumiScene(
       readyPromise ??= renderer
         .compileAsync(onlyDrawn(scene), camera, scene)
         .catch(() => undefined)
-        // And what her reflection draws, where the ground is already set.
-        .then(() => ground.compile(scene))
+        // Her reflection draws with the same programs (ground.ts, its target).
         .then(() => {
           // Every part, wherever she happens to be: one culled now would
           // pay all of this on its first real frame instead.
@@ -1473,6 +1472,8 @@ export function createYumiScene(
       scan?.begin(drawnOnce);
       // Her little ones' skins, made ahead: sent for before anything is put on (skin/baked.ts).
       const skins = skinsFor(next, soulWorld().grown);
+      let skinsIn = !skins;
+      void skins?.then(() => { skinsIn = true; });
       const steps = outfit.dress(next);
       const pieces: THREE.Object3D[] = [];
       const waits: Promise<unknown>[] = [];
@@ -1480,7 +1481,12 @@ export function createYumiScene(
       const dressed = new Promise<void>(resolve => { over = resolve; });
       dressing = dressed;
       /* Everything put on this time is seen at the same moment, once the
-         last of it is compiled, not a pin now and a hat a frame later. */
+         last of it is compiled, not a pin now and a hat a frame later. Her
+         little ones are the exception (Chi, 2026-12-17: 好一隻就先出現一隻):
+         each is a creature of its own and comes the moment it is ready, so
+         the first is there long before the last, and she is never held
+         back for them. Not under the shop's scan, which shows what comes at
+         once, behind its ring. */
       let together = () => {};
       const shown = new Promise<void>(resolve => { together = resolve; });
       const put = (added: readonly THREE.Object3D[]) => {
@@ -1489,13 +1495,15 @@ export function createYumiScene(
           piece.visible = true;
           compiling.add(piece);
           pieces.push(piece);
-          // compileAsync gathers what it needs now, while the piece is visible.
-          // Then the programs her reflection draws it with (ground.compile).
-          const compiled = renderer.compileAsync(onlyDrawn(piece), camera, scene).catch(() => {}).then(() => ground.compile(piece));
+          // compileAsync gathers what it needs now, while the piece is visible;
+          // her reflection draws it with the same programs (ground.ts).
+          const compiled = renderer.compileAsync(onlyDrawn(piece), camera, scene).catch(() => {});
           waits.push(compiled);
           // A piece still painting a texture elsewhere (an X-ray skin's veins,
           // livingSkins.ts) says so in userData.ready, and is waited for too.
-          const compile = Promise.all([compiled, shown, (piece.userData.ready as Promise<unknown> | undefined)?.catch(() => {})])
+          const slot = piece.userData.shopSlot as ShopSlot | undefined;
+          const alone = !scan && !!slot && slot !== "material" && isLittleOne(next[slot] ?? "");
+          const compile = Promise.all([compiled, alone ? null : shown, (piece.userData.ready as Promise<unknown> | undefined)?.catch(() => {})])
             .finally(() => { compiling.delete(piece); compiles.delete(piece); });
           compiles.set(piece, compile);
           piece.visible = false;
@@ -1508,7 +1516,7 @@ export function createYumiScene(
         const ready = pieces.map(piece => compiles.get(piece)).filter(Boolean) as Promise<unknown>[];
         /* The shell's new look, compiled before the ring shows it. */
         const shell = scan?.shellToCompile();
-        if (shell) ready.push(renderer.compileAsync(shell, camera, scene).catch(() => {}).then(() => ground.compile(shell)));
+        if (shell) ready.push(renderer.compileAsync(shell, camera, scene).catch(() => {}));
         scan?.arm(Promise.all(ready));
         over();
         giveSouls();
@@ -1530,13 +1538,20 @@ export function createYumiScene(
         do {
           const step = steps.next();
           if (step.done) { finish(); return; }
+          if (step.value === LITTLE_ONES_NEXT) {
+            // Her own pieces are all put on: they are seen together once they are compiled, not after the last of her little ones.
+            if (!scan) void Promise.all(waits).then(together, together);
+            // Her little ones wait for their skins, which may still be coming.
+            if (!skinsIn) { void skins!.then(() => window.setTimeout(work, 0, atOnce)); return; }
+          }
           if (step.value.length) put(step.value);
           else if (!atOnce && !pieces.length) break;
         } while (atOnce || performance.now() < until);
         window.setTimeout(work, 0, false);
       };
       const atOnce = !!scan && drawnOnce;
-      if (skins) void skins.then(() => work(atOnce));
+      // The shop's scan needs the whole of it in one piece of work: there the skins come first.
+      if (skins && atOnce) void skins.then(() => work(atOnce));
       else work(atOnce);
     },
     outfitReady() {
@@ -1812,7 +1827,7 @@ export function createYumiScene(
           besideHolder.visible = true;
           for (const piece of built) {
             compiling.add(piece);
-            const compile = renderer.compileAsync(onlyDrawn(piece), camera, scene).catch(() => {}).then(() => ground.compile(piece))
+            const compile = renderer.compileAsync(onlyDrawn(piece), camera, scene).catch(() => {})
               .finally(() => { compiling.delete(piece); compiles.delete(piece); piece.visible = true; });
             compiles.set(piece, compile);
             piece.visible = false;
@@ -1874,7 +1889,7 @@ export function createYumiScene(
       for (const light of outfit.setRipe(next)) {
         compiling.add(light);
         light.visible = true;
-        void renderer.compileAsync(onlyDrawn(light), camera, scene).catch(() => {}).then(() => ground.compile(light)).finally(() => { compiling.delete(light); });
+        void renderer.compileAsync(onlyDrawn(light), camera, scene).catch(() => {}).finally(() => { compiling.delete(light); });
       }
     },
 

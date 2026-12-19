@@ -9,7 +9,9 @@
 .album,
 .egg,
 .eggStanding,
-.lookKey {
+.lookKey,
+.besideKey,
+.besideSheet {
   --f-ink: #0d1b2e;
   --f-muted: #55606f;
   --f-card: #f7f9fc;
@@ -22,7 +24,7 @@
   --f-ground: radial-gradient(90% 56% at 50% 34%, #fdfeff 0%, #eaf1f8 58%, #dbe5f0 100%);
 }
 
-:global(html[data-interface-mode="yumi-cosmic"]) :is(.closeUp, .note, .album, .egg, .eggStanding, .lookKey) {
+:global(html[data-interface-mode="yumi-cosmic"]) :is(.closeUp, .note, .album, .egg, .eggStanding, .lookKey, .besideKey, .besideSheet) {
   --f-ink: var(--cosmic-ink, #e4ecee);
   --f-muted: var(--cosmic-muted, #a9b7bd);
   --f-card: #101820;
@@ -900,6 +902,121 @@
   line-height: 1.5;
 }
 
+/* ------------------------------------------------------------ who rests at home (BesideHer.tsx)
+
+   At her feet on the side away from the egg: --beside-x is where its right
+   edge stands (Standard: from her eye; Cosmic sets it from the stage). */
+.besideKey {
+  position: absolute;
+  left: var(--beside-x, -82px);
+  top: calc(var(--her-floor, 76px) - 44px);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px 0 6px;
+  border: 1px solid var(--f-line);
+  border-radius: 22px;
+  background: var(--f-card);
+  color: var(--f-ink);
+  box-shadow: var(--f-shadow);
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  translate: -100% 0;
+  pointer-events: auto;
+  transition: opacity 220ms ease, scale 160ms cubic-bezier(0.2, 0, 0, 1);
+  animation: family-egg-in 620ms var(--spring-soft, cubic-bezier(0.2, 0.9, 0.3, 1)) both;
+}
+.besideKey[data-shown="false"] {
+  opacity: 0;
+  pointer-events: none;
+}
+.besideKey:active { scale: 0.95; }
+.besideKey:focus-visible {
+  outline: 2px solid var(--f-accent);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .besideKey:hover { border-color: var(--f-accent); }
+}
+.besideFaces { display: flex; }
+.besideFaces img {
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--f-line);
+  border-radius: 50%;
+  background: var(--f-well);
+  object-fit: contain;
+}
+.besideFaces img + img { margin-left: -12px; }
+.besideCount { padding-left: 6px; }
+
+.besideSheet { color: var(--f-ink); }
+.besideSheet > p {
+  margin: 0 0 14px;
+  color: var(--f-muted);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.besideSheet ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 132px), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.besideSheet button {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 12px 8px;
+  border: 1px solid var(--f-line);
+  border-radius: 18px;
+  background: var(--f-well);
+  color: inherit;
+  text-align: center;
+  transition: background-color 160ms ease, border-color 160ms ease, scale 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+.besideSheet button[data-here="true"] {
+  border-color: var(--f-accent);
+  background: var(--f-card);
+}
+.besideSheet button:active:not([aria-disabled]) { scale: 0.97; }
+.besideSheet button:focus-visible {
+  outline: 2px solid var(--f-accent);
+  outline-offset: 2px;
+}
+.besideSheet img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+.besideSheet button[data-here="false"] img { opacity: 0.7; }
+.besideTag {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--f-card);
+  color: var(--f-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.besideSheet button[data-here="true"] .besideTag {
+  background: var(--f-accent);
+  color: var(--f-on-accent);
+}
+.besideSheet button .besideTag[data-ripe] {
+  background: var(--f-glow);
+  color: var(--f-on-accent);
+}
+
 /* The keyboard's way to the close-up: there only while it has the focus. */
 .lookKey {
   position: absolute;
@@ -949,7 +1066,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ground, .leave, .panel, .note, .egg, .meaning,
+  .ground, .leave, .panel, .note, .egg, .meaning, .besideKey,
   .closeUp[data-leaving="true"] :is(.ground, .panel, .leave),
   .note[data-leaving="true"] { animation: none; }
   .closeUp[data-leaving="true"] :is(.panel, .leave) { opacity: 0; }
@@ -1380,6 +1497,34 @@
   transition: opacity 0.5s cubic-bezier(0.23, 1, 0.32, 1);
 }
 .evolution:not([data-part="loading"]) .evolutionCanvas { opacity: 1; }
+/* While the studio opens: its element's light gathers where the cocoon will be,
+   breathing, so a tap is answered at once. Transform and opacity only. */
+.evolutionGather {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(62vmin, 340px);
+  aspect-ratio: 1;
+  margin: calc(min(62vmin, 340px) / -2) 0 0 calc(min(62vmin, 340px) / -2);
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--element) 70%, transparent) 0%, color-mix(in srgb, var(--element) 22%, transparent) 38%, transparent 70%);
+  opacity: 0;
+  transform: scale(0.6);
+  pointer-events: none;
+  transition: opacity 0.4s cubic-bezier(0.23, 1, 0.32, 1), transform 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.evolution[data-part="loading"] .evolutionGather {
+  opacity: 0.85;
+  transform: scale(1);
+  animation: evolution-gather 1.6s ease-in-out 0.2s infinite alternate;
+}
+@keyframes evolution-gather {
+  from { transform: scale(0.82); opacity: 0.55; }
+  to { transform: scale(1.06); opacity: 0.95; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .evolution[data-part="loading"] .evolutionGather { animation: none; }
+}
 .evolutionCaption {
   position: absolute;
   top: max(1.25rem, env(safe-area-inset-top));

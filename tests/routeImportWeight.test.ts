@@ -333,10 +333,17 @@ describe("what the heaviest tabs drag in with them", () => {
    * (hooks/useMinuteTick.ts, React only); and the detector tells Japanese
    * kanji from Chinese by the forms only Japan writes
    * (lib/japanese/traditional.ts, which imports nothing).
+   *
+   * Raised home 215 → 217 (2026-12-18): at most three of her little ones
+   * beside her, the rest at home (Chi: 身邊最多 3 隻，其他在家). The homes
+   * choose them with her outfit (lib/shop/besideHer.ts), so the scene is
+   * never handed the others to build; it reads which pieces are little ones
+   * from lib/shop/companionCollection.ts, a table that imports only types.
+   * The key and the sheet to choose them are behind lazy().
    */
   it.each([
     ["vocabulary", TABS.vocabulary, 199],
-    ["home", TABS.home, 215],
+    ["home", TABS.home, 217],
   ] as const)(
     "keeps %s's static graph inside its ceiling",
     (_tab, entry, ceiling) => {

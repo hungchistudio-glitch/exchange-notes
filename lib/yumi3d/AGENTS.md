@@ -575,12 +575,20 @@ Every piece Yumi can wear is built in code. There are no model files.
     down). A piece whose texture comes later puts a promise on
     `object.userData.ready`; `setOutfit` and the thumbnails wait for it.
     Resizing a texture that was uploaded needs `dispose()` first.
-- **The ground's own programs.** The plinth draws her reflection into a
-  render target, and three.js builds a separate program for a render target
-  (no tone mapping, linear output). `compileAsync` only compiles for the
-  target current when it is called, so every compile is followed by
-  `ground.compile(object)`; without it the first frame of her reflection in
-  a new piece built its programs mid-frame.
+- **Her reflection draws with the screen's programs** (2026-12-18). Into a
+  render target three.js builds a second program for every material (no tone
+  mapping, linear output): twice the programs to link for each pet, a stall
+  the first time one was reflected (a quarter to a third of a second a pet in
+  WebKit), and every pass switched her materials to them and back. The
+  ground's target is marked as WebXR's (`isXRRenderTarget`, sRGB), which
+  three.js draws exactly as the screen, so the on-screen `compileAsync`
+  builds all she needs and there is no `ground.compile` any more. The
+  composite in `ground.ts` takes the pass back to the light she was lit with
+  (`shown`: sRGB to linear, then three.js's ACES undone, `unmapped`), so it
+  is darkened, faded and tone mapped as before; faded after the tone mapping
+  the obsidian floor came out lighter. A new render target that should
+  share the screen's programs is made the same way; one that must stay
+  linear (the evolution studio's, `formShadow.ts`) must not be.
 - **What the tests enforce** (`tests/yumiStation33.test.ts` and the other
   `tests/yumi*` files):
   - Each piece stays under 20,000 triangles.

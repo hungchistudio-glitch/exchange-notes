@@ -55,6 +55,8 @@ const ACCOUNT_STORAGE_KEYS = [
   /** lib/shop/wornOutfit — what this account's Yumi is wearing. */
   "exchange-notes:yumi-outfit",
   "exchange-notes:yumi-family",
+  // Which evolutions this device has announced: the next account must hear its own.
+  "exchange-notes:evolution-told",
   /** lib/shop/petWords — the words each little one keeps, its wish, its diary. */
   "exchange-notes:pet-words",
   /** lib/supabase/deviceUser — whose copy this device holds. */

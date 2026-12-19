@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
 import useTranslation from "@/hooks/i18n/useTranslation";
+import { COACH_FINISHED, getCoachStep } from "@/lib/home/tutorialCoach";
+import { doneSpeaking, mayISpeak, screenIsFree, SEEN_AFTER_MS, speakingNow, startSpeaking, stopWanting, want } from "@/lib/home/speaking";
 import { EGG_ID } from "@/lib/shop/companionCollection";
 import { readyEgg, useFamily } from "@/lib/shop/family";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
@@ -20,7 +22,11 @@ import styles from "./Family.module.css";
    was waiting for, and nothing there said so. Away from the home and the
    shop (where the egg is in sight), a note at the top says it is rocking and
    takes the reader home: once for each egg each time the app is opened, a
-   moment after the page has settled, and never over a dialog. */
+   moment after the page has settled, and never over a dialog.
+
+   2026-12-18 (the 2026-12-17 audit): not during the tour, and one note at a
+   time (lib/home/speaking.ts), before the evolution capsule; told only once
+   it has been in view a moment, or answered. */
 
 /** Where the egg can already be seen. */
 const IN_SIGHT = ["/home", "/shop"];
@@ -48,18 +54,29 @@ export default function EggReadyNotice() {
   useEffect(() => {
     if (!egg || !away || shown || told(egg.id)) return;
     const id = egg.id;
+    want("egg-note");
     let timer = 0;
     const look = () => {
-      // Not over something being asked or read: a moment later.
-      if (document.hidden || document.querySelector('[aria-modal="true"]')) { timer = window.setTimeout(look, 3_000); return; }
-      tell(id);
+      // Not over the tour or something being asked, and after a note already up: a moment later.
+      if (!screenIsFree({ coaching: getCoachStep() < COACH_FINISHED, tip: false }) || !mayISpeak("egg-note")) { timer = window.setTimeout(look, 1_000); return; }
+      startSpeaking("egg-note");
       setLeaving(false);
       setShown(id);
       interfaceSounds.egg(soulWorld().eggVoice);
     };
     timer = window.setTimeout(look, AFTER_MS);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      if (speakingNow() !== "egg-note") stopWanting("egg-note");
+    };
   }, [egg, away, shown]);
+
+  // Told once it has been in view a moment; the turn goes with it.
+  useEffect(() => {
+    if (!shown) return;
+    const timer = window.setTimeout(() => tell(shown), SEEN_AFTER_MS);
+    return () => { window.clearTimeout(timer); doneSpeaking("egg-note"); };
+  }, [shown]);
 
   // Gone by itself, as the home's notes are; and at once if the egg is (hatched on another device).
   useEffect(() => {
@@ -84,8 +101,8 @@ export default function EggReadyNotice() {
         <strong>{copy.eggCall}</strong>
         <span>{copy.eggCallLine}</span>
       </span>
-      <button type="button" className={styles.noteGo} onClick={() => { setLeaving(true); router.push("/home"); }}>{copy.eggGoHome}</button>
-      <button type="button" className={styles.noteClose} aria-label={copy.dismiss} onClick={() => setLeaving(true)}>
+      <button type="button" className={styles.noteGo} onClick={() => { tell(shown); setLeaving(true); router.push("/home"); }}>{copy.eggGoHome}</button>
+      <button type="button" className={styles.noteClose} aria-label={copy.dismiss} onClick={() => { tell(shown); setLeaving(true); }}>
         <X size={16} strokeWidth={2} aria-hidden="true" />
       </button>
     </aside>,

@@ -1,6 +1,5 @@
 import * as THREE from "three";
 
-import { onlyDrawn } from "./drawTogether";
 import {
   FLOOR_LIFE,
   FLOOR_SPEED,
@@ -219,6 +218,33 @@ ${waterChunk}
 ${floorWaterChunk(RIPPLES)}
   vec4 tap(vec2 uv) { return texture2D(uMap, clamp(uv, uTexel * 0.5, 1.0 - uTexel * 0.5)); }
 
+  /* The pass holds what the screen shows: tone mapped already, in sRGB,
+     premultiplied. It is taken back to the light she was lit with, so the
+     reflection is darkened, tinted and faded before it is tone mapped, as
+     it always was: faded after, the obsidian floor came out a little
+     lighter (ACES's toe). three.js's ACES undone: its output matrix, its
+     curve (a quadratic for each channel), its input matrix, the exposure.
+     What it clipped to white stays as bright as the curve allows. */
+  uniform mat3 uUnOut;     // the inverse of ACESOutputMat
+  uniform mat3 uUnIn;      // the inverse of ACESInputMat
+  #if defined(TONE_MAPPING) && UNMAP_ACES == 1
+    vec3 unmapped(vec3 shownLinear) {
+      vec3 y = clamp(uUnOut * shownLinear, 0.0, 0.999);
+      vec3 a = y * 0.983729 - 1.0;
+      vec3 b = y * 0.4329510 - 0.0245786;
+      vec3 c = y * 0.238081 + 0.000090537;
+      vec3 v = (-b - sqrt(b * b - 4.0 * a * c)) / (2.0 * a);
+      return max(uUnIn * v, 0.0) / (toneMappingExposure / 0.6);
+    }
+  #else
+    vec3 unmapped(vec3 shownLinear) { return shownLinear; }
+  #endif
+  vec4 shown(vec4 seen) {
+    if (seen.a <= 0.0) return vec4(0.0);
+    vec3 linear = sRGBTransferEOTF(vec4(seen.rgb / seen.a, 1.0)).rgb;
+    return vec4(unmapped(linear) * seen.a, seen.a);
+  }
+
   /* A soft 3x3 Gaussian whose reach grows with distance from her. */
   vec4 soft(vec2 uv, float reach) {
     vec2 d = uTexel * reach;
@@ -302,7 +328,7 @@ ${floorWaterChunk(RIPPLES)}
       }
       /* The mirrored pass is upside down relative to this quad. */
       vec2 uv = vec2(vUv.x, 1.0 - vUv.y) + vec2(bend.x, -bend.y) / uRect.zw;
-      vec4 seen = melt(uv, mix(0.8, 5.0, depth));
+      vec4 seen = shown(melt(uv, mix(0.8, 5.0, depth)));
       /* Faded at the sides too, round, so the reflection never shows the
          square it is drawn in (Chi, 2026-12-01: 高質感). */
       float side = abs(px.x - uAnchor.x) / ((px.x > uAnchor.x ? uReachRight : 1.7) * r);
@@ -460,6 +486,17 @@ export type GroundFrame = {
   reachRight?: number;
 };
 
+/* three.js's ACES matrices (tonemapping_pars_fragment, written there as
+   columns), inverted once, for the composite's unmapped(). */
+const ACES_UNDO = (() => {
+  const columns = (c: number[][]) =>
+    new THREE.Matrix3().set(c[0][0], c[1][0], c[2][0], c[0][1], c[1][1], c[2][1], c[0][2], c[1][2], c[2][2]);
+  return {
+    in: columns([[0.59719, 0.076, 0.0284], [0.35458, 0.90834, 0.13383], [0.04823, 0.01566, 0.83777]]).invert(),
+    out: columns([[1.60475, -0.10208, -0.00327], [-0.53108, 1.10813, -0.07276], [-0.07367, -0.00605, 1.07602]]).invert(),
+  };
+})();
+
 export function createYumiGround(
   renderer: THREE.WebGLRenderer,
   scene: THREE.Scene,
@@ -475,6 +512,19 @@ export function createYumiGround(
   target.texture.minFilter = THREE.LinearFilter;
   target.texture.magFilter = THREE.LinearFilter;
   target.texture.generateMipmaps = false;
+  /* The pass draws with the screen's own programs (2026-12-18). Into any
+     other target three.js leaves out tone mapping and draws in linear
+     colour: a second program for every material, linked the first time she
+     was reflected in it, and every pass switched each of her materials to it
+     and back. A target marked as WebXR's is drawn as the screen is (tone
+     mapped, in the texture's colour space; WebGLRenderer setProgram,
+     WebGLPrograms getParameters), so it holds what the screen would show,
+     sRGB in a half float, and the composite below takes it back to linear.
+     Nothing else in three.js reads the mark on a target it did not make
+     (its internal format, which half float settles, and the fog's and the
+     clear colour's space, which then match the screen's too). */
+  target.texture.colorSpace = THREE.SRGBColorSpace;
+  (target as THREE.WebGLRenderTarget & { isXRRenderTarget: boolean }).isXRRenderTarget = true;
 
   const passCamera = new THREE.PerspectiveCamera();
   passCamera.matrixWorldAutoUpdate = false;
@@ -508,6 +558,8 @@ export function createYumiGround(
     uEndless: { value: 0 },
     uHorizon: { value: 0 },
     uVanishX: { value: 0 },
+    uUnOut: { value: ACES_UNDO.out },
+    uUnIn: { value: ACES_UNDO.in },
   };
   /* Drawn first of everything (in the opaque list, so before her), with
      premultiplied blending of its own: a transparent material would be
@@ -516,6 +568,7 @@ export function createYumiGround(
     uniforms,
     vertexShader,
     fragmentShader,
+    defines: { UNMAP_ACES: renderer.toneMapping === THREE.ACESFilmicToneMapping ? 1 : 0 },
     transparent: false,
     depthTest: false,
     depthWrite: false,
@@ -618,9 +671,10 @@ export function createYumiGround(
   /* Ripples on the floor: where (CSS px), when (s), how hard. */
   const ripples: { x: number; at: number; strength: number }[] = [];
   /* The reflection's pass is drawn every other frame (it moves a few px a
-     second); the frame between composites the last one. Each pass switches
-     every one of her materials to its render-target program and back, and
-     that switch, not the drawing, was most of what it cost. */
+     second); the frame between composites the last one. Until 2026-12-18
+     each pass also switched every one of her materials to its render-target
+     program and back, most of what it cost; now it draws with the screen's
+     own (the target, above). */
   let passFrame = 0;
   let lastRegion: { x: number; y: number; w: number; h: number } | null = null;
   const hidden: THREE.Object3D[] = [];
@@ -692,24 +746,6 @@ export function createYumiGround(
     set(next: YumiGround | null) {
       ground = next ? { ...next } : null;
       if (!ground) { quad.visible = false; waterQuad.visible = false; floorQuad.visible = false; floorView = null; }
-    },
-
-    /** Builds the programs the pass draws \`object\` with into its target,
-        where three.js draws without tone mapping and in linear colour: other
-        programs than on screen, which compileAsync on screen never builds,
-        so a piece's first reflected frame linked each of them on the spot
-        (2026-12-07). Null while there is no ground. Call it after the
-        on-screen compile has settled: compileAsync watches each material's
-        latest program, and this one replaces it. */
-    compile(object: THREE.Object3D): Promise<unknown> | null {
-      if (!ground) return null;
-      const previous = renderer.getRenderTarget();
-      renderer.setRenderTarget(target);
-      try {
-        return renderer.compileAsync(onlyDrawn(object), passCamera, scene).catch(() => {});
-      } finally {
-        renderer.setRenderTarget(previous);
-      }
     },
 
     /** Not this frame (the film, or YU and MI apart); kept for the next. */

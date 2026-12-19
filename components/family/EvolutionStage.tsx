@@ -222,6 +222,8 @@ export default function EvolutionStage({ id, from, to, scene, onCovered, onSeen,
       style={{ "--element": ELEMENT_ACCENT[element] } as CSSProperties}
     >
       <div className={styles.evolutionBackdrop} aria-hidden="true" />
+      {/* Its element's light gathering while the studio opens: never an empty screen (the 2026-12-17 audit). */}
+      <div className={styles.evolutionGather} aria-hidden="true" />
       <div className={styles.evolutionFlight} style={flight ?? undefined}>
         <canvas ref={canvasRef} className={styles.evolutionCanvas} aria-hidden="true" />
       </div>

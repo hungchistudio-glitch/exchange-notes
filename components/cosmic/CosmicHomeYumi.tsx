@@ -4,7 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type RefObjec
 import { useOptionalInterfaceMode } from "@/contexts/InterfaceModeContext";
 import { callEvolution } from "@/components/family/evolveCall";
 import { metFriends } from "@/lib/shop/family";
-import { useWornOutfit } from "@/lib/shop/wornOutfit";
+import { useBesideHer } from "@/lib/shop/besideHer";
 import { makeYumiScene } from "@/lib/yumi3d/prepareWhenIdle";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { parkYumiScene, relayedOptions, takeParkedYumiScene, type YumiSceneRelay } from "@/lib/yumi3d/sceneCache";
@@ -120,7 +120,9 @@ export default function CosmicHomeYumi({
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const mode = useOptionalInterfaceMode();
-  const outfit = useWornOutfit();
+  /* At most three of her little ones here, the rest at home (lib/shop/besideHer.ts). */
+  const home = useBesideHer();
+  const outfit = home.outfit;
   const stateRef = useRef({ paused, mode, outfit, shrink, fit, attention, holdRest, glowRef });
   const [live, setLive] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
@@ -491,6 +493,7 @@ export default function CosmicHomeYumi({
       <Suspense fallback={null}>
         <HomeFamily
           outfit={outfit}
+          home={home}
           piece={closePiece}
           onPiece={setClosePiece}
           lend={lendCanvas}

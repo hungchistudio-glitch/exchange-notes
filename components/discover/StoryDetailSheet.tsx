@@ -22,7 +22,7 @@ import BottomSheet from "@/components/foundation/overlays/BottomSheet";
 import useKnownWords from "@/hooks/useKnownWords";
 import { SpeakKey, SpokenText, WordByWordSwitch } from "@/components/speech/Spoken";
 import useTranslation from "@/hooks/i18n/useTranslation";
-import { fill, fillLanguage, plural } from "@/lib/i18n/format";
+import { fillLanguage, plural } from "@/lib/i18n/format";
 import type { TranslationDictionary } from "@/lib/i18n/types";
 
 import { DISCOVER_COLORS, type DailyNewsCard } from "./types";

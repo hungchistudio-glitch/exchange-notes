@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import Screen from "@/components/foundation/layout/Screen";
 import useTranslation from "@/hooks/i18n/useTranslation";
-import { fill, fillLanguage } from "@/lib/i18n/format";
+import { fillLanguage } from "@/lib/i18n/format";
 import { getLanguage, getLanguageName, type LanguageCode } from "@/lib/languages";
 import { SpokenText } from "@/components/speech/Spoken";
 import { playSpoken, stopSpoken } from "@/lib/spokenWords";

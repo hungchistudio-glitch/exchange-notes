@@ -7,12 +7,12 @@ import type { WardrobeState } from "@/lib/shop/wallet";
    專屬友誼): lib/shop/growth.ts and lib/shop/family.ts. What both homes show
    of it is tests/yumiFamilyAtHome.test.tsx. */
 
-const wallet = vi.hoisted(() => ({ meet: vi.fn() }));
+const wallet = vi.hoisted(() => ({ meet: vi.fn(), see: vi.fn() }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({}) }));
 vi.mock("@/lib/shop/wallet", () => ({ createSupabaseWallet: () => wallet }));
 
 const DAY = 86_400_000;
-type Told = Pick<WardrobeState, "companions" | "friends" | "egg">;
+type Told = Pick<WardrobeState, "companions" | "friends" | "egg"> & Partial<Pick<WardrobeState, "formsSeen">>;
 const told = (over: Partial<Told> = {}): Told => ({ companions: {}, friends: [], egg: null, ...over });
 
 /** Each test starts on a device that knows nobody. */
@@ -22,7 +22,7 @@ async function fresh() {
   return { ...family, world };
 }
 
-beforeEach(() => { window.localStorage.clear(); wallet.meet.mockReset(); });
+beforeEach(() => { window.localStorage.clear(); wallet.meet.mockReset(); wallet.see.mockReset(); });
 afterEach(() => { vi.useRealTimers(); });
 
 describe("growing up", () => {
@@ -138,5 +138,80 @@ describe("a friendship seen", () => {
     expect(first.getFamily().friends).toEqual(["bagel+bagel-orbit-earrings", "beret+croissant"]);
     const next = await fresh();
     expect(next.getFamily().unsent).toEqual(["beret+croissant"]);
+  });
+});
+
+/* Which form was watched is kept with the account (2026-12-18, the
+   2026-12-17 audit, pets #5): a new phone, or signing in again, used to show
+   a waiting pet grown with nothing said, and a second device played an
+   evolution the first had already shown. */
+describe("a form watched", () => {
+  const since = Date.now() - 4 * DAY;
+
+  it("is the account's word on a device that never saw them", async () => {
+    const waiting = await fresh();
+    waiting.tellFamily(told({ companions: { "pal-fox": { since, words: 99 } }, formsSeen: { "pal-fox": 2 } }));
+    expect(waiting.ripePets()).toEqual([{ kind: "grew", id: "pal-fox", stage: 3, words: 99, from: 2 }]);
+    expect(waiting.formOf("pal-fox")).toBe(2);
+
+    const watched = await fresh();
+    window.localStorage.clear();
+    watched.tellFamily(told({ companions: { "pal-fox": { since, words: 99 } }, formsSeen: { "pal-fox": 3 } }));
+    expect(watched.ripePets()).toEqual([]);
+    expect(watched.formOf("pal-fox")).toBe(3);
+  });
+
+  it("starts as they are where nobody has watched them, as before", async () => {
+    const { tellFamily, ripePets, formOf } = await fresh();
+    tellFamily(told({ companions: { "pal-fox": { since, words: 99 } } }));
+    expect(ripePets()).toEqual([]);
+    expect(formOf("pal-fox")).toBe(3);
+  });
+
+  it("goes before what a device only assumed, never before what it watched", async () => {
+    const assumed = await fresh();
+    assumed.tellFamily(told({ companions: { "pal-fox": { since, words: 99 } } }));
+    assumed.tellFamily(told({ companions: { "pal-fox": { since, words: 99 } }, formsSeen: { "pal-fox": 2 } }));
+    expect(assumed.ripePets().map(one => one.from)).toEqual([2]);
+
+    window.localStorage.clear();
+    const here = await fresh();
+    here.tellFamily(told({ companions: { "pal-fox": { since, words: 98 } } }));
+    here.tellFamily(told({ companions: { "pal-fox": { since, words: 99 } } }));
+    const [ready] = here.ripePets();
+    here.heardNews(ready);
+    // The account has not heard yet: what was watched here stands.
+    here.tellFamily(told({ companions: { "pal-fox": { since, words: 99 } }, formsSeen: { "pal-fox": 2 } }));
+    expect(here.ripePets()).toEqual([]);
+    expect(here.formOf("pal-fox")).toBe(3);
+  });
+
+  it("is told to the account, kept through no signal, and tried again until it is kept", async () => {
+    vi.useFakeTimers();
+    wallet.see.mockRejectedValue(new Error("offline"));
+    const first = await fresh();
+    first.tellFamily(told({ companions: { "pal-fox": { since, words: 98 } } }));
+    first.tellFamily(told({ companions: { "pal-fox": { since, words: 99 } } }));
+    first.heardNews(first.ripePets()[0]);
+    expect(first.getFamily().unsentForms).toEqual({ "pal-fox": 3 });
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(wallet.see).toHaveBeenCalledExactlyOnceWith("pal-fox", 3);
+    expect(first.getFamily().unsentForms).toEqual({ "pal-fox": 3 });
+
+    // Opened again: still there, and sent with the next answer.
+    wallet.see.mockResolvedValue(3);
+    const next = await fresh();
+    expect(next.getFamily().unsentForms).toEqual({ "pal-fox": 3 });
+    next.tellFamily(told({ companions: { "pal-fox": { since, words: 99 } } }));
+    expect(next.formOf("pal-fox")).toBe(3);
+    await vi.advanceTimersByTimeAsync(1_500);
+    vi.useRealTimers();
+    await waitFor(() => expect(next.getFamily().unsentForms).toEqual({}));
+
+    // An answer that has it already ends the wait at once.
+    const third = await fresh();
+    third.heardNews({ kind: "grew", id: "pal-fox", stage: 4, words: 333, from: 3 });
+    third.tellFamily(told({ companions: { "pal-fox": { since, words: 333 } }, formsSeen: { "pal-fox": 4 } }));
+    expect(third.getFamily().unsentForms).toEqual({});
   });
 });

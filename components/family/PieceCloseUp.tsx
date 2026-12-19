@@ -267,16 +267,20 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve }: 
   useEffect(() => {
     if (!nextKey || leaving) return;
     const [id, at] = nextKey.split("@");
+    // An idle callback's number and a timer's are counted apart: each is cancelled by its own kind,
+    // or clearing one could stop somebody else's timer of the same number (the 2026-12-17 audit).
     let idle = 0;
+    let soon = 0;
     void loadSkin(id, Number(at));
     const draw = () => setShadow({ key: nextKey, url: lentRef.current?.handle.formShadow?.(id, Number(at)) ?? null });
     const timer = window.setTimeout(() => {
-      idle = typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(draw, { timeout: 1500 }) : window.setTimeout(draw, 0);
+      if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(draw, { timeout: 1500 });
+      else soon = window.setTimeout(draw, 0);
     }, 1600);
     return () => {
       window.clearTimeout(timer);
-      if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idle);
-      window.clearTimeout(idle);
+      if (idle && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idle);
+      if (soon) window.clearTimeout(soon);
     };
   }, [nextKey, leaving]);
   const shadowUrl = shadow?.key === nextKey ? shadow.url : null;
