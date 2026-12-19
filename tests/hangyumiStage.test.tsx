@@ -26,7 +26,7 @@ const studio = vi.hoisted(() => ({
 vi.mock("@/lib/hangyumi/studio", () => ({
   createHangyumiStudio: studio.create.mockImplementation(
     (_canvas: HTMLCanvasElement, options: { onArrived?: (lowered: boolean) => void }) => {
-      const one = { set: vi.fn(), dispose: vi.fn(), present: vi.fn(), rest: (lowered: boolean) => options.onArrived?.(lowered) };
+      const one = { set: vi.fn(), dispose: vi.fn(), present: vi.fn(), ready: () => Promise.resolve(), rest: (lowered: boolean) => options.onArrived?.(lowered) };
       studio.built.push(one);
       return one;
     },
@@ -66,7 +66,8 @@ describe("the studio's canvas", () => {
     expect(studio.create).toHaveBeenCalledTimes(2);
     expect(studio.built[0].dispose).toHaveBeenCalled();
     expect(studio.built[1].set).toHaveBeenLastCalledWith({ misses: 2, status: "playing", outfit: null });
-    expect(stage).toHaveAttribute("data-live", "true");
+    // Shown again once the rebuilt studio has compiled.
+    await waitFor(() => expect(stage).toHaveAttribute("data-live", "true"));
     expect(stage.querySelector("svg")).toBeNull();
   });
 });

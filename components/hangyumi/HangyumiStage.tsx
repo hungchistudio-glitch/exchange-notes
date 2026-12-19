@@ -134,7 +134,12 @@ export default function HangyumiStage({ misses, status, outfit, dealt, onArrived
       }
       studio.set(poseRef.current);
       setFailed(false);
-      setLive(true);
+      /* Shown once its programs are compiled and drawn once unseen, so the
+         first visit does not freeze on them (the studio's `ready`). */
+      void studio.ready().then(() => {
+        if (cancelled || studioRef.current !== studio) return;
+        setLive(true);
+      });
     };
 
     /*
