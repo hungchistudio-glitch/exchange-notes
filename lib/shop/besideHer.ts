@@ -127,8 +127,9 @@ function subscribe(listener: () => void) {
 /**
  * Brings one beside her. `now` is who is beside her this moment: with no
  * room left, the one there longest goes home, never one waiting to evolve.
+ * Returns those who went home to make room.
  */
-export function bringBeside(id: string, now: readonly string[], ripe: readonly string[] = [], room = BESIDE_HER) {
+export function bringBeside(id: string, now: readonly string[], ripe: readonly string[] = [], room = BESIDE_HER): readonly string[] {
   hydrate();
   let brought = [id, ...now.filter(other => other !== id)];
   const going: string[] = [];
@@ -139,6 +140,7 @@ export function bringBeside(id: string, now: readonly string[], ripe: readonly s
     brought = brought.filter(other => other !== one);
   }
   keep({ brought, home: [...choice.home.filter(other => other !== id && !going.includes(other)), ...going] });
+  return going;
 }
 
 /** Sends one home: the others beside her stay, and nobody comes in its place (`resting` stay home too). */

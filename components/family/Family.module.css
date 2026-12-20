@@ -11,7 +11,7 @@
 .eggStanding,
 .lookKey,
 .petKey,
-.besideSheet {
+.fan {
   --f-ink: #0d1b2e;
   --f-muted: #55606f;
   --f-card: #f7f9fc;
@@ -22,9 +22,11 @@
   --f-glow: #5aa7e6;
   --f-shadow: 0 18px 40px -24px #0d1b2e73;
   --f-ground: radial-gradient(90% 56% at 50% 34%, #fdfeff 0%, #eaf1f8 58%, #dbe5f0 100%);
+  --f-paw: #3a4a60;
+  --f-veil: #f7f9fc;
 }
 
-:global(html[data-interface-mode="yumi-cosmic"]) :is(.closeUp, .note, .album, .egg, .eggStanding, .lookKey, .petKey, .besideSheet) {
+:global(html[data-interface-mode="yumi-cosmic"]) :is(.closeUp, .note, .album, .egg, .eggStanding, .lookKey, .petKey, .fan) {
   --f-ink: var(--cosmic-ink, #e4ecee);
   --f-muted: var(--cosmic-muted, #a9b7bd);
   --f-card: #101820;
@@ -35,6 +37,8 @@
   --f-glow: #b8e8e5;
   --f-shadow: 0 22px 44px -26px #000;
   --f-ground: radial-gradient(80% 52% at 50% 34%, #1a2832 0%, #0d141a 56%, #07090b 100%);
+  --f-paw: #c9d6dc;
+  --f-veil: #07090b;
 }
 
 /* ------------------------------------------------------------ up close */
@@ -904,28 +908,32 @@
 
 /* ------------------------------------------------------------ the paw key (BesideHer.tsx)
 
-   Chi, 2026-12-19: 寵物佩戴按鈕重新設計 icon、放左下角 (the paw). On the
-   homes, the screen's bottom left, its middle level with the capsules'
-   pause key across from it (FloatingCookies.module.css: 44px at 25px) and
-   on their layer (46): the tour's card at the foot (47) covers both, as
-   it should, rather than this covering its key; on the shop's stand the
-   shop places it. */
+   Chi, 2026-12-19: 寵物佩戴按鈕重新設計 icon、放左下角 (the paw); 2026-12-20:
+   無框腳印＋三點 · 平常不提示，有新消息才亮. A paw with no frame, like the
+   capsules' pause key across from it (FloatingCookies.module.css: 44px at
+   25px, its middle level with this one's), a dot under it for each of her
+   three seats, and a mark only when there is news. A soft pool of the
+   page's paper behind the paw keeps it legible over the floor without
+   drawing a ring round it. On the homes, the screen's bottom left, on the
+   capsules' layer (46): the tour's card at the foot (47) covers both, as it
+   should, rather than this covering its key; on the shop's stand the shop
+   places it. */
 .petKey {
   position: relative;
   display: inline-grid;
   place-items: center;
   width: 48px;
   height: 48px;
-  padding: 0;
-  border: 1px solid var(--f-line);
+  padding: 0 0 8px;
+  border: 0;
   border-radius: 50%;
-  background: var(--f-card);
-  color: var(--f-ink);
-  box-shadow: var(--f-shadow);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--f-card) 62%, transparent), transparent);
+  color: var(--f-paw);
   cursor: pointer;
   pointer-events: auto;
   -webkit-tap-highlight-color: transparent;
-  transition: opacity 220ms ease, scale 160ms cubic-bezier(0.2, 0, 0, 1);
+  touch-action: manipulation;
+  transition: opacity 220ms ease, scale 160ms cubic-bezier(0.2, 0, 0, 1), color 160ms ease;
 }
 .petKey[data-place="home"] {
   position: fixed;
@@ -938,96 +946,251 @@
   opacity: 0;
   pointer-events: none;
 }
-.petKey:active { scale: 0.94; }
+.petKey:active { scale: 0.92; }
 .petKey:focus-visible {
   outline: 2px solid var(--f-accent);
-  outline-offset: 2px;
+  outline-offset: 0;
 }
 @media (hover: hover) and (pointer: fine) {
-  .petKey:hover { border-color: var(--f-accent); }
+  .petKey:hover { color: var(--f-accent); }
 }
-/* How many rest at home. */
-.petCount {
+.pawIcon { display: block; }
+/* Her three seats: lit for each one beside her, an empty ring for a seat free. */
+.pawSeats {
   position: absolute;
-  top: -5px;
-  right: -8px;
-  min-width: 22px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 10px;
+  left: 50%;
+  bottom: 9px;
+  display: flex;
+  gap: 4px;
+  translate: -50% 0;
+}
+.pawSeats i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px currentColor;
+  opacity: 0.5;
+  transition: background-color 220ms ease, opacity 220ms ease;
+}
+.pawSeats i[data-on="true"] {
+  background: currentColor;
+  opacity: 1;
+}
+/* News: a dot for one that came lately and rests at home, a spark for one there ready to evolve. */
+.pawNews {
+  position: absolute;
+  top: 7px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
   background: var(--f-accent);
-  color: var(--f-on-accent);
   box-shadow: 0 0 0 2px var(--f-card);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  line-height: 20px;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  white-space: nowrap;
+  animation: paw-news-in var(--spring-pop-duration, 533ms) var(--spring-pop, cubic-bezier(0.2, 0.9, 0.3, 1)) both;
 }
+.pawNews[data-kind="ripe"] {
+  top: 4px;
+  right: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--f-glow);
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  animation:
+    paw-news-in var(--spring-pop-duration, 533ms) var(--spring-pop, cubic-bezier(0.2, 0.9, 0.3, 1)) both,
+    paw-news-twinkle 1.8s ease-in-out 0.6s 3;
+}
+@keyframes paw-news-in { from { scale: 0; } }
+@keyframes paw-news-twinkle { 50% { scale: 0.62; rotate: 45deg; } }
 
-.besideSheet { color: var(--f-ink); }
-.besideSheet > p {
-  margin: 0 0 14px;
-  color: var(--f-muted);
-  font-size: 0.875rem;
-  line-height: 1.6;
+/* ------------------------------------------------------------ the fan (BesideHerFan.tsx)
+
+   Chi, 2026-12-20: 角落扇形展開. Out of the key's corner (--ox, --oy, the
+   key's centre), her seats on the outer arc and home on the inner one, each
+   placed by fanLayout.ts (--x, --y from the key). The page is veiled only
+   round the corner, so Yumi stays clear to watch them walk. Each springs out
+   of the key and back into it; one that changes arc glides there. Only
+   transform and opacity move. */
+.fan {
+  position: fixed;
+  inset: 0;
+  z-index: 46;
+  color: var(--f-ink);
+  pointer-events: none;
 }
-.besideSheet ul {
+.fanScrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  background: radial-gradient(circle at var(--ox) var(--oy),
+    color-mix(in srgb, var(--f-veil) 94%, transparent) 0,
+    color-mix(in srgb, var(--f-veil) 82%, transparent) calc(var(--reach) * 0.78),
+    transparent calc(var(--reach) * 1.4));
+  animation: fan-fade-in 220ms var(--ease-out, cubic-bezier(0.2, 0, 0, 1)) both;
+}
+.fanPet,
+.fanSeat {
+  position: absolute;
+  left: var(--ox);
+  top: var(--oy);
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  border-radius: 50%;
+  translate: var(--x) var(--y);
+  animation: fan-pet-in var(--spring-pop-duration, 533ms) var(--spring-pop, cubic-bezier(0.2, 0.9, 0.3, 1)) backwards;
+  animation-delay: calc(var(--i) * 28ms);
+}
+.fanSeat {
+  border: 1.5px dashed var(--f-line);
+  background: color-mix(in srgb, var(--f-card) 40%, transparent);
+}
+.fanPet {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 132px), 1fr));
-  gap: 10px;
-  margin: 0;
+  place-items: center;
   padding: 0;
-  list-style: none;
-}
-.besideSheet button {
-  display: grid;
-  align-content: start;
-  justify-items: center;
-  gap: 6px;
-  width: 100%;
-  min-width: 0;
-  height: 100%;
-  padding: 12px 8px;
-  border: 1px solid var(--f-line);
-  border-radius: 18px;
-  background: var(--f-well);
-  color: inherit;
-  text-align: center;
-  transition: background-color 160ms ease, border-color 160ms ease, scale 160ms cubic-bezier(0.2, 0, 0, 1);
-}
-.besideSheet button[data-here="true"] {
-  border-color: var(--f-accent);
+  border: 0;
   background: var(--f-card);
+  color: inherit;
+  box-shadow: 0 0 0 1px var(--f-line), var(--f-shadow);
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition:
+    translate var(--spring-settle-duration, 449ms) var(--spring-settle, cubic-bezier(0.2, 0.9, 0.3, 1)),
+    width var(--spring-settle-duration, 449ms) var(--spring-settle, cubic-bezier(0.2, 0.9, 0.3, 1)),
+    height var(--spring-settle-duration, 449ms) var(--spring-settle, cubic-bezier(0.2, 0.9, 0.3, 1)),
+    margin var(--spring-settle-duration, 449ms) var(--spring-settle, cubic-bezier(0.2, 0.9, 0.3, 1)),
+    box-shadow 220ms ease,
+    scale 160ms cubic-bezier(0.2, 0, 0, 1);
 }
-.besideSheet button:active:not([aria-disabled]) { scale: 0.97; }
-.besideSheet button:focus-visible {
+.fanPet[data-at="seat"] {
+  box-shadow: 0 0 0 2px var(--f-accent), 0 0 22px -4px var(--f-glow), var(--f-shadow);
+}
+.fanPet[data-ripe][data-at="seat"] {
+  box-shadow: 0 0 0 2px var(--f-glow), 0 0 26px -2px var(--f-glow), var(--f-shadow);
+}
+.fanPet:active:not([aria-disabled]) { scale: 0.94; }
+.fanPet:focus-visible {
   outline: 2px solid var(--f-accent);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
-.besideSheet img {
-  width: 64px;
-  height: 64px;
+.fanPicture {
+  width: 86%;
+  height: 86%;
+  border-radius: 50%;
   object-fit: contain;
+  pointer-events: none;
+  transition: opacity 220ms ease;
 }
-.besideSheet button[data-here="false"] img { opacity: 0.7; }
-.besideTag {
-  padding: 2px 10px;
+.fanPet[data-at="home"] .fanPicture { opacity: 0.74; }
+.fanMoon {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  box-sizing: content-box;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--f-card);
+  color: var(--f-muted);
+  box-shadow: 0 0 0 1px var(--f-line);
+}
+.fanNew {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--f-accent);
+  box-shadow: 0 0 0 2px var(--f-card);
+}
+/* How far it is from its next form. */
+.fanChip {
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  padding: 1px 6px;
   border-radius: 999px;
   background: var(--f-card);
   color: var(--f-muted);
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.5;
+  box-shadow: 0 0 0 1px var(--f-line);
+  font-size: 0.625rem;
+  font-weight: 650;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  translate: -50% 0;
+  pointer-events: none;
 }
-.besideSheet button[data-here="true"] .besideTag {
-  background: var(--f-accent);
-  color: var(--f-on-accent);
-}
-.besideSheet button .besideTag[data-ripe] {
+.fanPet[data-at="seat"] .fanChip { color: var(--f-ink); }
+.fanChip[data-kind="ripe"] {
+  display: grid;
+  place-items: center;
+  padding: 2px 7px;
   background: var(--f-glow);
   color: var(--f-on-accent);
+  box-shadow: none;
+}
+/* What the fan is about, or the one under the finger, or what has just happened: beside the key, on its row. */
+.fanSays {
+  position: absolute;
+  left: calc(var(--ox) + 30px);
+  top: var(--oy);
+  max-width: calc(100% - var(--ox) - 42px);
+  margin: 0;
+  padding: 5px 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--f-card) 88%, transparent);
+  box-shadow: 0 0 0 1px var(--f-line);
+  color: var(--f-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  translate: 0 -50%;
+  pointer-events: none;
+  animation: fan-fade-in 260ms var(--ease-out, cubic-bezier(0.2, 0, 0, 1)) 80ms both;
+}
+.fanLive {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* The fan's own key, over the key it opened from: the same paw, lit. */
+.fanPaw {
+  position: absolute;
+  left: var(--ox);
+  top: var(--oy);
+  margin: -24px 0 0 -24px;
+  color: var(--f-accent);
+}
+.fan[data-closing] .fanPet,
+.fan[data-closing] .fanSeat {
+  animation: fan-pet-out 180ms var(--ease-out, cubic-bezier(0.2, 0, 0, 1)) both;
+}
+.fan[data-closing] .fanScrim,
+.fan[data-closing] .fanSays {
+  animation: fan-fade-out 180ms var(--ease-out, cubic-bezier(0.2, 0, 0, 1)) both;
+}
+@keyframes fan-pet-in { from { translate: 0 0; scale: 0.3; opacity: 0; } }
+@keyframes fan-pet-out { to { translate: 0 0; scale: 0.3; opacity: 0; } }
+@keyframes fan-fade-in { from { opacity: 0; } }
+@keyframes fan-fade-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .fanPet,
+  .fanSeat,
+  .fanScrim,
+  .fanSays,
+  .pawNews { animation: none !important; }
+  .fanPet { transition: box-shadow 220ms ease; }
 }
 
 /* Who goes home so a new one can stay (SeatChooser.tsx; Chi, 2026-12-19).

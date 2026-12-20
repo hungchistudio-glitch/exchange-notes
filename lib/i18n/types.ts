@@ -3362,14 +3362,21 @@ export type TranslationDictionary = {
     ripeHere: string;
     ripeHereOff: string;
     ripeGo: string;
-    /** Who stays beside her on the homes (Chi, 2026-12-17: 身邊最多 3 隻，其他在家; components/family/BesideHer.tsx). */
-    besideMore: string;
+    /** Who stays beside her on the homes (Chi, 2026-12-17: 身邊最多 3 隻，其他在家; components/family/BesideHer.tsx). `besideKey` is the paw key's label ({here}, {home}); `besideNews*` its mark's (Chi, 2026-12-20: 平常不提示，有新消息才亮); the rest the fan's (角落扇形展開), `besideWords` the chip under each, how many words to its next form, and `besideCame`/`besideWent` said as one walks over or home. */
     besideKey: string;
     besideTitle: string;
     besideNote: string;
     besideHere: string;
     besideHome: string;
     besideRipe: string;
+    besideNewsNew: string;
+    besideNewsRipe: string;
+    besideEmpty: string;
+    besideWords: string;
+    besideCame: string;
+    besideWent: string;
+    besideClose: string;
+    besideAbout: string;
     /** A new little one put on with every seat beside her taken (Chi, 2026-12-19). */
     roomAsk: string;
     roomKeep: string;

@@ -44,6 +44,7 @@ import {
   NIGHTSCALE_IRISES, NIGHTSCALE_MOUTH, NIGHTSCALE_NECK, NIGHTSCALE_NECKLACE, NIGHTSCALE_PIN, NIGHTSCALE_PUPILS,
 } from "./nightscaleOutfit";
 import { isLittleOne } from "@/lib/shop/companionCollection";
+import { takeWalk } from "@/lib/shop/walks";
 import { CULTURAL_ITEMS } from "@/lib/shop/culturalCollection";
 
 import { cleanOutfit, shopItem, type ShopSlot, type YumiOutfit } from "@/lib/shop/catalog";
@@ -2581,6 +2582,37 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
      when she is tapped, and one carried on another keeps its balance. */
   const CROWD_SLOTS = ["head", "neck", "pin", "mouth", "charm", "earrings", "brow", "necklace"] as const;
   let seats: Seat[] = [];
+  /** Those walking home (`remove`), each gone once it is there. */
+  const goingHome: Array<{ seat: Seat; until: number; go: () => void }> = [];
+  /**
+   * A little one worn on her rather than standing beside her (its first
+   * form: a pin, a charm, an earring) has no walk to take: brought over it
+   * hops on, springing up from nothing where it is worn, and sent home it
+   * hops off, up and away to nothing (Chi, 2026-12-20: 換的時候看牠走過來／回家).
+   */
+  const hopping: Array<{ objects: readonly THREE.Object3D[]; scales: THREE.Vector3[]; heights: number[]; since: number; way: "on" | "off"; go?: () => void }> = [];
+  const HOP_ON = 0.55, HOP_OFF = 0.42;
+  const hop = (objects: readonly THREE.Object3D[], way: "on" | "off", go?: () => void) => {
+    hopping.push({ objects, scales: objects.map(object => object.scale.clone()), heights: objects.map(object => object.position.y), since: motionTime, way, go });
+    if (way === "on") for (const object of objects) object.scale.setScalar(1e-3);
+  };
+  const stepHops = (still: boolean) => {
+    for (let i = hopping.length - 1; i >= 0; i -= 1) {
+      const one = hopping[i];
+      const k = still ? 1 : Math.min(1, (motionTime - one.since) / (one.way === "on" ? HOP_ON : HOP_OFF));
+      // On: a spring past its size and back. Off: a little jump, shrinking as it goes.
+      const size = one.way === "on" ? 1 - Math.cos(k * 10.7) * Math.exp(-k * 5) : (1 - k) ** 1.6;
+      const lift = one.way === "off" ? Math.sin(Math.min(1, k * 1.4) * Math.PI) * 0.35 : 0;
+      one.objects.forEach((object, j) => {
+        object.scale.copy(one.scales[j]).multiplyScalar(Math.max(1e-3, size));
+        object.position.y = one.heights[j] + lift;
+      });
+      if (k < 1) continue;
+      hopping.splice(i, 1);
+      one.objects.forEach((object, j) => { object.scale.copy(one.scales[j]); object.position.y = one.heights[j]; });
+      one.go?.();
+    }
+  };
   let focus: { piece: Worn; until: number } | null = null;
   let speaking: { piece: Worn; until: number } | null = null;
   const hops: Array<{ seat: Seat; at: number; height: number }> = [];
@@ -2617,6 +2649,13 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
   };
 
   const stepCrowd = (dt: number, still: boolean) => {
+    for (let i = goingHome.length - 1; i >= 0; i -= 1) {
+      const one = goingHome[i];
+      one.seat.step(dt, still);
+      if (one.seat.walking && motionTime < one.until) continue;
+      goingHome.splice(i, 1);
+      one.go();
+    }
     if (!seats.length) return;
     const shown = seats.filter(seat => seat.group.parent);
     if (!still && dt > 0) {
@@ -2776,10 +2815,11 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
     }
   };
 
-  function remove(slot: ShopSlot) {
+  function remove(slot: ShopSlot, walking = true) {
     const current = worn.get(slot);
     if (!current) return;
     const seatGroup = current.seat?.group;
+    const goes: Array<() => void> = [];
     for (const object of current.objects) {
       const go = () => {
         object.parent?.remove(object);
@@ -2789,9 +2829,23 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
         if (pending) void pending.then(() => disposeObject(object), () => disposeObject(object));
         else disposeObject(object);
       };
-      const leave = parts.leaving?.(object);
-      if (leave) void leave.then(go, go);
-      else go();
+      goes.push(go);
+    }
+    // Sent home by the paw key: it walks back there first, or hops off, then goes (walks.ts).
+    const sent = walking && isLittleOne(current.id) && takeWalk(current.id, "out");
+    // One still hopping on comes off from where it got to.
+    for (let i = hopping.length - 1; i >= 0; i -= 1) if (hopping[i].objects === current.objects) hopping.splice(i, 1);
+    if (sent && current.seat && seatGroup?.parent) {
+      current.seat.walkOut();
+      goingHome.push({ seat: current.seat, until: motionTime + 4, go: () => { for (const go of goes) go(); } });
+    } else if (sent && current.objects.some(object => object.parent)) {
+      hop(current.objects, "off", () => { for (const go of goes) go(); });
+    } else {
+      for (let i = 0; i < goes.length; i += 1) {
+        const leave = parts.leaving?.(current.objects[i]);
+        if (leave) void leave.then(goes[i], goes[i]);
+        else goes[i]();
+      }
     }
     worn.delete(slot);
     if (slot === "pupil") pupil.visible = true;
@@ -2888,6 +2942,11 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       if (objects.some(isAlive)) drawTogether(objects);
       // In its own place before it is seen, the others making room for it.
       if (seat) arrangeCrowd();
+      // Brought over from home by the paw key: it walks in from there, or hops on where it is worn (walks.ts).
+      if (takeWalk(id, "in")) {
+        if (seat) seat.walkIn();
+        else hop(objects, "on");
+      }
       yield objects;
     }
 
@@ -2958,6 +3017,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
         if (beside.rouseAt && motionTime >= beside.rouseAt) { beside.rouseAt = 0; beside.life.rouse(0.4); }
       }
       stepCrowd(Math.max(0, Math.min(dt, 1 / 30)), reducedMotion);
+      stepHops(reducedMotion);
       stepRipe(reducedMotion);
       syncFriends(Math.max(0, Math.min(dt, 1 / 30)), reducedMotion);
       if (Math.abs(company.eye.pupil - openBefore) > 1e-4) dilate();
@@ -3216,7 +3276,9 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
     dispose() {
       for (const tie of ties) untie(tie);
       ties = [];
-      for (const slot of [...worn.keys()]) remove(slot);
+      for (const one of goingHome.splice(0)) one.go();
+      for (const one of hopping.splice(0)) one.go?.();
+      for (const slot of [...worn.keys()]) remove(slot, false);
       if (beside) for (const object of beside.objects) { object.parent?.remove(object); disposeObject(object); }
       beside = null;
       for (const { light } of ripe.values()) light.dispose();
