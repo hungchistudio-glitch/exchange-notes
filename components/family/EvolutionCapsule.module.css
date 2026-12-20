@@ -32,6 +32,13 @@
   top: max(14px, calc(env(safe-area-inset-top) + 10px));
   z-index: 96;
   display: grid;
+  /* One column exactly as wide as the card, whatever is in it: the light
+     round the capsule (.rays, 320px) is wider than the card's inside at the
+     small and medium text sizes (21rem at a 14px root leaves 258px), and as
+     an auto column it stretched past the card's right edge and carried
+     the capsule, the words and the key 32px off centre with it (Chi's
+     iPhone, 2026-12-19). Now the light overflows its stage evenly. */
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   width: min(21rem, calc(100% - 32px));
   padding: 0 18px 18px;
