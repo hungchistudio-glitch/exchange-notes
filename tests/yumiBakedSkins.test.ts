@@ -11,7 +11,8 @@ import { shopItem, type YumiOutfit } from "@/lib/shop/catalog";
 import { hasForm } from "@/lib/yumi3d/forms";
 import { buildCreature, createOutfitRig } from "@/lib/yumi3d/outfit";
 import { bake, thinWith } from "@/lib/yumi3d/skin";
-import { bakedName, keepBaked, pack, unpack, type BakedSkin } from "@/lib/yumi3d/skin/baked";
+import { bakedName, keepBaked } from "@/lib/yumi3d/skin/baked";
+import { pack, unpack, type BakedSkin } from "@/lib/yumi3d/skin/bakedFormat";
 import FILES from "@/lib/yumi3d/skin/baked.json";
 import { simplifier } from "@/lib/yumi3d/skin/simplify";
 import { loadAllSouls } from "@/lib/yumi3d/souls/registry";
@@ -173,7 +174,7 @@ describe.skipIf(!!ONLY)("skins made ahead", () => {
   });
 
   it("go on the parts they were made of, on her and standing by itself, and nothing is worked out again", () => {
-    for (const { name } of FORMS) if (files[name]) keepBaked(name, opened(name));
+    for (const { name } of FORMS) if (files[name]) keepBaked(name, unpack(opened(name)));
     const worked: string[] = [];
     for (const { id, stage, name } of FORMS) {
       if (!files[name]) continue;

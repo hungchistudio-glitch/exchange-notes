@@ -2128,6 +2128,13 @@ export type OutfitRig = {
   dress(outfit: YumiOutfit): Generator<readonly THREE.Object3D[], void>;
   /** True while a shop material is on the shell. */
   hasShellFinish(): boolean;
+  /**
+   * Whether a little one is doing something to be watched (Chi, 2026-12-20:
+   * 寵物沒在表演時): two friends playing, one touched, spoken to, waiting for
+   * an answer, hopping, greeting, walking over or home, or a piece going. The homes draw at sixty
+   * a second while it is, and at thirty when nothing at all is going on.
+   */
+  performing?(): boolean;
   /** Per frame: keep eyewear in front of the eye, minus the blink; `shellPx` is her C's outer radius in device pixels. */
   sync(dt?: number, reducedMotion?: boolean, shellPx?: number): void;
   setVisible(visible: boolean): void;
@@ -2615,6 +2622,10 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
   };
   let focus: { piece: Worn; until: number } | null = null;
   let speaking: { piece: Worn; until: number } | null = null;
+  /** Until when, on her clock, something was last set going that is worth every frame. */
+  let livelyUntil = 0;
+  let attending = false;
+  const lively = (seconds: number) => { livelyUntil = Math.max(livelyUntil, motionTime + seconds); };
   const hops: Array<{ seat: Seat; at: number; height: number }> = [];
   let nextNuzzle = 14 + Math.random() * 10;
   let nextNap = 70 + Math.random() * 50;
@@ -2972,6 +2983,16 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       return finish !== undefined;
     },
 
+    performing() {
+      if (motionTime < livelyUntil || attending || touchHeld || hops.length > 0 || going.size > 0) return true;
+      // Mid-swap (the paw key's fan): walking over or home, hopping on or off, still springing into its place.
+      if (goingHome.length > 0 || hopping.length > 0) return true;
+      for (const seat of seats) if (seat.walking || seat.velocity.lengthSq() > 1e-4) return true;
+      for (const piece of worn.values()) if (piece.rouseAt > 0) return true;
+      for (const tie of ties) if (tie.bond?.playing) return true;
+      return false;
+    },
+
     sync(dt = 0, reducedMotion = false, shellPx?: number) {
       motionTime += Math.max(0, Math.min(dt, 1 / 30));
       settleRipe();
@@ -3002,6 +3023,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
           if (near && !piece.near) {
             alive.nudge(0.8);
             focus = { piece, until: motionTime + 1.6 };
+            lively(2.5);
             for (const tie of ties) if (tie.a === piece || tie.b === piece) tie.next = Math.min(tie.next, motionTime + 0.9);
             parts.onPieceTouch?.(alive.voice);
             // The others hear of it, the nearest first.
@@ -3147,11 +3169,13 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       if (speaking && speaking.piece !== piece && motionTime < speaking.until) return;
       speaking = { piece, until: motionTime + 0.7 };
       focus = { piece, until: motionTime + 1.2 };
+      lively(1.5);
       piece.life?.speak(strength);
     },
 
     cheer() {
       // Tapped on her: everyone she wears hops, the nearest first (Chi, 2026-12-13: 一起跳一下).
+      lively(2.5);
       let i = 0;
       for (const piece of worn.values()) {
         if (!piece.life) continue;
@@ -3164,11 +3188,13 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
     },
 
     attend(id) {
+      attending = id !== null;
       for (const piece of worn.values()) piece.life?.attend(piece.id === id);
     },
 
     greet(id) {
       const piece = beside?.id === id ? beside : [...worn.values()].find(one => one.id === id);
+      if (piece?.life) lively(3);
       piece?.life?.greet();
     },
 
@@ -3213,6 +3239,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       if (!piece?.life) return;
       piece.life.nudge(strength);
       piece.life.rouse(strength);
+      lively(2.5);
       parts.onPieceTouch?.(piece.life.voice);
       for (const tie of ties) if (tie.a === piece || tie.b === piece) tie.next = Math.min(tie.next, motionTime + 0.9);
     },

@@ -1,5 +1,5 @@
 import { encodeDistances, fieldFromDrawing, signedDistances } from "@/components/launch/markField";
-import { createMaterialMark, readMarkColours, type MaterialMark } from "@/components/launch/materialMark";
+import { readMarkColours } from "@/components/launch/materialMark";
 import { NO_MARK, beatMotion, type MarkState } from "@/components/launch/yumiMaterialTimeline";
 
 import {
@@ -13,7 +13,7 @@ import {
   heroPrintInk,
   stripOrder,
 } from "./heroPrintClock";
-import { facesFor, fontOf, graphemes, playMaterialFilm, type MaterialOverlay } from "./heroMaterial";
+import { facesFor, fontOf, graphemes, leasePainter, playMaterialFilm, type MaterialOverlay } from "./heroMaterial";
 
 /* =========================================================
    The first screen, printed: the script's half (Chi, 2026-12-05:
@@ -41,8 +41,11 @@ import { facesFor, fontOf, graphemes, playMaterialFilm, type MaterialOverlay } f
 
    After the print the same canvas, its shader already built, is moved
    over the card's word and cuts it through the three materials into ink
-   once the dolphin has dived into it (`cutWord`): one WebGL context for
-   all of it, and no shader built at the moment the word is shown.
+   once the dolphin has dived into it (`cutWord`): no shader built at the
+   moment the word is shown. It is the landing's one materials canvas
+   (`leasePainter`, heroMaterial.ts), which the titles' turns borrow too;
+   between films it is hidden, so the screen-sized print is no layer over
+   the page once it is over (2026-12-20).
 
    Without WebGL the stylesheet's print, its halftone and its cover, is
    the whole of it. A reader who scrolls or turns the screen mid-print gets the rest
@@ -300,19 +303,27 @@ export function playHeroPrint(page: HTMLElement): HeroPrint | null {
   const colours = readMarkColours(page);
   if (!colours || typeof requestAnimationFrame !== "function") return null;
 
-  const canvas = document.createElement("canvas");
-  canvas.setAttribute("aria-hidden", "true");
-  canvas.setAttribute("data-hero-print", "");
   const travel = cover?.offsetHeight ?? 0;
   const height = Math.max(1, travel - HERO_PRINT_BANDS);
   const width = window.innerWidth;
-  canvas.style.cssText = `position:fixed;left:0;top:0;width:${width}px;height:${height}px;z-index:61;pointer-events:none;display:block;`;
-  page.appendChild(canvas);
-  const mark: MaterialMark | null = createMaterialMark(canvas, colours, "field", { dotCss: 2.6, layerCss: 1.3, wobbleUnits: 4 });
-  if (!mark) {
-    canvas.remove();
+  const scale = { dotCss: 2.6, layerCss: 1.3, wobbleUnits: 4 };
+  const lease = leasePainter(colours, scale);
+  if (!lease) return null;
+  if (!lease.take()) {
+    lease.release();
     return null;
   }
+  const { canvas, mark } = lease;
+  // Between the cover and the head, over the whole first screen.
+  const placeOnPage = () => {
+    canvas.removeAttribute("data-material-overlay");
+    canvas.setAttribute("data-hero-print", "");
+    canvas.style.cssText = `position:fixed;left:0;top:0;width:${width}px;height:${height}px;z-index:61;pointer-events:none;display:block;`;
+    if (canvas.parentElement !== page) page.appendChild(canvas);
+  };
+  placeOnPage();
+  mark.setScale(scale);
+  mark.resize();
 
   let stopped = false;
   let frame = 0;
@@ -320,10 +331,15 @@ export function playHeroPrint(page: HTMLElement): HeroPrint | null {
   const done = new Promise<void>((r) => {
     resolve = r;
   });
+  // Once: the timer below may come after the print has ended by itself, by
+  // when the same canvas may be cutting the card's word.
+  let over = false;
   const finish = () => {
+    if (over) return;
+    over = true;
     cancelAnimationFrame(frame);
     frame = 0;
-    mark.clear();
+    lease.rest();
     resolve();
   };
 
@@ -491,6 +507,9 @@ export function playHeroPrint(page: HTMLElement): HeroPrint | null {
     const { box, size, radiusCss } = cut;
     // Scrolled away from it: the word is inked plainly, with no film nobody sees.
     if (box.bottom < 0 || box.top > window.innerHeight) return false;
+    // A title's turn playing on the canvas just now: inked plainly too.
+    if (!lease.take()) return false;
+    placeOnPage();
     mark.setField(cut.field);
     mark.setScale({ dotCss: Math.min(4, Math.max(2.4, size * 0.06)), layerCss: Math.max(1, size * 0.04), wobbleUnits: 4 });
     // The canvas centred on the word, with room for the turn and the fall.
@@ -506,7 +525,7 @@ export function playHeroPrint(page: HTMLElement): HeroPrint | null {
     mark.resize();
     const overlay: MaterialOverlay = {
       draw: (now, prev, timeMs) => mark.draw(now, prev, timeMs, radiusCss),
-      clear: () => mark.clear(),
+      clear: () => lease.rest(),
       dispose: () => {},
     };
     stopFilm = playMaterialFilm({ overlays: [overlay], markAt: wordMarkAt, inkAt: WORD_INK_MS, onInk });
@@ -521,8 +540,7 @@ export function playHeroPrint(page: HTMLElement): HeroPrint | null {
       stopped = true;
       stopFilm?.();
       cancelAnimationFrame(frame);
-      mark.dispose();
-      canvas.remove();
+      lease.release();
       page.removeAttribute("data-print-drawn");
       resolve();
     },

@@ -11,10 +11,14 @@ import type { LiveCardStage } from "@/lib/yumi3d/liveCard";
    does for a few seconds (lib/yumi3d/liveCard.ts), then a few of those round
    it, one at a time and with a rest between. A mouse over a card plays that
    one. Nothing plays while the reader is scrolling, turning Yumi, trying
-   something on or reading a sheet, or under reduced motion. */
+   something on or reading a sheet, or under reduced motion.
+
+   Ready before it plays (Chi, 2026-12-20: 先備好再動): the card to come next
+   is made ready while the one before rests (liveCard.ts, `prepare`), and the
+   first after a scroll waits a little longer for the page to be quiet. */
 
 /** After the last scroll, and between one card and the next. */
-const SETTLE = 480;
+const SETTLE = 900;
 const REST = 1_300;
 /** After a piece is tapped: the stand is what to look at. */
 const AFTER_TAP = 4_500;
@@ -89,18 +93,30 @@ export default function LiveCards() {
       playing = false;
       if (gone || stage.slow) return;
       if (seen) row += 1;
-      if (row < IN_A_ROW) later(REST);
+      if (row < IN_A_ROW) {
+        later(REST);
+        prepareNext();
+      }
     };
+    /** The one in the middle first; then whoever has not been seen for longest. */
+    const choose = (cards: HTMLElement[]) =>
+      cards.find(one => !lately.includes(one.dataset.liveCard!)) ??
+      cards.sort((a, b) => lately.lastIndexOf(a.dataset.liveCard!) - lately.lastIndexOf(b.dataset.liveCard!))[0];
     const next = () => {
       if (gone) return;
       if (busy()) { later(SETTLE); return; }
       const found = cardsOnScreen();
       light(found.keys());
       if (playing || stage?.slow) return;
-      const cards = wholeCards(found);
-      // The one in the middle first; then whoever has not been seen for longest.
-      const card = cards.find(one => !lately.includes(one.dataset.liveCard!)) ?? cards.sort((a, b) => lately.lastIndexOf(a.dataset.liveCard!) - lately.lastIndexOf(b.dataset.liveCard!))[0];
+      const card = choose(wholeCards(found));
       if (card) void play(card);
+    };
+    /** The card that will play after this rest, made ready during it. */
+    const prepareNext = () => {
+      if (gone || !stage || stage.slow || busy()) return;
+      const card = choose(wholeCards(cardsOnScreen()));
+      const id = card?.dataset.liveCard, host = card?.querySelector<HTMLElement>("[data-card-picture]");
+      if (id && host) stage.prepare(host, id);
     };
 
     const onScroll = () => { row = 0; stage?.stop(); later(SETTLE); };
