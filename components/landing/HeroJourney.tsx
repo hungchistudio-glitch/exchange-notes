@@ -7,8 +7,8 @@ import { characterBreaks } from "@/lib/i18n/phrases";
 import { holdIdleWork } from "@/lib/yumi3d/prepareWhenIdle";
 
 import { startHeroLife } from "./heroLife";
-import { AFTER_WORD, DOLPHIN_GRACE_MS, DOLPHIN_WAIT_MS, HERO_PRINT_MS } from "./heroPrintClock";
-import { playHeroPrint } from "./heroPrint";
+import { AFTER_WORD, DOLPHIN_GRACE_MS, DOLPHIN_WAIT_MS, HERO_PRINT_MS, WORD_FACE_WAIT_MS, WORD_PREPARE_WAIT_MS } from "./heroPrintClock";
+import { fontSheetsIn, playHeroPrint, wordFacesReady } from "./heroPrint";
 import { TITLE_WORDS } from "./heroWords";
 import styles from "./LandingPage.module.css";
 
@@ -322,13 +322,20 @@ export default function HeroJourney({ stageRef }: { stageRef: React.RefObject<HT
 
     // 看到: the print, from wherever the stylesheet has got to.
     const print = playHeroPrint(stage);
-    // The word's field, worked out while the school is still gathering.
+    // The word's field, worked out while the school is still gathering, in
+    // the word's own face: once its stylesheet is in (on a first visit, from
+    // `load`) and its faces have come.
     if (print && word) {
-      void print.done.then(() => {
-        const prepare = () => print.prepareWord(word);
-        if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(prepare, { timeout: 500 });
-        else later(0, prepare);
-      });
+      const until = performance.now() + WORD_PREPARE_WAIT_MS;
+      void print.done
+        .then(() => fontSheetsIn(Math.max(0, until - performance.now())))
+        .then(() => wordFacesReady(word, Math.max(0, until - performance.now())))
+        .then(() => {
+          if (cut) return;
+          const prepare = () => print.prepareWord(word);
+          if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(prepare, { timeout: 500 });
+          else later(0, prepare);
+        });
     }
     const clock = stage.querySelector<HTMLElement>("[data-hero-head]")?.getAnimations?.()[0];
     const elapsed = typeof clock?.currentTime === "number" ? clock.currentTime : HERO_PRINT_MS;
@@ -432,8 +439,11 @@ export default function HeroJourney({ stageRef }: { stageRef: React.RefObject<HT
       const go = () => {
         if (!word || !print || !print.cutWord(word, afterInk)) afterInk();
       };
-      // Never before the print has finished drawing its bands on the same canvas.
-      if (print) print.done.then(go);
+      // Never before the print has finished drawing its bands on the same
+      // canvas, and in the word's own face: a moment's wait if it is still
+      // coming (2026-12-20: in Chrome it never came, and the word was
+      // inked plainly on every visit).
+      if (print && word) print.done.then(() => wordFacesReady(word, WORD_FACE_WAIT_MS)).then(go);
       else go();
     };
     const onDolphin = (event: Event) => {

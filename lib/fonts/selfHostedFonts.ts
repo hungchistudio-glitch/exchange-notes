@@ -41,13 +41,18 @@ const ROOT = `/fonts/${FONT_VERSION}`;
  * Chinese, Japanese and Korean file three or four times, over a megabyte of
  * rules between them. Google's are kept beside them for pages the service
  * worker kept before the change.
+ *
+ * The Zhuyin subset's is its second (r2, 2026-12-20): it takes Noto Sans
+ * TC's weights, or Chrome draws Traditional Chinese from the subset's
+ * group of faces alone and every character falls through to the phone's
+ * own type (scripts/font-css.mjs, `sameFamilyWeights`).
  */
 export const FONT_STYLESHEETS = {
   latin: `${ROOT}/noto-sans.faces.css`,
   zh: `${ROOT}/noto-sans-tc.faces.css`,
   ja: `${ROOT}/noto-sans-jp.faces.css`,
   ko: `${ROOT}/noto-sans-kr.faces.css`,
-  zhuyin: `${ROOT}/noto-sans-tc-zhuyin.faces.css`,
+  zhuyin: `${ROOT}/noto-sans-tc-zhuyin.r2.faces.css`,
 } as const;
 
 /** Every stylesheet, in order. */
