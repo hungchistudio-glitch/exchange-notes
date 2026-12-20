@@ -5,7 +5,7 @@ import { useOptionalInterfaceMode } from "@/contexts/InterfaceModeContext";
 import { callEvolution } from "@/components/family/evolveCall";
 import { metFriends } from "@/lib/shop/family";
 import { useBesideHer } from "@/lib/shop/besideHer";
-import { coveredWhole, makeYumiScene, sendAheadFor } from "@/lib/yumi3d/prepareWhenIdle";
+import { coveredWhole, makeYumiScene, onRestingBeat, RESTLESS_EVENTS, RESTLESS_FOR_MS, sendAheadFor } from "@/lib/yumi3d/prepareWhenIdle";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { parkYumiScene, relayedOptions, takeParkedYumiScene, type YumiSceneRelay } from "@/lib/yumi3d/sceneCache";
 import { openMicGuide, voiceSignal, voiceStage } from "@/lib/voice/signal";
@@ -329,10 +329,26 @@ export default function CosmicHomeYumi({
       wake();
     };
     window.addEventListener(YUMI_FLOOR_RIPPLE, onFloorRipple);
+    /* The last touch, scroll, wheel or key on the page (prepareWhenIdle.ts). */
+    let lastInput = Number.NEGATIVE_INFINITY;
+    const onInput = () => { lastInput = performance.now(); };
+    for (const type of RESTLESS_EVENTS) window.addEventListener(type, onInput, { capture: true, passive: true });
     const frame = (now: number) => {
       frameId = 0;
       if (!handle || !running()) return;
       const state = stateRef.current;
+      /* Thirty frames a second while nothing is going on, as on the
+         Standard home (Chi, 2026-12-20: 靜止時每秒畫 30 張): untouched for a
+         moment, not held, the orbit in, nothing asked or listened to, and
+         she and her little ones resting. The frame between is skipped whole. */
+      const resting =
+        now - lastInput > RESTLESS_FOR_MS && pointer === null && !state.shrink &&
+        state.attention === "idle" && voiceStage.phase !== "listening" &&
+        (handle.resting?.() ?? false);
+      if (resting && lastNow && !onRestingBeat(now)) {
+        frameId = requestAnimationFrame(frame);
+        return;
+      }
       const dt = lastNow ? Math.max(0, Math.min(0.05, (now - lastNow) / 1000)) : 1 / 60;
       lastNow = now;
       // What she bought in the shop, put on before the frame that shows her.
@@ -391,7 +407,7 @@ export default function CosmicHomeYumi({
       }
 
       // Under a reveal over the whole screen she is stepped, not drawn (coveredWhole, lib/yumi3d/prepareWhenIdle.ts).
-      handle.frame(now, !coveredWhole());
+      handle.frame(now, !coveredWhole(), resting);
       if (state.shrink && !reduced) {
         floorFloat.step(state.glowRef?.current ?? null, handle.floorWaveAt, canvas.getBoundingClientRect().left);
       } else floorFloat.settle();
@@ -459,6 +475,7 @@ export default function CosmicHomeYumi({
       window.removeEventListener("blur", cancel);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener(YUMI_FLOOR_RIPPLE, onFloorRipple);
+      for (const type of RESTLESS_EVENTS) window.removeEventListener(type, onInput, { capture: true });
       floorFloat.settle();
       cancel();
       feel?.dispose();

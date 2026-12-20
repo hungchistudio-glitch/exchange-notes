@@ -14,6 +14,7 @@ import { avoid, bound, clamp, collide, scatter, type Body, type Rect } from "@/l
 import { getServerShownTip, getShownTip, subscribeToCoach } from "@/lib/home/tutorialCoach";
 import { deviceTilt, shakeReader, watchDeviceMotion } from "@/lib/home/deviceMotion";
 import { YUMI_FLOOR_RIPPLE } from "@/lib/home/floorRipple";
+import { onRestingBeat } from "@/lib/yumi3d/prepareWhenIdle";
 import { isDue } from "@/lib/review/analytics";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 import { sunlightAt } from "@/lib/home/sunlight";
@@ -46,8 +47,10 @@ const CALM_MS = 1300;
 /* The field's pace (Chi, 2026-11-22: 自動省電). Touched, tilted or shaken in
    the last ACTIVE_MS: every frame. Otherwise the capsules drift a few px a
    second and a frame in two is plenty; after IDLE_MS of nothing, one in
-   three. A frame not drawn is not stepped either: the next one steps
-   further, so the drift keeps its speed. */
+   four. A frame not drawn is not stepped either: the next one steps
+   further, so the drift keeps its speed. Both are on Yumi's beat
+   (`onRestingBeat`, 2026-12-20): drawn on other frames than hers, the
+   two kept the screen changing on every frame. */
 const ACTIVE_MS = 2500;
 /* The throw from Yumi after the opening (lib/home/capsuleThrow.ts): each
    capsule's flight, and the gap between one leaving and the next. */
@@ -302,7 +305,6 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
     const jolts = shakeReader();
     /* The last touch, tilt or shake, for the half-rate idle. */
     let activeAt = performance.now();
-    let frameNo = 0;
     const wake = () => { activeAt = performance.now(); };
     window.addEventListener("pointerdown", wake, true);
     window.addEventListener("pointermove", wake, true);
@@ -366,8 +368,7 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
       const sinceActive = now - activeAt;
       const busy = sinceActive < ACTIVE_MS || drag.current !== null || gather.current !== null
         || farewells.current.size > 0 || now < easeUntil || thrown !== null;
-      frameNo += 1;
-      if (frameNo % (busy ? 1 : sinceActive > IDLE_MS ? 3 : 2) !== 0) {
+      if (!busy && !onRestingBeat(now, sinceActive > IDLE_MS ? 2 : 1)) {
         raf = requestAnimationFrame(tick);
         return;
       }

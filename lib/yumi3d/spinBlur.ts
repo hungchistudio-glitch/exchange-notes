@@ -10,12 +10,21 @@ import * as THREE from "three";
    draw and costs nothing; the number of samples follows the speed, two to
    five.
 
-   The samples go into a half-float target (4× multisampled) in linear
-   light with premultiplied alpha, are summed into a second one, and the sum
-   is tone-mapped and written to the canvas once, premultiplied again,
-   since the canvas is transparent over the page. Where the GPU cannot draw
-   into half floats it uses 8-bit targets (a highlight clips a little, only
-   while it spins).
+   The samples go into a half-float target (4× multisampled), are summed
+   into a second one, and the sum is written to the canvas once. Each sample
+   is drawn exactly as the screen draws (2026-12-20): the sample target is
+   marked as WebXR's, as the floor's reflection is (ground.ts), so three.js
+   tone-maps into it and writes sRGB, premultiplied as the canvas holds it,
+   with the screen's own programs. Drawn in linear light instead, as it was,
+   every one of her materials needed a second program, and the first flick
+   of a visit linked them all in the middle of the gesture (24 with three
+   little ones: 0.7 to 3 seconds frozen at a phone's speed, Chi 2026-12-20:
+   目前很卡). Averaged in display values rather than in light, the smear is
+   a shade darker where it is thin; nobody sees that in a spin.
+
+   Where the GPU cannot draw into half floats it uses 8-bit targets in
+   linear light, as before (a highlight clips a little, only while it
+   spins): an sRGB 8-bit texture would be written twice over.
    ========================================================= */
 
 /** Radians a frame below which a turn is drawn once. */
@@ -35,6 +44,8 @@ const VERTEX = /* glsl */ `
 export function createSpinBlur(renderer: THREE.WebGLRenderer) {
   const floats = renderer.extensions.has("EXT_color_buffer_float") || renderer.extensions.has("EXT_color_buffer_half_float");
   const type = floats ? THREE.HalfFloatType : THREE.UnsignedByteType;
+  /** Whether the samples are drawn as the screen draws, with its programs. */
+  const asScreen = floats;
   let sample: THREE.WebGLRenderTarget | null = null;
   let sum: THREE.WebGLRenderTarget | null = null;
   const size = new THREE.Vector2();
@@ -60,23 +71,29 @@ export function createSpinBlur(renderer: THREE.WebGLRenderer) {
   });
   const out = new THREE.ShaderMaterial({
     uniforms: { map: { value: null } },
+    defines: { AS_SCREEN: asScreen ? 1 : 0 },
     vertexShader: VERTEX,
     fragmentShader: /* glsl */ `
       uniform sampler2D map;
       varying vec2 vUv;
       void main() {
-        vec4 lit = texture2D(map, vUv);
-        float alpha = clamp(lit.a, 0.0, 1.0);
-        gl_FragColor = vec4(alpha > 0.0001 ? lit.rgb / alpha : vec3(0.0), alpha);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-        gl_FragColor.rgb *= gl_FragColor.a;
+        #if AS_SCREEN == 1
+          // Already as the canvas holds it: tone mapped, sRGB, premultiplied.
+          gl_FragColor = texture2D(map, vUv);
+        #else
+          vec4 lit = texture2D(map, vUv);
+          float alpha = clamp(lit.a, 0.0, 1.0);
+          gl_FragColor = vec4(alpha > 0.0001 ? lit.rgb / alpha : vec3(0.0), alpha);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          gl_FragColor.rgb *= gl_FragColor.a;
+        #endif
       }
     `,
     blending: THREE.NoBlending,
     depthTest: false,
     depthWrite: false,
-    toneMapped: true,
+    toneMapped: !asScreen,
   });
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), add);
   quad.frustumCulled = false;
@@ -87,7 +104,11 @@ export function createSpinBlur(renderer: THREE.WebGLRenderer) {
     if (sample && sample.width === size.x && sample.height === size.y) return;
     sample?.dispose();
     sum?.dispose();
-    sample = new THREE.WebGLRenderTarget(size.x, size.y, { type, samples: 4, colorSpace: THREE.LinearSRGBColorSpace });
+    sample = new THREE.WebGLRenderTarget(size.x, size.y, { type, samples: 4, colorSpace: asScreen ? THREE.SRGBColorSpace : THREE.LinearSRGBColorSpace });
+    /* Drawn as the screen is (see the head of this file): three.js reads
+       the mark for the programs' tone mapping and output colour space, and
+       keeps the multisampled buffer's own transfer linear. */
+    if (asScreen) (sample as THREE.WebGLRenderTarget & { isXRRenderTarget: boolean }).isXRRenderTarget = true;
     sum = new THREE.WebGLRenderTarget(size.x, size.y, { type, colorSpace: THREE.LinearSRGBColorSpace });
   }
 

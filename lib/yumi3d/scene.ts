@@ -174,7 +174,17 @@ export type YumiSceneHandle = {
    * nothing of her can be seen (scrolled away, under an opaque sheet), so
    * that when she is seen again she is where she would have been.
    */
-  frame(nowMs: number, draw?: boolean): void;
+  frame(nowMs: number, draw?: boolean, resting?: boolean): void;
+  /**
+   * Whether nothing about her needs more than thirty frames a second (Chi,
+   * 2026-12-20: 靜止時每秒畫 30 張): not held, flicked, reaching, flying,
+   * easing to a new place or a set view, being dressed, listening, nor a
+   * little one of hers performing. Her breath, a blink, the slow cruise and
+   * the floor's rings are all that move then. A caller that draws her less
+   * often while this is true says so to `frame` (`resting`), so that the
+   * gaps are not taken for a device that cannot keep up (pace.ts).
+   */
+  resting?(): boolean;
   /**
    * Whether the canvas is measured on resize() and on input only (as the
    * `embedded` option), or on every frame. For a caller that takes a parked
@@ -1205,9 +1215,13 @@ export function createYumiScene(
   resize();
 
   let readyPromise: Promise<void> | null = null;
+  /** This frame is one of thirty a second, the caller having found her resting. */
+  let slowed = false;
+  const settled = (a: number, b: number, by: number) => Math.abs(a - b) <= by;
 
   return {
-    frame(nowMs: number, draw = true) {
+    frame(nowMs: number, draw = true, resting = false) {
+      slowed = resting;
       if (!embedded) measureCanvas();
       const dt = Math.min((nowMs - previous) / 1000, 1 / 30);
       previous = nowMs;
@@ -1352,7 +1366,7 @@ export function createYumiScene(
         return;
       }
 
-      if (!options.keepUp || film || parts || compiling.size || options.reducedMotion) pace.wait();
+      if (!options.keepUp || film || parts || compiling.size || options.reducedMotion || slowed) pace.wait();
       else pace.frame(nowMs);
       keepPace();
 
@@ -1942,6 +1956,21 @@ export function createYumiScene(
       } catch {
         return null;
       }
+    },
+
+    resting() {
+      if (film || parts || compiling.size || endDressing || scan?.busy) return false;
+      if (dragging || orbiting || lungePhase || flying || viewTarget || restFrom || closeTo) return false;
+      if (rotation && !rotation.isCalm()) return false;
+      if (listenLevel !== null || !settled(dilationNow, 1, 0.01)) return false;
+      // Easing to a new place: a flight, the dial, a scroll. Her figure's own slow float lags it by under a pixel.
+      if (!settled(anchorNow.x, anchorWanted.x, 1.5) || !settled(anchorNow.y, anchorWanted.y, 1.5) || !settled(anchorNow.r, anchorWanted.r, 0.5)) return false;
+      // The eye's spring, still swinging back from a pull or a reach.
+      if (eyeVelocity.lengthSq() > 1e-4 || eyePosition.distanceToSquared(EYE_REST) > 1e-4) return false;
+      if (!settled(earmuffsScale, earmuffsWanted ? 1 : 0, 0.01) || !settled(cosmicNow, cosmicWanted, 0.01)) return false;
+      // A lean on its way (the dial's); the Cosmic home's slow sway lags by less.
+      if (!settled(navigationLean, navigationLeanTarget, 0.006)) return false;
+      return !outfit.performing?.();
     },
 
     getState() {

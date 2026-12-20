@@ -36,6 +36,8 @@ export function createYumiRotation(
   let sampled = false;
   let lastMove = 0;
   let speed = 0;
+  /** What the last step was settling toward: the cruise, or 0 while paused. */
+  let settlingTo = initialCruise;
 
   function turn(angle: number) {
     delta.setFromAxisAngle(axis, angle);
@@ -108,11 +110,20 @@ export function createYumiRotation(
     isMoving() {
       return held || (active && !reducedMotion && Math.abs(speed) > 0.002);
     },
+    /**
+     * Not held, and any flick has died down to the slow cruise (or to rest):
+     * a turn of a degree or two a second, which thirty frames a second draw
+     * as smoothly as sixty (Chi, 2026-12-20: 靜止時每秒畫 30 張).
+     */
+    isCalm() {
+      return !held && (!active || reducedMotion || Math.abs(speed - settlingTo) < 0.03);
+    },
     step(seconds: number, paused = false) {
       if (held || !active || reducedMotion) return;
       // Background time is never replayed as a large catch-up rotation.
       const dt = Math.max(0, Math.min(seconds, 1 / 30));
       const target = paused ? 0 : cruise;
+      settlingTo = target;
       const damping = paused ? 12 : releaseDamping;
       const decay = Math.exp(-damping * dt);
       const angle = target * dt + (speed - target) * (1 - decay) / damping;

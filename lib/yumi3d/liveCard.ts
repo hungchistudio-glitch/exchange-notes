@@ -23,6 +23,15 @@ import { closeStudio, frameInStudio, openStudio, type Studio } from "./thumbnail
 
    Everything is built, compiled and drawn once out of sight before it is
    shown. Nothing here runs under reduced motion.
+
+   Made ready ahead, a step at a time (Chi, 2026-12-20: 先備好再動). Made
+   all at once as a card was about to play, a piece was one task of half a
+   second to a second at a phone's speed (its skin unpacked, its parts
+   built, its shaders compiled, its first draw), and the shop stood still
+   each time. Now each of those is a step of its own with the page's frames
+   and idle time between (`between`), and the shop asks for the next card
+   while the one before is resting (`prepare`), so that when its turn comes
+   it only has to be shown.
    ========================================================= */
 
 /** How long it plays, seconds, and how long it takes to come over the picture and to go. */
@@ -38,6 +47,12 @@ const HANGS = new Set(["charm", "mouth", "earrings"]);
 
 export type LiveCardStage = {
   /**
+   * Makes a piece ready to play over `host`, out of sight, a step at a time
+   * in the page's idle moments. A `play` of the same piece there then only
+   * shows it. Asked while one plays, it waits for that one to finish.
+   */
+  prepare(host: HTMLElement, id: string): void;
+  /**
    * Plays a piece over `host`, the card's picture. Settles when it is over,
    * true if it was seen. `seconds`: for longer than a card plays (the pets'
    * audition, app/pet-voices-review), with no touch of its own to begin.
@@ -52,6 +67,9 @@ export type LiveCardStage = {
 };
 
 type Act = { update(t: number, dt: number): void; speak(strength: number): void; objects: THREE.Object3D[] };
+
+/** A piece made ready for a card: built, framed in the studio, compiled and drawn once. */
+type Ready = { id: string; host: HTMLElement; touch: boolean; side: number; made: Studio; act: Act; clear(): void };
 
 /** What one piece does on its card. Tested for every piece on sale (tests/yumiLiveCards.test.ts). */
 export function actFor(id: string, touch = true): Act | null {
@@ -88,6 +106,14 @@ export function actFor(id: string, touch = true): Act | null {
   };
 }
 
+/** The page's next idle moment, or at least its next frame, between one step of making a piece and the next. */
+function between(): Promise<void> {
+  return new Promise(resolve => {
+    if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(() => resolve(), { timeout: 600 });
+    else requestAnimationFrame(() => window.setTimeout(resolve, 0));
+  });
+}
+
 export function createLiveCardStage(): LiveCardStage | null {
   let studio: Studio | null = null;
   let run = 0;
@@ -96,6 +122,11 @@ export function createLiveCardStage(): LiveCardStage | null {
   let slow = false;
   let finish: (() => void) | null = null;
   let playing: Act | null = null;
+  /** A piece made ready and waiting to be shown, and one being made: only ever one of each, and never while one plays. */
+  let held: Ready | null = null;
+  let making: { id: string; host: HTMLElement; done: Promise<Ready | null> } | null = null;
+  /** Bumped to let go of a piece being made. */
+  let ask = 0;
 
   const room = (size: number) => {
     studio ??= openStudio(size);
@@ -106,26 +137,87 @@ export function createLiveCardStage(): LiveCardStage | null {
     if (canvas.width !== size) renderer.setSize(size, size, false);
     return studio;
   };
+  const sideFor = (host: HTMLElement) => Math.round(Math.min(320, host.clientWidth * 0.94 * Math.min(2, window.devicePixelRatio || 1)));
+  const letGo = () => { held?.clear(); held = null; };
+
+  /* One piece is made at a time: one let go of goes on to its next step
+     before it is taken out of the studio, and must be out before another
+     is framed there. */
+  let lane: Promise<unknown> = Promise.resolve();
+  function make(host: HTMLElement, id: string, touch: boolean): Promise<Ready | null> {
+    const mine = ask;
+    const made = lane.then(() => makeNow(host, id, touch, mine));
+    lane = made.catch(() => null);
+    return made;
+  }
+
+  /** A piece built, framed, compiled and drawn once, out of sight, with the page's own moments between each step. */
+  async function makeNow(host: HTMLElement, id: string, touch: boolean, mine: number): Promise<Ready | null> {
+    const live = () => !disposed && ask === mine && host.isConnected;
+    if (!live()) return null;
+    // Its soul's code and its skin (unpacked off the page: skin/baked.ts).
+    await Promise.all([loadSouls([id]).catch(() => undefined), soon([loadSkin(id, 0)])]);
+    await between();
+    if (!live()) return null;
+    const side = sideFor(host);
+    const made = side > 40 ? room(side) : null;
+    if (!made) return null;
+    // Its parts: the largest step, and one that cannot be cut smaller.
+    const act = actFor(id, touch);
+    if (!act) return null;
+    await (act.objects[0].userData.ready as Promise<unknown> | undefined)?.catch(() => undefined);
+    await between();
+    if (!live()) { for (const object of act.objects) disposeObject(object); return null; }
+    const pivot = frameInStudio(made, id, act.objects[0]);
+    const clear = () => { made.scene.remove(pivot); disposeObject(pivot); };
+    act.update(0, 0);
+    await between();
+    if (!live()) { clear(); return null; }
+    await made.renderer.compileAsync(made.scene, made.camera).catch(() => undefined);
+    await between();
+    if (!live()) { clear(); return null; }
+    // Its first draw, which sends its buffers and textures up, before anyone can see it.
+    made.renderer.render(made.scene, made.camera);
+    return { id, host, touch, side, made, act, clear };
+  }
+
+  /** The piece for this card, made ready ahead or made now. */
+  async function readyFor(host: HTMLElement, id: string, touch: boolean): Promise<Ready | null> {
+    const fits = (one: Ready | null) => !!one && one.id === id && one.host === host && one.touch === touch && one.side === sideFor(host);
+    if (making && (making.id !== id || making.host !== host)) { ask += 1; making = null; }
+    if (making) await making.done;
+    if (fits(held)) {
+      const one = held!;
+      held = null;
+      return one;
+    }
+    letGo();
+    return make(host, id, touch);
+  }
+
+  function prepare(host: HTMLElement, id: string) {
+    if (disposed || finish || slow) return;
+    if ((held?.id === id && held.host === host) || (making?.id === id && making.host === host)) return;
+    letGo();
+    ask += 1;
+    const done = make(host, id, true).then(one => {
+      if (making?.done !== done) { one?.clear(); return null; }
+      making = null;
+      held = one;
+      return one;
+    });
+    making = { id, host, done };
+  }
 
   async function play(host: HTMLElement, id: string, options?: { seconds?: number }): Promise<boolean> {
     const seconds = options?.seconds ?? SHOW_SECONDS;
     finish?.();
     const mine = run += 1;
     const current = () => !disposed && run === mine && host.isConnected;
-    await Promise.all([loadSouls([id]).catch(() => undefined), soon([loadSkin(id, 0)])]);
-    if (!current()) return false;
-    const side = Math.round(Math.min(320, host.clientWidth * 0.94 * Math.min(2, window.devicePixelRatio || 1)));
-    const made = side > 40 ? room(side) : null;
-    if (!made) return false;
-    const act = actFor(id, options?.seconds === undefined);
-    if (!act) return false;
-    await (act.objects[0].userData.ready as Promise<unknown> | undefined)?.catch(() => undefined);
-    const pivot = frameInStudio(made, id, act.objects[0]);
-    const clear = () => { made.scene.remove(pivot); disposeObject(pivot); };
-    if (!current()) { clear(); return false; }
-    act.update(0, 0);
-    await made.renderer.compileAsync(made.scene, made.camera).catch(() => undefined);
-    if (!current()) { clear(); return false; }
+    const ready = await readyFor(host, id, options?.seconds === undefined);
+    if (!ready) return false;
+    if (!current()) { ready.clear(); return false; }
+    const { made, act, clear } = ready;
 
     const { canvas, renderer, scene, camera } = made;
     canvas.style.opacity = "0";
@@ -134,7 +226,7 @@ export function createLiveCardStage(): LiveCardStage | null {
     stopping = false;
     return new Promise(resolve => {
       let t = 0, last = 0, frames = 0, spent = 0, frame = 0;
-      let shown = 0;
+      let shown = 0, opacity = "0";
       const end = () => {
         cancelAnimationFrame(frame);
         finish = null;
@@ -163,10 +255,12 @@ export function createLiveCardStage(): LiveCardStage | null {
         if (going && shown <= 0) { shown = t > seconds - FADE ? 1 : 0; end(); return; }
         act.update(t, dt);
         renderer.render(scene, camera);
-        canvas.style.opacity = String(Math.min(1, shown));
+        // Written only when they change: the shop is a long page, and a write is a restyle of it.
+        const next = String(Math.min(1, shown));
+        if (next !== opacity) { canvas.style.opacity = next; opacity = next; }
         // The picture underneath goes once it is covered, and is back before it is not.
-        if (shown >= 1) host.dataset.playing = "true";
-        else if (going) delete host.dataset.playing;
+        if (shown >= 1) { if (host.dataset.playing !== "true") host.dataset.playing = "true"; }
+        else if (going && host.dataset.playing !== undefined) delete host.dataset.playing;
       };
       frame = requestAnimationFrame(tick);
     });
@@ -174,16 +268,23 @@ export function createLiveCardStage(): LiveCardStage | null {
 
   return {
     play,
+    prepare,
     speak(strength) { playing?.speak(strength); },
     stop() {
       if (finish) stopping = true;
       else run += 1;
+      // A piece being made is let go; one already made waits, in case its card is still there.
+      ask += 1;
+      making = null;
     },
     get slow() { return slow; },
     dispose() {
       disposed = true;
       run += 1;
+      ask += 1;
+      making = null;
       finish?.();
+      letGo();
       if (studio) closeStudio(studio);
       studio = null;
     },

@@ -3,6 +3,7 @@ import {
   createMaterialMark,
   readMarkColours,
   type MarkColours,
+  type MarkOptions,
   type MaterialMark,
 } from "@/components/launch/materialMark";
 import { NO_MARK, beatMotion, type MarkState } from "@/components/launch/yumiMaterialTimeline";
@@ -30,6 +31,16 @@ import { NO_MARK, beatMotion, type MarkState } from "@/components/launch/yumiMat
 
    Where there is no WebGL, or the word's font is not loaded yet, the word
    simply turns. Reduced motion: none of it.
+
+   One canvas for all of it (Chi, 2026-12-20: 登陸頁 3D 畫布合併). The print,
+   the card's word and every title's turns (the first screen's and each
+   section's) were each a canvas and a WebGL context of their own, the
+   same shader compiled for each as its title first turned, and the
+   print's stayed the size of the screen, cleared, over the page for the
+   rest of the visit. They are now one canvas (`leasePainter`), lent to
+   one film at a time and moved onto whoever plays, and hidden with its
+   pixels let go whenever nothing plays on it. A title whose turn comes
+   while another film has it turns over like a card instead.
    ========================================================= */
 
 /** One material, for a turn into another language. */
@@ -55,13 +66,12 @@ export type MaterialOverlay = {
  */
 const OVERLAY_STYLE = "position:absolute;left:0;top:0;display:block;pointer-events:none;z-index:1;";
 
-function overlayCanvas(host: HTMLElement) {
-  const canvas = document.createElement("canvas");
-  canvas.setAttribute("aria-hidden", "true");
+/** The shared canvas over a title: in its heading, pinned to the heading's corner. */
+function overlayOn(canvas: HTMLCanvasElement, host: HTMLElement) {
+  canvas.removeAttribute("data-hero-print");
   canvas.setAttribute("data-material-overlay", "");
   canvas.style.cssText = OVERLAY_STYLE;
-  host.appendChild(canvas);
-  return canvas;
+  if (canvas.parentElement !== host) host.appendChild(canvas);
 }
 
 /** The colours, from the --mark-* tokens the landing's page defines. */
@@ -69,18 +79,89 @@ export function heroMarkColours(element: Element): MarkColours | null {
   return readMarkColours(element);
 }
 
-function withCanvas(mark: MaterialMark, canvas: HTMLCanvasElement, radius: () => number): MaterialOverlay {
+/* ------------------------------------------------------------ the one canvas */
+
+type Painter = { canvas: HTMLCanvasElement; mark: MaterialMark; colours: string; holder: object | null; users: number };
+let painter: Painter | null = null;
+
+/** A turn on the landing's one materials canvas. */
+export type PainterLease = {
+  canvas: HTMLCanvasElement;
+  mark: MaterialMark;
+  /** Whether a film could start on it now. */
+  free(): boolean;
+  /** Takes it for a film: false while another plays on it. The caller places and shows it. */
+  take(): boolean;
+  /** The film is over: cleared, hidden, its pixels let go. */
+  rest(): void;
+  /** Done with it for good; the last one to let go frees its context. */
+  release(): void;
+};
+
+/*
+ * Hidden, its buffer shrinks to a pixel (the mark sizes it from its box),
+ * and a hidden canvas is no layer to draw. It came back as "new", never as
+ * a box that moved, so showing it again is no layout shift.
+ */
+const hide = (p: Painter) => {
+  p.canvas.style.display = "none";
+  p.mark.resize();
+};
+
+/**
+ * The landing's one canvas for the three materials, made by whoever asks
+ * first. Colours other than the shared canvas's get one of their own.
+ */
+export function leasePainter(colours: MarkColours, scale: MarkOptions): PainterLease | null {
+  const key = JSON.stringify(colours);
+  let p = painter && painter.colours === key ? painter : null;
+  if (!p) {
+    const canvas = document.createElement("canvas");
+    canvas.setAttribute("aria-hidden", "true");
+    const mark = createMaterialMark(canvas, colours, "field", scale);
+    if (!mark) return null;
+    p = { canvas, mark, colours: key, holder: null, users: 0 };
+    if (!painter) painter = p;
+  }
+  const own = p;
+  const me = {};
+  own.users += 1;
+  let released = false;
   return {
-    draw: (now, prev, timeMs) => mark.draw(now, prev, timeMs, radius()),
-    clear: () => mark.clear(),
-    dispose: () => {
-      mark.dispose();
-      canvas.remove();
+    canvas: own.canvas,
+    mark: own.mark,
+    free: () => own.holder === null || own.holder === me,
+    take: () => {
+      if (released || (own.holder && own.holder !== me)) return false;
+      own.holder = me;
+      return true;
+    },
+    rest: () => {
+      if (own.holder !== me) return;
+      own.holder = null;
+      own.mark.clear();
+      hide(own);
+    },
+    release: () => {
+      if (released) return;
+      released = true;
+      if (own.holder === me) {
+        own.holder = null;
+        own.mark.clear();
+        hide(own);
+      }
+      own.users -= 1;
+      if (own.users > 0) return;
+      own.mark.dispose();
+      own.canvas.remove();
+      if (painter === own) painter = null;
     },
   };
 }
 
 export type WordOverlay = MaterialOverlay & {
+  /** Whether the shared canvas is free for a turn now (else the word turns over like a card). */
+  free(): boolean;
   /**
    * Waits (up to `timeoutMs`) for the font `text` will be set in, in
    * `lang`, so the word can be cut to without a fallback face showing.
@@ -253,22 +334,21 @@ export function probe(host: HTMLElement, text: string, lang: string) {
 export function createWordOverlay(word: HTMLElement, colours: MarkColours): WordOverlay | null {
   const host = word.closest<HTMLElement>("h1, h2") ?? word.parentElement;
   if (!host || typeof document.createRange !== "function") return null;
-  const canvas = overlayCanvas(host);
   const fontSize = parseFloat(getComputedStyle(word).fontSize) || 40;
-  const mark = createMaterialMark(canvas, colours, "field", {
+  const scale: MarkOptions = {
     /* Fine enough that a character of many strokes (話) still reads in dots. */
     dotCss: Math.min(4, Math.max(2.4, fontSize * 0.06)),
     layerCss: Math.max(1, fontSize * 0.04),
     wobbleUnits: 4,
-  });
-  if (!mark) {
-    canvas.remove();
-    return null;
-  }
+  };
+  const lease = leasePainter(colours, scale);
+  if (!lease) return null;
+  const { canvas, mark } = lease;
   let radiusCss = 1;
   const drawing = document.createElement("canvas");
 
   const capture = () => {
+    if (!lease.free()) return false;
     const text = word.textContent ?? "";
     const node = word.firstChild;
     if (!text.trim() || word.childNodes.length !== 1 || !(node instanceof Text)) return false;
@@ -326,7 +406,9 @@ export function createWordOverlay(word: HTMLElement, colours: MarkColours): Word
     }
     context.setTransform(1, 0, 0, 1, 0, 0);
     const pixels = context.getImageData(0, 0, width, height).data;
+    if (!lease.take()) return false;
     radiusCss = box.width / 2;
+    mark.setScale(scale);
     mark.setField(fieldFromDrawing({
       pixels,
       width,
@@ -339,6 +421,7 @@ export function createWordOverlay(word: HTMLElement, colours: MarkColours): Word
     }));
 
     /* The canvas centred on the word, with room for the turn and the fall. */
+    overlayOn(canvas, host);
     const pad = Math.max(28, box.height * 0.8);
     canvas.style.transform = `translate(${box.left - hostBox.left - pad}px, ${box.top - hostBox.top - pad}px)`;
     canvas.style.width = `${box.width + pad * 2}px`;
@@ -362,7 +445,14 @@ export function createWordOverlay(word: HTMLElement, colours: MarkColours): Word
     return result;
   };
 
-  return { ...withCanvas(mark, canvas, () => radiusCss), ready, capture };
+  return {
+    draw: (now, prev, timeMs) => mark.draw(now, prev, timeMs, radiusCss),
+    clear: () => lease.rest(),
+    dispose: () => lease.release(),
+    free: () => lease.free(),
+    ready,
+    capture,
+  };
 }
 
 /**

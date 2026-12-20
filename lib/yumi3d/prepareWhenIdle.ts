@@ -175,3 +175,57 @@ export const COVERS_ALL = "data-covers-all";
 
 /** Whether a layer covers the whole screen now. */
 export const coveredWhole = () => typeof document !== "undefined" && document.querySelector(`[${COVERS_ALL}]`) !== null;
+
+/* =========================================================
+   Thirty frames a second at rest (Chi, 2026-12-20: 靜止時每秒畫 30 張)
+
+   Both homes drew Yumi and her floor at every frame the screen showed, all
+   the time: with three little ones on, a phone gave a quarter of its main
+   thread to a figure that was only breathing. While nothing is going on
+   (nobody has touched the page for a moment, she is not held, flicked,
+   flying or being dressed, and none of her little ones is performing:
+   scene.ts, `resting`) they now draw every other frame. Her breath, a blink
+   and the slow cruise look the same at thirty; a touch brings sixty back on
+   the next frame. Here rather than in a file of its own because both homes
+   already load this one (tests/routeImportWeight.test.ts holds Home's
+   static graph under its ceiling).
+   ========================================================= */
+
+/** What counts as someone at the page. Listened for on the window, in the capture phase. */
+export const RESTLESS_EVENTS = ["pointerdown", "pointermove", "touchstart", "wheel", "scroll", "keydown"] as const;
+
+/** For this long after the last of them, every frame is drawn. */
+export const RESTLESS_FOR_MS = 1200;
+
+/**
+ * A frame closer than this to the last one drawn is skipped while she rests:
+ * every other frame at sixty a second, every fourth at 120. A little under
+ * a thirtieth of a second, so that frame timestamps' jitter never skips two.
+ */
+export const RESTING_FRAME_MS = 1000 / 30 - 4;
+
+/*
+ * One beat for every loop that rests (2026-12-20). Yumi's and the letter
+ * capsules' each drew every other frame, but not always on the same ones,
+ * and then the screen changed on every frame all the same. Every frame
+ * callback of one frame is given the same time, so the first to ask in a
+ * frame decides it for all of them: they draw together, and the frames
+ * between change nothing at all.
+ */
+let beatAt = -1;
+let beatOn = false;
+let beatLast = -Infinity;
+let beats = 0;
+
+/** Whether a loop at rest draws on the frame stamped `now`: thirty a second, or with `every` 2 fifteen. */
+export function onRestingBeat(now: number, every = 1): boolean {
+  if (now !== beatAt) {
+    beatAt = now;
+    beatOn = now - beatLast >= RESTING_FRAME_MS;
+    if (beatOn) {
+      beatLast = now;
+      beats += 1;
+    }
+  }
+  return beatOn && beats % every === 0;
+}

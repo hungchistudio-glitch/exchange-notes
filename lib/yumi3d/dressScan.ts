@@ -97,6 +97,8 @@ export type DressScan = {
   step(dt: number, shellPx: number): void;
   /** A scan still running ends where it would have. */
   settle(): void;
+  /** True while a ring is waiting to go or going (it is drawn every frame then). */
+  readonly busy: boolean;
   dispose(): void;
 };
 
@@ -830,6 +832,10 @@ export function createDressScan(parts: {
       const wasRunning = tr.phase === "running";
       finish();
       if (wasRunning) parts.onPhase?.("done", 0);
+    },
+
+    get busy() {
+      return current !== null || collecting !== null;
     },
 
     dispose() {

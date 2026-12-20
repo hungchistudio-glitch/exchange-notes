@@ -48,6 +48,20 @@ describe("Yumi's continuous home rotation", () => {
     expect([target.pose.x, target.pose.y, target.pose.z, target.pose.w].every(Number.isFinite)).toBe(true);
   });
 
+  // Home draws thirty frames a second only while she is calm (Chi, 2026-12-20: 靜止時每秒畫 30 張).
+  it("is calm at rest and in its slow cruise, never while held or spinning down", () => {
+    const target = fixture();
+    expect(target.orbit.isCalm()).toBe(true);
+    target.orbit.begin(0);
+    expect(target.orbit.isCalm()).toBe(false);
+    target.orbit.drag(60, 0, 50);
+    target.orbit.release(50, true);
+    advance(target, 0.1);
+    expect(target.orbit.isCalm()).toBe(false);
+    advance(target, 10);
+    expect(target.orbit.isCalm()).toBe(true);
+  });
+
   it("has the same trajectory on 60 Hz and 120 Hz displays", () => {
     const a = fixture(); const b = fixture();
     flick(a, 40, -25); flick(b, 40, -25);

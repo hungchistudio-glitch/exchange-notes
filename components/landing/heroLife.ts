@@ -182,7 +182,7 @@ export function startWordLife({ word, colours, words, awake, release = false }: 
   let stopped = false;
   let turning: Animation | null = null;
   let stopFilm: (() => void) | null = null;
-  // Made at the first turn, and kept: one canvas over the word for its life.
+  // Made at the first turn, and kept: a turn on the landing's one materials canvas.
   let material: WordOverlay | null | undefined;
   let cuts = 0;
   // A turn still waiting for its font is not overtaken by the next.
@@ -277,7 +277,9 @@ export function startWordLife({ word, colours, words, awake, release = false }: 
     const ready = material ? await material.ready(text, lang, 1_200) : false;
     busy = false;
     if (stopped) return;
-    if (!material || !ready) {
+    // The landing's one materials canvas is playing another film just now:
+    // over like a card instead (heroMaterial.ts, leasePainter).
+    if (!material || !ready || !material.free()) {
       flip(text, lang);
       return;
     }

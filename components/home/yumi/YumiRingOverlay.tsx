@@ -31,7 +31,7 @@ import { COACH_STEPS } from "@/components/tutorial/TutorialCoach";
 import { getCoachStep, getShownTip } from "@/lib/home/tutorialCoach";
 import { setYumiRingState } from "@/lib/home/yumiRing";
 import { openMicGuide, voiceSignal, voiceStage } from "@/lib/voice/signal";
-import { coveredWhole, makeYumiScene, sendAheadFor } from "@/lib/yumi3d/prepareWhenIdle";
+import { coveredWhole, makeYumiScene, onRestingBeat, RESTLESS_EVENTS, RESTLESS_FOR_MS, sendAheadFor } from "@/lib/yumi3d/prepareWhenIdle";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { createFloorFloat, rippleFloorUnder, type FloorRippleDetail } from "@/lib/home/floorRipple";
 import type { YumiFeeling } from "@/lib/home/yumiFeel";
@@ -45,6 +45,7 @@ import {
   takeParkedYumiScene,
   type YumiSceneRelay,
 } from "@/lib/yumi3d/sceneCache";
+
 
 import styles from "./YumiRingOverlay.module.css";
 
@@ -1048,6 +1049,11 @@ export default function YumiRingOverlay({
        readPlaces): a scroll of the page she sits on, a new window size. */
     let moved = 0;
     const onMoved = () => { moved += 1; };
+    /* The last touch, scroll, wheel or key anywhere on the page: for a while
+       after one she is drawn at every frame the screen shows. */
+    let lastInput = Number.NEGATIVE_INFINITY;
+    const onInput = () => { lastInput = performance.now(); };
+    for (const type of RESTLESS_EVENTS) window.addEventListener(type, onInput, { capture: true, passive: true });
     /* The visible viewport's foot (visibleBottom), kept from its own events
        rather than read in the frame, where it was a style recalculation of
        its own; a keyboard on its way up reports each new height by them. */
@@ -1258,6 +1264,21 @@ export default function YumiRingOverlay({
         }).catch(() => {});
         const loop = (now: number) => {
           if (cancelled || !handle) return;
+          /* Thirty frames a second while nothing is going on (Chi,
+             2026-12-20: 靜止時每秒畫 30 張): nobody has touched the page for
+             a moment, the dial and the answer are away, no microphone is
+             listening, and she is resting (scene.ts, `resting`). The frame
+             in between is skipped whole, her places read and all; a touch
+             brings sixty back on the next frame. */
+          const resting =
+            now - lastInput > RESTLESS_FOR_MS &&
+            !openRef.current && !answeringRef.current && !returningHomeRef.current &&
+            voiceStage.phase !== "listening" &&
+            (handle.resting?.() ?? false);
+          if (resting && lastFrame && !onRestingBeat(now)) {
+            raf = requestAnimationFrame(loop);
+            return;
+          }
           const dt = lastFrame ? Math.min((now - lastFrame) / 1000, 1 / 30) : 0;
           lastFrame = now;
 
@@ -1462,7 +1483,7 @@ export default function YumiRingOverlay({
             still && !lentRef.current &&
             restPosition !== null &&
             Math.max(restPosition.y, eyeNow.y, floorY ?? Number.NEGATIVE_INFINITY) + AWAY_MARGIN < 0;
-          handle.frame(now, !(away || (covered && !reaching)));
+          handle.frame(now, !(away || (covered && !reaching)), resting);
           /* The dial's keys float on her floor's rings (Chi, 2026-12-07:
              周圍按鍵跟著浮起), only while the dial is out. */
           if (openRef.current && !reduced) floorFloat.step(ringRef.current, handle.floorWaveAt, rect.left);
@@ -1630,6 +1651,7 @@ export default function YumiRingOverlay({
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
+      for (const type of RESTLESS_EVENTS) window.removeEventListener(type, onInput, { capture: true });
       afterFrame.port1.onmessage = null;
       afterFrame.port1.close();
       if (scroller) scroller.removeEventListener("scroll", onMoved);
