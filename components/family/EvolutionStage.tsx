@@ -145,7 +145,16 @@ export default function EvolutionStage({ id, from, to, scene, onCovered, onSeen,
       });
     };
 
-    void import("@/lib/yumi3d/evolution/studio").then(async ({ openEvolution }) => {
+    /* The backdrop and its element's light on the screen before anything is
+       built: the studio's setup ran in the same task as the tap, so the
+       page stood still most of a second and only then went dark (the
+       2026-12-19 check). The light then breathes on the compositor while
+       the studio is made. A hidden tab has no frames: a timer instead. */
+    const painted = new Promise<void>(resolve => {
+      const late = window.setTimeout(resolve, 160);
+      requestAnimationFrame(() => window.setTimeout(() => { window.clearTimeout(late); resolve(); }, 0));
+    });
+    void painted.then(() => import("@/lib/yumi3d/evolution/studio")).then(async ({ openEvolution }) => {
       if (cancelled) return;
       const studio = await openEvolution({
         canvas,

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { buildGoldfishBowl } from "../companions";
+import { heldHere } from "../keepsakes";
 import { group, mesh } from "../outfitKit";
 import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
@@ -236,7 +237,7 @@ function buildFinKnight(): FormPiece {
     );
     arm.position.set(side * 0.245, 1.17, 0);
     arm.rotation.z = side * 0.26;
-    arm.userData.silk = [cuff, flare];
+    arm.userData.silk = heldHere([cuff, flare]);
     return arm;
   });
   const [swordArm, shieldArm] = arms;

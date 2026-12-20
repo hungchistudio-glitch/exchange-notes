@@ -34,11 +34,25 @@ type Growing = {
   fixed?: readonly THREE.Object3D[];
 };
 
+/**
+ * What only this object holds: a copy (`clone()`, SkeletonUtils) is given
+ * none of it. Object3D.copy copies userData through JSON, and JSON writes
+ * out every Object3D it meets whole: `grows` and `talks` name a body's
+ * parts, so each copy of a young form wrote 1–3 MB of text and read it back,
+ * about 350 ms on a phone each time the evolution studio copied a form for
+ * its mirror (2026-12-19: 點下進化先凍住). A copy's links would point at the
+ * original's parts anyway, and `keep` (a function) never survived it.
+ */
+export function heldHere<T extends object>(value: T): T {
+  Object.defineProperty(value, "toJSON", { value: () => undefined, enumerable: false, configurable: true });
+  return value;
+}
+
 export function grows<T extends THREE.Object3D>(object: T, growing: Growing): T {
-  object.userData.grows = growing;
+  object.userData.grows = heldHere(growing);
   /* What grows is its body: that is also what moves as it talks, and what
      holds it to her does not (souls/soul.ts, speak). Kept once it has grown. */
-  object.userData.talks = { size: growing.size, hung: growing.hung, fixed: growing.fixed } satisfies Talks;
+  object.userData.talks = heldHere({ size: growing.size, hung: growing.hung, fixed: growing.fixed } satisfies Talks);
   return object;
 }
 

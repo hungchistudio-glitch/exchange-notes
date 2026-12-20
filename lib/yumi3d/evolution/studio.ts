@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { ELEMENT_ACCENT, elementOf, type PetElement } from "@/lib/shop/elements";
 
 import { buildCreature } from "../outfit";
+import { nextTask } from "../prepareWhenIdle";
 import { makeStudioEnvironment } from "../scene";
 import { cloneWithSkin } from "../skin";
 import { loadSkin, soon } from "../skin/baked";
@@ -139,6 +140,10 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
   const lens: Lens | null = light ? null : makeLens(renderer, night);
   const exposure = renderer.toneMappingExposure;
 
+  /* Set up a task at a time, so the page draws and answers a finger (its
+     skip key) between them, never one stop of most of a second. */
+  await nextTask();
+
   // Made while the home was idle (prepare.ts), or here when the tap came first.
   const made = takePrepared(id, from, to);
   if (!made) await soon([loadSkin(id, from), loadSkin(id, to)]);
@@ -168,6 +173,7 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
   grains.uniforms.uGrand.value = grand;
   grains.uniforms.uFloor.value = FLOOR;
 
+  await nextTask();
   const cocoon: Cocoon | null = makeCocoon(element, accent, night, light);
   const cocoonRadius = grains.uniforms.uCoreR.value;
 
@@ -181,6 +187,7 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
   scene.add(table, mirror);
 
   // Copies whose skins bend with their own bones (skin/), not the originals'.
+  await nextTask();
   const oldMirror = cloneWithSkin(oldHolder);
   const newMirror = cloneWithSkin(newHolder);
   for (const copy of [oldMirror, newMirror]) layerForm(copy, false);
@@ -254,6 +261,7 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
   for (const part of cocoon?.parts ?? []) part.visible = true;
   camera.position.set(0, look.y + 0.35, distance);
   camera.lookAt(look);
+  await nextTask();
   // Through the lens, the scene's programs are the target's (linear, no tone curve), not the screen's.
   if (lens) renderer.setRenderTarget(lens.target);
   try {

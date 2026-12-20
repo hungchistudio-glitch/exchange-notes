@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 
+import Phrased from "@/components/foundation/text/Phrased";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { doneSpeaking, mayISpeak, onSpeaking, screenIsFree, SEEN_AFTER_MS, speakingNow, startSpeaking, stopWanting, want } from "@/lib/home/speaking";
 import { COACH_FINISHED, getCoachStep, getServerCoachStep, getShownTip, subscribeToCoach } from "@/lib/home/tutorialCoach";
@@ -54,6 +55,8 @@ const STAYS_MS = 10_000;
 const SHRINK_MS = 380;
 /** When the shell cracks, ms from when it lands. */
 const CRACKS = [1_150, 1_750, 2_300];
+/** A call that ends on a full-width mark (！。？) needs no space before what follows. */
+const FULL_WIDTH_END = /[\u3000-\u303f\uff01-\uff0f\uff1a-\uff1f]$/u;
 const TOLD = "exchange-notes:evolution-told";
 /** Where the whole screen is one thing: the capsule waits for the next page. */
 const ELSEWHERE = ["/capture", "/scanner", "/hangyumi", "/wordvault", "/starweaver", "/lookup", "/messages/"];
@@ -198,6 +201,8 @@ export default function EvolutionCapsule() {
   const name = littleName(item, language);
   const call = sentence(fill(copy.ripeCall, { name }));
   const here = worn.includes(one.id) ? copy.ripeHere : copy.ripeHereOff;
+  // 「…進化了！點牠一下…」: a full-width mark is its own space.
+  const gap = FULL_WIDTH_END.test(call) ? "" : " ";
   const look = { "--element": ELEMENT_ACCENT[element], "--element-day": ELEMENT_DAY[element], "--shadow": `url(${petShadow(one.id, one.from)})` } as CSSProperties;
   const go = () => {
     if (home) { if (!callEvolution(one.id)) setHint(true); }
@@ -241,8 +246,8 @@ export default function EvolutionCapsule() {
         </span>
         <span className={styles.words} role="status">
           <span className={styles.kind}>{copy.elements[element]} · {copy.stages[one.from]} → {copy.stages[one.stage]}</span>
-          <strong>{call}</strong>
-          <span>{home ? here : copy.ripeLine}</span>
+          <strong><Phrased text={call} /></strong>
+          <span><Phrased text={home ? here : copy.ripeLine} /></span>
         </span>
         {!home && <button type="button" className={styles.go} onClick={() => { answer(); go(); }}>{copy.ripeGo}</button>}
         {home && <button type="button" className={styles.go} onClick={() => { answer(); go(); }}>{copy.evolveKey}</button>}
@@ -252,8 +257,8 @@ export default function EvolutionCapsule() {
       </aside>
     ) : (
       <div key="small" className={styles.waits} style={look} data-element={element} data-home={home ? "true" : undefined} data-evolution-capsule="small">
-        {home && hint && <span className={styles.hint} role="status"><strong>{call}</strong> {here}</span>}
-        <button type="button" className={styles.small} aria-label={home ? `${call} ${here}` : `${call} ${copy.ripeGo}`} onClick={go}>
+        {home && hint && <span className={styles.hint} role="status"><strong><Phrased text={call} /></strong>{gap}<Phrased text={here} /></span>}
+        <button type="button" className={styles.small} aria-label={`${call}${gap}${home ? here : copy.ripeGo}`} onClick={go}>
           <span className={styles.pill} aria-hidden="true">
             <i className={styles.pet} />
             <span className={styles.shine} />
