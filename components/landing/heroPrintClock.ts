@@ -93,3 +93,14 @@ export const AFTER_WORD = { keep: 120, read: 650, share: 950 } as const;
  */
 export const DOLPHIN_WAIT_MS = 3200;
 export const DOLPHIN_GRACE_MS = 700;
+
+/**
+ * At the dive, longest the word waits for its own face if it is still on
+ * its way (a slow first visit): the cut then starts that much after the
+ * dolphin has gone in. Past it the word is inked plainly, as it was every
+ * time before 2026-12-20.
+ */
+export const WORD_FACE_WAIT_MS = 450;
+
+/** Longest the word's field, worked out ahead of the dive, waits for the page's type. */
+export const WORD_PREPARE_WAIT_MS = 6000;

@@ -13,7 +13,7 @@ import {
   heroPrintInk,
   stripOrder,
 } from "./heroPrintClock";
-import { facesFor, fontOf, graphemes, leasePainter, playMaterialFilm, type MaterialOverlay } from "./heroMaterial";
+import { facesFor, facesLoaded, fontOf, graphemes, leasePainter, playMaterialFilm, type MaterialOverlay } from "./heroMaterial";
 
 /* =========================================================
    The first screen, printed: the script's half (Chi, 2026-12-05:
@@ -97,6 +97,37 @@ const transformText = (text: string, transform: string, lang: string) => {
   if (transform === "lowercase") return text.toLocaleLowerCase(lang || undefined);
   return text;
 };
+
+/**
+ * Once the page's font stylesheets are all in, or `timeoutMs` has passed.
+ * On a first visit the large Chinese, Japanese and Korean ones are only
+ * added at `load` (app/layout.tsx); until then a word in one of them is set
+ * in the phone's own type, and its field would be drawn from that.
+ */
+export function fontSheetsIn(timeoutMs: number): Promise<void> {
+  const loaded = document.readyState === "complete"
+    ? Promise.resolve()
+    : new Promise<void>((resolve) => window.addEventListener("load", () => resolve(), { once: true }));
+  const sheets = loaded.then(() => Promise.all(
+    // After the layout's own `load` listener, which adds them: it was there first.
+    Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][href^="/fonts/"]'), (link) => link.sheet
+      ? undefined
+      : new Promise<void>((resolve) => {
+        link.addEventListener("load", () => resolve(), { once: true });
+        link.addEventListener("error", () => resolve(), { once: true });
+      })),
+  ));
+  return Promise.race([sheets, new Promise((resolve) => window.setTimeout(resolve, timeoutMs))]).then(() => undefined);
+}
+
+/**
+ * Waits (at most `timeoutMs`) for every face the card's word is set in,
+ * asking for any not yet asked for, so that it is cut in the face the page
+ * then shows (2026-12-20). True once they are in.
+ */
+export function wordFacesReady(word: HTMLElement, timeoutMs: number): Promise<boolean> {
+  return facesLoaded(facesFor(getComputedStyle(word), word.textContent ?? ""), timeoutMs);
+}
 
 /**
  * Draws a text node as the page sets it, each character at its place, in

@@ -300,6 +300,23 @@ export function facesFor(style: CSSStyleDeclaration, text: string): FontFace[] {
 }
 
 /**
+ * True once every one of `faces` has loaded, asking for any not yet asked
+ * for; false if `timeoutMs` passes first or one fails. At once (no timer)
+ * when they all already have.
+ */
+export async function facesLoaded(faces: readonly FontFace[], timeoutMs: number): Promise<boolean> {
+  if (faces.every((face) => face.status === "loaded")) return true;
+  let timer = 0;
+  const late = new Promise<false>((resolve) => {
+    timer = window.setTimeout(() => resolve(false), timeoutMs);
+  });
+  const loaded = Promise.all(faces.map((face) => face.load())).then(() => true, () => false);
+  const result = await Promise.race([loaded, late]);
+  window.clearTimeout(timer);
+  return result;
+}
+
+/**
  * A stand-in for the word, inside the same heading and in the same
  * language, never seen: it gives the font the word will be set in, and
  * where that font's baseline sits under the top of its text.
@@ -430,19 +447,11 @@ export function createWordOverlay(word: HTMLElement, colours: MarkColours): Word
     return true;
   };
 
-  const ready = async (text: string, lang: string, timeoutMs: number) => {
+  const ready = (text: string, lang: string, timeoutMs: number) => {
     const stand = probe(host, text, lang);
     const faces = facesFor(stand.style(), text);
     stand.remove();
-    if (faces.every((face) => face.status === "loaded")) return true;
-    let timer = 0;
-    const late = new Promise<false>((resolve) => {
-      timer = window.setTimeout(() => resolve(false), timeoutMs);
-    });
-    const loaded = Promise.all(faces.map((face) => face.load())).then(() => true, () => false);
-    const result = await Promise.race([loaded, late]);
-    window.clearTimeout(timer);
-    return result;
+    return facesLoaded(faces, timeoutMs);
   };
 
   return {
