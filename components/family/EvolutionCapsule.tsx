@@ -17,6 +17,7 @@ import { ripePets, useFamily, type Grew } from "@/lib/shop/family";
 import { petShadow } from "@/lib/shop/petShadows";
 import { useKeptOutfit } from "@/lib/shop/wornOutfit";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
+import { glyphPath } from "@/lib/yumi3d/evolution/glyphs";
 
 import { callEvolution, evolvingNow, onEvolving } from "./evolveCall";
 import styles from "./EvolutionCapsule.module.css";
@@ -57,6 +58,70 @@ const SHRINK_MS = 380;
 const CRACKS = [1_150, 1_750, 2_300];
 /** A call that ends on a full-width mark (！。？) needs no space before what follows. */
 const FULL_WIDTH_END = /[\u3000-\u303f\uff01-\uff0f\uff1a-\uff1f]$/u;
+
+const seedOf = (id: string) => Array.from(id).reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 100_000, 7);
+
+/* =========================================================
+   封印解除 · 神獸星圖 (Chi, 2026-12-19: 科技神話感)
+
+   The capsule is a sealed pod: a ring of an old script round its seam,
+   turning, with three seals on it that break one by one as the shell
+   cracks (CRACKS), then a stamp, 進化許可. Behind it, the pet's five forms
+   as a constellation: the ones it has had lit, the line drawn on to the
+   next, which lights as the last seal breaks. Pictures only, CSS only.
+   ========================================================= */
+
+/** Where the five forms' stars stand on the stage, in %: an arch over the capsule. */
+const STARS: ReadonlyArray<readonly [number, number]> = [[6, 64], [16, 26], [50, 5], [84, 26], [94, 64]];
+
+function Constellation({ from, to }: { from: number; to: number }) {
+  const state = (i: number) => (i <= from ? "walked" : i === to ? "next" : "ahead");
+  return (
+    <span className={styles.sky}>
+      {/* In the stage's own px (percentages), so a dash is measured along the line as drawn. */}
+      <svg className={styles.skyLines} fill="none">
+        {STARS.slice(1).map(([x, y], index) => {
+          const [px, py] = STARS[index];
+          return <line key={index} x1={`${px}%`} y1={`${py}%`} x2={`${x}%`} y2={`${y}%`} pathLength={1} data-state={state(index + 1)} />;
+        })}
+      </svg>
+      {STARS.map(([x, y], i) => (
+        <i key={i} className={styles.star} data-state={state(i)} style={{ "--x": `${x}%`, "--y": `${y}%` } as CSSProperties} />
+      ))}
+    </span>
+  );
+}
+
+/** Three seals on the ring, where they can be seen: left, in front, right (degrees round from the left, through the front). */
+const SEALS = [0, 270, 180] as const;
+
+function SealRing({ half, seed }: { half: "back" | "front"; seed: number }) {
+  return (
+    <span className={styles.ring} data-half={half}>
+      <span className={styles.ringPlane}>
+        <svg className={styles.ringTurn} viewBox="-100 -100 200 200" fill="none">
+          <circle r={97} className={styles.ringLine} />
+          <circle r={73} className={styles.ringFine} />
+          {Array.from({ length: 36 }, (_, i) => (
+            <path key={i} d={i % 3 === 0 ? "M0 -97V-91" : "M0 -97V-94"} transform={`rotate(${i * 10})`} className={styles.ringLine} />
+          ))}
+          {Array.from({ length: 12 }, (_, i) => (
+            <path key={i} d={glyphPath(seed + i * 37, 15)} transform={`rotate(${i * 30 + 15}) translate(-7.5 -89.5)`} className={styles.ringGlyph} />
+          ))}
+        </svg>
+        <svg className={styles.seals} viewBox="-100 -100 200 200" fill="none">
+          {SEALS.map((angle, i) => (
+            <g key={angle} transform={`rotate(${angle - 90}) translate(0 -85)`} style={{ "--at": `${CRACKS[i]}ms` } as CSSProperties}>
+              <path d="M0 -12L12 0L0 12L-12 0Z" className={styles.seal} />
+              <g transform="translate(-6 -6)"><path d={glyphPath(seed + 500 + i, 12)} className={styles.sealGlyph} /></g>
+              <circle r={12} className={styles.sealBurst} />
+            </g>
+          ))}
+        </svg>
+      </span>
+    </span>
+  );
+}
 const TOLD = "exchange-notes:evolution-told";
 /** Where the whole screen is one thing: the capsule waits for the next page. */
 const ELSEWHERE = ["/capture", "/scanner", "/hangyumi", "/wordvault", "/starweaver", "/lookup", "/messages/"];
@@ -224,8 +289,10 @@ export default function EvolutionCapsule() {
         onBlur={() => { heldRef.current = false; }}
       >
         <span className={styles.stage} aria-hidden="true">
+          <Constellation from={one.from} to={one.stage} />
           <span className={styles.rays} />
           <span className={styles.halo} />
+          <SealRing half="back" seed={seedOf(one.id)} />
           <span className={styles.motes}>{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ "--i": i } as CSSProperties} />)}</span>
           <span className={styles.drop}>
             <span className={styles.shell}>
@@ -242,7 +309,9 @@ export default function EvolutionCapsule() {
               <span className={styles.shine} />
             </span>
           </span>
+          <SealRing half="front" seed={seedOf(one.id)} />
           <span className={styles.flash} />
+          <span className={styles.stamp}><Phrased text={copy.sealStamp} /></span>
         </span>
         <span className={styles.words} role="status">
           <span className={styles.kind}>{copy.elements[element]} · {copy.stages[one.from]} → {copy.stages[one.stage]}</span>

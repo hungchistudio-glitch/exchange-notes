@@ -13,10 +13,12 @@ import { ELEMENT_ACCENT, elementOf, type PetElement } from "@/lib/shop/elements"
 import { formName } from "@/lib/shop/formNames";
 import { sayAsPet } from "@/lib/shop/petSpeech";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
+import { glyphPath, seedsOf } from "@/lib/yumi3d/evolution/glyphs";
 import type { Evolution, EvolutionCue } from "@/lib/yumi3d/evolution/studio";
 import { changeSeconds, HOME_SECONDS, type EvolutionStage as Stage } from "@/lib/yumi3d/evolution/timeline";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 
+import { gatePoint } from "./evolutionGate";
 import styles from "./Family.module.css";
 
 /* =========================================================
@@ -59,6 +61,7 @@ function soundFor(element: PetElement, cue: EvolutionCue, night: boolean, to: St
       else if (element === "divine") interfaceSounds.warp();
       else if (element === "fire") interfaceSounds.gust(0.8);
       break;
+    case "lock": interfaceSounds.lock(); break;
     case "reveal": interfaceSounds.reward(); break;
     case "named": interfaceSounds.formed(night); break;
     default: break;
@@ -68,8 +71,35 @@ function soundFor(element: PetElement, cue: EvolutionCue, night: boolean, to: St
 /** The backdrop's own way in (Family.module.css, evolution-light): whole after this. */
 const COVERED_AFTER = 720;
 
-export default function EvolutionStage({ id, from, to, scene, onCovered, onSeen, onLeft, onDone, at }: {
+/**
+ * Its new name decoded out of the old script (Chi, 2026-12-19: 古文字編譯):
+ * each character is first two glyphs of the script the studio's cocoon was
+ * compiled from (lib/yumi3d/evolution/glyphs.ts), one after the other, then
+ * itself, left to right. The words are the name's own, so it wraps and
+ * reads as it did; the glyphs are pictures over them.
+ */
+function CompiledName({ text, salt }: { text: string; salt: number }) {
+  const first = seedsOf(text, salt);
+  const second = seedsOf(text, salt + 1);
+  return (
+    <>
+      {Array.from(text).map((char, i) =>
+        /\s/.test(char) ? char : (
+          <span key={i} className={styles.compiled} style={{ "--i": i } as CSSProperties}>
+            <span className={styles.compiledChar}>{char}</span>
+            <svg className={styles.compiledGlyph} viewBox="0 0 10 10" aria-hidden="true"><path d={glyphPath(first[i])} /></svg>
+            <svg className={styles.compiledGlyph} data-second="" viewBox="0 0 10 10" aria-hidden="true"><path d={glyphPath(second[i])} /></svg>
+          </span>
+        ),
+      )}
+    </>
+  );
+}
+
+export default function EvolutionStage({ id, from, to, scene, onCovered, onSeen, onLeft, onHome, onDone, at }: {
   id: string;
+  /** It is flying home: up into the gate over its place (EvolutionArrival), which opens now. */
+  onHome?: () => void;
   /** The page is out of sight and the film has not begun: what has to be changed behind it. Waited for. */
   onCovered?: () => Promise<unknown>;
   /** Its new name has been said. */
@@ -96,15 +126,15 @@ export default function EvolutionStage({ id, from, to, scene, onCovered, onSeen,
   // Drawn only on the client, after the page it is over has hydrated.
   const [mounted, setMounted] = useState(false);
   useEffect(() => { queueMicrotask(() => setMounted(true)); }, []);
-  const calls = useRef({ onCovered, onSeen, onLeft, onDone });
-  useEffect(() => { calls.current = { onCovered, onSeen, onLeft, onDone }; });
+  const calls = useRef({ onCovered, onSeen, onLeft, onHome, onDone });
+  useEffect(() => { calls.current = { onCovered, onSeen, onLeft, onHome, onDone }; });
   const seenRef = useRef(false);
 
   const element = elementOf(id) ?? "divine";
   const item = shopItem(id);
   const name = item ? littleName(item, language) : "";
   const newName = formName(id, to, language);
-  const speech = getInterfaceLanguageMeta(language).speechTag;
+  const { speechTag: speech, htmlLang } = getInterfaceLanguageMeta(language);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -131,11 +161,13 @@ export default function EvolutionStage({ id, from, to, scene, onCovered, onSeen,
       }
     };
     const flyHome = () => {
+      calls.current.onHome?.();
       const studio = studioRef.current;
       const from = studio?.formPoint();
       const handle = scene?.();
       const home = handle?.mouthOf?.(id) ?? null;
-      const to = home ? { x: home.hx, y: home.hy } : { x: window.innerWidth / 2, y: window.innerHeight * 0.72 };
+      // Up into the gate that opens over its place (gatePoint), and down from it in light.
+      const to = gatePoint(home);
       if (!from) return;
       setFlight({
         transformOrigin: `${from.x}px ${from.y}px`,
@@ -242,7 +274,7 @@ export default function EvolutionStage({ id, from, to, scene, onCovered, onSeen,
       </p>
       <div className={styles.evolutionName} aria-hidden={part !== "name" && part !== "home"}>
         <span className={styles.evolutionStep}>{copy.elements[element]} · {copy.stages[to]}</span>
-        <strong lang={language}>{newName}</strong>
+        <strong lang={htmlLang}>{part === "name" || part === "home" ? <CompiledName text={newName} salt={to} /> : newName}</strong>
         <span className="sr-only">{said}</span>
       </div>
       <button ref={skipRef} type="button" className={styles.evolutionSkip} onClick={skip}>{copy.skipEvolution}</button>

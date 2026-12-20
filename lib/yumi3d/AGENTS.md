@@ -435,6 +435,25 @@ Every piece Yumi can wear is built in code. There are no model files.
     canvas opaque), so a colour meant as seen goes through `beforeAces`.
   - Review at `/yumi-evolution-review?id=pal-fox&to=2[&from=1&mode=cosmic&loop=1&at=4.2]`.
     `tests/petEvolution.test.tsx` holds it.
+  - **科技神話感** (Chi, 2026-12-19: 封印解除, 神獸星圖, 渾天儀反應爐, 古文字編譯,
+    天門降臨＋登錄卡). One made-up script runs through all of it,
+    `evolution/glyphs.ts` (seeded strokes on a 10×10 grid, never a real
+    writing system). The capsule wears a turning ring of it with three seals
+    that break as the shell cracks, a 進化許可 stamp and the five forms as a
+    constellation. In the film, `evolution/armillary.ts` closes three engraved
+    rings round the cocoon as it gathers, swings them into one plane to lock
+    (the `lock` cue, `interfaceSounds.lock`) with a pillar of light, and
+    flings them out as it opens; `evolution/scripture.ts` orbits glyphs of the
+    script (one instanced quad each, an atlas drawn once) and draws them into
+    the cocoon at the lock. Both are in the studio from its compile, mirrored
+    in `mirrorTable`, and only on the review screen is a glyph's clock still.
+    The name is decoded out of the same glyphs (EvolutionStage's
+    `CompiledName`). The form then flies up into a gate over its place
+    (`components/family/evolutionGate.ts`), comes down in a beam, greets as it
+    lands, and a registry card is printed where the capsule was
+    (`components/family/EvolutionArrival.tsx`, mounted by HomeFamily from
+    `onHome`). Its picture is the shadow made ahead, which every form now
+    has, the last too. `tests/evolutionTechMyth.test.tsx`.
 - **Cosmic: her canvas reaches up behind the readings** (Chi, 2026-12-13:
   不會被上面的 UI 擋到). `CosmicHomeYumi` makes her canvas `SKY_ROOM` of her
   radii taller above the stage, fading in at the top (a mask), so a

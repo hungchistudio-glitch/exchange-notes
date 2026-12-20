@@ -8,6 +8,8 @@ import { makeStudioEnvironment } from "../scene";
 import { cloneWithSkin } from "../skin";
 import { loadSkin, soon } from "../skin/baked";
 import { takePrepared } from "./prepare";
+import { makeArmillary } from "./armillary";
+import { makeScripture } from "./scripture";
 import { lavaHeart, layerForm, makeCocoon, makeFlash, makeFloor, type Cocoon } from "./cocoons";
 import { makeGrains, type GrainField } from "./grains";
 import { beforeAces, makeLens, type Lens } from "./post";
@@ -45,7 +47,7 @@ import { changeSeconds, grainCount, grandeur, momentAt, PHASES, playRate, skipTo
      whole turn, a landing that squashes it and rings the floor.
    ========================================================= */
 
-export type EvolutionCue = "break" | "gather" | "churn" | "burst" | "form" | "reveal" | "named" | "done";
+export type EvolutionCue = "break" | "gather" | "churn" | "lock" | "burst" | "form" | "reveal" | "named" | "done";
 
 export type EvolutionOptions = {
   canvas: HTMLCanvasElement;
@@ -231,6 +233,25 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
     }
   }
 
+  /* The armillary reactor and the old script (Chi, 2026-12-19: 渾天儀反應爐 ·
+     古文字編譯): rings that close round the cocoon and lock into one plane, a
+     pillar of light through them, glyphs that orbit it and are drawn in. */
+  const armillary = makeArmillary(cocoonRadius, accent, night, light);
+  armillary.group.position.copy(core);
+  armillary.pillar.position.copy(core);
+  table.add(armillary.group, armillary.pillar);
+  const armillaryMirror = armillary.group.clone();
+  mirrorTable.add(armillaryMirror);
+  const scripture = makeScripture(id, to, cocoonRadius, accent, night, light);
+  const scriptureMirror = scripture ? new THREE.Mesh(scripture.mesh.geometry, scripture.mesh.material) : null;
+  if (scripture && scriptureMirror) {
+    scripture.mesh.position.copy(core);
+    scriptureMirror.position.copy(core);
+    scriptureMirror.frustumCulled = false;
+    table.add(scripture.mesh);
+    mirrorTable.add(scriptureMirror);
+  }
+
   const floor = makeFloor(FLOOR, night, accent, lens ? colour => beforeAces(colour, exposure) : undefined);
   scene.add(floor.mesh);
   const flash = makeFlash(accent, night);
@@ -259,6 +280,7 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
   const show = (on: boolean) => { newHolder.visible = newMirror.visible = on; };
   show(true);
   for (const part of cocoon?.parts ?? []) part.visible = true;
+  for (const part of [armillary.group, armillary.pillar, armillaryMirror, scripture?.mesh, scriptureMirror]) if (part) part.visible = true;
   camera.position.set(0, look.y + 0.35, distance);
   camera.lookAt(look);
   await nextTask();
@@ -296,6 +318,7 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
     last = now;
     const rate = options.at === undefined ? playRate(clock, to, element) : 1;
     clock += dt * rate;
+    const step = dt * rate;
     const seconds = options.at ?? clock;
     const m = momentAt(seconds, to);
     const u = grains.uniforms;
@@ -406,9 +429,16 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
     floor.uniforms.uShadow.value = floor.shadow + (night ? 0.3 : 0.24) * (1 - 0.45 * floating) * (1 - leap * 1.2);
     floor.uniforms.uShadowR.value = shadowR * (1 + 0.6 * floating + leap * 1.6);
 
+    armillary.update(m, seconds);
+    armillary.copyTo(armillaryMirror);
+    scripture?.update(m, options.at === undefined ? step : 0);
+    if (scriptureMirror && scripture) scriptureMirror.visible = scripture.mesh.visible;
+
     cue("break", m.break > 0);
     cue("gather", m.gather > 0);
     cue("churn", m.churn > 0);
+    // The rings' click; not when a skip has gone past it.
+    cue("lock", m.churn >= 0.9 && m.form < 0.05);
     cue("burst", element === "divine" ? m.churn > 0.62 : element === "stone" ? m.form > 0.1 : element === "fire" ? m.form > 0.05 : m.churn > 0.9);
     cue("form", m.form > 0);
     cue("reveal", m.reveal > 0);
@@ -457,6 +487,8 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
       cancelAnimationFrame(frameId);
       grains.dispose();
       cocoon?.dispose();
+      armillary.dispose();
+      scripture?.dispose();
       floor.dispose();
       flash.dispose();
       lens?.dispose();

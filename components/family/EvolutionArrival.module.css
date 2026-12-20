@@ -1,0 +1,357 @@
+/*
+  天門降臨＋登錄卡 (EvolutionArrival.tsx; Chi, 2026-12-19). A gate opens in
+  the sky over the pet, its new form comes down from it in light, and a card
+  of the registry is printed in where the evolution capsule was.
+
+  Transforms and opacities only, on a handful of layers; no blur or filter
+  runs while it moves. The gate and its light take no pointer.
+*/
+.arrival {
+  --ink: #0d1b2e;
+  --muted: #55606f;
+  --card: #f7f9fc;
+  --line: #d5dde8;
+  --light: color-mix(in srgb, var(--tint) 72%, #fff);
+  --ring: color-mix(in srgb, var(--tint) 70%, #0d1b2e);
+  position: fixed;
+  inset: 0;
+  /* Over the film (120) as it lets go, under nothing a reader opens after. */
+  z-index: 121;
+  pointer-events: none;
+}
+.arrival[data-night] {
+  --ink: var(--cosmic-ink, #e4ecee);
+  --muted: var(--cosmic-muted, #a9b7bd);
+  --card: #101820;
+  --line: var(--cosmic-hairline, #34444e);
+  --light: color-mix(in srgb, var(--tint) 70%, #fff);
+  --ring: var(--light);
+}
+
+/* ---------- The gate ---------- */
+
+/* The sky parting above it: a faint shaft from the top of the screen down to the gate. */
+.sky {
+  position: absolute;
+  top: 0;
+  translate: -50% 0;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--light) 36%, transparent));
+  mask-image: linear-gradient(to right, transparent, #000 35%, #000 65%, transparent);
+  transform-origin: 50% 100%;
+  animation: gate-sky 1700ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+.arrival:not([data-night]) .sky { background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--tint) 18%, transparent)); }
+@keyframes gate-sky {
+  0% { opacity: 0; transform: scaleY(0.2); }
+  30% { opacity: 1; transform: none; }
+  75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.gate {
+  position: absolute;
+  translate: -50% -50%;
+}
+/* Seen from a little below, as a ring hung flat in the sky. */
+.gatePlane {
+  position: absolute;
+  inset: 0;
+  transform: perspective(520px) rotateX(66deg);
+  animation: gate-open 1700ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+@keyframes gate-open {
+  0% { opacity: 0; scale: 0.25; }
+  22% { opacity: 1; scale: 1.06; }
+  34% { scale: 1; }
+  74% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: 0.6; }
+}
+.opening {
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--light) 90%, #fff), color-mix(in srgb, var(--tint) 45%, transparent) 60%, transparent);
+  animation: gate-opening 1700ms ease-out both;
+}
+@keyframes gate-opening {
+  0%, 30% { opacity: 0.25; scale: 0.4; }
+  /* The form goes in, the light flares. */
+  52% { opacity: 1; scale: 1.1; }
+  70% { opacity: 0.7; scale: 0.9; }
+  100% { opacity: 0; scale: 0.3; }
+}
+.gateRing,
+.gateRingInner {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.gateRing { animation: gate-turn 5s linear infinite; }
+.gateRingInner { animation: gate-turn 3.2s linear infinite reverse; }
+@keyframes gate-turn { to { rotate: 360deg; } }
+.ringLine { stroke: var(--ring); stroke-width: 2.2; }
+.ringFine { stroke: var(--ring); stroke-width: 1; opacity: 0.6; }
+.ringGlyph { stroke: var(--ring); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The beam it comes down in, from the gate to its head. */
+.beam {
+  position: absolute;
+  translate: -50% 0;
+  border-radius: 999px;
+  /* A white core in a sheath of its element's light, fading on the way down. */
+  background:
+    linear-gradient(to right, transparent 38%, #fff 50%, transparent 62%),
+    linear-gradient(to right, transparent, color-mix(in srgb, var(--light) 80%, transparent) 30%, color-mix(in srgb, var(--light) 80%, transparent) 70%, transparent);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  transform-origin: 50% 0;
+  opacity: 0;
+  animation: gate-beam 720ms 820ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+.arrival:not([data-night]) .beam {
+  background:
+    linear-gradient(to right, transparent 40%, color-mix(in srgb, var(--tint) 55%, #fff) 50%, transparent 60%),
+    linear-gradient(to right, transparent, color-mix(in srgb, var(--tint) 26%, transparent) 30%, color-mix(in srgb, var(--tint) 26%, transparent) 70%, transparent);
+}
+@keyframes gate-beam {
+  0% { opacity: 0; transform: scaleY(0); }
+  18% { opacity: 1; }
+  34% { transform: none; }
+  60% { opacity: 1; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(0.3); }
+}
+/* Where it lands: one ring of light out from its head. */
+.landing {
+  position: absolute;
+  translate: -50% -50%;
+  border: 2px solid var(--light);
+  border-radius: 50%;
+  opacity: 0;
+  animation: gate-land 620ms 1080ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.arrival:not([data-night]) .landing { border-color: var(--tint); }
+@keyframes gate-land {
+  0% { opacity: 1; scale: 0.2; }
+  100% { opacity: 0; scale: 1.4; }
+}
+
+/* ---------- The registry card ---------- */
+
+.card {
+  position: absolute;
+  left: 50%;
+  /* Where the evolution capsule was: the notice, then the record. */
+  top: max(14px, calc(env(safe-area-inset-top) + 10px));
+  width: min(21rem, calc(100% - 32px));
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background:
+    radial-gradient(90% 70% at 0% 0%, color-mix(in srgb, var(--tint) 16%, transparent), transparent),
+    var(--card);
+  box-shadow: 0 24px 54px -30px #0d1b2e99;
+  color: var(--ink);
+  pointer-events: auto;
+  translate: -50% 0;
+  /* Printed top to bottom under a scan line. */
+  animation: card-print 900ms cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+.arrival[data-night] .card {
+  background:
+    repeating-linear-gradient(to bottom, color-mix(in srgb, var(--tint) 7%, transparent) 0 1px, transparent 1px 4px),
+    radial-gradient(90% 70% at 0% 0%, color-mix(in srgb, var(--tint) 22%, transparent), transparent),
+    var(--card);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tint) 28%, transparent), 0 24px 60px -28px #000;
+}
+@keyframes card-print {
+  from { clip-path: inset(0 0 100% 0 round 22px); }
+  to { clip-path: inset(0 0 0 0 round 22px); }
+}
+.card[data-leaving] { animation: card-leave 360ms cubic-bezier(0.5, 0, 0.75, 0.3) both; }
+@keyframes card-leave {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-14px) scale(0.98); }
+}
+/* The scan line is the bottom edge of a layer as tall as the card, moved
+   down it, so it keeps pace with the print at any height. */
+.scan {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent calc(100% - 18px), color-mix(in srgb, var(--light) 30%, transparent) calc(100% - 3px), var(--light) calc(100% - 2px));
+  animation: card-scan 900ms cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+.arrival:not([data-night]) .scan { background: linear-gradient(to bottom, transparent calc(100% - 16px), color-mix(in srgb, var(--tint) 18%, transparent) calc(100% - 3px), var(--tint) calc(100% - 2px)); }
+@keyframes card-scan {
+  0% { opacity: 1; transform: translateY(-100%); }
+  92% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(0); }
+}
+
+.print {
+  display: grid;
+  gap: 10px;
+  padding: 14px 18px 14px;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 34px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+:global(html:lang(zh)) .head,
+:global(html:lang(ja)) .head,
+:global(html:lang(ko)) .head { letter-spacing: 0.04em; font-size: 0.78rem; }
+.led {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tint);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tint) 22%, transparent);
+  animation: card-led 1.6s 1s ease-in-out infinite;
+}
+@keyframes card-led { 50% { opacity: 0.35; } }
+.title { min-width: 0; }
+.code {
+  margin-left: auto;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.04em;
+  color: var(--tint);
+}
+.arrival[data-night] .code { color: var(--light); }
+
+.body {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+.figure {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  background:
+    radial-gradient(closest-side, color-mix(in srgb, var(--tint) 20%, transparent), transparent),
+    color-mix(in srgb, var(--tint) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 26%, transparent);
+}
+/* Its new shape as a shadow in its element's colour (the capsule's own pictures). */
+.shadow {
+  width: 54px;
+  height: 54px;
+  background: linear-gradient(170deg, var(--light), var(--tint));
+  mask: var(--shadow) center / contain no-repeat;
+  animation: card-figure 700ms 500ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+.arrival:not([data-night]) .shadow { background: linear-gradient(170deg, var(--tint), color-mix(in srgb, var(--tint) 60%, #0d1b2e)); }
+@keyframes card-figure {
+  from { opacity: 0; transform: translateY(6px) scale(0.9); }
+  to { opacity: 1; transform: none; }
+}
+.words {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.step {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--tint);
+}
+.arrival[data-night] .step { color: var(--light); }
+.name {
+  font-size: 1.12rem;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.who {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pips {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pips li {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.62rem;
+  color: var(--muted);
+}
+.pips li[data-state="walked"] {
+  border-color: color-mix(in srgb, var(--tint) 45%, var(--line));
+  color: var(--tint);
+}
+.arrival[data-night] .pips li[data-state="walked"] { color: var(--light); }
+.pips li[data-state="new"] {
+  border-color: var(--tint);
+  background: var(--tint);
+  color: var(--card);
+  animation: card-pip 900ms 700ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+@keyframes card-pip {
+  0% { scale: 0.6; opacity: 0; }
+  55% { scale: 1.18; opacity: 1; }
+  100% { scale: 1; }
+}
+.count {
+  margin-left: auto;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  color: var(--muted);
+}
+.close:focus-visible {
+  outline: 2px solid var(--tint);
+  outline-offset: -4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky, .gate, .beam, .landing, .scan { display: none; }
+  .card, .card[data-leaving], .shadow, .pips li[data-state="new"], .led { animation: none; }
+}
+@media (forced-colors: active) {
+  .ringLine, .ringFine, .ringGlyph { stroke: CanvasText; }
+  .card { border-color: CanvasText; }
+  .shadow { background: CanvasText; }
+}

@@ -1733,8 +1733,60 @@
   transition: opacity 0.3s ease;
 }
 @keyframes evolution-name {
-  from { opacity: 0; translate: -50% 0.75rem; filter: blur(6px); }
-  to { opacity: 1; translate: -50% 0; filter: blur(0); }
+  from { opacity: 0; translate: -50% 0.75rem; }
+  to { opacity: 1; translate: -50% 0; }
+}
+/* Its name decoded out of the old script (Chi, 2026-12-19: 古文字編譯;
+   EvolutionStage's CompiledName): over each character two glyphs flicker
+   one after another, then the character itself, left to right, while a
+   line of light runs along under the name. Inline, so the name still
+   wraps where its words do. */
+.evolutionName strong { position: relative; }
+.compiled { position: relative; }
+.compiledChar { animation: evolution-char 0.22s calc(var(--i) * 60ms + 240ms) both; }
+.compiledGlyph {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0.82em;
+  height: 0.82em;
+  translate: -50% -50%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--element);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  animation: evolution-glyph 0.13s calc(var(--i) * 60ms) both;
+}
+.compiledGlyph[data-second] { animation-delay: calc(var(--i) * 60ms + 120ms); }
+.evolution:not([data-night]) .compiledGlyph { stroke: color-mix(in srgb, var(--element) 70%, #0d1b2e); }
+.evolution[data-part="name"] .evolutionName strong::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.3rem;
+  height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(to right, transparent, var(--element), transparent);
+  transform-origin: 0 50%;
+  animation: evolution-compile 0.9s 0.1s cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+@keyframes evolution-char {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes evolution-glyph {
+  0% { opacity: 0; }
+  15%, 85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes evolution-compile {
+  0% { opacity: 1; transform: scaleX(0); }
+  70% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
 }
 .evolutionSkip {
   position: absolute;

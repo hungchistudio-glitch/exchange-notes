@@ -24,7 +24,7 @@ import { buildCreature } from "@/lib/yumi3d/outfit";
 const DIR = join(process.cwd(), "public/pet-shadows");
 const WRITE = process.env.UPDATE_PET_SHADOWS === "1";
 const SIZE = 192, FINE = 4;
-const FORMS = [...COMPANION_ITEMS, ...HATCHLING_ITEMS].filter(item => isLittleOne(item.id)).flatMap(item => ([0, 1, 2, 3] as const).map(stage => ({ id: item.id, stage })));
+const FORMS = [...COMPANION_ITEMS, ...HATCHLING_ITEMS].filter(item => isLittleOne(item.id)).flatMap(item => ([0, 1, 2, 3, 4] as const).map(stage => ({ id: item.id, stage })));
 
 /** Turned a little, as the close-up's shadow of the next form is (formShadow.ts). */
 const TURN = -0.35;
