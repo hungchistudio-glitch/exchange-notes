@@ -39,8 +39,9 @@ import { interfaceSounds, type RadioSearch } from "@/lib/sound/interfaceSounds";
    production build, real GPU): letters are stamped from a glyph atlas, not
    drawn as text; the content's box is read once, not every frame; the
    page's stage carries data-own-arrival, so RouteStage's warp or lamp does
-   not play over it; and the key's Yumi is made only after the front has
-   passed (holdIdleWork), then dropped once she is drawn.
+   not play over it; and nothing made ahead in idle moments (a 3D figure)
+   is made until the front has passed (holdIdleWork). The key drops in
+   last.
    All of it is planned when the front sets off, as animations with delays
    (the compositor runs them whatever the main thread does), from the same
    function that moves the front, so a card arrives exactly when the line
@@ -272,9 +273,9 @@ export default function NewsWind({
     canvas.style.display = "block";
     // Searching is loading: the radio runs until the front sets off.
     const radio: RadioSearch = interfaceSounds.radio(!full);
-    /* Nothing heavy while the wind is in the air: the key's Yumi is made
-       once the front has passed (measured: made mid-front, she froze the
-       canvas for 93ms). */
+    /* Nothing heavy while the wind is in the air: what waits for an idle
+       moment waits for the front to pass (measured: the key's 3D Yumi, as
+       it was until 2026-12-20, made mid-front froze the canvas for 93ms). */
     const releaseIdle = holdIdleWork(8_000);
 
     let done = false;
@@ -472,9 +473,9 @@ export default function NewsWind({
 }
 
 /**
- * When the logo's Yumi is drawn (YumiSignalRadar sets data-yumi-live), and
- * three frames after, so her first, slowest frames are behind her. A key
- * that never comes alive (no WebGL) drops anyway after a while.
+ * When the logo's Yumi is drawn (data-yumi-live), and three frames after.
+ * Since 2026-12-20 she is drawn flat (YumiRefreshKey) and carries the mark
+ * from the start; a key that never says so drops anyway after a while.
  */
 function logoReady(stage: HTMLElement): Promise<void> {
   const logo = stage.querySelector<HTMLElement>("[data-wind-logo]");
@@ -498,8 +499,8 @@ function logoReady(stage: HTMLElement): Promise<void> {
 
 /**
  * The logo, dropped from above the screen into its place: three bounces,
- * squashing on each landing, a ring where it first lands and the radar's
- * rings switching on (data-powering, YumiSignalRadar.module.css).
+ * squashing on each landing, a ring where it first lands, and Yumi's eye
+ * opening as it lands (data-powering, YumiRefreshKey.module.css).
  */
 function dropLogo(stage: HTMLElement, wind: Wind): Promise<void> {
   const logo = stage.querySelector<HTMLElement>("[data-wind-logo]");
