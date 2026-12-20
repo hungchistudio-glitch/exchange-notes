@@ -201,6 +201,22 @@ export function measure(front: THREE.Object3D): Pick<Place, "min" | "max"> {
 const scratch = { m: new THREE.Matrix4(), n: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(), v: new THREE.Vector3(), s: new THREE.Vector3() };
 
 /**
+ * Home, in her frame: past the screen's left edge, at her floor and a little
+ * toward the camera, where the paw key is (components/family/BesideHer.tsx).
+ * Where one comes from and goes back to when it is brought over or sent home.
+ */
+export const HOME_SIDE = { x: -9.5, toward: 1.2 } as const;
+/** Fastest walk, in her frame a second. */
+const WALK_PACE = 6.5;
+/** One that lies on her ring drops on to it from this far above. */
+const DROP = new THREE.Vector3(0, 4.5, 0.6);
+
+/** Where home is for one at `at`: along its own row, out at the left. */
+export function homeward(at: THREE.Vector3, out: THREE.Vector3): THREE.Vector3 {
+  return out.set(HOME_SIDE.x, at.y, at.z + HOME_SIDE.toward);
+}
+
+/**
  * One form's seat: the group its own group (and so the form, where its
  * builder put it) is in. The seat takes the form from where it was built
  * to where it is wanted: seat = T(to) · R(to) · S(scale) · R(rest)⁻¹ · T(-rest).
@@ -218,6 +234,21 @@ export class Seat {
   readonly swayVelocity = new THREE.Vector2();
   host: Seat | null = null;
   kind: SpotKind = "ring";
+  /**
+   * Walking over from home or back to it (Chi, 2026-12-20: 換的時候看牠走過來
+   * ／回家): it goes at a walker's pace, hopping, leaning into its way and
+   * half turned toward it, until it is there.
+   */
+  walking = false;
+  private walkPhase = 0;
+  private walkTurn = 0;
+  private hop = 0;
+  /** How far it had to go, and whether its way crosses in front of her, where it bows out toward the camera. */
+  private walkLength = 0;
+  private crossing = false;
+  private bow = 0;
+  /** Dropping on to her ring rather than walking. */
+  private dropping = false;
   private readonly restInverse = new THREE.Matrix4();
   private placed = false;
 
@@ -245,6 +276,37 @@ export class Seat {
       if (host) this.ride(0);
       this.compose();
     }
+  }
+
+  /**
+   * Comes from home: from the paw key's corner, the screen's bottom left
+   * (`HOME_SIDE`), along its own row; one that lies on her ring drops on to
+   * it from above. Called once it has its place.
+   */
+  walkIn() {
+    if (this.host) return;
+    this.dropping = this.kind === "ring";
+    this.now.at.copy(this.dropping ? scratch.v.copy(this.to.at).add(DROP) : homeward(this.to.at, scratch.v));
+    this.setOff();
+    this.compose();
+  }
+
+  /** Goes home: back to the paw key's corner, in front of her. */
+  walkOut() {
+    this.host = null;
+    this.dropping = false;
+    homeward(this.now.at, this.to.at);
+    // One on her ring gets down first.
+    if (this.kind === "ring") this.to.at.y = GROUND_Y;
+    this.to.turnZ = 0;
+    this.setOff();
+  }
+
+  private setOff() {
+    this.walking = true;
+    this.walkLength = Math.max(1e-3, this.now.at.distanceTo(this.to.at));
+    const [a, b] = [this.now.at.x, this.to.at.x].sort((x, y) => x - y);
+    this.crossing = !this.dropping && a < 1.6 && b > -1.6;
   }
 
   /** Its back, where a rider sits, in her frame as it is this frame. */
@@ -280,6 +342,8 @@ export class Seat {
         this.sway.addScaledVector(this.swayVelocity, dt);
         this.sway.clampScalar(-0.45, 0.45);
       }
+    } else if (this.walking) {
+      this.walk(dt, still);
     } else {
       const k = still || dt <= 0 ? 1 : 1 - Math.exp(-dt * 4.5);
       this.now.at.lerp(this.to.at, k);
@@ -298,10 +362,49 @@ export class Seat {
     this.compose();
   }
 
+  /**
+   * A walker's pace (a few of her widths a second, slowing for the last
+   * steps), a hop to each step, and a lean and a turn toward its way, both
+   * easing off as it arrives. Under reduced motion it is simply there.
+   */
+  private walk(dt: number, still: boolean) {
+    const way = scratch.s.subVectors(this.to.at, this.now.at);
+    const left = way.length();
+    if (still || dt <= 0 || left < 0.06) {
+      this.now.at.copy(this.to.at);
+      this.walking = false;
+      this.hop = this.walkTurn = this.bow = 0;
+      this.sway.x = 0;
+      this.now.turnZ = this.to.turnZ;
+      this.now.turnY = this.to.turnY;
+      // One dropped on to her ring lands with a bob.
+      if (!still && this.dropping) this.velocity.y -= 1.6;
+      this.dropping = false;
+      return;
+    }
+    const pace = THREE.MathUtils.clamp(left * 3.2, 1.6, WALK_PACE);
+    this.now.at.addScaledVector(way, Math.min(1, (pace * dt) / left));
+    const k = 1 - Math.exp(-dt * 6);
+    this.now.turnZ += (this.to.turnZ - this.now.turnZ) * k;
+    this.now.turnY += (this.to.turnY - this.now.turnY) * k;
+    // Steps: quicker the further it has to go, smaller as it gets there.
+    this.walkPhase += dt * 11;
+    const near = Math.min(1, left / 0.9);
+    this.hop = this.dropping ? 0 : Math.abs(Math.sin(this.walkPhase)) * 0.32 * near;
+    const toward = THREE.MathUtils.clamp(way.x / left, -1, 1) * near;
+    this.walkTurn += (toward * 0.62 - this.walkTurn) * k;
+    this.sway.x += (-toward * 0.16 - this.sway.x) * k;
+    // Round in front of her, not through her.
+    this.bow = this.crossing ? Math.sin(Math.PI * THREE.MathUtils.clamp(1 - left / this.walkLength, 0, 1)) * 2.6 : 0;
+  }
+
   private compose() {
     const { m, n, q, e, v, s } = scratch;
-    q.setFromEuler(e.set(this.sway.y, this.now.turnY, this.now.turnZ + this.sway.x, "YZX"));
-    m.compose(v.copy(this.now.at).add(this.offset), q, s.setScalar(this.now.scale));
+    q.setFromEuler(e.set(this.sway.y, this.now.turnY + this.walkTurn, this.now.turnZ + this.sway.x, "YZX"));
+    v.copy(this.now.at).add(this.offset);
+    v.y += this.hop;
+    v.z += this.bow;
+    m.compose(v, q, s.setScalar(this.now.scale));
     n.multiplyMatrices(m, this.restInverse);
     n.decompose(this.group.position, this.group.quaternion, this.group.scale);
   }

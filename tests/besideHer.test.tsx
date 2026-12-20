@@ -6,6 +6,8 @@ import { BESIDE_HER, besideHer, bringBeside, forgetBeside, littleOnes, sendHome,
 import type { YumiOutfit } from "@/lib/shop/catalog";
 import { familyForPreview } from "@/lib/shop/family";
 import { GROWS_AT } from "@/lib/shop/growth";
+import { forgetLooked, lookedAtHome } from "@/lib/shop/pawNews";
+import { forgetWalks, takeWalk } from "@/lib/shop/walks";
 import { wearForPreview } from "@/lib/shop/wornOutfit";
 
 /* 身邊最多 3 隻，其他在家 (Chi, 2026-12-17). */
@@ -143,21 +145,75 @@ describe("the paw key", () => {
   beforeEach(() => {
     window.localStorage.clear();
     forgetBeside();
+    forgetLooked();
+    forgetWalks();
+    familyForPreview({ companions: {}, seen: {} });
   });
 
-  it("says how many rest at home and opens who stays beside her", { timeout: 20_000 }, async () => {
-    render(<BesideHer beside={["pal-fox", "pal-chameleon", "pal-hummingbird"]} resting={["pal-snail", "pal-octopus"]} ripe={["pal-fox"]} shown />);
-    const key = screen.getByRole("button", { name: /2 more at home/ });
-    expect(key.textContent).toContain("+2");
-    fireEvent.click(key);
-    // The sheet is loaded on demand: its first import is slow under a cold transform.
-    const sheet = await screen.findByRole("dialog", {}, { timeout: 15_000 });
-    const buttons = sheet.querySelectorAll("li button");
-    expect(buttons).toHaveLength(5);
-    expect(buttons[0].getAttribute("aria-pressed")).toBe("true");
+  it("is a paw with a dot for each seat, lit for each beside her, and no count (Chi, 2026-12-20)", () => {
+    render(<BesideHer beside={["pal-fox", "pal-chameleon"]} resting={["pal-snail", "pal-octopus"]} ripe={[]} shown />);
+    const key = screen.getByRole("button", { name: /2 with her, 2 at home/ });
+    expect(key.textContent).toBe("");
+    const dots = key.querySelectorAll("i");
+    expect(dots).toHaveLength(BESIDE_HER);
+    expect([...dots].map(dot => dot.getAttribute("data-on"))).toEqual(["true", "true", "false"]);
+    expect(key.querySelector("[data-kind]")).toBeNull();
+  });
+
+  it("lights only for news: one at home ready to evolve, or one come lately and not yet looked at", () => {
+    const now = Date.now();
+    familyForPreview({
+      companions: { "pal-fox": { since: now - 40 * 86_400_000, words: 10 }, "pal-snail": { since: now - 60_000, words: 0 } },
+      seen: { "pal-fox": { stage: 1, day: 0 }, "pal-snail": { stage: 0, day: 0 } },
+    });
+    const { rerender } = render(<BesideHer beside={["pal-fox"]} resting={["pal-snail"]} ripe={[]} shown />);
+    const key = screen.getByRole("button", { name: /snail|Snail/ });
+    expect(key.querySelector("[data-kind]")?.getAttribute("data-kind")).toBe("new");
+    // The fan was opened since it came: nothing more to say.
+    act(() => { lookedAtHome(now); });
+    rerender(<BesideHer beside={["pal-fox"]} resting={["pal-snail"]} ripe={[]} shown />);
+    expect(key.querySelector("[data-kind]")).toBeNull();
+    // At home and ready to evolve (it has had nine words and still looks as it did).
+    act(() => { familyForPreview({ companions: { "pal-snail": { since: now - 86_400_000, words: GROWS_AT[0] } }, seen: { "pal-snail": { stage: 0, day: 0 } } }); });
+    rerender(<BesideHer beside={["pal-fox"]} resting={["pal-snail"]} ripe={[]} shown />);
+    expect(key.querySelector("[data-kind]")?.getAttribute("data-kind")).toBe("ripe");
+  });
+
+  it("opens the fan: her seats and home, how far each is from its next form, and the one waiting to evolve held", { timeout: 20_000 }, async () => {
+    familyForPreview({
+      companions: { "pal-chameleon": { since: 0, words: 12 }, "pal-snail": { since: 0, words: 340 } },
+      seen: { "pal-chameleon": { stage: 1, day: 0 }, "pal-snail": { stage: 4, day: 0 } },
+    });
+    render(<BesideHer beside={["pal-fox", "pal-chameleon"]} resting={["pal-snail", "pal-octopus"]} ripe={["pal-fox"]} shown />);
+    fireEvent.click(screen.getByRole("button", { name: /at home/ }));
+    // The fan is loaded on demand: its first import is slow under a cold transform.
+    const fan = await screen.findByRole("dialog", {}, { timeout: 15_000 });
+    const pets = fan.querySelectorAll("button[data-pet]");
+    expect(pets).toHaveLength(4);
+    expect([...pets].map(pet => pet.getAttribute("data-at"))).toEqual(["seat", "seat", "home", "home"]);
+    // One empty seat.
+    expect(fan.querySelectorAll("[class*='fanSeat']")).toHaveLength(1);
     // The one waiting to evolve cannot be sent home.
-    expect(buttons[0].getAttribute("aria-disabled")).toBe("true");
-    expect(buttons[3].getAttribute("aria-pressed")).toBe("false");
+    expect(pets[0].getAttribute("aria-disabled")).toBe("true");
+    // 12 words, its second form: 21 more to its third (33). 340 words: as grown as it gets. None yet: 9 to go.
+    expect(pets[1].textContent).toContain("21 to go");
+    expect(pets[2].textContent).toContain("Ultimate");
+    expect(pets[3].textContent).toContain("9 to go");
+    // The first one has the focus, and the fan's own paw closes it.
+    expect(document.activeElement).toBe(pets[0]);
+  });
+
+  it("walks the one brought over in and the one whose seat it takes home", { timeout: 20_000 }, async () => {
+    const beside = ["pal-fox", "pal-chameleon", "pal-hummingbird"];
+    render(<BesideHer beside={beside} resting={["pal-snail"]} ripe={[]} shown />);
+    fireEvent.click(screen.getByRole("button", { name: /at home/ }));
+    const fan = await screen.findByRole("dialog", {}, { timeout: 15_000 });
+    const snail = [...fan.querySelectorAll("button[data-pet]")].find(pet => pet.getAttribute("data-at") === "home")!;
+    fireEvent.click(snail);
+    expect(takeWalk("pal-snail", "in")).toBe(true);
+    // The one beside her longest goes home to make room.
+    expect(takeWalk("pal-hummingbird", "out")).toBe(true);
+    expect(takeWalk("pal-fox", "out")).toBe(false);
   });
 
   it("is there whenever she wears a little one, with no count when nobody rests", () => {
@@ -173,6 +229,6 @@ describe("the paw key", () => {
     const { container, rerender } = render(<BesideHer beside={[]} resting={[]} ripe={[]} shown />);
     expect(document.body.querySelector("[data-place]")).toBeNull();
     rerender(<BesideHer beside={["pal-fox"]} resting={["pal-snail"]} ripe={[]} shown place="stand" />);
-    expect(container.querySelector("[data-place='stand']")?.textContent).toBe("+1");
+    expect(container.querySelector("[data-place='stand']")).not.toBeNull();
   });
 });

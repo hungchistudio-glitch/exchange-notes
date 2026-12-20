@@ -923,16 +923,15 @@
   bottom: 62px;
 }
 
+/* The paw on the stand's dark plinth (Chi, 2026-12-20: 無框腳印＋三點): light, frameless, as on the homes. */
 .petKeys .petKey {
   --f-card: #131b27;
   --f-accent: #b8e8e5;
   --f-on-accent: #0b1418;
+  --f-glow: #b8e8e5;
+  --f-paw: #e5ebf4;
   width: 44px;
   height: 44px;
-  border-color: #8dc3dc40;
-  background: #131b27d9;
-  box-shadow: none;
-  color: #e5ebf4;
 }
 
 /* Engraved on the plinth's front, at Yumi's feet, where the eye already is
