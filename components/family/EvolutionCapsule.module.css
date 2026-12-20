@@ -415,3 +415,164 @@
 :global(body:has([data-coach-tuck])) .waits {
   visibility: hidden;
 }
+
+/* =========================================================
+   封印解除 · 神獸星圖 (Chi, 2026-12-19: 科技神話感; EvolutionCapsule.tsx
+   SealRing, Constellation). Transforms and opacity only, as above.
+   ========================================================= */
+.big {
+  --seal-ink: color-mix(in srgb, var(--tint) 70%, #0d1b2e);
+  /* On Standard's paper a broken seal is the element's own colour; at night, its light. */
+  --seal-lit: var(--tint);
+}
+:global(html[data-interface-mode="yumi-cosmic"]) .big { --seal-ink: var(--light); --seal-lit: color-mix(in srgb, var(--light) 55%, #fff); }
+
+/* The ring round its seam, seen from a little above: its back half behind
+   the shell, its front half over it (two copies, each clipped to a half). */
+.ring {
+  width: 212px;
+  height: 212px;
+  margin-top: -14px;
+  opacity: 0;
+  animation: cap-ring-in 520ms 900ms var(--ease-out) forwards;
+}
+.ring[data-half="back"] { clip-path: inset(0 0 50% 0); }
+.ring[data-half="front"] { clip-path: inset(50% 0 0 0); }
+@keyframes cap-ring-in {
+  from { opacity: 0; transform: scale(0.82); }
+  to { opacity: 1; transform: none; }
+}
+.ringPlane {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: perspective(640px) rotateX(60deg);
+}
+.ringTurn,
+.seals {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ringTurn { animation: cap-turn 24s linear infinite; }
+.ringLine { stroke: var(--seal-ink); stroke-width: 1.8; opacity: 0.8; }
+.ringFine { stroke: var(--seal-ink); stroke-width: 0.8; stroke-dasharray: 2 4; opacity: 0.5; }
+.ringGlyph { stroke: var(--seal-ink); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: 0.9; }
+.ring[data-half="back"] .ringPlane { opacity: 0.55; }
+
+/* Each seal breaks with its crack: a flash, the diamond opening, the glyph gone. */
+.seal { fill: var(--card); stroke: var(--seal-ink); stroke-width: 2; }
+.sealGlyph { stroke: var(--seal-ink); stroke-width: 1.5; stroke-linecap: round; }
+.sealBurst { stroke: var(--seal-lit); stroke-width: 2; opacity: 0; }
+.seals g .seal,
+.seals g .sealGlyph { transform-origin: center; transform-box: fill-box; animation: cap-seal-open 380ms var(--at) var(--ease-out) forwards; }
+.seals g .sealBurst { transform-origin: center; transform-box: fill-box; animation: cap-seal-burst 520ms var(--at) var(--ease-out); }
+/* Broken, it stays: turned open a quarter, in the light's colour. */
+@keyframes cap-seal-open {
+  0% { opacity: 1; transform: none; }
+  30% { opacity: 1; transform: scale(1.4); stroke: var(--seal-lit); }
+  100% { opacity: 0.6; transform: scale(0.82) rotate(45deg); stroke: var(--seal-lit); }
+}
+@keyframes cap-seal-burst {
+  0% { opacity: 0; transform: scale(0.6); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: scale(2.6); }
+}
+
+/* 進化許可, pressed on as the last seal goes. */
+.stamp {
+  position: relative;
+  z-index: 1;
+  align-self: end;
+  justify-self: end;
+  max-width: 6.5rem;
+  margin: 0 -4px 6px 0;
+  padding: 3px 8px;
+  border: 2px solid var(--seal-ink);
+  border-radius: 6px;
+  outline: 1px solid var(--seal-ink);
+  outline-offset: 2px;
+  color: var(--seal-ink);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-wrap: balance;
+  rotate: -9deg;
+  opacity: 0;
+  animation: cap-stamp 460ms 2.55s cubic-bezier(0.2, 0.9, 0.3, 1.25) forwards;
+}
+:global(html:is(:lang(zh), :lang(ja), :lang(ko))) .stamp { font-size: 0.8125rem; letter-spacing: 0.14em; }
+@keyframes cap-stamp {
+  0% { opacity: 0; transform: scale(2.2); }
+  55% { opacity: 1; transform: scale(0.94); }
+  100% { opacity: 0.92; transform: none; }
+}
+
+/* The pet's five forms, an arch of stars over the capsule. */
+.sky {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  animation: cap-rise 460ms 300ms var(--ease-out) both;
+}
+.skyLines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.skyLines line { stroke: var(--seal-ink); stroke-width: 1.2; stroke-linecap: round; }
+.skyLines line[data-state="walked"] { opacity: 0.6; }
+.skyLines line[data-state="ahead"] { opacity: 0.3; stroke-dasharray: 0.02 0.05; }
+/* Drawn on from the last form to the next while the seals break. */
+.skyLines line[data-state="next"] {
+  opacity: 0.85;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: cap-draw 1.3s 1s var(--ease-out) forwards;
+}
+@keyframes cap-draw { to { stroke-dashoffset: 0; } }
+.star {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  background: var(--seal-ink);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+.star[data-state="ahead"] { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; clip-path: none; opacity: 0.35; }
+.star[data-state="next"] {
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  background: var(--seal-lit);
+  opacity: 0.35;
+  animation: cap-star-light 700ms 2.3s var(--ease-out) forwards, cap-star-pulse 1.6s 3s ease-in-out infinite alternate;
+}
+@keyframes cap-star-light {
+  0% { opacity: 0.35; transform: scale(0.7); }
+  40% { opacity: 1; transform: scale(1.7) rotate(45deg); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes cap-star-pulse { to { transform: scale(1.25) rotate(20deg); } }
+:global(html:not([data-interface-mode="yumi-cosmic"])) .star[data-state="next"] { background: var(--tint); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ring, .sky { opacity: 1; }
+  .seal, .sealGlyph { opacity: 0.6; transform: rotate(45deg) scale(0.82); }
+  .stamp { opacity: 0.92; }
+  .skyLines line[data-state="next"] { stroke-dashoffset: 0; }
+  .star[data-state="next"] { opacity: 1; }
+}
+@media (forced-colors: active) {
+  .ringLine, .ringFine, .ringGlyph, .seal, .sealGlyph, .skyLines line { stroke: CanvasText; }
+  .star, .star[data-state="next"] { background: CanvasText; }
+  .stamp { color: CanvasText; border-color: CanvasText; outline-color: CanvasText; }
+}

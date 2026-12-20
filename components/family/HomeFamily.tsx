@@ -36,6 +36,10 @@ const FriendsAlbum = lazy(() => import("./FriendsAlbum"));
    has been watched; where it cannot play, the note says it. */
 const loadEvolutionStage = () => import("./EvolutionStage");
 const EvolutionStage = lazy(loadEvolutionStage);
+/* It comes home through a gate over its place and is entered in the
+   registry (Chi, 2026-12-19: 天門降臨＋登錄卡); fetched as the film starts. */
+const loadEvolutionArrival = () => import("./EvolutionArrival");
+const EvolutionArrival = lazy(loadEvolutionArrival);
 /** Puts her new one on her under the film's cover, before it plays; a slow phone is not waited for longer. */
 const DRESS_PATIENCE = 1_800;
 
@@ -59,6 +63,9 @@ export default function HomeFamily({ outfit, home: given, piece, onPiece, lend, 
   const [album, setAlbum] = useState(false);
   const [news, setNews] = useState<FamilyNews | null>(null);
   const [evolving, setEvolving] = useState<Grew | null>(null);
+  const [arriving, setArriving] = useState<Grew | null>(null);
+  const arrivingRef = useRef(false);
+  useEffect(() => { if (evolving) void loadEvolutionArrival(); }, [evolving]);
   const [couldNot, setCouldNot] = useState<string | null>(null);
   const reducedMotion = useReducedMotion();
   const worn = useMemo(() => piecesToSee(outfit), [outfit]);
@@ -185,10 +192,12 @@ export default function HomeFamily({ outfit, home: given, piece, onPiece, lend, 
             // Seen: its name has been said. Left before that, it is as it was, and can be tapped again.
             onSeen={() => heardNews(evolving)}
             onLeft={() => coverForm(evolving.id, null)}
+            onHome={() => { arrivingRef.current = true; setArriving(evolving); }}
             onDone={played => {
               const id = evolving.id;
               setEvolving(null);
-              if (played) { heardNews(evolving); scene?.()?.greetPiece?.(id); }
+              // Come down through the gate, it greets as it lands (EvolutionArrival); else at once.
+              if (played) { heardNews(evolving); if (!arrivingRef.current) scene?.()?.greetPiece?.(id); }
               else {
                 // Said as a note instead: asked for, so watched now.
                 setCouldNot(`${id}@${evolving.stage}`);
@@ -196,6 +205,18 @@ export default function HomeFamily({ outfit, home: given, piece, onPiece, lend, 
                 setNews(evolving);
               }
             }}
+          />
+        </Suspense>
+      )}
+      {arriving && (
+        <Suspense fallback={null}>
+          <EvolutionArrival
+            key={`${arriving.id}@${arriving.stage}`}
+            id={arriving.id}
+            to={arriving.stage}
+            scene={scene}
+            onLanded={() => scene?.()?.greetPiece?.(arriving.id)}
+            onGone={() => { arrivingRef.current = false; setArriving(null); }}
           />
         </Suspense>
       )}

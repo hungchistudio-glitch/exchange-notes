@@ -3380,6 +3380,11 @@ export type TranslationDictionary = {
     evolving: string;
     skipEvolution: string;
     evolved: string;
+    /** The capsule's stamp once its three seals are broken (Chi, 2026-12-19: 封印解除 · 進化許可). A stamp: short. */
+    sealStamp: string;
+    /** The card printed once a new form is home (Chi, 2026-12-19: 新形態登錄). {count}: the forms it has had, of five. */
+    registryTitle: string;
+    registryForms: string;
     /** Its element, by the elements' ids (lib/shop/elements.ts). */
     elements: { fire: string; water: string; grass: string; wood: string; stone: string; divine: string };
     listen: string;
