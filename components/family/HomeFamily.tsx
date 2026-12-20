@@ -9,6 +9,8 @@ import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { speakingNow, stopWanting, want } from "@/lib/home/speaking";
 import { COACH_FINISHED, getCoachStep } from "@/lib/home/tutorialCoach";
 import { prepareEvolution } from "@/lib/yumi3d/evolution/prepare";
+import { prepareWhenIdle } from "@/lib/yumi3d/prepareWhenIdle";
+import { wakeForPetVoice } from "@/lib/sound/interfaceSounds";
 import { ELEMENT_ACCENT, ELEMENT_DAY, elementOf } from "@/lib/shop/elements";
 import { coverForm, familyNews, heardNews, readyEgg, ripePets, useFamily, type FamilyNews, type Grew } from "@/lib/shop/family";
 import { hatchlingItem } from "@/lib/shop/companionCollection";
@@ -32,7 +34,8 @@ const FriendsAlbum = lazy(() => import("./FriendsAlbum"));
    tapped (Chi, 2026-12-15: 點牠才進化): then it evolves full screen in its
    element's studio (Chi, 2026-12-13). Its new form is on her only once that
    has been watched; where it cannot play, the note says it. */
-const EvolutionStage = lazy(() => import("./EvolutionStage"));
+const loadEvolutionStage = () => import("./EvolutionStage");
+const EvolutionStage = lazy(loadEvolutionStage);
 /** Puts her new one on her under the film's cover, before it plays; a slow phone is not waited for longer. */
 const DRESS_PATIENCE = 1_800;
 
@@ -83,7 +86,11 @@ export default function HomeFamily({ outfit, home: given, piece, onPiece, lend, 
   useEffect(() => {
     if (!nextKey) return;
     const [id, from, to] = nextKey.split("|");
-    return prepareEvolution(id, Number(from), Number(to));
+    const forms = prepareEvolution(id, Number(from), Number(to));
+    /* And the film's own code: fetched and run after the tap, it was most of
+       a second's stop before anything showed (2026-12-19). */
+    const code = prepareWhenIdle(loadEvolutionStage);
+    return () => { forms(); code(); };
   }, [nextKey]);
 
   /* One thing at a time, when nobody is being taught or asked anything. */
@@ -104,7 +111,11 @@ export default function HomeFamily({ outfit, home: given, piece, onPiece, lend, 
        must not send it home. One resting comes over under the film's cover. */
     const { beside, resting, ripe } = homeRef.current;
     if (beside.includes(one.id) || resting.includes(one.id)) bringBeside(one.id, beside, ripe);
-    if (!reducedMotion && elementOf(one.id) && couldNot !== `${one.id}@${one.stage}`) setEvolving(one);
+    if (!reducedMotion && elementOf(one.id) && couldNot !== `${one.id}@${one.stage}`) {
+      // In the tap: it says its new name in its own voice at the end.
+      wakeForPetVoice();
+      setEvolving(one);
+    }
     // Said as a note instead, which puts its new form on her: asked for, so watched now.
     else { heardNews(one); setNews(one); }
   }, [reducedMotion, couldNot]);

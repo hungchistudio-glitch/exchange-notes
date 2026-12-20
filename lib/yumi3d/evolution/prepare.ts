@@ -43,6 +43,11 @@ export function prepareEvolution(id: string, from: number, to: number): () => vo
       if (!next) return;
       await Promise.all([old, next].map(form => (form.userData.ready as Promise<unknown> | undefined)?.catch(() => {})));
       if (preparing === key) prepared = { key, from: old, to: next };
+      /* The studio's own code too, in a task of its own: run after the tap,
+         its modules were a third of a second before the film could start
+         (2026-12-19). */
+      await nextTask();
+      if (preparing === key) await import("./studio");
     } finally {
       if (preparing === key) preparing = null;
     }

@@ -84,6 +84,17 @@ export function unlockInterfaceSounds() {
   if (allowedHere()) wakeAudio();
 }
 
+/**
+ * A pet will be heard soon (its evolution says its new name in its own
+ * voice, `petCall`): call inside the tap that asked for it. A phone lets a
+ * context start only in a tap, and making one took a third of a second at a
+ * phone's speed, which used to fall on the moment the name was said
+ * (2026-12-19). Asked for by name, so whether or not interface sounds are on.
+ */
+export function wakeForPetVoice() {
+  wakeAudio();
+}
+
 function wakeAudio() {
   // Ambient keeps to the silent switch; never while a microphone is open,
   // where it would leave no input (lib/audio/session.ts).
