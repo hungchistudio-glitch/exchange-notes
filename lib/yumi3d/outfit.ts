@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { MouthBeat } from "@/lib/shop/petMouth";
 import { buildCulturalPiece, buildCulturalScarf, CULTURAL_FINISHES } from "./culturalOutfit";
 import {
   STATION33_BROW as BASE_BROW, STATION33_BUILDABLE, STATION33_CHARM as BASE_CHARM, STATION33_EARRINGS as BASE_EARRINGS, STATION33_EYEWEAR as BASE_EYEWEAR, STATION33_FINISHES as BASE_FINISHES,
@@ -2167,8 +2168,8 @@ export type OutfitRig = {
   stir(id: string, strength: number): void;
   /** She was tapped: everyone she wears hops, the nearest first (crowd.ts). */
   cheer?(): void;
-  /** A syllable said by a piece she wears (or the one beside her): its body bounces, quietly. */
-  speak(id: string, strength: number): void;
+  /** A syllable said by a piece she wears (or the one beside her): its body bounces, quietly, and its mouth says it (null: the voice stopped). */
+  speak(id: string, strength: number, mouth?: MouthBeat | null): void;
   /** The one piece waiting for the reader's answer, awake meanwhile; null for none. */
   attend(id: string | null): void;
   /** A piece she wears (or the one beside her) greets the reader: its own gesture. */
@@ -3162,15 +3163,23 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       return false;
     },
 
-    speak(id, strength) {
+    speak(id, strength, mouth) {
       const piece = beside?.id === id ? beside : [...worn.values()].find(one => one.id === id);
       if (!piece) return;
+      // Its voice stopped: its mouth shuts, and another may speak.
+      if (mouth === null) {
+        piece.life?.speak(0, null);
+        if (speaking?.piece === piece) speaking = null;
+        return;
+      }
       // One at a time (Chi, 2026-12-13: 輪流說話): another's words wait till this one has finished.
       if (speaking && speaking.piece !== piece && motionTime < speaking.until) return;
-      speaking = { piece, until: motionTime + 0.7 };
-      focus = { piece, until: motionTime + 1.2 };
-      lively(1.5);
-      piece.life?.speak(strength);
+      // A syllable held for the voice to end (petMouth.ts, `hold`) keeps it speaking meanwhile.
+      const lasts = mouth ? mouth.ms / 1000 + (mouth.hold ? 1.5 : 0.3) : 0.7;
+      speaking = { piece, until: motionTime + Math.max(0.7, lasts) };
+      focus = { piece, until: motionTime + Math.max(1.2, lasts + 0.5) };
+      lively(Math.max(1.5, lasts + 0.8));
+      piece.life?.speak(strength, mouth);
     },
 
     cheer() {

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { MouthBeat } from "@/lib/shop/petMouth";
 
 import type { ShopSlot, YumiOutfit } from "@/lib/shop/catalog";
 import { isLittleOne } from "@/lib/shop/companionCollection";
@@ -341,8 +342,8 @@ export type YumiSceneHandle = {
   turnClose?(dxPx: number, dyPx: number): void;
   /** A piece touched by name: it wakes, and is glad of it. */
   stirPiece?(id: string, strength?: number): void;
-  /** A syllable said by a piece she wears (lib/shop/petSpeech.ts): its body bounces, in silence. */
-  speakPiece?(id: string, strength: number): void;
+  /** A syllable said by a piece she wears (lib/shop/petSpeech.ts): its body bounces, its mouth says it; null, the voice stopped. */
+  speakPiece?(id: string, strength: number, mouth?: MouthBeat | null): void;
   /** The piece waiting for the reader's answer to its word: awake, no nap, until null. */
   attendPiece?(id: string | null): void;
   /**
@@ -1895,8 +1896,8 @@ export function createYumiScene(
       outfit.stir(id, strength);
     },
 
-    speakPiece(id, strength) {
-      outfit.speak(id, strength);
+    speakPiece(id, strength, mouth) {
+      outfit.speak(id, strength, mouth);
     },
 
     attendPiece(id) {

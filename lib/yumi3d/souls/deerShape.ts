@@ -145,6 +145,8 @@ export function deerHeadShape(o: DeerHeadLook): FoxHead {
   const leather = real(phys(coat.nose, { roughness: 0.28, clearcoat: 0.85, clearcoatRoughness: 0.16 }), { skin: { kind: "nose", scale: 0.0034, depth: 0 } });
   const nose = mesh(noseGeometry(lerp(0.077, 0.076, k)), leather, 0, tipY + 0.036, tipZ - 0.022);
   nose.rotation.x = -0.3;
+  // A fawn with no mouth says its words with its nose (hatchlings.ts, buildForestFawn).
+  nose.userData.nose = true;
   head.add(nose);
   const lip = std(0x55302a, 0, 0.6), on = (x: number, y: number): V3 => [x, y, front(x, y) + 0.008];
   head.add(stroke(lip, [[0, tipY - 0.02, tipZ - 0.016], on(0, tipY - 0.048), on(0, tipY - 0.068)], 0.0068, 4));

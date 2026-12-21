@@ -116,7 +116,7 @@ function buildYoung(): FormPiece {
     leader.add(group(body, tail.whole, ...legs), group(...cases, face.face), ...veils);
     leader.userData.leader = true;
     leader.userData.size = 1;
-    leader.userData.lives = (f: SoulFrame) => { face.look.live(f, 141, smooth(f.awake)); face.mouth.set(Math.min(1, f.say * 2)); };
+    leader.userData.lives = (f: SoulFrame) => { face.look.live(f, 141, smooth(f.awake)); face.mouth.say(f); };
   });
   // A little bigger than the one it was (tests/yumiSouls.test.ts: never smaller).
   const front = group(finerSkin(jar));

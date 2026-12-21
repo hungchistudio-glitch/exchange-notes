@@ -108,7 +108,7 @@ export function goldfish(stage: 0 | 1 | 2, d: Dress, o: { turn?: number; veil?: 
       fins.forEach((fin, i) => { fin.rotation.x = Math.sin(f.t * 3.4 + i * Math.PI + seed) * 0.28; });
       under.forEach((fin, i) => { fin.rotation.x = Math.sin(f.t * 2.2 + i * 2 + seed) * 0.12; });
       body.rotation.y = Math.sin(beat + 1.4) * 0.05 * (0.4 + speed);
-      if (alone) { head.look.live(f, seed, open); head.mouth.set(Math.min(1, f.say * 2)); }
+      if (alone) { head.look.live(f, seed, open); head.mouth.say(f); }
       head.barbels.forEach((one, i) => { one.rotation.x = Math.sin(f.t * 1.3 + i) * 0.14; });
     },
   };

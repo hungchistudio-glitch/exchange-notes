@@ -25,6 +25,8 @@ const petCall = vi.hoisted(() => vi.fn(() => 400));
 vi.mock("@/lib/sound/interfaceSounds", async importOriginal => ({ ...(await importOriginal<typeof import("@/lib/sound/interfaceSounds")>()), petCall }));
 
 const { sayAsPet } = await import("@/lib/shop/petSpeech");
+const { petCallNotes } = await import("@/lib/sound/interfaceSounds");
+const { ONSET_MS } = await import("@/lib/shop/petMouth");
 
 afterEach(() => { vi.clearAllMocks(); vi.useRealTimers(); });
 beforeAll(() => loadAllSouls());
@@ -76,26 +78,66 @@ describe("Saying a word", () => {
     expect(playSpoken.mock.calls[1][0].tone.pitch).toBe(petVoice("hatch-axolotl")!.pitch);
   });
 
-  it("moves its body once a syllable from when the word is heard, and stops when it ends", () => {
+  it("opens its mouth when the sound does, a syllable at a time in its vowel's shape, and shuts when the voice ends", () => {
     vi.useFakeTimers();
     const onSyllable = vi.fn();
     sayAsPet("pal-goldfish", "mariposa", "es-ES", { call: false, onSyllable });
-    const { onStart, onEnd } = playSpoken.mock.calls[0][0];
+    const run = playSpoken.mock.calls[0][0];
+    run.onStart();
+    run.onSound("start", "mariposa", 0, 8);
+    // `start` comes before anything is heard.
+    vi.advanceTimersByTime(ONSET_MS - 1);
     expect(onSyllable).not.toHaveBeenCalled();
-    onStart();
-    vi.advanceTimersByTime(5_000);
-    expect(onSyllable).toHaveBeenCalledTimes(4);
-    expect(onSyllable.mock.calls[0][0]).toBe(petVoice("pal-goldfish")!.bounce);
+    vi.advanceTimersByTime(1);
+    expect(onSyllable).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1_500);
+    const said = onSyllable.mock.calls.filter(([, mouth]) => mouth);
+    expect(said.map(([, mouth]) => mouth.shape)).toEqual(["open", "wide", "round", "open"]);
+    expect(said[0][0]).toBe(petVoice("pal-goldfish")!.bounce);
+    expect(said[0][1].lips).toBe(true);
+    // The last holds open until the voice says it has ended.
+    expect(said[3][1].hold).toBe(true);
+    run.onSound("end", "mariposa", 8, 8);
+    expect(onSyllable).toHaveBeenLastCalledWith(0, null);
 
+    // Stopped mid-word: it shuts and says no more.
     onSyllable.mockClear();
     sayAsPet("pal-goldfish", "desafortunadamente", "es-ES", { call: false, onSyllable });
-    playSpoken.mock.calls[1][0].onStart();
-    vi.advanceTimersByTime(300);
+    const second = playSpoken.mock.calls[1][0];
+    second.onSound("start", "desafortunadamente", 0, 18);
+    vi.advanceTimersByTime(400);
+    second.onCancel();
     const heard = onSyllable.mock.calls.length;
-    playSpoken.mock.calls[1][0].onEnd();
     vi.advanceTimersByTime(5_000);
     expect(onSyllable).toHaveBeenCalledTimes(heard);
-    expect(onEnd).toBeTypeOf("function");
+    expect(onSyllable).toHaveBeenLastCalledWith(0, null);
+  });
+
+  it("opens its mouth on each note of its call, in the note's shape", () => {
+    vi.useFakeTimers();
+    const onSyllable = vi.fn();
+    sayAsPet("hatch-axolotl", "hola", "es-ES", { call: true, onSyllable });
+    playSpoken.mock.calls[0][0].prelude();
+    vi.advanceTimersByTime(700);
+    // The axolotl's bubbles: five, rising from low and round to open.
+    expect(onSyllable.mock.calls.map(([, mouth]) => mouth.shape)).toEqual(["round", "round", "open", "open", "open"]);
+    expect(onSyllable.mock.calls[0][0]).toBeGreaterThan(onSyllable.mock.calls[1][0]);
+  });
+});
+
+describe("A call's notes", () => {
+  it("are read from its score, quick notes as one opening, none after the word begins", () => {
+    // The hummingbird's wings are one opening, then its peep.
+    expect(petCallNotes("whirr").map(note => note.at)).toEqual([0, 300]);
+    // The lamb's bleat shakes: seven.
+    expect(petCallNotes("bleat")).toHaveLength(7);
+    // The whale's song is long: only what the word waits for.
+    expect(petCallNotes("song").every(note => note.at < 700)).toBe(true);
+    for (const call of ["yawn", "snore", "squeak", "puff", "chatter"] as const) {
+      const notes = petCallNotes(call);
+      expect(notes.length).toBeGreaterThan(0);
+      expect(Math.max(...notes.map(note => note.loud))).toBe(1);
+    }
   });
 });
 

@@ -133,6 +133,19 @@
     (`speakPiece`), awake and looking at the reader while a word waits
     (`attendPiece` → the soul's `attending`), a hop when a word comes back,
     and a word not remembered flying into it (`TuckedWord`).
+  - **Its mouth says what it says** (Chi, 2026-12-20: 對準真實聲音＋依字母換
+    嘴型 · 用身體別的部分跟著念): `petMouth.ts` cuts the text into syllables,
+    each in its vowel's shape (closed for m, b, p; open, round, wide), and
+    lays them over the voice as the engine reports it (`onSound` from
+    `playSpoken`: the first word boundary is when the sound begins, or
+    ONSET_MS after `start`; each boundary puts it back on its word; `end`
+    shuts it), learning each language's pace from the words it finishes.
+    The call's mouth comes from its own score (`petCallNotes`). The soul
+    turns each syllable into `f.mouth`/`f.shape` (`Mouth.say`, a beak's
+    `beakOpen`); the jellyfish's bell, the jar's lights and the fawn's ears
+    and nose speak for those with no mouth (the fawn's face is never
+    changed). Measure all of them with a recorder, not by eye: a mouth on a
+    card is a few pixels.
   - **The close-up's proportions are the stylesheet's** (Chi: 把 UI 比例做
     好): `--panel-need` (in rem, so the font-size preference counts) gives
     the panel its room first, the creature is centred in what is left

@@ -46,7 +46,7 @@ const smoking = (head: DragonHead, scale: number) => (piece: Piece) => {
   const breath = new Glow(piece, head.look.head, 0xff9a3c, 0.5, [head.nose[0], head.nose[1] - 0.05, head.nose[2] + 0.1]);
   return (f: SoulFrame) => {
     const smoke = f.awake > 0.4 ? f.act(2, 8, 5) : -1;
-    head.mouth.set(Math.max(smoke >= 0 && smoke < 0.4 ? 0.3 : 0, clamp01(f.say * 2)));
+    head.mouth.say(f, smoke >= 0 && smoke < 0.4 ? 0.3 : 0);
     rings.forEach((ring, i) => {
       const u = smoke >= 0 ? clamp01(smoke * 1.6 - i * 0.22) : 0, on = u > 0 && u < 1;
       ring.visible = on;
