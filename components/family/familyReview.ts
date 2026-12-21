@@ -2,7 +2,9 @@ import { reviewWords } from "@/components/home/yumi/reviewWords";
 import { eggClue, isLittleOne } from "@/lib/shop/companionCollection";
 import { shopItem, type YumiOutfit } from "@/lib/shop/catalog";
 import { wordsForPreview } from "@/lib/shop/companionWords";
+import { cardStoodAt } from "@/lib/shop/eggMoment";
 import { familyForPreview } from "@/lib/shop/family";
+import { tellSouls } from "@/lib/yumi3d/souls/world";
 import { stageOf, type Companionship, type GrowthStage } from "@/lib/shop/growth";
 import { broughtForPreview, petWordsForPreview, type DiaryLine } from "@/lib/shop/petWords";
 import type { BroughtWord, WordLevel } from "@/lib/shop/petWordLevels";
@@ -12,7 +14,7 @@ import type { LanguageCode } from "@/lib/languages";
 /* A family for the review screens, from the address, so that none of this has
    to be tried on anyone's account:
    ?wear=pal-fox,hatch-dragon · &words=120 (with each of them) · &days=34 ·
-   &egg=27 (of &needed=27, with &who=hatch-parrot in it) · &friends=a+b,c+d · &grew=1 (it has had the words for
+   &egg=27 (of &needed=27, with &who=hatch-parrot in it; &next=1 keeps one more word after a moment) · &friends=a+b,c+d · &grew=1 (it has had the words for
    its next form and waits to be tapped, in the first one or in &from=2) · &diary=1 (a few days of its diary, and a word it is keeping) */
 
 /* The words a companion brings on a review screen, in each language it may be
@@ -66,9 +68,20 @@ export function familyFromAddress() {
   if (params.get("diary") === "1") {
     petWordsForPreview(Object.fromEntries(Object.keys(companions).map(id => [id, { diary: reviewDiary(), held: [{ id: reviewWords[1].id, at: 0 }] }])));
   }
-  familyForPreview({
-    companions, seen,
-    friends: (params.get("friends") ?? "").replace(/ /g, "+").split(",").filter(Boolean),
-    egg: params.has("egg") ? { id: "preview-egg", words: kept, needed, ...eggClue(params.get("who") ?? "hatch-parrot", kept, needed) } : null,
-  });
+  const friends = (params.get("friends") ?? "").replace(/ /g, "+").split(",").filter(Boolean);
+  const eggAt = (words: number) => (params.has("egg") ? { id: "preview-egg", words, needed, ...eggClue(params.get("who") ?? "hatch-parrot", words, needed) } : null);
+  familyForPreview({ companions, seen, friends, egg: eggAt(kept) });
+  /* One more word kept, as the database would answer it: the egg's moment
+     plays (components/family/EggMoment.tsx). `&next=1` keeps one a moment
+     after the page opens; window.__eggWord() keeps another each time. */
+  let eggWords = kept;
+  const keepOne = () => {
+    // The word kept, which the light carries into the egg from where its cookie card stands.
+    tellSouls({ word: reviewWords[(eggWords + 3) % reviewWords.length].word });
+    cardStoodAt(window.innerWidth - 90, 88);
+    eggWords = Math.min(needed, eggWords + 1);
+    familyForPreview({ companions, seen, friends, egg: eggAt(eggWords) });
+  };
+  (window as unknown as { __eggWord?: () => void }).__eggWord = keepOne;
+  if (params.get("next") === "1") window.setTimeout(keepOne, 2_600);
 }

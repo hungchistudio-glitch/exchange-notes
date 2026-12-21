@@ -340,10 +340,16 @@ describe("what the heaviest tabs drag in with them", () => {
    * never handed the others to build; it reads which pieces are little ones
    * from lib/shop/companionCollection.ts, a table that imports only types.
    * The key and the sheet to choose them are behind lazy().
+   *
+   * Raised home 217 → 218 (2026-12-20): the moment an egg can be opened
+   * (Chi: 最後一個字飛進蛋裡 · 最後 3 個字才倒數 · 左下角爪印鍵加一顆會搖的小蛋).
+   * The family store tells lib/shop/eggMoment.ts how the egg moved with every
+   * answer, and the paw key reads it for its rocking egg; it imports React
+   * and a type only. The note itself is the protected layout's.
    */
   it.each([
     ["vocabulary", TABS.vocabulary, 199],
-    ["home", TABS.home, 217],
+    ["home", TABS.home, 218],
   ] as const)(
     "keeps %s's static graph inside its ceiling",
     (_tab, entry, ceiling) => {

@@ -722,6 +722,164 @@
   color: var(--f-muted);
 }
 
+/* ------------------------------------------------------------ the egg's moment (EggMoment.tsx)
+
+   Chi, 2026-12-20: 最後一個字飛進蛋裡 · 最後 3 個字才倒數. The note's egg is a
+   little bigger, its crack drawn as far as the egg has come (--crack, 0..1)
+   and lit from inside once the light has gone in. A full egg's words come
+   after its three knocks; a countdown's are there from the start, and it
+   has nothing to press, so it sits over a sheet (130) as the cookie card
+   does. The light is its own layer, moved by EggMoment's keyframes. */
+
+.momentEgg {
+  width: 48px;
+  height: 48px;
+  transform-origin: 50% 82%;
+}
+/* The egg in its picture is a third of it: the picture drawn 1.6 times as
+   large with the egg in the middle of its box, the wire above and the nest
+   below cut off. */
+.momentShell {
+  position: absolute;
+  inset: -6px -4px;
+  display: block;
+  overflow: hidden;
+}
+.momentZoom {
+  position: absolute;
+  left: -30%;
+  top: -50%;
+  width: 160%;
+  height: 160%;
+}
+.momentZoom img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.momentGlow {
+  position: absolute;
+  inset: -34%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--f-glow) 58%, transparent), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+.note[data-landed] .momentGlow { animation: egg-moment-flash 900ms ease-out both; }
+.note[data-moment="ready"][data-landed] .momentGlow {
+  animation:
+    egg-moment-flash-stay 900ms ease-out both,
+    egg-moment-breathe 2.4s ease-in-out 900ms infinite;
+}
+.momentCrack {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.momentCrack path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: calc(1 - var(--crack, 0));
+  transition:
+    stroke-dashoffset 700ms cubic-bezier(0.3, 0.7, 0.4, 1),
+    stroke 400ms ease,
+    opacity 400ms ease;
+}
+.momentCrackLine {
+  stroke: #4f5b6d;
+  stroke-width: 2.4;
+}
+.momentCrackLight {
+  stroke: var(--f-glow);
+  stroke-width: 8;
+  opacity: 0;
+}
+.note[data-landed] .momentCrackLight { opacity: 0.4; }
+.note[data-moment="ready"][data-landed] .momentCrackLine { stroke: #f7fbff; }
+.note[data-moment="ready"][data-landed] .momentCrackLight { opacity: 0.95; }
+
+/* A full egg says so only after its knocks (the last word till then); its keys come with the words. */
+.note[data-moment] .noteText,
+.note[data-moment="ready"][data-said] :is(.noteGo, .noteClose) {
+  animation: egg-moment-say 360ms var(--ease-out, cubic-bezier(0.2, 0, 0, 1)) both;
+}
+.note[data-moment="near"] {
+  z-index: 140;
+  width: auto;
+  max-width: calc(100% - 24px);
+  padding-right: 16px;
+  pointer-events: none;
+}
+
+.momentLight {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 141;
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: radial-gradient(closest-side, #ffffff, #a8dcf5 55%, #5aa7e600);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.momentLight[data-word] {
+  width: auto;
+  height: auto;
+  padding: 3px 11px;
+  background: color-mix(in srgb, #0d1b2e 76%, transparent);
+  box-shadow: 0 0 0 1px #a8dcf5b3, 0 0 16px 3px #5aa7e6a6;
+  color: #f7fbff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+@keyframes egg-moment-flash {
+  0% { opacity: 0; scale: 0.6; }
+  25% { opacity: 1; scale: 1.15; }
+  100% { opacity: 0; scale: 1; }
+}
+@keyframes egg-moment-flash-stay {
+  0% { opacity: 0; scale: 0.6; }
+  25% { opacity: 1; scale: 1.15; }
+  100% { opacity: 0.5; scale: 1; }
+}
+@keyframes egg-moment-breathe { 50% { opacity: 0.85; } }
+@keyframes egg-moment-say { from { opacity: 0; translate: 0 4px; } }
+
+/* Pointed at (the moment's key, or the paw key): it knocks, and a ring goes out round it. */
+:is(.egg, .eggStanding)[data-pointed]::after {
+  content: "";
+  position: absolute;
+  inset: -10%;
+  border: 2.5px solid var(--f-glow);
+  border-radius: 50%;
+  box-shadow: 0 0 14px 3px color-mix(in srgb, var(--f-glow) 55%, transparent), inset 0 0 10px 1px color-mix(in srgb, var(--f-glow) 40%, transparent);
+  pointer-events: none;
+  animation: egg-pointed 900ms var(--ease-out, cubic-bezier(0.2, 0, 0, 1)) 2 both;
+}
+:is(.egg, .eggStanding)[data-pointed] .eggLabel {
+  border-color: var(--f-glow);
+  color: var(--f-accent);
+}
+@keyframes egg-pointed {
+  from { opacity: 1; scale: 0.7; }
+  to { opacity: 0; scale: 1.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .momentGlow,
+  .note[data-moment] :is(.noteText, .noteGo, .noteClose),
+  :is(.egg, .eggStanding)[data-pointed]::after { animation: none !important; }
+  .note[data-moment="ready"][data-landed] .momentGlow { opacity: 0.5; }
+  .momentCrack path { transition: none; }
+}
+
 /* ------------------------------------------------------------ the album */
 
 .albumCount {
@@ -1001,6 +1159,49 @@
     paw-news-in var(--spring-pop-duration, 533ms) var(--spring-pop, cubic-bezier(0.2, 0.9, 0.3, 1)) both,
     paw-news-twinkle 1.8s ease-in-out 0.6s 3;
 }
+/* An egg that can be opened (Chi, 2026-12-20: 左下角爪印鍵加一顆會搖的小蛋):
+   on the key's other shoulder, rocking now and then until it is opened, a
+   crack of ice light across it. Also at the head of the fan's line. */
+.pawEgg {
+  position: absolute;
+  top: 3px;
+  left: 6px;
+  width: 11px;
+  height: 14px;
+  border-radius: 50% 50% 50% 50% / 58% 58% 42% 42%;
+  background: radial-gradient(circle at 36% 30%, #ffffff, #e9eef4 68%, #c9d5e4);
+  box-shadow: 0 0 0 1.5px var(--f-card), 0 0 8px 1px color-mix(in srgb, var(--f-glow) 70%, transparent);
+  transform-origin: 50% 92%;
+  animation:
+    paw-news-in var(--spring-pop-duration, 533ms) var(--spring-pop, cubic-bezier(0.2, 0.9, 0.3, 1)) both,
+    paw-egg-rock 2.8s ease-in-out 0.8s infinite;
+}
+.pawEgg::after {
+  content: "";
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  top: 42%;
+  height: 3px;
+  background: var(--f-glow);
+  clip-path: polygon(0 55%, 20% 0, 40% 60%, 60% 0, 80% 60%, 100% 10%, 100% 45%, 80% 100%, 60% 40%, 40% 100%, 20% 40%, 0 95%);
+}
+.pawEgg[data-in-line] {
+  position: relative;
+  top: auto;
+  left: auto;
+  display: inline-block;
+  flex: none;
+  margin-right: 7px;
+  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--f-glow) 60%, transparent);
+}
+@keyframes paw-egg-rock {
+  0%, 62%, 100% { rotate: 0deg; }
+  68% { rotate: -16deg; }
+  74% { rotate: 13deg; }
+  80% { rotate: -8deg; }
+  86% { rotate: 4deg; }
+}
 @keyframes paw-news-in { from { scale: 0; } }
 @keyframes paw-news-twinkle { 50% { scale: 0.62; rotate: 45deg; } }
 
@@ -1156,6 +1357,24 @@
   pointer-events: none;
   animation: fan-fade-in 260ms var(--ease-out, cubic-bezier(0.2, 0, 0, 1)) 80ms both;
 }
+/* The line by the key, when an egg can be opened: it leads to it. */
+.fanEgg {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.fanEgg strong { color: var(--f-accent); font-weight: 700; }
+.fanEgg:focus-visible { outline: 2px solid var(--f-accent); outline-offset: 2px; }
+.fanEgg[data-under]:not(:focus-visible) { opacity: 0; pointer-events: none; }
 .fanLive {
   position: absolute;
   width: 1px;
@@ -1189,7 +1408,8 @@
   .fanSeat,
   .fanScrim,
   .fanSays,
-  .pawNews { animation: none !important; }
+  .pawNews,
+  .pawEgg { animation: none !important; }
   .fanPet { transition: box-shadow 220ms ease; }
 }
 

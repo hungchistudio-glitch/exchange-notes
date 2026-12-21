@@ -20,7 +20,7 @@ import SplashGate from "@/components/ui/SplashGate";
 import SignInRelay from "@/components/home/SignInRelay";
 import EnergyRewardObserver from "@/components/shop/EnergyRewardObserver";
 import SoulWorldSync from "@/components/shop/SoulWorldSync";
-import EggReadyNotice from "@/components/family/EggReadyNotice";
+import EggMoment from "@/components/family/EggMoment";
 import EvolutionCapsuleMount from "@/components/family/EvolutionCapsuleMount";
 import { AppTutorialCoach } from "@/components/tutorial/TutorialCoach";
 import OnDeviceVisionWarmup from "@/components/foundation/OnDeviceVisionWarmup";
@@ -208,8 +208,8 @@ export default async function ProtectedLayout({
           <EnergyRewardObserver key={user.id} userId={user.id} />
           {/* What Yumi's living pieces know of the reader's day (lib/yumi3d/souls). */}
           <SoulWorldSync />
-          {/* The egg has had its words: away from home, a note says so (components/family). */}
-          <EggReadyNotice />
+          {/* The word that fills the egg flies into it, and its last words are counted down (components/family). */}
+          <EggMoment />
           {/* A pet has had its words: its capsule says so and waits (components/family). */}
           <EvolutionCapsuleMount />
           <LexiconSearchProvider>
