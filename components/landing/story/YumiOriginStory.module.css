@@ -1407,3 +1407,78 @@
 @media (prefers-reduced-motion: reduce) {
   .endCard { animation: none; }
 }
+
+/* ---------- Yumi Cosmic: on the night sea (Chi, 2026-12-20: 極光標題) ----------
+   The landing's Cosmic tokens (--night-*, LandingPage.module.css): the
+   heading an aurora on each run, the words round it cool grey with a dark
+   halo, the controls lit in ice. The picture and its captions over it are
+   the film's own. */
+:global(html[data-interface-mode="yumi-cosmic"]) .eyebrow {
+  color: var(--night-accent, #b8e8e5);
+  text-shadow: var(--night-halo, none);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .eyebrow::before,
+:global(html[data-interface-mode="yumi-cosmic"]) .eyebrow::after {
+  background: var(--night-accent, #b8e8e5);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .heading h2 {
+  color: var(--night-title, #e9f6f8);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .heading h2:not([data-wm-piece]:not([data-wm-done])) {
+  background: linear-gradient(180deg, var(--night-title-top, #fff) 8%, var(--night-title-mid, #b8e8e5) 55%, var(--night-title-low, #d6b3e8) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  transition: -webkit-text-fill-color 600ms ease-out;
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .heading > p:last-child {
+  color: var(--night-body, #cdd7e0);
+  text-shadow: var(--night-halo, none);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .playButton {
+  border-color: rgb(184 232 229 / 0.55);
+  background: rgb(184 232 229 / 0.12);
+  color: var(--night-accent, #b8e8e5);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .chapters button:not([aria-current="step"]) {
+  color: var(--night-faint, #9aabba);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .chapters button:not([aria-current="step"]):hover {
+  color: var(--night-title, #e9f6f8);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .chapters button:not([aria-current="step"]) span[aria-hidden] {
+  color: var(--night-accent, #b8e8e5);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .progressTrack {
+  background: rgb(184 232 229 / 0.16);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .progress {
+  background: var(--night-accent, #b8e8e5);
+}
+
+/* On a phone the captions sit under the picture, on the sea. */
+@media (max-width: 720px) {
+  :global(html[data-interface-mode="yumi-cosmic"]) .caption {
+    color: var(--night-title, #e9f6f8);
+    text-shadow: var(--night-halo, none);
+  }
+
+  :global(html[data-interface-mode="yumi-cosmic"]) .captionText {
+    color: var(--night-body, #cdd7e0);
+  }
+
+  :global(html[data-interface-mode="yumi-cosmic"]) .captionEyebrow {
+    color: var(--night-accent, #b8e8e5);
+  }
+}

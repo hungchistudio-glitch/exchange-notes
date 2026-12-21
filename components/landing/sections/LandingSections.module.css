@@ -733,6 +733,16 @@
   content: "";
 }
 
+/* On Yumi Cosmic's night sea (LandingPage.module.css, --night-*). */
+:global(html[data-interface-mode="yumi-cosmic"]) .lensDetails {
+  color: var(--night-body, #cdd7e0);
+  text-shadow: var(--night-halo, none);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .lensDetails li::before {
+  background: var(--night-accent, #b8e8e5);
+}
+
 /* ---- the menu ---- */
 
 .menuScan {

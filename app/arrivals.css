@@ -222,6 +222,12 @@ html:not([data-interface-mode="yumi-cosmic"]) [data-flip-count][data-deal-shown]
     text-shadow: 0 0 calc((1 - var(--wm, 1)) * 3px) rgb(42 91 215 / calc((1 - var(--wm, 1)) * 0.3));
   }
 
+  /* On a dark ground (Yumi Cosmic's landing) the rim is ice, not cobalt. */
+  [data-wm-piece][data-wm-style="c"][data-wm-ground="dark"]:not([data-wm-done]) {
+    -webkit-text-stroke-color: rgb(184 232 229 / calc(0.12 + var(--wm-rim) * 0.6));
+    text-shadow: 0 0 calc((1 - var(--wm, 1)) * 3px) rgb(184 232 229 / calc((1 - var(--wm, 1)) * 0.3));
+  }
+
   /* d 鈔票細線浮水印: fine cobalt lines, thickening until they meet into the letter in its ink. */
   [data-wm-piece][data-wm-style="d"]:not([data-wm-done]) {
     /* The lines' pitch follows the type: 3px in a heading, 2px at the least in a paragraph. */
@@ -232,6 +238,11 @@ html:not([data-interface-mode="yumi-cosmic"]) [data-flip-count][data-deal-shown]
     background-image: repeating-linear-gradient(0deg, var(--wm-line-ink) 0 var(--wm-line), transparent var(--wm-line) var(--wm-pitch));
     -webkit-background-clip: text;
     background-clip: text;
+  }
+
+  /* On a dark ground the lines are ice, meeting into the light ink. */
+  [data-wm-piece][data-wm-style="d"][data-wm-ground="dark"]:not([data-wm-done]) {
+    --wm-line-ink: color-mix(in srgb, var(--wm-ink) calc(clamp(0, calc((var(--wm, 1) - 0.4) / 0.6), 1) * 100%), #a8dcf5);
   }
 }
 

@@ -79,3 +79,52 @@ describe("the public landing page's navy-and-ice palette", () => {
     expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+/* Yumi Cosmic clears <main>'s ground, so the landing lies on the night and
+   its words on the sea take the --night-* tokens (Chi, 2026-12-20: 極光標題,
+   after "很多地方看不清楚"). */
+function cosmicPalette() {
+  const block = landingCss.match(/^:global\(html\[data-interface-mode="yumi-cosmic"\]\) \.page \{([\s\S]*?)\n\}/m)?.[1];
+  if (!block) throw new Error("The landing page has no Yumi Cosmic palette");
+  return Object.fromEntries(
+    [...block.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6}|[\d.]+);/gi)].map(([, name, value]) => [name, value.toLowerCase()]),
+  );
+}
+
+describe("the landing on Yumi Cosmic's night", () => {
+  it("has its own ground: the paper by day, the night in Cosmic", () => {
+    expect(landingPalette()["landing-ground"]).toBe(landingPalette()["landing-paper"]);
+    expect(cosmicPalette()["landing-ground"]).toBe("#080b10");
+  });
+
+  it("draws the caustic light at half strength in Cosmic", () => {
+    expect(landingCss).toMatch(/--landing-caustic: 1;/);
+    expect(Number(cosmicPalette()["landing-caustic"])).toBe(0.5);
+  });
+
+  it.each([
+    ["night-title", 7],
+    ["night-title-top", 7],
+    ["night-title-mid", 7],
+    ["night-title-low", 7],
+    ["night-body", 7],
+    ["night-faint", 4.5],
+    ["night-accent", 4.5],
+  ])("keeps %s readable on the night", (name, least) => {
+    const night = cosmicPalette();
+    expect(night[name], `${name} should be a solid colour`).toMatch(/^#[0-9a-f]{6}$/);
+    expect(contrast(night[name], night["landing-ground"])).toBeGreaterThanOrEqual(least);
+  });
+
+  it("puts no pseudo-element inside :is(), where it drops the whole rule", () => {
+    for (const file of [
+      "components/landing/LandingPage.module.css",
+      "components/landing/story/YumiOriginStory.module.css",
+      "components/landing/sections/LandingSections.module.css",
+      "app/arrivals.css",
+    ]) {
+      const css = readFileSync(resolve(process.cwd(), file), "utf8");
+      expect(css, file).not.toMatch(/:is\([^)]*::/);
+    }
+  });
+});

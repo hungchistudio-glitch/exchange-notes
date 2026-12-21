@@ -538,6 +538,11 @@
  */
 .page {
   --landing-paper: #e9eef4;
+  /* The page's own ground, under everything that is not a card: the paper
+     by day, the night in Yumi Cosmic (below). */
+  --landing-ground: #e9eef4;
+  /* How bright the caustic light is drawn (school/FishSchool.tsx). */
+  --landing-caustic: 1;
   --landing-card: #f7f9fc;
   --landing-ink: #0d1b2e;
   --landing-soft: #425063;
@@ -586,7 +591,119 @@
   --mark-solid: #0d1b2e;
   background:
     radial-gradient(circle at 82% 10%, rgba(48, 98, 221, 0.09), transparent 26rem),
-    var(--landing-paper);
+    var(--landing-ground);
+}
+
+/* ---------- Yumi Cosmic: the words on the night sea (Chi, 2026-12-20: 極光標題) ----------
+   cosmic.css clears <main>'s ground in Cosmic, so the landing lies on the
+   night (#080b10, the star field) while its words were written for paper:
+   navy on black. The cards keep their paper and their ink; what lies on
+   the sea itself takes these. Titles are an aurora, white to ice to lilac,
+   painted on each run of text (a parent's background-clip: text is not
+   repainted in WebKit when a child changes, ios-background-clip-text);
+   the rest is cool grey with a dark halo against the caustic light, which
+   is drawn at half strength here. */
+:global(html[data-interface-mode="yumi-cosmic"]) .page {
+  --landing-ground: #080b10;
+  --landing-caustic: 0.5;
+  --night-title: #e9f6f8;
+  --night-title-top: #ffffff;
+  --night-title-mid: #b8e8e5;
+  --night-title-low: #d6b3e8;
+  --night-body: #cdd7e0;
+  --night-faint: #9aabba;
+  --night-accent: #b8e8e5;
+  --night-rule: rgb(184 232 229 / 0.16);
+  --night-halo: 0 0 14px rgb(4 9 16 / 0.9), 0 0 3px rgb(4 9 16 / 0.8);
+  /* The materials lit from within, as the login's Cosmic card. */
+  --mark-dot-a: #a8dcf5;
+  --mark-dot-b: #e9f3fb;
+  --mark-dot-c: #4f86d9;
+  --mark-face: #0e1a2b;
+  --mark-layer-hi: #2a4670;
+  --mark-layer-lo: #0a1322;
+  --mark-line: #a8dcf5;
+  --mark-glass-a: #2a5bd7;
+  --mark-glass-b: #a8dcf5;
+  --mark-glass-c: #12233d;
+  --mark-glass-d: #03060b;
+  --mark-rim: #d8f0ff;
+  --mark-solid: #1b2a31;
+}
+
+/* The header stays a paper bar: its logo arrives in the day's materials. */
+:global(html[data-interface-mode="yumi-cosmic"]) .nav {
+  --mark-dot-a: #0d1b2e;
+  --mark-dot-b: #2a5bd7;
+  --mark-dot-c: #6fb3e6;
+  --mark-face: #f7f9fc;
+  --mark-layer-hi: #c7d5e6;
+  --mark-layer-lo: #1d3150;
+  --mark-line: #0d1b2e;
+  --mark-glass-a: #2a5bd7;
+  --mark-glass-b: #a8dcf5;
+  --mark-glass-c: #f7f9fc;
+  --mark-glass-d: #0d1b2e;
+  --mark-rim: #1f46a3;
+  --mark-solid: #0d1b2e;
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) :is(.hero h1, .sectionTitle, .moodHeading h2, .closing h2, .closing h2 .closingSecond) {
+  color: var(--night-title);
+  text-shadow: none;
+}
+
+/* Each run of a title, once it is whole (a watermark still coming up is
+   drawn in its ink, and fades to the aurora as it lands). */
+:global(html[data-interface-mode="yumi-cosmic"]) :is(.hero h1, .sectionTitle, .moodHeading h2, .closing h2) :not(:has(*)):not([data-wm-piece]:not([data-wm-done])),
+:global(html[data-interface-mode="yumi-cosmic"]) :is(.moodHeading h2, .closing h2):not(:has(*)):not([data-wm-piece]:not([data-wm-done])) {
+  background: linear-gradient(180deg, var(--night-title-top) 8%, var(--night-title-mid) 55%, var(--night-title-low) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  transition: -webkit-text-fill-color 600ms ease-out;
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) :is(.eyebrow, .plainLine) {
+  color: var(--night-accent);
+}
+
+/* A pseudo-element cannot stand in :is(), so each has its own rule. */
+:global(html[data-interface-mode="yumi-cosmic"]) .eyebrow::before,
+:global(html[data-interface-mode="yumi-cosmic"]) .plainLine [data-line-dot] {
+  background: var(--night-accent);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) :is(.heroIntro, .sectionDescription, .sectionDescriptionZh, .moodHeading > p:last-child, .closing > p) {
+  color: var(--night-body);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .heroPromise {
+  color: var(--night-faint);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) :is(.eyebrow, .plainLine, .heroIntro, .heroPromise, .sectionDescription, .sectionDescriptionZh, .moodHeading > p:last-child, .closing > p) {
+  text-shadow: var(--night-halo);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) :is(.storySectionFirst, .moodSection, .closing) {
+  border-top-color: var(--night-rule);
+}
+
+/* The closing's veil is the night's, not the day's paper, still half
+   see-through for the school gathering behind it. */
+:global(html[data-interface-mode="yumi-cosmic"]) .closing {
+  background: color-mix(in oklab, #101820 62%, transparent);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .closingLogo {
+  color: var(--night-accent);
+}
+
+/* The water the dolphins throw lies behind the words at night. */
+:global(html[data-interface-mode="yumi-cosmic"]) .page > :global(.fish-water) {
+  z-index: -1;
 }
 
 .brand:focus-visible,
@@ -720,7 +837,7 @@
     z-index: 60;
     display: block;
     height: calc(100lvh + 330px);
-    background: var(--landing-paper);
+    background: var(--landing-ground);
     pointer-events: none;
     transform: translateY(-330px);
     animation: hero-print-cover 1500ms linear forwards;
@@ -1036,6 +1153,6 @@
 /* Words over the fibres keep a halo of the page's own paper. */
 :global([data-hero-globe]) :is(h1, .plainLine, .eyebrow, .heroIntro, .heroPromise) {
   text-shadow:
-    0 0 1px var(--landing-paper),
-    0 0 8px color-mix(in oklab, var(--landing-paper) 80%, transparent);
+    0 0 1px var(--landing-ground),
+    0 0 8px color-mix(in oklab, var(--landing-ground) 80%, transparent);
 }
