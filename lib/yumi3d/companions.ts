@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { MouthShape } from "@/lib/shop/petMouth";
 
 import { TUBE_FRONT, TUBE_RADIUS } from "./anatomy";
 import { bake, brass, clothBand, glaze, group, mesh, named, phys, shareMaterials, std, type NeckPiece } from "./outfitKit";
@@ -109,7 +110,16 @@ export function fineChain(material: THREE.Material, low = -0.09): THREE.Object3D
   })));
 }
 
-/** A mouth that opens, for a yawn or a bite: in the animal's head, under its nose. */
+/* Each shape a mouth makes at its widest (Chi, 2026-12-20: 依字母換嘴型;
+   lib/shop/petMouth.ts): across, tall and deep, against the open mouth. */
+const MOUTH_SHAPES: Record<MouthShape, { x: number; y: number; z: number }> = {
+  open: { x: 1, y: 1, z: 1 },
+  round: { x: 0.62, y: 0.85, z: 1.15 },
+  wide: { x: 1.3, y: 0.5, z: 0.9 },
+  closed: { x: 0.9, y: 0.6, z: 0.8 },
+};
+
+/** A mouth that opens, for a yawn, a bite or a word: in the animal's head, under its nose. */
 export class Mouth {
   readonly group: THREE.Group;
   constructor(head: THREE.Object3D, at: readonly [number, number, number] = [0, -0.24, 0.56], size = 0.1, fine = 16) {
@@ -125,9 +135,15 @@ export class Mouth {
     this.group.userData.speaksFrom = true;
     head.add(this.group);
   }
-  set(k: number) {
-    this.group.visible = k > 0.03;
-    this.group.scale.set(0.55 + k * 0.45, Math.max(0.02, k), 0.6 + k * 0.4);
+  set(k: number, shape: MouthShape = "open") {
+    const { x, y, z } = MOUTH_SHAPES[shape], tall = k * y;
+    this.group.visible = tall > 0.03;
+    this.group.scale.set(0.55 + k * (x - 0.55), Math.max(0.02, tall), 0.6 + k * (z - 0.6));
+  }
+  /** Open as it says what it says (f.mouth, in f.shape), or by `other` (a yawn, a bite), whichever is more. */
+  say(f: SoulFrame, other = 0) {
+    if (f.mouth >= other) this.set(f.mouth, f.shape);
+    else this.set(other);
   }
 }
 
@@ -162,8 +178,8 @@ export function drowse(f: SoulFrame, look: Animal, mouth: Mouth | null, seed: nu
   // The yawn is on the way up: eyes half shut.
   const yawn = f.awake > 0.2 && f.awake < 0.86 ? bump((f.awake - 0.2) / 0.66) : 0;
   const again = f.act(seed + 9, 17, 1.6);
-  // Its mouth opens on each syllable it says (f.say), and to yawn.
-  mouth?.set(Math.max(yawn * 0.9, again > 0 ? bump(again) * f.awake : 0, clamp01(f.say * 2)));
+  // Its mouth says what it says (f.mouth), and yawns.
+  mouth?.say(f, Math.max(yawn * 0.9, again > 0 ? bump(again) * f.awake : 0));
 }
 
 // -------------------------------------------------------------------- head
@@ -329,7 +345,7 @@ export function buildChameleon(young?: Young<{ body: THREE.Group; head: ChamHead
       const aiming = hunt >= 0.15 && hunt < 0.72;
       face.look.live(f, 4, smooth(f.awake * 1.3));
       if (aiming) { face.look.head.rotation.set(-0.06, 0, 0); for (const [i, eye] of face.turrets.entries()) piece.turn(eye, -0.1, i ? -0.5 : 0.5, 0); } else watch(f);
-      face.mouth.set(Math.max(reach > 0.02 ? 0.7 : 0, Math.min(1, f.say * 2)));
+      face.mouth.say(f, reach > 0.02 ? 0.7 : 0);
       piece.turn(head, 0, 0, (1 - f.awake) * 0.2 + Math.sin(f.c * 0.7) * 0.04 - (hunt > 0.5 && hunt < 0.72 ? 0.08 : 0));
       // It sways, as a leaf would: nobody is fooled.
       const sway = Math.sin(f.t * 2.2) * 0.022 * f.awake;
@@ -420,7 +436,7 @@ export function buildHermitCrab(stage: 0 | 1 = 0): THREE.Object3D {
       x += step;
       const walking = Math.abs(step) > 1e-5 ? 1 : 0;
       head.look.live(f, 6, clamp01(k * 1.4) * (f.awake > 0.2 ? 1 : 0.2));
-      head.mouth.set(clamp01(f.say * 2));
+      head.mouth.say(f);
       lives(f, k, walking);
       piece.move(guest, 0, (1 - k) * 0.06 + Math.abs(Math.sin(f.t * 8)) * 0.01 * walking, -(1 - k) * 0.2);
       const fall = drop.to(0, f.dt);
@@ -663,9 +679,12 @@ export function buildJellyfish(stage: 0 | 1 = 0): THREE.Object3D {
       const lift = rise.to(squeeze * 0.045 + f.joy * 0.06, f.dt);
       piece.move(body, wander(f.c * 0.35, 2) * 0.03, lift - 0.015, wander(f.c * 0.3, 6) * 0.02);
       piece.turn(body, wander(f.c * 0.3, 1) * 0.14, f.c * 0.1, wander(f.c * 0.33, 9) * 0.14);
-      const r = 1 - squeeze * 0.24;
-      piece.size(dome, r, 1 + squeeze * 0.22, r);
-      piece.size(heart, 1 + Math.sin(f.t * 2.4) * 0.06);
+      /* No mouth (Chi, 2026-12-20: 用身體別的部分跟著念): its bell says each
+         syllable, drawn in and up, and its heart and light swell with it. */
+      const talk = f.mouth;
+      const r = 1 - squeeze * 0.24 - talk * 0.13;
+      piece.size(dome, r, 1 + squeeze * 0.22 + talk * 0.11, r);
+      piece.size(heart, 1 + Math.sin(f.t * 2.4) * 0.06 + talk * 0.16);
       // What trails hears of it late, and its threads go in and out with its rim.
       const late = smooth(clamp01((k - 0.1) / 0.3)) * (1 - smooth(clamp01((k - 0.45) / 0.5)));
       below.wave(f.t, f.joy, late);
@@ -680,7 +699,7 @@ export function buildJellyfish(stage: 0 | 1 = 0): THREE.Object3D {
       }
       /* Brightest at the full moon, as the sea is; never so bright that the
          bell in front of it goes white (2026-12-11, seen close up at night). */
-      glow.set(0.1 + f.night * 0.1 + moonLit(f.world.moon) * 0.1 + squeeze * 0.12 + f.joy * 0.35);
+      glow.set(0.1 + f.night * 0.1 + moonLit(f.world.moon) * 0.1 + squeeze * 0.12 + f.joy * 0.35 + talk * 0.3);
       bubbles.show();
       for (let i = 0; i < 8; i += 1) { const u = (f.t * 0.3 + i / 8) % 1; bubbles.set(i, Math.sin(u * 8 + i * 2) * 0.05 + (hash(i) - 0.5) * 0.2, -0.3 + u * 0.55, 0.12, bump(u) * (0.5 + hash(i + 1) * 0.7) * f.awake); }
     };
@@ -803,6 +822,8 @@ export function buildBat(stage: 0 | 1 = 0): THREE.Object3D {
       // Out to see somebody: there is only the bar.
       piece.size(flip, Math.max(0.001, 1 - f.away));
       look.live(f, 8, Math.max(0, up - 0.1) * 1.1);
+      // Its mouth was made and never opened: it says its words now.
+      head.mouth.say(f);
       piece.size(trunk, 1 + Math.sin(f.t * 1.4) * 0.03);
       feet.forEach(foot => { foot.visible = away < 0.4; });
       const cry = f.act(7, 5, 1.2);
@@ -902,7 +923,7 @@ export function buildHummingbird(young?: Young<{ bird: THREE.Group; inner: THREE
       // Its face is its own: it looks about, blinks and sleeps (souls/creatures.ts); drinking, it keeps to the flower.
       head.look.live(f, 5, smooth(hover * (0.3 + f.awake)));
       if (drinking) head.look.head.rotation.set(Math.sin(f.t * 16) * 0.02, 0, 0);
-      head.mouth.set(Math.min(1, f.say * 2));
+      head.mouth.say(f);
       piece.size(fan, 1 + f.joy * 0.8 + Math.min(0.6, Math.abs(tilt)) + Math.max(0, Math.sin(f.c * 1.7)) * 0.3, 1, 1);
       streamers.forEach((one, i) => one.tail.pose(one.bend + Math.sin(f.t * 1.9 + i) * 0.1 + tilt * 0.3, one.wave + 0.04 * hover, f.t * 3 + one.phase));
       piece.turn(bloom, 0, 0, drinking ? Math.sin(f.t * 7) * 0.03 : Math.sin(f.t * 1.1) * 0.04);
@@ -1005,7 +1026,7 @@ export function buildOctopus(stage: 0 | 1 = 0): THREE.Object3D {
       piece.size(mantle, 1 + breath * 0.03 + f.joy * 0.08, 1 - breath * 0.025 + (flee >= 0 ? bump(flee) * 0.18 : 0), 1 + breath * 0.03);
       piece.move(creature, Math.sin(f.c * 0.6) * 0.012, breath * 0.006 + (flee >= 0 ? bump(flee) * 0.07 : 0), 0);
       head.look.live(f, 4, f.awake);
-      head.mouth.set(clamp01(f.say * 2));
+      head.mouth.say(f);
       piece.turn(body, 0, 0, Math.sin(f.c * 0.7) * 0.06 + (1 - f.awake) * 0.12);
       // One arm has found a pearl, and turns it over and over.
       const { one } = arms[5];
@@ -1148,12 +1169,14 @@ export function buildFireflyJar(young?: Young<{ flies: THREE.Group[]; jar: THREE
         fly.children[2].rotation.x = 0.6 + beat; fly.children[3].rotation.x = -0.6 - beat;
         // Each to its own time, and then, as they do, all together.
         const own = Math.max(0, Math.sin(f.t * 1.3 + i * 1.9)) ** 2, chorus = Math.max(0, Math.sin(f.t * 1.6)) ** 2;
-        const on = Math.max(formed * (0.8 + 0.2 * Math.sin(f.t * 6)), i < lit ? mix(own, chorus, smooth(Math.sin(f.c * 0.12) * 2)) : own * 0.15, fly.userData.leader ? 0.6 + own * 0.4 : 0);
+        // It talks in light (Chi, 2026-12-20: 用身體別的部分跟著念): every one flares on each syllable, flickering.
+        const said = f.mouth * (0.75 + 0.25 * Math.sin(f.t * 31 + i * 2.1));
+        const on = Math.max(formed * (0.8 + 0.2 * Math.sin(f.t * 6)), i < lit ? mix(own, chorus, smooth(Math.sin(f.c * 0.12) * 2)) : own * 0.15, fly.userData.leader ? 0.6 + own * 0.4 : 0, said);
         sum += on;
         lamps[i].sprite.position.set(at[i].x - 0.01, at[i].y, at[i].z + 0.012);
         lamps[i].set(on * 0.75);
       });
-      pool.set((sum / N) * (0.16 + f.night * 0.2));
+      pool.set((sum / N) * (0.16 + f.night * 0.2) + f.mouth * 0.12);
       blades.forEach((blade, i) => blade.pose((hash(i + 6) - 0.5) * 0.9 + Math.sin(f.t * 0.8 + i) * 0.1, 0.08, f.t + i));
       piece.turn(cork, 0, 0, f.joy * Math.sin(f.t * 22) * 0.04);
     };
@@ -1233,7 +1256,7 @@ export function buildSnail(stage: 0 | 1 = 0): THREE.Object3D {
       // Built heading left (-X): turned about, toward the reader, to come back; its face on them all the way round.
       snail.rotation.y = about * Math.PI;
       head.look.live(f, 5, clamp01(k * 1.3) * (f.awake > 0.2 ? 1 : 0.2));
-      head.mouth.set(clamp01(f.say * 2));
+      head.mouth.say(f);
       lives(f, k);
       // Gone in, its neck is drawn back under its house and down.
       piece.turn(neck, 0, -2 * BEND * about, 0);
@@ -1359,7 +1382,7 @@ export function buildCaterpillar(young?: Young<{ grub: THREE.Group[]; worm: THRE
       const munch = Math.sin(f.t * 13) * (life < 0.42 ? 1 : 0) * f.awake;
       crawl(0.03 + (0.5 - 0.5 * Math.cos(eating * TAU * 2)) * 0.07, 0.5 + f.awake + f.joy, f.t * (0.4 + f.awake), s);
       face.look.live(f, 160, smooth(f.awake));
-      face.mouth.set(Math.min(1, Math.max(f.say * 2, munch * 0.4)));
+      face.mouth.say(f, munch * 0.4);
       face.feelers.forEach((horn, i) => piece.turn(horn, Math.sin(f.t * 1.7 + i) * 0.06 - f.joy * 0.3, 0, (i ? -1 : 1) * f.joy * 0.35));
       grub[0].rotation.z += munch * 0.05 - f.joy * Math.sin(f.t * 9) * 0.12;
       pupa.visible = wraps > 0.02 && hatch < 1;

@@ -7,7 +7,7 @@ import { bow, crown, grows, put } from "./keepsakes";
 import { clothBand, group, named, phys, std, type NeckPiece } from "./outfitKit";
 import { shapes } from "./shapes";
 import { finerSkin } from "./skin";
-import { birdFoot, plume, trail } from "./souls/birdShape";
+import { beakOpen, birdFoot, plume, trail } from "./souls/birdShape";
 import { blink, gaze, LID, LID_SHUT } from "./souls/creatures";
 import { ball, tube } from "./souls/foxShape";
 import { CREST, parrotDress, parrotHead, sideWing, tongue, TONGUES, type ParrotDress, type ParrotHead } from "./souls/parrotShape";
@@ -238,7 +238,8 @@ export function buildParrot(young?: Young<{ d: ParrotDress; head: ParrotHead; bi
       const chat = f.act(5, 8, 1.6), chatter = chat >= 0 ? Math.max(0, Math.sin(chat * Math.PI * 9)) * k * 0.7 : 0;
       const loud = spoken >= 0 ? Math.max(0, Math.sin(hello * Math.PI * 5)) * hold(hello, 0.12) : 0;
       const back = saying > 0 ? Math.max(0, Math.sin(saying * Math.PI * 7)) * hold(clamp01(saying), 0.15) : 0;
-      const say = Math.max(chatter, loud, back, nibble * 0.5);
+      // And what it says in the reader's voice (petMouth.ts): it never moved its beak to it (Chi, 2026-12-20).
+      const say = Math.max(chatter, loud, back, nibble * 0.5, beakOpen(f));
       piece.turn(upper, -say * 0.1, 0, 0);
       piece.turn(lower, say * 0.44, 0, 0);
 

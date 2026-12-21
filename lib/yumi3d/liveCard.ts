@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { MouthBeat } from "@/lib/shop/petMouth";
 
 import { shopItem } from "@/lib/shop/catalog";
 import { isLivingSkinItem } from "@/lib/shop/livingSkinCollection";
@@ -59,14 +60,14 @@ export type LiveCardStage = {
    */
   play(host: HTMLElement, id: string, options?: { seconds?: number }): Promise<boolean>;
   /** A syllable said by the piece playing now: its body bounces (souls/soul.ts, speak). */
-  speak(strength: number): void;
+  speak(strength: number, mouth?: MouthBeat | null): void;
   /** Still again, now: the reader has something else to look at. */
   stop(): void;
   readonly slow: boolean;
   dispose(): void;
 };
 
-type Act = { update(t: number, dt: number): void; speak(strength: number): void; objects: THREE.Object3D[] };
+type Act = { update(t: number, dt: number): void; speak(strength: number, mouth?: MouthBeat | null): void; objects: THREE.Object3D[] };
 
 /** A piece made ready for a card: built, framed in the studio, compiled and drawn once. */
 type Ready = { id: string; host: HTMLElement; touch: boolean; side: number; made: Studio; act: Act; clear(): void };
@@ -102,7 +103,7 @@ export function actFor(id: string, touch = true): Act | null {
       updateCollection03Motion(motion, t * 1.6, false);
       life?.update(t, dt, false, 0);
     },
-    speak(strength) { life?.speak(strength); },
+    speak(strength, mouth) { life?.speak(strength, mouth); },
   };
 }
 
@@ -269,7 +270,7 @@ export function createLiveCardStage(): LiveCardStage | null {
   return {
     play,
     prepare,
-    speak(strength) { playing?.speak(strength); },
+    speak(strength, mouth) { playing?.speak(strength, mouth); },
     stop() {
       if (finish) stopping = true;
       else run += 1;

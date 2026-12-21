@@ -14,7 +14,7 @@ import { getLanguage } from "@/lib/languages";
 import { sentence } from "@/lib/shop/companionCollection";
 import { findInLibrary, inLibrary, previewWords } from "@/lib/shop/companionWords";
 import type { GrowthStage } from "@/lib/shop/growth";
-import { petSpoken } from "@/lib/shop/petSpeech";
+import { petSpoken, type OnSyllable } from "@/lib/shop/petSpeech";
 import { dayOf, fetchBrought, makeWish, usePetMemory, wishCameTrue, writeDiary, type DiaryKind, type DiaryLine } from "@/lib/shop/petWords";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 
@@ -49,7 +49,7 @@ import LevelLabel from "./LevelLabel";
 export function PetWish({ pet, stage, name, growth, onSyllable, onGlad, onKept }: {
   pet: string;
   /** Its body as it says its wish in its voice. */
-  onSyllable?: (strength: number) => void;
+  onSyllable?: OnSyllable;
   stage: GrowthStage;
   name: string;
   /** How many words it still needs to grow, said once the wish is learned. */
@@ -204,7 +204,7 @@ export function PetHandbook({ pet, name, onClose, onAsk, onSyllable }: {
   pet: string;
   name: string;
   /** Its body as it says a word of its diary again, in its voice. */
-  onSyllable?: (strength: number) => void;
+  onSyllable?: OnSyllable;
   onClose: () => void;
   /** Asks this word again on the close-up; false if it could not be. */
   onAsk: (line: DiaryLine) => boolean;

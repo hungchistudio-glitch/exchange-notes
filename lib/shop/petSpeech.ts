@@ -1,5 +1,6 @@
-import { petVoice, syllables } from "@/lib/shop/petVoices";
-import { petCall } from "@/lib/sound/interfaceSounds";
+import { loadChinese, mouthPlan, MouthTrack, OPENING, type MouthBeat, type MouthShape } from "@/lib/shop/petMouth";
+import { petVoice } from "@/lib/shop/petVoices";
+import { petCall, petCallNotes } from "@/lib/sound/interfaceSounds";
 import { getSpeechSettings, type SpeechLanguage } from "@/lib/speech";
 import { playSpoken, type PlaySpokenOptions } from "@/lib/spokenWords";
 
@@ -10,11 +11,14 @@ import { playSpoken, type PlaySpokenOptions } from "@/lib/spokenWords";
    Its call first, in the tap (iPhone says nothing unless the first speech
    of a visit starts inside one: spokenWords' `prelude` unlocks it there),
    then the word in the reader's own voice for that language, pitched and
-   paced as its own (lib/shop/petVoices.ts). Its body is told of each
-   syllable as it is said (`onSyllable`, its own bounce as the strength):
-   the speech engines name the words they reach but not their syllables, so
-   the syllables are spread over the time the word should take once it has
-   begun, and stop when it ends.
+   paced as its own (lib/shop/petVoices.ts).
+
+   Its mouth says what it says (Chi, 2026-12-20: 嘴巴應該要對嘴張合; chose
+   對準真實聲音＋依字母換嘴型): each syllable in the shape its vowel makes,
+   laid over the time the voice really takes, opening when the sound does
+   and shutting when it ends (lib/shop/petMouth.ts); its call's mouth is
+   read from the call's own notes. Its body bounces on each syllable as it
+   always has (`onSyllable`, its own bounce as the strength).
 
    A call only before a new word (Chi chose 說新字前叫，重聽同一字不叫):
    `call: false` says it again without one.
@@ -24,9 +28,6 @@ import { playSpoken, type PlaySpokenOptions } from "@/lib/spokenWords";
    its word, its wish, its diary, their speaker keys through `petSpoken`)
    say words through this alone.
    ========================================================= */
-
-/** Syllables a second at the reader's rate of 1: about what the device voices manage on a single word. */
-const SYLLABLES_A_SECOND = 4.2;
 
 let beats: number[] = [];
 const quiet = () => { for (const beat of beats) window.clearTimeout(beat); beats = []; };
@@ -46,16 +47,45 @@ export function watchPetSaying(watcher: (now: PetSaying | null) => void): () => 
   return () => { sayingWatchers.delete(watcher); };
 }
 
+/**
+ * Each syllable as it is heard, and each note of its call: how much its body
+ * moves (0..1) and what its mouth does (lib/shop/petMouth.ts). Null when the
+ * voice stops: its mouth shuts.
+ */
+export type OnSyllable = (strength: number, mouth: MouthBeat | null) => void;
+
 export type PetSay = {
   /** Its call first: for a new word. */
   call: boolean;
-  /** Each syllable as it is said, and the call: how much its body moves, 0..1. */
-  onSyllable?: (strength: number) => void;
+  onSyllable?: OnSyllable;
   /** The light on the word it says, when that is shown (SpokenText's key). */
   key?: string;
   onStart?: () => void;
   onEnd?: () => void;
 };
+
+/* A note of its call, as a mouth makes it: a breath or a low note round, a
+   squeak wide, the rest open. */
+const callShape = (pitch: number): MouthShape => (pitch < 450 ? "round" : pitch > 1900 ? "wide" : "open");
+
+/**
+ * Plays `id`'s call and moves its mouth with the call's notes. Returns how
+ * long the call lasts, ms (0: nothing can be heard, and nothing moves).
+ */
+export function callAsPet(id: string, onSyllable?: OnSyllable): number {
+  const voice = petVoice(id);
+  if (!voice) return 0;
+  const ms = petCall(voice.call);
+  if (ms <= 0 || !onSyllable) return ms;
+  petCallNotes(voice.call).forEach((note, i) => {
+    const shape = callShape(note.pitch);
+    const mouth: MouthBeat = { shape, lips: false, shut: false, ms: Math.max(60, note.ms), open: OPENING[shape] * (0.55 + 0.45 * note.loud), hold: false };
+    // A full bounce on its first note, a small one on each after.
+    const strength = voice.bounce * (i ? 0.35 : 1) * (0.5 + 0.5 * note.loud);
+    beats.push(window.setTimeout(() => onSyllable(strength, mouth), note.at));
+  });
+  return ms;
+}
 
 /**
  * What `playSpoken` is given for `text` in `id`'s voice: for a speaker key of
@@ -65,8 +95,14 @@ export type PetSay = {
 export function petSpoken(id: string, text: string, lang: SpeechLanguage, { call, onSyllable, key, onStart, onEnd }: PetSay): PlaySpokenOptions {
   const voice = petVoice(id);
   const readerRate = () => getSpeechSettings().rate || 1;
+  // Chinese is read by its pinyin, a large table: fetched now, ready by the time it speaks.
+  if (onSyllable && lang.toLowerCase().startsWith("zh")) void loadChinese();
+  let track: MouthTrack | null = null;
   const done = () => {
     quiet();
+    if (track) track.stop();
+    else onSyllable?.(0, null);
+    track = null;
     if (saying?.id === id && saying.text === text) tellSaying(null);
     onEnd?.();
   };
@@ -78,18 +114,24 @@ export function petSpoken(id: string, text: string, lang: SpeechLanguage, { call
     ...(voice ? {
       tone: { pitch: voice.pitch, volume: voice.volume },
       rate: () => readerRate() * voice.rate,
-      prelude: call ? () => { onSyllable?.(voice.bounce); return petCall(voice.call); } : undefined,
+      prelude: call ? () => callAsPet(id, onSyllable) : undefined,
     } : {}),
     onStart: () => {
       tellSaying({ id, text, lang });
       onStart?.();
-      if (!onSyllable) return;
-      const count = syllables(text);
-      const each = 1000 / (SYLLABLES_A_SECOND * readerRate() * (voice?.rate ?? 1));
-      const strength = voice?.bounce ?? 0.4;
-      quiet();
-      for (let i = 0; i < count; i += 1) beats.push(window.setTimeout(() => onSyllable(strength * (i === count - 1 ? 1.15 : 1)), i * each));
     },
+    ...(onSyllable ? {
+      onSound: (kind: "start" | "boundary" | "end", _key: string, char: number, till: number) => {
+        if (kind === "start") {
+          const strength = voice?.bounce ?? 0.4;
+          track ??= new MouthTrack(mouthPlan(text, lang), lang, readerRate() * (voice?.rate ?? 1), (mouth, last) => {
+            onSyllable(mouth ? strength * (last ? 1.15 : 1) : 0, mouth);
+          });
+          track.start(char, till);
+        } else if (kind === "boundary") track?.boundary(char);
+        else track?.end();
+      },
+    } : {}),
     onEnd: done,
     onError: done,
     onCancel: done,

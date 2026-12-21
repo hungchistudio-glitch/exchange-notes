@@ -402,13 +402,13 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve }: 
                 // A new word: it greets the reader first, as its call plays.
                 if (call) lentRef.current?.handle.greetPiece?.(item.id);
               }}
-              onSyllable={strength => lentRef.current?.handle.speakPiece?.(item.id, strength)}
+              onSyllable={(strength, mouth) => lentRef.current?.handle.speakPiece?.(item.id, strength, mouth)}
               onAttend={attend}
               onGlad={glad}
               onKind={kind}
               onKept={kept}
             />
-            <PetWish key={`wish:${item.id}`} pet={item.id} stage={stage} name={called} growth={growLine} onSyllable={strength => lentRef.current?.handle.speakPiece?.(item.id, strength)} onGlad={glad} onKept={kept} />
+            <PetWish key={`wish:${item.id}`} pet={item.id} stage={stage} name={called} growth={growLine} onSyllable={(strength, mouth) => lentRef.current?.handle.speakPiece?.(item.id, strength, mouth)} onGlad={glad} onKept={kept} />
             <DiaryKey ref={diaryKeyRef} key={`diary:${item.id}`} pet={item.id} open={book} onOpen={() => setBook(true)} />
           </>
         ) : <p className={styles.hint}>{sentence(copy.lookHint)}</p>}
@@ -439,7 +439,7 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve }: 
           pet={item.id}
           name={called}
           onClose={closeBook}
-          onSyllable={strength => lentRef.current?.handle.speakPiece?.(item.id, strength)}
+          onSyllable={(strength, mouth) => lentRef.current?.handle.speakPiece?.(item.id, strength, mouth)}
           onAsk={line => {
             lentRef.current?.handle.stirPiece?.(item.id, 1);
             return wordRef.current?.ask(line) ?? false;

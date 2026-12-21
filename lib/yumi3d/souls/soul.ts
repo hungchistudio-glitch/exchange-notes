@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { MouthBeat, MouthShape } from "@/lib/shop/petMouth";
 
 import { shareMaterials } from "../outfitKit";
 import { tendrilOf } from "../skin/tendrils";
@@ -73,6 +74,23 @@ export class Spring {
   }
 }
 
+/** A syllable with no shape of its own (a greeting, a touch): a short "ah". */
+const AH: MouthBeat = { shape: "open", lips: false, shut: false, ms: 240, open: 0.75, hold: false };
+
+/**
+ * Where a mouth is, `p` of the way through a syllable (past 1 while it holds
+ * for the voice to end): shut for the lips first if they meet (m, b, p), a
+ * little open for any other consonant, open on the vowel, and closing toward
+ * the next; held, a little open and moving.
+ */
+export function mouthAt(said: MouthBeat, p: number, t = 0) {
+  const onset = said.lips ? 0.24 : 0.1;
+  if (p < onset) return said.lips ? 0 : said.open * 0.35;
+  if (p < 0.8) return said.open;
+  if (p < 1) return said.shut ? 0 : said.open * 0.4;
+  return said.shut ? 0 : said.open * (0.45 + 0.1 * Math.sin(t * 13));
+}
+
 /** What a soul is told each frame. */
 export type SoulFrame = {
   /** Her clock, in seconds. */
@@ -86,10 +104,19 @@ export type SoulFrame = {
   joy: number;
   /**
    * Saying a word (Chi, 2026-12-11: 身體跟著音節動): a spring kicked on each
-   * syllable, about 0. Above it the body is drawn up, below it squashed; a
-   * mouth opens with it. 0 whenever it is not talking.
+   * syllable, about 0. Above it the body is drawn up, below it squashed.
+   * 0 whenever it is not talking. (The mouth is `mouth`, not this.)
    */
   say: number;
+  /**
+   * Its mouth as it talks (Chi, 2026-12-20: 嘴巴應該要對嘴張合): how far open,
+   * 0..1, following the syllable heard now (lib/shop/petMouth.ts), and in
+   * what shape. A mouth reads both (companions.ts, `Mouth.say`), a beak too
+   * (birdShape.ts, `beakMouth`); what has neither moves something else by
+   * `mouth` (the jellyfish's bell, the jar's lights, the fawn's ears).
+   */
+  mouth: number;
+  shape: MouthShape;
   /**
    * Greeting the reader before it talks (Chi, 2026-12-13: 說話前先有反應): how
    * far through it, 0..1 over GREET_SECONDS, or -1 while it is not. Each form
@@ -385,6 +412,9 @@ export class Soul {
   /* Saying a word (speak): its spring, what of it moves, and what was done
      to that last frame, taken off again before the soul moves it anew. */
   private readonly saying = new Spring(0, 5.2, 0.3);
+  /* Its mouth (speak's `mouth`): the syllable heard now, and its lips, quick. */
+  private syllable: (MouthBeat & { since: number }) | null = null;
+  private readonly lips = new Spring(0, 9, 0.8);
   private talkers: Talker[] | null = null;
   private said: Said[] = [];
   private saidRest = 0;
@@ -397,7 +427,7 @@ export class Soul {
     this.update_ = build(piece);
     shareMaterials(piece.extras);
     this.frame = {
-      t: 0, dt: 0, c: this.clock, awake: 0, joy: 0, say: 0, greet: -1, fresh: 1, night: 0, away: 0,
+      t: 0, dt: 0, c: this.clock, awake: 0, joy: 0, say: 0, mouth: 0, shape: "open", greet: -1, fresh: 1, night: 0, away: 0,
       world: { rain: 0, snow: 0, moon: 0, hour: 12, study: 0, word: null, tongues: {}, egg: 0, eggTone: null, eggVoice: null, grown: {} },
       look: null, cloth: null, eye: { pupil: 1 }, tones: [],
       friend: () => null,
@@ -436,14 +466,32 @@ export class Soul {
 
   /**
    * A syllable said (lib/shop/petSpeech.ts): its body is drawn up and comes
-   * back down past where it was, and its mouth opens; awake while it talks.
-   * `strength` 0..1, its own bounce.
+   * back down past where it was, and its mouth says it (`mouth`: its shape
+   * and length, lib/shop/petMouth.ts; a plain "ah" when there is none, a
+   * greeting or a touch); awake while it talks. `strength` 0..1, its own
+   * bounce. `mouth` null: the voice has stopped, and the mouth shuts.
    */
-  speak(strength: number) {
+  speak(strength: number, mouth?: MouthBeat | null) {
+    if (mouth === null) { this.syllable = null; return; }
     // About `strength` at the top of the first bounce (5 Hz, light damping).
     this.saying.v += strength * 40;
     this.joy = Math.min(1, this.joy + strength * 0.12);
     this.upUntil = Math.max(this.upUntil, this.frame.t + 2.5);
+    this.syllable = { ...(mouth ?? AH), since: this.frame.t };
+  }
+
+  /** How far open its mouth is now, following the syllable heard. */
+  private mouthNow(t: number, dt: number) {
+    const said = this.syllable;
+    let target = 0;
+    if (said) {
+      const p = ((t - said.since) * 1000) / said.ms;
+      if (p >= 1 && !said.hold) this.syllable = null;
+      else target = mouthAt(said, p, t);
+    }
+    const k = this.lips.to(target, dt);
+    if (!this.syllable && Math.abs(k) < 1e-3 && Math.abs(this.lips.v) < 1e-2) { this.lips.x = 0; this.lips.v = 0; return 0; }
+    return Math.max(0, Math.min(1, k));
   }
 
   /* What of it moves as it talks: what grows as it grows up, without what
@@ -551,6 +599,8 @@ export class Soul {
     this.unsay();
     f.say = this.saying.to(0, dt);
     if (Math.abs(f.say) < 1e-4 && Math.abs(this.saying.v) < 1e-3) { f.say = 0; this.saying.x = 0; this.saying.v = 0; }
+    f.mouth = this.mouthNow(seconds, dt);
+    if (this.syllable) f.shape = this.syllable.shape;
     this.update_(f);
     this.sayNow(f.say);
   }

@@ -125,7 +125,12 @@ export function wakeInterfaceSoundsIfAllowed() {
   }
 }
 
+/* A score written down rather than played: a little one's call, read for
+   its mouth (petCallNotes). Set only while one is being read. */
+let writing: Array<{ at: number; length: number; volume: number; pitch: number }> | null = null;
+
 function tone(frequency: number, at: number, length: number, volume: number, type: OscillatorType = "sine", glideTo?: number) {
+  if (writing) { writing.push({ at, length, volume, pitch: frequency }); return; }
   if (!context) return;
   const start = context.currentTime + at;
   const oscillator = context.createOscillator();
@@ -153,6 +158,8 @@ function noiseBuffer(audio: AudioContext) {
 
 /** Filtered noise whose band sweeps from `from` to `to` Hz. */
 function sweep(from: number, to: number, length: number, volume: number, at = 0) {
+  // Noise has no pitch: a breath.
+  if (writing) { writing.push({ at, length, volume, pitch: -1 }); return; }
   if (!context) return;
   noiseBuffer(context);
   const start = context.currentTime + at;
@@ -600,6 +607,42 @@ export function petCall(call: PetCall): number {
   else void audio.resume().then(score).catch(() => undefined);
   // The whale's song is long: only its first call is waited for.
   return Math.round(Math.min(0.7, CALL_LENGTH[call]) * 1000);
+}
+
+/** One opening of a little one's mouth in its call: ms from the call's start. */
+export type CallNote = { at: number; ms: number; loud: number; pitch: number };
+
+/**
+ * A call's notes, for its mouth (lib/shop/petSpeech.ts; Chi, 2026-12-20:
+ * 嘴巴應該要對嘴張合): the score read rather than played, so the mouth opens
+ * on each note it hears. Notes that start within 45 ms of the one before
+ * are one opening (a whirr of wings); `loud` is against the loudest, 0..1;
+ * `pitch` is -1 for a breath. Only what is waited for (petCall's length).
+ */
+export function petCallNotes(call: PetCall): CallNote[] {
+  const score = call in COMPANION_SOUNDS ? COMPANION_SOUNDS[call as CompanionCall] : EGG_SOUNDS[call as EggVoice];
+  const notes: NonNullable<typeof writing> = [];
+  writing = notes;
+  try { score(); } catch { /* A sound is never worth an error. */ } finally { writing = null; }
+  notes.sort((a, b) => a.at - b.at);
+  const merged: typeof notes = [];
+  let previous = -Infinity;
+  for (const note of notes) {
+    const before = merged[merged.length - 1];
+    const close = note.at - previous < 0.045;
+    previous = note.at;
+    if (before && close) {
+      before.length = Math.max(before.at + before.length, note.at + note.length) - before.at;
+      if (note.volume > before.volume) { before.volume = note.volume; before.pitch = note.pitch; }
+      continue;
+    }
+    merged.push({ ...note });
+  }
+  const loudest = Math.max(1e-6, ...merged.map(note => note.volume));
+  const waited = Math.min(0.7, CALL_LENGTH[call]);
+  return merged
+    .filter(note => note.at < waited)
+    .map(note => ({ at: Math.round(note.at * 1000), ms: Math.round(note.length * 1000), loud: note.volume / loudest, pitch: note.pitch }));
 }
 
 /** Nobody to be heard yet: a knuckle on a shell. */

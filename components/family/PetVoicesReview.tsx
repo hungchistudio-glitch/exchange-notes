@@ -4,10 +4,9 @@ import { useEffect, useRef, useState } from "react";
 
 import { getLanguage, LANGUAGE_CODES, type LanguageCode } from "@/lib/languages";
 import { COMPANION_ITEMS, HATCHLING_ITEMS } from "@/lib/shop/companionCollection";
-import { sayAsPet } from "@/lib/shop/petSpeech";
+import { callAsPet, sayAsPet } from "@/lib/shop/petSpeech";
 import { petVoice, syllables, type PetCall } from "@/lib/shop/petVoices";
 import type { ShopItem } from "@/lib/shop/catalog";
-import { petCall } from "@/lib/sound/interfaceSounds";
 import { stopSpoken } from "@/lib/spokenWords";
 import type { LiveCardStage } from "@/lib/yumi3d/liveCard";
 
@@ -89,10 +88,9 @@ export default function PetVoicesReview() {
     setSpeaking(item.id);
     if (how === "call") {
       stopSpoken();
-      // Heard in the tap; its body moves once it is drawn (a moment, the first time).
-      const ms = petCall(voice.call);
+      // Heard in the tap; its body and mouth move with its notes once it is drawn (a moment, the first time).
+      const ms = callAsPet(item.id, (strength, mouth) => stage.current?.speak(strength, mouth));
       void liven(host, item.id, ms / 1000 + 1.2);
-      window.setTimeout(() => stage.current?.speak(voice.bounce), 120);
       window.setTimeout(() => setSpeaking(current => (current === item.id ? null : current)), ms + 200);
       return;
     }
@@ -100,7 +98,7 @@ export default function PetVoicesReview() {
     void liven(host, item.id, seconds);
     sayAsPet(item.id, word, lang, {
       call: how === "both",
-      onSyllable: strength => stage.current?.speak(strength),
+      onSyllable: (strength, mouth) => stage.current?.speak(strength, mouth),
       onEnd: () => setSpeaking(current => (current === item.id ? null : current)),
     });
   }

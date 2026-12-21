@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { MouthBeat } from "@/lib/shop/petMouth";
 
 import { bake } from "./outfitKit";
 import { lighten, realise } from "./realism";
@@ -135,7 +136,7 @@ export type PieceLife = {
   /** Woken by another piece she wears: its soul only. */
   rouse(strength: number): void;
   /** A syllable it says (lib/shop/petSpeech.ts): its body bounces, its mouth opens. 0..1. */
-  speak(strength: number): void;
+  speak(strength: number, mouth?: MouthBeat | null): void;
   /** Awake for as long as it waits for an answer to its word (souls/soul.ts, attending). */
   attend(on: boolean): void;
   /** Greets the reader before it talks: its own gesture (souls/soul.ts, greet). */
@@ -925,7 +926,7 @@ export function bringPieceToLife(id: string, objects: THREE.Object3D[]): PieceLi
       return { brought: piece.extras, begin() { taken.live = true; } };
     },
     rouse(strength) { soul?.stir(strength); },
-    speak(strength) { soul?.speak(strength); },
+    speak(strength, mouth) { soul?.speak(strength, mouth); },
     greet() { soul?.greet(); },
     attend(on) {
       attending = on;

@@ -241,6 +241,13 @@ export type PlaySpokenOptions = {
    * first word meanwhile), and a run stopped meanwhile never speaks.
    */
   prelude?: () => number;
+  /**
+   * The speech engine's own moments, for what moves with the voice (a little
+   * one's mouth, lib/shop/petMouth.ts): an utterance begun at `char` of the
+   * text `key`, saying it up to `till`; a word boundary reached at `char`;
+   * an utterance ended. Only what the engine reports: no estimate.
+   */
+  onSound?: (kind: "start" | "boundary" | "end", key: string, char: number, till: number) => void;
   onStart?: () => void;
   onEnd?: () => void;
   onError?: () => void;
@@ -411,10 +418,12 @@ function startRun(options: PlaySpokenOptions, resume: boolean): void {
         onStart: () => {
           if (own !== run) return;
           heard();
+          options.onSound?.("start", part.key, offset, part.text.length);
           walk(fromWord);
         },
         onBoundary: (charIndex) => {
           if (own !== run) return;
+          options.onSound?.("boundary", part.key, charIndex + offset, part.text.length);
           const at = part.words.indexOf(segmentAt(part.segments, charIndex + offset));
           if (at < 0) return;
           if (part.charByChar) {
@@ -433,6 +442,7 @@ function startRun(options: PlaySpokenOptions, resume: boolean): void {
         onEnd: () => {
           if (own !== run) return;
           clearTimers();
+          options.onSound?.("end", part.key, part.text.length, part.text.length);
           onward();
         },
         onError: failed,
@@ -467,7 +477,14 @@ function startRun(options: PlaySpokenOptions, resume: boolean): void {
       };
 
       light(partIndex, at);
-      say(part.segments[index].text, part.lang, { onStart: heard, onEnd: next, onError: next }, rate);
+      const { start, end } = part.segments[index];
+      const sound = (kind: "start" | "boundary" | "end", char: number) => { if (own === run) options.onSound?.(kind, part.key, char, end); };
+      say(part.segments[index].text, part.lang, {
+        onStart: () => { heard(); sound("start", start); },
+        onBoundary: (charIndex) => sound("boundary", start + charIndex),
+        onEnd: () => { sound("end", end); next(); },
+        onError: next,
+      }, rate);
       if (wordTimer !== null) window.clearTimeout(wordTimer);
       wordTimer = window.setTimeout(
         next,

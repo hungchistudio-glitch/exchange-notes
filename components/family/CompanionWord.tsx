@@ -15,7 +15,7 @@ import { sentence } from "@/lib/shop/companionCollection";
 import { findInLibrary, inLibrary, previewWords, wordToSay } from "@/lib/shop/companionWords";
 import type { GrowthStage } from "@/lib/shop/growth";
 import { fetchBrought, heldToAsk, holdWord, letGo, wishCameTrue, wishFor, writeDiary, type DiaryLine } from "@/lib/shop/petWords";
-import { petSpoken, sayAsPet } from "@/lib/shop/petSpeech";
+import { petSpoken, sayAsPet, type OnSyllable } from "@/lib/shop/petSpeech";
 import type { BroughtWord } from "@/lib/shop/petWordLevels";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 import { stopSpoken } from "@/lib/spokenWords";
@@ -77,7 +77,7 @@ export default function CompanionWord({ pet, stage = 0, name, growth, onSay, onS
   /** It is saying a word: nobody talks in their sleep. `call`: a new one, its call first (and its greeting). */
   onSay?: (call: boolean) => void;
   /** A syllable of it said (or its call): how much its body moves, 0..1. */
-  onSyllable?: (strength: number) => void;
+  onSyllable?: OnSyllable;
   /** True while a word waits for the reader's answer. */
   onAttend?: (waiting: boolean) => void;
   onGlad: () => void;

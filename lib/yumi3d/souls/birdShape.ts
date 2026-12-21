@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { MouthShape } from "@/lib/shop/petMouth";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { group, mesh, phys, std, taperedTube } from "../outfitKit";
@@ -6,6 +7,7 @@ import { real } from "../realism";
 import { carved, growsOut } from "../skin/field";
 import { animal, Tendril, type Animal } from "./creatures";
 import { ball, eyeball, frontOf, tube, type FoxEyes, type V3 } from "./foxShape";
+import type { SoulFrame } from "./soul";
 
 /* =========================================================
    Birds, sculpted (Chi, 2026-12-15: 我要細緻 · 通過，照這個水準做). The
@@ -343,8 +345,18 @@ export function birdHeadShape(o: BirdHeadLook): BirdHead {
   return { look, mouth: [0, rootY - o.beak.deep * 0.5, rootZ + o.beak.long * 0.3], lower, crown: [0, mix(0.46, 0.41, k), 0.02], face: front };
 }
 
+/* How far a beak opens for each shape (lib/shop/petMouth.ts): a beak cannot
+   round or widen, so it says them by how far it opens. */
+const BEAK: Record<MouthShape, number> = { open: 1.1, round: 0.95, wide: 0.75, closed: 0.1 };
+/** How far a beak is open for what it says now, 0..1. */
+export const beakOpen = (f: SoulFrame) => f.mouth * BEAK[f.shape];
+
 /** Its beak, opened as another's mouth is (companions.ts, Mouth). */
-export const beakMouth = (lower: THREE.Group) => ({ group: lower, set(k: number) { lower.rotation.x = k * 0.42; } });
+export const beakMouth = (lower: THREE.Group) => ({
+  group: lower,
+  set(k: number) { lower.rotation.x = k * 0.42; },
+  say(f: SoulFrame, other = 0) { this.set(Math.max(other, beakOpen(f))); },
+});
 
 // -------------------------------------------------------------------- feet
 

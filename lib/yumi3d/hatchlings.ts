@@ -16,7 +16,7 @@ import { finerSkin } from "./skin";
 import { growsOut } from "./skin/field";
 import type { Tail } from "./forms/kit";
 import { BatWing } from "./souls/batShape";
-import { foldedWing, trail, type BirdHead } from "./souls/birdShape";
+import { beakOpen, foldedWing, trail, type BirdHead } from "./souls/birdShape";
 import { axoHead, breathing, dressOf as axoDress, hand as axoHand, PALE, PINK, ROSE } from "./souls/axoShape";
 import { blink, gaze, Tendril, type Animal } from "./souls/creatures";
 import { antlers, bough, dapple, DEER, DEER_EYES, deerHeadShape, hoof, horn, onFront, petalSkin, sakura, sakuraPetal, sprig, type Tine } from "./souls/deerShape";
@@ -205,7 +205,7 @@ export function buildDragon(young?: Young<{ d: DragonDress; head: DragonHead; sp
       look.head.rotation.x += -back * 0.45 + out * 0.35 + (1 - k) * 0.25;
       // Three rings, each a little larger than the last. The middle one is the good one.
       const smoke = sneeze < 0 && f.awake > 0.6 ? f.act(2, 7.5, 4.2) : -1;
-      mouth.set(Math.max(out, smoke >= 0 && smoke < 0.4 ? 0.35 + Math.sin(f.t * 9) * 0.1 : 0, clamp01(f.say * 2)));
+      mouth.say(f, Math.max(out, smoke >= 0 && smoke < 0.4 ? 0.35 + Math.sin(f.t * 9) * 0.1 : 0));
       rings.forEach((ring, i) => {
         const u = smoke >= 0 ? clamp01(smoke * 1.7 - i * 0.2) : 0, on = u > 0 && u < 1;
         ring.visible = on;
@@ -295,7 +295,7 @@ export function buildPhoenix(young?: Young<{ chick: THREE.Group; look: Animal; f
       look.head.rotation.x += (1 - k) * 0.3;
       look.head.rotation.z += Math.sin(Math.floor(f.c * 0.9)) * 0.12 * k;
       piece.turn(chick, (1 - k) * 0.06, look.head.rotation.y * 0.3, 0);
-      const cheep = f.act(3, 5, 1.1), say = Math.max(cheep >= 0 ? Math.max(0, Math.sin(cheep * Math.PI * 5)) * f.awake : 0, clamp01(f.say * 2));
+      const cheep = f.act(3, 5, 1.1), say = Math.max(cheep >= 0 ? Math.max(0, Math.sin(cheep * Math.PI * 5)) * f.awake : 0, beakOpen(f));
       piece.turn(face.lower, say * 0.42, 0, 0);
       const heat = f.t * (2.2 + f.joy * 5 + f.world.study * 1.2);
       crest.forEach((one, i) => one.tail.pose(one.bend + Math.sin(f.c * 0.8) * 0.1, one.wave + 0.04 + f.joy * 0.2, heat + i * 1.1, 0.12, 0.84 + k * 0.16 + Math.sin(f.t * 6 + i * 2) * 0.04 + burn * 0.7));
@@ -374,7 +374,7 @@ export function buildStarWhale(young?: Young<{ d: WhaleDress; head: WhaleHead; b
       // It looks about, blinks and sleeps (souls/creatures.ts); it hums as it blows.
       look.live(f, 4, f.awake > 0.2 ? smooth((f.awake - 0.2) / 0.5) : 0);
       piece.move(look.group, 0, (DOWN[1] - UP[1]) * (1 - k), (DOWN[2] - UP[2]) * (1 - k));
-      head.mouth.set(Math.max(jet >= 0 && jet < 0.35 ? bump(jet / 0.35) * 0.5 : 0, clamp01(f.say * 2)));
+      head.mouth.say(f, jet >= 0 && jet < 0.35 ? bump(jet / 0.35) * 0.5 : 0);
       piece.turn(hat, Math.sin(f.t * 1.3) * 0.05 - (jet >= 0 && jet < 0.3 ? bump(jet / 0.3) * 0.5 : 0), 0, 0);
       lit.emissiveIntensity = 0.75 + Math.sin(f.t * 2.1) * 0.2 + f.night * 0.4;
       twinkle.show();
@@ -430,6 +430,8 @@ export function buildCloudLamb(young?: Young<{ d: LambDress; head: LambHead; hor
     return f => {
       const k = smooth(f.awake), wet = f.world.rain, cold = f.world.snow;
       look.live(f, 6, f.awake > 0.3 ? smooth((f.awake - 0.3) / 0.4) : 0);
+      // Its mouth was made and never opened: it says its words now.
+      head.mouth.say(f);
       // It walks on it as you would on a bed.
       const spring = f.act(1, 7, 2.4), jump = Math.max(spring >= 0 ? Math.abs(Math.sin(spring * Math.PI * 3)) * (1 - spring * 0.4) * k : 0, f.joy * Math.abs(Math.sin(f.t * 8)));
       piece.move(lamb, Math.sin(f.c * 0.4) * 0.02, jump * 0.085 - (1 - k) * 0.045, 0);
@@ -510,13 +512,23 @@ export function buildForestFawn(young?: Young<{ look: Animal; front: (x: number,
     const petals = new Motes(piece, pendant, 10, sakuraPetal(0.02, petalOf).geometry, petalOf);
     const snore = new Snore(piece, face, [0.5, 0.4, 0.5], 0.24);
     const breeze = new Glow(piece, pendant, 0xffe0a0, 0.5);
+    // Its nose, which says its words (deerShape.ts marks it).
+    let nose: THREE.Object3D | null = null;
+    look.head.traverse(part => { if (part.userData.nose) nose ??= part; });
+    const noseRest = (nose as THREE.Object3D | null)?.position.y ?? 0;
     return f => {
       const k = smooth(f.awake);
       look.live(f, 12, f.awake > 0.3 ? smooth((f.awake - 0.3) / 0.4) : 0);
       piece.move(face, 0, -(1 - k) * 0.045 + f.joy * 0.012, (1 - k) * 0.012);
       look.head.rotation.x += (1 - k) * 0.3;
       look.head.rotation.z += Math.sin(f.c * 0.5) * 0.06 + (1 - k) * 0.16;
-      look.ears.forEach((ear, i) => { const flick = f.act(3 + i * 4, 4.5 + i, 0.5); ear.rotation.z = (i ? 1 : -1) * (-(1 - k) * 0.42 + (flick >= 0 ? Math.sin(flick * Math.PI * 4) * 0.3 * k : 0) + f.joy * 0.3); });
+      /* No mouth to say it with, and its face stays as it is (Chi's own dog's):
+         its ears lift and its nose twitches on each syllable (Chi, 2026-12-20:
+         用身體別的部分跟著念). */
+      const talk = f.mouth;
+      look.ears.forEach((ear, i) => { const flick = f.act(3 + i * 4, 4.5 + i, 0.5); ear.rotation.z = (i ? 1 : -1) * (-(1 - k) * 0.42 + (flick >= 0 ? Math.sin(flick * Math.PI * 4) * 0.3 * k : 0) + f.joy * 0.3 + talk * 0.32); });
+      const said = nose as THREE.Object3D | null;
+      if (said) { said.position.y = noseRest + talk * 0.012; said.rotation.x = -0.3 - talk * 0.12; }
       // Two are always out; the day's words open the rest. A finger opens them all.
       const open = 2 + f.world.study * (blooms.length - 2);
       blooms.forEach(({ one, spring }, i) => {
@@ -581,7 +593,7 @@ export function buildAxolotl(stage: 0 | 1 = 0): THREE.Object3D {
     return f => {
       const k = smooth(f.awake), glad = Math.max(f.joy, f.world.rain * 0.5);
       face.look.live(f, 8, f.awake);
-      face.mouth.set(clamp01(f.say * 2));
+      face.mouth.say(f);
       piece.move(head, Math.sin(f.c * 0.8) * 0.008, -(1 - k) * 0.028 + Math.sin(f.t * 1.4) * 0.004, 0);
       piece.turn(head, (1 - k) * 0.18, 0, Math.sin(f.c * 0.62) * 0.12 + (1 - k) * 0.12 + f.joy * Math.sin(f.t * 12) * 0.14);
       piece.size(smile, 1 + glad * 0.06, 1, 1 + glad * 0.01);
