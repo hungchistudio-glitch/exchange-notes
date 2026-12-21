@@ -1,4 +1,5 @@
 import { DEFAULT_LEARNING_PAIR, isLanguageCode, type LanguageCode } from "@/lib/languages";
+import { hardness, type AskedWord } from "@/lib/review/hardness";
 import { createClient } from "@/lib/supabase/client";
 import { getSessionUser } from "@/lib/supabase/sessionUser";
 import { lastDeviceUser, noSessionOffline } from "@/lib/supabase/deviceUser";
@@ -29,6 +30,8 @@ export type ReviewWord = {
   translationExample?: string | null;
   /** The word's kind, for a review of one kind (lib/review/scope.ts). */
   category?: string;
+  /** How hard it has been for this reader (lib/review/hardness.ts); higher is harder. */
+  hard?: number;
 };
 
 type VocabularyRow = Record<string, unknown>;
@@ -92,11 +95,13 @@ export function mapReviewWord(
     Record<LanguageCode, string>
   >;
 
+  const term =
+    optionalString(texts[termLanguage]) ?? requiredString(row.word);
+
   return {
     id: requiredString(row.id),
 
-    term:
-      optionalString(texts[termLanguage]) ?? requiredString(row.word),
+    term,
     termLanguage,
 
     translation:
@@ -113,6 +118,8 @@ export function mapReviewWord(
       optionalString(row.translated_example),
 
     category: optionalString(row.category) ?? undefined,
+
+    hard: hardness(row as AskedWord, term),
   };
 }
 

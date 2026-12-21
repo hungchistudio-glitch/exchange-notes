@@ -31,7 +31,8 @@ export type TrialPhrase = {
   renderings: Record<LanguageCode, TrialRendering>;
 };
 
-const DOLPHIN: Record<LanguageCode, TrialRendering> = {
+/** The one word the landing page tries out, in every language the app teaches. */
+export const TRIAL_WORD: Record<LanguageCode, TrialRendering> = {
   en: {
     text: "dolphin",
     note: "A small, quick whale that lives in groups and loves to play.",
@@ -62,9 +63,9 @@ const DOLPHIN: Record<LanguageCode, TrialRendering> = {
   },
 };
 
-const HAI_TUN: TrialPhrase = { speech: "zh-TW", renderings: DOLPHIN };
-const DELFINO: TrialPhrase = { speech: "it-IT", renderings: DOLPHIN };
-const DOLGORAE: TrialPhrase = { speech: "ko-KR", renderings: DOLPHIN };
+const HAI_TUN: TrialPhrase = { speech: "zh-TW", renderings: TRIAL_WORD };
+const DELFINO: TrialPhrase = { speech: "it-IT", renderings: TRIAL_WORD };
+const DOLGORAE: TrialPhrase = { speech: "ko-KR", renderings: TRIAL_WORD };
 
 /** The word a dictionary's journey uses, by the language it is in. */
 export function trialPhraseFor(phraseLang: string): TrialPhrase {

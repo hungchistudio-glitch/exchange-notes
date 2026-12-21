@@ -17,6 +17,7 @@ import {
   BellOff,
   Check as CheckMark,
   EyeOff,
+  Flag,
   ListChecks,
   MoreVertical,
   Plus,
@@ -28,6 +29,7 @@ import {
 
 import useSheetMotion from "@/components/foundation/overlays/useSheetMotion";
 import OverlayPortal from "@/components/foundation/overlays/OverlayPortal";
+import PersonSafety from "@/components/friends/PersonSafety";
 import HighlightedMessageBody from "@/components/messages/HighlightedMessageBody";
 import NewsCardMessage from "@/components/messages/NewsCardMessage";
 import DecodeSlot from "@/components/messages/DecodeSlot";
@@ -315,6 +317,7 @@ export default function ConversationRoom({
   const [savingCardId, setSavingCardId] = useState<number | null>(null);
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [safetyOpen, setSafetyOpen] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -1591,6 +1594,21 @@ export default function ConversationRoom({
                         <EyeOff size={16} strokeWidth={1.8} />
                         {copy.hub.archive}
                       </button>
+
+                      {friend ? (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            setSafetyOpen(true);
+                          }}
+                          className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm"
+                        >
+                          <Flag size={16} strokeWidth={1.8} />
+                          {t.friends.safety.title}
+                        </button>
+                      ) : null}
                     </div>
                   </>
                 )}
@@ -2162,6 +2180,15 @@ export default function ConversationRoom({
           onRetry={() => void loadFriends()}
         />
       )}
+
+      {friend ? (
+        <PersonSafety
+          open={safetyOpen}
+          person={friend}
+          onClose={() => setSafetyOpen(false)}
+          onBlocked={() => setCanContact(false)}
+        />
+      ) : null}
     </main>
   );
 }

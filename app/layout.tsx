@@ -5,6 +5,7 @@ import OrbitField from "@/components/foundation/ambience/OrbitField";
 import PressFeedback from "@/components/foundation/interaction/PressFeedback";
 import { DevicePreferencesProvider } from "@/contexts/DevicePreferencesContext";
 import { COLOR_SCHEME, THEME_COLOR, rootFontSizeFor } from "@/lib/appPreferences";
+import { aiOffHere } from "@/lib/ai/region";
 import { getInterfaceLanguageMeta } from "@/lib/languages";
 import { loadTranslations } from "@/lib/i18n";
 import {
@@ -16,6 +17,7 @@ import {
 
 import "./globals.css";
 import KeyActs from "@/components/motion/KeyActs";
+import CrashWatcher from "@/components/foundation/CrashWatcher";
 import FrameBridge from "@/components/foundation/FrameBridge";
 import { SITE_ORIGIN } from "@/lib/site";
 import { FONT_STYLESHEET_ORDER, FONT_STYLESHEETS as SHEETS } from "@/lib/fonts/selfHostedFonts";
@@ -173,6 +175,8 @@ export default async function RootLayout({
        */
       data-scroll-behavior="smooth"
       data-interface-mode={interfaceMode}
+      /* Read by the screens that explain it (lib/ai/regionClient.ts). */
+      data-ai-off={(await aiOffHere()) ? "region" : undefined}
       /*
        * The attribute is written imperatively too, by InterfaceModeProvider,
        * the moment the mode changes — and that write is the one that must
@@ -261,6 +265,8 @@ export default async function RootLayout({
         */}
         <OrbitField />
         <PressFeedback />
+        {/* What breaks on a reader's screen, told to the owner without what they wrote. */}
+        <CrashWatcher />
         {/* The phone-width column on a computer or tablet (lib/frame/phoneFrame.ts). */}
         <FrameBridge />
         {/* Keys whose icon acts out their word (lib/motion/keyActs.ts). */}

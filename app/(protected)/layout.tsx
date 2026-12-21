@@ -22,8 +22,10 @@ import EnergyRewardObserver from "@/components/shop/EnergyRewardObserver";
 import SoulWorldSync from "@/components/shop/SoulWorldSync";
 import EggMoment from "@/components/family/EggMoment";
 import EvolutionCapsuleMount from "@/components/family/EvolutionCapsuleMount";
+import StayMount from "@/components/stay/StayMount";
 import { AppTutorialCoach } from "@/components/tutorial/TutorialCoach";
 import OnDeviceVisionWarmup from "@/components/foundation/OnDeviceVisionWarmup";
+import TrialWordCarry from "@/components/foundation/TrialWordCarry";
 import FontWarmup from "@/components/foundation/FontWarmup";
 import OfflinePageKeeper from "@/components/foundation/OfflinePageKeeper";
 import MicGuideMount from "@/components/voice/MicGuideMount";
@@ -206,6 +208,8 @@ export default async function ProtectedLayout({
         <VocabularyProvider>
           {/* Cookies landing, wherever the reader earned them (components/shop). */}
           <EnergyRewardObserver key={user.id} userId={user.id} />
+          {/* The word kept on the landing page, before there was an account. */}
+          <TrialWordCarry userId={user.id} />
           {/* What Yumi's living pieces know of the reader's day (lib/yumi3d/souls). */}
           <SoulWorldSync />
           {/* The word that fills the egg flies into it, and its last words are counted down (components/family). */}
@@ -241,6 +245,8 @@ export default async function ProtectedLayout({
               it draws nothing at all unless a reader is mid-tour.
             */}
             <AppTutorialCoach />
+            {/* The reminder offered, the welcome back, the first seven days (components/stay). */}
+            <StayMount />
             <OnDeviceVisionWarmup />
             {/* The app's type for the reader's languages, kept on the phone. */}
             <FontWarmup />

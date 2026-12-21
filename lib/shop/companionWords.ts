@@ -1,3 +1,4 @@
+import { hardness } from "@/lib/review/hardness";
 import type { VocabularyItem } from "@/lib/types/app";
 import { isDue } from "@/lib/review/analytics";
 import { getVocabularyCardSides, type VocabularyCardSides } from "@/lib/vocabulary/cardSides";
@@ -22,6 +23,8 @@ import type { GrowthStage } from "./growth";
    loses nothing. A word it is keeping for the reader (lib/shop/petWords.ts,
    忘記的字牠幫你收著) comes before all of them. */
 
+export { hardness };
+
 export type CompanionWord = { item: VocabularyItem; sides: VocabularyCardSides };
 
 /** Of so many waiting longest, one is picked. */
@@ -29,23 +32,6 @@ const AMONG = 7;
 
 /** The easiest share of the reader's words a companion of this size passes over. */
 export const PASSED_OVER: Readonly<Record<GrowthStage, number>> = { 0: 0.25, 1: 0.375, 2: 0.5, 3: 0.625, 4: 0.75 };
-
-/* Kanji, kana and hanzi carry about two letters' worth each; Hangul a little less. */
-const WIDE = /[぀-ヿ㐀-鿿豈-﫿]/;
-const HANGUL = /[가-힯]/;
-const lettersIn = (text: string) => [...text.trim()].reduce((n, ch) => n + (WIDE.test(ch) ? 2 : HANGUL.test(ch) ? 1.5 : /\s/.test(ch) ? 0 : 1), 0);
-
-/**
- * How hard one of the reader's own words has been for them: the times it
- * was forgotten, how often it was not got right, and how long it is. A word
- * never asked counts as half got right. Higher is harder.
- */
-export function hardness(item: VocabularyItem, text: string): number {
-  const asked = item.review_count ?? 0;
-  const missed = asked > 0 ? 1 - Math.min(asked, item.correct_count ?? 0) / asked : 0.5;
-  const marked = item.difficulty === "hard" ? 1 : item.difficulty === "easy" ? -0.5 : 0;
-  return (item.review_lapses ?? 0) * 1.2 + missed * 2 + Math.min(lettersIn(text), 18) / 6 + marked;
-}
 
 export function wordToSay(
   items: readonly VocabularyItem[],

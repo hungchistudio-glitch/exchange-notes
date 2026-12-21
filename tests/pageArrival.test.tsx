@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-html-link-for-pages -- plain links are what is being tested */
 import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -199,7 +200,6 @@ describe("the tap", () => {
         <a href="https://example.com/">Elsewhere</a>
         {/* jsdom's own address is "/": this page with another query. A
             plain anchor on purpose: the stage listens for any link. */}
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a href="/?tab=2">Here</a>
       </RouteStage>,
     );

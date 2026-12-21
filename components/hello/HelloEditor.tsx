@@ -9,6 +9,7 @@ import { useInterfaceMode } from "@/contexts/InterfaceModeContext";
 import { useVocabulary } from "@/contexts/VocabularyContext";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import useLexiconSearch from "@/hooks/lexicon/useLexiconSearch";
+import { aiOffHereOnDevice } from "@/lib/ai/regionClient";
 import type { HelloSenseKnown } from "@/lib/ai/prompts/helloSense";
 import { clearHelloDraft, knownFromLookup } from "@/lib/hello/draft";
 import { defaultPair, isValidPair } from "@/lib/hello/pairs";
@@ -449,7 +450,7 @@ export default function HelloEditor({
         </button>
         {phase === "failed" || phase === "limit" ? (
           <p role="status" className="text-center text-[0.875rem] text-ink-soft">
-            {phase === "limit" ? copy.createLimit : copy.createFailed}
+            {phase === "limit" ? (aiOffHereOnDevice() ? t.aiRegion.detail : copy.createLimit) : copy.createFailed}
           </p>
         ) : null}
       </div>

@@ -1,3 +1,4 @@
+import { AiRegionError, aiOffHere } from "@/lib/ai/region";
 import type { GoogleGenAI, Part } from "@google/genai";
 
 import { recordAiFailure } from "@/lib/ai/callLog";
@@ -270,6 +271,9 @@ export async function generateJson(
     shareTimeouts = true,
   }: GenerateJsonOptions,
 ): Promise<string> {
+  /* Before the try: a place is not a failure of the model's. */
+  if (await aiOffHere()) throw new AiRegionError();
+
   const timeout = Math.max(1_000, Math.round(timeoutMs));
   const startedAt = Date.now();
 

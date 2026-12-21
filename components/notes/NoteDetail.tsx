@@ -8,6 +8,7 @@ import AppHeader from "@/components/foundation/layout/AppHeader";
 import Screen from "@/components/foundation/layout/Screen";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import useOnline from "@/hooks/useOnline";
+import { aiOffHereOnDevice } from "@/lib/ai/regionClient";
 import { getInterfaceLanguageMeta, getLanguage, getLanguageName, LANGUAGE_CODES, type LanguageCode } from "@/lib/languages";
 import {
   createNote,
@@ -115,7 +116,7 @@ export default function NoteDetail({ noteId }: { noteId: string }) {
       track("notes.interpretation_completed", { targetLanguage: selectedLanguage });
     } catch (error) {
       console.error("Note interpretation request failed", error);
-      setInterpretError(copy.interpretError);
+      setInterpretError(aiOffHereOnDevice() ? t.aiRegion.detail : copy.interpretError);
     } finally {
       setInterpreting(false);
     }

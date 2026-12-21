@@ -17,8 +17,11 @@ export const APP_FONT_SIZE_COOKIE = "exchange-notes-font-size";
 const FONT_SIZE_STORAGE_KEY = "exchange-notes-font-size";
 const FONT_SIZE_EVENT = "exchange-notes-font-size-change";
 
+/** Set beside a language that was guessed, not picked (lib/i18n/firstVisit.ts). */
+export const GUESSED_LANGUAGE_COOKIE = "exchange-notes-interface-language-guessed";
+
 // A year, matching every other preference the server reads.
-const PREFERENCE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+export const PREFERENCE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
 export function readPreferenceCookie(name: string): string | null {
   if (typeof document === "undefined") return null;
@@ -39,6 +42,12 @@ function writePreferenceCookie(
   document.cookie =
     `${name}=${value}; path=/; max-age=` +
     `${PREFERENCE_COOKIE_MAX_AGE}; SameSite=Lax`;
+}
+
+function forgetPreferenceCookie(name: string) {
+  if (typeof document === "undefined") return;
+
+  document.cookie = `${name}=; path=/; max-age=0; SameSite=Lax`;
 }
 
 /*
@@ -436,15 +445,25 @@ export function getInterfaceLanguage(): InterfaceLanguage {
     INTERFACE_LANGUAGE_COOKIE,
   );
 
-  if (isInterfaceLanguage(cookie)) return cookie;
+  /* A guess (lib/i18n/firstVisit.ts) gives way to a language this device
+     remembers being picked: a browser that dropped the cookie but kept its
+     storage is not a first visit. */
+  const guessed =
+    readPreferenceCookie(GUESSED_LANGUAGE_COOKIE) !== null;
+
+  if (isInterfaceLanguage(cookie) && !guessed) return cookie;
 
   const saved = window.localStorage.getItem(
     INTERFACE_LANGUAGE_STORAGE_KEY,
   );
 
   if (!isInterfaceLanguage(saved)) {
-    return DEFAULT_INTERFACE_LANGUAGE;
+    return isInterfaceLanguage(cookie)
+      ? cookie
+      : DEFAULT_INTERFACE_LANGUAGE;
   }
+
+  if (guessed) forgetPreferenceCookie(GUESSED_LANGUAGE_COOKIE);
 
   /*
    * A device that chose its language before the cookie existed. Writing it
@@ -486,6 +505,8 @@ export function setInterfaceLanguage(
     INTERFACE_LANGUAGE_COOKIE,
     language,
   );
+  // Picked now, whatever it was before.
+  forgetPreferenceCookie(GUESSED_LANGUAGE_COOKIE);
 
   window.localStorage.setItem(
     INTERFACE_LANGUAGE_STORAGE_KEY,

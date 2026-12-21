@@ -33,6 +33,7 @@ import type {
   LexiconLookupError,
   LexiconSearch,
 } from "@/hooks/lexicon/useLexiconSearch";
+import { aiOffHereOnDevice } from "@/lib/ai/regionClient";
 import { knownFromLookup, saveHelloDraft } from "@/lib/hello/draft";
 import { peekImageCapture } from "@/lib/lexicon/pendingImageCapture";
 import type useLexiconSave from "@/hooks/lexicon/useLexiconSave";
@@ -235,6 +236,8 @@ export default function LexiconResults({
 }: LexiconResultsProps) {
   const { t, language: interfaceLanguage } = useTranslation();
   const copy = t.lexicon;
+  /* Refused for where the reader is, not for how much was asked today. */
+  const limitCopy = aiOffHereOnDevice() ? t.aiRegion : { title: copy.dailyLimitTitle, detail: copy.dailyLimitDetail };
   const { pair } = useDisplayLanguages();
 
   const { status, result, preview, error, savedMatches, query } = search;
@@ -627,10 +630,10 @@ export default function LexiconResults({
                     only when it comes back, and what still works meanwhile.
                   */}
                   <p className="text-[0.8125rem] font-semibold text-[var(--accent-amber-deep)]">
-                    {result?.dailyLimitReached ? copy.dailyLimitTitle : result?.quotaResetsAt ? copy.quotaTitle : copy.noTranslation}
+                    {result?.dailyLimitReached ? limitCopy.title : result?.quotaResetsAt ? copy.quotaTitle : copy.noTranslation}
                   </p>
                   <p className="mt-1 text-[0.8125rem] leading-5 text-[var(--accent-amber-deep)]/85">
-                    {result?.dailyLimitReached ? copy.dailyLimitDetail : result?.quotaResetsAt
+                    {result?.dailyLimitReached ? limitCopy.detail : result?.quotaResetsAt
                       ? copy.quotaDetail.replace(
                           "{time}",
                           formatResetTime(
@@ -749,7 +752,7 @@ export default function LexiconResults({
               )}
 
               {result?.dailyLimitReached && !entry.translationUnavailable && (
-                <p role="status" className="mt-4 rounded-[16px] border border-line bg-surface px-4 py-3 text-[0.75rem] leading-5 text-ink-soft">{copy.dailyLimitDetail}</p>
+                <p role="status" className="mt-4 rounded-[16px] border border-line bg-surface px-4 py-3 text-[0.75rem] leading-5 text-ink-soft">{limitCopy.detail}</p>
               )}
 
               {result?.degraded && !result.dailyLimitReached &&

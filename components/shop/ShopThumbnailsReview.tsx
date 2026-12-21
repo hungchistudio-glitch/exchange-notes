@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { CULTURAL_ITEMS } from "@/lib/shop/culturalCollection";
 import { RELEASED_ITEMS, RETIRED_ITEMS, SHOP_ITEMS, shopItem, type ShopItem } from "@/lib/shop/catalog";
+import { JOURNEY_GIFT_PIECE } from "@/lib/journey/gift";
 import { COMPANION_ITEMS, HATCHLING_ITEMS, isCompanion } from "@/lib/shop/companionCollection";
 import { isLivingSkinItem, LIVING_SKIN_ITEMS } from "@/lib/shop/livingSkinCollection";
 import { MYTHIC_ITEMS } from "@/lib/shop/mythicCollection";
@@ -38,7 +39,7 @@ export default function ShopThumbnailsReview() {
                       : collection === "starweaver" ? STARWEAVER_ITEMS
                         : collection === "nightscale" ? NIGHTSCALE_ITEMS
                           : collection === "companions" ? [...COMPANION_ITEMS, ...HATCHLING_ITEMS]
-                            : [...SHOP_ITEMS, ...RETIRED_ITEMS, ...MYTHIC_ITEMS, ...STARWEAVER_ITEMS, ...NIGHTSCALE_ITEMS, ...HATCHLING_ITEMS]);
+                            : [...SHOP_ITEMS, ...RETIRED_ITEMS, ...MYTHIC_ITEMS, ...STARWEAVER_ITEMS, ...NIGHTSCALE_ITEMS, ...HATCHLING_ITEMS, JOURNEY_GIFT_PIECE]);
         /* The Living Specimens and the companions at 384: their detail is what they are sold for,
            and a phone shows a card at three device pixels a point. */
         const fine = (item: ShopItem) => isLivingSkinItem(item.id) || isCompanion(item.id);

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 
 import useTranslation from "@/hooks/i18n/useTranslation";
 import type useVoiceInput from "@/hooks/useVoiceInput";
 import type { VoicePhase, VoiceNotice } from "@/hooks/useVoiceInput";
+import { aiOffHereOnDevice } from "@/lib/ai/regionClient";
 import { openMicGuide, setVoiceMic } from "@/lib/voice/signal";
 
 import styles from "./VoiceCapture.module.css";
@@ -201,6 +202,7 @@ export function VoiceMicButton({
 function noticeText(
   notice: VoiceNotice,
   copy: ReturnType<typeof useTranslation>["t"]["lexicon"]["voice"],
+  regionDetail: string,
 ) {
   switch (notice) {
     case "no-speech":
@@ -210,7 +212,7 @@ function noticeText(
     case "unavailable":
       return copy.unavailable;
     case "limit":
-      return copy.limit;
+      return aiOffHereOnDevice() ? regionDetail : copy.limit;
     case "mic-denied":
       return copy.micDenied;
     case "mic-busy":
@@ -267,7 +269,7 @@ export function VoiceCaptureStatus({
       <div role="status" className={`${styles.caption} ${className} text-[0.75rem] leading-5 ${tint}`}>
         {notice ? (
           <p className="m-0">
-            {noticeText(notice, copy)}
+            {noticeText(notice, copy, t.aiRegion.detail)}
             {notice === "mic-denied" ? (
               <>
                 {" "}

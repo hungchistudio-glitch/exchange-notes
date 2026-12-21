@@ -23,7 +23,8 @@ import type { ReviewGrade } from "@/types/vocabulary";
 import { SpeakKey, SpokenText } from "@/components/speech/Spoken";
 import MilestoneBanner from "@/components/review/MilestoneBanner";
 import { isWordYumiDoor, recapFromReview, reviewDoor, reviewExitHref } from "@/lib/navigation/cameFrom";
-import { parseReviewScope, scopedReviewWords } from "@/lib/review/scope";
+import { forgetAway, useAway } from "@/lib/review/away";
+import { EASY_CARDS, easiestDue, parseReviewScope, scopedReviewWords, startsItself } from "@/lib/review/scope";
 import { readCollectionScope } from "@/lib/vocabulary/collections";
 import { createClient } from "@/lib/supabase/client";
 import { canAnimate } from "@/lib/motion/canAnimate";
@@ -152,6 +153,7 @@ export default function ReviewPage() {
    */
   const door = reviewDoor(searchParams.get("from"));
   const cameFromVocabulary = door === "vocabulary";
+  const away = useAway();
   const recapDay = useSyncExternalStore(noSubscription, isRecapDay, () => false);
   /* Settings' "Continue review" says ?from=settings (Chi, 2026-11-20). */
   const exitHref = reviewExitHref(door);
@@ -310,9 +312,22 @@ export default function ReviewPage() {
     };
   }, [scopeCollectionId]);
 
+  /* A reminder's word, or the easiest few after days away: these begin by
+     themselves, and with nothing in them this is the ordinary review page. */
+  const itself = startsItself(scope) ? scope : null;
+  const itselfWords = itself && !loading
+    ? scopedReviewWords(itself.kind === "easy" ? dueWords : allWords, itself, null, null)
+    : [];
+
   const scopeView: { state: "loading" | "gone" | "error" } | { state: "ready"; name: string; emoji?: string; words: ReviewWord[] } | null =
     !scopeRequested
       ? null
+      : startsItself(scope)
+      ? loading
+        ? { state: "loading" }
+        : itselfWords.length > 0
+          ? { state: "ready", name: scope.kind === "word" ? itselfWords[0].term : t.stay.welcomeTitle, words: itselfWords }
+          : null
       : !scope
         ? { state: "gone" }
         : scope.kind === "category"
@@ -337,7 +352,7 @@ export default function ReviewPage() {
       if (startingRef.current) return;
       const source = (
         selectedMode === "due"
-          ? dueWords
+          ? only ? dueWords.filter((word) => only.includes(word.id)) : dueWords
           : selectedMode === "weak" || selectedMode === "scope"
             ? allWords.filter((word) => only?.includes(word.id))
             : allWords
@@ -376,6 +391,22 @@ export default function ReviewPage() {
     [dueWords, allWords, reviewLanguage],
   );
 
+  /* Started once for each address: coming back to it from the finished
+     review, or pressing Back out of the cards, does not deal them again. */
+  const startedItself = useRef<string | null>(null);
+  const itselfIds = itselfWords.map((word) => word.id).join(" ");
+  useEffect(() => {
+    if (!itselfIds || phase !== "landing" || startedItself.current === scopeText) return;
+    const timer = window.setTimeout(() => {
+      startedItself.current = scopeText;
+      void startSession("scope", itselfIds.split(" "));
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [itselfIds, phase, scopeText, startSession]);
+
+  /** What was due and has not been asked in this review. */
+  const restDue = dueWords.filter((word) => !queue.some((asked) => asked.id === word.id));
+
   async function handleGrade(grade: ReviewGrade) {
     const currentWord = queue[index];
 
@@ -409,6 +440,8 @@ export default function ReviewPage() {
 
     if (index + 1 >= queue.length) {
       setGrading(false);
+      // The few cards after days away are done: nothing more is said about it.
+      forgetAway();
       setPhase("complete");
       return;
     }
@@ -712,7 +745,7 @@ export default function ReviewPage() {
             copy.completedReviews,
           )}
           {" "}
-          {copy.completeDescription}
+          {itself?.kind === "easy" ? t.stay.enough : copy.completeDescription}
         </p>
 
         <Link
@@ -721,6 +754,20 @@ export default function ReviewPage() {
         >
           {exitLabel}
         </Link>
+
+        {/* One word from a reminder, or the easy few: the rest is offered, never pushed. */}
+        {itself && mode === "scope" && restDue.length > 0 ? (
+          <button
+            type="button"
+            aria-busy={starting}
+            disabled={starting}
+            onClick={() => void startSession("due", restDue.map((word) => word.id))}
+            data-review-rest=""
+            {...rise(4, "mt-3 flex h-12 items-center justify-center rounded-full border border-line px-6 text-sm font-semibold disabled:opacity-50")}
+          >
+            {plural(restDue.length, locale, t.stay.restOne, t.stay.restOther, { count: restDue.length.toLocaleString(locale) })}
+          </button>
+        ) : null}
       </>
     );
 
@@ -870,6 +917,27 @@ export default function ReviewPage() {
           </div>
         ) : (
           <>
+            {/* After days away, the easiest few before the whole pile (Chi, 2026-12-21: 久沒來的人的歡迎回來). */}
+            {away !== null && dueWords.length > EASY_CARDS ? (
+              <button
+                type="button"
+                data-flip=""
+                data-review-welcome=""
+                aria-busy={starting}
+                disabled={starting}
+                onClick={() => void startSession("scope", easiestDue(dueWords).map((word) => word.id))}
+                className="hud-panel mt-4 flex w-full items-center justify-between gap-3 rounded-[22px] border border-line bg-white px-5 py-4 text-left disabled:opacity-50"
+              >
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold">{t.stay.welcomeTitle}</span>
+                  <span className="mt-0.5 block text-[0.8125rem] text-ink-soft">
+                    {insertValues(t.stay.welcomeOther, { count: EASY_CARDS })}
+                  </span>
+                </span>
+                <ArrowRightIcon />
+              </button>
+            ) : null}
+
             {/* A milestone worth sharing, offered once (Chi, 2026-11-15). */}
             <MilestoneBanner from={recapFromReview(door)} />
 

@@ -4,6 +4,7 @@ import { cleanOutfit, shopItem, type YumiOutfit } from "./catalog";
 import { EGG_ID, EGG_VOICES, HATCHLING_ITEMS, allHatched, eggClue, eggNeeds, isHatchling, isLittleOne, type EggClue } from "./companionCollection";
 import type { Companionship } from "./growth";
 import { isMythic } from "./mythicCollection";
+import { JOURNEY_GIFT } from "@/lib/journey/gift";
 import { isNightscale } from "./nightscaleCollection";
 import { isStarweaver } from "./starweaverCollection";
 
@@ -212,7 +213,7 @@ export function createPreviewWallet(startingBalance = 240, startOwned: readonly 
       await settle();
       const item = shopItem(itemId);
       /* Limited pieces are won, never sold: the database refuses them too. */
-      if (!item || isMythic(itemId) || isStarweaver(itemId) || isNightscale(itemId) || isHatchling(itemId)) throw new Error("Unknown item.");
+      if (!item || isMythic(itemId) || isStarweaver(itemId) || isNightscale(itemId) || isHatchling(itemId) || itemId === JOURNEY_GIFT) throw new Error("Unknown item.");
       if (state.owned.includes(itemId)) return { status: "owned", state };
       if (itemId === EGG_ID && allHatched(new Set(state.owned))) throw new Error("Every egg has hatched.");
       if (state.balance < item.price) return { status: "insufficient", state };

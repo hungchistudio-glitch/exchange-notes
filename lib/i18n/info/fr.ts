@@ -32,7 +32,7 @@ const info: InfoCopy = {
       { title: "Se protéger et protéger les autres", body: "N’envoyez pas de mots de passe, de pièces d’identité, de coordonnées de paiement ou de contenus privés sans autorisation. Cessez l’échange et contactez-nous si quelqu’un demande de l’argent, des codes de vérification ou des images intimes." },
       { title: "Vérifier les décisions importantes", body: "La lecture d’un menu ne garantit pas une liste complète des ingrédients ou allergènes ; demandez au restaurant. Pour les décisions médicales, juridiques, de sécurité personnelle ou autres décisions importantes, consultez un professionnel compétent ou une source officielle." },
     ],
-    contact: "Écrivez-nous en cas de contenu nuisible ou de problème dans un échange. Décrivez les faits sans joindre d’informations privées inutiles.",
+    contact: "Pour signaler ou bloquer quelqu’un, ouvrez le menu de votre conversation ou celui à côté de son nom dans Amis. Écrivez-nous en cas de contenu nuisible ou de problème dans un échange. Décrivez les faits sans joindre d’informations privées inutiles.",
   },
 };
 export default info;

@@ -3,7 +3,13 @@ import { NextResponse } from "next/server";
 
 import { canonicalPageUrl } from "@/lib/auth/canonicalOrigin";
 import { FRAME_PATH, shouldFrame } from "@/lib/frame/phoneFrame";
-import { INTERFACE_MODE_COOKIE } from "@/lib/appPreferences";
+import {
+  INTERFACE_LANGUAGE_COOKIE,
+  INTERFACE_MODE_COOKIE,
+  PREFERENCE_COOKIE_MAX_AGE,
+  isInterfaceLanguage,
+} from "@/lib/appPreferences";
+import { GUESSED_LANGUAGE_COOKIE, answerFirstVisit } from "@/lib/i18n/firstVisit";
 import { updateSession } from "@/lib/supabase/proxy";
 
 /*
@@ -42,7 +48,32 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
-  return updateSession(request);
+  /* Someone who has not chosen a language yet is met in their own
+     (lib/i18n/firstVisit.ts). On the request, so this same render is in it;
+     on the answer, so the browser hydrates with what the server drew. */
+  const stored = request.cookies.get(INTERFACE_LANGUAGE_COOKIE)?.value;
+  const answer = answerFirstVisit({
+    path: request.nextUrl.pathname,
+    stored: isInterfaceLanguage(stored) ? stored : null,
+    guessed: request.cookies.has(GUESSED_LANGUAGE_COOKIE),
+    acceptLanguage: request.headers.get("accept-language"),
+  });
+
+  if (answer.kind === "own-home") {
+    const home = request.nextUrl.clone();
+    home.pathname = "/";
+    return NextResponse.redirect(home, 307);
+  }
+
+  if (answer.kind === "keep") return updateSession(request);
+
+  request.cookies.set(INTERFACE_LANGUAGE_COOKIE, answer.language);
+  request.cookies.set(GUESSED_LANGUAGE_COOKIE, "1");
+  const response = await updateSession(request);
+  const lasting = { path: "/", maxAge: PREFERENCE_COOKIE_MAX_AGE, sameSite: "lax" } as const;
+  response.cookies.set(INTERFACE_LANGUAGE_COOKIE, answer.language, lasting);
+  response.cookies.set(GUESSED_LANGUAGE_COOKIE, "1", lasting);
+  return response;
 }
 
 export const config = {

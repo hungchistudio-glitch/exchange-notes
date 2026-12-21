@@ -10,7 +10,7 @@ const legal: LegalCopy = {
       "Exchange Notes est exploitée par Hungchi Studio, un studio indépendant tenu par une personne à New York.",
       "De votre compte Google, nous recevons uniquement votre nom, votre adresse e-mail, votre photo de profil et votre identifiant, et nous ne les utilisons que pour faire fonctionner votre compte.",
       "Les fonctions d’IA envoient le texte, les images ou l’audio concernés à Google Gemini. Nous utilisons l’offre gratuite de Gemini, dans laquelle Google peut utiliser ces contenus pour améliorer ses produits et des personnes peuvent les examiner : n’envoyez rien de sensible.",
-      "Nous ne vendons pas vos données, n’affichons pas de publicité et n’utilisons aucun traceur publicitaire ou d’analyse.",
+      "Nous ne vendons pas vos données, n’affichons pas de publicité et n’utilisons aucun traceur publicitaire ni outil d’analyse tiers. Les seuls chiffres d’utilisation que nous gardons sont nos propres totaux par jour, qui ne disent pas de qui il s’agit.",
       "Vous pouvez supprimer votre compte et ses données à tout moment dans Réglages → Supprimer le compte.",
     ],
     sections: [
@@ -37,16 +37,19 @@ const legal: LegalCopy = {
           "Notes et vocabulaire : mots, traductions, exemples, notes, sources, étiquettes, images enregistrées avec eux, collections et historique de révision.",
           "Messages et partages : messages, pièces jointes et mots que vous envoyez, notes que vous partagez, demandes d’ami et amitiés.",
           "Apprentissage et Yumi : scores de prononciation (nous gardons les scores, pas les enregistrements), résultats de révision, état de Yumi, capsules d’énergie et objets qu’elle porte.",
+          "Signalements et blocages : ce que vous nous signalez et la note que vous ajoutez, que seule l’équipe de l’app lit, et la liste des personnes que vous avez bloquées, que vous seul pouvez voir.",
         ],
       },
       {
         title: "Ce qui est collecté automatiquement",
         body: ["Quelques informations sont générées automatiquement pendant l’utilisation :"],
         points: [
-          "Abonnements aux notifications : si vous activez les rappels, le point de terminaison et les clés push de votre navigateur, le nom de l’appareil et le type de navigateur, ou le jeton push de votre iPhone, ainsi que votre fuseau horaire pour que les rappels arrivent à une heure raisonnable.",
+          "Abonnements aux notifications : si vous activez les rappels, le point de terminaison et les clés push de votre navigateur, le nom de l’appareil et le type de navigateur, ou le jeton push de votre iPhone, ainsi que votre fuseau horaire pour que les rappels arrivent à une heure raisonnable. Un rappel peut afficher l’un de vos mots enregistrés à réviser.",
           "Accès du widget : si vous connectez le widget de l’écran d’accueil, un jeton que nous ne conservons que sous forme hachée.",
           "Position approximative : le ciel de la boutique reflète la météo de l’endroit où vous êtes. Notre hébergeur déduit une position approximative de votre adresse IP ; nous l’arrondissons à environ 10 km, l’utilisons pour obtenir la météo et ne la conservons pas.",
           "Limites d’utilisation et erreurs : le nombre quotidien de requêtes d’IA par compte, pour appliquer la limite partagée, et des journaux d’appels d’IA échoués qui ne contiennent rien de vous.",
+          "Totaux par jour : combien de fois par jour la page d’accueil a été ouverte, son mot d’essai gardé, Commencer touché, et la page de connexion et son bouton Google utilisés, par langue d’interface. Chacun est un seul nombre par jour. Nous n’enregistrons ni qui, ni d’où, ni sur quel appareil.",
+          "Rapports de panne : quand un écran échoue, le message d’erreur technique, l’endroit de notre code où cela s’est produit, la page et le type de navigateur. Le texte cité, les adresses, les nombres et tout ce qui n’est pas en lettres latines sont retirés avant de quitter votre appareil, et aucun compte n’y est joint.",
           "Journaux serveur : nos fournisseurs d’hébergement et de base de données conservent des journaux techniques (adresse IP, type de navigateur, heure de la requête…) pour faire fonctionner et sécuriser le service.",
         ],
         after: [
@@ -65,6 +68,7 @@ const legal: LegalCopy = {
         body: [
           "Des fonctions comme la reconnaissance d’objets et de menus, la traduction, l’explication de mots, de notes et de messages, la recherche vocale et les interprétations de Yumi envoient depuis notre serveur le texte, le contexte de la note, l’image ou l’audio concernés à l’API Gemini de Google. Une partie de la reconnaissance par caméra s’effectue entièrement sur votre appareil et n’envoie rien. La reconnaissance vocale de votre navigateur ou de votre système peut être assurée par Apple, Google ou un autre fournisseur selon ses propres conditions.",
           "Exchange Notes utilise actuellement l’offre gratuite de Gemini. Selon les conditions de Google pour les services gratuits, Google peut utiliser les contenus qu’il reçoit et les réponses qu’il génère pour fournir, améliorer et développer ses produits et ses technologies d’apprentissage automatique, et des personnes peuvent les lire, les annoter et les traiter. N’envoyez pas d’informations sensibles — données de santé, pièces d’identité, mots de passe, données financières ou informations privées sur d’autres personnes — aux fonctions d’IA.",
+          "Les fonctions d’IA ne sont pas proposées dans l’Espace économique européen, au Royaume-Uni ni en Suisse, car les conditions de Google n’y autorisent pas l’offre gratuite. Pour l’appliquer, notre serveur lit à chaque fois le pays que notre hébergeur déduit de votre adresse IP, sans l’enregistrer.",
           "Les résultats de l’IA peuvent être erronés. Considérez les traductions, reconnaissances et interprétations culturelles comme des suggestions, pas comme des faits.",
         ],
       },
@@ -85,7 +89,7 @@ const legal: LegalCopy = {
       {
         title: "Qui voit quoi",
         body: [
-          "Les autres personnes connectées peuvent trouver votre profil public — nom affiché, Exchange ID, photo de profil et langues — pour vous ajouter en ami. Les messages, notes et mots partagés sont visibles par les personnes à qui vous les envoyez, qui peuvent en garder des copies ou des captures d’écran. Les photos de profil sont stockées à des adresses web publiques pour que les appareils de vos amis puissent les afficher ; toute personne disposant du lien peut voir la photo.",
+          "Les autres personnes connectées peuvent trouver votre profil public — nom affiché, Exchange ID, photo de profil et langues — pour vous ajouter en ami. Les messages, notes et mots partagés sont visibles par les personnes à qui vous les envoyez, qui peuvent en garder des copies ou des captures d’écran. Les photos de profil sont stockées à des adresses web publiques pour que les appareils de vos amis puissent les afficher ; toute personne disposant du lien peut voir la photo. Si vous bloquez quelqu’un, cette personne ne peut plus vous écrire ni vous ajouter en ami, et elle n’en est pas informée.",
           "Nous ne vendons ni ne louons de données personnelles. Nous ne les communiquons qu’aux prestataires ci-dessus, lorsque la loi l’exige ou pour protéger la sécurité des personnes, ou, si l’app était cédée à un nouvel exploitant, à cet exploitant dans le cadre de cette politique, en vous en informant.",
         ],
       },
@@ -111,7 +115,7 @@ const legal: LegalCopy = {
       {
         title: "Vos choix et vos droits",
         body: [
-          "Vous pouvez à tout moment modifier votre profil, supprimer des notes, mots et messages, arrêter un partage, désactiver les notifications et changer les autorisations de caméra, de micro et de notifications. Vous pouvez supprimer tout votre compte dans Réglages → Supprimer le compte.",
+          "Vous pouvez à tout moment modifier votre profil, supprimer des notes, mots et messages, arrêter un partage, désactiver les notifications et changer les autorisations de caméra, de micro et de notifications. Vous pouvez supprimer tout votre compte dans Réglages → Supprimer le compte. Vous pouvez télécharger vos mots et notes enregistrés à tout moment dans Réglages → Exporter mes mots et notes.",
           "Selon l’endroit où vous vivez, vous pouvez aussi avoir le droit d’accéder à vos données, d’en obtenir une copie portable, de les rectifier, de les effacer, d’en limiter le traitement ou de vous y opposer, et de retirer votre consentement. À Taïwan, la loi sur la protection des données personnelles vous permet de consulter vos données, d’en demander l’accès et une copie, de les compléter ou de les corriger, et de nous demander d’arrêter de les collecter, de les traiter ou de les utiliser, ou de les supprimer. Écrivez-nous pour faire une demande ; nous répondrons sous 30 jours et devrons peut-être vérifier votre identité. Vous pouvez aussi saisir l’autorité de protection des données de votre pays.",
           "Nous ne vendons ni ne partageons d’informations personnelles à des fins de publicité comportementale intercontextuelle.",
         ],

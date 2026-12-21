@@ -21,10 +21,15 @@ import { useEffect, useSyncExternalStore } from "react";
    equals.
    ========================================================= */
 
-export type Speaker = "family-note" | "egg-note" | "evolution-capsule";
+export type Speaker = "family-note" | "egg-note" | "welcome-back" | "reminder-invite" | "journey-note" | "evolution-capsule";
 
 /** Lower first: what is said once in a pet's life before what waits. */
-const ORDER: Record<Speaker, number> = { "family-note": 0, "egg-note": 1, "evolution-capsule": 2 };
+const ORDER: Record<Speaker, number> = {
+  "family-note": 0, "egg-note": 1,
+  // What brings a reader back (components/stay, 2026-12-21).
+  "welcome-back": 2, "reminder-invite": 3, "journey-note": 4,
+  "evolution-capsule": 5,
+};
 
 /** How long a note must be in view before it counts as seen. */
 export const SEEN_AFTER_MS = 2_500;

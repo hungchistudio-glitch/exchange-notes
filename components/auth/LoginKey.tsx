@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { track } from "@/lib/analytics/track";
+
 import { blinkYumi } from "./loginPrint";
 import styles from "./LoginKey.module.css";
 
@@ -142,6 +144,7 @@ export default function LoginKey({ children }: { children: ReactNode }) {
     };
 
     const press = (x: number, y: number) => {
+      track("google_pressed");
       armIdle();
       key.removeAttribute("data-hint");
       if (yumi) blinkYumi(yumi);

@@ -2,20 +2,53 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import PageTitle from "@/components/foundation/layout/PageTitle";
+import CrashList from "@/components/reports/CrashList";
+import FunnelView from "@/components/reports/FunnelView";
 import StatusMessage from "@/components/foundation/feedback/StatusMessage";
+import SegmentedControl from "@/components/foundation/forms/SegmentedControl";
+import PageTitle from "@/components/foundation/layout/PageTitle";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import type { ContentReport } from "@/lib/reports";
 
 /* =========================================================
-   The owner's reading of readers' reports (Chi, 2026-11-16: 回報問題)
+   The owner's page (Chi, 2026-11-16: 回報問題; 2026-12-21: 匿名漏斗數字,
+   當機自動回報)
 
-   Every open report, newest first, with what it is about, where it was
-   sent from and the reader's note; "Done" closes one. Only the owner gets
-   here (app/(protected)/reports/page.tsx), and /api/reports checks again.
+   Three things only the owner reads: every open report from a reader, what
+   broke on readers' screens, and the app's own daily totals. Only the owner
+   gets here (app/(protected)/reports/page.tsx), and each route checks again.
    ========================================================= */
 
+type Tab = "reports" | "crashes" | "numbers";
+
 export default function ReportsReview() {
+  const { t } = useTranslation();
+  const copy = t.reports;
+  const [tab, setTab] = useState<Tab>("reports");
+  const subtitle = { reports: copy.reviewSubtitle, crashes: copy.crashesSubtitle, numbers: copy.numbersSubtitle }[tab];
+
+  return (
+    <main className="mx-auto w-full max-w-xl pb-28">
+      <PageTitle title={copy.reviewTitle} subtitle={subtitle} back={{ href: "/profile", label: t.settings.title }} />
+      <div className="mt-6 space-y-3 px-4 sm:px-6">
+        <SegmentedControl<Tab>
+          fill
+          groupLabel={copy.tabs.label}
+          value={tab}
+          onChange={setTab}
+          options={(["reports", "crashes", "numbers"] as const).map((value) => ({
+            value,
+            content: copy.tabs[value],
+            label: copy.tabs[value],
+          }))}
+        />
+        {tab === "reports" ? <ReportList /> : tab === "crashes" ? <CrashList /> : <FunnelView />}
+      </div>
+    </main>
+  );
+}
+
+function ReportList() {
   const { t, language } = useTranslation();
   const copy = t.reports;
   const [reports, setReports] = useState<ContentReport[] | null>(null);
@@ -58,40 +91,37 @@ export default function ReportsReview() {
   });
 
   return (
-    <main className="mx-auto w-full max-w-xl pb-28">
-      <PageTitle title={copy.reviewTitle} subtitle={copy.reviewSubtitle} back={{ href: "/profile", label: t.settings.title }} />
-      <div className="mt-6 space-y-3 px-4 sm:px-6">
-        {failed ? <StatusMessage tone="danger">{copy.failed}</StatusMessage> : null}
-        {reports && reports.length === 0 ? <StatusMessage>{copy.reviewEmpty}</StatusMessage> : null}
-        {reports?.map((report) => (
-          <article key={report.id} className="hud-panel rounded-3xl border border-black/[0.06] bg-white p-4" data-report-id={report.id}>
-            <div className="flex items-baseline justify-between gap-3 text-[0.75rem] text-ink-faint">
-              <span className="font-semibold">
-                {copy.surfaces[report.surface]}
-                {report.language ? ` · ${report.language}` : ""}
-              </span>
-              <time dateTime={report.createdAt}>{when.format(new Date(report.createdAt))}</time>
-            </div>
-            <p className="font-cjk mt-2 break-words text-[0.9375rem] font-semibold text-ink-strong" lang={report.language ?? undefined}>
-              {report.quoted || report.itemKey}
-            </p>
-            {report.note ? <p className="font-cjk mt-2 whitespace-pre-wrap break-words text-sm text-ink-soft">{report.note}</p> : null}
-            <div className="mt-3 flex items-center justify-between gap-3">
-              <code className="truncate text-[0.6875rem] text-ink-faint">
-                {report.itemKey}
-                {report.page ? ` · ${report.page}` : ""}
-              </code>
-              <button
-                type="button"
-                onClick={() => void resolve(report.id)}
-                className="ob-key inline-flex min-h-[36px] shrink-0 items-center rounded-full border border-line px-4 text-[0.8125rem] font-semibold text-ink-strong"
-              >
-                {copy.resolve}
-              </button>
-            </div>
-          </article>
-        ))}
-      </div>
-    </main>
+    <>
+      {failed ? <StatusMessage tone="danger">{copy.failed}</StatusMessage> : null}
+      {reports && reports.length === 0 ? <StatusMessage>{copy.reviewEmpty}</StatusMessage> : null}
+      {reports?.map((report) => (
+        <article key={report.id} className="hud-panel rounded-3xl border border-black/[0.06] bg-white p-4" data-report-id={report.id}>
+          <div className="flex items-baseline justify-between gap-3 text-[0.75rem] text-ink-faint">
+            <span className="font-semibold">
+              {copy.surfaces[report.surface]}
+              {report.language ? ` · ${report.language}` : ""}
+            </span>
+            <time dateTime={report.createdAt}>{when.format(new Date(report.createdAt))}</time>
+          </div>
+          <p className="font-cjk mt-2 break-words text-[0.9375rem] font-semibold text-ink-strong" lang={report.language ?? undefined}>
+            {report.quoted || report.itemKey}
+          </p>
+          {report.note ? <p className="font-cjk mt-2 whitespace-pre-wrap break-words text-sm text-ink-soft">{report.note}</p> : null}
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <code className="truncate text-[0.6875rem] text-ink-faint">
+              {report.itemKey}
+              {report.page ? ` · ${report.page}` : ""}
+            </code>
+            <button
+              type="button"
+              onClick={() => void resolve(report.id)}
+              className="ob-key inline-flex min-h-[36px] shrink-0 items-center rounded-full border border-line px-4 text-[0.8125rem] font-semibold text-ink-strong"
+            >
+              {copy.resolve}
+            </button>
+          </div>
+        </article>
+      ))}
+    </>
   );
 }

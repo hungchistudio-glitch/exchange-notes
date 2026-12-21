@@ -10,7 +10,7 @@ const legal: LegalCopy = {
       "Exchange Notes è gestita da Hungchi Studio, uno studio indipendente condotto da una persona a New York.",
       "Dal tuo account Google riceviamo solo nome, indirizzo email, foto del profilo e identificativo dell’account, e li usiamo solo per gestire il tuo account.",
       "Le funzioni di IA inviano il testo, le immagini o l’audio pertinenti a Google Gemini. Usiamo il livello gratuito di Gemini, in cui Google può usare questi contenuti per migliorare i suoi prodotti e delle persone possono esaminarli: non inviare nulla di sensibile.",
-      "Non vendiamo i tuoi dati, non mostriamo pubblicità e non usiamo tracker pubblicitari o di analisi.",
+      "Non vendiamo i tuoi dati, non mostriamo pubblicità e non usiamo tracker pubblicitari né strumenti di analisi di terze parti. Gli unici numeri d’uso che conserviamo sono i nostri totali giornalieri, che non dicono di chi sono.",
       "Puoi eliminare il tuo account e i suoi dati in qualsiasi momento da Impostazioni → Elimina account.",
     ],
     sections: [
@@ -37,16 +37,19 @@ const legal: LegalCopy = {
           "Note e vocabolario: parole, traduzioni, esempi, note, fonti, etichette, immagini salvate con esse, raccolte e cronologia dei ripassi.",
           "Messaggi e condivisioni: messaggi, allegati e parole che invii, note che condividi, richieste di amicizia e amicizie.",
           "Apprendimento e Yumi: punteggi di pronuncia (conserviamo i punteggi, non le registrazioni), risultati dei ripassi, lo stato di Yumi, le capsule energia e gli oggetti che indossa.",
+          "Segnalazioni e blocchi: ciò che ci segnali e la nota che aggiungi, letta solo dal team dell’app, e l’elenco delle persone che hai bloccato, visibile solo a te.",
         ],
       },
       {
         title: "Ciò che viene raccolto automaticamente",
         body: ["Durante l’uso dell’app vengono generate automaticamente alcune informazioni:"],
         points: [
-          "Iscrizioni alle notifiche: se attivi i promemoria, l’endpoint e le chiavi push del browser, il nome del dispositivo e il tipo di browser, oppure il token push del tuo iPhone, oltre al tuo fuso orario perché i promemoria arrivino a un’ora ragionevole.",
+          "Iscrizioni alle notifiche: se attivi i promemoria, l’endpoint e le chiavi push del browser, il nome del dispositivo e il tipo di browser, oppure il token push del tuo iPhone, oltre al tuo fuso orario perché i promemoria arrivino a un’ora ragionevole. Un promemoria può mostrare una delle tue parole salvate da ripassare.",
           "Accesso del widget: se colleghi il widget della schermata Home, un token che conserviamo solo in forma di hash.",
           "Posizione approssimativa: il cielo del negozio mostra il meteo del luogo in cui ti trovi. Il nostro hosting ricava una posizione approssimativa dal tuo indirizzo IP; la arrotondiamo a circa 10 km, la usiamo per ottenere il meteo e non la conserviamo.",
           "Limiti d’uso ed errori: il numero giornaliero di richieste di IA per account, per applicare il limite condiviso, e registri delle chiamate di IA non riuscite che non contengono nulla di tuo.",
+          "Totali giornalieri: quante volte al giorno è stata aperta la pagina iniziale, è stata tenuta la sua parola di prova, è stato premuto Inizia e sono stati usati la pagina di accesso e il suo pulsante Google, per lingua dell’interfaccia. Ognuno è un solo numero al giorno. Non registriamo chi, da dove o con quale dispositivo.",
+          "Segnalazioni di errore: quando una schermata si rompe, il messaggio tecnico dell’errore, il punto del nostro codice in cui è avvenuto, la pagina e il tipo di browser. Il testo citato, gli indirizzi, i numeri e tutto ciò che non è in lettere latine vengono rimossi prima di lasciare il tuo dispositivo, e nessun account è allegato.",
           "Log del server: i nostri fornitori di hosting e database conservano log tecnici (come indirizzo IP, tipo di browser e ora della richiesta) per gestire e proteggere il servizio.",
         ],
         after: [
@@ -65,6 +68,7 @@ const legal: LegalCopy = {
         body: [
           "Funzioni come il riconoscimento di oggetti e menu, la traduzione, la spiegazione di parole, note e messaggi, la ricerca vocale e le interpretazioni di Yumi inviano dal nostro server il testo, il contesto della nota, l’immagine o l’audio pertinenti all’API Gemini di Google. Parte del riconoscimento tramite fotocamera avviene interamente sul tuo dispositivo e non invia nulla. Il riconoscimento vocale del browser o del sistema operativo può essere gestito da Apple, Google o da un altro fornitore secondo le proprie condizioni.",
           "Al momento Exchange Notes usa il livello gratuito di Gemini. In base alle condizioni di Google per i servizi gratuiti, Google può usare i contenuti che riceve e le risposte che genera per fornire, migliorare e sviluppare i propri prodotti e le tecnologie di apprendimento automatico, e delle persone possono leggerli, annotarli ed elaborarli. Non inviare informazioni sensibili — come dati sanitari, documenti d’identità, password, dati finanziari o informazioni private su altre persone — alle funzioni di IA.",
+          "Le funzioni di IA non sono offerte nello Spazio economico europeo, nel Regno Unito e in Svizzera, perché i termini di Google non vi consentono il livello gratuito. Per applicarlo, il nostro server legge ogni volta il Paese che il nostro host ricava dal tuo indirizzo IP e non lo conserva.",
           "I risultati dell’IA possono essere sbagliati. Considera traduzioni, riconoscimenti e interpretazioni culturali come suggerimenti, non come fatti.",
         ],
       },
@@ -85,7 +89,7 @@ const legal: LegalCopy = {
       {
         title: "Chi vede cosa",
         body: [
-          "Le altre persone che hanno effettuato l’accesso possono trovare il tuo profilo pubblico — nome visualizzato, Exchange ID, foto del profilo e lingue — per aggiungerti come amico. Messaggi, note e parole condivisi sono visibili alle persone a cui li invii, che possono conservarne copie o screenshot. Le foto del profilo sono archiviate a indirizzi web pubblici perché i dispositivi dei tuoi amici possano mostrarle; chiunque abbia il link può vedere la foto.",
+          "Le altre persone che hanno effettuato l’accesso possono trovare il tuo profilo pubblico — nome visualizzato, Exchange ID, foto del profilo e lingue — per aggiungerti come amico. Messaggi, note e parole condivisi sono visibili alle persone a cui li invii, che possono conservarne copie o screenshot. Le foto del profilo sono archiviate a indirizzi web pubblici perché i dispositivi dei tuoi amici possano mostrarle; chiunque abbia il link può vedere la foto. Se blocchi qualcuno, non potrà più scriverti né aggiungerti agli amici, e non ne viene informato.",
           "Non vendiamo né affittiamo dati personali. Li comunichiamo solo ai fornitori indicati sopra, quando la legge lo richiede o per proteggere la sicurezza delle persone, oppure, se l’app passasse a un nuovo gestore, a quel gestore nel rispetto di questa informativa e avvisandoti.",
         ],
       },
@@ -111,7 +115,7 @@ const legal: LegalCopy = {
       {
         title: "Le tue scelte e i tuoi diritti",
         body: [
-          "Puoi modificare il profilo, eliminare singole note, parole e messaggi, interrompere una condivisione, disattivare le notifiche e cambiare i permessi di fotocamera, microfono e notifiche in qualsiasi momento. Puoi eliminare l’intero account da Impostazioni → Elimina account.",
+          "Puoi modificare il profilo, eliminare singole note, parole e messaggi, interrompere una condivisione, disattivare le notifiche e cambiare i permessi di fotocamera, microfono e notifiche in qualsiasi momento. Puoi eliminare l’intero account da Impostazioni → Elimina account. Puoi scaricare le parole e le note salvate in qualsiasi momento da Impostazioni → Esporta parole e note.",
           "A seconda di dove vivi, potresti avere anche il diritto di accedere ai tuoi dati, ottenerne una copia portabile, rettificarli, cancellarli, limitarne o opporti al trattamento e revocare il consenso. A Taiwan, la legge sulla protezione dei dati personali ti consente di consultare i tuoi dati, chiederne la visione e una copia, integrarli o correggerli, e chiederci di smettere di raccoglierli, trattarli o usarli, oppure di cancellarli. Scrivici per presentare una richiesta; risponderemo entro 30 giorni e potremmo dover verificare la tua identità. Puoi anche presentare un reclamo all’autorità per la protezione dei dati del tuo paese.",
           "Non vendiamo né condividiamo informazioni personali per pubblicità comportamentale tra contesti diversi.",
         ],

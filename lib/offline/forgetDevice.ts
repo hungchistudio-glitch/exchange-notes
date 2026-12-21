@@ -59,6 +59,8 @@ const ACCOUNT_STORAGE_KEYS = [
   "exchange-notes:evolution-told",
   /** lib/shop/petWords — the words each little one keeps, its wish, its diary. */
   "exchange-notes:pet-words",
+  /** lib/journey/journey — how far this account's first seven days have come. */
+  "exchange-notes:journey",
   /** lib/supabase/deviceUser — whose copy this device holds. */
   "exchange-notes:device-user",
 ] as const;

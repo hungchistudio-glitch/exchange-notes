@@ -278,6 +278,25 @@ export async function fetchNotes(
   return hydrateSharedOwnerNames(supabase, notes);
 }
 
+/** Every note the reader wrote, for the export: all pages, and none that others shared. */
+export async function fetchOwnNotes(supabase: SupabaseClient, currentUserId: string): Promise<Note[]> {
+  const notes = new Map<string, Note>();
+  const pageSize = 200;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase
+      .from("notes")
+      .select(NOTE_SELECT)
+      .eq("user_id", currentUserId)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    const rows = (data ?? []) as unknown as NoteRow[];
+    for (const row of rows) notes.set(row.id, toNote(row, currentUserId));
+    if (rows.length < pageSize) return [...notes.values()];
+  }
+}
+
 export async function fetchNote(
   supabase: SupabaseClient,
   currentUserId: string,

@@ -6,19 +6,22 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 
 import Avatar from "@/components/foundation/media/Avatar";
 import PageTitle from "@/components/foundation/layout/PageTitle";
+import BlockedPeople from "@/components/friends/BlockedPeople";
 import FriendQrScanner from "@/components/friends/FriendQrScanner";
+import PersonSafety from "@/components/friends/PersonSafety";
 import HelloFriendsCard from "@/components/hello/HelloFriendsCard";
 import SwipeActionRow from "@/components/foundation/interaction/SwipeActionRow";
 import ClearFieldButton from "@/components/foundation/forms/ClearFieldButton";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import usePageOrigin from "@/hooks/usePageOrigin";
-import { UserX } from "lucide-react";
+import { MoreVertical, UserX } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import {
   findProfileByExchangeId,
   friendInviteUrl,
   FRIEND_INVITE_PARAM,
   getProfileById,
+  listBlockedPeople,
   listFriends,
   listIncomingRequests,
   removeFriend,
@@ -69,6 +72,11 @@ function FriendsPageContent() {
   const [loading, setLoading] = useState(true);
   const [respondingId, setRespondingId] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const [blocked, setBlocked] = useState<FriendProfile[]>([]);
+  /* Who the report-or-block sheet is about; kept while it slides away. */
+  const [safetyFor, setSafetyFor] = useState<FriendProfile | null>(null);
+  const [safetyPerson, setSafetyPerson] = useState<FriendProfile | null>(null);
+  if (safetyFor && safetyFor !== safetyPerson) setSafetyPerson(safetyFor);
 
   const loadData = useCallback(
     async (userId: string) => {
@@ -80,11 +88,12 @@ function FriendsPageContent() {
       // defaults — so one bad row could make an otherwise-healthy friends
       // list and a very real incoming request both silently disappear.
       // Each section now loads and fails independently.
-      const [profileResult, friendListResult, incomingListResult] =
+      const [profileResult, friendListResult, incomingListResult, blockedResult] =
         await Promise.allSettled([
           getProfileById(supabase, userId),
           listFriends(supabase, userId),
           listIncomingRequests(supabase, userId),
+          listBlockedPeople(supabase),
         ]);
 
       if (profileResult.status === "fulfilled") {
@@ -97,6 +106,10 @@ function FriendsPageContent() {
 
       if (incomingListResult.status === "fulfilled") {
         setIncoming(incomingListResult.value);
+      }
+
+      if (blockedResult.status === "fulfilled") {
+        setBlocked(blockedResult.value);
       }
 
       const firstFailure = [
@@ -215,6 +228,12 @@ function FriendsPageContent() {
             exchangeId: targetProfile.exchangeId,
           }),
         );
+      } else if (result.status === "blocked") {
+        setMessage(
+          insertValues(copy.safety.unblockFirst, {
+            exchangeId: targetProfile.exchangeId,
+          }),
+        );
       } else {
         setMessage(copy.banners.ownExchangeId);
       }
@@ -264,6 +283,13 @@ function FriendsPageContent() {
     } finally {
       setRemovingId(null);
     }
+  }
+
+  function handleBlocked(person: FriendProfile) {
+    setFriends((current) => current.filter((existing) => existing.id !== person.id));
+    setIncoming((current) => current.filter((request) => request.sender.id !== person.id));
+    setBlocked((current) => [person, ...current.filter((existing) => existing.id !== person.id)]);
+    setMessage(insertValues(copy.safety.blocked, { name: person.displayName ?? person.exchangeId }));
   }
 
   return (
@@ -457,6 +483,14 @@ function FriendsPageContent() {
                         ? copy.incoming.responding
                         : copy.incoming.accept}
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setSafetyFor(request.sender)}
+                      aria-label={insertValues(copy.safety.open, { name: request.sender.displayName ?? request.sender.exchangeId })}
+                      className="hit-44 relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-faint transition-colors hover:text-black"
+                    >
+                      <MoreVertical size={18} strokeWidth={1.9} aria-hidden="true" />
+                    </button>
                   </div>
                 </div>
               ))}
@@ -516,19 +550,47 @@ function FriendsPageContent() {
                       </div>
                     </div>
 
+                    <div className="flex shrink-0 items-center gap-1">
                     <Link
                       href={`/messages/new?friend=${encodeURIComponent(friend.id)}`}
                       className="shrink-0 rounded-full bg-black px-4 py-2 text-sm font-semibold text-white"
                     >
                       {t.messages.chatFallback}
                     </Link>
+                    <button
+                      type="button"
+                      onClick={() => setSafetyFor(friend)}
+                      aria-label={insertValues(copy.safety.open, { name: friend.displayName ?? friend.exchangeId })}
+                      className="hit-44 relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-faint transition-colors hover:text-black"
+                    >
+                      <MoreVertical size={18} strokeWidth={1.9} aria-hidden="true" />
+                    </button>
+                    </div>
                   </div>
                 </SwipeActionRow>
               ))}
             </div>
           )}
         </section>
+
+        <BlockedPeople
+          people={blocked}
+          onUnblocked={(person) => {
+            setBlocked((current) => current.filter((existing) => existing.id !== person.id));
+            setMessage(insertValues(copy.safety.unblocked, { name: person.displayName ?? person.exchangeId }));
+          }}
+          onFailed={() => setMessage(copy.safety.failed)}
+        />
       </div>
+
+      {safetyPerson ? (
+        <PersonSafety
+          open={safetyFor !== null}
+          person={safetyPerson}
+          onClose={() => setSafetyFor(null)}
+          onBlocked={handleBlocked}
+        />
+      ) : null}
     </main>
   );
 }

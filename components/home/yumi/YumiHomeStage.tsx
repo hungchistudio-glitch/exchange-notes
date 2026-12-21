@@ -44,6 +44,7 @@ import {
   shouldTouchOpened,
   touchOpened,
 } from "@/lib/pet/repository";
+import { noteLastOpened } from "@/lib/review/away";
 import type { Cookie, PetState } from "@/lib/pet/types";
 import { createClient } from "@/lib/supabase/client";
 import { getSessionUser } from "@/lib/supabase/sessionUser";
@@ -389,6 +390,7 @@ export default function YumiHomeStage({
            writes. Only the stamp is taken from the write's answer, so a
            cookie fed meanwhile is never overwritten by an older row. */
         setPetState(initial);
+        noteLastOpened(initial.last_opened_at);
 
         if (shouldTouchOpened(initial)) {
           void touchOpened(supabase, initial).then(({ state }) => {

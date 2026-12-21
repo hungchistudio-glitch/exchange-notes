@@ -10,7 +10,7 @@ const legal: LegalCopy = {
       "Exchange Notes is run by Hungchi Studio, an independent studio operated by one person in New York City.",
       "From your Google account we receive only your name, email address, profile photo and account ID, and use them only to run your account.",
       "AI features send the relevant text, images or audio to Google Gemini. We use Gemini’s free tier, under which Google may use that content to improve its products and people may review it, so please don’t send anything sensitive.",
-      "We don’t sell your data, don’t show ads and don’t use advertising or analytics trackers.",
+      "We don’t sell your data, don’t show ads and don’t use advertising or third-party analytics trackers. The only usage numbers we keep are our own daily totals, which don’t say who.",
       "You can delete your account and its data at any time in Settings → Delete account.",
     ],
     sections: [
@@ -37,16 +37,19 @@ const legal: LegalCopy = {
           "Notes and vocabulary: words, translations, examples, notes, sources, tags, pictures you save with them, collections and review history.",
           "Messages and sharing: messages, attachments and words you send, notes you share, friend requests and friendships.",
           "Learning and Yumi: pronunciation scores (we keep scores, not recordings), review results, Yumi’s state, energy capsules and the items she wears.",
+          "Reports and blocks: what you report to us and the note you add, which only the app’s team reads, and the list of people you have blocked, which only you can see.",
         ],
       },
       {
         title: "What is collected automatically",
         body: ["A little information is collected as the app runs:"],
         points: [
-          "Notification subscriptions: if you turn on reminders, your browser’s push endpoint and keys, the device name and browser type, or your iPhone’s push token, plus your time zone so reminders arrive at a sensible hour.",
+          "Notification subscriptions: if you turn on reminders, your browser’s push endpoint and keys, the device name and browser type, or your iPhone’s push token, plus your time zone so reminders arrive at a sensible hour. A reminder can show one of your own saved words that is due for review.",
           "Widget access: if you connect the home-screen widget, a token we store only in hashed form.",
           "Approximate location: the shop’s sky uses the weather where you are. Our host derives a rough position from your IP address; we round it to about 10 km, use it to fetch the weather and do not store it.",
           "Usage limits and errors: daily counts of AI requests per account, so the shared limit can be enforced, and records of failed AI calls that contain no content from you.",
+          "Daily totals: how many times a day the landing page was opened, its trial word was kept, Start was pressed, and the sign-in page and its Google key were used, by interface language. Each is a single number per day. We don’t record who, from where or on what device.",
+          "Crash reports: when a screen fails, the technical error message, where in our code it happened, the page and the kind of browser. Quoted text, addresses, numbers and anything not in Latin letters are removed before it leaves your device, and no account is attached.",
           "Server logs: our hosting and database providers keep technical logs (such as IP address, browser type and request time) to run and secure the service.",
         ],
         after: [
@@ -65,6 +68,7 @@ const legal: LegalCopy = {
         body: [
           "Features such as recognising objects and menus, translating, explaining words, notes and messages, voice lookup and Yumi’s interpretations send the relevant text, note context, image or audio from our server to Google’s Gemini API. Some camera recognition runs entirely on your device and sends nothing. Speech recognition in your browser or operating system may be handled by Apple, Google or another provider under their own terms.",
           "Exchange Notes currently uses Gemini’s unpaid tier. Under Google’s terms for unpaid services, Google may use the content it receives, and the responses it generates, to provide, improve and develop its products and machine-learning technologies, and human reviewers may read, annotate and process it. Please don’t send sensitive information — such as health details, identity documents, passwords, financial data or private details about other people — to AI features.",
+          "AI features are not offered in the European Economic Area, the United Kingdom or Switzerland, because Google’s terms don’t allow the free tier there. To apply this, our server reads the country our host derives from your IP address each time and does not store it.",
           "AI results can be wrong. Treat translations, recognitions and cultural interpretations as suggestions, not facts.",
         ],
       },
@@ -85,7 +89,7 @@ const legal: LegalCopy = {
       {
         title: "Who can see what",
         body: [
-          "Other signed-in people can find your public profile — display name, Exchange ID, profile photo and languages — so they can add you as a friend. Messages, shared notes and shared words are visible to the people you send them to, who may keep copies or screenshots. Profile photos are stored at public web addresses so friends’ devices can show them; anyone who has the link can view the photo.",
+          "Other signed-in people can find your public profile — display name, Exchange ID, profile photo and languages — so they can add you as a friend. Messages, shared notes and shared words are visible to the people you send them to, who may keep copies or screenshots. Profile photos are stored at public web addresses so friends’ devices can show them; anyone who has the link can view the photo. If you block someone, they can no longer message you or add you as a friend, and they are not told.",
           "We don’t sell or rent personal data. We disclose it only to the providers above, when required by law or to protect people’s safety, or, if the app is ever transferred to a new operator, to that operator under this policy, with notice to you.",
         ],
       },
@@ -111,7 +115,7 @@ const legal: LegalCopy = {
       {
         title: "Your choices and rights",
         body: [
-          "You can edit your profile, delete individual notes, words and messages, stop sharing, turn notifications off and change camera, microphone and notification permissions at any time. You can delete your whole account in Settings → Delete account.",
+          "You can edit your profile, delete individual notes, words and messages, stop sharing, turn notifications off and change camera, microphone and notification permissions at any time. You can delete your whole account in Settings → Delete account. You can download your saved words and notes at any time in Settings → Export my words and notes.",
           "Depending on where you live, you may also have the right to access your data, get a portable copy, correct it, delete it, restrict or object to its processing, and withdraw consent. In Taiwan, the Personal Data Protection Act gives you the right to inquire about, review, copy, supplement or correct your data, and to ask us to stop collecting, processing or using it, or to delete it. Email us to make a request; we will answer within 30 days and may need to confirm it is you. You may also complain to your local data protection authority.",
           "We don’t sell or share personal information for cross-context behavioural advertising.",
         ],

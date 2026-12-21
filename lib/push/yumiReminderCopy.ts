@@ -4,6 +4,7 @@ import {
   type LanguageCode,
 } from "@/lib/languages";
 import { loadTranslations } from "@/lib/i18n";
+import { insertValues } from "@/lib/utils";
 import type { TranslationLanguage } from "@/lib/i18n/types";
 
 /* =========================================================
@@ -17,6 +18,11 @@ import type { TranslationLanguage } from "@/lib/i18n/types";
    the reminder is understood, and the language being learned because a
    notification is a free moment of contact with it. This is a language app;
    the reminder to come back may as well teach a sentence.
+
+   With a word of the reader's own that is due (lib/push/dueWord.ts;
+   2026-12-21) the word is the title, said in the interface language only: a
+   title that named it twice would be cut off before the second half. The
+   body stays in both.
    ========================================================= */
 
 /** The two halves of a notification, already joined. */
@@ -61,6 +67,7 @@ function dictionaryFor(code: LanguageCode): TranslationLanguage {
 export async function yumiReminderCopy(
   interfaceLanguage: InterfaceLanguage,
   learningLanguage: LanguageCode | null | undefined,
+  word?: string | null,
 ): Promise<YumiReminderCopy> {
   const interfaceCode = INTERFACE_LANGUAGE_CODE[interfaceLanguage] ?? "en";
 
@@ -73,6 +80,13 @@ export async function yumiReminderCopy(
   const dictionaries = await Promise.all(
     codes.map((code) => loadTranslations(dictionaryFor(code))),
   );
+
+  if (word) {
+    return {
+      title: insertValues(dictionaries[0].stay.pushWordTitle, { word }),
+      body: [...new Set(dictionaries.map((dictionary) => dictionary.stay.pushWordBody))].join(SEPARATOR),
+    };
+  }
 
   const halves = dictionaries.map((dictionary) => ({
     title: dictionary.settings.yumiReminders.pushTitle,
