@@ -9,7 +9,7 @@ vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ auth: { getSess
 vi.mock("@/hooks/useDisplayLanguages", () => ({ default: () => ({ learningLanguage: "en", pair: ["en", "zh-TW"] }) }));
 vi.mock("@/hooks/i18n/useTranslation", () => ({ default: () => ({ t: english }) }));
 vi.mock("@/hooks/discover/useSignalRadar", () => ({ default: (props: { onScan: () => void }) => ({ scan: props.onScan }) }));
-vi.mock("@/components/discover/YumiSignalRadar", () => ({ default: ({ controller }: { controller: { scan: () => void } }) => <button onClick={controller.scan}>radar</button> }));
+vi.mock("@/components/discover/YumiRefreshKey", () => ({ default: ({ controller }: { controller: { scan: () => void } }) => <button onClick={controller.scan}>radar</button> }));
 vi.mock("@/components/discover/FeaturedStoryCard", () => ({ default: ({ card, onOpen }: { card: { id: string }; onOpen: () => void }) => <button onClick={onOpen}>story {card.id}</button> }));
 vi.mock("@/components/discover/StoryDetailSheet", () => ({ default: () => null }));
 vi.mock("@/components/discover/VocabularyDrawer", () => ({ default: () => null }));
