@@ -11,6 +11,7 @@ import {
 } from "@/lib/push/sendToUser";
 import { DEFAULT_INTERFACE_LANGUAGE } from "@/lib/appPreferences";
 import { readerLanguages } from "@/lib/push/readerLanguages";
+import { dueWordFor, reminderUrl } from "@/lib/push/dueWord";
 import { yumiReminderCopy } from "@/lib/push/yumiReminderCopy";
 import {
   createServiceClient,
@@ -367,6 +368,7 @@ export async function GET(
     candidates: 0,
     due: 0,
     delivered: 0,
+    withWord: 0,
     skippedDisabledLevel: 0,
     skippedWrongLocalHour: 0,
     skippedQuietHours: 0,
@@ -571,10 +573,20 @@ export async function GET(
           preference.user_id,
         );
 
+        /* One of their own words that is due, or none and the old line. */
+        const word = await dueWordFor(
+          supabase,
+          preference.user_id,
+          local.date,
+          now,
+        );
+        if (word) summary.withWord += 1;
+
         const copy = await yumiReminderCopy(
           reader?.interfaceLanguage ??
             DEFAULT_INTERFACE_LANGUAGE,
           reader?.learningLanguage ?? null,
+          word?.term,
         );
 
         const result =
@@ -584,7 +596,7 @@ export async function GET(
             {
               title: copy.title,
               body: copy.body,
-              url: "/vocabulary",
+              url: reminderUrl(word),
               tag:
                 `yumi-reminder-${local.date}`,
               renotify: false,

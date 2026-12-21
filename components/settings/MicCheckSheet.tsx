@@ -8,6 +8,7 @@ import { MicGuideSteps } from "@/components/voice/MicGuide";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import useCosmicMode from "@/hooks/useCosmicMode";
 import { isOnline } from "@/hooks/useOnline";
+import { aiOffHereOnDevice } from "@/lib/ai/regionClient";
 import { transcribeSpeech } from "@/lib/lexicon/voiceLookup";
 import { audioStuck, micDiagnostic, openMicrophone, sendMicDiagnostic, type MicFailure } from "@/lib/voice/micAccess";
 import { meterStream } from "@/lib/voice/signal";
@@ -221,7 +222,7 @@ export default function MicCheckSheet({ open, onClose }: { open: boolean; onClos
           {typeof hearing === "object" ? (
             <>{copy.hearingOk} <q className="text-ink-strong">{hearing.text}</q></>
           ) : hearing === "none" ? copy.hearingNone
-            : hearing === "limit" ? copy.hearingLimit
+            : hearing === "limit" ? (aiOffHereOnDevice() ? t.aiRegion.detail : copy.hearingLimit)
               : hearing === "offline" ? copy.hearingOffline
                 : null}
         </Step>

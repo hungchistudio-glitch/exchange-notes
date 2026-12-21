@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-html-link-for-pages -- a stand-in for the page's own key */
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";

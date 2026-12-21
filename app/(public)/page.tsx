@@ -2,9 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { redirect } from "next/navigation";
 
 import LandingPage from "@/components/landing/LandingPage";
+import StructuredData from "@/components/landing/StructuredData";
 import { readCurrentUser } from "@/lib/auth/currentUser";
-import { loadTranslations } from "@/lib/i18n";
-import { openGraphLocale } from "@/lib/info/metadata";
+import { buildHomeMetadata } from "@/lib/landing/homeMetadata";
 import { getServerInterfaceLanguage } from "@/lib/preferences/serverPreferences";
 import { createClient } from "@/lib/supabase/server";
 
@@ -19,38 +19,22 @@ export const viewport: Viewport = {
 };
 
 /*
- * In the reader's display language, read from the same cookie the page
- * itself renders from, so the tab title and a pasted link's preview match
- * the introduction underneath them.
+ * In the visitor's display language, read from the same cookie the page
+ * itself renders from (proxy.ts fills it on a first visit), so the tab title
+ * and a pasted link's preview match the introduction underneath them.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const language = await getServerInterfaceLanguage();
-  const { landingTitle: title, landingDescription: description } = (
-    await loadTranslations(language)
-  ).meta;
-
-  return {
-    /* Its own whole title, not "… · Exchange Notes": it already says it. */
-    title: { absolute: title },
-    description,
-    openGraph: {
-      title,
-      description,
-      type: "website",
-      siteName: "Exchange Notes",
-      locale: openGraphLocale(language),
-    },
-    /* The large card, so the preview picture (opengraph-image.png, drawn by
-       scripts/landing-og-image.mjs) shows at its size. */
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-    },
-  };
+  return buildHomeMetadata(await getServerInterfaceLanguage(), "/");
 }
 
 export default async function LandingRoute() {
+  const landing = (
+    <>
+      <StructuredData language={await getServerInterfaceLanguage()} />
+      <LandingPage />
+    </>
+  );
+
   /*
    * The product tour itself is deliberately backend-free. A preview build,
    * design review, or local checkout without production credentials should
@@ -62,7 +46,7 @@ export default async function LandingRoute() {
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
     !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
   ) {
-    return <LandingPage />;
+    return landing;
   }
 
   const supabase = await createClient();
@@ -80,5 +64,5 @@ export default async function LandingRoute() {
     redirect("/home");
   }
 
-  return <LandingPage />;
+  return landing;
 }

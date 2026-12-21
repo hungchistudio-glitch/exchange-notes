@@ -238,7 +238,9 @@ export type SendRequestResult =
   | { status: "sent" }
   | { status: "already-friends" }
   | { status: "already-pending" }
-  | { status: "self" };
+  | { status: "self" }
+  /* The reader has blocked them, and has to lift that first. */
+  | { status: "blocked" };
 
 /** Send a friend request, handling the "already connected" cases gracefully. */
 export async function sendFriendRequest(
@@ -255,7 +257,8 @@ export async function sendFriendRequest(
     data !== "sent" &&
     data !== "already-friends" &&
     data !== "already-pending" &&
-    data !== "self"
+    data !== "self" &&
+    data !== "blocked"
   ) {
     throw new Error("Friend request returned an invalid status.");
   }
@@ -692,6 +695,31 @@ export async function removeFriend(
   });
 
   if (error) throw error;
+}
+
+/* =========================================================
+   Blocking (Chi, 2026-12-21: 封鎖與檢舉使用者)
+
+   The rules are the database's (*_block_people.sql): a block ends the
+   friendship, closes the notes shared either way, and from then on the
+   blocked person finds no such Exchange ID and can send no request. They
+   are not told, and the reader's list is readable by the reader alone.
+   ========================================================= */
+export async function blockPerson(supabase: SupabaseClient, personId: string): Promise<void> {
+  const { data, error } = await supabase.rpc("block_person", { p_person_id: personId });
+  if (error) throw error;
+  if (data !== true) throw new Error("Nobody was blocked.");
+}
+
+export async function unblockPerson(supabase: SupabaseClient, personId: string): Promise<void> {
+  const { error } = await supabase.rpc("unblock_person", { p_person_id: personId });
+  if (error) throw error;
+}
+
+export async function listBlockedPeople(supabase: SupabaseClient): Promise<FriendProfile[]> {
+  const { data, error } = await supabase.rpc("list_blocked_people");
+  if (error) throw error;
+  return ((data ?? []) as ProfileRow[]).map(toFriendProfile);
 }
 
 /**

@@ -32,7 +32,7 @@ const info: InfoCopy = {
       { title: "Protect yourself and others", body: "Do not submit passwords, identity documents, payment details, or private content you are not authorized to share. Stop interacting and contact us if someone asks for money, verification codes, or intimate images." },
       { title: "Check important decisions twice", body: "Menu recognition cannot guarantee complete ingredient or allergen information; ask the restaurant. For medical, legal, personal safety, or other significant decisions, consult an appropriate professional or official source." },
     ],
-    contact: "Email us about harmful content or problems with an exchange. Describe what happened without including unnecessary private information.",
+    contact: "To report or block someone, open the menu in your conversation or beside their name in Friends. Email us about harmful content or problems with an exchange. Describe what happened without including unnecessary private information.",
   },
 };
 export default info;

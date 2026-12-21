@@ -11,6 +11,7 @@ import Phrased from "@/components/foundation/text/Phrased";
 import { playLoginPrint } from "@/components/auth/loginPrint";
 import { playLoginArrival } from "@/components/landing/loginTransition";
 import useTranslation from "@/hooks/i18n/useTranslation";
+import { track } from "@/lib/analytics/track";
 import { markSignInArrival } from "@/lib/auth/signInArrival";
 import { getLearningLanguages } from "@/lib/languages";
 
@@ -29,6 +30,8 @@ export default function LoginScreen({ initialError = false }: LoginScreenProps) 
    * the address so a reload, or the app reopening on this page, does not
    * report a failure from earlier.
    */
+  useEffect(() => track("login_view"), []);
+
   useEffect(() => {
     if (initialError) window.history.replaceState(null, "", "/login");
   }, [initialError]);

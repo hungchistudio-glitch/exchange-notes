@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import useDisplayLanguages from "@/hooks/useDisplayLanguages";
 import { useLearningLanguageContext } from "@/contexts/LearningLanguageContext";
+import { aiOffHereOnDevice } from "@/lib/ai/regionClient";
 import type { ObjectIdentificationResult } from "@/lib/ai/identifyObject";
 import { writeCachedEntry } from "@/lib/lexicon/cache";
 import { normalizeQuery } from "@/lib/lexicon/normalize";
@@ -177,7 +178,7 @@ export default function useLexiconImageLookup({
         case "unreadable":
           return errors.processImage;
         case "daily-limit":
-          return errors.identifyDailyLimit;
+          return aiOffHereOnDevice() ? t.aiRegion.detail : errors.identifyDailyLimit;
         case "busy":
           return errors.identifyBusy;
         case "timeout":
@@ -186,7 +187,7 @@ export default function useLexiconImageLookup({
           return errors.identifyImage;
       }
     },
-    [interfaceLanguage, t.capture.errors],
+    [interfaceLanguage, t.aiRegion, t.capture.errors],
   );
 
   /**

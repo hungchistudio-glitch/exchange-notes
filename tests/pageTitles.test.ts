@@ -38,7 +38,9 @@ describe("page titles", () => {
     const root = readFileSync("app/layout.tsx", "utf8");
     expect(root).toMatch(/template: "%s · Exchange Notes"/);
     expect(root).toMatch(/metadataBase: new URL\(SITE_ORIGIN\)/);
-    expect(readFileSync("app/(public)/page.tsx", "utf8")).toMatch(/title: \{ absolute: title \}/);
+    expect(readFileSync("lib/landing/homeMetadata.ts", "utf8")).toMatch(/title: \{ absolute: title \}/);
+    // Both doors to it: "/" and one address for each language.
+    for (const page of ["app/(public)/page.tsx", "app/(public)/[home]/page.tsx"]) expect(readFileSync(page, "utf8")).toContain("buildHomeMetadata(");
   });
 
   for (const [file, key] of Object.entries(ROUTES)) {

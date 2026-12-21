@@ -158,6 +158,12 @@ export function buildSettingsSearchIndex(
       href: "/profile/help",
     })),
     {
+      id: "setting-export",
+      title: settings.exportWords.rowTitle,
+      section: sections.account,
+      keywords: ["export", "download", "backup", "csv", "anki", "excel", "words", "notes", "my data"],
+    },
+    {
       id: "setting-logout",
       title: settings.profile.logout,
       section: sections.account,

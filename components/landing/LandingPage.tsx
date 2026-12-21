@@ -66,6 +66,7 @@ function LandingLoginLink({
       onFocus={() => router.prefetch("/login")}
       onClick={(event) => {
         track(analyticsEvent, { source: analyticsSource });
+        track("start_pressed");
         // A new tab or window is the browser's to open, untouched.
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();

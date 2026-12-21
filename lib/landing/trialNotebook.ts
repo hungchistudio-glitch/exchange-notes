@@ -2,6 +2,8 @@
 
 import { useSyncExternalStore } from "react";
 
+import { track } from "@/lib/analytics/track";
+import { rememberTrialWord } from "@/lib/landing/trialCarry";
 import type { SpeechTag } from "@/lib/languages";
 
 /* =========================================================
@@ -14,9 +16,11 @@ import type { SpeechTag } from "@/lib/languages";
    so a phrase kept anywhere shows as kept everywhere, and the trial's
    review has it to bring back.
 
-   Held in memory for the page's life only: nothing here leaves the page,
-   which is what the trial promises ("Nothing you type here leaves this
-   page").
+   Held in memory for the page's life only: nothing typed here leaves the
+   page, which is what the trial promises ("Nothing you type here leaves
+   this page"). That the word was kept at all is remembered on the device,
+   so it is in the library after signing in (lib/landing/trialCarry.ts;
+   Chi, 2026-12-21).
    ========================================================= */
 
 export type Kept = {
@@ -59,6 +63,8 @@ export function useNotebook(): Kept[] {
 export function setNotebook(next: Kept[] | ((current: Kept[]) => Kept[])) {
   const value = typeof next === "function" ? next(notebook) : next;
   if (value === notebook) return;
+  if (value.length !== notebook.length) rememberTrialWord(value.length > 0);
+  if (value.length > notebook.length) track("trial_kept");
   notebook = value;
   emit();
 }

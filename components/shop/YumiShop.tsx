@@ -32,6 +32,7 @@ import {
 import { COLLECTION03_COPY, type ShopCollection } from "@/lib/shop/collection03Presentation";
 import EggShade from "@/components/family/EggShade";
 import { listenToEgg } from "@/lib/sound/interfaceSounds";
+import { JOURNEY_GIFT } from "@/lib/journey/gift";
 import { EGG_ID, HATCHLING_ITEMS, eggNeeds, hatchlingItem, isHatchling } from "@/lib/shop/companionCollection";
 import {
   SHOP_DEPARTMENTS,
@@ -820,6 +821,7 @@ export default function YumiShop({
         )}
         {isHatchling(item.id) && !trying && !wearing && <span className={styles.limitedBadge} data-hatchling="true">{copy.egg.limited}</span>}
         {isNewArrival(item) && !isHatchling(item.id) && !trying && !wearing && <span className={styles.newBadge}>{collectionCopy.newItem}</span>}
+        {item.id === JOURNEY_GIFT && !trying && !wearing && <span className={styles.limitedBadge} data-relic="true">{t.stay.journey.giftTitle}</span>}
         {isMythic(item.id) && !trying && !wearing && <span className={styles.limitedBadge}>{copy.vault.limited}</span>}
         {isStarweaver(item.id) && !trying && !wearing && <span className={styles.limitedBadge} data-relic="true">{copy.relics.limited}</span>}
         {isNightscale(item.id) && !trying && !wearing && <span className={styles.limitedBadge} data-nightscale="true">{copy.nightscale.limited}</span>}

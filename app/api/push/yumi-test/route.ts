@@ -13,6 +13,7 @@ import {
   createServiceClient,
 } from "@/lib/supabase/service";
 import { readerLanguages } from "@/lib/push/readerLanguages";
+import { dueWordFor, reminderUrl } from "@/lib/push/dueWord";
 import { yumiReminderCopy } from "@/lib/push/yumiReminderCopy";
 
 export const runtime = "nodejs";
@@ -81,9 +82,12 @@ export async function POST(
      * testing is not a test of very much.
      */
     const [languages] = await readerLanguages(service, [user.id]);
+    const now = new Date();
+    const word = await dueWordFor(service, user.id, now.toISOString().slice(0, 10), now);
     const copy = await yumiReminderCopy(
       languages.interfaceLanguage,
       languages.learningLanguage,
+      word?.term,
     );
 
     const result =
@@ -93,7 +97,7 @@ export async function POST(
         {
           title: copy.title,
           body: copy.body,
-          url: "/vocabulary",
+          url: reminderUrl(word),
           tag: "yumi-reminder-test",
           renotify: true,
           data: {

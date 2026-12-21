@@ -37,6 +37,8 @@ import InterfaceSoundsSettingsButton from "@/components/settings/InterfaceSounds
 import HomeMotionSettingsButton from "@/components/settings/HomeMotionSettingsButton";
 import MicrophoneSettingsRow from "@/components/settings/MicrophoneSettingsRow";
 import NewsSourceHealthRow from "@/components/settings/NewsSourceHealthRow";
+import JourneySettingsRow from "@/components/settings/JourneySettingsRow";
+import ExportSettingsRow from "@/components/settings/ExportSettingsRow";
 import ReportsOwnerRow from "@/components/settings/ReportsOwnerRow";
 import ProfileLanguageSettingsButton from "@/components/settings/ProfileLanguageSettingsButton";
 import DailyGoalSettingsButton from "@/components/settings/DailyGoalSettingsButton";
@@ -487,6 +489,8 @@ export default function ProfilePage() {
               <LearningProgressPanel />
               {/* The week as a card to keep or share (Chi, 2026-11-15). */}
               <SettingsRow href="/recap?from=settings" title={t.recap.open} description={t.recap.banner} />
+              {/* The first seven days, while they last (Chi, 2026-12-21). */}
+              <JourneySettingsRow />
             </SettingsSection>
           )}
 
@@ -633,6 +637,9 @@ export default function ProfilePage() {
           </SettingsSection>
 
           <SettingsSection label={sections.account}>
+            <SettingsAnchor id="setting-export">
+              <ExportSettingsRow />
+            </SettingsAnchor>
             <SettingsAnchor id="setting-logout">
               <SettingsRow
                 title={copy.logout}

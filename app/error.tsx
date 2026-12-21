@@ -3,7 +3,8 @@
 import { useEffect } from "react";
 
 import useInterfaceLanguage from "@/hooks/preferences/useInterfaceLanguage";
-import type { InterfaceLanguage } from "@/lib/appPreferences";
+import { ROUTE_ERROR_COPY } from "@/lib/crash/copy";
+import { reportCrash } from "@/lib/crash/report";
 import { learningLanguageList } from "@/lib/languages";
 
 /* =========================================================
@@ -34,54 +35,13 @@ import { learningLanguageList } from "@/lib/languages";
    reader who had chosen Spanish, French or Italian could read neither of.
    ========================================================= */
 
-const COPY: Record<
-  InterfaceLanguage,
-  { title: string; body: string; retry: string }
-> = {
-  english: {
-    title: "Something went wrong",
-    body: "This is usually temporary, and you are still signed in. Try again.",
-    retry: "Try again",
-  },
-  "traditional-chinese": {
-    title: "出了一點問題",
-    body: "這通常是暫時的，你仍然是登入狀態。請再試一次。",
-    retry: "再試一次",
-  },
-  spanish: {
-    title: "Algo salió mal",
-    body: "Suele ser temporal y tu sesión sigue iniciada. Vuelve a intentarlo.",
-    retry: "Reintentar",
-  },
-  french: {
-    title: "Un problème est survenu",
-    body: "C’est généralement temporaire et votre session est toujours ouverte. Réessayez.",
-    retry: "Réessayer",
-  },
-  italian: {
-    title: "Qualcosa è andato storto",
-    body: "Di solito è temporaneo e la tua sessione è ancora attiva. Riprova.",
-    retry: "Riprova",
-  },
-  japanese: {
-    title: "問題が発生しました",
-    body: "たいていは一時的なもので、サインインしたままです。もう一度お試しください。",
-    retry: "もう一度試す",
-  },
-  korean: {
-    title: "문제가 생겼어요",
-    body: "대개 일시적인 문제이고, 로그인 상태는 그대로예요. 다시 시도해 주세요.",
-    retry: "다시 시도",
-  },
-};
-
 export default function AppError({
   error,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const copy = COPY[useInterfaceLanguage()] ?? COPY.english;
+  const copy = ROUTE_ERROR_COPY[useInterfaceLanguage()] ?? ROUTE_ERROR_COPY.english;
 
   useEffect(() => {
     /*
@@ -90,6 +50,8 @@ export default function AppError({
      * infrastructure — but it belongs in the console of whoever is looking.
      */
     console.error("A page failed to render:", error);
+    /* One thrown on the server arrives with its message already withheld. */
+    reportCrash("render", error);
   }, [error]);
 
   return (

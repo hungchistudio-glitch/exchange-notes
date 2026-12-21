@@ -1,20 +1,17 @@
+import { isFunnelEvent } from "@/lib/analytics/funnel";
+import { INTERFACE_LANGUAGE_CODE } from "@/lib/languages";
+import { sendAndForget } from "@/lib/http/sendAndForget";
+import { getInterfaceLanguage } from "@/lib/appPreferences";
+
 /*
  * The app's analytics seam.
  *
- * One function, a closed set of event names, and no provider behind it yet —
- * and that last part is the honest state of things rather than an oversight.
- * Nothing in this repo has ever sent a product event anywhere, so choosing a
- * destination is a product decision with privacy and cost attached, and it is
- * not one a component should make on the way past.
- *
- * What this does settle is everything else: which events exist, what they are
- * called, what they carry, and where they are emitted from. Those are the
- * parts that are expensive to change later, because they are spread across
- * call sites. Attaching a real sink is one function body, in one file.
- *
- * Until that happens no data leaves the device. In development the events are
- * visible in the console so the instrumentation can be checked; in production
- * the call is a no-op that the bundler can see is empty.
+ * One function and a closed set of event names. Since 2026-12-21 (Chi:
+ * 匿名漏斗數字) the five steps before an account are added to the app's own
+ * daily totals (lib/analytics/funnel.ts says what that is and is not). Every
+ * other event still goes nowhere: it is visible in the console in
+ * development, and in production the call does nothing. Their properties are
+ * never sent, by either kind.
  */
 
 /**
@@ -25,6 +22,10 @@
  */
 export type AnalyticsEvent =
   | "landing_view"
+  | "trial_kept"
+  | "start_pressed"
+  | "login_view"
+  | "google_pressed"
   | "landing_primary_cta_click"
   | "landing_final_cta_click"
   | "google_auth_start"
@@ -69,12 +70,19 @@ export function track(
     console.debug("[analytics]", event, properties ?? {});
   }
 
-  /*
-   * The sink goes here.
-   *
-   * Whatever it becomes, it has to keep the two promises above — swallow its
-   * own failures, and never make the caller wait. A fire-and-forget POST or a
-   * queue flushed on visibilitychange both qualify; an awaited request does
-   * not.
-   */
+  if (typeof window === "undefined" || !isFunnelEvent(event)) return;
+  /* A browser being driven (a test, a crawler, a screenshot) is no visitor. */
+  if (navigator.webdriver || counted.has(event)) return;
+  counted.add(event);
+  sendAndForget("/api/counts", {
+    event,
+    language: INTERFACE_LANGUAGE_CODE[getInterfaceLanguage()],
+  });
+}
+
+/* Once per opening of the page, and forgotten with it. */
+const counted = new Set<AnalyticsEvent>();
+
+export function forgetCountedForTests() {
+  counted.clear();
 }

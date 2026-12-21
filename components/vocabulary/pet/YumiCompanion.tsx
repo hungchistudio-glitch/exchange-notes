@@ -33,6 +33,7 @@ import {
   shouldTouchOpened,
   touchOpened,
 } from "@/lib/pet/repository";
+import { noteLastOpened } from "@/lib/review/away";
 import type { Cookie, YumiMood, PetState } from "@/lib/pet/types";
 import { createClient } from "@/lib/supabase/client";
 import { getSessionUser } from "@/lib/supabase/sessionUser";
@@ -199,6 +200,7 @@ export default function YumiCompanion({
            number "missed you" needs — so she is shown now and the new stamp
            is written behind her, only when the old one has gone stale. */
         const previousOpenedAt = initial.last_opened_at;
+        noteLastOpened(previousOpenedAt);
         setDaysSinceLastOpen(previousOpenedAt ? daysSince(previousOpenedAt) : 0);
         setPetState(initial);
 

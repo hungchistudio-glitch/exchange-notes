@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { RotateCw, X } from "lucide-react";
 
 import useTranslation from "@/hooks/i18n/useTranslation";
+import { aiOffHereOnDevice } from "@/lib/ai/regionClient";
 import {
   requestReplySuggestions,
   type ReplyDirection,
@@ -126,9 +127,9 @@ export default function ReplyCoachPanel({
       {failed && (
         <div className="mt-3 flex items-center gap-3">
           <p className="text-[0.8125rem]" style={{ color: "var(--msg-ink-soft)" }}>
-            {copy.failed}
+            {aiOffHereOnDevice() ? t.aiRegion.detail : copy.failed}
           </p>
-          <button
+          {aiOffHereOnDevice() ? null : <button
             type="button"
             onClick={() => setAttempt((value) => value + 1)}
             className="flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.75rem] font-semibold"
@@ -139,7 +140,7 @@ export default function ReplyCoachPanel({
           >
             <RotateCw size={13} strokeWidth={2} />
             {copy.retry}
-          </button>
+          </button>}
         </div>
       )}
 

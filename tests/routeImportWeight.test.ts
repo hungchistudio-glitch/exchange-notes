@@ -346,10 +346,18 @@ describe("what the heaviest tabs drag in with them", () => {
    * The family store tells lib/shop/eggMoment.ts how the egg moved with every
    * answer, and the paw key reads it for its rocking egg; it imports React
    * and a type only. The note itself is the protected layout's.
+   *
+   * Raised vocabulary 199 → 201 and home 218 → 222 (2026-12-21): four files
+   * of a few lines each. lib/review/away.ts hears "last opened" from the row
+   * both tabs read anyway; lib/ai/regionClient.ts says whether AI is off
+   * where the reader is; home's trial and lookup count a step
+   * (lib/analytics/funnel.ts, lib/http/sendAndForget.ts). None imports
+   * anything heavier than React; the notes themselves (components/stay) are
+   * the protected layout's, behind lazy().
    */
   it.each([
-    ["vocabulary", TABS.vocabulary, 199],
-    ["home", TABS.home, 218],
+    ["vocabulary", TABS.vocabulary, 201],
+    ["home", TABS.home, 222],
   ] as const)(
     "keeps %s's static graph inside its ceiling",
     (_tab, entry, ceiling) => {

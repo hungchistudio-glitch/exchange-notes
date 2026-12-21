@@ -14,6 +14,7 @@ import MenuCamera from "@/components/scanner/MenuCamera";
 import MenuProcessing from "@/components/scanner/MenuProcessing";
 import MenuResultViewer from "@/components/scanner/MenuResultViewer";
 import useTranslation from "@/hooks/i18n/useTranslation";
+import { aiOffHereOnDevice } from "@/lib/ai/regionClient";
 import { useReloadHold } from "@/lib/pwa/reloadHolds";
 import useInterfaceLanguage from "@/hooks/preferences/useInterfaceLanguage";
 import { useScanSession, type ScanFailure } from "@/lib/scanner/scanSession";
@@ -142,14 +143,14 @@ export default function MenuTranslatorPage() {
         case "rate_limit":
           return copy.busyBody;
         case "daily_limit":
-          return copy.dailyLimitBody;
+          return aiOffHereOnDevice() ? t.aiRegion.detail : copy.dailyLimitBody;
         case "offline":
           return copy.offlineBody;
         default:
           return "";
       }
     },
-    [copy, interfaceLanguage],
+    [copy, interfaceLanguage, t.aiRegion],
   );
 
   const analyze = useCallback(

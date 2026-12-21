@@ -39,6 +39,9 @@
   the card 靈 (`data-alive="soul"`), where the older living pieces wear 活.
   `*_yumi_shop_souls.sql` is applied after the deploy, like the living pieces'.
   What they do is `lib/yumi3d/souls/`.
+- **Yumi's gift for the first seven days** (`lib/journey/gift.ts`, `reward_pool =
+  'journey'`): in `LIMITED_ITEMS`, refused by `buy`, given only by
+  `open_yumi_journey_gift()`.
 - **Companions, the egg, the word locket** (`companionCollection.ts`, the same
   day: 活體夥伴系列, 會孵化的蛋, 今日單字墜子). Fourteen more on the shelves
   (`SHOP_ITEMS` is 291): twelve `pal-*`, `word-locket`, `egg-yumi`. Seven

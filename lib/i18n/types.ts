@@ -2064,6 +2064,27 @@ export type TranslationDictionary = {
     };
   };
   friends: {
+    /** Reporting and blocking a person (components/friends/PersonSafety.tsx; Chi, 2026-12-21). {name} in most; unblockFirst: {exchangeId}. */
+    safety: {
+      open: string;
+      title: string;
+      description: string;
+      report: string;
+      reportDescription: string;
+      block: string;
+      blockDescription: string;
+      confirm: string;
+      doBlock: string;
+      blocking: string;
+      blocked: string;
+      failed: string;
+      listTitle: string;
+      listDescription: string;
+      unblock: string;
+      unblocked: string;
+      unblockFirst: string;
+      cancel: string;
+    };
     backHome: string;
     eyebrow: string;
     title: string;
@@ -2673,13 +2694,37 @@ export type TranslationDictionary = {
   };
 
   /** Report a problem (components/reports/ReportProblem.tsx, /reports; Chi, 2026-11-16). ownerRowDescription: {count}. */
+  /** In place of a used-up allowance where the AI may not be offered (lib/ai/region.ts; Chi, 2026-12-21). */
+  aiRegion: {
+    title: string;
+    detail: string;
+  };
+
   reports: {
+    /** The owner's three pages of /reports (Chi, 2026-12-21). crashTimes, numbersDays: {count}. crashFirstSeen: {date}. numbersOutOf: {count} and {total}. */
+    tabs: { label: string; reports: string; crashes: string; numbers: string };
+    crashesSubtitle: string;
+    crashesEmpty: string;
+    crashTimes: string;
+    crashFirstSeen: string;
+    numbersSubtitle: string;
+    numbersDays: string;
+    numbersBefore: string;
+    numbersAfter: string;
+    numbersLanguages: string;
+    numbersNote: string;
+    numbersOutOf: string;
+    steps: { landing_view: string; trial_kept: string; start_pressed: string; login_view: string; google_pressed: string };
+    accounts: { created: string; onboarded: string; keptWord: string; cameBack: string; stayedWeek: string };
     button: string;
     title: string;
     description: string;
     quotedLabel: string;
     noteLabel: string;
     notePlaceholder: string;
+    /** Asked instead when it is a person that is reported. */
+    personLabel: string;
+    personPlaceholder: string;
     send: string;
     sending: string;
     sent: string;
@@ -2691,10 +2736,78 @@ export type TranslationDictionary = {
     resolve: string;
     ownerRow: string;
     ownerRowDescription: string;
-    surfaces: { word: string; news: string; game: string; lab: string; device: string };
+    surfaces: { word: string; news: string; game: string; lab: string; device: string; person: string };
+  };
+
+  /** What brings a reader back (2026-12-21): the reminder with their own word, the invitation to turn it on, the welcome after days away, the first seven days. */
+  stay: {
+    pushWordTitle: string;
+    pushWordBody: string;
+    inviteTitle: string;
+    inviteLine: string;
+    inviteYes: string;
+    inviteNo: string;
+    inviteAsking: string;
+    inviteDone: string;
+    inviteDoneLine: string;
+    inviteBlocked: string;
+    inviteFailed: string;
+    inviteHomeLine: string;
+    inviteHomeKey: string;
+    welcomeTitle: string;
+    welcomeOne: string;
+    welcomeOther: string;
+    welcomeKey: string;
+    enough: string;
+    restOne: string;
+    restOther: string;
+    /** The first seven days with Yumi: one small thing a day, a gift at the end. */
+    journey: {
+      title: string;
+      intro: string;
+      day: string;
+      today: string;
+      doneTitle: string;
+      doneLine: string;
+      lastTitle: string;
+      lastLine: string;
+      openGift: string;
+      openFailed: string;
+      giftTitle: string;
+      giftSeal: string;
+      rowTitle: string;
+      rowDescription: string;
+      rowGift: string;
+      stepDone: string;
+      stepToday: string;
+      stepTomorrow: string;
+      stepLater: string;
+      go: string;
+      steps: Record<"save" | "review" | "news" | "game" | "egg" | "note" | "feed", { title: string; line: string }>;
+    };
   };
 
   settings: {
+    /** Taking words and notes away as files (components/settings/ExportSheet.tsx; Chi, 2026-12-21). rowTitle is quoted in the privacy policy. */
+    exportWords: {
+      rowTitle: string;
+      rowDescription: string;
+      description: string;
+      words: string;
+      wordsDetail: string;
+      anki: string;
+      ankiDetail: string;
+      notes: string;
+      notesDetail: string;
+      making: string;
+      ready: string;
+      save: string;
+      noWords: string;
+      noNotes: string;
+      failed: string;
+      wordColumns: import("@/lib/export/files").WordColumns;
+      noteColumns: import("@/lib/export/files").NoteColumns;
+    };
     title: string;
 
     /*

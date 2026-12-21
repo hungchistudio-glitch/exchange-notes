@@ -1,3 +1,4 @@
+import { aiOffHere } from "@/lib/ai/region";
 import { createServiceClient } from "@/lib/supabase/service";
 
 /* =========================================================
@@ -225,6 +226,9 @@ export async function consumeDailyQuota(
   operation: AiOperation,
   limit: number,
 ): Promise<boolean> {
+  /* Nothing to spend where the AI may not be offered (lib/ai/region.ts). */
+  if (await aiOffHere()) return false;
+
   const client = getQuotaClient();
 
   if (client && persistentQuotaWorthTrying(operation)) {

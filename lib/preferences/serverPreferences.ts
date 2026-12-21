@@ -67,10 +67,11 @@ export async function getServerInterfaceMode(): Promise<InterfaceMode> {
  * The interface language, for the same reason and with more at stake — every
  * translated string in the app is chosen from this value.
  *
- * Falls back to the default rather than guessing from Accept-Language. A
- * reader who has not chosen yet gets English and can change it in one tap;
- * inferring a language from the browser would make the *stored* choice and
- * the *guessed* one indistinguishable to everything downstream.
+ * A reader who has not chosen yet is met in their browser's language, or in
+ * the one the address names (Chi, 2026-12-21). proxy.ts decides that before
+ * the render and puts it in this same cookie, marked as a guess, so nothing
+ * here has to: see lib/i18n/firstVisit.ts. English is what is left when
+ * there was nothing to go by.
  */
 export async function getServerInterfaceLanguage(): Promise<InterfaceLanguage> {
   const value = await readCookie(INTERFACE_LANGUAGE_COOKIE);

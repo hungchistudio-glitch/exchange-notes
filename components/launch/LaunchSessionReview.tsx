@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-html-link-for-pages -- a review screen reloads itself whole on purpose */
 "use client";
 
 import type { CSSProperties } from "react";

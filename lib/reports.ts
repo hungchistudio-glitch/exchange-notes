@@ -13,7 +13,8 @@
    ========================================================= */
 
 /* "device": a microphone check-up's diagnostic (Settings › Microphone; Chi, 2026-11-27). */
-export const REPORT_SURFACES = ["word", "news", "game", "lab", "device"] as const;
+/* "person": someone, by account id, with the name they go by as `quoted` (Chi, 2026-12-21: 封鎖與檢舉使用者). */
+export const REPORT_SURFACES = ["word", "news", "game", "lab", "device", "person"] as const;
 export type ReportSurface = (typeof REPORT_SURFACES)[number];
 
 /** Reports one reader may send in a day: plenty for a careful reader, too few to flood. */
@@ -67,3 +68,16 @@ export function isAppOwner(userId: string | null | undefined): boolean {
   const owner = process.env.NEWS_OWNER_USER_ID?.trim();
   return Boolean(owner && userId && owner === userId);
 }
+
+/** One distinct crash on readers' screens, as the owner sees it (app/api/crashes). */
+export type ClientCrash = {
+  id: string;
+  firstSeen: string;
+  lastSeen: string;
+  count: number;
+  message: string;
+  stack: string;
+  page: string;
+  version: string;
+  browser: string;
+};
