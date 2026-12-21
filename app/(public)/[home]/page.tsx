@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
 import { HOME_ADDRESSES, languageOfAddress } from "@/lib/i18n/firstVisit";
 import { buildHomeMetadata, canonicalHome } from "@/lib/landing/homeMetadata";
@@ -16,7 +17,9 @@ import LandingRoute from "../page";
  * reader who has picked another language is sent to "/" before this runs.
  *
  * Only these seven names are addresses. Anything else at the top of the site
- * is still a 404 (dynamicParams).
+ * is still a 404, and it is said here: the landing reads the request, so it is
+ * never prerendered, and a production build then lets every name through
+ * dynamicParams. A development server does not, which is how it shipped.
  */
 export { viewport } from "../page";
 
@@ -27,7 +30,8 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ home: string }> }): Promise<Metadata> {
-  const language = languageOfAddress(`/${(await params).home}`) ?? "english";
+  const language = languageOfAddress(`/${(await params).home}`);
+  if (!language) notFound();
   const metadata = await buildHomeMetadata(language, canonicalHome(language));
   /* "/" gets its picture from the opengraph-image.png beside it, which a page
      one folder down with an openGraph of its own does not inherit. */
@@ -39,4 +43,7 @@ export async function generateMetadata({ params }: { params: Promise<{ home: str
   };
 }
 
-export default LandingRoute;
+export default async function HomeAtItsAddress({ params }: { params: Promise<{ home: string }> }) {
+  if (!languageOfAddress(`/${(await params).home}`)) notFound();
+  return <LandingRoute />;
+}
