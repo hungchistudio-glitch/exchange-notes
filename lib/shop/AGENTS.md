@@ -64,6 +64,19 @@
     page may say who is inside before it opens**: the answer waits in
     `unopened` until the reveal's `onHatched` (its name stood on the bar behind
     the egg while the scene loaded, 2026-12-10).
+  - **The moment it can be opened** (Chi, 2026-12-20: 最後一個字飛進蛋裡 ·
+    最後 3 個字才倒數 · 左下角爪印鍵加一顆會搖的小蛋 · 維持在首頁打開).
+    `eggMoment.ts` compares the egg before and after each answer `tellFamily`
+    takes (a full egg on opening the app is not a moment); the protected
+    layout's `components/family/EggMoment.tsx` shows it: a light carrying the
+    word kept flies from the cookie card into the egg in a note, the crack
+    runs and lights, it knocks three times and says 可以打開了, its key
+    pointing at the egg beside Yumi (`pointAtEgg`, which `EggAtHome` answers
+    with knocks and a ring, on arrival too). The two words before it get a
+    short 還差 N note with nothing to press. Then nothing more is said: the
+    paw key carries a rocking egg until it is opened, on the homes even before
+    she wears anyone. Review: `/standard-home-review?frame=1&egg=8&needed=9&next=1`
+    (or `window.__eggWord()`); `tests/eggMoment.test.tsx`.
   - `*_yumi_shop_companions.sql` goes in just **before** the merge (the page
     would sell what the database does not know); `supabase/tests/companions.sql`
     checks it and rolls back. `*_yumi_shop_seventh_egg.sql` goes in just

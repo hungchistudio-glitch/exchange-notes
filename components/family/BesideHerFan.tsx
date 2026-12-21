@@ -43,7 +43,7 @@ const CLOSE_MS = 190;
 
 type Pet = { id: string; at: "seat" | "home"; x: number; y: number; order: number };
 
-export default function BesideHerFan({ beside, resting, ripe, ready, origin, onClose }: {
+export default function BesideHerFan({ beside, resting, ripe, ready, origin, onClose, onEgg }: {
   beside: readonly string[];
   resting: readonly string[];
   /** Beside her and waiting to evolve: it cannot be sent home. */
@@ -52,6 +52,8 @@ export default function BesideHerFan({ beside, resting, ripe, ready, origin, onC
   ready: readonly string[];
   origin: FanOrigin;
   onClose: () => void;
+  /** An egg can be opened: the line by the key says so and leads to it (it closes the fan first). */
+  onEgg?: () => void;
 }) {
   const { t, language, locale } = useTranslation();
   const copy = t.family;
@@ -189,7 +191,21 @@ export default function BesideHerFan({ beside, resting, ripe, ready, origin, onC
             </button>
           );
         })}
-        <p className={styles.fanSays} aria-hidden="true">{line}</p>
+        {/* An egg to open: the line by the key leads to it. Always there, so the
+            keys reach it, and under the fan's own words while they are said. */}
+        {onEgg && (
+          <button
+            type="button"
+            className={`${styles.fanSays} ${styles.fanEgg}`}
+            data-under={said || about ? "" : undefined}
+            aria-label={`${copy.eggOnPaw} · ${copy.eggGoOpen}`}
+            onClick={() => { close(); onEgg(); }}
+          >
+            <span className={styles.pawEgg} data-in-line="" aria-hidden="true" />
+            <span>{copy.eggOnPaw}<span aria-hidden="true"> · </span><strong>{copy.eggGoOpen}</strong></span>
+          </button>
+        )}
+        {(!onEgg || said || about) && <p className={styles.fanSays} aria-hidden="true">{line}</p>}
         <p className={styles.fanLive} aria-live="polite">{said}</p>
         <button type="button" className={`${styles.petKey} ${styles.fanPaw}`} aria-label={copy.besideClose} aria-expanded="true" onClick={close}>
           <PawMark beside={beside.length} />

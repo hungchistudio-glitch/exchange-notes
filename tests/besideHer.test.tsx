@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import BesideHer from "@/components/family/BesideHer";
 import { BESIDE_HER, besideHer, bringBeside, forgetBeside, littleOnes, sendHome, useBesideFor, useBesideHer, withoutResting, type Choice } from "@/lib/shop/besideHer";
 import type { YumiOutfit } from "@/lib/shop/catalog";
+import { resetEggMomentForTests, takePointing } from "@/lib/shop/eggMoment";
 import { familyForPreview } from "@/lib/shop/family";
 import { GROWS_AT } from "@/lib/shop/growth";
 import { forgetLooked, lookedAtHome } from "@/lib/shop/pawNews";
@@ -225,10 +226,49 @@ describe("the paw key", () => {
     expect(key.textContent).toBe("");
   });
 
+  /* 左下角爪印鍵加一顆會搖的小蛋 (Chi, 2026-12-20): until the egg is opened. */
+  it("carries a rocking egg while one can be opened, and says so", () => {
+    familyForPreview({ companions: {}, seen: {}, egg: { id: "egg-1", words: 8, needed: 9 } });
+    const { rerender } = render(<BesideHer beside={["pal-fox"]} resting={[]} ripe={[]} shown />);
+    expect(document.querySelector("[data-paw-egg]")).toBeNull();
+    act(() => { familyForPreview({ companions: {}, seen: {}, egg: { id: "egg-1", words: 9, needed: 9 } }); });
+    rerender(<BesideHer beside={["pal-fox"]} resting={[]} ripe={[]} shown />);
+    expect(document.querySelector("[data-paw-egg]")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Beside Yumi · The egg can be opened" })).toBeTruthy();
+    act(() => { familyForPreview({ companions: {}, seen: {}, egg: null }); });
+    rerender(<BesideHer beside={["pal-fox"]} resting={[]} ripe={[]} shown />);
+    expect(document.querySelector("[data-paw-egg]")).toBeNull();
+  });
+
+  it("is there for the first egg before she wears anyone, and a tap points at it instead of opening", () => {
+    resetEggMomentForTests();
+    familyForPreview({ companions: {}, seen: {}, egg: { id: "egg-1", words: 3, needed: 3 } });
+    render(<BesideHer beside={[]} resting={[]} ripe={[]} shown />);
+    const key = screen.getByRole("button", { name: /egg can be opened/ });
+    expect(key.getAttribute("aria-haspopup")).toBeNull();
+    fireEvent.click(key);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(takePointing()).toBe(true);
+  });
+
+  it("leads to the egg from the fan's line on the homes", { timeout: 20_000 }, async () => {
+    resetEggMomentForTests();
+    familyForPreview({ companions: {}, seen: {}, egg: { id: "egg-1", words: 9, needed: 9 } });
+    render(<BesideHer beside={["pal-fox"]} resting={["pal-snail"]} ripe={[]} shown />);
+    fireEvent.click(screen.getByRole("button", { name: /at home/ }));
+    await screen.findByRole("dialog", {}, { timeout: 15_000 });
+    fireEvent.click(screen.getByRole("button", { name: /The egg can be opened · Open it/ }));
+    expect(takePointing()).toBe(true);
+  });
+
   it("is not there when she wears none, and stays on the stand in the shop", () => {
     const { container, rerender } = render(<BesideHer beside={[]} resting={[]} ripe={[]} shown />);
     expect(document.body.querySelector("[data-place]")).toBeNull();
     rerender(<BesideHer beside={["pal-fox"]} resting={["pal-snail"]} ripe={[]} shown place="stand" />);
     expect(container.querySelector("[data-place='stand']")).not.toBeNull();
+    // An egg to open brings the key to the homes only; in the shop it is opened from its shelf.
+    act(() => { familyForPreview({ companions: {}, seen: {}, egg: { id: "egg-1", words: 3, needed: 3 } }); });
+    rerender(<BesideHer beside={[]} resting={[]} ripe={[]} shown place="stand" />);
+    expect(container.querySelector("[data-place]")).toBeNull();
   });
 });

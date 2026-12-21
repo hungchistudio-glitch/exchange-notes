@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 import { soulWorld, tellSouls } from "@/lib/yumi3d/souls/world";
 
 import { daysTogether, isAnniversary, LAST_STAGE, stageOf, type Companionship, type GrowthStage } from "./growth";
+import { noteEgg } from "./eggMoment";
 import { tellEgg } from "./soulSigns";
 import type { EggState, WardrobeState } from "./wallet";
 
@@ -142,9 +143,11 @@ export function tellFamily(state: Pick<WardrobeState, "companions" | "friends" |
     if (watched >= 0) seen[id] = { stage: watched as GrowthStage, day };
     else seen[id] = here ?? { stage: stageOf(one.words), day, assumed: true };
   }
+  const before = family.egg;
   become({ companions: state.companions, friends, unsent, unsentForms, egg: state.egg, seen });
   tellPieces();
   tellEgg(state.egg);
+  noteEgg(before, state.egg);
   if (unsent.length) sendFriends();
   if (Object.keys(unsentForms).length) sendForms();
 }
@@ -176,9 +179,11 @@ function sendForms() {
 export function familyForPreview(next: Partial<Pick<Family, "companions" | "friends" | "egg" | "seen">>) {
   hydrated = true;
   keeping = false;
+  const before = family.egg;
   become({ ...NONE, ...next });
   tellPieces();
   tellEgg(family.egg);
+  noteEgg(before, family.egg);
 }
 
 /** True on a review screen: nothing here is anyone's, and nothing is saved. */

@@ -7,11 +7,13 @@ import useTranslation from "@/hooks/i18n/useTranslation";
 import { fill } from "@/lib/i18n/format";
 import { seat, seatInTurn, seatsFor, type Seat } from "@/lib/shop/besideHer";
 import { EGG_ID, HATCHLING_ITEMS, hatchlingItem } from "@/lib/shop/companionCollection";
+import { EGG_POINT_EVENT, takePointing } from "@/lib/shop/eggMoment";
 import type { YumiOutfit } from "@/lib/shop/catalog";
 import { familyForPreview, familyIsPreview, formOf, getFamily, tellFamily } from "@/lib/shop/family";
 import { formName } from "@/lib/shop/formNames";
 import type { EggState, HatchResult } from "@/lib/shop/wallet";
 import { getWornOutfit, setWornOutfit, wearForPreview } from "@/lib/shop/wornOutfit";
+import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 
 import EggShade from "./EggShade";
@@ -142,6 +144,34 @@ export default function EggAtHome({ egg, shown, scene, outfit, hatchlings }: {
     return () => { cancelAnimationFrame(frame); key.removeEventListener("pointerdown", press); };
   }, [inScene, shown, scene]);
 
+  /* Pointed at (Chi, 2026-12-20: 在首頁會直接指向 Yumi 旁的蛋): the egg's
+     moment (EggMoment.tsx) or the paw key asked, here or before the home
+     came. It knocks three times, harder each time, and a ring goes out round
+     it; as soon as it stands where it can be seen. */
+  const [pointed, setPointed] = useState(false);
+  const there = standing && shown && phase === "waiting" && (!!inScene || noScene);
+  useEffect(() => {
+    if (!there) return;
+    const timers: number[] = [];
+    const point = () => {
+      if (!takePointing()) return;
+      for (const timer of timers.splice(0)) window.clearTimeout(timer);
+      setPointed(true);
+      [0, 300, 600].forEach((after, i) => timers.push(window.setTimeout(() => {
+        scene?.()?.pressBeside?.(0.5 + 0.25 * i);
+        interfaceSounds.knock(0.5 + 0.25 * i);
+      }, after)));
+      timers.push(window.setTimeout(() => setPointed(false), 1_900));
+    };
+    point();
+    window.addEventListener(EGG_POINT_EVENT, point);
+    return () => {
+      window.removeEventListener(EGG_POINT_EVENT, point);
+      for (const timer of timers) window.clearTimeout(timer);
+      setPointed(false);
+    };
+  }, [there, scene]);
+
   /* While the shell is being opened, it is knocked on from inside. */
   useEffect(() => {
     if (!inScene || phase !== "opening") return;
@@ -228,6 +258,7 @@ export default function EggAtHome({ egg, shown, scene, outfit, hatchlings }: {
           data-yumi-protected=""
           data-shown={shown ? "true" : "false"}
           data-opening={phase === "opening" ? "true" : undefined}
+          data-pointed={pointed || undefined}
           tabIndex={shown ? 0 : -1}
           aria-hidden={!shown}
           aria-busy={phase === "opening"}
@@ -250,6 +281,7 @@ export default function EggAtHome({ egg, shown, scene, outfit, hatchlings }: {
           data-yumi-protected=""
           data-shown={shown ? "true" : "false"}
           data-opening={phase === "opening" ? "true" : undefined}
+          data-pointed={pointed || undefined}
           tabIndex={shown ? 0 : -1}
           aria-hidden={!shown}
           aria-busy={phase === "opening"}
