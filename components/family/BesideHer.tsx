@@ -5,7 +5,8 @@ import { lazy, Suspense, useRef, useState } from "react";
 import OverlayPortal from "@/components/foundation/overlays/OverlayPortal";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { fill } from "@/lib/i18n/format";
-import { formOf, ripePets, useFamily } from "@/lib/shop/family";
+import { pointAtEgg } from "@/lib/shop/eggMoment";
+import { formOf, readyEgg, ripePets, useFamily } from "@/lib/shop/family";
 import { formName } from "@/lib/shop/formNames";
 import { pawNews, useLookedAtHome } from "@/lib/shop/pawNews";
 
@@ -26,7 +27,14 @@ import styles from "./Family.module.css";
    and those at home are, and how far each is from its next form. On the
    homes it sits in the screen's bottom left; in the shop, on the stand
    (`place`). Shown whenever she wears a little one. Pictures and CSS only:
-   nothing of the 3D is made for it. */
+   nothing of the 3D is made for it.
+
+   While an egg can be opened, a small egg rocks on the key until it is
+   (Chi, 2026-12-20: 左下角爪印鍵加一顆會搖的小蛋 · 不跳通知，不打擾), on the
+   homes even before she wears anyone (the first egg); there, with nobody to
+   show, a tap points at the egg beside her instead of opening the fan, and
+   the fan's line points at it too. On the shop's stand the key rocks it
+   too, but the egg is opened from its own shelf there. */
 
 const BesideHerFan = lazy(() => import("./BesideHerFan"));
 
@@ -44,6 +52,7 @@ export default function BesideHer({ beside, resting, ripe, shown, place = "home"
   const { t, language, locale } = useTranslation();
   const copy = t.family;
   const family = useFamily();
+  const egg = !!readyEgg(family.egg);
   const looked = useLookedAtHome();
   const [origin, setOrigin] = useState<FanOrigin | null>(null);
   // Something comes up close, or she evolves: the fan folds away with the key.
@@ -54,7 +63,8 @@ export default function BesideHer({ beside, resting, ripe, shown, place = "home"
   }
   const keyRef = useRef<HTMLButtonElement>(null);
   const worn = beside.length + resting.length;
-  if (!worn && !origin) return null;
+  const keyShown = worn > 0 || (egg && place === "home");
+  if (!keyShown && !origin) return null;
 
   const all = [...beside, ...resting];
   const ready = ripePets(family, all).map(one => one.id).filter(id => all.includes(id));
@@ -64,9 +74,14 @@ export default function BesideHer({ beside, resting, ripe, shown, place = "home"
       ? fill(copy.besideKey, { here: beside.length.toLocaleString(locale), home: resting.length.toLocaleString(locale) })
       : copy.besideTitle,
     news && fill(news.kind === "ripe" ? copy.besideNewsRipe : copy.besideNewsNew, { name: formName(news.id, formOf(news.id), language) }),
+    egg && copy.eggOnPaw,
   ].filter(Boolean).join(" · ");
 
+  /* To the egg beside her (EggAtHome.tsx): it knocks and a ring goes out round it. */
+  const toEgg = place === "home" ? pointAtEgg : undefined;
+
   const open = () => {
+    if (!worn) { toEgg?.(); return; }
     const box = keyRef.current?.getBoundingClientRect();
     if (!box) return;
     const x = box.left + box.width / 2, y = box.top + box.height / 2;
@@ -86,20 +101,20 @@ export default function BesideHer({ beside, resting, ripe, shown, place = "home"
       data-place={place}
       data-shown={shown && !origin}
       aria-label={label}
-      aria-haspopup="dialog"
-      aria-expanded={!!origin}
+      aria-haspopup={worn ? "dialog" : undefined}
+      aria-expanded={worn ? !!origin : undefined}
       tabIndex={shown ? undefined : -1}
       onClick={open}
     >
-      <PawMark beside={beside.length} news={news} />
+      <PawMark beside={beside.length} news={news} egg={egg} />
     </button>
   );
   return (
     <>
-      {worn > 0 && (place === "home" ? <OverlayPortal>{button}</OverlayPortal> : button)}
+      {keyShown && (place === "home" ? <OverlayPortal>{button}</OverlayPortal> : button)}
       {origin && (
         <Suspense fallback={null}>
-          <BesideHerFan beside={beside} resting={resting} ripe={ripe} ready={ready} origin={origin} onClose={close} />
+          <BesideHerFan beside={beside} resting={resting} ripe={ripe} ready={ready} origin={origin} onClose={close} onEgg={egg ? toEgg : undefined} />
         </Suspense>
       )}
     </>

@@ -3449,10 +3449,21 @@ export type TranslationDictionary = {
     eggReady: string;
     eggOpen: string;
     eggFailed: string;
-    /** Away from home, the egg has had all its words: a note that says so, and the way home. */
-    eggCall: string;
+    /** The egg filled by the word just kept (components/family/EggMoment.tsx): it can be opened; where it is; the key. */
+    eggMoment: string;
+    /** While the light carries the word into it: that it is the last one (the word under it). */
+    eggLastWord: string;
+    eggMomentHere: string;
+    /** Away from home: it hatches beside Yumi there. */
     eggCallLine: string;
-    eggGoHome: string;
+    eggGoOpen: string;
+    eggGoHomeOpen: string;
+    /** Its last words counted down, after each of them: how many to go, then what follows. */
+    eggLeftOne: string;
+    eggLeftOther: string;
+    eggLeftLine: string;
+    /** On the paw key while it waits to be opened. */
+    eggOnPaw: string;
     /** What two friends do, under their names in the list. */
     does: Record<"visit" | "gifts" | "pour" | "nap" | "duet" | "orbit" | "chase" | "thread" | "relay" | "eclipse", string>;
   };

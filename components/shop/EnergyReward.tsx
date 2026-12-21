@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useId } from "react";
+import { useEffect, useId, useRef } from "react";
 
 import RollingNumber from "@/components/foundation/motion/RollingNumber";
 
+import { cardStoodAt } from "@/lib/shop/eggMoment";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 
 import EnergyCookie from "./EnergyCookie";
@@ -27,6 +28,12 @@ const OPENS = [360, 450, 540];
 export default function EnergyReward({ amount, label }: { amount: number; label: string }) {
   /* Each reward counts up from 0 on its own wheels (RollingNumber). */
   const rewardId = useId();
+  const ref = useRef<HTMLDivElement>(null);
+  /* The word's light leaves from here if it fills the egg (EggMoment.tsx), even once the card has gone. */
+  useEffect(() => {
+    const box = ref.current?.getBoundingClientRect();
+    if (box && box.width > 0) cardStoodAt(box.left + box.width / 2, box.top + box.height / 2);
+  }, []);
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     /* A small tap from the phone as it lands, where the phone can (not iOS). */
@@ -40,7 +47,7 @@ export default function EnergyReward({ amount, label }: { amount: number; label:
   }, []);
 
   return (
-    <div className={styles.reward} role="status" aria-live="polite">
+    <div ref={ref} className={styles.reward} data-energy-reward="" role="status" aria-live="polite">
       <span className={styles.yumi} aria-hidden="true"><i /></span>
       <span className={styles.coin} aria-hidden="true">
         <EnergyCookie className={styles.cookie} />
