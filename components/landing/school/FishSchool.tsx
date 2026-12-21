@@ -161,6 +161,12 @@ function shellFrame(): HTMLIFrameElement | null {
   return null;
 }
 
+/** How bright the stylesheet draws the caustic light (--landing-caustic, 0 to 1; 1 if unsaid). */
+function causticStrengthOf(page: Element): number {
+  const said = Number.parseFloat(getComputedStyle(page).getPropertyValue("--landing-caustic"));
+  return Number.isFinite(said) ? Math.min(1, Math.max(0, said)) : 1;
+}
+
 /** How far the stylesheet's print has run (LandingPage.module.css), ms, or null if it is not printing. */
 function printElapsed(page: HTMLElement): number | null {
   const head = page.querySelector<HTMLElement>("[data-hero-head]");
@@ -218,6 +224,9 @@ export default function FishSchool() {
         ownLight.style.display = "none";
       }
       const light = createCausticLight(lightCanvas);
+      // Half as bright on Yumi Cosmic's night ground (--landing-caustic), where
+      // the lines stood brighter than the words over them (Chi, 2026-12-20).
+      const causticStrength = causticStrengthOf(page);
       // The first screen's words as a soft picture, for the fish behind them
       // and the light round them.
       const words = createTextMask(document);
@@ -363,9 +372,10 @@ export default function FishSchool() {
       const html = document.documentElement;
       const clearGround = () => {
         if (!frameEl) return;
-        const paper = getComputedStyle(page).getPropertyValue("--landing-paper").trim() || "#e9eef4";
-        html.setAttribute("data-frame-ground", paper);
-        frameEl.ownerDocument.body.style.backgroundColor = paper;
+        // The page's ground: the paper by day, the night in Yumi Cosmic.
+        const ground = getComputedStyle(page).getPropertyValue("--landing-ground").trim() || "#e9eef4";
+        html.setAttribute("data-frame-ground", ground);
+        frameEl.ownerDocument.body.style.backgroundColor = ground;
         html.setAttribute("data-frame-sea", "");
         canvas.style.opacity = "1";
         lightCanvas.style.opacity = "1";
@@ -784,7 +794,7 @@ export default function FishSchool() {
           lane: homeward ? laneNow(scrollY) : undefined,
         });
         light?.mask(words.canvas, wordsRect, words.version);
-        light?.frame(time, Math.min(1, scrollY / scrollable), Math.min(1, alpha * 1.2));
+        light?.frame(time, Math.min(1, scrollY / scrollable), Math.min(1, alpha * 1.2) * causticStrength);
       };
 
       let frame = 0;
