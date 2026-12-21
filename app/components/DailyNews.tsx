@@ -9,7 +9,7 @@ import { Headphones, Orbit, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 
 import SignalControlSheet from "@/components/discover/SignalControlSheet";
-import YumiSignalRadar from "@/components/discover/YumiSignalRadar";
+import YumiRefreshKey from "@/components/discover/YumiRefreshKey";
 import useCosmicMode from "@/hooks/useCosmicMode";
 import { prepareNewsWind } from "@/lib/discover/newsWindDay";
 import useSignalRadar from "@/hooks/discover/useSignalRadar";
@@ -887,7 +887,7 @@ export default function DailyNews() {
           subtitle={fillLanguage(copy.subtitle, getLanguageName(learningLanguage, interfaceLanguage), interfaceLanguage)}
           action={
           <div className="flex items-center gap-1">
-            <YumiSignalRadar controller={radar} copy={copy} />
+            <YumiRefreshKey controller={radar} copy={copy} />
 
             {/* Where today's signals come from (Chi, 2026-11-28: 訊號來源星圖). */}
             <button

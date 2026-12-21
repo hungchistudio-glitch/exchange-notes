@@ -1,0 +1,98 @@
+/*
+ * Discover's refresh key, Yumi drawn flat (YumiRefreshKey.tsx). Navy and ice
+ * by day, ice on obsidian in Yumi Cosmic.
+ */
+
+.key {
+  --key-ink: #0d1b2e;
+  --key-paper: #f7f9fc;
+  --key-lit: #2a5bd7;
+
+  position: relative;
+  flex-shrink: 0;
+  /* 48px of touch target round a 34px drawing: the header's other keys are
+     fine line icons, and a solid Yumi any larger outweighed all three. */
+  width: 44px;
+  height: 44px;
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 220ms ease;
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .key {
+  --key-ink: var(--cosmic-ink);
+  --key-paper: var(--cosmic-surface-card);
+  --key-lit: var(--cosmic-cyan);
+}
+
+.key:focus-visible {
+  outline: 2px solid var(--key-lit);
+  outline-offset: 3px;
+}
+
+.icon {
+  width: 28px;
+  height: 28px;
+  display: block;
+  overflow: visible;
+  /* The squash sits on the key's floor, not its middle. */
+  transform-origin: 50% 88%;
+  pointer-events: none;
+}
+
+.ink {
+  fill: var(--key-ink);
+  stroke: var(--key-ink);
+}
+.ink[fill="none"] {
+  fill: none;
+}
+
+.sclera {
+  fill: var(--key-paper);
+  stroke: var(--key-ink);
+}
+.pupil {
+  fill: var(--key-ink);
+}
+.glint {
+  fill: var(--key-paper);
+}
+
+/* Asking the feed: the pupil takes the lit colour while she turns. */
+.key[aria-busy="true"] .pupil {
+  fill: var(--key-lit);
+}
+
+/* No connection: dimmed, her eye half shut. */
+.key[data-state="offline"] {
+  opacity: 0.45;
+}
+.key[data-state="offline"] .eye {
+  transform: scaleY(0.5);
+}
+
+/* Landing from the news page's arrival (NewsWind, data-powering): she wakes. */
+.key[data-powering] .eye {
+  animation: keyWake 300ms 160ms cubic-bezier(0.3, 0, 0.3, 1) both;
+}
+@keyframes keyWake {
+  0% { transform: scaleY(0.08); }
+  100% { transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .key {
+    transition: none;
+  }
+  .key[data-powering] .eye {
+    animation: none;
+  }
+}
