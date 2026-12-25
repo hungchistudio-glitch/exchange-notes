@@ -29,7 +29,7 @@ vi.mock("@/components/landing/listen", () => ({ useSpeaker: () => ({ say: stage.
 
 const t = getTranslations("english")!;
 const show = async () => {
-  render(<PetShowcase copy={t.landing.pets} family={t.family} language="english" cta={<a href="/login">home</a>} />);
+  render(<PetShowcase copy={t.landing.pets} family={t.family} language="english" cta={<button type="button">home</button>} />);
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
 };
 const word = (index: number) => screen.getByRole("group", { name: t.landing.pets.wordsLabel }).querySelectorAll("button")[index];
