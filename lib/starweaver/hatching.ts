@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import { EGG_CLUES, EGG_ID } from "@/lib/shop/companionCollection";
 import { TUBE_RADIUS } from "@/lib/yumi3d/anatomy";
-import { bringPieceToLife } from "@/lib/yumi3d/livingPieces";
+import { bringPieceToLife, type PieceLife } from "@/lib/yumi3d/livingPieces";
 import { buildThumbnailObject, disposeObject } from "@/lib/yumi3d/outfit";
 import { Spring, TAU, bump, clamp01, hash, smooth } from "@/lib/yumi3d/souls/soul";
 import { tellSouls } from "@/lib/yumi3d/souls/world";
@@ -52,6 +52,17 @@ export type Hatching = {
   young: THREE.Object3D;
   /** Once everything is compiled: from here only the egg is drawn. */
   begin(): void;
+  /**
+   * The egg waits, alive and unopened, until `release` (the landing page,
+   * where three words open it: lib/landing/petStage.ts). From there it
+   * knocks and opens as it does anywhere.
+   */
+  hold(): void;
+  release(): void;
+  /** A touch, on whichever of them is there. */
+  touch(strength: number): void;
+  /** A syllable said by whoever hatched (lib/shop/petSpeech.ts). */
+  speak: PieceLife["speak"];
   update(seconds: number, dt: number): void;
   /** 0 .. 1 .. 0 round the moment it opens, for the light behind. */
   flash: number;
@@ -84,7 +95,7 @@ export function createHatching(
   const { young, egg } = built;
   if (!young) { if (egg) disposeObject(egg); return null; }
   withoutYumi(young);
-  // The silk it sits on goes round Yumi; with nobody in it here, it would be a loop in the air.
+  // The silk or the cuff it sits on goes round Yumi; with nobody in it here, it would be a loop in the air.
   const band = young.getObjectByName("hatch-band");
   if (band) band.visible = false;
   const object = new THREE.Group();
@@ -123,6 +134,8 @@ export function createHatching(
 
   const spring = new Spring(egg ? 0 : 1, 2.1, 0.42);
   let knocks = 0, hatched = !egg, greeted = !egg;
+  /* When its opening began, on the clock `update` is given: 0 unless it was held. */
+  let held = false, clock = 0, from = 0;
   const hatching: Hatching = {
     object,
     young: nest,
@@ -132,11 +145,25 @@ export function createHatching(
       nest.visible = false;
       shards.visible = false;
     },
+    hold() { held = !hatched; },
+    release() {
+      if (!held) return;
+      held = false;
+      from = clock - 0.4;
+    },
+    touch(strength) { (hatched ? youngLife : eggLife)?.nudge(strength); },
+    speak(strength, mouth) { if (hatched) youngLife?.speak(strength, mouth); },
     update(seconds, dt) {
+      clock = seconds;
+      const since = seconds - from;
       object.updateWorldMatrix(true, true);
+      if (held && eggLife) {
+        eggLife.update(seconds, dt, false, 0.35);
+        return;
+      }
       if (!hatched && eggLife && shell) {
-        const near = clamp01((seconds - 0.6) / (HATCHES_AT - 0.6));
-        if (knocks < KNOCKS.length && seconds >= KNOCKS[knocks]) {
+        const near = clamp01((since - 0.6) / (HATCHES_AT - 0.6));
+        if (knocks < KNOCKS.length && since >= KNOCKS[knocks]) {
           const strength = 0.4 + 0.6 * (knocks / KNOCKS.length);
           knocks += 1;
           eggLife.nudge(strength);
@@ -147,7 +174,7 @@ export function createHatching(
         shell.rotation.z = Math.sin(seconds * 34) * 0.05 * shiver;
         shell.position.x = Math.sin(seconds * 47) * 0.025 * shiver;
         hatching.flash = shiver * 0.25;
-        if (seconds >= HATCHES_AT) {
+        if (since >= HATCHES_AT) {
           hatched = true;
           shell.rotation.z = shell.position.x = 0;
           nest.visible = shards.visible = true;
@@ -156,7 +183,7 @@ export function createHatching(
         }
         return;
       }
-      const t = egg ? seconds - HATCHES_AT : 10;
+      const t = egg ? since - HATCHES_AT : 10;
       if (shell) {
         // The lid goes up and over; what is left sinks away under whoever stood up in it.
         if (lid) { lid.position.set(0.14 * t, 0.8 * t - 1.5 * t * t, -0.1 * t); lid.rotation.set(-t * 4, 0, -t * 6); }

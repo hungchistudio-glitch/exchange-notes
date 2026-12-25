@@ -1,30 +1,59 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import useDisplayLanguages from "@/hooks/useDisplayLanguages";
+import { forgetMetPet, metPet } from "@/lib/landing/metPet";
 import { rememberTrialWord, trialWordIn, trialWordWaiting } from "@/lib/landing/trialCarry";
 
+const LandingPetNote = lazy(() => import("@/components/stay/LandingPetNote"));
+
+/** The words a first egg takes (private.yumi_egg_needs), should the answer not say. */
+const FIRST_EGG = 3;
+
 /**
- * Puts the word a visitor kept on the landing page into their library, once,
- * the first time they are inside the app (lib/landing/trialCarry.ts).
+ * Brings what a visitor did on the landing page into their account, once,
+ * the first time they are inside the app.
  *
- * Through the same door as every other save, so it is checked for a
- * duplicate, earns what a first word earns, and shows up in the list that is
- * already open. It draws nothing itself.
+ * Whoever they hatched there first (lib/landing/metPet.ts; Chi, 2026-12-25:
+ * 孵出的夥伴等你回家): the reader's first egg is given with that one in it, so
+ * that the word kept there (lib/landing/trialCarry.ts), saved just after,
+ * already counts towards it. Then the word, through the same door as every
+ * other save, so it is checked for a duplicate, earns what a first word
+ * earns, and shows up in the list that is already open.
+ *
+ * It draws nothing itself but the note that says who came home.
  */
 export default function TrialWordCarry({ userId }: { userId: string }) {
   const { learningLanguage, supportLanguage } = useDisplayLanguages();
   const started = useRef(false);
+  const [home, setHome] = useState<{ id: string; left: number } | null>(null);
 
   useEffect(() => {
-    if (started.current || !trialWordWaiting()) return;
+    const pet = metPet();
+    if (started.current || (!pet && !trialWordWaiting())) return;
     started.current = true;
 
-    void (async () => {
+    const bringPet = async () => {
+      if (!pet) return null;
+      const [{ claimLandingEgg }, { createClient }, { tellFamily }] = await Promise.all([
+        import("@/lib/shop/wallet"),
+        import("@/lib/supabase/client"),
+        import("@/lib/shop/family"),
+      ]);
+      const { given, state } = await claimLandingEgg(createClient(), pet);
+      tellFamily(state);
+      forgetMetPet();
+      return given ? { id: pet, needed: state.egg?.needed ?? FIRST_EGG } : null;
+    };
+
+    /** Whether it was saved now: a word already there earns nothing new. */
+    const bringWord = async () => {
+      if (!trialWordWaiting()) return false;
       const { createVocabularyEntry, DuplicateVocabularyError } = await import(
         "@/lib/vocabulary/createEntry"
       );
+      let saved = true;
       try {
         await createVocabularyEntry({
           userId,
@@ -41,12 +70,30 @@ export default function TrialWordCarry({ userId }: { userId: string }) {
       } catch (error) {
         /* Not saved is tried again on the next opening; already there is done. */
         if (!(error instanceof DuplicateVocabularyError)) throw error;
+        saved = false;
       }
       rememberTrialWord(false);
-    })().catch((error: unknown) => {
-      console.error("The word kept on the landing page could not be saved yet.", error);
-    });
+      return saved;
+    };
+
+    void (async () => {
+      /* An egg that could not be asked for stays for the next opening, and
+         does not keep the word waiting with it. */
+      const came = await bringPet().catch((error: unknown) => {
+        console.error("Who was met on the landing page could not come home yet.", error);
+        return null;
+      });
+      const saved = await bringWord().catch((error: unknown) => {
+        console.error("The word kept on the landing page could not be saved yet.", error);
+        return false;
+      });
+      if (came) setHome({ id: came.id, left: Math.max(1, came.needed - (saved ? 1 : 0)) });
+    })();
   }, [learningLanguage, supportLanguage, userId]);
 
-  return null;
+  return home ? (
+    <Suspense fallback={null}>
+      <LandingPetNote id={home.id} left={home.left} onOver={() => setHome(null)} />
+    </Suspense>
+  ) : null;
 }

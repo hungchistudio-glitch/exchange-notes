@@ -297,7 +297,10 @@ export function SectionsLife({ language }: { language?: string }) {
             if (!goal || touched || done) return;
             done = true;
             finger = ghostPress(goal, () => {
-              if (!touched) goal.click();
+              if (touched) return;
+              // "show": pressed for show only; the section says what that does (PetShowcase.tsx).
+              if (goal.dataset.ghostTarget === "show") goal.dispatchEvent(new Event(GHOST_PRESS, { bubbles: true }));
+              else goal.click();
             });
           }, 1_600);
         },
@@ -318,6 +321,9 @@ export function SectionsLife({ language }: { language?: string }) {
 
   return null;
 }
+
+/** Sent instead of a click to a target marked `data-ghost-target="show"`. */
+export const GHOST_PRESS = "landing-ghost-press";
 
 /** A translucent fingertip that glides to `goal`, presses, and lets go. */
 function ghostPress(goal: HTMLElement, press: () => void): HTMLElement {

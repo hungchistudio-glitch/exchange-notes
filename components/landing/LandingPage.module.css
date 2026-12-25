@@ -354,18 +354,36 @@
   font-size: 0.875rem !important;
 }
 
+/* The sections under the film are not laid out until they come near
+   (2026-12-25): every font that landed as the page opened set all nine
+   screens again, about a third of the time the main thread stood still.
+   What is kept out of sight is also cut at the section's own edge, so each is
+   as wide as the page, its margins padding: a card's shadow has its room. */
+.storySection,
+.moodSection {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 940px;
+}
+
 .storySection {
+  position: relative;
   display: grid;
-  width: min(1080px, calc(100% - 48px));
-  margin: 0 auto;
+  width: 100%;
   align-items: center;
   gap: clamp(58px, 9vw, 130px);
   grid-template-columns: minmax(0, 0.86fr) minmax(360px, 1.14fr);
-  padding: clamp(96px, 13vw, 168px) 0;
+  padding: clamp(96px, 13vw, 168px) var(--section-side);
+  --section-side: max(24px, calc((100% - 1080px) / 2));
 }
 
-.storySectionFirst {
-  border-top: 1px solid var(--landing-line);
+.storySectionFirst::before {
+  position: absolute;
+  top: 0;
+  right: var(--section-side);
+  left: var(--section-side);
+  height: 1px;
+  background: var(--landing-line);
+  content: "";
 }
 
 .storyReverse .sectionCopy {
@@ -699,8 +717,12 @@
   text-shadow: var(--night-halo);
 }
 
-:global(html[data-interface-mode="yumi-cosmic"]) :is(.storySectionFirst, .moodSection, .closing) {
+:global(html[data-interface-mode="yumi-cosmic"]) :is(.moodSection, .closing) {
   border-top-color: var(--night-rule);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .storySectionFirst::before {
+  background: var(--night-rule);
 }
 
 /* The closing's veil is the night's, not the day's paper, still half
@@ -741,7 +763,7 @@
   }
 
   .storySection {
-    width: min(680px, calc(100% - 40px));
+    --section-side: max(20px, calc((100% - 680px) / 2));
   }
 
   .storyReverse .sectionCopy,
@@ -789,9 +811,12 @@
 
   .storySection,
   .moodSection {
-    width: calc(100% - 36px);
     gap: 48px;
-    padding: 96px 0;
+    padding: 96px 18px;
+  }
+
+  .storySection {
+    --section-side: 18px;
   }
 
   .sectionTitle,

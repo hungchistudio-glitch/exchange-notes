@@ -2,7 +2,7 @@ import StayReview, { type StayShow } from "@/components/stay/StayReview";
 import { reviewRouteOnly } from "@/lib/reviewRoutes";
 
 /* What Yumi says to bring a reader back (Chi, 2026-12-21), without an
-   account: /stay-review?show=invite|welcome|today|done|gift|reveal|row
+   account: /stay-review?show=invite|welcome|today|done|gift|reveal|row|pet
    and &cosmic=1. The language is the interface's own. */
 export const metadata = {
   title: "Stay review",

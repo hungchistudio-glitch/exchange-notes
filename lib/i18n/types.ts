@@ -255,6 +255,29 @@ export type TranslationDictionary = {
       };
     };
     /** YU + MI = Yumi: the origin film under the hero. */
+    /** The egg a visitor hatches, and living with whoever comes out (components/landing/sections/PetShowcase.tsx). */
+    pets: {
+      eyebrow: string;
+      title: string;
+      description: string;
+      stageLabel: string;
+      wordsLabel: string;
+      begin: string;
+      clueColour: string;
+      clueVoice: string;
+      opening: string;
+      met: string;
+      touch: string;
+      touchHint: string;
+      growth: string;
+      words: string;
+      hatched: string;
+      takeHome: string;
+      homeNote: string;
+      careTitle: string;
+      /** Forgetting, the day's wish, the diary, and calling one over: the four small cards. */
+      care: ReadonlyArray<{ title: string; line: string }>;
+    };
     story: {
       eyebrow: string;
       title: string;
@@ -2741,6 +2764,10 @@ export type TranslationDictionary = {
 
   /** What brings a reader back (2026-12-21): the reminder with their own word, the invitation to turn it on, the welcome after days away, the first seven days. */
   stay: {
+    /** Whoever was met on the landing page is in the first egg (components/foundation/TrialWordCarry.tsx). */
+    petTitle: string;
+    petOne: string;
+    petOther: string;
     pushWordTitle: string;
     pushWordBody: string;
     inviteTitle: string;

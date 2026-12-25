@@ -3445,7 +3445,10 @@ function buildThumbnailPiece(id: string): THREE.Object3D | null {
     const tube = mesh(shapes.capsule(TUBE_RADIUS, 0.6, 10, 32), std(0x17181b, 0.5, 0.4));
     tube.rotation.x = Math.PI / 2;
     tube.scale.set(1, 1, SHELL_DEPTH);
-    const g = group(tube, browCuff(brass()), STATION33_BROW[id]());
+    const cuff = browCuff(brass());
+    // Named so it can be left out where there is no Yumi to go round (lib/starweaver/hatching.ts).
+    cuff.name = "hatch-band";
+    const g = group(tube, cuff, STATION33_BROW[id]());
     // Front to the card, the tube lying across it like a brow.
     g.rotation.set(Math.PI / 2, Math.PI / 2, 0);
     return group(g);
