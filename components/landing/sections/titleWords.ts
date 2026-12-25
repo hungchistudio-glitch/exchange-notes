@@ -8,9 +8,19 @@ import type { TitleWords } from "@/components/landing/heroWords";
  * there (`word`: 문장째, with its particle); `guest` is how it stands in
  * another language's title where that differs (문장; "lee", not "Lee").
  */
-export type SectionTitleKey = "notes" | "exchange" | "yumi" | "lens" | "closing";
+export type SectionTitleKey = "pets" | "notes" | "exchange" | "yumi" | "lens" | "closing";
 
 export const SECTION_TITLE_WORDS: Record<SectionTitleKey, TitleWords> = {
+  // Tap three words. See who hatches.
+  pets: {
+    english: { word: "words", lang: "en" },
+    "traditional-chinese": { word: "字", lang: "zh-Hant" },
+    japanese: { word: "ことば", lang: "ja" },
+    korean: { word: "단어", lang: "ko" },
+    spanish: { word: "palabras", lang: "es" },
+    french: { word: "mots", lang: "fr" },
+    italian: { word: "parole", lang: "it" },
+  },
   // Save the sentence, not just the definition.
   notes: {
     english: { word: "sentence", lang: "en" },

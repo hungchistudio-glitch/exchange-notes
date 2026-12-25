@@ -13,10 +13,11 @@ import { setLaunching } from "@/lib/launchState";
 
 import JourneyGift from "./JourneyGift";
 import JourneyNotes from "./JourneyNotes";
+import LandingPetNote from "./LandingPetNote";
 import ReminderInvite from "./ReminderInvite";
 import YumiNote, { NoteKey } from "./YumiNote";
 
-export type StayShow = "invite" | "welcome" | "today" | "done" | "gift" | "reveal" | "row";
+export type StayShow = "invite" | "welcome" | "today" | "done" | "gift" | "reveal" | "row" | "pet";
 
 const nothing = () => {};
 
@@ -53,6 +54,7 @@ export default function StayReview({ show, cosmic, day }: { show: StayShow; cosm
             />
           ) : null}
           {ready && (show === "today" || show === "done" || show === "gift") ? <JourneyNotes home quiet /> : null}
+          {ready && show === "pet" && !gone ? <LandingPetNote id="hatch-axolotl" left={2} onOver={() => setGone(true)} /> : null}
           {ready && show === "reveal" && !gone ? <JourneyGift give={async () => {}} onOver={() => setGone(true)} /> : null}
         </main>
       </LexiconSearchProvider>

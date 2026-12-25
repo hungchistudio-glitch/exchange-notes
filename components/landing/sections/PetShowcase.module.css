@@ -1,0 +1,395 @@
+/* Hatch one here (PetShowcase.tsx; Chi, 2026-12-25). The landing page's
+   tokens throughout (LandingPage.module.css, .page), which turn at night. */
+
+.pets {
+  display: grid;
+  min-width: 0;
+  gap: 28px;
+}
+
+.card {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+  border: 1px solid var(--landing-line);
+  border-radius: 28px;
+  background: var(--landing-card);
+  color: var(--landing-ink);
+  padding: 18px;
+  box-shadow: var(--shadow-xl);
+}
+
+/* ------------------------------------------------ where the egg stands */
+
+.stage {
+  position: relative;
+  height: clamp(270px, 74vw, 350px);
+}
+
+/* The colour of whoever is inside, coming through (a gradient that falls
+   away by itself: no filter, which Safari clips to its box). */
+.stage::before {
+  position: absolute;
+  inset: 2% 6%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--pet-tone) 34%, transparent), transparent);
+  content: "";
+}
+
+.stage::after {
+  position: absolute;
+  bottom: 2%;
+  left: 28%;
+  width: 44%;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(8 20 38 / 0.2), transparent);
+  content: "";
+}
+
+.canvas,
+.still,
+.touch {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}
+
+.canvas,
+.still {
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+/* What rises off them (a phoenix's smoke) thins out before the edge. */
+.canvas {
+  mask-image: linear-gradient(to bottom, transparent, #000 16%);
+}
+
+.still {
+  object-fit: contain;
+  padding: 8px;
+}
+
+.canvas[data-shown],
+.still[data-shown] {
+  opacity: 1;
+}
+
+.touch {
+  z-index: 2;
+  border-radius: 22px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* Asking to be touched, until it has been. */
+.touch[data-calling]::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border: 2px solid var(--landing-amber);
+  border-radius: 50%;
+  opacity: 0;
+  content: "";
+  animation: pet-calls 2.4s ease-out infinite;
+}
+
+@keyframes pet-calls {
+  0% {
+    opacity: 0.8;
+    transform: scale(0.5);
+  }
+
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+.bubble {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 3;
+  display: grid;
+  max-width: 62%;
+  gap: 2px;
+  border: 1px solid var(--landing-line);
+  border-radius: 20px 20px 20px 6px;
+  background: #ffffff;
+  color: var(--landing-ink);
+  padding: 10px 16px 11px;
+  pointer-events: none;
+  box-shadow: var(--shadow-lg);
+  animation: pet-says 280ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+
+.bubble strong {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.bubble span {
+  color: var(--landing-soft);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+@keyframes pet-says {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.94);
+  }
+}
+
+/* ------------------------------------------------ what is said and done */
+
+.status {
+  display: grid;
+  min-height: 3.6em;
+  align-content: start;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+  text-wrap-style: balance;
+}
+
+.status strong {
+  font-size: 1.1875rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.status span {
+  color: var(--landing-soft);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.words {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.word {
+  display: grid;
+  min-width: 0;
+  min-height: 62px;
+  align-content: center;
+  justify-items: center;
+  gap: 1px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #ffffff, var(--landing-elevated));
+  color: var(--landing-ink);
+  padding: 8px 6px;
+  box-shadow: var(--btn-paper-shadow);
+  transition: background-color 180ms ease, color 180ms ease, transform 160ms ease;
+}
+
+.word strong {
+  max-width: 100%;
+  font-size: 1.0625rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.word span {
+  color: var(--landing-soft);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.word:active {
+  transform: scale(0.97);
+}
+
+.word[aria-pressed="true"] {
+  background: var(--landing-amber);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.word[aria-pressed="true"] span {
+  color: #ffffff;
+}
+
+.answers {
+  display: flex;
+  min-height: 48px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.primary,
+.secondary {
+  min-height: 48px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 650;
+  padding: 0 20px;
+  transition: transform 160ms ease;
+}
+
+.primary {
+  background: var(--btn-ink-face);
+  color: var(--landing-on-ink);
+  box-shadow: var(--btn-ink-shadow);
+}
+
+.secondary {
+  background: linear-gradient(180deg, #ffffff, var(--landing-elevated));
+  color: var(--landing-ink);
+  box-shadow: var(--btn-paper-shadow);
+}
+
+.primary:active,
+.secondary:active {
+  transform: translateY(1px);
+}
+
+/* ------------------------------------------------ how it grows */
+
+.growth {
+  display: grid;
+  gap: 12px;
+  border-top: 1px solid var(--landing-line);
+  padding-top: 16px;
+}
+
+.growth p,
+.home p {
+  color: var(--landing-soft);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.forms {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px 2px;
+}
+
+.forms button {
+  display: grid;
+  min-width: 0;
+  min-height: 96px;
+  align-content: start;
+  justify-items: center;
+  gap: 2px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  color: var(--landing-ink);
+  padding: 6px 0 8px;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.forms button[aria-pressed="true"] {
+  border-color: var(--landing-amber);
+  background: var(--landing-elevated);
+}
+
+.forms img {
+  width: 100%;
+  max-width: 64px;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+
+.forms span {
+  max-width: 100%;
+  /* The longest ("Cucciolo", "Perfetto") whole on the narrowest phone, at any text size. */
+  font-size: min(0.6875rem, 3vw);
+  letter-spacing: -0.01em;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.forms b {
+  color: var(--landing-amber);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.home {
+  display: grid;
+  gap: 10px;
+}
+
+/* ------------------------------------------------ living with one */
+
+.care h3 {
+  color: var(--landing-ink);
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.care ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.care li {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  border: 1px solid var(--landing-line);
+  border-radius: 20px;
+  background: var(--landing-card);
+  color: var(--landing-ink);
+  padding: 15px 14px 16px;
+}
+
+.care svg {
+  color: var(--landing-amber);
+}
+
+.care strong {
+  font-size: 0.9375rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.care span {
+  color: var(--landing-soft);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .care h3 {
+  color: var(--night-title);
+}
+
+.pets button:focus-visible {
+  outline: 3px solid color-mix(in oklab, var(--landing-amber) 60%, white);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .touch[data-calling]::after,
+  .bubble {
+    animation: none;
+  }
+
+  .canvas,
+  .still {
+    transition: none;
+  }
+}

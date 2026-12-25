@@ -54,7 +54,9 @@
     `private.yumi_egg_needs`: how many have hatched says which it is). The
     database counts them from the energy ledger's `save` entries and decides
     (`private.hatch_yumi_egg`); the page only asks. One egg at a time; it
-    leaves the wardrobe when it hatches, until all seven have come.
+    leaves the wardrobe when it hatches, until all seven have come. A reader
+    who hatched one on the landing page is given their first egg with that one
+    inside (`public.claim_landing_egg`, 2026-12-25): never a second gift.
   - **Who is inside is drawn when it is laid, and let out by thirds** (維持
     隨機，加上線索): after a third of its words the shell begins to take their
     colour (`egg.tone`), after two their voice can be heard (`egg.voice`,

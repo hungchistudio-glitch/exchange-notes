@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { EGG_ID, HATCHLING_ITEMS, eggClue } from "@/lib/shop/companionCollection";
-import { ShopClosedError, createPreviewWallet, createSupabaseWallet } from "@/lib/shop/wallet";
+import { ShopClosedError, claimLandingEgg, createPreviewWallet, createSupabaseWallet } from "@/lib/shop/wallet";
 
 /* =========================================================
    Energy cookies: earned from words, spent once, never below zero
@@ -97,6 +97,21 @@ describe("the database wallet", () => {
     const result = await wallet.hatch(egg.id);
     expect(rpc).toHaveBeenLastCalledWith("hatch_yumi_egg", { p_egg_id: egg.id });
     expect(result).toMatchObject({ item: "hatch-dragon", state: { owned: ["hatch-dragon"], egg: null } });
+  });
+
+  it("brings home who was met on the landing page, and tells a gift from an egg already had", async () => {
+    const state = { earned: 0, balance: 0, owned: [EGG_ID], outfit: {}, egg: { id: "6f1c7c1e-7a0e-4f3a-9d0e-2b1a5a8f3c11", words: 0, needed: 3 } };
+    const rpc = vi.fn()
+      .mockResolvedValueOnce({ data: { status: "given", state }, error: null })
+      .mockResolvedValueOnce({ data: { status: "already", state }, error: null })
+      .mockResolvedValueOnce({ data: { status: "maybe", state }, error: null })
+      .mockResolvedValueOnce({ data: null, error: { code: "PGRST202", message: "not found" } });
+    const given = await claimLandingEgg(client(rpc), "hatch-axolotl");
+    expect(rpc).toHaveBeenLastCalledWith("claim_landing_egg", { p_item_id: "hatch-axolotl" });
+    expect(given).toMatchObject({ given: true, state: { owned: [EGG_ID], egg: { needed: 3 } } });
+    expect((await claimLandingEgg(client(rpc), "hatch-axolotl")).given).toBe(false);
+    await expect(claimLandingEgg(client(rpc), "hatch-axolotl")).rejects.toThrow();
+    await expect(claimLandingEgg(client(rpc), "hatch-axolotl")).rejects.toBeInstanceOf(ShopClosedError);
   });
 
   it("refuses a purchase answer it does not understand", async () => {

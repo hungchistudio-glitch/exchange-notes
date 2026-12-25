@@ -18,6 +18,7 @@ import { FocusWords, SectionsLife } from "@/components/landing/sections/sectionL
 import { SECTION_TITLE_WORDS, type SectionTitleKey } from "@/components/landing/sections/titleWords";
 import type { WatermarkStyle } from "@/components/landing/sections/watermark";
 import LensShowcase from "@/components/landing/sections/LensShowcase";
+import PetShowcase from "@/components/landing/sections/PetShowcase";
 import NotesShowcase from "@/components/landing/sections/NotesShowcase";
 import YumiShowcase from "@/components/landing/sections/YumiShowcase";
 import useTranslation from "@/hooks/i18n/useTranslation";
@@ -51,7 +52,7 @@ function LandingLoginLink({
 }: {
   label: string;
   analyticsEvent: "landing_primary_cta_click" | "landing_final_cta_click";
-  analyticsSource: "navigation" | "hero" | "story" | "final";
+  analyticsSource: "navigation" | "hero" | "pets" | "story" | "final";
   className: string;
   /** Yumi's eye on the key, alive on the first screen (heroLife.ts). */
   eye?: boolean;
@@ -351,6 +352,36 @@ export default function LandingPage() {
         </div>
       </section>
       <HeroJourney stageRef={pageRef} />
+
+      {/* The little ones the words hatch (Chi, 2026-12-25), before the film: something to do first. */}
+      <section
+        className={styles.storySection}
+        aria-labelledby="landing-pets-title"
+        data-life-section=""
+      >
+        <SectionHeading
+          eyebrow={copy.pets.eyebrow}
+          id="landing-pets-title"
+          title={copy.pets.title}
+          description={copy.pets.description}
+          watermark="b"
+          words="pets"
+          language={language}
+        />
+        <PetShowcase
+          copy={copy.pets}
+          family={t.family}
+          language={language}
+          cta={
+            <LandingLoginLink
+              label={copy.pets.takeHome}
+              analyticsEvent="landing_primary_cta_click"
+              analyticsSource="pets"
+              className={styles.primaryButton}
+            />
+          }
+        />
+      </section>
 
       <YumiOriginStory
         copy={copy.story}

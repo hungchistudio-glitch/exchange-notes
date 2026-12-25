@@ -14,6 +14,7 @@ import { getTranslations, type TranslationLanguage } from "@/lib/i18n";
  */
 
 const TITLE_OF: Record<SectionTitleKey, (landing: NonNullable<ReturnType<typeof getTranslations>>["landing"]) => string> = {
+  pets: (landing) => landing.pets.title,
   notes: (landing) => landing.notes.title,
   exchange: (landing) => landing.exchange.title,
   yumi: (landing) => landing.yumi.title,

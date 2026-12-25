@@ -272,7 +272,7 @@ export function buildPhoenix(young?: Young<{ chick: THREE.Group; look: Animal; f
   roost.position.y = -0.03;
   young?.({ chick, look, face, crest, tail, flames });
   finerSkin(chick);
-  return grows(alive(group(tubeClamp(brass(), 0.02), roost), piece => {
+  return grows(alive(group(named("hatch-band", tubeClamp(brass(), 0.02)), roost), piece => {
     const embers = new Motes(piece, chick, 18, shapes.octahedron(0.009, 0), std(0xffb23c, 0, 0.4, { emissive: 0xff8a1c, emissiveIntensity: 1 }));
     const smoke = new Puffs(piece, cup.parent!, 7, 0x6f6a78, 0.3);
     const glow = new Glow(piece, chick, 0xff8a2c, 0.95, [0, 0.02, 0]);

@@ -183,6 +183,20 @@ export function createSupabaseWallet(supabase: SupabaseClient): ShopWallet {
 }
 
 /**
+ * The egg brought home from the landing page, with whoever was met there in
+ * it (`*_landing_first_egg.sql`): a gift, and only ever a first egg. `given`
+ * is false for a reader who has had one already.
+ */
+export async function claimLandingEgg(supabase: SupabaseClient, itemId: string): Promise<{ given: boolean; state: WardrobeState }> {
+  const { data, error } = await supabase.rpc("claim_landing_egg", { p_item_id: itemId });
+  if (isMissingFunction(error)) throw new ShopClosedError();
+  if (error) throw new Error(error.message);
+  const answer = data as Record<string, unknown> | null;
+  if (answer?.status !== "given" && answer?.status !== "already") throw new Error("Invalid first egg result.");
+  return { given: answer.status === "given", state: readState(answer.state) };
+}
+
+/**
  * The review screen's wallet: the same rules, in memory, so the whole flow
  * can be tried without an account and without touching anyone's cookies.
  */
