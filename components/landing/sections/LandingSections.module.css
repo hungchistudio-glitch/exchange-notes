@@ -384,12 +384,13 @@
   font-weight: 700;
 }
 
+/* Deep enough for a white initial this small (over 5:1; 3.4 until 2026-12-25). */
 .avatar[data-tone="you"] {
-  background: var(--landing-blue);
+  background: #4a6a8c;
 }
 
 .avatar[data-tone="friend"] {
-  background: var(--landing-rose);
+  background: #855c76;
 }
 
 .wordCard {
@@ -735,7 +736,7 @@
 
 /* On Yumi Cosmic's night sea (LandingPage.module.css, --night-*). */
 :global(html[data-interface-mode="yumi-cosmic"]) .lensDetails {
-  color: var(--night-body, #cdd7e0);
+  color: var(--night-body, #dce5ec);
   text-shadow: var(--night-halo, none);
 }
 

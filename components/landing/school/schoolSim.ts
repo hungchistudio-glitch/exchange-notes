@@ -81,6 +81,8 @@ export type SchoolFrame = {
   scroll: number;
   /** 0..1: how much of the school is drawn (the opening's swim in fades from nothing). */
   alpha: number;
+  /** 0..1: how strongly the school is drawn over the page's ground (--landing-fish; 1 if unsaid). A dolphin and a thing in the Lens stay whole. */
+  strength?: number;
   /**
    * A dolphin made of the school, and her calf (dolphin.ts): the share of
    * the fish they are made of (1: all of them), how far they have joined
@@ -525,6 +527,7 @@ const FISH_VERTEX = /* glsl */ `
   uniform float uLight;
   uniform float uDolphinShare;
   uniform float uDolphinJoin;
+  uniform float uStrength;
   uniform sampler2D tShape;
   uniform sampler2D tMask;
   uniform vec4 uMaskRect;
@@ -559,7 +562,7 @@ const FISH_VERTEX = /* glsl */ `
     float pick = fract(aTone * 17.31);
     bool mine = uDolphinShare > 0.0 && pick < uDolphinShare && uDolphinJoin > pick / uDolphinShare;
     float partial = uDolphinShare > 0.0 && uDolphinShare < 0.999 ? uDolphinJoin : 0.0;
-    vDim = mine ? 1.0 : 1.0 - 0.6 * partial;
+    vDim = mine ? mix(uStrength, 1.0, uDolphinJoin) : uStrength * (1.0 - 0.6 * partial);
     // Its place in the body: up from the axis is toward the back. The
     // back's fins dark too; the flukes as the back.
     vec4 S = texture2D(tShape, aRef);
@@ -655,9 +658,9 @@ const FISH_FRAGMENT = /* glsl */ `
     vec3 cobalt = vec3(0.24, 0.45, 0.92);
     // The far side all but gone, so the near side's oceans stay open and
     // its continents read; only a ghost of the far side shows through.
-    // Behind a letter, a fish is a quarter of itself; under the surface, a
-    // little less than itself.
-    float depthAlpha = mix(0.035, 1.0, smoothstep(0.4, 0.62, vNear)) * (1.0 - 0.76 * vWords) * (1.0 - 0.22 * vUnder);
+    // Behind a letter, a fish is a tenth of itself (a quarter until
+    // 2026-12-25: 最好讀的); under the surface, a little less than itself.
+    float depthAlpha = mix(0.035, 1.0, smoothstep(0.4, 0.62, vNear)) * (1.0 - 0.9 * vWords) * (1.0 - 0.22 * vUnder);
     // Softer behind the words, as though seen through more water.
     float soft = 1.0 + 2.6 * vWords;
 
@@ -895,6 +898,7 @@ export function createFishSchool(
       tVel: { value: null },
       uView: { value: new THREE.Vector2(view.width, view.height) },
       uAlpha: { value: 1 },
+      uStrength: { value: 1 },
       uTime: { value: 0 },
       uDolphinShare: { value: 0 },
       uDolphinJoin: { value: 0 },
@@ -1030,6 +1034,7 @@ export function createFishSchool(
       material.uniforms.tPos.value = gpu.getCurrentRenderTarget(position).texture;
       material.uniforms.tVel.value = gpu.getCurrentRenderTarget(velocity).texture;
       material.uniforms.uAlpha.value = frame.alpha;
+      material.uniforms.uStrength.value = frame.strength ?? 1;
       material.uniforms.uDolphinShare.value = vu.uDolphinShare.value;
       material.uniforms.uDolphinJoin.value = vu.uDolphinJoin.value;
       material.uniforms.uTime.value = frame.time;

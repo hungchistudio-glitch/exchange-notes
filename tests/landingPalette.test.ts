@@ -69,6 +69,10 @@ describe("the public landing page's navy-and-ice palette", () => {
     ["landing-on-ink", "landing-ink"],
     ["landing-recognition-ink", "landing-amber-wash"],
     ["landing-amber", "landing-paper"],
+    ["landing-body", "landing-ground"],
+    ["landing-faint", "landing-ground"],
+    ["landing-amber", "landing-ground"],
+    ["landing-lit", "landing-ground"],
   ])("keeps %s readable on %s", (foregroundName, backgroundName) => {
     const palette = landingPalette();
     const foreground = palette[foregroundName];
@@ -81,8 +85,8 @@ describe("the public landing page's navy-and-ice palette", () => {
 });
 
 /* Yumi Cosmic clears <main>'s ground, so the landing lies on the night and
-   its words on the sea take the --night-* tokens (Chi, 2026-12-20: 極光標題,
-   after "很多地方看不清楚"). */
+   its words on the sea take the --night-* tokens (Chi, 2026-12-20, after
+   "很多地方看不清楚"; ice white titles since 2026-12-25: 最好讀的). */
 function cosmicPalette() {
   const block = landingCss.match(/^:global\(html\[data-interface-mode="yumi-cosmic"\]\) \.page \{([\s\S]*?)\n\}/m)?.[1];
   if (!block) throw new Error("The landing page has no Yumi Cosmic palette");
@@ -92,21 +96,38 @@ function cosmicPalette() {
 }
 
 describe("the landing on Yumi Cosmic's night", () => {
-  it("has its own ground: the paper by day, the night in Cosmic", () => {
-    expect(landingPalette()["landing-ground"]).toBe(landingPalette()["landing-paper"]);
+  it("has its own ground: light by day, the night in Cosmic", () => {
+    expect(landingPalette()["landing-ground"]).toBe("#eff3f8");
     expect(cosmicPalette()["landing-ground"]).toBe("#080b10");
   });
 
-  it("draws the caustic light at half strength in Cosmic", () => {
-    expect(landingCss).toMatch(/--landing-caustic: 1;/);
-    expect(Number(cosmicPalette()["landing-caustic"])).toBe(0.5);
+  it("keeps the sea behind the words, and further back on the night", () => {
+    expect(landingCss).toMatch(/--landing-caustic: 0\.5;/);
+    expect(landingCss).toMatch(/--landing-fish: 0\.6;/);
+    expect(Number(cosmicPalette()["landing-caustic"])).toBeLessThanOrEqual(0.25);
+    expect(Number(cosmicPalette()["landing-fish"])).toBeLessThanOrEqual(0.7);
+  });
+
+  it("keeps the day's ink readable on the dimmed cards", () => {
+    const day = landingPalette();
+    const night = cosmicPalette();
+    for (const ink of ["landing-ink", "landing-soft", "landing-faint", "landing-amber"]) {
+      for (const paper of ["landing-card", "landing-elevated", "landing-muted-surface"]) {
+        expect(contrast(day[ink], night[paper]), `${ink} on ${paper}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it("lights the Start key and a step of the plain line, never darkens them", () => {
+    const night = cosmicPalette();
+    expect(contrast("#b8e8e5", night["night-key-ink"])).toBeGreaterThanOrEqual(7);
+    expect(contrast("#b8e8e5", night["landing-ground"])).toBeGreaterThanOrEqual(7);
+    expect(contrast(night["landing-lit"], night["landing-ground"])).toBeGreaterThanOrEqual(7);
+    expect(landingCss).toMatch(/4% \{\s*color: var\(--landing-lit\)/);
   });
 
   it.each([
     ["night-title", 7],
-    ["night-title-top", 7],
-    ["night-title-mid", 7],
-    ["night-title-low", 7],
     ["night-body", 7],
     ["night-faint", 4.5],
     ["night-accent", 4.5],
