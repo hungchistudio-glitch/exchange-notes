@@ -66,6 +66,9 @@ export default function PetShowcase({ copy, family, language, cta }: {
 
   const [id, setId] = useState<string | null>(null);
   const [near, setNear] = useState(false);
+  /* Counted as it goes far: each visit has a canvas of its own, so a stage
+     still being put away never shares one with the next. */
+  const [visit, setVisit] = useState(0);
   const [live, setLive] = useState(false);
   const [fed, setFed] = useState<readonly number[]>([]);
   const [phase, setPhase] = useState<Phase>("egg");
@@ -110,7 +113,11 @@ export default function PetShowcase({ copy, family, language, cta }: {
       }
       setNear(true);
     }, { rootMargin: "70% 0px" });
-    const goes = new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) setNear(false); }, { rootMargin: "220% 0px" });
+    const goes = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) return;
+      setNear(false);
+      setVisit(current => current + 1);
+    }, { rootMargin: "220% 0px" });
     comes.observe(root);
     goes.observe(root);
     return () => { comes.disconnect(); goes.disconnect(); };
@@ -249,7 +256,7 @@ export default function PetShowcase({ copy, family, language, cta }: {
     <div ref={rootRef} className={styles.pets} data-pet-phase={phase}>
       <div className={styles.card} data-life-card="" role="group" aria-label={copy.stageLabel}>
         <div className={styles.stage} style={{ "--pet-tone": tone } as CSSProperties}>
-          <canvas ref={canvasRef} className={styles.canvas} data-shown={!asPicture || undefined} aria-hidden="true" />
+          <canvas key={visit} ref={canvasRef} className={styles.canvas} data-shown={!asPicture || undefined} aria-hidden="true" />
           {/* eslint-disable-next-line @next/next/no-img-element -- a small shipped picture, swapped as the forms are looked at */}
           <img key={still} src={still} alt="" className={styles.still} data-shown={asPicture || undefined} loading="lazy" decoding="async" />
           {phase === "met" ? (

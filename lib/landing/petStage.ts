@@ -200,6 +200,8 @@ export function createPetStage(canvas: HTMLCanvasElement, id: string, { hatched,
       void ready.finally(() => {
         for (const away of made.reverse()) away();
         renderer.dispose();
+        // The canvas is never drawn on again: its memory goes now, not when a phone gets round to it.
+        renderer.forceContextLoss();
       });
     },
   };

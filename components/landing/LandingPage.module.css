@@ -355,8 +355,8 @@
 }
 
 /* The sections under the film are not laid out until they come near
-   (2026-12-25): every font that landed as the page opened set all nine
-   screens again, about a third of the time the main thread stood still.
+   (2026-12-25): every font that lands as the page opens sets what is laid out
+   again. The longest stall came out a little shorter; the total did not.
    What is kept out of sight is also cut at the section's own edge, so each is
    as wide as the page, its margins padding: a card's shadow has its room. */
 .storySection,
