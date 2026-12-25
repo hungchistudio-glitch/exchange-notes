@@ -580,7 +580,7 @@
   height: 28px;
   place-items: center;
   border-radius: 50%;
-  background: var(--landing-blue);
+  background: #4a6a8c;
   color: #fff;
   font-size: 0.75rem;
 }

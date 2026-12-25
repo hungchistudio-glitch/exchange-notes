@@ -1408,9 +1408,9 @@
   .endCard { animation: none; }
 }
 
-/* ---------- Yumi Cosmic: on the night sea (Chi, 2026-12-20: 極光標題) ----------
+/* ---------- Yumi Cosmic: on the night sea (Chi, 2026-12-20) ----------
    The landing's Cosmic tokens (--night-*, LandingPage.module.css): the
-   heading an aurora on each run, the words round it cool grey with a dark
+   heading in ice white (月光冰白, 2026-12-25), the words round it cool grey with a dark
    halo, the controls lit in ice. The picture and its captions over it are
    the film's own. */
 :global(html[data-interface-mode="yumi-cosmic"]) .eyebrow {
@@ -1424,20 +1424,11 @@
 }
 
 :global(html[data-interface-mode="yumi-cosmic"]) .heading h2 {
-  color: var(--night-title, #e9f6f8);
-}
-
-:global(html[data-interface-mode="yumi-cosmic"]) .heading h2:not([data-wm-piece]:not([data-wm-done])) {
-  background: linear-gradient(180deg, var(--night-title-top, #fff) 8%, var(--night-title-mid, #b8e8e5) 55%, var(--night-title-low, #d6b3e8) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  text-shadow: none;
-  transition: -webkit-text-fill-color 600ms ease-out;
+  color: var(--night-title, #f4fafc);
 }
 
 :global(html[data-interface-mode="yumi-cosmic"]) .heading > p:last-child {
-  color: var(--night-body, #cdd7e0);
+  color: var(--night-body, #dce5ec);
   text-shadow: var(--night-halo, none);
 }
 
@@ -1448,11 +1439,11 @@
 }
 
 :global(html[data-interface-mode="yumi-cosmic"]) .chapters button:not([aria-current="step"]) {
-  color: var(--night-faint, #9aabba);
+  color: var(--night-faint, #b3c1cd);
 }
 
 :global(html[data-interface-mode="yumi-cosmic"]) .chapters button:not([aria-current="step"]):hover {
-  color: var(--night-title, #e9f6f8);
+  color: var(--night-title, #f4fafc);
 }
 
 :global(html[data-interface-mode="yumi-cosmic"]) .chapters button:not([aria-current="step"]) span[aria-hidden] {
@@ -1470,12 +1461,12 @@
 /* On a phone the captions sit under the picture, on the sea. */
 @media (max-width: 720px) {
   :global(html[data-interface-mode="yumi-cosmic"]) .caption {
-    color: var(--night-title, #e9f6f8);
+    color: var(--night-title, #f4fafc);
     text-shadow: var(--night-halo, none);
   }
 
   :global(html[data-interface-mode="yumi-cosmic"]) .captionText {
-    color: var(--night-body, #cdd7e0);
+    color: var(--night-body, #dce5ec);
   }
 
   :global(html[data-interface-mode="yumi-cosmic"]) .captionEyebrow {

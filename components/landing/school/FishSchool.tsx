@@ -161,9 +161,9 @@ function shellFrame(): HTMLIFrameElement | null {
   return null;
 }
 
-/** How bright the stylesheet draws the caustic light (--landing-caustic, 0 to 1; 1 if unsaid). */
-function causticStrengthOf(page: Element): number {
-  const said = Number.parseFloat(getComputedStyle(page).getPropertyValue("--landing-caustic"));
+/** How strongly the stylesheet draws a part of the sea: the light (--landing-caustic) or the school (--landing-fish), 0 to 1; 1 if unsaid. */
+function strengthOf(page: Element, token: "--landing-caustic" | "--landing-fish"): number {
+  const said = Number.parseFloat(getComputedStyle(page).getPropertyValue(token));
   return Number.isFinite(said) ? Math.min(1, Math.max(0, said)) : 1;
 }
 
@@ -224,9 +224,10 @@ export default function FishSchool() {
         ownLight.style.display = "none";
       }
       const light = createCausticLight(lightCanvas);
-      // Half as bright on Yumi Cosmic's night ground (--landing-caustic), where
-      // the lines stood brighter than the words over them (Chi, 2026-12-20).
-      const causticStrength = causticStrengthOf(page);
+      // Both stand back so the words read (Chi, 2026-12-25: 最好讀的), the
+      // light most on Yumi Cosmic's night, where its lines are the brightest.
+      const causticStrength = strengthOf(page, "--landing-caustic");
+      const fishStrength = strengthOf(page, "--landing-fish");
       // The first screen's words as a soft picture, for the fish behind them
       // and the light round them.
       const words = createTextMask(document);
@@ -786,6 +787,7 @@ export default function FishSchool() {
           waves,
           scroll: scrollSpeed,
           alpha,
+          strength: fishStrength,
           dolphin: pose,
           keepOut: keepBoxes.slice(0, 12).map(([x, y, w, h]): Box => [x + offset.x, y - scrollY + offset.y, w, h]),
           words: { canvas: words.canvas, rect: wordsRect, version: words.version },

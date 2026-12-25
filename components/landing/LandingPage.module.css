@@ -278,7 +278,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  color: var(--landing-faint);
+  color: var(--landing-amber);
   font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.18em;
@@ -330,7 +330,7 @@
 
 .heroIntro {
   margin-top: 20px;
-  color: var(--landing-ink);
+  color: var(--landing-body);
   font-weight: 520;
 }
 
@@ -398,7 +398,7 @@
 
 .sectionDescription,
 .sectionDescriptionZh {
-  color: var(--landing-soft);
+  color: var(--landing-body);
   line-height: 1.75;
 }
 
@@ -439,7 +439,7 @@
 
 .moodHeading > p:last-child {
   margin-top: 18px;
-  color: var(--landing-soft);
+  color: var(--landing-body);
   font-size: 1rem;
 }
 
@@ -484,7 +484,7 @@
 .closing > p {
   max-width: 620px;
   margin-top: 24px;
-  color: var(--landing-soft);
+  color: var(--landing-body);
   font-size: 1.0625rem;
   line-height: 1.7;
 }
@@ -533,28 +533,39 @@
  * as the app's Standard look (app/tactile.css), for everyone whatever the
  * system appearance. The base above is only what these values override.
  * Kept on `.page`, so the signed-in interface mode never leaks into it.
- * "amber" names the accent's role; it is cobalt now, dark enough (#2a5bd7,
- * 5.0:1 on the ground) to be set as text.
+ * "amber" names the accent's role; it is a deep cobalt now.
+ *
+ * 墨藍沉靜 (Chi, 2026-12-25: 兩種都選最好讀的): the ground, the sea and the
+ * accent were all one pale blue and the small words were thin on it. The
+ * ground is lighter, the ink and the small words deeper, and the sea stands
+ * back: its light at half strength, its fish at six tenths.
  */
 .page {
   --landing-paper: #e9eef4;
   /* The page's own ground, under everything that is not a card: the paper
      by day, the night in Yumi Cosmic (below). */
-  --landing-ground: #e9eef4;
+  --landing-ground: #eff3f8;
   /* How bright the caustic light is drawn (school/FishSchool.tsx). */
-  --landing-caustic: 1;
+  --landing-caustic: 0.5;
+  /* How strongly the school is drawn, its dolphins and the Lens's things
+     aside (school/schoolSim.ts). */
+  --landing-fish: 0.6;
   --landing-card: #f7f9fc;
-  --landing-ink: #0d1b2e;
-  --landing-soft: #425063;
-  --landing-faint: #546275;
+  --landing-ink: #081426;
+  /* Running text that lies on the sea itself. */
+  --landing-body: #142238;
+  --landing-soft: #33415a;
+  --landing-faint: #42506a;
   --landing-line: #d1dbe9;
-  --landing-amber: #2a5bd7;
+  --landing-amber: #1f46a3;
+  /* A step of the plain line as the light passes it. */
+  --landing-lit: #2a5bd7;
   --landing-amber-wash: #dfeaf9;
   --landing-blue: #6f8fae;
   --landing-green: #6887c7;
   --landing-rose: #a87f99;
   --landing-on-ink: #f7f9fc;
-  --landing-logo: #0d1b2e;
+  --landing-logo: #081426;
   --landing-elevated: #f7f9fc;
   --landing-raised: rgba(247, 249, 252, 0.94);
   --landing-translucent: rgba(247, 249, 252, 0.8);
@@ -567,7 +578,7 @@
   --landing-grid: rgba(24, 39, 60, 0.02);
   --landing-elevated-line: rgba(24, 39, 60, 0.08);
   --landing-recognition-ink: #1f46a3;
-  --color-black: #0d1b2e;
+  --color-black: #081426;
   --yumi-canvas: #ffffff;
   --yumi-mark: #000000;
   /* The three materials the title's word and the logo arrive in
@@ -588,34 +599,41 @@
      vanish into this light ground, so the glass read half as thick as
      the ink it cuts to. */
   --mark-rim: #1f46a3;
-  --mark-solid: #0d1b2e;
+  --mark-solid: #081426;
   background:
     radial-gradient(circle at 82% 10%, rgba(48, 98, 221, 0.09), transparent 26rem),
     var(--landing-ground);
 }
 
-/* ---------- Yumi Cosmic: the words on the night sea (Chi, 2026-12-20: 極光標題) ----------
+/* ---------- Yumi Cosmic: 月光冰白 (Chi, 2026-12-25: 兩種都選最好讀的) ----------
    cosmic.css clears <main>'s ground in Cosmic, so the landing lies on the
-   night (#080b10, the star field) while its words were written for paper:
-   navy on black. The cards keep their paper and their ink; what lies on
-   the sea itself takes these. Titles are an aurora, white to ice to lilac,
-   painted on each run of text (a parent's background-clip: text is not
-   repainted in WebKit when a child changes, ios-background-clip-text);
-   the rest is cool grey with a dark halo against the caustic light, which
-   is drawn at half strength here. */
+   night (#080b10, the star field). What lies on the sea itself takes the
+   --night-* tokens: titles in one ice white (the aurora of 2026-12-20 was
+   the colour of the fish behind it, and sank into them), the rest cool grey
+   with a dark halo. The header, the language chip and the footer are the
+   night's too, the Start keys ice, and the cards keep their paper, dimmed
+   so they do not glare. The caustic light is drawn at a fifth here, and the
+   school at seven tenths. */
 :global(html[data-interface-mode="yumi-cosmic"]) .page {
   --landing-ground: #080b10;
-  --landing-caustic: 0.5;
-  --night-title: #e9f6f8;
-  --night-title-top: #ffffff;
-  --night-title-mid: #b8e8e5;
-  --night-title-low: #d6b3e8;
-  --night-body: #cdd7e0;
-  --night-faint: #9aabba;
+  --landing-caustic: 0.22;
+  --landing-fish: 0.7;
+  --landing-lit: #ffffff;
+  --landing-card: #e3ebf2;
+  --landing-elevated: #eef3f8;
+  --landing-muted-surface: #d0dce8;
+  --landing-line: #bccadb;
+  --night-title: #f4fafc;
+  --night-body: #dce5ec;
+  --night-faint: #b3c1cd;
   --night-accent: #b8e8e5;
+  --night-panel: #0c131b;
   --night-rule: rgb(184 232 229 / 0.16);
+  --night-key: linear-gradient(180deg, #f3fbfc, #b8e8e5);
+  --night-key-ink: #0a1419;
   --night-halo: 0 0 14px rgb(4 9 16 / 0.9), 0 0 3px rgb(4 9 16 / 0.8);
-  /* The materials lit from within, as the login's Cosmic card. */
+  /* The materials lit from within, as the login's Cosmic card; they cut to
+     the title's own ice white. */
   --mark-dot-a: #a8dcf5;
   --mark-dot-b: #e9f3fb;
   --mark-dot-c: #4f86d9;
@@ -628,41 +646,35 @@
   --mark-glass-c: #12233d;
   --mark-glass-d: #03060b;
   --mark-rim: #d8f0ff;
-  --mark-solid: #1b2a31;
+  --mark-solid: #f4fafc;
 }
 
-/* The header stays a paper bar: its logo arrives in the day's materials. */
-:global(html[data-interface-mode="yumi-cosmic"]) .nav {
-  --mark-dot-a: #0d1b2e;
-  --mark-dot-b: #2a5bd7;
-  --mark-dot-c: #6fb3e6;
-  --mark-face: #f7f9fc;
-  --mark-layer-hi: #c7d5e6;
-  --mark-layer-lo: #1d3150;
-  --mark-line: #0d1b2e;
-  --mark-glass-a: #2a5bd7;
-  --mark-glass-b: #a8dcf5;
-  --mark-glass-c: #f7f9fc;
-  --mark-glass-d: #0d1b2e;
-  --mark-rim: #1f46a3;
-  --mark-solid: #0d1b2e;
+/* What is not a card, but was drawn on paper: the night's own surface. */
+:global(html[data-interface-mode="yumi-cosmic"]) :is(.nav, .languagePicker, .footer) {
+  --landing-paper: #0a0f15;
+  --landing-card: #121b24;
+  --landing-raised: #101820;
+  --landing-muted-surface: var(--night-panel);
+  --landing-ink: var(--night-title);
+  --landing-logo: var(--night-title);
+  --landing-on-ink: var(--night-key-ink);
+  --landing-soft: var(--night-body);
+  --landing-faint: var(--night-faint);
+  --landing-line: rgb(184 232 229 / 0.28);
+  --landing-amber: var(--night-accent);
+  --landing-subtle-fill: rgb(184 232 229 / 0.12);
+  --landing-selected-subtle: rgb(10 20 25 / 0.12);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .primaryButton {
+  background: var(--night-key);
+  color: var(--night-key-ink);
+  box-shadow: 0 0 26px rgb(184 232 229 / 0.22), inset 0 1px 0 #ffffff;
 }
 
 :global(html[data-interface-mode="yumi-cosmic"]) :is(.hero h1, .sectionTitle, .moodHeading h2, .closing h2, .closing h2 .closingSecond) {
   color: var(--night-title);
   text-shadow: none;
-}
-
-/* Each run of a title, once it is whole (a watermark still coming up is
-   drawn in its ink, and fades to the aurora as it lands). */
-:global(html[data-interface-mode="yumi-cosmic"]) :is(.hero h1, .sectionTitle, .moodHeading h2, .closing h2) :not(:has(*)):not([data-wm-piece]:not([data-wm-done])),
-:global(html[data-interface-mode="yumi-cosmic"]) :is(.moodHeading h2, .closing h2):not(:has(*)):not([data-wm-piece]:not([data-wm-done])) {
-  background: linear-gradient(180deg, var(--night-title-top) 8%, var(--night-title-mid) 55%, var(--night-title-low) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  text-shadow: none;
-  transition: -webkit-text-fill-color 600ms ease-out;
 }
 
 :global(html[data-interface-mode="yumi-cosmic"]) :is(.eyebrow, .plainLine) {
@@ -1096,7 +1108,7 @@
   }
 
   4% {
-    color: var(--landing-recognition-ink);
+    color: var(--landing-lit);
     text-shadow: 0 0 10px color-mix(in oklab, var(--landing-amber) 45%, transparent);
   }
 
