@@ -427,6 +427,15 @@ Every piece Yumi can wear is built in code. There are no model files.
   - `timeline.ts` is the one clock: `momentAt`, `skipTo`, `grainCount`,
     and `grandeur`, which grows with the stage.
   - Both forms are built fresh from their builders and never changed.
+  - Compiled is not ready (2026-12-26): the first draw with each program
+    still makes a pipeline in the graphics driver, 40 to 190 ms apiece, and a
+    film met for the first time stood still for 0.8 s on its first frame and
+    0.4 s at its reveal. So behind the opening light everything it draws is
+    drawn once, one at a time, the driver drained by a fence in between
+    (`evolution/warm.ts`, `studio.warmed`; three seconds at most), and then
+    her new form on the home the same way (`drawAhead` on her scene). The system keeps pipelines,
+    so a second showing never has the stall: to measure it, change the
+    shaders' source each run (a constant in it), or it will look mended.
   - Under reduced motion, or where it cannot play, the note shows instead.
   - Since Chi's second look (2026-12-13: 更好更逼真), on top of that: glossy
     grains with a shutter's blur and simple physics (water falls and

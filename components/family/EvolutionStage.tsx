@@ -70,6 +70,8 @@ function soundFor(element: PetElement, cue: EvolutionCue, night: boolean, to: St
 
 /** The backdrop's own way in (Family.module.css, evolution-light): whole after this. */
 const COVERED_AFTER = 720;
+/** Long enough for a home at rest (every other frame) to have drawn it. */
+const UNDER_COVER = 70;
 
 /**
  * Its new name decoded out of the old script (Chi, 2026-12-19: 古文字編譯):
@@ -213,8 +215,18 @@ export default function EvolutionStage({ id, from, to, scene, onCovered, onSeen,
       await new Promise(resolve => window.setTimeout(resolve, Math.max(0, COVERED_AFTER - (performance.now() - opened))));
       if (cancelled) return;
       scene?.()?.setCovered?.(true);
+      // Behind the light: the page changed, and everything the film draws drawn once (warm.ts).
       await calls.current.onCovered?.().catch(() => undefined);
+      // After the studio's, not beside them: they are the same materials, and the driver then knows them.
+      await studio.warmed;
       if (cancelled) return;
+      // Her new one drawn a few times under the cover, or it holds the page up as it flies home to her.
+      await scene?.()?.drawAhead?.().catch(() => undefined);
+      if (cancelled) return;
+      scene?.()?.setCovered?.(false);
+      await new Promise(resolve => window.setTimeout(resolve, UNDER_COVER));
+      if (cancelled) return;
+      scene?.()?.setCovered?.(true);
       move("change");
       studio.start();
     });
