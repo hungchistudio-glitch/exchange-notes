@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { cjkSerifFor } from "@/lib/fonts/cjkFaces";
+import { drawOnceEach, inTurn, neverDrawn, oneOfEach, rememberDrawn } from "@/lib/yumi3d/evolution/warm";
 import { makeStudioEnvironment } from "@/lib/yumi3d/scene";
 
 /* =========================================================
@@ -56,6 +57,8 @@ export type CapsuleView = {
 };
 
 export type CapsuleField = {
+  /** Until then a frame draws nothing (the first time a device ever draws them). */
+  ready: Promise<unknown>;
   frame(views: CapsuleView[], dt: number, now: number, options: { tumble: boolean; snap: boolean }): void;
   /** A shake: spin each capsule up by about this much, rad/s. */
   spin(amount: number): void;
@@ -457,6 +460,29 @@ export function createCapsuleField(
   const parts = [shadows, ...Object.values(floating), ...Object.values(lifted)];
   for (const part of parts) scene.add(part.mesh);
 
+  /* The first time a device draws them, each part is compiled and drawn once
+     before any is seen, or they held the screen for two seconds as the home
+     opened (evolution/warm.ts, 2026-12-26). */
+  let disposed = false;
+  const fresh = neverDrawn(oneOfEach(scene), "capsules");
+  let drawable = !fresh.length;
+  const ready = drawable ? Promise.resolve() : inTurn(async () => {
+    if (disposed) return;
+    await renderer.compileAsync(scene, camera);
+    const drawn = await drawOnceEach({
+      renderer, scene, camera, objects: fresh, rest: 20, gone: () => disposed,
+      paint: eye => {
+        // A part with nobody in it yet would draw nothing.
+        const counts = parts.map(part => part.mesh.count);
+        for (const part of parts) part.mesh.count = 1;
+        renderer.render(scene, eye);
+        renderer.clear();
+        parts.forEach((part, at) => { part.mesh.count = counts[at]; });
+      },
+    });
+    rememberDrawn(drawn, "capsules");
+  }).catch(() => {}).finally(() => { drawable = true; });
+
   function build(view: CapsuleView): Capsule {
     const random = seeded(view.id);
     const quaternion = new THREE.Quaternion().setFromEuler(new THREE.Euler(
@@ -507,6 +533,7 @@ export function createCapsuleField(
   let frameNumber = 0;
 
   return {
+    ready,
     frame(views, dt, now, { tumble, snap }) {
       frameNumber += 1;
       const present = new Set<string>();
@@ -651,7 +678,7 @@ export function createCapsuleField(
       });
       for (const part of parts) part.end();
       for (const id of capsules.keys()) if (!present.has(id)) capsules.delete(id);
-      renderer.render(scene, camera);
+      if (drawable) renderer.render(scene, camera);
     },
 
     spin(amount) {
@@ -679,6 +706,7 @@ export function createCapsuleField(
     resize,
 
     dispose() {
+      disposed = true;
       sizeWatch?.disconnect();
       capsules.clear();
       for (const part of parts) part.dispose();

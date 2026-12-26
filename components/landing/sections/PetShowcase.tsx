@@ -11,6 +11,7 @@ import useReducedMotion from "@/hooks/useReducedMotion";
 import type { InterfaceLanguage } from "@/lib/appPreferences";
 import { fill, plural } from "@/lib/i18n/format";
 import type { TranslationDictionary } from "@/lib/i18n/types";
+import { readyLazy } from "@/lib/readyLazy";
 import { metPet, rememberMetPet } from "@/lib/landing/metPet";
 import type { PetHome } from "@/lib/landing/petHome";
 import type { PetStage } from "@/lib/landing/petStage";
@@ -67,8 +68,7 @@ const GREETS_MS = 2_800;
 const CHANGE_OVER_MS = 420;
 const NONE_GONE: readonly boolean[] = Array.from({ length: CAPSULES_A_FORM }, () => false);
 
-const loadFilm = () => import("@/components/family/EvolutionStage");
-const EvolutionStage = lazy(loadFilm);
+const { Part: EvolutionStage, load: loadFilm } = readyLazy(() => import("@/components/family/EvolutionStage"));
 const EvolutionArrival = lazy(() => import("@/components/family/EvolutionArrival"));
 const PetBubble = lazy(() => import("@/components/family/PetBubble").then(module => ({ default: module.PetBubble })));
 
@@ -279,7 +279,7 @@ export default function PetShowcase({ copy, family, language, cta }: {
     let cancel = () => {};
     let left = false;
     void import("@/lib/yumi3d/evolution/prepare").then(({ prepareEvolution }) => {
-      if (!left) cancel = prepareEvolution(id, raised, raised + 1);
+      if (!left) cancel = prepareEvolution(id, raised, raised + 1, () => homeRef.current?.scene() ?? null);
       return loadFilm();
     }).catch(() => undefined);
     return () => { left = true; cancel(); };

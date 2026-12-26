@@ -6,7 +6,9 @@ import { isLittleOne } from "@/lib/shop/companionCollection";
 
 import { EYE_RADIUS, SHELL_RADIUS, TUBE_RADIUS } from "./anatomy";
 import { ARM_ROOT, EYE_REST, buildYumiActor } from "./actor";
-import { onlyDrawn } from "./drawTogether";
+import { only, onlyDrawn } from "./drawTogether";
+import { drawOnceEach, inTurn, neverDrawn, oneOfEach, rememberDrawn } from "./evolution/warm";
+import { nextTask } from "./prepareWhenIdle";
 import { createDressScan, type DressScanPhase } from "./dressScan";
 import { createYumiGround, type YumiGround } from "./ground";
 import { buildEarmuffsPiece, createOutfitRig, LITTLE_ONES_NEXT } from "./outfit";
@@ -74,6 +76,10 @@ export type YumiFilmFrame = {
 
 /* How long she may be dressed for before the page gets a frame in (setOutfit). */
 const DRESSING_SLICE_MS = 6;
+/* The page's own time after each pipeline the driver made for something new on her (drawnFirst). */
+const FIRST_DRAW_REST_MS = 20;
+/* A phone slower than this at them meets the rest as it is shown. */
+const FIRST_DRAWS_MS = 6000;
 
 export type YumiSceneOptions = {
   /** Called once the eye has been pulled past the opening threshold. */
@@ -363,6 +369,11 @@ export type YumiSceneHandle = {
   /** While she is covered: what she has put on is drawn once, a material at a time, so nothing waits for it when she is seen (evolution/warm.ts). */
   drawAhead?(): Promise<void>;
   /**
+   * Has the driver compile the programs of a form she does not wear yet, a
+   * material a task (evolution/prepare.ts). Nothing is drawn.
+   */
+  compileAhead?(form: THREE.Object3D): Promise<void>;
+  /**
    * A form of a little one as a shadow, a picture's URL, or null (Chi,
    * 2026-12-13: 下一形態剪影; formShadow.ts). Drawn with this renderer
    * between frames, once a visit for each.
@@ -595,6 +606,68 @@ export function createYumiScene(
   const spinBlur = createSpinBlur(renderer);
   const lastTurn = model.quaternion.clone();
 
+  /*
+   * Something new on her, compiled and then drawn once out of sight, before
+   * it is seen (evolution/warm.ts). A compiled program still has a pipeline
+   * made for it in the driver at its first draw, 40 to 190 ms each, and a pet
+   * brings a dozen: all in its first frame, they held the whole screen for
+   * 1.4 to 2.9 s, the first time a device ever drew it (2026-12-26). One at a
+   * time, with the page's own frames in between. A pipeline is made for what
+   * is drawn into: a small copy of the screen, and one of her reflection's.
+   */
+  // As browsers make a canvas's own buffers: four samples, and a stencil beside the depth whether it was asked for or not.
+  const corner = new THREE.WebGLRenderTarget(8, 8, { samples: 4, stencilBuffer: true, colorSpace: THREE.SRGBColorSpace });
+  (corner as THREE.WebGLRenderTarget & { isXRRenderTarget: boolean }).isXRRenderTarget = true;
+  // `keepUp`: a home, whose floor is laid with its first frame.
+  const places = (): readonly (readonly [string, THREE.WebGLRenderTarget])[] =>
+    groundNow || options.keepUp ? [["screen", corner], ["floor", ground.corner]] : [["screen", corner]];
+  const anyNew = (objects: readonly THREE.Object3D[]) => places().some(([place]) => neverDrawn(objects, place).length > 0);
+  const drawnFirst = async (objects: readonly THREE.Object3D[], patience = FIRST_DRAWS_MS) => {
+    for (const [place, into] of places()) {
+      const drawn = await drawOnceEach({
+        renderer, scene, camera, objects: neverDrawn(objects, place), patience, rest: covered ? 0 : FIRST_DRAW_REST_MS, gone: () => disposed,
+        paint: eye => {
+          const before = renderer.getRenderTarget();
+          renderer.setRenderTarget(into);
+          renderer.render(scene, eye);
+          renderer.setRenderTarget(before);
+        },
+      });
+      rememberDrawn(drawn, place);
+    }
+  };
+  /*
+   * One of her little ones at a time, compiled and drawn before the next is
+   * begun; what else is waiting goes together. Whoever has been taken off
+   * again by its turn is passed over, and what this device has drawn before
+   * waits for nobody.
+   */
+  const compiled = (piece: THREE.Object3D) => renderer.compileAsync(onlyDrawn(piece), camera, scene).catch(() => {});
+  const waitingNew: Array<{ piece: THREE.Object3D; alone: boolean; done: () => void }> = [];
+  let making = false;
+  const makeNew = async () => {
+    while (waitingNew.length) {
+      const taken = waitingNew[0].alone ? waitingNew.slice(0, 1) : waitingNew.filter(one => !one.alone);
+      for (const one of taken) waitingNew.splice(waitingNew.indexOf(one), 1);
+      await inTurn(async () => {
+        const here = taken.map(one => one.piece).filter(piece => { let top = piece; while (top.parent) top = top.parent; return top === scene; });
+        if (disposed || !here.length) return;
+        await Promise.all(here.map(compiled));
+        await drawnFirst(here.flatMap(piece => oneOfEach(piece)));
+      }).catch(() => {});
+      for (const one of taken) one.done();
+    }
+    making = false;
+  };
+  const compileNew = (piece: THREE.Object3D, alone = false): Promise<unknown> => {
+    if (!anyNew(oneOfEach(piece))) return compiled(piece);
+    return new Promise<void>(done => {
+      waitingNew.push({ piece, alone, done });
+      // Not before the rest of what is put on with it has come.
+      if (!making) { making = true; queueMicrotask(() => void makeNew()); }
+    });
+  };
+
   /* Each piece's shader compile, while it runs (setOutfit below). */
   const compiles = new Map<THREE.Object3D, Promise<unknown>>();
   /* Only once she has been drawn: the outfit she arrives in is simply on. */
@@ -666,8 +739,7 @@ export function createYumiScene(
     const current = () => !disposed && giving === mine;
     const compileFor = ({ brought, begin }: { brought: readonly THREE.Object3D[]; begin(): void }) => {
       void Promise.all(brought.map(object => {
-        const compile = renderer.compileAsync(onlyDrawn(object), camera, scene).catch(() => {})
-          .finally(() => { compiles.delete(object); });
+        const compile = compileNew(object).finally(() => { compiles.delete(object); });
         compiles.set(object, compile);
         return compile;
       })).then(begin, () => {});
@@ -708,8 +780,7 @@ export function createYumiScene(
       const piece = earmuffs;
       piece.visible = true;
       compiling.add(piece);
-      const compile = renderer.compileAsync(onlyDrawn(piece), camera, scene)
-        .catch(() => {})
+      const compile = compileNew(piece)
         .finally(() => { compiling.delete(piece); compiles.delete(piece); });
       compiles.set(piece, compile);
     }
@@ -1404,15 +1475,19 @@ export function createYumiScene(
     },
 
     ready() {
-      /* Compiled where the browser can do it in parallel, then drawn once:
+      /* Compiled where the browser can do it in parallel, drawn a material at
+         a time (`drawnFirst`), her floor's too, then drawn once whole:
          the first draw is also where textures and buffers go up to the GPU
          and the driver finishes linking, and the caller keeps the canvas
          hidden until this resolves, so that cost is never a frozen frame
          anyone sees. */
-      readyPromise ??= renderer
-        .compileAsync(onlyDrawn(scene), camera, scene)
+      const her = oneOfEach(scene);
+      readyPromise ??= (anyNew(her) ? inTurn(async () => {
+        if (disposed) return;
+        await compiled(scene);
+        await drawnFirst(her);
+      }) : compiled(scene))
         .catch(() => undefined)
-        // Her reflection draws with the same programs (ground.ts, its target).
         .then(() => {
           // Every part, wherever she happens to be: one culled now would
           // pay all of this on its first real frame instead.
@@ -1435,6 +1510,7 @@ export function createYumiScene(
       endDressing?.();
       window.removeEventListener("resize", readView);
       ground.dispose();
+      corner.dispose();
       spinBlur.dispose();
       scan?.dispose();
       outfit.dispose();
@@ -1518,13 +1594,14 @@ export function createYumiScene(
           pieces.push(piece);
           // compileAsync gathers what it needs now, while the piece is visible;
           // her reflection draws it with the same programs (ground.ts).
-          const compiled = renderer.compileAsync(onlyDrawn(piece), camera, scene).catch(() => {});
-          waits.push(compiled);
+          const slot = piece.userData.shopSlot as ShopSlot | undefined;
+          const littleOne = !!slot && slot !== "material" && isLittleOne(next[slot] ?? "");
+          const made = compileNew(piece, littleOne);
+          waits.push(made);
           // A piece still painting a texture elsewhere (an X-ray skin's veins,
           // livingSkins.ts) says so in userData.ready, and is waited for too.
-          const slot = piece.userData.shopSlot as ShopSlot | undefined;
-          const alone = !ringing && !!slot && slot !== "material" && isLittleOne(next[slot] ?? "");
-          const compile = Promise.all([compiled, alone ? null : shown, (piece.userData.ready as Promise<unknown> | undefined)?.catch(() => {})])
+          const alone = !ringing && littleOne;
+          const compile = Promise.all([made, alone ? null : shown, (piece.userData.ready as Promise<unknown> | undefined)?.catch(() => {})])
             .finally(() => { compiling.delete(piece); compiles.delete(piece); });
           compiles.set(piece, compile);
           piece.visible = false;
@@ -1852,7 +1929,7 @@ export function createYumiScene(
           besideHolder.visible = true;
           for (const piece of built) {
             compiling.add(piece);
-            const compile = renderer.compileAsync(onlyDrawn(piece), camera, scene).catch(() => {})
+            const compile = compileNew(piece)
               .finally(() => { compiling.delete(piece); compiles.delete(piece); piece.visible = true; });
             compiles.set(piece, compile);
             piece.visible = false;
@@ -1914,7 +1991,7 @@ export function createYumiScene(
       for (const light of outfit.setRipe(next)) {
         compiling.add(light);
         light.visible = true;
-        void renderer.compileAsync(onlyDrawn(light), camera, scene).catch(() => {}).finally(() => { compiling.delete(light); });
+        void compileNew(light).finally(() => { compiling.delete(light); });
       }
     },
 
@@ -1927,11 +2004,16 @@ export function createYumiScene(
       covered = next;
     },
 
+    async compileAhead(form) {
+      for (const object of oneOfEach(form)) {
+        await nextTask();
+        if (disposed) return;
+        renderer.compile(only(object), camera, scene);
+      }
+    },
+
     async drawAhead() {
-      const { drawOnceEach, neverDrawn } = await import("./evolution/warm");
-      const gone = () => disposed || !covered;
-      if (gone()) return;
-      await drawOnceEach({ renderer, scene, camera, objects: neverDrawn(renderer, scene), patience: 1000, paint: eye => renderer.render(scene, eye), gone });
+      if (!disposed && covered) await drawnFirst(oneOfEach(scene), 1000);
     },
 
     mouthOf(id) {

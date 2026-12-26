@@ -13,7 +13,7 @@ import { makeScripture } from "./scripture";
 import { lavaHeart, layerForm, makeCocoon, makeFlash, makeFloor, type Cocoon } from "./cocoons";
 import { makeGrains, type GrainField } from "./grains";
 import { beforeAces, makeLens, type Lens } from "./post";
-import { drawOnceEach } from "./warm";
+import { drawOnceEach, neverDrawn, oneOfEach, rememberDrawn } from "./warm";
 import { sampleGrains, seeded } from "./sample";
 import { changeSeconds, grainCount, grandeur, momentAt, PHASES, playRate, skipTo, type EvolutionMoment, type EvolutionStage, type PhaseName } from "./timeline";
 
@@ -119,7 +119,10 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
 
   let renderer: THREE.WebGLRenderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !light, powerPreference: "high-performance" });
+    /* Antialiased on a phone too, as her home is (2026-12-26): the driver's
+       pipelines are made for a number of samples, so without it every one a
+       form had there was made again here, 1.2 s of the first opening. */
+    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
   } catch {
     return null;
   }
@@ -315,6 +318,8 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
   const running = (x: number) => x > 0 && x < 1;
   const shadowR = floor.uniforms.uShadowR.value;
 
+  /* What it has drawn before it need not again (warm.ts); a phone's is the home's own screen. */
+  const place = lens ? "lens" : "screen";
   const paint = (eye: THREE.PerspectiveCamera) => {
     if (lens) lens.render(scene, eye);
     else renderer.render(scene, eye);
@@ -469,7 +474,10 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
 
   return {
     element,
-    warmed: drawOnceEach({ renderer, scene, camera, paint, gone: () => disposed }).catch(() => undefined),
+    warmed: drawOnceEach({
+      renderer, scene, camera, gone: () => disposed, objects: neverDrawn(oneOfEach(scene), place),
+      paint: eye => { paint(eye); renderer.setRenderTarget(null); renderer.clear(); },
+    }).then(drawn => rememberDrawn(drawn, place)).catch(() => undefined),
     start() {
       if (disposed) return;
       clock = 0;

@@ -8,6 +8,7 @@ import type { YumiOutfit } from "@/lib/shop/catalog";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { speakingNow, stopWanting, want } from "@/lib/home/speaking";
 import { COACH_FINISHED, getCoachStep } from "@/lib/home/tutorialCoach";
+import { readyLazy } from "@/lib/readyLazy";
 import { prepareEvolution } from "@/lib/yumi3d/evolution/prepare";
 import { prepareWhenIdle } from "@/lib/yumi3d/prepareWhenIdle";
 import { wakeForPetVoice } from "@/lib/sound/interfaceSounds";
@@ -34,8 +35,7 @@ const FriendsAlbum = lazy(() => import("./FriendsAlbum"));
    tapped (Chi, 2026-12-15: 點牠才進化): then it evolves full screen in its
    element's studio (Chi, 2026-12-13). Its new form is on her only once that
    has been watched; where it cannot play, the note says it. */
-const loadEvolutionStage = () => import("./EvolutionStage");
-const EvolutionStage = lazy(loadEvolutionStage);
+const { Part: EvolutionStage, load: loadEvolutionStage } = readyLazy(() => import("./EvolutionStage"));
 /* It comes home through a gate over its place and is entered in the
    registry (Chi, 2026-12-19: 天門降臨＋登錄卡); fetched as the film starts. */
 const loadEvolutionArrival = () => import("./EvolutionArrival");
@@ -93,12 +93,12 @@ export default function HomeFamily({ outfit, home: given, piece, onPiece, lend, 
   useEffect(() => {
     if (!nextKey) return;
     const [id, from, to] = nextKey.split("|");
-    const forms = prepareEvolution(id, Number(from), Number(to));
+    const forms = prepareEvolution(id, Number(from), Number(to), scene);
     /* And the film's own code: fetched and run after the tap, it was most of
        a second's stop before anything showed (2026-12-19). */
     const code = prepareWhenIdle(loadEvolutionStage);
     return () => { forms(); code(); };
-  }, [nextKey]);
+  }, [nextKey, scene]);
 
   /* One thing at a time, when nobody is being taught or asked anything. */
   useEffect(() => {
