@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 
 import { nextTask, prepareWhenIdle } from "../prepareWhenIdle";
+import type { YumiSceneHandle } from "../scene";
 
 /* =========================================================
    Both forms made before the film is asked for (2026-12-18)
@@ -17,6 +18,12 @@ import { nextTask, prepareWhenIdle } from "../prepareWhenIdle";
    until a renderer draws them, so one left untaken costs no GPU memory and
    is simply dropped for the next. A tap before they are made builds them in
    the studio, as before.
+
+   Their programs too (2026-12-26): compiled on her own home, where nothing
+   waits for them (`compileAhead`, scene.ts). The studio has as many lights
+   as the home and the same map round it, so its programs are the home's to
+   the letter and the driver has them already; and so has the home, when it
+   puts the new form on. That was over a second of the first opening.
    ========================================================= */
 
 type Prepared = { key: string; from: THREE.Object3D; to: THREE.Object3D };
@@ -26,8 +33,8 @@ let preparing: string | null = null;
 
 const keyOf = (id: string, from: number, to: number) => `${id}@${from}>${to}`;
 
-/** Makes `id`'s two forms when the page is idle. Returns a cancel for one not started. */
-export function prepareEvolution(id: string, from: number, to: number): () => void {
+/** Makes `id`'s two forms when the page is idle, and compiles them on `scene`, her home. Returns a cancel for one not started. */
+export function prepareEvolution(id: string, from: number, to: number, scene?: () => YumiSceneHandle | null): () => void {
   const key = keyOf(id, from, to);
   if (prepared?.key === key || preparing === key) return () => {};
   preparing = key;
@@ -48,6 +55,8 @@ export function prepareEvolution(id: string, from: number, to: number): () => vo
          (2026-12-19). */
       await nextTask();
       if (preparing === key) await import("./studio");
+      // The old one is on her already.
+      if (preparing === key) await scene?.()?.compileAhead?.(next);
     } finally {
       if (preparing === key) preparing = null;
     }

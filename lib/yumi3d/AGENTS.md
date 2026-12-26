@@ -436,6 +436,28 @@ Every piece Yumi can wear is built in code. There are no model files.
     her new form on the home the same way (`drawAhead` on her scene). The system keeps pipelines,
     so a second showing never has the stall: to measure it, change the
     shaders' source each run (a constant in it), or it will look mended.
+  - The first opening is short because the studio's programs are the home's,
+    to the letter (2026-12-26; 4.3 s to about 2): the same count of each
+    light, the same environment, and antialiasing on a phone too (a
+    pipeline is made for a number of samples). A light added to one is added
+    to the other, or every pipeline is made twice again. The new form's are
+    compiled on the home while the pet waits to be tapped (`compileAhead`,
+    from `prepare.ts`), and the film's component is a `readyLazy`: React
+    holds back a plain `lazy` for 300 ms even when its code is here.
+  - A home does the same for whatever is new on her (2026-12-26: the first
+    pet a device ever drew held the landing for 2.7 s and the homes for up to
+    4.3; now most stops are under a quarter of a second): `compileNew` in
+    `scene.ts` compiles a piece, then
+    `drawnFirst` draws one of each look into a small copy of the screen and
+    one of her reflection's target, with a rest after each the driver did not
+    know. A look (`lookOf`) is what makes a pipeline, never a colour. The copy
+    must match the canvas: four samples **and a stencil**, or all are made
+    again at the first real frame. One little one at a time, and one canvas at
+    a time (`inTurn`), because a draw waits behind every compile in the
+    driver's queue. What a device has drawn is kept in localStorage, so a
+    later visit skips it all. The letter capsules (`lib/home/capsules3d.ts`,
+    `ready`) do it too. Measure with shader sources salted per run: the system
+    keeps pipelines, and an unsalted second run shows nothing.
   - Under reduced motion, or where it cannot play, the note shows instead.
   - Since Chi's second look (2026-12-13: 更好更逼真), on top of that: glossy
     grains with a shutter's blur and simple physics (water falls and

@@ -390,3 +390,8 @@ export function onlyDrawn(root: THREE.Object3D): THREE.Object3D {
     traverseVisible: () => {},
   } as unknown as THREE.Object3D;
 }
+
+/** One object by itself, without its children, for `compile(only(object), camera, scene)`. */
+export function only(object: THREE.Object3D): THREE.Object3D {
+  return { traverse: (call: (object: THREE.Object3D) => void) => call(object), traverseVisible: () => {} } as unknown as THREE.Object3D;
+}

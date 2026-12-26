@@ -480,6 +480,8 @@ export async function playKeepFlight(key: HTMLElement, word: string) {
   const cx = (sx + ex) / 2 + (sx < ex ? -50 : 50);
   const cy = Math.min(sy, ey) - lift;
   const tone = Array.from(word).reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 0) % 4;
+  /* The first time on this device its glass is made ready out of sight. */
+  await Promise.race([field.ready, new Promise((resolve) => window.setTimeout(resolve, 4000))]);
   /* The first frame that draws glass compiles its shaders, which can hold
      the page for most of a second on a phone. Draw it once, all but
      invisible, at the key, and only then start the clock — or the capsule

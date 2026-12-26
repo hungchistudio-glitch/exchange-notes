@@ -525,6 +525,10 @@ export function createYumiGround(
      clear colour's space, which then match the screen's too). */
   target.texture.colorSpace = THREE.SRGBColorSpace;
   (target as THREE.WebGLRenderTarget & { isXRRenderTarget: boolean }).isXRRenderTarget = true;
+  /** A small one of the same kind, for what is drawn once before it is seen (scene.ts, `drawnFirst`). */
+  const corner = target.clone();
+  corner.setSize(8, 8);
+  (corner as THREE.WebGLRenderTarget & { isXRRenderTarget: boolean }).isXRRenderTarget = true;
 
   const passCamera = new THREE.PerspectiveCamera();
   passCamera.matrixWorldAutoUpdate = false;
@@ -743,6 +747,7 @@ export function createYumiGround(
   }
 
   return {
+    corner,
     set(next: YumiGround | null) {
       ground = next ? { ...next } : null;
       if (!ground) { quad.visible = false; waterQuad.visible = false; floorQuad.visible = false; floorView = null; }
@@ -1014,6 +1019,7 @@ export function createYumiGround(
       waterMaterial.dispose();
       floorMaterial.dispose();
       target.dispose();
+      corner.dispose();
     },
   };
 }

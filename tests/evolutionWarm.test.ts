@@ -1,13 +1,13 @@
 import * as THREE from "three";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { drawOnceEach, neverDrawn, oneOfEach } from "@/lib/yumi3d/evolution/warm";
+import { drawOnceEach, forgetDrawnForTests, inTurn, neverDrawn, oneOfEach, rememberDrawn } from "@/lib/yumi3d/evolution/warm";
 
 /* Every material drawn once before the film, out of sight (warm.ts). */
 
 function room() {
   const scene = new THREE.Scene();
-  const fur = new THREE.MeshStandardMaterial(), gold = new THREE.MeshStandardMaterial();
+  const fur = new THREE.MeshStandardMaterial(), gold = new THREE.MeshPhysicalMaterial({ clearcoat: 1 });
   const ball = new THREE.SphereGeometry(1, 4, 3);
   const old = new THREE.Mesh(ball, fur), twin = new THREE.Mesh(ball, fur), ring = new THREE.Mesh(ball, gold);
   const later = new THREE.Group();
@@ -37,15 +37,60 @@ function seenBy(scene: THREE.Scene, eye: THREE.Camera) {
 }
 
 describe("drawn once before the film", () => {
+  beforeEach(() => { window.localStorage.clear(); forgetDrawnForTests(); });
+
   it("takes one of each kind, whatever is hidden for now", () => {
     const { scene, old, ring } = room();
     expect(oneOfEach(scene)).toEqual([old, ring]);
   });
 
-  it("leaves out, on a home, what has been drawn already", () => {
+  it("tells looks by what makes a program, not by colour, and leaves out a part merged into another", () => {
+    const ball = new THREE.SphereGeometry(1, 4, 3), scene = new THREE.Scene();
+    const mesh = (material: THREE.Material) => { const one = new THREE.Mesh(ball, material); scene.add(one); return one; };
+    const red = mesh(new THREE.MeshStandardMaterial({ color: "red" }));
+    mesh(new THREE.MeshStandardMaterial({ color: "blue", roughness: 0.2 }));
+    const glass = mesh(new THREE.MeshStandardMaterial({ transparent: true }));
+    const mapped = mesh(new THREE.MeshStandardMaterial({ map: new THREE.Texture() }));
+    mesh(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide })).layers.mask = 0;
+    const many = new THREE.InstancedMesh(ball, red.material, 2);
+    scene.add(many);
+    expect(oneOfEach(scene)).toEqual([red, glass, mapped, many]);
+  });
+
+  it("remembers what the device has drawn, and into what, over a reload; a browser's update forgets it", () => {
     const { scene, old, ring } = room();
-    const renderer = { properties: { get: (one: THREE.Material) => (one === old.material ? { uniformsList: [] } : { uniformsList: null }) } } as unknown as THREE.WebGLRenderer;
-    expect(neverDrawn(renderer, scene)).toEqual([ring]);
+    const all = oneOfEach(scene);
+    expect(neverDrawn(all, "screen")).toEqual([old, ring]);
+    rememberDrawn([old], "screen");
+    forgetDrawnForTests();
+    expect(neverDrawn(all, "screen")).toEqual([ring]);
+    expect(neverDrawn(all, "floor")).toEqual([old, ring]);
+    const agent = vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue("another");
+    forgetDrawnForTests();
+    expect(neverDrawn(all, "screen")).toEqual([old, ring]);
+    agent.mockRestore();
+  });
+
+  it("lets one canvas at a time at the driver, and goes on past one that fails", async () => {
+    const said: string[] = [];
+    const first = inTurn(async () => { said.push("a"); await new Promise(resolve => setTimeout(resolve, 5)); said.push("a done"); throw new Error("no"); });
+    const second = inTurn(async () => { said.push("b"); });
+    await expect(first).rejects.toThrow("no");
+    await second;
+    expect(said).toEqual(["a", "a done", "b"]);
+  });
+
+  it("gives the page a rest after what the driver did not know, says what it drew, and stops when out of time", async () => {
+    const { scene, old, ring } = room();
+    let now = 0;
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => now);
+    const rests = vi.spyOn(globalThis, "setTimeout");
+    const run = (patience: number) => drawOnceEach({ renderer: driver(1).renderer, scene, camera: new THREE.OrthographicCamera(), rest: 21, patience, paint: () => { now += 90; }, gone: () => false });
+    expect(await run(1000)).toEqual([old, ring]);
+    expect(rests.mock.calls.filter(([, ms]) => ms === 21)).toHaveLength(2);
+    expect(await run(50)).toEqual([old]);
+    clock.mockRestore();
+    rests.mockRestore();
   });
 
   it("draws one at a time under every light, waits for the driver, and leaves the scene as it was", async () => {
@@ -65,7 +110,11 @@ describe("drawn once before the film", () => {
 
   it("takes them by the handful once the driver knows them, and one at a time again when it does not", async () => {
     const scene = new THREE.Scene();
-    for (let i = 0; i < 9; i += 1) scene.add(new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()));
+    for (let i = 0; i < 9; i += 1) {
+      const one = new THREE.MeshBasicMaterial();
+      one.customProgramCacheKey = () => `kind ${i}`;
+      scene.add(new THREE.Mesh(new THREE.BufferGeometry(), one));
+    }
     const { renderer } = driver(1);
     // Nothing takes time but the third draw.
     let now = 0;

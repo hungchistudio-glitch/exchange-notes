@@ -24,8 +24,8 @@ import { soulWorld, tellSouls } from "@/lib/yumi3d/souls/world";
 
 /** For this long after the last touch, every frame is drawn. */
 const RESTLESS_MS = 1200;
-/** Were one piece never to compile, it is shown all the same. */
-const DRESS_PATIENCE = 6_000;
+/** Were one piece never to compile, it is shown all the same. A first visit takes six (the driver's first draws, scene.ts). */
+const DRESS_PATIENCE = 10_000;
 
 /* Where she stands in the card, in its width and height, for each form she
    wears: a grown one lies on top of her, a knight stands at her side and a
