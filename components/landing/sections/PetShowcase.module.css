@@ -21,9 +21,19 @@
 
 /* ------------------------------------------------ where the egg stands */
 
+/* The homes' ground (components/family/Family.module.css, --f-ground), in a
+   window of the card: ice by day, obsidian in Cosmic. */
 .stage {
   position: relative;
-  height: clamp(270px, 74vw, 350px);
+  height: clamp(320px, 88vw, 420px);
+  overflow: hidden;
+  border-radius: 20px;
+  background: radial-gradient(90% 62% at 50% 34%, #fdfeff 0%, #eaf1f8 58%, #dbe5f0 100%);
+  isolation: isolate;
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .stage {
+  background: radial-gradient(90% 62% at 50% 34%, #16212b 0%, #0c131b 58%, #070b10 100%);
 }
 
 /* The colour of whoever is inside, coming through (a gradient that falls
@@ -45,9 +55,17 @@
   border-radius: 50%;
   background: radial-gradient(closest-side, rgb(8 20 38 / 0.2), transparent);
   content: "";
+  transition: opacity 260ms ease;
+}
+
+/* On Yumi's floor there is her own reflection. */
+.stage[data-at-home]::before,
+.stage[data-at-home]::after {
+  opacity: 0;
 }
 
 .canvas,
+.homeCanvas,
 .still,
 .touch {
   position: absolute;
@@ -58,9 +76,15 @@
 }
 
 .canvas,
+.homeCanvas,
 .still {
   opacity: 0;
   transition: opacity 260ms ease;
+}
+
+/* The change-over, from where it hatched to Yumi (CHANGE_OVER_MS). */
+.homeCanvas {
+  transition-duration: 420ms;
 }
 
 /* What rises off them (a phoenix's smoke) thins out before the edge. */
@@ -74,15 +98,47 @@
 }
 
 .canvas[data-shown],
+.homeCanvas[data-shown],
 .still[data-shown] {
   opacity: 1;
 }
 
 .touch {
   z-index: 2;
-  border-radius: 22px;
+  border-radius: 20px;
   cursor: pointer;
-  touch-action: manipulation;
+  /* Sideways turns it; up and down is still the page's. */
+  touch-action: pan-y;
+}
+
+.lens {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--landing-line);
+  border-radius: 999px;
+  background: #f7f9fc;
+  color: #0d1b2e;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 0 14px 0 12px;
+  box-shadow: 0 10px 24px -16px #0d1b2e99;
+  transition: transform 160ms ease;
+}
+
+.lens:active {
+  transform: scale(0.97);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .lens {
+  border-color: #34444e;
+  background: #101820;
+  color: #e4ecee;
 }
 
 /* Asking to be touched, until it has been. */
@@ -113,41 +169,28 @@
   }
 }
 
-.bubble {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  z-index: 3;
-  display: grid;
-  max-width: 62%;
-  gap: 2px;
-  border: 1px solid var(--landing-line);
-  border-radius: 20px 20px 20px 6px;
-  background: #ffffff;
-  color: var(--landing-ink);
-  padding: 10px 16px 11px;
+/* Where its bubble stands (components/family/PetBubble.tsx), with the
+   homes' colours for it (Family.module.css, --f-*). */
+.bubbles {
+  --f-ink: #0d1b2e;
+  --f-card: #f7f9fc;
+  --f-line: #d5dde8;
+  --f-accent: #2a57c2;
+  --f-glow: #5aa7e6;
+  --f-shadow: 0 18px 40px -24px #0d1b2e73;
+  position: fixed;
+  inset: 0;
+  z-index: 5;
   pointer-events: none;
-  box-shadow: var(--shadow-lg);
-  animation: pet-says 280ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
 }
 
-.bubble strong {
-  font-size: 1.5rem;
-  font-weight: 600;
-  line-height: 1.25;
-}
-
-.bubble span {
-  color: var(--landing-soft);
-  font-size: 0.8125rem;
-  line-height: 1.45;
-}
-
-@keyframes pet-says {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 8px, 0) scale(0.94);
-  }
+:global(html[data-interface-mode="yumi-cosmic"]) .bubbles {
+  --f-ink: #e4ecee;
+  --f-card: #101820;
+  --f-line: #34444e;
+  --f-accent: #b8e8e5;
+  --f-glow: #b8e8e5;
+  --f-shadow: 0 22px 44px -26px #000;
 }
 
 /* ------------------------------------------------ what is said and done */
@@ -168,7 +211,7 @@
   line-height: 1.35;
 }
 
-.status span {
+.status > span {
   color: var(--landing-soft);
   font-size: 0.875rem;
   line-height: 1.5;
@@ -232,7 +275,11 @@
 
 .primary,
 .secondary {
+  display: inline-flex;
   min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   border-radius: 999px;
   font-size: 0.875rem;
   font-weight: 650;
@@ -255,6 +302,126 @@
 .primary:active,
 .secondary:active {
   transform: translateY(1px);
+}
+
+/* ------------------------------------------------ raised on capsules */
+
+.feeding {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--landing-line);
+  padding-top: 16px;
+}
+
+.feeding h3 {
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.feeding p {
+  color: var(--landing-soft);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.rack {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+
+.capsule {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  width: 72px;
+  justify-items: center;
+  gap: 6px;
+  color: var(--landing-amber);
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.capsule:active {
+  cursor: grabbing;
+}
+
+/* Glass: one half in its tint, the other clear, a lip where they meet. */
+.pill {
+  --tint: #5a82cf;
+  position: relative;
+  display: grid;
+  width: 48px;
+  height: 80px;
+  place-items: center;
+  border-radius: 24px;
+  background:
+    radial-gradient(60% 34% at 34% 14%, rgb(255 255 255 / 0.95), transparent),
+    linear-gradient(180deg, rgb(255 255 255 / 0.72) 0 49%, #ffffff 49% 51%, color-mix(in oklab, var(--tint) 72%, white) 51%, var(--tint) 100%);
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in oklab, var(--tint) 42%, white),
+    inset -7px -5px 12px -7px rgb(13 27 46 / 0.42),
+    inset 6px 0 10px -8px #ffffff,
+    0 12px 18px -12px rgb(13 27 46 / 0.6);
+  will-change: transform;
+}
+
+.capsule[data-tone="1"] .pill {
+  --tint: #5fa9c4;
+}
+
+.capsule[data-tone="2"] .pill {
+  --tint: #7f8fb0;
+}
+
+.pill b {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.9);
+  color: #14264a;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.worth {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+/* Eaten: its place in the rack stays, empty. */
+.capsule:disabled {
+  cursor: default;
+}
+
+.capsule:disabled .pill {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--landing-line);
+}
+
+.capsule:disabled :is(.pill b, .worth) {
+  opacity: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .capsule:not(:disabled):hover .worth {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 
 /* ------------------------------------------------ how it grows */
@@ -305,6 +472,15 @@
   max-width: 64px;
   aspect-ratio: 1;
   object-fit: contain;
+}
+
+/* How far it has come to that form. */
+.forms button::after {
+  width: 70%;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--landing-amber) 0 0) 0 0 / calc(var(--reach) * 100%) 100% no-repeat var(--landing-line);
+  content: "";
 }
 
 .forms span {
@@ -383,12 +559,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .touch[data-calling]::after,
-  .bubble {
+  .touch[data-calling]::after {
     animation: none;
   }
 
   .canvas,
+  .homeCanvas,
   .still {
     transition: none;
   }

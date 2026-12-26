@@ -260,6 +260,8 @@ export default function EvolutionStage({ id, from, to, scene, onCovered, onSeen,
       data-night={night ? "true" : undefined}
       data-part={part}
       data-element={element}
+      // Whole over the page: what is under it stops drawing (coveredWhole, lib/yumi3d/prepareWhenIdle.ts).
+      data-covers-all={part === "change" || part === "name" ? "" : undefined}
       style={{ "--element": ELEMENT_ACCENT[element] } as CSSProperties}
     >
       <div className={styles.evolutionBackdrop} aria-hidden="true" />

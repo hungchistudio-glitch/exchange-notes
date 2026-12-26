@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { buildRedPanda, Mouth } from "../companions";
+import { Mouth } from "../companions";
 import { group, mesh } from "../outfitKit";
 import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
@@ -13,15 +13,15 @@ import { bead, cane, carvedPlate, crescentCut, cutFace, rounded, slats, wood } f
 import { energy, type FormPiece } from "./crystal";
 import { calmFor, type EyeStage } from "./eyes";
 import { collar, gold, inlay, mirrored, rim, setGem, stone, type Bend, type V2 } from "./jewels";
-import { addTail, at, behindForm, besideForm, followTips, formLife, ringForm, tipsOf, turned, withMore } from "./kit";
+import { addTail, at, behindForm, besideForm, followTips, formLife, ringForm, tipsOf, turned } from "./kit";
 
 /* =========================================================
    The red panda's forms (Chi, 2026-12-12): 竹影武僧 → 月輪守護.
    Sleepy and unhurried, so its route is the monk's, by moonlight.
 
      0 寶寶   asleep across the top of her like a hat (companions.ts)
-     1 少年   竹燈小貓熊: a lantern of bamboo, cut slantwise so that its light
-              shows, hangs from the end of its tail; a moonstone on its brow
+     1 少年   竹燈小貓熊: up on its hind legs, hugging a cane of bamboo with a
+              light in its cut top; a moonstone on its brow
      2 成年   午睡貓熊: lying asleep along the top of her ring under a blanket
               of bamboo slips (竹簡), a collar of bamboo leaves, its ringed
               tail hanging over the edge
@@ -99,45 +99,48 @@ function pandaHead(d: Dress, o: { scale: number; at: V3; stage: EyeStage; ears: 
 
 // ------------------------------------------------------------- 1 少年
 
-/* 竹燈小貓熊: the cub itself, awake more, a bamboo lantern at the end of its tail. */
+/* 竹燈小貓熊 (made again, Chi, 2026-12-25: 不應該有相似的進化): awake, and up on its hind legs, its arms round a
+   cane of bamboo taller than it is with a light in its cut top, its tail straight up behind it. */
 function buildYoung(): FormPiece {
-  const d = dress();
-  let tips: ReturnType<typeof tipsOf> = [];
-  let root = group();
-  const kit = buildRedPanda(made => {
-    root = made.root;
-    const { look, front, held, tail } = made;
-    look.head.add(turned(at(moonSet(d, 0.052), 0, 0.285, front(0, 0.285) + 0.026), -0.5));
-    // Its tail hangs down, so what hangs from the tail's end stands upright.
-    const one = { tail, root: held, bend: -0.25, phase: 0.6, wave: 0.08, segments: 24, around: 12 };
-    tips = tipsOf(made.root, [one], () => {
-      const ring = turned(mesh(shapes.torus(0.03, 0.006, 5, 14), d.metal), 0, 0.5);
-      ring.geometry.deleteAttribute("uv");
-      const lamp = group(
-        ring,
-        at(collar(0.042, 0.03, d.metal, 8), 0, -0.058, 0),
-        at(cane({ length: 0.16, r: 0.052, joints: [0.16, 0.86], stain: HONEY, taper: 1, around: 9 }, d.bamboo), 0, -0.21, 0),
-        // Its light: a window cut in its side, round it a rim of gold.
-        at(turned(mesh(shapes.circle(0.034, 14), d.light), 0), 0, -0.13, 0.0525),
-        at(mesh(rim(Array.from({ length: 14 }, (_, i) => [Math.cos((i / 14) * TAU) * 0.035, Math.sin((i / 14) * TAU) * 0.035] as const), 0.0055, 0.008, undefined, true), d.metal), 0, -0.13, 0.052),
-        at(mesh(crescentCut(0.022, 0.011, 0.004, 1.8, 10), d.metal), 0, -0.13, 0.056),
-        at(collar(0.05, 0.02, d.metal, 8), 0, -0.228, 0),
-      );
-      return lamp;
-    });
-    const { holder, angle } = tips[0];
-    holder.children[0].rotation.z = -angle;
-    holder.children[0].position.y = -0.012;
+  const d = dress(), coat = PANDA;
+  const rust = fox(coat.fur), dark = fox(coat.dark, 0.7), black = fox(coat.dark, 0.5);
+  const X = -0.1, POLE: V3 = [0.17, 0, 0.17];
+  // Upright: its back rust, all of its front black, as they are.
+  const body = group(
+    tube(rust, [[X - 0.03, 0.24, -0.04], [X - 0.02, 0.42, -0.03], [X + 0.02, 0.62, -0.01], [X + 0.04, 0.74, 0.01]], [0.185, 0.19, 0.165, 0.135], 12, 11),
+    tube(dark, [[X + 0.03, 0.26, 0.07], [X + 0.04, 0.44, 0.09], [X + 0.07, 0.62, 0.08]], [0.14, 0.145, 0.125], 9, 10),
+  );
+  const hinds = SIDES.map(side => {
+    const foot = turned(foxFoot(black, 0.088), 0, side * 0.3 + 0.12);
+    foot.position.set(X + side * 0.15, 0.05, 0.13);
+    return group(ball(rust, [X + side * 0.1, 0.25, 0.01], [0.13, 0.15, 0.15]), tube(black, [[X + side * 0.12, 0.22, 0.03], [X + side * 0.15, 0.14, 0.07], [X + side * 0.15, 0.065, 0.08]], [0.1, 0.08, 0.064], 8), foot);
   });
-  withMore(root, piece => {
-    const glow = new Glow(piece, tips[0].holder.children[0], MOONLIGHT, 0.26, [0, -0.13, 0.07]);
-    return f => {
-      followTips(piece, tips);
-      glow.set(0.2 + f.joy * 0.4 + f.night * 0.16, 1 + Math.sin(f.t * 2.7) * 0.05);
-    };
+  // Round the cane: one paw over the other.
+  const arm = (from: V3, elbow: V3, wrist: V3, yaw: number) => { const hand = foxFoot(black, 0.068); hand.position.set(wrist[0] - from[0], wrist[1] - from[1], wrist[2] - from[2]); hand.rotation.set(-0.25, yaw, 0); const one = group(tube(black, [[0, 0, 0], [elbow[0] - from[0], elbow[1] - from[1], elbow[2] - from[2]], [wrist[0] - from[0], wrist[1] - from[1], wrist[2] - from[2]]], [0.082, 0.064, 0.052], 9), hand); one.position.set(...from); return one; };
+  const arms = [arm([X - 0.1, 0.62, 0.05], [X - 0.06, 0.5, 0.22], [POLE[0] - 0.035, 0.52, POLE[2] + 0.075], 1.35), arm([X + 0.17, 0.64, 0.03], [POLE[0] + 0.11, 0.62, 0.1], [POLE[0] + 0.05, 0.7, POLE[2] + 0.06], -1.0)];
+  const { look, mouth, face } = pandaHead(d, { scale: 0.52, at: [X + 0.02, 0.92, 0.07], stage: 1, ears: 0.46, ruff: 0.75, moon: 0.052 });
+  face.rotation.set(0, 0.1, 0.09);
+  const UP = [0, 0.02, 0.02] as const, DOWN = [0.1, -0.09, 0.08] as const;
+  look.group.position.set(...UP);
+  const pole = group(litCane(d, 1.2, 0.052, [0.17, 0.4, 0.63, 0.86], 1.4), ...([[0.76, -1.0, 0.24], [0.77, -1.7, 0.2], [1.02, -0.7, 0.22], [1.03, 0.75, 0.19], [0.3, -1.2, 0.2], [0.31, -0.5, 0.17]] as const).map(([y, a, l], i) => { const one = group(bambooLeaf(l, d.leaf, { seed: i, over: 0.12 })); one.position.set(Math.sin(-a) * 0.045, y, 0.01); one.rotation.set(0.2, 0, a); return one; }));
+  pole.position.set(POLE[0], 0.03, POLE[2]);
+  pole.rotation.z = -0.07;
+  const front = group(body, ...hinds, ...arms, face, pole);
+  const tail = addTail(front, pandaBrush(pandaRings(5)), 1.0, pandaTail(0.115), [X - 0.1, 0.17, -0.13], 1.25, 1.15, 0.4, { segments: 26, around: 12, lean: -0.12, wave: 0.06 });
+  finerSkin(front);
+  formLife(front, {
+    seed: 22, head: { look, mouth, face }, up: UP, down: DOWN, tilt: -0.16, body, tails: [tail], snore: [0.5, 0.5, 0.4],
+    lights: [{ parent: pole, at: [0, 1.2, 0.05], colour: MOONLIGHT, size: 0.34, base: 0.5 }],
+    more: piece => f => {
+      // It rubs its back up and down against nothing at all; glad, it shakes the cane.
+      piece.turn(pole, 0, 0, Math.sin(f.t * 10) * f.joy * 0.05 + Math.sin(f.c * 0.7) * 0.015 * f.awake);
+      const climb = f.act(6, 9, 2.6), up = climb >= 0 ? Math.sin(climb * Math.PI * 4) * f.awake : 0;
+      arms.forEach((one, i) => piece.move(one, 0, (i ? 1 : -1) * up * 0.028 + f.joy * 0.015, 0));
+      look.ears.forEach((ear, i) => { const flick = f.act(3 + i * 4, 5 + i, 0.5); if (flick >= 0) ear.rotation.z += (i ? 1 : -1) * Math.sin(flick * Math.PI * 4) * 0.2; });
+    },
   });
-  const front = group(kit);
-  front.scale.setScalar(1.16);
+  delete look.head.userData.closeLook;
+  front.scale.setScalar(1.19);
   return { band: group(), front, alive: true };
 }
 

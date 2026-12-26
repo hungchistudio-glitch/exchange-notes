@@ -1,14 +1,14 @@
 import * as THREE from "three";
 
 import { TUBE_RADIUS } from "../anatomy";
-import { buildOctopus } from "../companions";
-import { group, mesh } from "../outfitKit";
+import { jumpRing } from "../station33Outfit";
+import { group, mesh, phys } from "../outfitKit";
 import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { ball, tube, type V3 } from "../souls/foxShape";
-import { beads } from "../souls/insectShape";
+import { beads, sheet } from "../souls/insectShape";
 import { arm, BELLY, boltedRing, CORAL, dressOf, octoHead, rivet, suckers, TEAL, thickness, type Arm, type Dress } from "../souls/octoShape";
-import { stood, surfaceOf, veil } from "../souls/seaShape";
+import { smoothly, stood, surfaceOf, veil } from "../souls/seaShape";
 import type { FormPiece } from "./crystal";
 import { calmFor } from "./eyes";
 import { collar, cutStone, growthCut, inlay, mirrored, rim, setGem } from "./jewels";
@@ -21,7 +21,8 @@ import { at, behindForm, besideForm, formLife, ringForm, turned } from "./kit";
    要有八隻腳).
 
      0 寶寶   hanging from her ring (companions.ts)
-     1 少年   晶盤章魚: its suckers crystal, a small gem on its crown
+     1 少年   晶盤章魚: living between two halves of a shell, looking out, its
+              eight arms over the lip, its suckers crystal
      2 成年   抱環章魚: sitting on her ring, four arms let down over the front
               of it, four along the top
      3 完全體 深海騎士: beside her in a diver's brass, a helmet of glass, an
@@ -71,10 +72,73 @@ const sways = (piece: Turns, list: readonly THREE.Object3D[], amp: number, speed
 
 // ------------------------------------------------------------- 1 少年
 
-/* 晶盤章魚: its suckers crystal, a small gem on its crown. */
+/** Half of a shell, its hollow up: ribbed from its middle to its lip, wider than it is long; `r` its lip's way out, `deep` how far down it goes. Its lip is at y = 0. */
+function halfShell(r: number, deep: number, d: Dress) {
+  const WIDE = 1.14, RIBS = 17, cream = new THREE.Color(0xffe6cc), rose = new THREE.Color(0xf07a58), wine = new THREE.Color(0x9a2c34);
+  const on = (t: number, v: number): V3 => { const a = v * Math.PI, u = t * Math.PI * 0.5, far = r * Math.sin(u) ** 0.9 * (1 + 0.045 * t * t * Math.cos(a * RIBS)); return [Math.sin(a) * far * WIDE, -deep * Math.cos(u) ** 0.9, Math.cos(a) * far]; };
+  const nacre = phys(0xffffff, { roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.16, vertexColors: true, side: THREE.DoubleSide, sheen: 0.4, sheenColor: new THREE.Color(0xffd0dc) });
+  const g = sheet({
+    rows: 9, cols: RIBS * 4, closed: true, out: [0, -1, 0.2], at: on,
+    // Grown a ring at a time: a darker line where each one stopped.
+    colour: (t, v, c) => { const line = Math.max(0, Math.sin(t * 34)) ** 8, rib = Math.cos(v * Math.PI * RIBS) * 0.5 + 0.5; c.copy(cream).lerp(rose, 0.12 + (1 - rib) * 0.88 * smoothly(0.1, 0.8, t)).lerp(wine, (line * 0.5 + (1 - rib) ** 2 * 0.36) * smoothly(0.25, 0.9, t)); },
+  });
+  g.deleteAttribute("uv");
+  const lip = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: RIBS * 4 }, (_, i) => new THREE.Vector3(...on(1, (i / (RIBS * 4)) * 2 - 1))), true), RIBS * 4, 0.0115, 5, true);
+  lip.deleteAttribute("uv");
+  return group(mesh(g, nacre), mesh(lip, d.pearl));
+}
+
+/* 晶盤章魚 (made again, Chi, 2026-12-25: 不應該有相似的進化): grown out of nothing but its own arms, it has found a house, as
+   the octopus that carries two halves of a shell about with it does. It looks out between them, all eight arms over the
+   lip, holding on by suckers of crystal, and pulls it to when it is shy. */
 function buildYoung(): FormPiece {
-  // A little bigger than the one it was (tests/yumiSouls.test.ts: never smaller).
-  const front = group(buildOctopus(1));
+  // (Its lids of its own colour: darker, on eyes this near the reader, they were two red balls whenever it smiled.)
+  const d = { ...dressOf({ lit: 0.66, scale: 0.0135 }), lid: phys(0xf2725c, { roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.16 }) }, main = d.flesh(CORAL), LIP = -0.6, HEAD: V3 = [0, LIP + 0.085, 0.045], S = 0.285, R = 0.27, WIDE = 1.14;
+  const face = octoHead(1, d, { scale: S, at: HEAD, calm: calmFor(1), mantle: 0.84, lean: 0.1 });
+  const UP = [0, 0.05, 0.02] as const, DOWN = [0, -0.16, 0.0] as const;
+  face.look.group.position.set(...UP);
+  const jewel = setGem(0.1, d.crystal, d.brass, { sides: 10, claws: 6 });
+  jewel.position.set(...face.crown([0, 0.35, 1], 0.015));
+  jewel.rotation.x = -0.34;
+  face.mantle.add(jewel);
+  // Over the lip and down the outside, each to a curl of its own; none at the back, where the hinge is.
+  const eight = [0.26, 0.8, 1.32, 1.86].flatMap(a => [-a, a]);
+  const arms = eight.map((a, i) => {
+    const s = Math.sin(a) * WIDE, c = Math.cos(a), on = (r: number, y: number): V3 => [s * r, LIP + y, c * r], k = [1.1, 0.86, 1.04, 0.92][i >> 1];
+    return arm([on(0.1, -0.03), on(0.19, 0.012), on(R + 0.004, 0.036), on(R + 0.046, 0.0), on(R + 0.034, -0.07 * k), on(R + 0.024, -0.13 * k), on(R + 0.06, -0.185 * k), on(R + 0.12, -0.17 * k), on(R + 0.125, -0.115 * k), on(R + 0.08, -0.1 * k)], 0.047, main, 30, 0.44);
+  });
+  const cups = arms.map((one, i) => suckers(one, 7, () => new THREE.Vector3(Math.cos(eight[i]) * 0.9, 0.1, -Math.sin(eight[i]) * 0.9), d.glass, { from: 0.34, sides: 8 }));
+  const bowl = at(halfShell(R, 0.2, d), 0, LIP, 0);
+  // Its body, down in the hollow.
+  const seat = ball(main, [0, LIP - 0.02, 0.0], [0.17, 0.09, 0.15]);
+  // The two halves part at the back. The upper one hangs from her; it is the lower one, and who lives in it, that shuts.
+  const HINGE: V3 = [0, LIP, -R + 0.01], OPEN = 1.02;
+  const low = group(at(group(face.face, ...arms.map(one => one.mesh), ...cups, bowl, seat), -HINGE[0], -HINGE[1], -HINGE[2]));
+  low.position.set(...HINGE);
+  const upper = halfShell(R, 0.2, d);
+  upper.rotation.x = Math.PI;
+  upper.position.z = R - 0.01;
+  const lid = group(upper);
+  lid.position.set(...HINGE);
+  lid.rotation.x = -OPEN;
+  const hinge = turned(mesh(shapes.cylinder(0.014, 0.014, 0.13, 10), d.brass, ...HINGE), 0, 0, Math.PI / 2);
+  // A clasp of brass on the lip of the upper half, and the ring it hangs by.
+  const far = 2 * R - 0.012, tip: V3 = [0, LIP + Math.sin(OPEN) * far, HINGE[2] + Math.cos(OPEN) * far];
+  const clasp = at(group(collar(0.026, 0.014, d.brass, 12), at(setGem(0.02, d.crystal, d.brass, { sides: 8, claws: 5 }), 0, 0, 0.022)), ...tip);
+  const long = Math.hypot(tip[1] + 0.04, tip[2]), line = mesh(shapes.cylinder(0.0065, 0.0065, 1, 6), d.brass, 0, (tip[1] - 0.04) / 2, tip[2] / 2);
+  line.scale.y = long;
+  line.rotation.x = Math.atan2(tip[2], tip[1] + 0.04);
+  const front = group(jumpRing(0.045, 0.011, d.brass), line, clasp, hinge, lid, low);
+  finerSkin(front);
+  formLife(front, {
+    seed: 130, head: face, up: UP, down: DOWN, tilt: 0.12, body: face.mantle, snore: [0.3, -0.3, 0.3],
+    more: piece => f => {
+      // Now and then it pulls its house to, and looks out again; asleep it is nearly shut.
+      const shy = f.act(6, 7, 2.4), k = shy >= 0 ? Math.sin(shy * Math.PI) ** 2 * f.awake : 0;
+      piece.turn(low, -(k * 0.3 + (1 - f.awake) * 0.26) + Math.sin(f.t * 0.9) * 0.02 + f.joy * 0.05, Math.sin(f.c * 0.4) * 0.03, 0);
+    },
+  });
+  delete face.look.head.userData.closeLook;
   front.scale.setScalar(1.12);
   return { band: group(), front, alive: true };
 }

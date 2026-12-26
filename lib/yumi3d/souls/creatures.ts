@@ -262,7 +262,9 @@ export function animal(look: AnimalLook): Animal {
         if (upper) upper.rotation.x = (1 - lid) / 0.92 * ((upper.userData.shut as number | undefined) ?? LID_SHUT);
         else eye.scale.y = lid;
         const pupil = eye.getObjectByName("life-pupil");
-        if (pupil) { pupil.position.x = now.x * size * 0.3; pupil.position.y = now.y * size * 0.3; }
+        // As a lid comes down its eye goes back to the middle: looking aside, it stood out through the lid (2026-12-26).
+        const away = upper ? ((lid - 0.08) / 0.92) ** 2 * size * 0.3 : size * 0.3;
+        if (pupil) { pupil.position.x = now.x * away; pupil.position.y = now.y * away; }
       }
       // One ear flicks by itself; both prick up at a touch.
       ears.forEach((ear, i) => {

@@ -31,7 +31,8 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const BODY = 0x92c2ff, PALE = 0xe3ecff, VIOLET = 0xa488ff, ROSE = 0xff5db4, AURORA = 0x2fe0b4;
 const BELL = 1, FRILL = 2;
 
-export const EYES: Record<2 | 3 | 4, FoxEyes> = {
+export const EYES: Record<1 | 2 | 3 | 4, FoxEyes> = {
+  1: { size: 0.15, iris: 0x8f86ff, deep: 0x241468, pupil: [0.72, 0.74], lid: -0.26, low: -0.32, slant: -0.05, lit: 0.46 },
   2: { size: 0.142, iris: 0x8f86ff, deep: 0x241468, pupil: [0.66, 0.68], lid: -0.2, low: -0.3, slant: -0.05, lit: 0.5 },
   3: { size: 0.142, iris: 0x8f86ff, deep: 0x241468, pupil: [0.62, 0.66], lid: -0.18, low: -0.28, slant: -0.03, lit: 0.56, fine: 0.85 },
   4: { size: 0.14, iris: 0x9a92ff, deep: 0x2c1a80, pupil: [0.6, 0.66], lid: -0.22, low: -0.3, slant: -0.02, lit: 0.72, fine: 0.85 },
@@ -149,7 +150,7 @@ export function thread(length: number, r: number, material: THREE.Material, o: {
 export type JellyHead = Head & { bell: THREE.Group; on: ReturnType<typeof surfaceOf>; front: (x: number, y: number) => number; rim: (a: number, lift?: number) => V3 };
 
 /** Its face, round and soft, under its bell: the rim is its brim, its heart glows through its crown. */
-export function jellyHead(stage: 2 | 3 | 4, d: Dress, o: { scale: number; at: V3; calm?: number; bell?: Partial<Bell>; lining?: boolean; heart?: number; tilt?: number; up?: number }): JellyHead {
+export function jellyHead(stage: 1 | 2 | 3 | 4, d: Dress, o: { scale: number; at: V3; calm?: number; bell?: Partial<Bell>; lining?: boolean; heart?: number; tilt?: number; up?: number }): JellyHead {
   const look = bareHead(animal({ fur: BODY, ears: "none", muzzle: 0, eye: EYES[stage].size, wide: 1, calm: o.calm })), { head } = look;
   const main = d.flesh(BODY), pale = d.flesh(PALE), deep = d.flesh(0x2a3480), blush = d.flesh(0xff9ccc);
   const skull = [
@@ -166,7 +167,7 @@ export function jellyHead(stage: 2 | 3 | 4, d: Dress, o: { scale: number; at: V3
   // Its bell, tipped back, so that its brim is high over its eyes.
   const shape: Bell = { r: 0.66, tall: 0.6, lobes: 16, flare: 0.16, deep: 0.1, ...o.bell }, top = group(bell(shape, d.bell));
   if (o.lining !== false) top.add(bell({ ...shape, r: shape.r * 0.87, tall: shape.tall * 0.9, flare: 0, deep: 0.05, plain: true, rows: 6, cols: 24 }, d.lining));
-  const glow = heart(shape.r * (o.heart ?? 0.42), d.heart, stage === 2 ? 1 : 0.7);
+  const glow = heart(shape.r * (o.heart ?? 0.42), d.heart, stage < 3 ? 1 : 0.7);
   glow.position.y = shape.tall * 0.68;
   top.add(glow);
   top.position.set(0, o.up ?? 0.12, -0.03);

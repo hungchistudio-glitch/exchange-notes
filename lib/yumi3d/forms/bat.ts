@@ -1,8 +1,7 @@
 import * as THREE from "three";
 
-import { SHELL_DEPTH, SHELL_RADIUS, TUBE_RADIUS } from "../anatomy";
-import { buildBat } from "../companions";
-import { group, mesh } from "../outfitKit";
+import { jumpRing } from "../station33Outfit";
+import { group, mesh, phys } from "../outfitKit";
 import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { batHead, cave, dressOf, earTips, GUARDIAN, hangingFoot, leather, newMoon, NIGHT, plate, ringing, round, SLATE, spreadWing, talon, VIOLET, wingPair, type BatHead, type Dress } from "../souls/batShape";
@@ -16,21 +15,21 @@ import { crescentCut } from "../souls/woodShape";
 import type { FormPiece } from "./crystal";
 import { calmFor } from "./eyes";
 import { collar, growthCut, mirrored, rim, setGem, type V2 } from "./jewels";
-import { at, behindForm, besideForm, formLife, turned } from "./kit";
+import { at, behindForm, besideForm, formLife, ringForm, turned } from "./kit";
 
 /* =========================================================
    The bat's forms (Chi, 2026-12-12): 音波刺客 → 夜幕守護.
    It hangs, it keeps the night's hours, it calls and listens.
 
      0 寶寶   hanging from a little bar under her ear (companions.ts)
-     1 少年   水晶耳蝙蝠: amethyst at the points of its ears, a hollow stone for
-              a clasp; its calls rings you can see
-     2 成年   倒掛蝙蝠: hanging upside down from the top of her ring in the
+     1 少年   水晶耳蝙蝠: from its bar by one foot, its wings wide open,
+              amethyst at its ears; its calls rings you can see
+     2 成年   披翼蝙蝠: the right way up at last, standing on her ring in the
               cloak of its own wings, a cave of amethyst holding it shut
      3 完全體 音波刺客: beside her, that cave cut to its chest, a moon of
               obsidian in its fist, a gong of agate that rings on its arm
-     4 究極體 夜幕守護: behind her, its wings turned to agate, the night let
-              through them, a new moon grown on its brow
+     4 究極體 夜幕守護: behind her, in flight out of the night, its wings turned to
+              agate and thrown up over it, a new moon grown on its brow
 
    Made finer (Chi, 2026-12-15: 石 黑曜岩與晶洞 · 紫晶洞胸甲、晶翼):
    souls/batShape.ts is its shape, souls/stoneShape.ts the stone. The rings of
@@ -45,28 +44,65 @@ const face4 = (head: BatHead) => ({ look: head.look, mouth: head.mouth, face: he
 
 // ------------------------------------------------------------- 1 少年
 
-/* 水晶耳蝙蝠: crystal ear tips, its wings clasped with a hollow stone, its calls seen as rings. */
+/* 水晶耳蝙蝠 (made again, Chi, 2026-12-25: 不應該有相似的進化): it has found out what its wings are for. By one foot
+   from its bar, both of them wide open, amethyst at the points of its ears and at its wrists. */
 function buildYoung(): FormPiece {
-  const front = group(buildBat(1));
-  front.scale.setScalar(1.15);
+  const d = dressOf({ mended: 0.1 });
+  const trunk = group(
+    tube(d.fur, [[0, 0.085, 0], [0, 0.16, 0], [0, 0.25, 0], [0, 0.335, 0.004]], [0.034, 0.066, 0.08, 0.058], 11, 10), ball(d.face, [0, 0.215, 0.034], [0.056, 0.086, 0.054]),
+    ...Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * TAU, c = Math.cos(a), s = Math.sin(a); return lock(d.mantle, [s * 0.044, 0.35, c * 0.044], [s * 0.1, 0.283 + (i % 2) * 0.012, c * 0.1], 0.03, [s * 0.016, 0.012, c * 0.016], 0.14); }),
+  );
+  const head = batHead(1, d, { scale: 0.225, at: [0, 0.41, 0.02], calm: calmFor(1), ears: 0.86, hung: true });
+  earTips(head, d, { r: 0.074, h: 0.34 });
+  const UP = [0, 0.02, 0.02] as const, DOWN = [0, -0.02, 0.05] as const;
+  head.look.group.position.set(...UP);
+  const deep = new THREE.Color(0x6a3a86), bright = new THREE.Color(0xc070c4), bone = phys(0xffffff, { roughness: 0.5, vertexColors: true });
+  const wings = SIDES.map(side => {
+    const wing = spreadWing({ span: 0.47, side, skin: d.leather, bone, boneColour: 0x54386c, seed: side + 2, rows: 8, cols: 6, thick: 0.021, colour: (t, v, c) => { c.copy(deep).lerp(bright, (1 - v * v) * (0.25 + t * 0.6)); } });
+    const pivot = at(group(wing.skin, wing.bones, growths([[wing.wrist, [side * 0.1, 1, 0.1], 0.013, 0.085]], d.crystal, side + 3)), side * 0.05, 0.29, -0.02);
+    pivot.rotation.set(0.0, side * 0.12, side * 0.42);
+    return { pivot, side };
+  });
+  // One foot has the bar. The other, drawn up, is only looking on.
+  const grip = at(group(tube(d.limb, [[0.004, 0.095, 0], [0, 0.055, 0.002], [0, 0.026, 0.004]], [0.021, 0.014, 0.0105], 6, 7), hangingFoot(d, 0.0095, 0.0145, [0, 0.036, 0.004])), 0.012, 0.0, 0);
+  const free = at(turned(group(tube(d.limb, [[0, 0.07, 0], [-0.004, 0.03, 0.02], [-0.004, 0.0, 0.028]], [0.021, 0.014, 0.0105], 6, 7), at(hangingFoot(d, 0.0085, 0.0135, [0, 0.03, 0.004]), -0.004, -0.028, 0.026)), 0.2, 0, -0.5), -0.03, 0.055, 0.015);
+  const creature = group(...wings.map(w => w.pivot), trunk, head.face, grip, free, turned(at(cave(d, 0.036, { n: 7, seed: 2 }), 0, 0.305, 0.112), -0.1));
+  creature.rotation.z = Math.PI;
+  creature.scale.setScalar(1.12);
+  creature.position.y = -0.072;
+  const rod = turnedStone([[0, -0.09], [0.0094, -0.09], [0.0086, 0], [0.0094, 0.09], [0, 0.09]], NIGHT, d.stone, 8);
+  const front = group(jumpRing(0.03, 0.009, d.gold), turned(at(group(rod, ...[-0.086, 0, 0.086].map(y => at(collar(0.0124, 0.012, d.gold, 8), 0, y, 0))), 0, -0.072, 0), 0, 0, Math.PI / 2), creature);
+  finerSkin(creature);
+  formLife(front, {
+    seed: 30, head: face4(head), up: UP, down: DOWN, tilt: 0.15, body: trunk, snore: [0.25, -0.5, 0.2],
+    wings: wings.map(w => ({ ...w, amp: 0.13, speed: 0.6, joy: 0.35 })),
+    more: piece => {
+      const calls = [0, 1, 2].map(() => new Ripple(piece, creature, 0xd8c4ff, 0.03, 0.26, [0, 0.4, 0.15]));
+      return f => {
+        // It rocks on the one foot, very pleased with itself; and calls, in rings you can see.
+        piece.turn(creature, 0, Math.sin(f.c * 0.5) * 0.12, Math.sin(f.t * 1.2) * 0.09 + Math.sin(f.t * 8) * f.joy * 0.08);
+        piece.turn(free, Math.sin(f.t * 2.1) * 0.2 * f.awake, 0, Math.sin(f.t * 1.3) * 0.15);
+        const cry = f.act(7, 5, 1.2);
+        calls.forEach((call, i) => call.set(cry >= 0 && f.awake > 0.3 ? Math.min(1, cry * 1.5 - i * 0.2) || -1 : -1, 0.6));
+      };
+    },
+  });
+  delete head.look.head.userData.closeLook;
+  front.scale.setScalar(1.1);
   return { band: group(), front, alive: true };
 }
 
 // ------------------------------------------------------------- 2 成年
 
-/* Its feet on the front of the top of her ring, a little left of the top, so
-   that it hangs down in front of the bar and its head stays clear of her eye. */
-const HANG_ANGLE = THREE.MathUtils.degToRad(120);
-
-/* 倒掛蝙蝠: upside down under the top of her ring, wrapped in its wings, a cave of amethyst for a clasp. */
-function buildHanger(): FormPiece {
+/* 披翼蝙蝠 (made again, Chi, 2026-12-25: 不應該有相似的進化; it still hung head down, as both before it do): it has turned
+   the right way up. It stands on her ring on its own two feet in its wings, as in a cloak, a cave of amethyst for a clasp. */
+function buildCloaked(): FormPiece {
   const d = dressOf({ mended: 0.3 });
-  // Built the right way up, feet at the top (the bar), then it is all turned over.
   const trunk = group(
     tube(d.fur, [[0, 0.1, 0], [0, 0.2, 0], [0, 0.36, 0], [0, 0.52, 0.006]], [0.05, 0.1, 0.135, 0.1], 12, 11), ball(d.face, [0, 0.36, 0.055], [0.1, 0.14, 0.095]),
     ...Array.from({ length: 11 }, (_, i) => { const a = (i / 11) * TAU, c = Math.cos(a), s = Math.sin(a); return lock(d.mantle, [s * 0.07, 0.6, c * 0.07], [s * 0.176, 0.485 + (i % 2) * 0.022, c * 0.176], 0.05, [s * 0.03, 0.022, c * 0.03], 0.12); }),
   );
-  const head = batHead(2, d, { scale: 0.315, at: [0, 0.69, 0.03], calm: calmFor(2), ears: 0.82, hung: true });
+  const head = batHead(2, d, { scale: 0.315, at: [0, 0.69, 0.03], calm: calmFor(2), ears: 0.95 });
   earTips(head, d, { r: 0.072, h: 0.34, rings: 1 });
   const wings = wingPair(d, { width: 0.6, height: 0.5, wrap: 0.188, rows: 11, cols: 7, bone: 0.027 });
   wings.forEach((wing, i) => {
@@ -81,8 +117,7 @@ function buildHanger(): FormPiece {
   ), 0, 0.5, 0.222), -0.06);
   const feet = SIDES.map(side => at(group(tube(d.limb, [[side * 0.006, 0.14, 0], [0, 0.09, 0.004], [0, 0.048, 0.006]], [0.034, 0.024, 0.0175], 7, 8), hangingFoot(d, 0.0165, 0.026, [0, 0.06, 0.006])), side * 0.052, 0, 0));
   const creature = group(trunk, head.face, clasp, ...feet, ...wings.map(wing => wing.mesh));
-  creature.rotation.z = Math.PI;
-  // The bar, held to her ring at both ends.
+  // The rail it stands on.
   const rod = turned(group(turnedStone([[0, -0.15], [0.0165, -0.15], [0.0148, 0], [0.0165, 0.15], [0, 0.15]], NIGHT, d.stone, 8), ...[-0.135, -0.004, 0.135].map(y => at(collar(0.0215, 0.022, d.gold, 8), 0, y, 0)), ...SIDES.map(side => at(mesh(growthCut(0.015, 0.075, side + 2, 6), d.crystal), 0, side * 0.145, 0)).map((one, i) => (i ? one : turned(one, Math.PI)))), 0, 0, Math.PI / 2);
   const UP = [0, 0.02, 0.02] as const, DOWN = [0, -0.02, 0.06] as const;
   head.look.group.position.set(...UP);
@@ -91,10 +126,10 @@ function buildHanger(): FormPiece {
     seed: 31, head: face4(head), up: UP, down: DOWN, tilt: 0.15, body: trunk,
     lights: [{ parent: creature, at: [0, 0.49, 0.28], colour: GLOW, size: 0.24, base: 0.42 }],
     more: piece => {
-      const calls = [0, 1, 2].map(() => new Ripple(piece, creature, 0xd8c4ff, 0.04, 0.36, [0, 0.66, 0.18])), open = new Spring(0, 1.2, 0.55);
+      const calls = [0, 1, 2].map(() => new Ripple(piece, creature, 0xd8c4ff, 0.04, 0.36, [0, 0.7, 0.18])), open = new Spring(0, 1.2, 0.55);
       return f => {
         // It sways on its feet, and calls now and then: rings you can see.
-        piece.turn(creature, 0, 0, Math.sin(f.t * 1.1) * 0.06);
+        piece.turn(creature, 0, 0, Math.sin(f.t * 1.1) * 0.028);
         const cry = f.act(7, 5, 1.2), stretch = f.act(5, 9, 2.2);
         calls.forEach((call, i) => call.set(cry >= 0 && f.awake > 0.3 ? Math.min(1, cry * 1.5 - i * 0.2) || -1 : -1, 0.7));
         // Its cloak let out a little, and drawn in again; thrown open when it is glad.
@@ -105,14 +140,7 @@ function buildHanger(): FormPiece {
       };
     },
   });
-  /* Leaning out from its feet, so that the bar it hangs from is behind it (the
-     front of her tube is 0.49 out). Bigger than the earring it was, which
-     hangs from her ear with its hook. */
-  front.rotation.x = -0.4;
-  front.scale.setScalar(1.8);
-  const out = 0.25, r = SHELL_RADIUS + out;
-  const z = TUBE_RADIUS * SHELL_DEPTH * Math.sqrt(1 - (out / TUBE_RADIUS) ** 2);
-  return { band: group(), front, alive: true, at: [Math.cos(HANG_ANGLE) * r, Math.sin(HANG_ANGLE) * r, z] };
+  return ringForm(front, 112, 1.85);
 }
 
 // ------------------------------------------------------------- 3 完全體
@@ -248,7 +276,9 @@ function buildAssassin(): FormPiece {
 
 // ------------------------------------------------------------- 4 究極體
 
-/* 夜幕守護: behind her, wings of agate open over her, a cave of light in its chest, a new moon on its brow. */
+/* 夜幕守護 (made again, Chi, 2026-12-25: it stood as its knight does): behind her, come down out of the night at full
+   stretch, its body streaming away behind its head, wings of agate thrown up over her; a cave of light in its chest, a new
+   moon on its brow. */
 function buildNightGuardian(): FormPiece {
   const d = dressOf({ coat: GUARDIAN, glow: true, mended: 0.46, sheen: 0.86, lit: 1.05 });
   const trunk = [
@@ -285,15 +315,15 @@ function buildNightGuardian(): FormPiece {
   const stained = (t: number, c: THREE.Color) => { c.copy(night).lerp(violet, smoothly(0.1, 0.5, t)).lerp(lilac, smoothly(0.55, 1, t)); };
   const wings = SIDES.map(side => {
     const wing = spreadWing({
-      span: 1.42, side, stone: true, skin: agate, bone: d.stone, boneColour: SLATE, seed: side + 2, rows: 11, cols: 7, cup: 0.2, thick: 0.02, colour: (t, _v, c) => stained(t, c),
+      span: 1.92, side, stone: true, skin: agate, bone: d.stone, boneColour: SLATE, seed: side + 2, rows: 11, cols: 7, cup: 0.2, thick: 0.02, colour: (t, _v, c) => stained(t, c),
       wrist: [0.3, 0.36], elbow: [0.16, 0.0], body: [[0.02, -0.34], [0.06, -0.62]], fingers: [[[0.36, -0.12], [0.34, -0.74]], [[0.56, 0.06], [0.62, -0.6]], [[0.74, 0.26], [0.88, -0.28]], [[0.74, 0.56], [1.05, 0.16]]],
     });
     const tips = [1, 2, 3, 4].flatMap((k): Array<readonly [V3, V3, number, number]> => { const a = wing.at(k, 0.965), b = wing.at(k, 0.8); return [[a, [a[0] - b[0], a[1] - b[1], a[2] - b[2]], 0.026, 0.17]]; });
     // Amethyst all along its arm, tallest at its wrist.
     const along1 = Array.from({ length: 9 }, (_, i): readonly [V3, V3, number, number] => { const t = 0.3 + (i / 8) * 0.7, w = Math.sin(i * 2.7 + side), big = (0.36 + 0.64 * t * t) * (i % 2 ? 0.72 : 1); return [wing.at(0, t, 0.012 + (i % 3) * 0.004), [side * (0.15 + w * 0.3 - (1 - t) * 0.4), 1, 0.14 + (i % 2) * 0.24], 0.047 * big, 0.31 * big]; });
     const bands = [1, 2, 3, 4].flatMap(k => [0.07, 0.48].map(t => { const p = wing.at(k, t, 0.006), q = wing.at(k, t + 0.04, 0.006), one = at(collar(t < 0.1 ? 0.038 : 0.041, 0.032, d.gold, 7), ...p); one.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]).normalize()); return one; }));
-    const pivot = at(group(wing.skin, wing.bones, growths([...tips, ...along1], d.crystal, side + 3, 5), ...bands, at(setGem(0.05, d.crystal, d.gold, { sides: 8, claws: 5 }), wing.wrist[0], wing.wrist[1], wing.wrist[2] + 0.04)), side * 0.3, 0.42, -0.16);
-    pivot.rotation.set(0.05, side * -0.1, side * 0.16);
+    const pivot = at(group(wing.skin, wing.bones, growths([...tips, ...along1], d.crystal, side + 3, 5), ...bands, at(setGem(0.05, d.crystal, d.gold, { sides: 8, claws: 5 }), wing.wrist[0], wing.wrist[1], wing.wrist[2] + 0.04)), side * 0.27, 0.6, -0.2);
+    pivot.rotation.set(0.14, side * -0.1, side * 0.94);
     return { pivot, side };
   });
   // And between its legs the last of it, hung from its hips to its heels.
@@ -310,18 +340,24 @@ function buildNightGuardian(): FormPiece {
   ), ...brow), [0, 1, 0.06], [0, -0.06, 1]));
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;
   head.look.group.position.set(...UP);
-  const front = group(...wings.map(w => w.pivot), train, body, head.face);
+  // All of it streams back from its nape: its chest to the ground it is over, its feet last.
+  const flight = group(train, body), nape = new THREE.Vector3(0, 0.8, 0.12);
+  flight.rotation.set(0.7, 0, 0.3);
+  flight.position.copy(nape).sub(nape.clone().applyEuler(flight.rotation));
+  const front = group(...wings.map(w => w.pivot), flight, head.face);
   finerSkin(front);
+  front.rotation.z = -0.12;
   formLife(front, {
     seed: 37, head: face4(head), up: UP, down: DOWN, body,
     wings: wings.map(w => ({ ...w, amp: 0.08, speed: 0.4, joy: 0.2 })),
-    lights: [{ at: [0, 0.05, 0.62], colour: 0xdcc0ff, size: 0.7, base: 0.5 }, { parent: head.look.head, at: [0, 0.6, 0.3], colour: 0xffe9b8, size: 0.4, base: 0.3 }, ...wings.map(w => ({ parent: w.pivot, at: [w.side * 0.43, 0.6, 0.14] as V3, colour: VIOLET, size: 0.42, base: 0.3 }))],
+    lights: [{ parent: flight, at: [0, 0.05, 0.62], colour: 0xdcc0ff, size: 0.7, base: 0.5 }, { parent: head.look.head, at: [0, 0.6, 0.3], colour: 0xffe9b8, size: 0.4, base: 0.3 }, ...wings.map(w => ({ parent: w.pivot, at: [w.side * 0.43, 0.6, 0.14] as V3, colour: VIOLET, size: 0.42, base: 0.3 }))],
     more: piece => {
       const calls = [0, 1, 2].map(() => new Ripple(piece, front, 0xd8c4ff, 0.2, 1.8, [0, 0.55, -0.4]));
       return f => {
         // It breathes out a ring of sound now and then, out past its wings.
         const cry = f.act(11, 6, 2.4);
         calls.forEach((call, i) => call.set(cry >= 0 ? Math.min(1, cry * 1.2 - i * 0.25) || -1 : -1, 0.5));
+        piece.turn(flight, Math.sin(f.t * 0.9) * 0.04, 0, Math.sin(f.c * 0.5) * 0.04);
         piece.turn(train, Math.sin(f.t * 0.8) * 0.06, 0, Math.sin(f.c * 0.5) * 0.03);
       };
     },
@@ -329,4 +365,4 @@ function buildNightGuardian(): FormPiece {
   return behindForm(front);
 }
 
-export const BAT_FORMS: Record<1 | 2 | 3 | 4, () => FormPiece> = { 1: buildYoung, 2: buildHanger, 3: buildAssassin, 4: buildNightGuardian };
+export const BAT_FORMS: Record<1 | 2 | 3 | 4, () => FormPiece> = { 1: buildYoung, 2: buildCloaked, 3: buildAssassin, 4: buildNightGuardian };

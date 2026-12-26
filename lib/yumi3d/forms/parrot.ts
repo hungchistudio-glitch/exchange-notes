@@ -17,8 +17,8 @@ import { at, behindForm, besideForm, formLife, ringForm, tipsOf, turned } from "
    tail, and each form carries them further.
 
      0 寶寶   on her neck where a scarf goes, its seven feathers (parrot.ts)
-     1 少年   冠羽鸚鵡: its crest grown out, a star of silver on each of its
-              shells, its tail grown, and all seven greetings to say
+     1 少年   冠羽鸚鵡: singing, its wings thrown up and its seven feathers
+              open in half a rainbow, and all seven greetings to say
      2 成年   棲環鸚鵡: perched on her ring, its crest up, its seven
               feathers falling past the ring
      3 完全體 傳令騎士: beside her in feathers of silver, a drop of enamel in
@@ -49,15 +49,17 @@ function browStar(d: ParrotDress, face: ParrotHead, r: number, y = 0.27) {
 
 // ------------------------------------------------------------- 1 少年
 
-/* 冠羽鸚鵡: its crest grown out, a star on each shell, its tail grown, and all seven greetings to say. */
+/* 冠羽鸚鵡 (made again, Chi, 2026-12-25: 不應該有相似的進化): it sings, wings thrown up, swaying on its perch, its seven
+   feathers open in half a rainbow under it; its crest up, a star on each shell, and all seven greetings to say. (Its
+   shape and its soul are parrot.ts's still: it is the one that can say them.) */
 function buildYoung(): FormPiece {
-  const piece = buildParrot(({ d, head }) => {
+  const piece = buildParrot(({ d, head, bird }) => {
     const { head: skull } = head.look;
     head.ears.forEach((ear, i) => ear.add(turned(at(gemStar(0.11, d.metal, d.jewel), (i ? 1 : -1) * 0.125, 0.01, 0), 0, (i ? 1 : -1) * Math.PI / 2)));
     skull.add(browStar(d, head, 0.062));
+    bird.rotation.z = -0.13;
   });
-  // A little bigger than the one it was (tests/yumiSouls.test.ts: never smaller).
-  piece.front.scale.multiplyScalar(1.12);
+  piece.front.scale.multiplyScalar(1.08);
   return piece;
 }
 

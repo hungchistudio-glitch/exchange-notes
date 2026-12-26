@@ -117,9 +117,13 @@ Every piece Yumi can wear is built in code. There are no model files.
   built (`tests/yumiSouls.test.ts` plays every made form through a day).
   The fox is the first (`forms/fox.ts`); since 2026-12-13 all nineteen
   have their four forms, one file each, registered in `forms/index.ts`.
-  A form's first stage is its baby's own builder with a `young` hook
-  (`Young<parts>` in `companions.ts`, also on the hatchlings and the
-  parrot), so stage 1 keeps every habit of the piece it grew from. Stages 2,
+  Stage 1 has a body and a pose of its own (Chi, 2026-12-25: 不應該有相似的
+  進化): seen as a silhouette it must not be taken for the baby or for
+  stage 2 (the dragon hangs from its chain with its wings open, the fawn
+  stands on a swing). Only the parrot's is still its baby's builder with a
+  hook (`Young<parts>` in `companions.ts`). A part added to a piece changes
+  its count of parts, which is how its baked skin is found: bake it again, or
+  it is worked out on the phone, a second at a time (2026-12-26). Stages 2,
   3 and 4 are on her ring (`ringForm`), beside her (`besideForm`,
   `warrior()`) and behind her (`behindForm`, `guardian()`), made from the
   shared kit (`forms/kit.ts`: `head`, `helm`, `wings`, `weapon`, `shield`,
@@ -188,7 +192,9 @@ Every piece Yumi can wear is built in code. There are no model files.
     white. Brows only where they are asked for.
   - **On its own** (its evolution, the next form's shadow) a form is stood up
     by `standAlone` (`forms/stand.ts`): `userData.stands` for one built
-    leaning on her side, `userData.hangs` for the chrysalis.
+    leaning on her side, `userData.hangs` for the chrysalis,
+    `userData.holdsUp` for a chain and cords that are left on her (the young
+    fawn's). Its parts keep their order, so both ways share one baked skin.
   - Mark a body that is not fur, skin, scales or feather (an insect's case)
     with `coatMaterial()`, or it stays separate balls and costs twice the
     triangles.

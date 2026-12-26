@@ -36,6 +36,9 @@ const PALE = 90;
 
 function shadowOf(id: string, stage: number, px: number): Uint8Array {
   const built = buildCreature(id, stage)!;
+  // One whose chain was left on her (forms/stand.ts) is whole as it is.
+  let unhung = false;
+  built.traverse(object => { if (object.userData.unhung) unhung = true; });
   const pivot = new THREE.Group();
   pivot.add(built);
   pivot.rotation.y = TURN;
@@ -59,7 +62,7 @@ function shadowOf(id: string, stage: number, px: number): Uint8Array {
   visit(pivot);
   // One on a necklace hangs at the foot of its chain: the pet alone, not the chain.
   const left: boolean[] = [];
-  if (stage < 2 && shopItem(id)!.slot === "necklace") {
+  if (!unhung && stage < 2 && shopItem(id)!.slot === "necklace") {
     const { min, max } = box.clone(), middle = (min.x + max.x) / 2;
     box.makeEmpty();
     for (let i = 0; i < points.length; i += 9) {

@@ -8,26 +8,26 @@ import { shapes } from "./shapes";
 import { finerSkin } from "./skin";
 import { coatMaterial } from "./skin/field";
 import { bell, bow, chimney, flower, grows, ladybird, leaf as leafOf, moonAndStar, pearls, pennant, porthole, put, sailorCap, sprout, tinyJelly, toadstool, twigNest, wreath } from "./keepsakes";
-import { collar as setCollar, setGem } from "./forms/jewels";
+import { collar as setCollar } from "./forms/jewels";
 import { jumpRing, tubeClamp } from "./station33Outfit";
 import { fish, insect, Tendril, type Animal } from "./souls/creatures";
 import { dressOf as fishDress, goldfish } from "./souls/fishLook";
-import { bell as jellyBell, dewdrop, dressOf as jellyDress, hanging, heart as jellyHeart, onBell, type Bell } from "./souls/jellyShape";
+import { bell as jellyBell, dressOf as jellyDress, hanging, heart as jellyHeart, type Bell } from "./souls/jellyShape";
 import { claw as clawOf, clawArm, crabHead, crabLives, dressOf as crabDress, PALE as CRAB_PALE, turban, walkingLeg } from "./souls/crabShape";
 import { CORAL, cupGeometry, dressOf as octoDress, octoHead, thickness } from "./souls/octoShape";
 import type { Tail } from "./forms/kit";
 import { feathers, openWing } from "./souls/birdShape";
-import { batHead, cave, dressOf as batDress, earTips, hangingFoot, NIGHT as BAT_NIGHT, wingPair as wingsOf } from "./souls/batShape";
+import { batHead, dressOf as batDress, hangingFoot, NIGHT as BAT_NIGHT, wingPair as wingsOf } from "./souls/batShape";
 import { ball, fox, foxFoot, foxHeadShape, lock, tube, type V3 } from "./souls/foxShape";
-import { dressOf as grubDress, grubHead, ring, wingPair, type Dress as GrubDress, type GrubHead } from "./souls/butterflyShape";
-import { COAT as HUMMER, COVERT as COVERT_GREEN, CREAM, dressOf as hummerDress, FLIGHT, hummerHead, sweptBy, TAIL, trumpet, type Dress as HummerDress, type HummerHead } from "./souls/hummingbirdLook";
-import { BACK, bands, chamHead, changing, coiledTail, dressOf as chamDress, GREEN, LIME, mitten, MOSS, spines, watching, type ChamHead, type Dress as ChamDress } from "./souls/chameleonShape";
+import { dressOf as grubDress, grubHead, ring, wingPair } from "./souls/butterflyShape";
+import { COAT as HUMMER, COVERT as COVERT_GREEN, CREAM, dressOf as hummerDress, FLIGHT, hummerHead, sweptBy, TAIL, trumpet } from "./souls/hummingbirdLook";
+import { BACK, bands, chamHead, changing, coiledTail, dressOf as chamDress, GREEN, LIME, mitten, MOSS, spines, watching } from "./souls/chameleonShape";
 import { blush, jade, jadeLump, leaf as jadeLeafOf, vine } from "./souls/leafShape";
 import { bambooShoot, PANDA, PANDA_EYES, pandaBrush, pandaHeadShape, pandaRings, pandaTail } from "./souls/pandaShape";
 import { gauzeMaterial, gauzeWing, HOOD, lacquer, lampMaterial, plateMaterial, segments, sheet, twoTone, wingCase } from "./souls/insectShape";
 import { Glow, Motes, Puffs, Ripple } from "./souls/props";
-import { BACK as SNAIL_BACK, CREAM as SNAIL_CREAM, crystalSeam, dressOf as snailDress, FLESH as SNAIL_FLESH, footOf, houseOf, snailHead, snailLives } from "./souls/snailShape";
-import { alongWhorl, growths, turnedStone } from "./souls/stoneShape";
+import { BACK as SNAIL_BACK, CREAM as SNAIL_CREAM, dressOf as snailDress, FLESH as SNAIL_FLESH, footOf, houseOf, snailHead, snailLives } from "./souls/snailShape";
+import { turnedStone } from "./souls/stoneShape";
 import { moonLit } from "./souls/world";
 import { bump, clamp01, hash, hold, mix, smooth, Spring, TAU, wander, type SoulBuilder, type SoulFrame } from "./souls/soul";
 
@@ -184,13 +184,13 @@ export function drowse(f: SoulFrame, look: Animal, mouth: Mouth | null, seed: nu
 
 // -------------------------------------------------------------------- head
 
-/** What a young form changes in the first one's own body (forms/; Chi, 2026-12-12: 少年). */
+/** What a form changes in the first one's own body (the parrot's 少年, forms/parrot.ts; the others' are bodies of their own). */
 export type Young<T> = (parts: T) => void;
 
 /* 小貓熊: asleep across the top of her like a hat, its ringed tail over the edge. (Made finer, Chi, 2026-12-15: souls/pandaShape.ts.) */
-export function buildRedPanda(young?: Young<{ look: Animal; face: THREE.Group; front: (x: number, y: number) => number; held: THREE.Group; tail: Tendril; paws: THREE.Object3D[]; root: THREE.Group }>): THREE.Object3D {
+export function buildRedPanda(): THREE.Object3D {
   const rust = fox(PANDA.fur), dark = fox(PANDA.dark, 0.7), black = fox(PANDA.dark, 0.5);
-  const made = pandaHeadShape({ coat: PANDA, eyes: PANDA_EYES[young ? 1 : 0], grown: young ? 0.35 : 0, ears: young ? 0.46 : 0.42, ruff: young ? 0.75 : 0.6 }), { look } = made;
+  const made = pandaHeadShape({ coat: PANDA, eyes: PANDA_EYES[0], grown: 0, ears: 0.42, ruff: 0.6 }), { look } = made;
   const mouth = new Mouth(look.head, made.mouth, 0.07);
   const face = group(look.group);
   face.scale.setScalar(0.54);
@@ -223,7 +223,6 @@ export function buildRedPanda(young?: Young<{ look: Animal; face: THREE.Group; f
   held.rotation.set(-0.42, 0, -2.75);
   tail.pose(-0.25, 0.08, 0.6);
   const root = finerSkin(group(body, haunch, chest, ...paws, hind, held, face));
-  young?.({ look, face, front: made.face, held, tail, paws, root });
   const bamboo = named("life-bamboo", realNow(bambooShoot(0.36, 0.021), 0.25));
 
   return grows(alive(root, piece => {
@@ -264,8 +263,8 @@ export function buildRedPanda(young?: Young<{ look: Animal; face: THREE.Group; f
 /* 變色龍: it takes the colours of whatever else she has on. (Made finer, Chi,
    2026-12-15: a leaf that walks, its eyes in their turrets, its hands round
    its twig; souls/chameleonShape.ts.) */
-export function buildChameleon(young?: Young<{ body: THREE.Group; head: ChamHead; tail: Tendril; tailRoot: THREE.Group; dress: ChamDress }>): THREE.Object3D {
-  const grown = young ? 1 : 0, d = chamDress({ scale: 0.0145, nose: [-0.5, 0.42, 0.12] });
+export function buildChameleon(): THREE.Object3D {
+  const d = chamDress({ scale: 0.0145, nose: [-0.5, 0.42, 0.12] });
   const main = d.hide(GREEN), pale = d.hide(LIME), moss = d.hide(MOSS), dark = d.hide(BACK);
   // Tall and thin, its back arched: dark bands down it, a pale line along it.
   const back = (x: number) => 0.365 + 0.196 * Math.sqrt(Math.max(0, 1 - ((x - 0.02) / 0.3) ** 2));
@@ -275,8 +274,8 @@ export function buildChameleon(young?: Young<{ body: THREE.Group; head: ChamHead
     ...[-0.12, -0.02, 0.08, 0.18].map(x => ball(moss, [x, 0.385, 0], [0.034, (back(x) - 0.385) + 0.008, 0.12 * Math.sqrt(Math.max(0.1, 1 - ((x - 0.02) / 0.3) ** 2)) + 0.007])),
     ...([-1, 1] as const).map(side => ball(pale, [0.02, 0.385, side * 0.098], [0.2, 0.02, 0.036])),
   );
-  if (!grown) body.add(...spines(d, Array.from({ length: 12 }, (_, i) => { const x = -0.22 + i * 0.041; return [[x, back(x) - 0.004, 0], [(x - 0.02) * 0.9 + 0.25, 1, 0]] as const; }), 0.044));
-  const face = chamHead(grown, d, { scale: 0.38, at: [0, 0, 0], turn: 0.78 });
+  body.add(...spines(d, Array.from({ length: 12 }, (_, i) => { const x = -0.22 + i * 0.041; return [[x, back(x) - 0.004, 0], [(x - 0.02) * 0.9 + 0.25, 1, 0]] as const; }), 0.044));
+  const face = chamHead(0, d, { scale: 0.38, at: [0, 0, 0], turn: 0.78 });
   face.face.rotation.y = -Math.PI / 2;
   // It looks along its twig, and a little at the reader.
   const aim = group(face.face);
@@ -294,7 +293,6 @@ export function buildChameleon(young?: Young<{ body: THREE.Group; head: ChamHead
   const root = group(tail.mesh);
   root.position.set(0.27, 0.34, 0);
   root.rotation.z = -Math.PI / 2 + 0.1;
-  young?.({ body, head: face, tail, tailRoot: root, dress: d });
   // A twig to hold: it would not like to slip.
   const bark = phys(0x6f4c2c, { roughness: 0.6, clearcoat: 0.3, clearcoatRoughness: 0.5 });
   const twig = vine([[-0.64, 0.085, 0.02], [-0.3, 0.115, 0.03], [0.1, 0.1, 0.02], [0.5, 0.12, 0.03]], 0.031, bark, { segments: 18, around: 8, tip: 0.72 });
@@ -365,7 +363,7 @@ export function buildChameleon(young?: Young<{ body: THREE.Group; head: ChamHead
 }
 
 /* 寄居蟹: her hat is its house. Startled, nobody is home. Its shape is souls/crabShape.ts. */
-export function buildHermitCrab(stage: 0 | 1 = 0): THREE.Object3D {
+export function buildHermitCrab(): THREE.Object3D {
   const d = crabDress({ lit: 0.62, scale: 0.0115 });
   const home = turban(d);
   const { shell } = home;
@@ -378,21 +376,12 @@ export function buildHermitCrab(stage: 0 | 1 = 0): THREE.Object3D {
   anemone.position.set(...seat.at);
   anemone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...seat.out));
   shell.add(anemone);
-  // Older, a spire of crystal has grown from its tip, and more of it along the seam.
-  if (stage) {
-    const tip = home.on(0.03, 0).at, apex: V3 = [0, tip[1] - 0.05, 0];
-    shell.add(
-      put(setCollar(0.05, 0.03, d.gold, 10), apex[0], apex[1] + 0.014, apex[2]),
-      growths([[[0, apex[1], 0], [0, 1, 0], 0.04, 0.27], ...[0, 1, 2, 3, 4].map((i): readonly [V3, V3, number, number] => { const a = i * 1.2566 + 0.3; return [[Math.cos(a) * 0.028, apex[1] + 0.005, Math.sin(a) * 0.028], [Math.cos(a) * 0.62, 1, Math.sin(a) * 0.62], 0.021, 0.12 + (i % 2) * 0.035]; })], d.crystal, 3),
-      growths([0.6, 0.615, 0.632, 0.765, 0.778, 0.79, 0.803].map((t, i): readonly [V3, V3, number, number] => { const on = home.on(t, -0.62, -0.006); return [on.at, [on.out[0], on.out[1] + 0.5, on.out[2]], 0.0115 + (i % 3) * 0.003, 0.042 + (i % 3) * 0.02]; }), d.crystal, 9),
-    );
-  }
   shell.rotation.set(-0.2, -0.1, 0.14);
   shell.position.y = 0.19;
   const house = group(shell);
   house.position.set(-0.1, 0.02, -0.12);
 
-  const head = crabHead(stage, d, { scale: 0.315, at: [0, 0.175, 0], long: stage ? 1.15 : 0.8, feelers: 0.82 });
+  const head = crabHead(0, d, { scale: 0.315, at: [0, 0.175, 0], long: 0.8, feelers: 0.82 });
   const arms = ([[-1, 0.042], [1, 0.084]] as const).map(([side, size]) => {
     const big = side > 0, wrist: V3 = big ? [0.135, -0.03, 0.1] : [-0.105, -0.045, 0.1];
     const hand = clawOf(d, size, side, { fat: big ? 1.08 : 0.92 });
@@ -545,7 +534,7 @@ function buildFoxScarf(): NeckPiece {
 // --------------------------------------------------------------- necklaces
 
 /* 金魚玻璃球: the water stays level whatever she does. It is most put out about that. */
-export function buildGoldfishBowl(stage: 0 | 1 = 0): THREE.Object3D {
+export function buildGoldfishBowl(): THREE.Object3D {
   const gold = brass();
   const R = 0.185, LEVEL = 0.06;
   const pendant = group();
@@ -563,9 +552,9 @@ export function buildGoldfishBowl(stage: 0 | 1 = 0): THREE.Object3D {
   const floor = bake(group(...Array.from({ length: 26 }, (_, i) => { const a = i * 2.4, r = Math.sqrt(i / 26) * 0.1; const stone = mesh(shapes.sphere(0.015 + hash(i) * 0.009, 8, 6), stone5[i % 5], Math.cos(a) * r, -Math.sqrt(Math.max(0, (inner - 0.016) ** 2 - r * r)) + 0.004, Math.sin(a) * r); stone.scale.y = 0.7; return stone; })));
   const weed = [0, 1, 2].map(i => { const one = new Tendril(phys(0x4fae5a, { roughness: 0.4 }), 0.15 - i * 0.025, t => 0.0085 * (1 - t * 0.7), 10, 5); one.mesh.position.set(-0.075 + i * 0.018, -0.145 + i * 0.004, -0.035 + i * 0.03); one.pose(0.15, 0.3, i); return one; });
   // Its shape and its scales are souls/fishShape.ts and fishLook.ts, the same at every age.
-  const one = goldfish(stage, fishDress({ lit: 0.5, scale: 0.019, much: 0.4, which: 2 }), { veil: stage ? 0.74 : 0.5, fine: 0.6, barbels: stage ? 0.22 : 0 });
+  const one = goldfish(0, fishDress({ lit: 0.5, scale: 0.019, much: 0.4, which: 2 }), { veil: 0.5, fine: 0.6, barbels: 0 });
   const swimmer = group(finerSkin(one.group));
-  swimmer.scale.setScalar(stage ? 0.178 : 0.16);
+  swimmer.scale.setScalar(0.16);
   swimmer.position.set(0.0, -0.035, 0.055);
   swimmer.rotation.y = -0.35;
   const collar = mesh(shapes.torus(0.052, 0.013, 10, 28), gold, 0, R * 0.965, 0); collar.rotation.x = Math.PI / 2;
@@ -641,8 +630,8 @@ export function buildGoldfishBowl(stage: 0 | 1 = 0): THREE.Object3D {
 // ---------------------------------------------------------------- earrings
 
 /* 水母: it goes nowhere in particular, beautifully. */
-export function buildJellyfish(stage: 0 | 1 = 0): THREE.Object3D {
-  const silver = std(0xdfe6ee, 0.9, 0.2), d = jellyDress({ clear: 0.5, lit: stage ? 1 : 0.85 });
+export function buildJellyfish(): THREE.Object3D {
+  const silver = std(0xdfe6ee, 0.9, 0.2), d = jellyDress({ clear: 0.5, lit: 0.85 });
   const shape: Bell = { r: 0.146, tall: 0.15, lobes: 16, flare: 0.07, deep: 0.13, rows: 14, cols: 64 };
   const bell = jellyBell(shape, d.bell), lining = jellyBell({ ...shape, r: 0.124, tall: 0.128, flare: -0.04, deep: 0.04, plain: true, rows: 8, cols: 32 }, d.lining);
   bell.renderOrder = 2;
@@ -651,14 +640,7 @@ export function buildJellyfish(stage: 0 | 1 = 0): THREE.Object3D {
   heart.position.y = 0.074;
   const dome = group(heart, lining, bell);
   dome.position.y = -0.02;
-  // Older, a light stands at each lappet of its rim and a stone on its crown.
-  if (stage) {
-    dome.add(...Array.from({ length: 16 }, (_, i) => { const [x, y, z] = onBell(shape, 0.99, ((i + 0.5) / 16) * 2 - 1); return mesh(shapes.sphere(0.0062, 8, 6), i % 2 ? d.lamp : d.pearl, x, y, z); }));
-    const jewel = put(setGem(0.019, d.crystal, d.metal, { sides: 8, claws: 5 }), 0, 0.156, 0);
-    jewel.rotation.x = -Math.PI / 2;
-    dome.add(jewel, ...Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * TAU; return put(dewdrop(0.0085, d.glass), Math.cos(a) * 0.148, -0.034, Math.sin(a) * 0.148); }));
-  }
-  const below = hanging(d, 0.134, stage ? 0.44 : 0.4, { threads: stage ? 14 : 12, arms: 4, wide: stage ? 0.075 : 0.066, fine: 1.2 });
+  const below = hanging(d, 0.134, 0.4, { threads: 12, arms: 4, wide: 0.066, fine: 1.2 });
   below.all.position.y = -0.03;
   const body = group(dome, below.all);
   body.position.y = -0.3;
@@ -767,12 +749,10 @@ export class Membrane {
 
 /* 蝙蝠: up when you are asleep. It does not see what is upside down about it.
    (Made finer, Chi, 2026-12-15: ears folded like fans, fingers in its wings,
-   feet that hold on; souls/batShape.ts.) `stage` 1 is its first form
-   (forms/bat.ts): amethyst at the points of its ears, a hollow stone for a
-   clasp. */
-export function buildBat(stage: 0 | 1 = 0): THREE.Object3D {
+   feet that hold on; souls/batShape.ts.) */
+export function buildBat(): THREE.Object3D {
   const d = batDress();
-  const head = batHead(stage, d, { scale: 0.214, at: [0, 0.362, 0.018], ears: stage ? 0.84 : 0.78, hung: true }), { look } = head;
+  const head = batHead(0, d, { scale: 0.214, at: [0, 0.362, 0.018], ears: 0.78, hung: true }), { look } = head;
   const trunk = group(
     tube(d.fur, [[0, 0.085, 0], [0, 0.15, 0], [0, 0.23, 0], [0, 0.3, 0.004]], [0.036, 0.062, 0.068, 0.05], 10, 10),
     ball(d.face, [0, 0.2, 0.028], [0.05, 0.075, 0.048]),
@@ -782,12 +762,7 @@ export function buildBat(stage: 0 | 1 = 0): THREE.Object3D {
   const feet = [-1, 1].map(side => put(group(tube(d.limb, [[side * 0.002, 0.085, 0], [0, 0.05, 0.002], [0, 0.026, 0.004]], [0.017, 0.0115, 0.0085], 6, 7), hangingFoot(d, 0.0092, 0.0125, [0, 0.034, 0.004])), side * 0.026, 0.002, 0));
   const wings = wingsOf(d, { width: 0.37, height: 0.262, wrap: 0.093 });
   for (const wing of wings) wing.mesh.position.set(0, 0.288, 0);
-  if (stage) {
-    earTips(head, d, { r: 0.074, h: 0.34 });
-    wings.forEach((wing, i) => wing.thumb.add(growths([[[0, 0, 0], [(i ? 1 : -1) * 0.3, 1, 0.35], 0.0078, 0.04]], d.crystal, i)));
-  }
   const creature = group(trunk, head.face, ...feet, ...wings.map(wing => wing.mesh));
-  if (stage) creature.add(put(cave(d, 0.03, { n: 7, seed: 2 }), 0, 0.268, 0.103, 1, -0.1));
   // Built standing: it is the whole of it that is turned over.
   const flip = group(finerSkin(creature));
   flip.rotation.z = Math.PI;
@@ -846,8 +821,8 @@ export function buildBat(stage: 0 | 1 = 0): THREE.Object3D {
 /* 蜂鳥: seventy beats a second to stand perfectly still. (Made finer, Chi,
    2026-12-15: feathers that throw back their colour, a needle of a bill, a
    flower of silk over jade; souls/hummingbirdLook.ts.) */
-export function buildHummingbird(young?: Young<{ bird: THREE.Group; inner: THREE.Group; head: HummerHead; rump: THREE.Group; streamers: Tail[]; dress: HummerDress }>): THREE.Object3D {
-  const grown = young ? 1 : 0, d = hummerDress({ scale: 0.032 });
+export function buildHummingbird(): THREE.Object3D {
+  const d = hummerDress({ scale: 0.032 });
   // The flower it has chosen, on a stem pinned to her, its mouth held up to the bird.
   const stem = vine([[-0.2, -0.3, 0.0], [-0.225, -0.16, 0.03], [-0.215, -0.02, 0.08], [-0.17, 0.085, 0.13]], 0.0125, d.stem, { segments: 14, around: 7, tip: 0.7 });
   const leafy = ([[-0.214, -0.2, 0.012, 1.0, 0.19], [-0.222, -0.1, 0.05, -1.05, 0.16]] as const).map(([x, y, z, a, l]) => {
@@ -869,7 +844,7 @@ export function buildHummingbird(young?: Young<{ bird: THREE.Group; inner: THREE
     ball(main, [0, 0.02, -0.002], [0.058, 0.056, 0.054]),
     tube(pale, [[0, -0.06, -0.034], [0, -0.016, 0.014], [0, 0.034, 0.036]], [0.026, 0.044, 0.04], 8, 10),
   ];
-  const head = hummerHead(grown, d, { scale: 0.15, at: [0, 0.112, 0.05], bill: 0.98, gorget: 9 });
+  const head = hummerHead(0, d, { scale: 0.15, at: [0, 0.112, 0.05], bill: 0.98, gorget: 9 });
   head.face.rotation.y = 0.3;
   const rump = feathers([-2, -1, 0, 1, 2].map(i => ({ from: [i * 0.004, 0, Math.abs(i) * -0.0015] as V3, angle: -Math.PI / 2 + i * 0.2, length: 0.15 - Math.abs(i) * 0.006, width: 0.038, stops: i % 2 ? TAIL : COVERT_GREEN, point: 0.1, droop: 0.05, seed: i + 5, rows: 5 })), d.quills);
   const fan = group(rump);
@@ -890,7 +865,6 @@ export function buildHummingbird(young?: Young<{ bird: THREE.Group; inner: THREE
   const AT = new THREE.Vector3(0.27, 0.07, 0.04);
   bird.position.copy(AT);
   const streamers: Tail[] = [];
-  young?.({ bird, inner, head, rump: fan, streamers, dress: d });
 
   return grows(alive(finerSkin(group(stemPin, stem, ...leafy, bloom, bird)), piece => {
     const blur = ([-1, 1] as const).map(side => { const disc = piece.bring(inner, mesh(sweptBy(0.27, side > 0 ? -0.2 : Math.PI - 1.3, 1.5), phys(0x58dcc0, { roughness: 0.4, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false, vertexColors: true }))); return disc; });
@@ -946,17 +920,10 @@ const resting = new THREE.Vector3(-0.12, 0.0, 0.12);
 // ------------------------------------------------------------------ charms
 
 /* 章魚: eight arms, and all of them are fond of you. */
-export function buildOctopus(stage: 0 | 1 = 0): THREE.Object3D {
+export function buildOctopus(): THREE.Object3D {
   const silver = std(0xd8dee6, 0.9, 0.22), d = octoDress({ lit: 0.62, scale: 0.0125 }), skin = d.flesh(CORAL);
-  const head = octoHead(stage, d, { scale: 0.31, at: [0, -0.015, 0.005] }), { mantle } = head;
+  const head = octoHead(0, d, { scale: 0.31, at: [0, -0.015, 0.005] }), { mantle } = head;
   const body = group(head.face);
-  // A stone on its crown, a little brass about it: older, it has begun to collect.
-  if (stage) {
-    const jewel = setGem(0.1, d.crystal, d.brass, { sides: 10, claws: 6 });
-    jewel.position.set(...head.crown([0, 0.35, 1], 0.015));
-    jewel.rotation.x = -0.34;
-    mantle.add(jewel);
-  }
   // (No finer at its tip than its skin can be drawn.)
   const thick = (t: number) => thickness(0.036, t, 0.28);
   const arms = Array.from({ length: 8 }, (_, i) => {
@@ -967,7 +934,7 @@ export function buildOctopus(stage: 0 | 1 = 0): THREE.Object3D {
   });
   // Two rows of cups to each, one a half step behind the other.
   const CUPS = 9;
-  const suckers = new THREE.InstancedMesh(cupGeometry(6), stage ? d.glass : d.cup, 8 * CUPS);
+  const suckers = new THREE.InstancedMesh(cupGeometry(6), d.cup, 8 * CUPS);
   suckers.instanceMatrix.setUsage(THREE.DynamicDrawUsage); suckers.frustumCulled = false;
   const at = new THREE.Vector3(), m = new THREE.Matrix4(), euler = new THREE.Euler();
   /** `curl` per arm, in their own plane facing the reader; the two that hold the ring reach up. */
@@ -1045,7 +1012,7 @@ export function buildOctopus(stage: 0 | 1 = 0): THREE.Object3D {
 const fright = new THREE.Color(0xfbe9e0);
 
 /* 螢火蟲罐: a word kept today is a light in it, up to nine. They know one shape, and it is hers. */
-export function buildFireflyJar(young?: Young<{ flies: THREE.Group[]; jar: THREE.Group }>): THREE.Object3D {
+export function buildFireflyJar(): THREE.Object3D {
   const gold = brass();
   const R = 0.14, H = 0.3;
   // Blown glass: round at its foot, full, its shoulder drawn in to its neck.
@@ -1131,7 +1098,6 @@ export function buildFireflyJar(young?: Young<{ flies: THREE.Group[]; jar: THREE
   });
   const jar = group(wall, moss, stone, ...blades.map(b => b.mesh), ...flies, glass, lipRing, cork, ...twine, eyelet);
   jar.position.y = -0.31;
-  young?.({ flies, jar });
   /* A form may make one of them a leader (forms/firefly.ts, `userData.leader`):
      it flies round outside the jar, bigger (`userData.size`), always lit. */
   const sizes = flies.map(fly => (fly.userData.size as number | undefined) ?? 1);
@@ -1192,16 +1158,11 @@ const low = new THREE.Vector3();
 // -------------------------------------------------------------------- brow
 
 /* 蝸牛: all the way along her brow, and by tonight, all the way back. Its shape is souls/snailShape.ts. */
-export function buildSnail(stage: 0 | 1 = 0): THREE.Object3D {
+export function buildSnail(): THREE.Object3D {
   const d = snailDress({ lit: 0.62, scale: 0.015 });
   const main = d.skin(SNAIL_FLESH), pale = d.skin(SNAIL_CREAM, true), back = d.skin(SNAIL_BACK);
   const home = houseOf(d);
   const house = group(home.shell);
-  // Older, crystal has grown all along its seam, both sides of it, and a cord of gold within that.
-  if (stage) house.add(
-    ...[0.62, -0.62].flatMap(v => [crystalSeam(home, d.crystal, { from: 0.5, to: 0.985, n: 19, v: v * 1.16, r: 0.0105, h: 0.048, seed: v > 0 ? 1 : 4 }), alongWhorl(home, 0.1, 0.985, v * 0.9, 0.0042, d.gold, { lift: 0.001, steps: 54, sides: 4 })]),
-    put(setGem(0.018, d.crystal, d.gold, { sides: 8, claws: 5 }), 0, 0, 0.115),
-  );
   house.position.set(0.06, 0.172, -0.012);
   house.rotation.z = 0.12;
   // One foot, and the soft of it going up into its house, its mantle rolled round the door.
@@ -1209,7 +1170,7 @@ export function buildSnail(stage: 0 | 1 = 0): THREE.Object3D {
   const soft = group(tube(main, [[-0.06, 0.035, 0], [-0.056, 0.085, -0.006], [-0.048, 0.18, -0.012]], [0.052, 0.058, 0.056], 8, 10), tube(d.skin(0xf6d2a8, true), Array.from({ length: 9 }, (_, i): V3 => { const a = (i / 8) * TAU; return [-0.048 + Math.cos(a) * 0.057, 0.16 + Math.cos(a) * 0.005, -0.012 + Math.sin(a) * 0.06]; }), [0.0135, 0.0145, 0.0135], 22, 7));
   // Its neck bends to look at you, and its head the rest of the way: turned about, it bends the other way.
   const BEND = 0.42, NOD = 0.42;
-  const head = snailHead(stage, d, { scale: 0.175, at: [-0.088, 0.158, 0], long: stage ? 1.15 : 0.95 });
+  const head = snailHead(0, d, { scale: 0.175, at: [-0.088, 0.158, 0], long: 0.95 });
   head.face.rotation.y = -Math.PI / 2 + NOD;
   const nape = tube(main, [[0.03, -0.012, 0], [-0.025, 0.02, 0], [-0.062, 0.076, 0], [-0.076, 0.142, 0]], [0.046, 0.052, 0.048, 0.05], 12, 10);
   const chest = tube(pale, [[-0.045, 0.004, 0], [-0.088, 0.05, 0], [-0.104, 0.112, 0]], [0.036, 0.036, 0.034], 8, 8);
@@ -1289,7 +1250,7 @@ export function buildSnail(stage: 0 | 1 = 0): THREE.Object3D {
 /* 毛毛蟲: it eats, it sleeps, and it is never the same again. (Made finer, Chi,
    2026-12-15: one soft animal with a face that looks at you, its leaf of jade,
    souls/butterflyShape.ts and souls/leafShape.ts.) */
-export function buildCaterpillar(young?: Young<{ grub: THREE.Group[]; worm: THREE.Group; face: GrubHead; dress: GrubDress }>, stage: 0 | 1 = 0): THREE.Object3D {
+export function buildCaterpillar(): THREE.Object3D {
   const d = grubDress({ lit: 0.62, scale: 0.03 });
   const SIZE = 128;
   const data = new Uint8Array(SIZE * SIZE * 4).fill(255);
@@ -1335,7 +1296,7 @@ export function buildCaterpillar(young?: Young<{ grub: THREE.Group[]; worm: THRE
   leaf.position.set(0.02, -0.08, 0.0); leaf.rotation.set(0.12, 0, Math.PI - 0.2);
   const stemRod = vine([[0, -0.02, 0], [0.004, -0.05, 0.004], [0.016, -0.09, 0.0], [0.028, -0.135, 0.002]], 0.0105, d.stem, { segments: 12, around: 8, tip: 0.5 });
   const SEG = 9;
-  const face = grubHead(stage, d, { scale: 0.098, at: [0, 0, 0], horns: stage ? 0.34 : 0.24, nape: false });
+  const face = grubHead(0, d, { scale: 0.098, at: [0, 0, 0], horns: 0.24, nape: false });
   const grub = Array.from({ length: SEG }, (_, i) => {
     if (i === 0) return group(face.face);
     const one = group(ring(d, 0.0355 * (1 - Math.abs(i - 4) * 0.018) * (i === SEG - 1 ? 0.86 : 1), i, { feet: i < 4 ? "true" : "soft" }));
@@ -1357,7 +1318,6 @@ export function buildCaterpillar(young?: Young<{ grub: THREE.Group[]; worm: THRE
     });
   };
   crawl(0.06, 1, 0.4);
-  young?.({ grub, worm, face, dress: d });
 
   return grows(alive(finerSkin(group(jumpRing(0.03, 0.009, brass()), stemRod, leaf, worm)), piece => {
     const root = worm.parent!;

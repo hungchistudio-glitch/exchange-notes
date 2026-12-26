@@ -1,7 +1,6 @@
 import * as THREE from "three";
 
-import { buildChameleon } from "../companions";
-import { group, mesh } from "../outfitKit";
+import { group, mesh, phys, std } from "../outfitKit";
 import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { AMBER, BACK, bands, chamHead, changing, coiledTail, dressOf, GREEN, LIME, MAIL, mitten, MOSS, prism, rainbow, sail, scaleOf, SEVEN, seventh, TEAL, watching, type ChamHead, type Dress } from "../souls/chameleonShape";
@@ -9,6 +8,7 @@ import { Tendril } from "../souls/creatures";
 import { ball, tube, type V3 } from "../souls/foxShape";
 import { blush, curled, DEEP, laid, leaf, vine } from "../souls/leafShape";
 import { TAU } from "../souls/soul";
+import { tubeClamp } from "../station33Outfit";
 import { calmFor } from "./eyes";
 import type { FormPiece } from "./crystal";
 import { collar, growthCut, setGem, stone } from "./jewels";
@@ -19,8 +19,8 @@ import { at, behindForm, besideForm, formLife, ringForm, turned } from "./kit";
    It takes on the colour of whatever she wears, and its light learns to.
 
      0 寶寶   on its twig on her head (companions.ts)
-     1 少年   稜鏡變色龍: a prism grown on its casque, one held in the curl
-              of its tail, its first leaves down its back
+     1 少年   稜鏡變色龍: hung head down from a branch, half of it in all its
+              colours, a prism on its casque and one in the curl of its tail
      2 成年   偽裝變色龍: on her ring, its hands round it, a sail of leaves
               in seven colours down its back, its tail coiled over the front
      3 完全體 稜鏡忍者: beside her, in mail whose scales change colour row
@@ -58,22 +58,75 @@ function leafCrown(d: Dress, face: ChamHead, o: { long: number; count: number; g
 
 // ------------------------------------------------------------- 1 少年
 
-/* 稜鏡變色龍: a prism on its casque, another in the curl of its tail, its first leaves down its back. */
+/* 稜鏡變色龍 (made again, Chi, 2026-12-25: 不應該有相似的進化): off its twig and hung head down from a branch by its two
+   feet and its rolled tail, its hinder half gone through all seven of its colours, a prism on its casque. */
 function buildYoung(): FormPiece {
-  const chameleon = buildChameleon(({ body, head, tail, tailRoot, dress: d }) => {
-    const [, y, z] = head.top;
-    head.look.head.add(turned(at(prism(d, 0.06, 0.34, 3), 0, y - 0.05, z + 0.03), -0.5));
-    const back = (x: number) => 0.365 + 0.196 * Math.sqrt(Math.max(0, 1 - ((x - 0.02) / 0.3) ** 2));
-    body.add(...sail(d, { count: 7, at: u => { const x = -0.19 + u * 0.4; return [x, back(x) - 0.012, 0]; }, way: u => [(u - 0.5) * 0.9 + 0.18, 1, 0], tall: u => 0.085 + 0.055 * Math.sin(Math.PI * (0.12 + u * 0.8)), wide: 0.7 }));
-    // Held in the end of its tail, and so it goes where that goes.
-    const held = setGem(0.036, d.prism, d.metal, { sides: 8, claws: 5 }), pose = tail.pose.bind(tail), hold = () => held.position.set(tail.tip.x, tail.tip.y, tail.tip.z + 0.012);
-    tail.pose = (...how) => { const tip = pose(...how); hold(); return tip; };
-    hold();
-    tailRoot.add(held);
+  const headAt: V3 = [-0.1, 0.3, 0.1], size = 0.4, yaw = -0.5;
+  const d = dressOf({ scale: 0.0145, lit: 0.58, nose: noseOf(headAt, size, yaw) });
+  const main = d.hide(GREEN), pale = d.hide(LIME), dark = d.hide(BACK);
+  // Built lying with its head toward +X, and hung by that: +X is down, its back to the right.
+  const back = (x: number) => 0.05 + 0.2 * Math.sqrt(Math.max(0, 1 - (x / 0.34) ** 2));
+  const trunk = group(
+    ball(main, [0, 0.04, 0], [0.31, 0.2, 0.125]), ball(main, [0.19, 0.03, 0.01], [0.15, 0.15, 0.115]), ball(main, [-0.2, 0.02, 0], [0.13, 0.13, 0.1]),
+    ball(pale, [0.04, -0.075, 0.01], [0.25, 0.085, 0.09]), ball(dark, [0.03, 0.16, 0], [0.22, 0.084, 0.075]),
+    // From its middle to its tail: its colours, band by band.
+    ...([[-0.27, 6], [-0.19, 5], [-0.11, 4], [-0.03, 2], [0.05, 1], [0.13, 0]] as const).map(([x, i]) => ball(d.hide(SEVEN[i]), [x, 0.045, 0], [0.043, back(x) - 0.045 + 0.01, 0.13 * Math.sqrt(Math.max(0.1, 1 - (x / 0.34) ** 2)) + 0.01])),
+    ...SIDES.map(side => ball(pale, [0.03, 0.05, side * 0.106], [0.2, 0.02, 0.036])),
+    ...sail(d, { count: 6, at: u => { const x = 0.17 - u * 0.36; return [x, back(x) - 0.014, 0]; }, way: u => [0.3 - u * 0.7, 1, 0.1], tall: u => 0.075 + 0.05 * Math.sin(Math.PI * (0.15 + u * 0.75)), wide: 0.7 }),
+  );
+  const body = group(trunk);
+  body.position.set(0.0, 0.68, 0.02);
+  body.rotation.z = -Math.PI / 2 - 0.1;
+  // Its neck comes round, so that it looks at the reader the right way up.
+  const neck = tube(main, [[0.02, 0.5, 0.02], [0.03, 0.38, 0.03], [-0.02, 0.29, 0.05], [headAt[0] + 0.04, headAt[1], 0.08]], [0.135, 0.125, 0.12, 0.115], 10, 10);
+  const face = chamHead(1, d, { scale: size, at: headAt, tall: 0.34, calm: calmFor(1) });
+  face.face.rotation.y = yaw;
+  const [, y, z] = face.top;
+  face.look.head.add(turned(at(prism(d, 0.06, 0.34, 3), 0, y - 0.05, z + 0.03), -0.5));
+  const UP = [0, 0, 0] as const, DOWN = [0.02, -0.05, 0.02] as const;
+
+  // The branch: up from its clamp, over it, and down again to a tip in leaf.
+  const bark = phys(0x6f4c2c, { roughness: 0.6, clearcoat: 0.3, clearcoatRoughness: 0.5 });
+  const branch = group(
+    tubeClamp(std(0x8a6a45, 0.1, 0.7), 0.02),
+    vine([[-0.02, 0.0, 0.0], [0.24, 0.05, -0.02], [0.43, 0.24, -0.03], [0.47, 0.62, -0.02], [0.34, 0.94, 0.0], [0.06, 1.04, 0.02], [-0.26, 1.0, 0.02], [-0.46, 0.86, 0.02]], 0.038, bark, { segments: 34, around: 8, tip: 0.5 }),
+    vine([[0.46, 0.5, -0.02], [0.58, 0.66, 0.0], [0.62, 0.8, 0.02]], 0.02, bark, { segments: 8, around: 6, tip: 0.5 }),
+  );
+  const leaves = ([[-0.46, 0.86, 2.6, 0.22], [-0.42, 0.89, 1.7, 0.18], [-0.45, 0.87, 3.4, 0.17], [0.62, 0.8, 0.1, 0.2], [0.61, 0.78, -1.0, 0.17], [0.44, 0.76, 0.9, 0.15]] as const).map(([lx, ly, a, l], i) => {
+    const held = group(leaf({ length: l, width: l * 0.54, fold: 0.18, curl: 0.16, teeth: 5, seed: i + 1, colour: blush(0x0a5030, 0x4cb84e) }, d.leaf));
+    held.position.set(lx, ly, 0.03); held.rotation.set(0.2, 0, a);
+    return held;
   });
-  // A little bigger than the one it was (tests/yumiSouls.test.ts: never smaller).
-  const front = group(chameleon);
-  front.scale.setScalar(1.12);
+  // Its hind feet have the branch; one hand is out, for whatever flies by.
+  const leg = (from: V3, elbow: V3, wrist: V3, turn: number, s = 0.062) => { const hand = mitten(d, main, s, { claws: false }); hand.position.set(...wrist); hand.rotation.z = turn; return group(tube(main, [from, elbow, wrist], [0.056, 0.042, 0.027], 10, 8), hand); };
+  const hinds = [leg([0.0, 0.86, 0.06], [-0.14, 0.9, 0.09], [-0.12, 1.07, 0.03], Math.PI * 0.97 + 0.3), leg([0.04, 0.87, -0.05], [0.18, 0.94, -0.05], [0.17, 1.08, -0.01], Math.PI)];
+  const hands = [leg([0, 0, 0], [-0.13, 0.07, 0.05], [-0.25, 0.015, 0.09], -1.3), leg([0, 0, 0], [0.13, -0.08, 0.02], [0.17, -0.21, 0.05], 0.15)];
+  hands[0].position.set(-0.05, 0.56, 0.07); hands[1].position.set(0.05, 0.52, 0.04);
+  const { tail, pose } = coiledTail(d.rolled(rainbow(1)), 1.05, 0.072, { rings: 38 }), root = group(tail.mesh);
+  root.position.set(0.02, 0.93, -0.01);
+  root.rotation.z = -0.5;
+  const held = setGem(0.036, d.prism, d.metal, { sides: 8, claws: 5 }), hold = () => held.position.set(tail.tip.x, tail.tip.y, tail.tip.z + 0.012);
+  hold(); root.add(held);
+
+  const front = group(branch, ...leaves, body, neck, ...hinds, ...hands, root, face.face);
+  finerSkin(front);
+  formLife(front, {
+    seed: 14, head: face, up: UP, down: DOWN, tilt: 0.1, body: trunk, snore: [0.42, 0.5, 0.3],
+    more: piece => {
+      const colours = changing(piece, front, d), watch = watching(piece, face.turrets, 14);
+      return f => {
+        colours(f); watch(f);
+        // It reaches, thinks better of it, reaches again: so a leaf would, in a wind.
+        const reach = f.act(5, 8, 2.4), out = reach >= 0 ? Math.sin(reach * Math.PI) * f.awake : 0;
+        piece.turn(hands[0], 0, 0, -out * 0.4 + Math.sin(f.c * 1.3) * 0.07 * f.awake - f.joy * Math.sin(f.t * 9) * 0.3);
+        piece.turn(hands[1], 0, 0, Math.sin(f.c * 1.1 + 1) * 0.08 * f.awake);
+        pose(0.92 + Math.sin(f.c * 0.6) * 0.1 - f.joy * 0.25, f.t); hold();
+        leaves.forEach((one, i) => piece.turn(one, Math.sin(f.t * 1.4 + i) * 0.08, 0, Math.sin(f.t * 1.1 + i * 1.7) * 0.06));
+      };
+    },
+  });
+  delete face.look.head.userData.closeLook;
+  front.scale.setScalar(1.06);
   return { band: group(), front, alive: true };
 }
 

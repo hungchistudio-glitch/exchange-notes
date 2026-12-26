@@ -270,6 +270,11 @@ export type TranslationDictionary = {
       touch: string;
       touchHint: string;
       growth: string;
+      /** The capsules thrown to it: what they do, what one is worth, one's own name for a screen reader. */
+      feedTitle: string;
+      feedHint: string;
+      capsule: string;
+      again: string;
       words: string;
       hatched: string;
       takeHome: string;

@@ -27,3 +27,42 @@ export function petWordsFor(reader: LanguageCode): readonly PetWord[] {
     word(STAR, romance ? "en" : "fr"),
   ];
 }
+
+/* =========================================================
+   The twelve that raise it (Chi, 2026-12-26: 丟字母膠囊把牠養大)
+
+   Three capsules to each form. Everyday things again, in a language that is
+   not the reader's and does not give itself away: Japanese is in kana, no
+   Romance word goes to a Romance reader, no Chinese one to a Japanese reader.
+   ========================================================= */
+
+const FEAST: readonly Named[] = [
+  { en: "sun", "zh-TW": "太陽", es: "sol", fr: "soleil", it: "sole", ja: "たいよう", ko: "해" },
+  { en: "sea", "zh-TW": "海", es: "mar", fr: "mer", it: "mare", ja: "うみ", ko: "바다" },
+  { en: "bread", "zh-TW": "麵包", es: "pan", fr: "pain", it: "pane", ja: "パン", ko: "빵" },
+  { en: "flower", "zh-TW": "花", es: "flor", fr: "fleur", it: "fiore", ja: "はな", ko: "꽃" },
+  { en: "bird", "zh-TW": "鳥", es: "pájaro", fr: "oiseau", it: "uccello", ja: "とり", ko: "새" },
+  { en: "rain", "zh-TW": "雨", es: "lluvia", fr: "pluie", it: "pioggia", ja: "あめ", ko: "비" },
+  { en: "river", "zh-TW": "河", es: "río", fr: "rivière", it: "fiume", ja: "かわ", ko: "강" },
+  { en: "friend", "zh-TW": "朋友", es: "amigo", fr: "ami", it: "amico", ja: "ともだち", ko: "친구" },
+  { en: "heart", "zh-TW": "心", es: "corazón", fr: "cœur", it: "cuore", ja: "こころ", ko: "마음" },
+  { en: "dream", "zh-TW": "夢", es: "sueño", fr: "rêve", it: "sogno", ja: "ゆめ", ko: "꿈" },
+  { en: "light", "zh-TW": "光", es: "luz", fr: "lumière", it: "luce", ja: "ひかり", ko: "빛" },
+  { en: "sky", "zh-TW": "天空", es: "cielo", fr: "ciel", it: "cielo", ja: "そら", ko: "하늘" },
+];
+
+const ROMANCE: readonly LanguageCode[] = ["es", "fr", "it"];
+const TURNS: readonly LanguageCode[] = ["ja", "fr", "ko", "es", "en", "it", "zh-TW"];
+
+/** Capsules to each form, and all of them. */
+export const CAPSULES_A_FORM = 3;
+
+export function feastFor(reader: LanguageCode): readonly PetWord[] {
+  const heard = TURNS.filter(one => one !== reader
+    && !(ROMANCE.includes(one) && ROMANCE.includes(reader))
+    && !(one === "zh-TW" && reader === "ja"));
+  return FEAST.map((named, index) => {
+    const language = heard[index % heard.length];
+    return { text: named[language], language, meaning: named[reader] };
+  });
+}

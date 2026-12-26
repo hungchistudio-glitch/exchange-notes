@@ -1,16 +1,17 @@
 import * as THREE from "three";
 
-import { buildDragon } from "../hatchlings";
-import { group, mesh, phys } from "../outfitKit";
+import { eggShell, freckles } from "../eggShell";
+import { bake, brass, group, mesh, phys } from "../outfitKit";
 import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
+import { jumpRing, rod } from "../station33Outfit";
 import { bellyPlates, dragonDress, dragonFoot, dragonHead, dragonHorn, dragonWing, fan, horn, flameMane, ribbon, spur, tailFan, type DragonDress, type DragonHead } from "../souls/dragonShape";
 import { ball, tube, type V3 } from "../souls/foxShape";
 import { scroll } from "../souls/lambShape";
 import { Glow } from "../souls/props";
 import { stood, surfaceOf } from "../souls/seaShape";
 import { cast, edge, framed, gemStar, line, plate, round, SILVER, sky, star, studs } from "../souls/silverShape";
-import { bump, clamp01, TAU, type SoulFrame } from "../souls/soul";
+import { bump, clamp01, greeting, TAU, type SoulFrame } from "../souls/soul";
 import { type FormPiece } from "./crystal";
 import { calmFor } from "./eyes";
 import { bladeCut, collar, mirrored, setGem, type Bend } from "./jewels";
@@ -21,7 +22,8 @@ import { addTail, at, behindForm, besideForm, formLife, ringForm, tipsOf, turned
    It blows smoke rings, the middle one the good one.
 
      0 寶寶   in its egg cup on a chain (hatchlings.ts)
-     1 少年   角晶小龍: its horns have branched, a live coal at their points
+     1 少年   角晶小龍: out of its egg, climbing its chain, its wings open for
+              the first time, its horns branched
      2 成年   盤環龍: lying along the top of her ring, its wings open
      3 完全體 龍騎士: beside her in silver scale mail and a horned helm, a
               spear with a flame for a blade, its smoke rings on its shield
@@ -63,20 +65,82 @@ const smoking = (head: DragonHead, scale: number) => (piece: Piece) => {
 
 // ------------------------------------------------------------- 1 少年
 
-/* 角晶小龍: its horns have branched, a live coal at the point of each, a star at its brow. */
+/* 角晶小龍 (made again, Chi, 2026-12-25: 第一和第二階段長得差不多，應該要有所變化): out of its egg and
+   climbing the chain it hung from, its wings open for the first time. Its horns
+   have branched, a live coal at the point of each; its shell hangs empty under it.
+   It climbs at the chain's left, so no link crosses its face. */
 function buildYoung(): FormPiece {
-  const egg = buildDragon(({ d, head, spade }) => {
-    const { head: skull } = head.look;
-    SIDES.forEach((side, i) => {
-      const h = 0.44, one = dragonHorn(side, h, d, { tines: 2, fine: 0.8 }), coal = mesh(shapes.octahedron(0.034, 0), d.ember, side * 0.335 * h, 1.02 * h, -0.385 * h);
-      coal.geometry.deleteAttribute("uv"); coal.scale.y = 1.7;
-      one.add(coal, bandOn(d, [side * 0.05 * h, 0.1 * h, -0.05 * h], [side * 0.4, 1, -0.5], 0.062, 0.03));
-      skull.add(at(turned(one, 0, 0, side * -0.1), ...head.horns[i]));
-    });
-    skull.add(turned(at(gemStar(0.085, d.metal, d.ember), ...head.on([0, 0.18, 0.1], [0, 0.45, 1], 0.9, 0.012)), -0.4));
-    spade.scale.setScalar(1.25);
+  const d = dragonDress({ scale: 0.019, gilt: 0.5, metalScale: 0.028 });
+  const links = shapes.torus(0.0165, 0.0046, 5, 10), LOW = -0.6;
+  const chain = bake(group(...Array.from({ length: 21 }, (_, i) => { const one = mesh(links, brass(), 0, -0.036 - i * 0.0272, 0); one.scale.y = 1.35; one.rotation.y = i % 2 ? 0.35 : 0.35 + Math.PI / 2; return one; })));
+  // What it came out of, empty, hung by its rim.
+  const shell = group(eggShell("cup", 0.52), freckles("cup", 0.52));
+  shell.position.set(0, LOW - 0.075, 0);
+  const sling = bake(group(...[-1, 1].map(side => rod([[0, LOW + 0.012, 0], [side * 0.05, LOW - 0.028, 0.01], [side * 0.068, LOW - 0.085, 0.008], [side * 0.03, LOW - 0.142, 0.004], [0, LOW - 0.152, 0]], 0.0042, brass()))));
+
+  // Long now, leaning out from the chain, its hips in to it.
+  const trunk = [
+    tube(d.coat, [[-0.042, -0.47, 0.0], [-0.078, -0.41, 0.012], [-0.108, -0.335, 0.022], [-0.112, -0.27, 0.026]], [0.05, 0.057, 0.064, 0.05], 14, 11),
+    ball(d.coat, [-0.107, -0.315, 0.022], [0.066, 0.058, 0.058]),
+    ball(d.back, [-0.112, -0.345, -0.018], [0.05, 0.08, 0.036]),
+  ];
+  const neck = [tube(d.coat, [[-0.11, -0.29, 0.024], [-0.126, -0.235, 0.032], [-0.136, -0.18, 0.047]], [0.05, 0.039, 0.041], 9, 10)];
+  const on = surfaceOf([...trunk, ...neck]);
+  const belly = bellyPlates(d, on, [[[-0.12, -0.205, 0.036], [0.05, -0.1, 1]], [[-0.112, -0.29, 0.024], [0.12, 0, 1]], [[-0.095, -0.37, 0.018], [0.2, 0, 1]], [[-0.06, -0.445, 0.004], [0.25, 0.1, 1]]], 8, { wide: 0.7, far: 0.12, lift: 0.0062, cols: 6 });
+  const fins = [0, 1, 2, 3].map(i => stood(at(spur(0.042 - i * 0.005, 0.03, d, { thick: 0.006 }), -0.128 + i * 0.022, -0.27 - i * 0.052, -0.034 - (i === 1 ? 0.012 : 0)), [-0.25, 0.7, -1], [1, 0, 0]));
+  // One hand and both feet round the chain; the other is up, to the reader.
+  const reach = (from: V3, elbow: V3, to: V3, r: number) => tube(d.coat, [from, elbow, to], [r, r * 0.78, r * 0.66], 10, 8);
+  const limbs = [
+    reach([-0.072, -0.292, 0.04], [-0.02, -0.262, 0.07], [0.0, -0.19, 0.026], 0.027),
+    reach([-0.03, -0.462, 0.02], [0.044, -0.432, 0.062], [0.008, -0.5, 0.034], 0.034),
+    reach([-0.072, -0.462, 0.028], [-0.082, -0.53, 0.076], [-0.008, -0.574, 0.03], 0.034),
+  ];
+  const grip = (p: V3, size: number, roll: number) => { const one = group(dragonFoot(d, size, { open: 0.9, thumb: -1 })); one.position.set(...p); one.rotation.set(0.35, 1.15, roll); return one; };
+  const palm = group(dragonFoot(d, 0.024, { open: 1.15, thumb: 1 }));
+  palm.position.set(-0.062, 0.046, 0.066); palm.rotation.set(-1.25, 0, 0.3);
+  const hello = group(reach([0.012, -0.002, 0], [-0.056, -0.05, 0.036], [-0.061, 0.03, 0.064], 0.027), palm);
+  hello.position.set(-0.156, -0.29, 0.032);
+  const paws = [grip([-0.012, -0.176, 0.026], 0.0225, 0.3), grip([-0.012, -0.51, 0.03], 0.0245, 0.05), grip([-0.022, -0.58, 0.026], 0.0245, 0)];
+
+  const head = dragonHead(1, d, { scale: 0.196, at: [-0.146, -0.142, 0.056], fine: 0.8, frills: 0.86, whiskers: 0.4 }), { look } = head, { head: skull } = look;
+  head.face.rotation.set(0, 0.06, 0.1);
+  SIDES.forEach((side, i) => {
+    const h = 0.5, one = dragonHorn(side, h, d, { tines: 2, fine: 0.8 }), coal = mesh(shapes.octahedron(0.036, 0), d.ember, side * 0.335 * h, 1.02 * h, -0.385 * h);
+    coal.geometry.deleteAttribute("uv"); coal.scale.y = 1.7;
+    one.add(coal, bandOn(d, [side * 0.05 * h, 0.1 * h, -0.05 * h], [side * 0.4, 1, -0.5], 0.066, 0.03));
+    skull.add(at(turned(one, 0, 0, side * -0.1), ...head.horns[i]));
   });
-  const front = group(egg);
+  skull.add(turned(at(gemStar(0.085, d.metal, d.ember), ...head.on([0, 0.18, 0.1], [0, 0.45, 1], 0.9, 0.012)), -0.4));
+  const UP = [0, 0.05, 0.03] as const, DOWN = [0.12, -0.12, 0.12] as const;
+  look.group.position.set(...UP);
+
+  const wings = SIDES.map(side => { const one = dragonWing(d, side, 0.36, { seed: side + 1, raise: 0.1, rows: 7, cols: 5, cup: 0.18 }), pivot = group(one.group); pivot.position.set(-0.112 + side * 0.03, -0.272, -0.03); pivot.rotation.set(-0.1, side * 0.3, side * 0.12); return pivot; });
+  const body = group(...trunk, ...neck, belly, ...fins);
+  const dragon = group(body, ...limbs, hello, ...paws, head.face, ...wings);
+  const tail = addTail(dragon, d.coat, 0.44, (t: number) => 0.036 * (1 - t) ** 0.8 + 0.0105, [-0.052, -0.468, -0.012], 2.55, 1.5, 0, { lean: -0.12, segments: 20, around: 10 });
+  const tips = tipsOf(dragon, [tail], () => at(tailFan(d, 0.1, { wide: 0.7, fine: 3 }), 0, -0.013, 0));
+  finerSkin(dragon);
+
+  const front = group(jumpRing(0.032, 0.01, brass()), chain, sling, shell, dragon);
+  formLife(front, {
+    seed: 4, head, up: UP, down: DOWN, tilt: 0.2, body, tails: [tail], tips,
+    wings: wings.map((pivot, i) => ({ pivot, side: i ? 1 : -1, amp: 0.14, speed: 0.8, joy: 0.5 })),
+    snore: [0.45, 0.4, 0.4],
+    more: piece => {
+      const smoke = smoking(head, 0.8)(piece);
+      return f => {
+        smoke(f);
+        // A pull up the chain, and it slides back down.
+        const climb = f.act(6, 9, 2.6), up = climb >= 0 ? bump(climb) * f.awake : 0;
+        piece.move(dragon, 0, up * 0.03 + f.joy * Math.abs(Math.sin(f.t * 9)) * 0.012, 0);
+        const wave = f.act(2, 11, 1.8), hi = Math.max(greeting(f.greet), f.joy, wave >= 0 ? bump(wave) * f.awake : 0);
+        piece.turn(hello, -hi * 0.18, 0, -hi * (0.2 + Math.sin(f.t * 10) * 0.26));
+        piece.turn(shell, 0, 0, Math.sin(f.t * 1.3) * 0.05 + f.joy * Math.sin(f.t * 8) * 0.12);
+      };
+    },
+  });
+  // Come up to, all of it is seen, its wings and its chain too: it is small still.
+  delete look.head.userData.closeLook;
   front.scale.setScalar(1.15);
   return { band: group(), front, alive: true };
 }
