@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import { buildAxolotl } from "../hatchlings";
-import { group, mesh } from "../outfitKit";
+import { TUBE_FRONT, TUBE_RADIUS } from "../anatomy";
+import { group, mesh, named } from "../outfitKit";
 import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { axoHead, breathing, dressOf, FEATHERS, gill, hand, PALE, PINK, ROSE, ruff, WATER, type Dress } from "../souls/axoShape";
@@ -20,7 +20,8 @@ import { at, behindForm, besideForm, formLife, ringForm, turned } from "./kit";
    It has never once stopped smiling, and it does not start now.
 
      0 寶寶   on her brow, under its egg-shell hat (hatchlings.ts)
-     1 少年   晶鰓六角: ice at the ends of its feathers, a drop of it on its brow
+     1 少年   晶鰓六角: up on its hind feet, its tail swept round beside it, a
+              ball of the river in its hands; ice at the ends of its feathers
      2 成年   趴環六角: lying along her ring, its tail with its fin down over
               the front of it, its first twigs of ice coral
      3 完全體 水靈術士: beside her, crowned with ice coral, coral grown on its
@@ -73,10 +74,74 @@ function coralCrown(d: Dress, crown: (way: V3, lift?: number) => V3, o: { count:
 
 // ------------------------------------------------------------- 1 少年
 
-/* 晶鰓六角: ice at the ends of its feathers. */
+/* 晶鰓六角 (made again, Chi, 2026-12-25: 不應該有相似的進化): out of its shell and up on its hind feet, long in the body, a
+   tail with a fin down both sides of it swept round beside it, a ball of the river in its hands: its first. Ice at the
+   ends of its feathers. */
 function buildYoung(): FormPiece {
-  const front = group(buildAxolotl(1));
-  front.scale.setScalar(1.15);
+  const d = dressOf({ lit: 0.62, scale: 0.014 }), main = d.flesh(PINK), pale = d.flesh(PALE), tips = d.flesh(ROSE);
+  const face = axoHead(1, d, { scale: 0.335, at: [0, 0.47, 0.03], gills: 0.74, calm: calmFor(1) }), { look } = face;
+  const UP = [0, 0.03, 0.02] as const, DOWN = [0, -0.06, 0.05] as const;
+  look.group.position.set(...UP);
+  face.face.rotation.z = 0.1;
+  const body = group(
+    tube(main, [[0, 0.05, -0.05], [0, 0.11, -0.03], [0, 0.22, -0.015], [0, 0.34, 0.0], [0, 0.42, 0.01]], [0.076, 0.1, 0.09, 0.08, 0.074], 16, 12),
+    tube(pale, [[0, 0.08, 0.02], [0, 0.2, 0.03], [0, 0.34, 0.03]], [0.074, 0.074, 0.062], 9, 10),
+  );
+  // The ball it holds: water that keeps its shape because it was asked to.
+  const BALL: V3 = [0, 0.225, 0.165], pearl = group(mesh(shapes.sphere(0.062, 20, 14).deleteAttribute("uv"), d.river), mesh(shapes.sphere(0.084, 20, 14).deleteAttribute("uv"), d.water), ...[[0.03, 0.04, 0.05], [-0.04, -0.01, 0.055], [0.012, -0.045, 0.06]].map(([x, y, z]) => mesh(shapes.sphere(0.0085, 8, 6).deleteAttribute("uv"), d.lamp, x, y, z)));
+  pearl.position.set(...BALL);
+  const arms = SIDES.map(side => {
+    const palm = group(...hand(main, tips, 0.052));
+    palm.position.set(side * 0.092, 0.245, 0.148);
+    palm.rotation.set(-0.55, side * 0.3, side * -0.5);
+    return group(tube(main, [[side * 0.07, 0.34, 0.015], [side * 0.145, 0.275, 0.05], [side * 0.096, 0.25, 0.138]], [0.034, 0.028, 0.022], 9, 8), palm);
+  });
+  const legs = SIDES.map(side => {
+    const foot = group(...hand(main, tips, 0.056));
+    foot.position.set(side * 0.098, 0.022, 0.07);
+    foot.rotation.set(-1.35, side * 0.4, 0, "YXZ");
+    return group(tube(main, [[side * 0.06, 0.1, -0.02], [side * 0.112, 0.075, 0.035], [side * 0.098, 0.03, 0.06]], [0.052, 0.038, 0.027], 8, 8), foot);
+  });
+  // Its tail: a third leg to it, and then round, its fin above and below as deep as the tail again.
+  const path: V3[] = [[0, 0.085, -0.055], [0.12, 0.04, -0.075], [0.26, 0.05, -0.04], [0.375, 0.135, 0.0], [0.415, 0.25, 0.02], [0.375, 0.335, 0.03]];
+  const curve = curveOf(path), radii = [0.07, 0.056, 0.042, 0.029, 0.018, 0.007];
+  const fin = (way: number, span: readonly [number, number], tall: number, seed: number) => ridge(curve, {
+    span, out: (_u, _p, a) => [way * a.y, -way * a.x, 0.05], sunk: u => 0.5 * radii[Math.min(5, Math.floor((span[0] + u * (span[1] - span[0])) * 5))],
+    tall: u => tall * (0.3 + 0.8 * Math.sin(Math.PI * Math.min(1, 0.08 + u * 0.86)) ** 0.8), lean: 0.45, ruffle: 0.1, folds: 5, rays: 30, seed, rows: 4, cols: 30, colours: SILK,
+  }, d.frond);
+  const tail = group(tube(main, path, radii, 26, 10), fin(1, [0.14, 1], 0.1, 1), fin(-1, [0.24, 1], 0.09, 4));
+  // A drop of the river's ice at its brow, a string of pearls under its chin.
+  look.head.add(turned(at(setGem(0.1, d.ice, d.metal, { sides: 10, claws: 6 }), ...face.crown([0, 0.62, 1], 0.012)), -0.55));
+  const throat = [-1.15, -0.6, 0, 0.6, 1.15].map(a => face.on([0, -0.12, 0], [Math.sin(a), -0.62, Math.cos(a)], 1, 0.012));
+  look.head.add(beads(throat, 0.026, 13, d.pearl));
+  const all = finerSkin(group(tail, body, ...legs, ...arms, face.face), 5300);
+  const stood = group(all, pearl);
+  stood.scale.setScalar(1.16);
+  // Out from the tube is up, toward the reader is forward: as it sat when it hatched.
+  const perch = named("perch", group(stood));
+  perch.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)));
+  perch.position.set(TUBE_RADIUS * 0.82, TUBE_FRONT * 0.42, 0);
+  perch.userData.stands = 0;
+  const front = group(perch), breathe = breathing(face.gills);
+  formLife(front, {
+    seed: 70, head: face, up: UP, down: DOWN, tilt: 0.14, body, snore: [0.45, 0.35, 0.4],
+    lights: [{ parent: stood, at: [BALL[0], BALL[1], BALL[2] + 0.06], colour: WATER, size: 0.42, base: 0.42 }],
+    more: piece => {
+      const swing = sways(piece, [tail], 0.09, 1.2), drops = new Motes(piece, stood, 7, shapes.sphere(0.012, 9, 7), d.water);
+      return f => {
+        breathe(piece, f.t, f.joy); swing(f.t, f.joy);
+        // It is not altogether sure of it: the ball rocks and wobbles in its hands, and its hands go with it.
+        const lift = Math.sin(f.t * 1.4) * 0.008 + f.joy * 0.03, wobble = Math.sin(f.t * 3.4) * 0.04 * (0.4 + f.awake * 0.6) + f.joy * Math.sin(f.t * 13) * 0.08;
+        piece.move(pearl, 0, lift, 0);
+        piece.size(pearl, 1 + wobble, 1 - wobble, 1 + wobble * 0.5);
+        arms.forEach(arm => piece.move(arm, 0, lift * 0.8, 0));
+        drops.show();
+        for (let i = 0; i < 7; i += 1) { const u = (f.t * 0.33 + hash(i)) % 1; drops.set(i, Math.sin(u * 7 + i * 2) * 0.07, BALL[1] + 0.08 + u * 0.3, BALL[2] + 0.02, Math.sin(u * Math.PI) * (0.35 + f.joy * 0.9) * (0.6 + hash(i + 4) * 0.7)); }
+      };
+    },
+  });
+  delete look.head.userData.closeLook;
+  front.scale.setScalar(1.06);
   return { band: group(), front, alive: true };
 }
 

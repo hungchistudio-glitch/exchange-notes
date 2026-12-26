@@ -1,6 +1,5 @@
 import * as THREE from "three";
 
-import { buildCloudLamb } from "../hatchlings";
 import { group, mesh } from "../outfitKit";
 import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
@@ -21,8 +20,8 @@ import { at, behindForm, besideForm, formLife, ringForm, turned } from "./kit";
    Soft as a cloud and as soothing, so its storm is a kind one.
 
      0 寶寶   standing on its own little cloud (hatchlings.ts)
-     1 少年   晶角小羊: its horns have begun to turn, a stone at their points,
-              a star at its brow
+     1 少年   晶角小羊: shorn and long in the leg, leaping off its cloud, its
+              horns turning, a stone at their points, a star at its brow
      2 成年   雲床羊: lying on a cloud along the top of her ring, its horns
               round once
      3 完全體 雷雲騎士: beside her, thunderclouds of silver on its shoulders, a
@@ -56,19 +55,62 @@ function horned(d: LambDress, head: LambHead, r: number, turns: number, o: { thi
 
 // ------------------------------------------------------------- 1 少年
 
-/* 晶角小羊: its horns have begun to turn, a stone at the point of each, a star at its brow. */
+/* 晶角小羊 (made again, Chi, 2026-12-25: 不應該有相似的進化): shorn, and all legs. It has found out what a cloud is for: up
+   off it, its forelegs tucked, one hind hoof still on it; its horns turning, a stone at the point of each. */
 function buildYoung(): FormPiece {
-  const lamb = buildCloudLamb(({ d, head }) => {
-    const { head: skull } = head.look;
-    for (const { one, h } of horned(d, head, 0.165, 0.86, { thick: 0.4, rings: 10, bands: [0.16] })) {
-      const { at: p, along } = h.round(0.93), tip = mesh(shapes.octahedron(0.036, 0).deleteAttribute("uv"), d.bolt, p.x, p.y, p.z);
-      tip.scale.y = 1.9; tip.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), along);
-      one.add(tip);
-    }
-    skull.add(turned(at(gemStar(0.08, d.metal, d.bolt), ...head.on([0, 0.2, 0.1], [0, 0.35, 1], 0.9, 0.03)), -0.3));
+  const d = lambDress({ scale: 0.075, turns: 1.9, metalScale: 0.03 });
+  const body = group(
+    tube(d.wool, [[0.17, 0.03, 0.05], [0.09, 0.09, 0.05], [-0.01, 0.18, 0.06], [-0.08, 0.27, 0.075]], [0.085, 0.102, 0.1, 0.082], 12, 10),
+    tube(d.wool, [[-0.07, 0.26, 0.075], [-0.11, 0.35, 0.09], [-0.125, 0.44, 0.1]], [0.08, 0.07, 0.066], 8, 10), ...curls(d, [-0.11, 0.35, 0.09], [0.06, 0.07, 0.06], 12, 0.034),
+    ...curls(d, [0.13, 0.07, 0.05], [0.095, 0.085, 0.085], 20, 0.038), ...curls(d, [0.0, 0.18, 0.06], [0.095, 0.095, 0.09], 22, 0.038), ...curls(d, [-0.08, 0.28, 0.075], [0.07, 0.07, 0.07], 14, 0.036),
+    ball(d.wool, [0.255, 0.1, 0.045], [0.05, 0.042, 0.042]),
+  );
+  const limb = (points: readonly V3[], turn: V3) => {
+    const toe = lambLeg(d, 0.001, 0.0205).children.at(-1)!, last = points[points.length - 1];
+    toe.position.set(0, 0, 0);
+    return group(tube(d.face, points, [0.042, 0.029, 0.022, 0.021], 12, 8), turned(at(group(toe), last[0], last[1], last[2]), ...turn));
+  };
+  // The far hind leg flung out behind it, the near one the last thing on the cloud.
+  const legs = [
+    limb([[0.15, 0.03, 0.1], [0.1, -0.09, 0.13], [0.185, -0.17, 0.12], [0.165, -0.285, 0.12]], [0, 0, -0.1]),
+    limb([[0.19, 0.05, 0.0], [0.27, -0.03, -0.01], [0.35, 0.0, -0.01], [0.44, -0.045, -0.01]], [0, 0, 1.1]),
+    limb([[-0.06, 0.18, 0.12], [-0.2, 0.17, 0.15], [-0.225, 0.075, 0.15], [-0.15, 0.035, 0.15]], [0, 0, 1.2]),
+    limb([[-0.08, 0.2, 0.02], [-0.21, 0.235, 0.02], [-0.3, 0.17, 0.03], [-0.36, 0.09, 0.03]], [0, 0, -0.7]),
+  ];
+  const face = lambHead(1, d, { scale: 0.262, at: [-0.13, 0.45, 0.13], calm: calmFor(1), ears: 0.52, wool: 0.72 }), { look } = face;
+  const UP = [0, 0.03, 0.02] as const, DOWN = [-0.02, -0.08, 0.05] as const;
+  look.group.position.set(...UP);
+  face.face.rotation.set(-0.06, 0.05, 0.14);
+  for (const { one, h } of horned(d, face, 0.18, 0.8, { thick: 0.4, rings: 10, bands: [0.16] })) {
+    const { at: p, along } = h.round(0.93), tip = mesh(shapes.octahedron(0.04, 0).deleteAttribute("uv"), d.bolt, p.x, p.y, p.z);
+    tip.scale.y = 1.9; tip.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), along);
+    one.add(tip);
+  }
+  look.head.add(turned(at(gemStar(0.085, d.metal, d.bolt), ...face.on([0, 0.2, 0.1], [0, 0.35, 1], 0.9, 0.03)), -0.3));
+  const lamb = group(body, ...legs, face.face);
+  finerSkin(lamb);
+  // Pressed in where it jumped from, a head of it risen on either side.
+  const cloud = at(cloudBed(0.235, 0.1, 0.15), 0.13, -0.345, 0.1);
+  const front = group(cloud, lamb);
+  formLife(front, {
+    seed: 50, head: face, up: UP, down: DOWN, tilt: 0.16, body, snore: [0.45, 0.42, 0.36],
+    lights: [{ at: [0.15, -0.26, 0.24], colour: 0xffdf8a, size: 0.3, base: 0.28 }],
+    more: piece => {
+      const flecks = new Motes(piece, front, 9, shapes.octahedron(0.0125, 0), energy(0xffe07a, 1.6));
+      return f => {
+        // Up and down on it: the cloud gives, and gives it back.
+        const u = Math.abs(Math.sin(f.t * 2.1)) * (0.35 + 0.65 * f.awake) + f.joy * Math.abs(Math.sin(f.t * 7)) * 0.7, low = 1 - Math.min(1, u);
+        piece.move(lamb, 0, u * 0.055 - 0.012, 0);
+        piece.turn(lamb, 0, 0, (u - 0.4) * -0.1);
+        legs.forEach((leg, i) => piece.turn(leg, 0, 0, (i ? 1 : 0.25) * Math.sin(f.t * 4.2 + i * 1.7) * 0.07));
+        piece.size(cloud, 1 + low * 0.06, 1 - low * 0.12, 1 + low * 0.06);
+        flecks.show();
+        for (let i = 0; i < 9; i += 1) { const v = (f.t * 0.7 + hash(i)) % 1, a = hash(i + 3) * TAU; flecks.set(i, 0.165 + Math.cos(a) * (0.04 + v * 0.15), -0.27 + Math.sin(v * Math.PI) * 0.1, 0.16 + Math.sin(a) * v * 0.08, Math.sin(v * Math.PI) * (0.5 + f.joy * 0.6), f.t * 3, i); }
+      };
+    },
   });
-  const front = group(lamb);
-  front.scale.setScalar(1.15);
+  delete look.head.userData.closeLook;
+  front.scale.setScalar(1.12);
   return { band: group(), front, alive: true };
 }
 

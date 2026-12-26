@@ -5,30 +5,29 @@ import { eggShade } from "@/lib/shop/companionCollection";
 
 import { breakAt, EGG_A as A, EGG_B as B, eggPoint, eggShell, freckles, shellMaterial } from "./eggShell";
 import { life } from "./livingPieces";
-import { alive, fineChain, Snore, type Young } from "./companions";
+import { alive, fineChain, Snore } from "./companions";
 import { bake, brass, group, mesh, named, phys, std, taperedTube } from "./outfitKit";
 import { bell, bow, crown, flower as blossom, grows, pearls, put, starRing, wreath } from "./keepsakes";
 import { HATCH_NECK } from "./parrot";
 import { shapes } from "./shapes";
 import { jumpRing, rod, tubeClamp } from "./station33Outfit";
-import { gold as jewelGold, setGem } from "./forms/jewels";
+import { gold as jewelGold } from "./forms/jewels";
 import { finerSkin } from "./skin";
 import { growsOut } from "./skin/field";
-import type { Tail } from "./forms/kit";
 import { BatWing } from "./souls/batShape";
-import { beakOpen, foldedWing, trail, type BirdHead } from "./souls/birdShape";
+import { beakOpen, foldedWing, trail } from "./souls/birdShape";
 import { axoHead, breathing, dressOf as axoDress, hand as axoHand, PALE, PINK, ROSE } from "./souls/axoShape";
-import { blink, gaze, Tendril, type Animal } from "./souls/creatures";
-import { antlers, bough, dapple, DEER, DEER_EYES, deerHeadShape, hoof, horn, onFront, petalSkin, sakura, sakuraPetal, sprig, type Tine } from "./souls/deerShape";
-import { bellyPlates, dragonDress, dragonFoot, dragonHead, SKIN, tailFan, THIN, type DragonDress, type DragonHead } from "./souls/dragonShape";
+import { blink, gaze, Tendril } from "./souls/creatures";
+import { antlers, bough, dapple, DEER, DEER_EYES, deerHeadShape, hoof, horn, onFront, petalSkin, sakura, sakuraPetal, sprig } from "./souls/deerShape";
+import { bellyPlates, dragonDress, dragonFoot, dragonHead, SKIN, tailFan, THIN } from "./souls/dragonShape";
 import { ball, fox, tube } from "./souls/foxShape";
-import { cloudStuff, lambDress, lambHead, lambLeg, ramHorn, type LambDress, type LambHead } from "./souls/lambShape";
+import { cloudStuff, lambDress, lambHead, lambLeg, ramHorn } from "./souls/lambShape";
 import { jade } from "./souls/leafShape";
 import { COAT, COVERT, coatOf, crestOf, FLAME, phoenixHead, quillsOf } from "./souls/phoenixLook";
 import { Glow, Motes, Puffs, Ripple } from "./souls/props";
 import { surfaceOf } from "./souls/seaShape";
 import { bump, clamp01, hash, hold, mix, smooth, Spring, TAU } from "./souls/soul";
-import { whaleBody, whaleDress, whaleHead, type WhaleBody, type WhaleDress, type WhaleHead } from "./souls/whaleShape";
+import { whaleBody, whaleDress, whaleHead } from "./souls/whaleShape";
 import { wood } from "./souls/woodShape";
 
 /* =========================================================
@@ -161,14 +160,14 @@ function buildEgg(): THREE.Object3D {
 }
 
 /* 噴煙圈小龍: it has been practising. */
-export function buildDragon(young?: Young<{ d: DragonDress; head: DragonHead; spade: THREE.Group; dragon: THREE.Group }>): THREE.Object3D {
+export function buildDragon(): THREE.Object3D {
   // The same dragon its later forms are (souls/dragonShape.ts): coral scales edged in gold, cream plates down its front.
   const d = dragonDress({ scale: 0.017, gilt: 0.4, metalScale: 0.03 });
   const Y = -0.47;
   const cup = group(eggShell("cup"), freckles("cup"));
   cup.position.y = Y;
   const UP = [0, 0.2, 0.035] as const, DOWN = [0, 0.12, 0.085] as const;
-  const head = dragonHead(young ? 1 : 0, d, { scale: 0.222, at: [0, 0, 0], horns: young ? undefined : 0.3, tines: 1, fine: 0.7 }), { look, mouth, face } = head;
+  const head = dragonHead(0, d, { scale: 0.222, at: [0, 0, 0], horns: 0.3, tines: 1, fine: 0.7 }), { look, mouth, face } = head;
   const trunk = [ball(d.coat, [0, 0, -0.012], [0.085, 0.115, 0.085]), tube(d.coat, [[0, 0.05, -0.005], [0, 0.1, 0.005], [0, 0.16, 0.02]], [0.066, 0.055, 0.055], 7, 9), ball(d.back, [0, 0.01, -0.055], [0.06, 0.1, 0.052])];
   const belly = bellyPlates(d, surfaceOf(trunk), [[[0, 0.115, 0], [0, -0.1, 1]], [[0, 0.05, 0], [0, 0, 1]], [[0, -0.06, 0], [0, 0.1, 1]]], 6, { wide: 0.92, far: 0.16, lift: 0.0045, cols: 6 });
   const body = group(...trunk, belly);
@@ -185,7 +184,6 @@ export function buildDragon(young?: Young<{ d: DragonDress; head: DragonHead; sp
   face.position.set(...UP);
   const dragon = group(body, ...arms, ...wings.map(w => w.mesh), tailAt, ...paws, face);
   dragon.position.y = Y;
-  young?.({ d, head, spade, dragon });
   finerSkin(dragon);
   return grows(alive(group(jumpRing(0.032, 0.01, brass()), nest(Y - 0.09, 0.128, -0.03, [-1.5, 1.5, Math.PI]), cup, dragon), piece => {
     const snore = new Snore(piece, face, [0.45, 0.4, 0.4], 0.24);
@@ -237,10 +235,10 @@ export function buildDragon(young?: Young<{ d: DragonDress; head: DragonHead; sp
 }
 
 /* 餘燼小鳳凰: frighten it and it goes up in smoke. It does not mind in the least. */
-export function buildPhoenix(young?: Young<{ chick: THREE.Group; look: Animal; face: BirdHead; crest: Tail[]; tail: Tail[]; flames: THREE.MeshStandardMaterial }>): THREE.Object3D {
+export function buildPhoenix(): THREE.Object3D {
   // The same bird its later forms are (souls/phoenixLook.ts), all head: small feathers, its crest and tail of flame.
-  const grown = young ? 1 : 0, dress = coatOf({ scale: 0.048, lit: 0.42 }), flames = quillsOf(0.5);
-  const face = phoenixHead(grown, dress), { look } = face;
+  const dress = coatOf({ scale: 0.048, lit: 0.42 }), flames = quillsOf(0.5);
+  const face = phoenixHead(0, dress), { look } = face;
   look.group.scale.setScalar(0.43);
   look.group.position.set(0, 0.065, 0.01);
   const body = [
@@ -249,8 +247,8 @@ export function buildPhoenix(young?: Young<{ chick: THREE.Group; look: Animal; f
     // Its rump, drawn out to where its tail is set.
     tube(dress(COAT.main), [[0, -0.07, -0.08], [0, -0.03, -0.17], [0, 0.005, -0.215]], [0.12, 0.075, 0.03], 6, 7),
   ];
-  const crest = crestOf(look.head, face.crown, flames, { count: 5, long: grown ? 0.62 : 0.46, wide: grown ? 0.15 : 0.17, fan: 0.26, lean: -0.3 });
-  const tail = [-2, -1, 0, 1, 2].map(i => trail(group(), flames, { length: (0.42 - Math.abs(i) * 0.045) * (grown ? 1.1 : 1), width: 0.078, stops: FLAME, point: 0.75, seed: i + 9, segments: 10 }, [i * 0.02, -0.005 - Math.abs(i) * 0.008, -0.2 - Math.abs(i) * 0.006], -i * 0.36 + 0.1, i * 0.18, i * 1.3, { lean: -0.42, wave: 0.06 }));
+  const crest = crestOf(look.head, face.crown, flames, { count: 5, long: 0.46, wide: 0.17, fan: 0.26, lean: -0.3 });
+  const tail = [-2, -1, 0, 1, 2].map(i => trail(group(), flames, { length: 0.42 - Math.abs(i) * 0.045, width: 0.078, stops: FLAME, point: 0.75, seed: i + 9, segments: 10 }, [i * 0.02, -0.005 - Math.abs(i) * 0.008, -0.2 - Math.abs(i) * 0.006], -i * 0.36 + 0.1, i * 0.18, i * 1.3, { lean: -0.42, wave: 0.06 }));
   const wings = ([-1, 1] as const).map(side => {
     const wing = foldedWing({ span: 0.2, side, quills: flames, flight: FLAME, coverts: COVERT, coat: dress(COAT.main), hand: 4, arm: 5 });
     // Folded down its flank, its feathers to the back.
@@ -270,7 +268,6 @@ export function buildPhoenix(young?: Young<{ chick: THREE.Group; look: Animal; f
   const roost = group(cup, coals, chick);
   roost.scale.setScalar(1.3);
   roost.position.y = -0.03;
-  young?.({ chick, look, face, crest, tail, flames });
   finerSkin(chick);
   return grows(alive(group(named("hatch-band", tubeClamp(brass(), 0.02)), roost), piece => {
     const embers = new Motes(piece, chick, 18, shapes.octahedron(0.009, 0), std(0xffb23c, 0, 0.4, { emissive: 0xff8a1c, emissiveIntensity: 1 }));
@@ -321,11 +318,11 @@ export function buildPhoenix(young?: Young<{ chick: THREE.Group; look: Animal; f
 const reborn = (k: number) => k <= 0 ? 0 : 1 + Math.exp(-k * 5) * -Math.cos(k * 14);
 
 /* 星空小鯨魚: the sky is in it; it only came up for air. */
-export function buildStarWhale(young?: Young<{ d: WhaleDress; head: WhaleHead; body: WhaleBody; whale: THREE.Group }>): THREE.Object3D {
-  const silver = std(0xdfe6ee, 0.9, 0.2), grown = young ? 1 : 0;
+export function buildStarWhale(): THREE.Object3D {
+  const silver = std(0xdfe6ee, 0.9, 0.2);
   // The same whale its later forms are (souls/whaleShape.ts), all head and throat: the stars are in its back.
   const d = whaleDress({ scale: 0.062, stars: 0.5, pleats: 0.75, lit: 0.75, metalScale: 0.03 });
-  const head = whaleHead(grown, d, { scale: 0.252, at: [0, 0, 0.075], blush: true });
+  const head = whaleHead(0, d, { scale: 0.252, at: [0, 0, 0.075], blush: true });
   const body = whaleBody(0.335, 0.122, d, { flukes: 0.14, arms: 0.14, rise: 0.26, sweep: 0.6 });
   // Its flukes lifted, so whoever it passes sees the whole of them.
   body.tail.rotation.x = 0.62;
@@ -346,7 +343,6 @@ export function buildStarWhale(young?: Young<{ d: WhaleDress; head: WhaleHead; b
   const whale = group(fish);
   whale.position.set(0, -0.36, 0.03); whale.rotation.y = 0.3; whale.scale.setScalar(1.06);
   const { look } = head;
-  young?.({ d, head, body, whale });
   finerSkin(fish);
   const sickle = new THREE.Shape(); sickle.absarc(0, 0, 0.034, 0.75, TAU - 0.75, false); sickle.absarc(0.0178, 0, 0.0242, TAU - 1.27, 1.27, true);
   const moon = mesh(new THREE.ExtrudeGeometry(sickle, { depth: 0.007, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 2, curveSegments: 24 }), std(0xffe3a0, 0.3, 0.3, { emissive: 0xffd98a, emissiveIntensity: 0.35 }), 0.004, -0.068, 0.006);
@@ -396,21 +392,20 @@ export function buildStarWhale(young?: Young<{ d: WhaleDress; head: WhaleHead; b
 }
 
 /* 雲朵小羊: it makes its own weather, which is whatever yours is. */
-export function buildCloudLamb(young?: Young<{ d: LambDress; head: LambHead; horns: THREE.Group[]; fleece: THREE.Group; lamb: THREE.Group }>): THREE.Object3D {
+export function buildCloudLamb(): THREE.Object3D {
   // The same lamb its later forms are (souls/lambShape.ts): a dark face, curls for a fleece.
-  const d = lambDress({ scale: 0.125, turns: 1.9, metalScale: 0.03 }), head = lambHead(young ? 1 : 0, d, { scale: 0.272, at: [-0.13, 0.125, 0.2], ears: 0.46, wool: 1.06 }), { look, face } = head;
+  const d = lambDress({ scale: 0.125, turns: 1.9, metalScale: 0.03 }), head = lambHead(0, d, { scale: 0.272, at: [-0.13, 0.125, 0.2], ears: 0.46, wool: 1.06 }), { look, face } = head;
   const { wool } = d;
   const horns = [-1, 1].map((side, i) => {
     const one = group(ramHorn(side, 0.15, 0.62, d.horn, { thick: 0.42, rings: 7, flare: 0.5, young: true, around: 8 }).object);
     one.position.set(...head.horns[i]);
     return one;
   });
-  if (!young) look.head.add(...horns);
+  look.head.add(...horns);
   const fleece = group(...([[0.06, 0.06, 0.06, 0.15], [0.17, 0.08, 0.05, 0.13], [0.1, 0.17, 0.03, 0.12], [-0.04, 0.12, 0.05, 0.11], [0.22, 0.0, 0.05, 0.1], [0.02, -0.02, 0.1, 0.11], [0.14, -0.02, 0.12, 0.11], [0.2, 0.15, 0.02, 0.09], [0.1, 0.09, 0.14, 0.11], [0.2, 0.08, 0.12, 0.08]] as const).map(([x, y, z, r]) => ball(wool, [x, y, z], [r, r, r])));
   const tail = ball(wool, [0.315, 0.07, 0.05], [0.06, 0.05, 0.05]);
   const legs = [[-0.04, 0.17], [0.05, 0.19], [0.14, 0.17], [0.21, 0.13]].map(([x, z]) => { const leg = lambLeg(d, 0.1, 0.0185); leg.position.set(x, -0.06, z); return leg; });
   const lamb = group(fleece, tail, ...legs, face);
-  young?.({ d, head, horns, fleece, lamb });
   finerSkin(lamb);
   // What it stands on, of the same stuff.
   const cloudy = cloudStuff(0xfafcff, { scale: 0.15 }), shade = cloudStuff(0xbccbea, { scale: 0.15 });
@@ -469,7 +464,7 @@ export function buildCloudLamb(young?: Young<{ d: LambDress; head: LambHead; hor
 }
 
 /* 開花小鹿: a word for every blossom. (Made finer, Chi, 2026-12-15: souls/deerShape.ts.) */
-export function buildForestFawn(young?: Young<{ look: Animal; front: (x: number, y: number) => number; tines: Tine[]; blooms: THREE.Object3D[]; pendant: THREE.Group; R: number; petals: THREE.Material; green: THREE.Material; metal: THREE.Material }>): THREE.Object3D {
+export function buildForestFawn(): THREE.Object3D {
   const gold = brass(), metal = jewelGold(0xe2ac52), bark = wood({ dust: 0.05, lit: 0.75 }), green = jade({ gilded: 0.3 }), petalOf = petalSkin();
   const R = 0.2, pendant = group();
   pendant.position.set(0, -0.36, 0.09);
@@ -481,11 +476,13 @@ export function buildForestFawn(young?: Young<{ look: Animal; front: (x: number,
   const opened = bake(group(...([[2.5, 0.03], [2.82, 0.021], [0.5, 0.025]] as const).map(([a, r], i) => { const one = sakura(r, petalOf, metal, { seed: i }); one.position.set(Math.cos(a) * R, Math.sin(a) * R, 0.018); one.rotation.set(-0.2, 0.2, i); return one; })));
 
   const coat = DEER, fur = fox(coat.fur, 0.5), pale = fox(coat.pale, 0.6), shin = fox(coat.leg, 0.3);
-  const made = deerHeadShape({ coat, eyes: DEER_EYES[young ? 1 : 0], grown: young ? 0.35 : 0, ears: young ? 0.52 : 0.5 }), { look } = made;
-  const horned = antlers(young ? 1 : 0, young ? 0.82 : 0.6, bark, young ? 0.036 : 0.033, { young: 0xb0623a });
+  const made = deerHeadShape({ coat, eyes: DEER_EYES[0], grown: 0, ears: 0.5 }), { look } = made;
+  const horned = antlers(0, 0.6, bark, 0.033, { young: 0xb0623a });
   look.head.add(horned.wood);
   // A bud on each tine; its words open them.
-  if (!young) look.head.add(bake(group(...horned.tines.map(({ tip }, i) => { const one = sakura(0.042, petalOf, metal, { open: 0.12, seed: i }); one.position.set(...tip); one.rotation.set(-0.9, (i % 2 ? 1 : -1) * 0.4, i); return one; }))));
+  look.head.add(bake(group(...horned.tines.map(({ tip }, i) => { const one = sakura(0.042, petalOf, metal, { open: 0.12, seed: i }); one.position.set(...tip); one.rotation.set(-0.9, (i % 2 ? 1 : -1) * 0.4, i); return one; }))));
+  // Its words come from its nose (outfit.ts, mouthOf); without this, from the middle of the whole chain.
+  const speaks = group(); speaks.position.set(...made.nose); speaks.userData.speaksFrom = true; look.head.add(speaks);
   const face = group(look.group); face.scale.setScalar(0.205); face.position.set(0, -0.03, 0.05);
   // Sitting on the hoop's foot: its chest white, plum blossoms on its haunches.
   const torso = [tube(fur, [[0, -0.07, 0.012], [0, -0.115, 0.0], [0, -0.165, -0.018]], [0.044, 0.058, 0.064], 8), ...[-1, 1].map(side => ball(fur, [side * 0.07, -0.162, -0.004], [0.04, 0.046, 0.058]))];
@@ -493,22 +490,19 @@ export function buildForestFawn(young?: Young<{ look: Animal; front: (x: number,
   const spots = ([[0.072, -0.135, 0.0085], [0.092, -0.152, 0.0075], [0.066, -0.16, 0.0075], [0.084, -0.176, 0.0065]] as const).flatMap(([x, y, r]) => [-1, 1].map(side => { const { at, out } = spotAt(side * x, y); return dapple(pale, at, out, r); }));
   const chest = group(...torso, ball(pale, [0, -0.11, 0.034], [0.034, 0.05, 0.032]), ball(pale, [0, -0.15, 0.03], [0.03, 0.036, 0.03]), ...spots);
   const hooves = [-1, 1].map(side => {
-    const foot = hoof(0.0135, horn(), young ? metal : undefined); foot.position.y = -0.072;
+    const foot = hoof(0.0135, horn()); foot.position.y = -0.072;
     const leg = group(tube(fur, [[0, 0.004, -0.004], [0, -0.028, 0.002]], [0.021, 0.0145], 5), tube(shin, [[0, -0.026, 0.002], [0, -0.048, 0.001], [0, -0.056, 0]], [0.0145, 0.0112, 0.012], 6), foot);
     leg.position.set(side * 0.03, -0.122, 0.048);
     return leg;
   });
-  const hind = [-1, 1].map(side => { const foot = hoof(0.0128, horn(), young ? metal : undefined); foot.position.set(side * 0.088, -0.195, 0.05); foot.rotation.y = side * 0.3; return group(tube(shin, [[side * 0.078, -0.186, 0.0], [side * 0.087, -0.178, 0.048]], [0.018, 0.0125], 5), foot); });
+  const hind = [-1, 1].map(side => { const foot = hoof(0.0128, horn()); foot.position.set(side * 0.088, -0.195, 0.05); foot.rotation.y = side * 0.3; return group(tube(shin, [[side * 0.078, -0.186, 0.0], [side * 0.087, -0.178, 0.048]], [0.018, 0.0125], 5), foot); });
   const scut = ball(pale, [-0.096, -0.142, -0.05], [0.022, 0.027, 0.022]);
   const fawn = finerSkin(group(chest, ...hooves, ...hind, scut, face));
   const cup = group(eggShell("cup", 0.5), freckles("cup", 0.5)); cup.position.set(0.15, -0.15, 0.02); cup.rotation.z = -0.55;
   const bail = mesh(shapes.torus(0.026, 0.008, 8, 20), gold, 0, R + 0.028, 0);
   pendant.add(hoop, ...leaves, opened, fawn, cup, bail);
-  const kept: THREE.Object3D[] = [];
-  young?.({ look, front: made.face, tines: horned.tines, blooms: kept, pendant, R, petals: petalOf, green, metal });
   return grows(alive(group(fineChain(gold), pendant), piece => {
-    // (The next form's are its own, on it from the first: `kept`.)
-    const blooms = (kept.length ? kept : horned.tines.map(({ tip }, i) => { const one = piece.bring(look.head, sakura(0.1, petalOf, metal, { seed: i + 3 })); one.position.set(tip[0], tip[1], tip[2] + 0.03); return one; })).map(one => ({ one, spring: new Spring(kept.length ? 1 : 0, 1.6, 0.42) }));
+    const blooms = horned.tines.map(({ tip }, i) => { const one = piece.bring(look.head, sakura(0.1, petalOf, metal, { seed: i + 3 })); one.position.set(tip[0], tip[1], tip[2] + 0.03); return one; }).map(one => ({ one, spring: new Spring(0, 1.6, 0.42) }));
     const petals = new Motes(piece, pendant, 10, sakuraPetal(0.02, petalOf).geometry, petalOf);
     const snore = new Snore(piece, face, [0.5, 0.4, 0.5], 0.24);
     const breeze = new Glow(piece, pendant, 0xffe0a0, 0.5);
@@ -533,7 +527,6 @@ export function buildForestFawn(young?: Young<{ look: Animal; front: (x: number,
       const open = 2 + f.world.study * (blooms.length - 2);
       blooms.forEach(({ one, spring }, i) => {
         const out = Math.max(0, spring.to(Math.max(clamp01(open - i), smooth(f.joy * 2 - i * 0.08)) * (0.62 + k * 0.38), f.dt));
-        if (kept.length) { piece.size(one, 0.66 + Math.min(1.1, out) * 0.34); return; }
         one.visible = out > 0.02; one.scale.setScalar(Math.max(0.01, out) * 1.15);
         one.rotation.set(-0.2 + Math.sin(f.t * 1.1 + i) * 0.14, Math.sin(f.t * 0.8 + i * 2) * 0.2, f.t * 0.08 + i);
       });
@@ -556,9 +549,9 @@ export function buildForestFawn(young?: Young<{ look: Animal; front: (x: number,
 }
 
 /* 羽鰓六角恐龍: it has never once stopped smiling. */
-export function buildAxolotl(stage: 0 | 1 = 0): THREE.Object3D {
+export function buildAxolotl(): THREE.Object3D {
   const d = axoDress({ lit: 0.6, scale: 0.0125 }), skin = d.flesh(PINK), belly = d.flesh(PALE), tips = d.flesh(ROSE);
-  const face = axoHead(stage, d, { scale: 0.345, at: [0, 0, 0], gills: stage ? 0.72 : 0.62 }), { smile } = face, breathe = breathing(face.gills);
+  const face = axoHead(0, d, { scale: 0.345, at: [0, 0, 0], gills: 0.62 }), { smile } = face, breathe = breathing(face.gills);
   const head = group(face.face);
   const hat = group(eggShell("lid", 0.58), freckles("lid", 0.58)); hat.position.set(...face.crown([0.1, 1, -0.15], -0.12).map(v => v * 0.345) as [number, number, number]); hat.rotation.z = -0.2; head.add(hat);
   head.position.set(0, 0.135, 0.07);
@@ -568,16 +561,10 @@ export function buildAxolotl(stage: 0 | 1 = 0): THREE.Object3D {
   // Its hind feet, out to either side of it.
   const feet = [-1, 1].map(side => { const foot = group(...axoHand(skin, tips, 0.042)); foot.position.set(side * 0.1, 0.02, -0.02); foot.rotation.set(-1.1, 0, side * 1.1, "YXZ"); return foot; });
   const tail = new Tendril(skin, 0.36, t => 0.058 * (1 - t) ** 0.75 + 0.006, 20, 12);
-  const keel = new Tendril(phys(stage ? 0xc4ecff : 0xffb9cb, { roughness: 0.3, clearcoat: 0.6, transparent: true, opacity: 0.8 }), 0.38, t => 0.085 * Math.sin(Math.PI * Math.min(1, 0.2 + t * 0.8)) + 0.002, 20, 10); keel.mesh.scale.z = 0.1;
+  const keel = new Tendril(phys(0xffb9cb, { roughness: 0.3, clearcoat: 0.6, transparent: true, opacity: 0.8 }), 0.38, t => 0.085 * Math.sin(Math.PI * Math.min(1, 0.2 + t * 0.8)) + 0.002, 20, 10); keel.mesh.scale.z = 0.1;
   const tailAt = group(tail.mesh, keel.mesh); tailAt.position.set(0.07, 0.06, -0.06); tailAt.rotation.z = -Math.PI / 2 + 0.25;
   tail.pose(-0.5, 0.1, 0); keel.pose(-0.5, 0.1, 0);
   const all = finerSkin(group(body, ball(belly, [0, 0.04, 0.03], [0.08, 0.065, 0.085]), tailAt, head, ...hands, ...feet), 5600);
-  // Older, it wears a drop of the river's ice.
-  if (stage) {
-    const drop = setGem(0.1, d.ice, d.metal, { sides: 10, claws: 6 }), at = face.crown([0, 0.62, 1], 0.012);
-    drop.position.set(...at); drop.rotation.x = -0.55;
-    face.look.head.add(drop);
-  }
   all.scale.setScalar(1.18);
   // Out from the tube is up, toward the reader is forward.
   const perch = named("perch", group(all));

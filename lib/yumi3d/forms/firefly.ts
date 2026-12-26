@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import { buildFireflyJar } from "../companions";
-import { group, mesh } from "../outfitKit";
+import { jumpRing } from "../station33Outfit";
+import { group, mesh, phys, std } from "../outfitKit";
 import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { dressOf, fireflyHead, INK, LIGHT, RING, type Dress } from "../souls/fireflyLook";
@@ -18,8 +18,8 @@ import { at, behindForm, besideForm, formLife, ringForm, turned } from "./kit";
    Gentle and bright: one leaves the jar, and in the end it is the stars.
 
      0 寶寶   a jar of them on her (companions.ts)
-     1 少年   領頭螢火: one of them, the leader, leaves the jar and flies
-              round it, grown enough for its face to be seen
+     1 少年   領頭螢火: the leader up through the neck of the jar to its
+              waist, the cork for a hat, its tail lighting the rest
      2 成年   螢光女王: on top of her ring, the cases of its wings lifted, its
               tail alight, the others circling it
      3 完全體 燈籠騎士: beside her, in plates of black lacquer, a lantern in
@@ -98,29 +98,69 @@ function lantern(r: number, d: Dress, jewel: THREE.Material) {
 
 // ------------------------------------------------------------- 1 少年
 
-/* 領頭螢火: the leader leaves the jar and flies round it, its face to the reader, its tail alight under it. */
+/* 領頭螢火 (made again, Chi, 2026-12-25: 不應該有相似的進化): the leader has pushed the cork out and come up through
+   the neck of the jar to its waist, the cork on its head; its tail, still inside, lights the moss and the others. */
 function buildYoung(): FormPiece {
-  const jar = buildFireflyJar(({ flies }) => {
-    const leader = flies[0], d = dressOf({ lit: 0.85, clear: 0.34 }), main = d.coat(INK);
-    for (const child of [...leader.children]) leader.remove(child);
-    // Out of the jar, by its shoulder.
-    leader.position.set(0.2, 0.0, 0.13);
-    const face = fireflyHead(1, d, { scale: 0.098, at: [0, 0.03, 0.02], feelers: [[0, 0, 0], [0.06, 0.2, 0.08], [0.18, 0.38, 0.05], [0.3, 0.46, -0.04]] });
-    const body = group(ball(main, [0, -0.026, -0.002], [0.026, 0.028, 0.024]), tube(main, [[0, 0.0, 0.004], [0, -0.03, 0]], [0.016, 0.02], 5, 7));
-    const tail = segments({ spine: [[0, -0.03, -0.006], [0, -0.055, -0.014], [0, -0.084, -0.006], [0, -0.104, 0.016]], radii: [0.022, 0.029, 0.027, 0.012], count: 5, lamps: 3, colour: RING, around: 14 }, d.plate, d.lamp);
-    const legs = SIDES.flatMap(side => [0, 1].map(i => insectLeg([[side * 0.018, -0.022 - i * 0.012, 0.014], [side * 0.042, -0.03 - i * 0.014, 0.026], [side * 0.034, -0.048 - i * 0.014, 0.034], [side * 0.03, -0.056 - i * 0.015, 0.04]], 0.0058, { shell: d.shell, joint: d.metal, claw: d.claw }, { small: true })));
-    // Its wings (the jar's own soul beats the third and fourth of its parts), and their cases lifted over them.
-    const veils = SIDES.map(side => group(laid(gauzeWing({ span: 0.112, wide: 0.05, side: 1, seed: side + 3 }, d.gauze), [side * 0.9, 0.32, -0.3], [0, 0, 1]), laid(gauzeWing({ span: 0.086, wide: 0.04, side: 1, seed: side + 5 }, d.gauze), [side * 0.9, -0.2, -0.3], [0, 0, 1])));
-    for (const veil of veils) veil.position.set(0, -0.012, -0.018);
-    const cases = SIDES.map(side => raised(at(wingCase({ length: 0.085, width: 0.026, deep: 0.02, side, colour: INK, seed: side + 2, rows: 10 }, d.plate), side * 0.008, -0.006, -0.02), [side * 0.72, 0.16, -0.5], [0, 0.4, 0.9]));
-    leader.add(group(body, tail.whole, ...legs), group(...cases, face.face), ...veils);
-    leader.userData.leader = true;
-    leader.userData.size = 1;
-    leader.userData.lives = (f: SoulFrame) => { face.look.live(f, 141, smooth(f.awake)); face.mouth.say(f); };
+  const d = dressOf({ lit: 0.9, clear: 0.36 }), main = d.coat(INK), Y = -0.63, R = 0.17, NECK = Y + 0.15;
+  const profile = [[0.0001, -0.146], [0.66, -0.15], [0.92, -0.14], [1, -0.11], [1.03, -0.03], [0.99, 0.05], [0.9, 0.095], [0.76, 0.12], [0.72, 0.15]].map(([x, y]) => new THREE.Vector2(x * R, y));
+  const glass = mesh(new THREE.LatheGeometry(profile, 28), phys(0xeaf7ff, { roughness: 0.03, clearcoat: 1, transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.5 }), 0, Y, 0);
+  glass.renderOrder = 3;
+  const lip = turned(mesh(shapes.torus(R * 0.74, 0.0115, 7, 28), phys(0xf2fbff, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.8 }), 0, NECK, 0), Math.PI / 2);
+  const cord = std(0xd9c39a, 0, 0.9), twine = [0, 1, 2].map(i => turned(mesh(shapes.torus(R * (0.79 + i * 0.022), 0.0075, 5, 24), cord, 0, NECK - 0.02 - i * 0.013, 0), Math.PI / 2));
+  // Its handle: brass wire from either side of the neck to where it hangs.
+  const handle = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(([[-R * 0.84, NECK - 0.03, 0], [-0.205, NECK + 0.08, -0.02], [-0.2, -0.25, -0.03], [-0.1, -0.085, -0.015], [0, -0.032, 0], [0.1, -0.085, -0.015], [0.2, -0.25, -0.03], [0.205, NECK + 0.08, -0.02], [R * 0.84, NECK - 0.03, 0]] as const).map(p => new THREE.Vector3(...p))), 44, 0.0065, 6);
+  handle.deleteAttribute("uv");
+  const moss = mesh(shapes.sphere(R * 0.94, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2), std(0x3f7a34, 0, 0.95), 0, Y - 0.142, 0);
+  moss.scale.y = 0.3;
+  // The others, small lights in the moss: they are not ready to go yet.
+  const others = Array.from({ length: 8 }, (_, i) => { const a = i * 2.4, r = 0.055 + (i % 3) * 0.032; return group(bead([Math.sin(a) * r, Y - 0.075 + (i % 4) * 0.03, Math.cos(a) * r], 0.0125, d.lamp, 9), bead([Math.sin(a) * r, Y - 0.062 + (i % 4) * 0.03, Math.cos(a) * r], 0.0085, d.shell, 7)); });
+
+  const at0: V3 = [0, NECK + 0.02, 0.01];
+  const face = fireflyHead(1, d, { scale: 0.235, at: [0, 0.135, 0.03], calm: calmFor(1), feelers: [[0, 0, 0], [0.12, 0.12, 0.1], [0.3, 0.2, 0.08], [0.42, 0.12, 0.02]] });
+  const UP = [0, 0.02, 0.02] as const, DOWN = [0.02, -0.05, 0.05] as const;
+  face.look.group.position.set(...UP);
+  const chest = group(ball(main, [0, 0.0, 0], [0.07, 0.075, 0.06]), tube(main, [[0, 0.07, 0.008], [0, 0.0, 0]], [0.04, 0.055], 6, 9), ball(main, [0, -0.055, -0.004], [0.052, 0.045, 0.047]));
+  const tail = segments({ spine: [[0, -0.05, -0.006], [0, -0.1, -0.016], [0, -0.15, -0.004], [0, -0.19, 0.022]], radii: [0.05, 0.074, 0.07, 0.03], count: 6, lamps: 4, colour: RING, around: 16 }, d.plate, d.lamp);
+  const limb = { shell: d.shell, joint: d.metal, claw: d.claw };
+  // Both hands on the lip of the jar; the next pair just coming over it.
+  const arms = SIDES.flatMap(side => [
+    insectLeg([[side * 0.05, 0.02, 0.03], [side * 0.135, 0.045, 0.07], [side * 0.1, -0.015, 0.1], [side * 0.092, -0.035, 0.112]], 0.0125, limb),
+    insectLeg([[side * 0.05, -0.012, 0.01], [side * 0.15, 0.02, 0.015], [side * 0.142, -0.02, 0.035], [side * 0.134, -0.045, 0.045]], 0.0105, limb),
+  ]);
+  const wings = SIDES.map(side => {
+    const pivot = group(laid(gauzeWing({ span: 0.36, wide: 0.15, side: 1, seed: side + 3 }, d.gauze), [side * 0.9, 0.5, -0.2], [0, 0, 1]), laid(gauzeWing({ span: 0.27, wide: 0.12, side: 1, seed: side + 5 }, d.gauze), [side * 0.95, 0.02, -0.2], [0, 0, 1]));
+    pivot.position.set(side * 0.02, 0.03, -0.05);
+    return { pivot, side };
   });
-  // A little bigger than the one it was (tests/yumiSouls.test.ts: never smaller).
-  const front = group(finerSkin(jar));
-  front.scale.setScalar(1.12);
+  const cases = SIDES.map(side => raised(at(wingCase({ length: 0.21, width: 0.066, deep: 0.05, side, colour: INK, seed: side + 2, rows: 12 }, d.plate), side * 0.022, 0.05, -0.045), [side * 0.62, 0.55, -0.5], [side * -0.2, 0.4, 0.9]));
+  // The cork, where it ended up.
+  const cork = turned(at(group(
+    mesh(new THREE.LatheGeometry([[0.0001, -0.06], [0.3, -0.06], [0.345, 0.05], [0.32, 0.075], [0.0001, 0.08]].map(([x, y]) => new THREE.Vector2(x, y)), 22), std(0xc99a62, 0, 0.92)),
+    ...Array.from({ length: 11 }, (_, i) => { const a = i * 2.1, r = 0.31 + (i % 3) * 0.008; return mesh(shapes.sphere(0.02 + (i % 3) * 0.007, 6, 5), std(0x8a5a30, 0, 0.95), Math.sin(a) * r, -0.035 + (i % 5) * 0.018, Math.cos(a) * r); }),
+  ), 0.1, 0.44, -0.02), -0.08, 0, -0.26);
+  face.look.head.add(cork);
+  const fly = group(...wings.map(w => w.pivot), ...cases, chest, tail.whole, ...arms, face.face);
+  fly.position.set(...at0);
+  const front = group(jumpRing(0.032, 0.01, d.metal), mesh(handle, d.metal), moss, ...others, fly, glass, lip, ...twine);
+  finerSkin(front);
+  formLife(front, {
+    seed: 141, head: face, up: UP, down: DOWN, tilt: 0.14, body: chest, snore: [0.3, -0.1, 0.2],
+    wings: wings.map(w => ({ ...w, amp: 0.16, speed: 3.2, joy: 0.5 })),
+    lights: [{ at: [0, Y, 0.06], colour: LIGHT, size: 0.62, base: 0.55 }],
+    more: piece => {
+      const glow = breathes(piece, d), busy = feels(piece, face.feelers);
+      return f => {
+        glow(f); busy(f);
+        // It pulls itself up a little to see better, and settles.
+        const peek = f.act(5, 7, 2.6), up = peek >= 0 ? Math.sin(peek * Math.PI) * f.awake : 0;
+        piece.move(fly, 0, up * 0.02 + f.joy * Math.abs(Math.sin(f.t * 7)) * 0.03, 0);
+        piece.turn(cork, Math.sin(f.t * 1.3) * 0.02, 0, Math.sin(f.t * 1.7) * 0.03 + f.joy * Math.sin(f.t * 11) * 0.09);
+        others.forEach((one, i) => piece.move(one, Math.sin(f.t * 0.7 + i * 2) * 0.014, Math.sin(f.t * 0.9 + i * 1.3) * 0.016, Math.cos(f.t * 0.6 + i) * 0.012));
+      };
+    },
+  });
+  delete face.look.head.userData.closeLook;
+  front.scale.setScalar(1.1);
   return { band: group(), front, alive: true };
 }
 

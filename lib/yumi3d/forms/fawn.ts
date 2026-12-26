@@ -1,7 +1,6 @@
 import * as THREE from "three";
 
-import { Mouth } from "../companions";
-import { buildForestFawn } from "../hatchlings";
+import { fineChain, Mouth } from "../companions";
 import { bake, group, mesh } from "../outfitKit";
 import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
@@ -9,7 +8,7 @@ import { ball, fox, lock, tube, type V3 } from "../souls/foxShape";
 import { blush, DEEP, jade, JADE, leaf as leafOf, leafBlade, SPRING, vine } from "../souls/leafShape";
 import { antlers, BARK, bough, CHERRY, dapple, DEER, DEER_EYES, deerHeadShape, flowering, HEARTWOOD, hoof, horn, onFlank, onFront, petalSkin, sakura, sakuraPetal, sprig, type DeerCoat } from "../souls/deerShape";
 import { Motes } from "../souls/props";
-import { hash, TAU } from "../souls/soul";
+import { bump, hash, TAU } from "../souls/soul";
 import { carvedPlate, rounded, wood } from "../souls/woodShape";
 import { energy, type FormPiece } from "./crystal";
 import { calmFor, type EyeStage } from "./eyes";
@@ -21,7 +20,8 @@ import { addTail, at, behindForm, besideForm, formLife, ringForm, turned } from 
    A word for every blossom, still: its antlers flower as it learns.
 
      0 寶寶   on its hoop of cherry twig on a chain (hatchlings.ts)
-     1 少年   花角小鹿: a blossom open on every tine, a rose stone on its brow
+     1 少年   花角小鹿: out of its hoop and up on four long legs, the hoop laid
+              flat as a swing under it, a blossom open on every tine
      2 成年   花冠鹿: lying along her ring, its antlers in flower, a garland
               round its neck, plates of carved cherry wood down its side
      3 完全體 森林騎士: beside her, a blossom carved on its breast, petals over
@@ -133,17 +133,105 @@ function garland(d: Dress, place: (a: number) => { at: V3; out: V3 }, n: number,
 
 // ------------------------------------------------------------- 1 少年
 
-/* 花角小鹿: the fawn itself, a blossom open on every tine, gold wound into its hoop. */
+/* 花角小鹿 (made again, Chi, 2026-12-25: 第一和第二階段長得差不多，應該要有所變化): out of its hoop and up on
+   four long legs, one hoof lifted, a blossom open on every tine. The hoop it sat in
+   is laid flat now, a swing in flower under its hooves, hung from the same chain.
+   Its face is the baby's, not touched (Chi's own dog's: deerShape.ts). */
 function buildYoung(): FormPiece {
-  const d = dress();
-  const kit = buildForestFawn(({ look, front, tines, blooms, pendant, R, petals, green, metal }) => {
-    blooms.push(...tines.map((one, i) => flowering(one, 0.1 * (0.9 + hash(i) * 0.2), petals, metal, green, i + 1, { by: i % 3 ? 0 : 1, leaves: 1 })));
-    look.head.add(...blooms, turned(at(setGem(0.042, d.rose, d.metal, { sides: 8, stretch: 1.25, claws: 4 }), 0, 0.28, front(0, 0.28) + 0.01), -0.6));
-    const wire = vine(Array.from({ length: 33 }, (_, i) => { const a = Math.PI / 2 + (i / 32) * TAU, w = a * 8, far = R + Math.cos(w) * 0.0155; return [Math.cos(a) * far, Math.sin(a) * far, Math.sin(w) * 0.0155] as const; }), 0.0034, d.metal, { segments: 88, around: 3, tip: 1 });
-    pendant.add(wire, bake(group(...([[-2.3, 0.026], [-0.35, 0.028], [0.12, 0.02], [1.15, 0.02]] as const).map(([a, r], i) => turned(at(sakura(r, petals, metal, { seed: i + 4 }), Math.cos(a) * R, Math.sin(a) * R, 0.018), -0.2, 0.2, i)))));
+  const d = dress(), coat = DEER, R = 0.178, FLOOR = -0.63, Z = 0.15;
+  const fur = fox(coat.fur, 0.5), pale = fox(coat.pale, 0.6), shin = fox(coat.leg, 0.3), dusk = fox(coat.dark, 0.4);
+
+  // Its hoop, flat: the same two twigs, and three more laid across for it to stand on.
+  const round = (turn: number, r: number, wide: number) => bough(Array.from({ length: 25 }, (_, i) => { const a = turn * 0.1 + (i / 24) * TAU * 1.02, w = a * 7 + turn * Math.PI, far = R + Math.cos(w) * wide; return [Math.cos(a) * far, Math.sin(w) * wide, Math.sin(a) * far] as const; }), r, d.bark, { segments: 44, around: 5, tip: 0.62, old: 0x6a3018, young: 0xa8552e });
+  const floor = Array.from({ length: 11 }, (_, i) => { const z = (i - 5) * 0.031, half = Math.sqrt(R * R - z * z); return bough([[-half, 0.002, z], [0, -0.004 + (i % 2) * 0.006, z + (hash(i) - 0.5) * 0.02], [half, 0.002, z]], 0.0118, d.bark, { segments: 7, around: 5, tip: 0.8, old: 0x6a3018, young: 0xa8552e }); });
+  const leaves = Array.from({ length: 15 }, (_, i) => { const a = (i / 15) * TAU + 0.2, out = i % 2 ? 1 : -0.4, held = group(sprig(0.058 + hash(i) * 0.018, d.green, i)); held.position.set(Math.cos(a) * (R + 0.006), 0.004, Math.sin(a) * (R + 0.006)); held.rotation.set(-0.5 + out * 0.2, Math.PI / 2 - a, 0); held.rotateX(1.1 + out * 0.5); held.rotateZ(out * 0.7); return held; });
+  const opened = bake(group(...([[1.2, 0.03], [1.62, 0.022], [2.15, 0.026], [0.52, 0.024], [3.0, 0.022], [0.05, 0.026]] as const).map(([a, r], i) => turned(at(sakura(r, d.petals, d.metal, { seed: i + 4 }), Math.cos(a) * (R + 0.008), 0.012, Math.sin(a) * (R + 0.008)), -0.5, Math.PI / 2 - a, i))));
+  const swing = group(bake(group(round(0, 0.0115, 0.006), round(1, 0.0085, 0.009), ...floor)), ...leaves, opened);
+  swing.position.set(0, FLOOR, Z);
+  swing.rotation.x = 0.2;
+  // Two cords of gold, from the chain to either side of it.
+  const cords = bake(group(...SIDES.map(side => vine([[side * 0.36, -0.03, 0.045], [side * 0.3, -0.2, 0.1], [side * 0.225, -0.42, Z], [side * (R + 0.002), FLOOR + 0.004, Z]], 0.0052, d.metal, { segments: 16, around: 5, tip: 1 }))));
+
+  // Standing, its side half to the reader: a small body on legs as long as it is.
+  const hip = -0.098, chest = 0.086, back = 0.232, g = 0.058;
+  const trunk = [
+    tube(fur, [[hip - 0.02, back + 0.004, 0], [hip * 0.3, back - 0.004, 0], [chest, back + 0.006, 0]], [g * 0.94, g * 0.93, g * 0.98], 12),
+    ball(fur, [hip - 0.004, back + 0.004, 0], [g * 1.0, g * 1.06, g * 0.96]),
+    ball(fur, [chest, back + 0.002, 0], [g * 0.98, g * 1.12, g * 0.94]),
+  ];
+  // Its legs: a thigh, a cannon as thin as a twig, a hoof. `to` is where the hoof stands.
+  const leg = (x: number, side: number, knee: V3, to: V3, hind: boolean, tilt = 0) => {
+    const foot = hoof(0.0145, d.horn, d.metal); foot.position.set(...to); foot.rotation.set(0, Math.PI / 2, tilt);
+    const z = side * 0.034, cut: V3 = [knee[0], knee[1], knee[2]], ankle: V3 = [to[0] - Math.sin(tilt) * 0.024, to[1] + 0.026, to[2]];
+    return group(
+      tube(fur, [[x, back - 0.012, z * 0.8], [(x + knee[0]) / 2 + (hind ? 0.014 : 0.004), (back + knee[1]) / 2, (z + knee[2]) / 2], cut], [hind ? 0.043 : 0.034, hind ? 0.028 : 0.022, 0.0155], 10),
+      tube(shin, [cut, [(cut[0] + ankle[0]) / 2, (cut[1] + ankle[1]) / 2, (cut[2] + ankle[2]) / 2], ankle], [0.0155, 0.0118, 0.0132], 8), foot,
+    );
+  };
+  const hinds = [leg(hip, 1, [hip - 0.034, 0.104, 0.044], [hip - 0.03, 0, 0.05], true), leg(hip + 0.008, -1, [hip - 0.006, 0.1, -0.044], [hip + 0.012, 0, -0.05], true)];
+  const still = leg(chest, -1, [chest + 0.004, 0.106, -0.036], [chest + 0.0, 0, -0.04], false);
+  const spotAt = onFront([...trunk, hinds[0].children[0] as THREE.Mesh]);
+  const spots = ([[-0.115, 0.262, 0.0095], [-0.082, 0.272, 0.0085], [-0.1, 0.235, 0.0085], [-0.066, 0.246, 0.0095], [-0.036, 0.265, 0.008], [-0.028, 0.236, 0.0085], [0.006, 0.262, 0.0085], [0.036, 0.244, 0.0075], [-0.122, 0.214, 0.007]] as const).map(([x, y, r]) => { const { at: p, out } = spotAt(x, y); return dapple(pale, p, out, r); });
+  const body = group(
+    ...trunk, ...spots,
+    tube(dusk, [[hip - 0.024, back + g * 0.62, 0], [0, back + g * 0.56, 0], [chest, back + g * 0.64, 0]], [0.026, 0.028, 0.026], 9),
+    tube(pale, [[hip + 0.03, back - g * 0.66, 0], [0, back - g * 0.6, 0], [chest + 0.02, back - g * 0.42, 0.004]], [g * 0.5, g * 0.52, g * 0.62], 8),
+    ball(pale, [hip - g * 0.9, back - 0.002, 0], [g * 0.34, g * 0.52, g * 0.5]),
+  );
+  // The one it is about to put down.
+  const paw = leg(chest + 0.012, 1, [chest + 0.082, 0.168, 0.046], [chest + 0.086, 0.08, 0.052], false, -0.35), raised = group(paw);
+  raised.position.set(chest + 0.012, back - 0.012, 0.03);
+  paw.position.set(-chest - 0.012, 0.012 - back, -0.03);
+  const neckAt: V3 = [chest + 0.062, back + 0.128, 0.004];
+  const neck = tube(fur, [[chest + 0.004, back + 0.018, 0], [chest + 0.036, back + 0.076, 0.002], neckAt], [0.052, 0.036, 0.031], 9);
+  const nape = tube(fox(coat.face, 0.5), [[chest + 0.014, back + 0.07, -0.002], [chest + 0.034, back + 0.1, 0], [neckAt[0] - 0.004, neckAt[1] + 0.004, -0.002]], [0.02, 0.03, 0.031], 7);
+  const throat = tube(pale, [[chest + 0.034, back + 0.008, 0.008], [chest + 0.056, back + 0.068, 0.006], [neckAt[0] + 0.012, neckAt[1], 0.008]], [0.034, 0.025, 0.021], 8);
+
+  // The baby's own face, on a longer neck.
+  const made = deerHeadShape({ coat, eyes: DEER_EYES[1], grown: 0.35, ears: 0.54, calm: calmFor(1) }), { look } = made;
+  const horned = antlers(1, 0.86, d.bark, 0.037, { young: 0xb0623a });
+  const blooms = horned.tines.map((one, i) => flowering(one, 0.104 * (0.9 + hash(i) * 0.2), d.petals, d.metal, d.green, i + 1, { by: i % 3 ? 0 : 1, leaves: 1 }));
+  look.head.add(horned.wood, ...blooms, turned(at(setGem(0.042, d.rose, d.metal, { sides: 8, stretch: 1.25, claws: 4 }), 0, 0.28, made.face(0, 0.28) + 0.01), -0.6));
+  const mouth = new Mouth(look.head, made.mouth, 0.05, 8);
+  const TURN = -0.62, face = group(look.group);
+  face.scale.setScalar(0.186);
+  // On its neck, but looking at the reader.
+  face.position.set(neckAt[0] * Math.cos(TURN) + 0.012, neckAt[1] + 0.012, -neckAt[0] * Math.sin(TURN) + 0.02);
+  face.rotation.y = -0.12;
+  const UP = [0, 0.06, 0.05] as const, DOWN = [0.04, -0.12, 0.12] as const;
+  look.group.position.set(...UP);
+
+  const stood = group(body, ...hinds, still, raised, neck, nape, throat);
+  stood.rotation.y = TURN;
+  const fawn = group(stood, face);
+  fawn.position.set(-0.01, FLOOR + 0.012, Z);
+  const scut = addTail(stood, pale, 0.052, (t: number) => 0.019 * Math.sin(Math.PI * Math.min(1, t * 0.8 + 0.2)) + 0.005, [hip - g * 0.96, back + 0.028, 0], 1.7, 0.4, 0, { segments: 7, around: 8 });
+  finerSkin(fawn);
+
+  // On its own (its evolution, its shadow) it stands on its hoop, with nothing to hang from (stand.ts).
+  const held = group(fineChain(d.metal, -0.045), cords);
+  held.userData.holdsUp = true;
+  const front = group(held, swing, fawn);
+  formLife(front, {
+    seed: 12, head: { look, mouth, face }, up: UP, down: DOWN, tilt: 0.16, tails: [scut], snore: [0.5, 0.4, 0.5],
+    more: piece => {
+      const petals = new Motes(piece, front, 8, sakuraPetal(0.02, d.petals).geometry, d.petals), bloom = opening(blooms, 0.7)(piece);
+      return f => {
+        bloom(f);
+        // It paws the air before it dares; touched, it hops.
+        const step = f.act(8, 7, 2), tap = step >= 0 ? Math.sin(step * Math.PI * 3) * bump(step) * f.awake : 0;
+        piece.turn(raised, 0, 0, tap * 0.32 + f.joy * 0.3);
+        piece.move(fawn, 0, f.joy * Math.abs(Math.sin(f.t * 8)) * 0.03, 0);
+        look.ears.forEach((ear, i) => { const flick = f.act(3 + i * 4, 4.5 + i, 0.5); ear.rotation.z += (i ? 1 : -1) * ((flick >= 0 ? Math.sin(flick * Math.PI * 4) * 0.3 : 0) + f.mouth * 0.32); });
+        leaves.forEach((held, i) => piece.turn(held, Math.sin(f.t * 1.5 + i * 0.7) * 0.07, 0, Math.sin(f.t * 1.2 + i * 0.9) * 0.06));
+        petals.show();
+        for (let i = 0; i < 8; i += 1) { const u = (f.t * 0.14 + hash(i)) % 1; petals.set(i, (hash(i + 2) - 0.5) * 0.36 + Math.sin(u * 8 + i) * 0.035, -0.1 - u * 0.5, Z + 0.06, bump(u) * (i < 3 ? 0.9 : Math.max(f.world.study, f.joy)), u * 6, u * 5 + i, i); }
+      };
+    },
   });
-  const front = group(kit);
-  front.scale.setScalar(1.15);
+  // Come up to, all of it is seen, its long legs too: it is small still.
+  delete look.head.userData.closeLook;
+  front.scale.setScalar(1.12);
   return { band: group(), front, alive: true };
 }
 

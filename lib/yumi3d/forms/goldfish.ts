@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { buildGoldfishBowl } from "../companions";
+import { fineChain } from "../companions";
 import { heldHere } from "../keepsakes";
 import { group, mesh } from "../outfitKit";
 import { shapes } from "../shapes";
@@ -9,7 +9,7 @@ import { BODY, dressOf, FINS, goldfish, goldHead, PALE, SEA, type Dress } from "
 import { barbel, veilTail } from "../souls/fishShape";
 import { ball, tube, type V3 } from "../souls/foxShape";
 import { beads } from "../souls/insectShape";
-import { antler, finOutline, ice, ridge, softArm, stood, stream, surfaceOf, veil } from "../souls/seaShape";
+import { antler, finOutline, ice, finFilm, frill, ridge, softArm, stood, stream, surfaceOf, veil } from "../souls/seaShape";
 import { calmFor } from "./eyes";
 import type { FormPiece } from "./crystal";
 import { bladeCut, collar, cutStone, growthCut, inlay, rim, setGem, type Bend } from "./jewels";
@@ -20,9 +20,10 @@ import { at, behindForm, besideForm, formLife, ringForm, turned } from "./kit";
    Easy and bright: it leaves its bowl, and the water goes with it.
 
      0 寶寶   in its glass bowl on her necklace (companions.ts)
-     1 少年   長鰭金魚: its fins longer, two small barbels
-     2 成年   水帶金魚: out of the bowl and along her ring, a band of water
-              worn like a sash, its tail a train behind it
+     1 少年   長鰭金魚: out of its bowl and on its way through a ring of water
+              that stands by itself, its fins longer, two small barbels
+     2 成年   水帶金魚: stood up on her ring to face the reader, its tail a
+              gown of two tiers lying over it, a scarf of water behind it
      3 完全體 水鰭騎士: beside her, a fish's tail below, a skirt of fins cut
               from sea glass, a trident of ice, a bubble for a shield
      4 究極體 水晶龍魚: behind her, a dragon of a fish, its long body round
@@ -86,60 +87,122 @@ const sways = (piece: Turns, list: readonly THREE.Object3D[], amp: number, speed
 
 // ------------------------------------------------------------- 1 少年
 
-/* 長鰭金魚: its fins longer, two small barbels, gold rings wider awake. */
+/* 長鰭金魚 (made again, Chi, 2026-12-25: 不應該有相似的進化): out of its bowl. The glass is gone and the water stands
+   by itself, a ring of it, and the fish is on its way through: its fins longer than it is, two small barbels. */
 function buildYoung(): FormPiece {
-  const bowl = buildGoldfishBowl(1);
-  // A little bigger than the one it was (tests/yumiSouls.test.ts: never smaller).
-  const front = group(bowl);
+  const d = dressOf({ lit: 0.56, scale: 0.019, much: 0.4, which: 2 }), R = 0.225, Y = -0.4, Z = 0.15;
+  const one = goldfish(1, d, { turn: 0.62, veil: 1.02, fine: 0.85, calm: calmFor(1), barbels: 0.24 }), { head } = one;
+  const UP = [0, 0.02, 0.02] as const, DOWN = [0, -0.05, 0.04] as const;
+  head.look.group.position.set(...UP);
+  const swimmer = group(one.group);
+  swimmer.scale.setScalar(0.315);
+  swimmer.position.set(0.035, 0.005, 0.06);
+  swimmer.rotation.set(0, -0.6, 0.3);
+  // The ring: water, thicker and thinner as it goes round, a drop or two standing off it.
+  const hoop = stream(Array.from({ length: 25 }, (_, i): V3 => { const a = (i / 24) * Math.PI * 2.06 + Math.PI / 2, r = R + Math.sin(a * 3 + 1) * 0.011; return [Math.cos(a) * r, Math.sin(a) * r, Math.sin(a * 2) * 0.02]; }), 0.026, d.water, { segments: 72, around: 9, swell: 0.2 });
+  const curl = SIDES.map(side => stream([[side * R * 0.72, -R * 0.74, 0.02], [side * R * 1.04, -R * 0.62, 0.05], [side * R * 1.36, -R * 0.24, 0.03], [side * R * 1.4, R * 0.16, 0.0], [side * R * 1.2, R * 0.26, 0.0]], 0.012, d.water, { segments: 20, around: 7 }));
+  const drops = Array.from({ length: 7 }, (_, i) => { const a = i * 0.9 + 0.4, r = R * (1.2 + (i % 3) * 0.09); return mesh(shapes.sphere(0.009 + (i % 3) * 0.004, 9, 7), d.water, Math.cos(a) * r, Math.sin(a) * r * 0.9, 0.03); });
+  // Held where it hangs by a wave of gold with a pearl in it.
+  const clasp = group(...SIDES.map(side => at(turned(crest(0.075, side, d.metal), 0, 0, side * 0.5), side * 0.006, R + 0.002, 0.024)), mesh(shapes.sphere(0.02, 12, 9), d.pearl, 0, R + 0.022, 0.034), mesh(shapes.torus(0.026, 0.0065, 7, 18), d.metal, 0, R + 0.05, -0.004));
+  const ring = group(hoop, ...curl, ...drops, clasp), pendant = group(ring, swimmer);
+  pendant.position.set(0, Y, Z);
+  finerSkin(swimmer);
+  const held = group(fineChain(d.metal));
+  held.userData.holdsUp = true;
+  const front = group(held, pendant);
+  formLife(front, {
+    seed: 100, head, up: UP, down: DOWN, tilt: 0.1, body: one.body, snore: [0.5, 0.5, 0.3],
+    lights: [{ parent: pendant, at: [0, 0.0, 0.0], colour: SEA, size: 0.5, base: 0.28 }],
+    more: piece => {
+      const fins = sways(piece, [one.tail], 0.08, 1.2);
+      return f => {
+        one.swim(f, 2, 0.2 + f.joy * 0.6, 1, false);
+        fins(f.t, f.joy);
+        // Through, and back, and through: it never gets tired of it.
+        const go = Math.sin(f.c * 0.8) * (0.3 + f.awake * 0.7);
+        piece.move(swimmer, go * 0.03 + f.joy * 0.02, Math.sin(f.t * 1.2) * 0.008 + f.joy * Math.abs(Math.sin(f.t * 6)) * 0.03, go * 0.02);
+        piece.turn(swimmer, 0, -go * 0.12, Math.cos(f.c * 0.8) * 0.06 + f.joy * Math.sin(f.t * 6) * 0.16);
+        piece.turn(hoop, 0, 0, f.c * 0.25);
+        curl.forEach((c, i) => piece.turn(c, 0, 0, Math.sin(f.t * 0.9 + i * 2) * 0.05));
+        drops.forEach((drop, i) => piece.move(drop, 0, Math.sin(f.t * 1.4 + i * 1.7) * 0.012, 0));
+      };
+    },
+  });
+  delete head.look.head.userData.closeLook;
   front.scale.setScalar(1.12);
   return { band: group(), front, alive: true };
 }
 
 // ------------------------------------------------------------- 2 成年
 
-/* 水帶金魚: out of its bowl and along her ring, a band of water worn like a sash, its tail a train behind it. */
+/* 水帶金魚 (made again, Chi, 2026-12-26: 先改這三隻): the dancer. It has turned to face the reader and stands on its
+   tail, and the tail is a gown: two tiers of it all the way round, lying over her ring; a scarf of water goes up behind its head. */
 function buildRibbon(): FormPiece {
-  const d = dressOf({ lit: 0.62, scale: 0.05, much: 0.4, which: 2 });
-  const one = goldfish(2, d, { turn: 0.5, veil: 0.8, calm: calmFor(2), barbels: 0.3 });
-  const { head } = one;
+  const d = dressOf({ lit: 0.62, scale: 0.05, much: 0.4, which: 1 }), silk = [FINS.root, 0xff6a22, 0xffb676] as const;
+  const scales = d.scales(BODY, [0, -1, 0]), pale = d.scales(PALE, [0, -1, 0]);
+  const head = goldHead(2, d, { scale: 0.47, at: [0, 0.56, 0.05], calm: calmFor(2), barbels: 0.3 });
   const UP = [0, 0.05, 0.02] as const, DOWN = [0, -0.06, 0.05] as const;
   head.look.group.position.set(...UP);
-  // Its sash of water: over its back, under its belly, its ends let go behind it.
-  const sash = group(stream([
-    [0.36, -0.2, 0.28], [0.2, -0.3, 0.12], [0.05, -0.27, -0.14], [-0.04, -0.02, -0.27], [-0.05, 0.22, -0.14], [0.0, 0.265, 0.07],
-    [0.03, 0.08, 0.26], [-0.08, -0.12, 0.28], [-0.3, -0.2, 0.24], [-0.5, -0.12, 0.28], [-0.64, 0.02, 0.2],
-  ], 0.026, d.water, { segments: 64, around: 8 }));
-  // Sea glass at its breast in a setting of gold, pearls either side of it, under its chin.
-  const pendant = group(
-    at(setGem(0.056, d.glass, d.metal, { sides: 10, claws: 6 }), 0, 0, 0.012),
-    ...SIDES.map(side => at(turned(crest(0.075, side, d.metal), 0, 0, side * -0.4), side * 0.045, -0.02, 0.008)),
-    at(turned(mesh(growthCut(0.014, 0.075, 3), d.glass), Math.PI), 0, -0.07, 0.006),
+  const body = group(
+    ball(scales, [0, 0.36, -0.02], [0.19, 0.2, 0.17]), ball(pale, [0, 0.34, 0.05], [0.15, 0.17, 0.125]),
+    tube(scales, [[0, 0.3, 0], [0, 0.18, 0], [0, 0.07, 0]], [0.17, 0.105, 0.085], 9, 12),
   );
+  /* The gown. A lobe to either side of her ring lies along it; those before and behind hang down past it. */
+  const lobe = (i: number, n: number, off: number, o: { long: number; flat: number; drop: number; fall: number; y: number; r: number; seed: number }) => {
+    const a = ((i + off) / n) * Math.PI * 2, half = (Math.PI / n) * 1.16, way = (b: number): V3 => [Math.sin(b), -o.flat - o.drop * Math.cos(b) ** 2, Math.cos(b)], over = Math.cos(a) ** 2;
+    const one = group(veil({ from: way(a - half), to: way(a + half), length: u => o.long * (0.9 + 0.14 * Math.sin(u * Math.PI)), fall: [Math.sin(a) * 0.06, -o.fall * (0.35 + over), Math.cos(a) * 0.06], ruffle: 0.07, folds: 2.2, rays: 10, seed: o.seed + i, colours: silk, rows: 8, cols: 13 }, d.film));
+    one.position.set(Math.sin(a) * o.r, o.y, Math.cos(a) * o.r);
+    return one;
+  };
+  const under = Array.from({ length: 6 }, (_, i) => lobe(i, 6, 0.5, { long: 0.68, flat: 0.2, drop: 0.3, fall: 0.3, y: 0.09, r: 0.05, seed: 20 }));
+  const over = Array.from({ length: 5 }, (_, i) => lobe(i, 5, 0, { long: 0.38, flat: 0.12, drop: 0.24, fall: 0.3, y: 0.155, r: 0.07, seed: 40 }));
+  const gown = group(...under, ...over);
+  // Its two fins held out for sleeves, and the one down its back.
+  const sleeves = SIDES.map(side => {
+    const one = group(veil({ from: [side, 0.42, 0.1], to: [side * 0.62, -0.62, 0.3], length: u => 0.4 * (0.86 + 0.2 * Math.sin(u * Math.PI)), fall: [0, -0.2, 0], ruffle: 0.06, folds: 2, rays: 9, seed: side + 10, colours: silk, rows: 7, cols: 12 }, d.film));
+    one.position.set(side * 0.155, 0.4, 0.05);
+    return one;
+  });
+  const back = group(veil({ root: [[0, 0.12, 0], [0, -0.2, 0.02]], from: [0, 1, -0.35], to: [0, 0.05, -1], length: 0.36, fall: [0, -0.05, -0.05], ruffle: 0.07, folds: 2.4, rays: 11, seed: 8, colours: silk, rows: 7, cols: 13 }, d.film));
+  back.position.set(0, 0.5, -0.15);
+  // Its scarf of water, worn as a dancer in the clouds wears hers: up behind its head in one arch, over both sleeves, its ends let go.
+  const half = [[0.0, 0.985, -0.2], [0.2, 0.93, -0.19], [0.345, 0.77, -0.14], [0.36, 0.58, -0.05], [0.315, 0.44, 0.08], [0.39, 0.32, 0.2], [0.55, 0.26, 0.24], [0.64, 0.36, 0.2], [0.735, 0.4, 0.12]] as const;
+  const gauze = finFilm({ ray: 0xf2feff, glow: 0x0a5a9a, clear: 0.86, lit: 0.8 });
+  const sash = group(frill([...[...half].reverse().map(([x, y, z]): V3 => [-x, y - (x > 0.5 ? 0.05 : 0), z]), ...half.slice(1).map(([x, y, z]): V3 => [x, y, z])], t => 0.05 + 0.026 * Math.abs(t * 2 - 1) ** 2, { ruffle: 0.3, folds: 5, twist: 1.2, rows: 60, cols: 5, colour: 0x5cc4f2, facing: [0, 0.2, 1] }, gauze));
+  const belt = string(Array.from({ length: 13 }, (_, i): V3 => { const a = (i / 12) * Math.PI * 2; return [Math.sin(a) * 0.118, 0.172, Math.cos(a) * 0.118]; }), 0.0125, 30, d);
+  const buckle = group(at(setGem(0.05, d.glass, d.metal, { sides: 10, claws: 6 }), 0, 0, 0), ...SIDES.map(side => at(turned(crest(0.07, side, d.metal), 0, 0, side * -0.4), side * 0.04, -0.018, -0.004)));
+  buckle.position.set(0, 0.17, 0.128);
+  // Sea glass under its chin, pearls either side of it.
   const place = head.on([0, -0.3, 0.1], [0, -0.55, 1], 0.9, 0.012);
+  const pendant = group(at(setGem(0.056, d.glass, d.metal, { sides: 10, claws: 6 }), 0, 0, 0.012), at(turned(mesh(growthCut(0.014, 0.075, 3), d.glass), Math.PI), 0, -0.07, 0.006));
   pendant.position.set(...place);
   pendant.rotation.x = 0.45;
-  const necklace = string([[-0.36, -0.14, 0.0], [-0.29, -0.28, 0.2], [0, -0.33, 0.33], [0.29, -0.28, 0.2], [0.36, -0.14, 0.0]], 0.026, 17, d);
-  pendant.scale.setScalar(1.5);
-  head.look.head.add(pendant, necklace);
-  const fishy = group(one.group, sash);
-  fishy.position.set(-0.02, 0.26, 0);
-  fishy.rotation.y = -0.62;
-  fishy.scale.setScalar(0.94);
-  const front = group(fishy);
+  pendant.scale.setScalar(1.4);
+  head.look.head.add(pendant, string([[-0.36, -0.14, 0.0], [-0.29, -0.28, 0.2], [0, -0.33, 0.33], [0.29, -0.28, 0.2], [0.36, -0.14, 0.0]], 0.026, 17, d));
+  const dancer = group(body, gown, ...sleeves, back, sash, belt, buckle, head.face);
+  dancer.position.set(0, 0.2, 0.02);
+  const front = group(dancer);
   finerSkin(front);
   formLife(front, {
-    seed: 101, head, up: UP, down: DOWN, tilt: 0.1, body: one.body,
-    lights: [{ parent: head.look.head, at: [place[0], place[1], place[2] + 0.1], colour: SEA, size: 0.4, base: 0.5 }],
+    seed: 101, head, up: UP, down: DOWN, tilt: 0.1, body,
+    lights: [{ parent: dancer, at: [0, 0.17, 0.26], colour: SEA, size: 0.4, base: 0.5 }],
     more: piece => {
-      const fins = sways(piece, [one.tail], 0.08, 1.2);
+      const hem = sways(piece, [...under, ...over], 0.05, 1.3);
       return f => {
-        one.swim(f, 2, 0.16 + f.joy * 0.4, 1, false);
-        fins(f.t, f.joy);
-        piece.turn(sash, Math.sin(f.t * 0.8) * 0.05 + f.joy * Math.sin(f.t * 5) * 0.1, 0, Math.sin(f.t * 0.6 + 1) * 0.03);
+        hem(f.t, f.joy);
+        // It sways from the waist; touched, it swirls its gown one way and then the other.
+        const step = Math.sin(f.c * 0.7) * (0.3 + f.awake * 0.7);
+        piece.turn(dancer, 0, step * 0.12 + Math.sin(f.t * 4) * f.joy * 0.5, step * 0.05);
+        piece.move(dancer, step * 0.02, Math.sin(f.t * 1.3) * 0.008 + f.joy * Math.abs(Math.sin(f.t * 4)) * 0.03, 0);
+        piece.turn(gown, 0, -Math.sin(f.t * 4 - 0.7) * f.joy * 0.35, 0);
+        sleeves.forEach((one, i) => piece.turn(one, Math.sin(f.t * 1.6 + i) * 0.08, 0, (i ? 1 : -1) * (Math.sin(f.t * 1.1 + i * 0.6) * 0.1 + f.joy * 0.3 - (1 - f.awake) * 0.35)));
+        piece.turn(back, 0, Math.sin(f.t * 1.2) * 0.12, 0);
+        piece.turn(sash, Math.sin(f.t * 0.8) * 0.03, Math.sin(f.t * 0.6 + 1) * 0.06, 0);
+        head.barbels.forEach((one, i) => piece.turn(one, Math.sin(f.t * 1.3 + i) * 0.14, 0, 0));
       };
     },
   });
-  return ringForm(front, 100, 1.6);
+  return ringForm(front, 100, 1.5);
 }
 
 // ------------------------------------------------------------- 3 完全體

@@ -23,11 +23,13 @@ import { addTail, at, flameGeometry, followTips, SALUTE, SKULL, tipsOf, turned, 
    Its crystal is foxfire: warm white-gold, burning amber inside.
 
      0 寶寶   the sleepy kit of the shop's picture, round her neck (companions.ts)
-     1 少年   Kindle fox, round her neck: awake and lanky, a crystal on its
-              brow and a crystal foxfire at its tail's tip.
+     1 少年   Lantern fox, sitting up on its scarf at her neck: its own tail
+              the lamp post, hooked over its head with a paper lantern hung
+              from the end, one paw up to bat at it; a crystal on its brow.
      2 成年   Crystal-armoured fox, lying along the top of her ring: twice the
               size, a crystal helmet with a crest, crystal down its spine,
-              crystal claws, a core in its chest, lines of light on its
+              crystal claws (what grows out of it paler than
+              its coat, or it does not show), a core in its chest, lines of light on its
               flanks, two tails tipped with crystal.
      3 完全體 Foxfire warrior, standing beside her: up on two legs, a glowing
               visor, crystal pauldrons and greaves, a crystal sword and a
@@ -67,6 +69,9 @@ type FoxParts = {
   up: readonly [number, number, number];
   down: readonly [number, number, number];
   tails: Tail[];
+  /** How far over its tails are hooked at their ends, and how far they wag, 1 as the others do. */
+  curl?: number;
+  wag?: number;
   paws: THREE.Object3D[];
   body: THREE.Object3D;
   /** Lit things that glow more at night and with joy. */
@@ -213,9 +218,9 @@ function foxSoul(parts: FoxParts, front: THREE.Object3D, seed: number) {
       snore.update(f);
       const cold = f.world.snow * (1 - f.joy);
       parts.tails.forEach((one, i) => {
-        const swing = Math.sin(f.c * 0.9 - i * 0.55) * 0.22 * (0.25 + f.awake) + f.joy * Math.sin(f.t * 12 - i * 0.7) * 0.45;
-        const bend = wags[i].to(one.bend - cold * 0.8 + swing, f.dt);
-        one.tail.pose(bend, one.wave + f.awake * 0.05 + f.joy * 0.08, f.t * (1 + f.awake * 1.4) + one.phase, 0.06, 1, -cold * 0.6 + Math.sin(f.c * 0.47 + i) * 0.3 * f.awake);
+        const swing = (Math.sin(f.c * 0.9 - i * 0.55) * 0.22 * (0.25 + f.awake) + f.joy * Math.sin(f.t * 12 - i * 0.7) * 0.45) * (parts.wag ?? 1);
+        const bend = wags[i].to(one.bend - cold * 0.8 * (parts.wag ?? 1) + swing, f.dt);
+        one.tail.pose(bend, one.wave + f.awake * 0.05 + f.joy * 0.08, f.t * (1 + f.awake * 1.4) + one.phase, 0.06, 1, (parts.curl ?? 0) - cold * 0.6 * (parts.wag ?? 1) + Math.sin(f.c * 0.47 + i) * 0.3 * f.awake * (parts.wag ?? 1));
       });
       const knead = f.act(seed + 2, 9, 3);
       parts.paws.forEach((paw, i) => {
@@ -250,46 +255,99 @@ function foxSoul(parts: FoxParts, front: THREE.Object3D, seed: number) {
 
 // ------------------------------------------------------------- 1 少年
 
-/* 火苗狐: awake now, lanky, a crystal on its brow and a crystal foxfire at its tail's tip. */
+/** A round lantern of ribbed paper hung from the origin by its cord: `r` is its radius. A flame is brushed on its front. */
+function paperLantern(r: number, paper: THREE.Material, flame: THREE.Material, metal: THREE.Material, jewel: THREE.Material) {
+  const top = -r * 0.62, h = r * 1.7, rows = 20;
+  // Paper over hoops of bamboo: it draws in a little between each and the next.
+  const profile = Array.from({ length: rows + 1 }, (_, i) => {
+    const t = i / rows, round = Math.sin(Math.PI * (0.13 + t * 0.74)) ** 0.62;
+    return new THREE.Vector2(r * round * (i % 2 ? 1 : 0.955), top - h * t);
+  });
+  const cord = mesh(shapes.cylinder(r * 0.03, r * 0.03, r * 0.5, 5), metal, 0, -r * 0.22, 0);
+  cord.geometry.deleteAttribute("uv");
+  // The same foxfire its later armour is cut from, only brushed on for now.
+  const onPaper = (x: number, y: number): V3 => [x * r, top - h / 2 + y * r, Math.sqrt(Math.max(0.1, 1 - x * x - y * y * 0.7)) * r * 1.0];
+  const tongues: ReadonlyArray<readonly [V2, V2, V2, number]> = [[[0.02, -0.4], [-0.1, -0.08], [0.06, 0.5], 0.2], [[-0.08, -0.38], [-0.3, -0.12], [-0.22, 0.22], 0.13], [[0.1, -0.38], [0.3, -0.14], [0.27, 0.14], 0.12]];
+  const brushed = tongues.map(([from, by, to, wide]) =>
+    stroke(flame, [onPaper(...from), onPaper(...by), onPaper(...to)], r * wide, 9));
+  return group(
+    mesh(new THREE.LatheGeometry(profile, 20), paper), cord, ...brushed,
+    at(collar(r * 0.46, r * 0.2, metal, 12), 0, top - r * 0.06, 0),
+    at(collar(r * 0.44, r * 0.18, metal, 12), 0, top - h - r * 0.12, 0),
+    at(turned(mesh(growthCut(r * 0.14, r * 0.6, 5), jewel), Math.PI), 0, top - h - r * 0.1, 0),
+  );
+}
+
+/* 燈火小狐 (made again, Chi, 2026-12-26: 這兩個太像了; it lay as the grown one lies): sitting up on its scarf, its own
+   tail the lamp post: straight up behind it and hooked over, a paper lantern hung from the end, which it bats at. */
 function buildKindleFox(): FormPiece {
   const band = group(clothBand(fox(RUST), 0.34, 0.1), lining(0xc4581f));
-  const { body, shoulder, hip } = lyingBody({ length: 0.56, girth: 0.135 });
-  const { look, mouth, face, brow } = foxHead({ scale: 0.52, at: [shoulder.x + 0.02, shoulder.y + 0.22, shoulder.z + 0.05], stage: 1, ears: 0.5, ruff: 0.7 });
+  const rust = fox(RUST), cream = fox(CREAM, 1.15), leg = fox(RUST, 0.7), sock = fox(SOCK, 0.45);
   const shell = foxfire(), metal = gold();
-  // Its first crystal, on its brow.
+  // Sat on its haunches, half turned to its lantern.
+  const body = group(
+    tube(rust, [[0.02, 0.172, -0.06], [0.02, 0.28, -0.05], [0.01, 0.42, 0], [0, 0.53, 0.02]], [0.155, 0.142, 0.122, 0.1], 12),
+    ball(cream, [0.005, 0.33, 0.066], [0.112, 0.155, 0.088]),
+    ...[-1, 0, 1].map(i => lock(cream, [i * 0.045, 0.42, 0.09], [i * 0.07, 0.25 + Math.abs(i) * 0.03, 0.17 - Math.abs(i) * 0.02], 0.058, [0, 0, 0.026])),
+    ...SIDES.flatMap(side => [
+      ball(rust, [0.02 + side * 0.115, 0.142, 0.0], [0.092, 0.118, 0.14]),
+      turned(at(foxFoot(sock, 0.07), 0.02 + side * 0.165, 0.035, 0.125), 0, side * 0.45),
+    ]),
+  );
+  const planted = foreleg(0.235, 0.045, KIT_COAT);
+  planted.position.set(0.05, 0.3, 0.1);
+  planted.rotation.set(-0.16, 0, 0.02);
+  // The other paw up at the lantern.
+  const raised = group(tube(leg, [[0, 0, 0], [-0.075, -0.045, 0.045], [-0.135, 0.01, 0.085]], [0.062, 0.05, 0.042], 8), tube(sock, [[-0.135, 0.01, 0.085], [-0.17, 0.062, 0.1], [-0.195, 0.105, 0.108]], [0.042, 0.038, 0.042], 7), turned(at(foxFoot(sock, 0.058), -0.205, 0.135, 0.116), -1.15, 0, 0.45));
+  raised.position.set(-0.075, 0.36, 0.07);
+  const { look, mouth, face, brow } = foxHead({ scale: 0.52, at: [0.02, 0.6, 0.06], stage: 1, ears: 0.5, ruff: 0.7 });
+  face.rotation.set(0.02, -0.16, 0.1);
   look.head.add(turned(at(setGem(0.04, shell, metal, { stretch: 1.55, sides: 6 }), 0, brow[1] + 0.012, brow[2] + 0.028), -0.78));
-  const UP = [0, 0.12, 0.2] as const, DOWN = [0.06, -0.06, 0.26] as const;
+  const UP = [0, 0.1, 0.06] as const, DOWN = [0.04, -0.03, 0.12] as const;
   look.group.position.set(...UP);
-  // A neck, from between its shoulders up into its head.
-  const neck = tube(fox(CREAM), [[shoulder.x, shoulder.y - 0.02, shoulder.z], [shoulder.x + 0.02, shoulder.y + 0.16, shoulder.z + 0.05]], [0.12, 0.1], 6);
-  const front = group(body, neck, face);
-  const one = addTail(front, brushOf([[0, DEEP], [0.5, RUST], [0.7, RUST], [0.78, CREAM], [1, 0xfffdf8]]), 1.0, foxBrush(0.135), [hip.x, hip.y, hip.z], 2.3, 0.45, 0);
-  const tips = tipsOf(front, [one], () => tipFire(0.042, shell, metal));
-  const paws = [shoulder.x + 0.06, shoulder.x - 0.09].map((x, i) => {
-    const leg = foreleg(0.23, 0.046, KIT_COAT);
-    leg.position.set(x, -0.07, 0.1 + i * 0.015);
-    leg.rotation.x = -0.2;
-    return leg;
-  });
-  front.add(...paws);
-  finerSkin(front);
-  const parts: FoxParts = { look, mouth, face, up: UP, down: DOWN, tails: [one], paws, body };
+  const kit = group(body, planted, raised, face);
+  const one = addTail(kit, brushOf([[0, DEEP], [0.45, RUST], [0.68, RUST], [0.77, CREAM], [1, 0xfffdf8]]), 1.44, foxBrush(0.118, 0.6), [0.05, 0.17, -0.13], -0.12, HOOK.bend, 0, { segments: 26, around: 12, lean: -0.2 });
+  one.root.rotation.y = 0.75;
+  one.tail.pose(HOOK.bend, one.wave, 0, 0, 1, HOOK.curl);
+  // It hangs plumb whatever the tail does.
+  const paper = std(0xffe6b8, 0, 0.72, { emissive: 0xff9a30, emissiveIntensity: 0.42 });
+  const lamp = paperLantern(0.135, paper, energy(0xe8501c, 0.95), metal, shell);
+  const [tip] = tipsOf(kit, [one], () => lamp);
+  tip.holder.rotation.z = 0;
+  finerSkin(kit);
+  kit.position.set(...SEAT);
+  kit.scale.setScalar(KIT_SIZE);
+  const front = group(kit);
+  const parts: FoxParts = { look, mouth, face, up: UP, down: DOWN, tails: [one], curl: HOOK.curl, wag: 0.35, paws: [], body };
   withMore(foxSoul(parts, front, 11), piece => {
-    const glow = new Glow(piece, front, 0xffa850, 0.42, [tips[0].rest.x, tips[0].rest.y, tips[0].rest.z]);
+    const glow = new Glow(piece, lamp, 0xffb050, 0.62, [0, -0.2, 0.1]), lit = paper.emissiveIntensity, swing = new Spring(0, 0.9, 0.12);
+    piece.whenStill(() => { paper.emissiveIntensity = lit; });
+    let was = tip.rest.x;
     return f => {
-      followTips(piece, tips);
-      glow.sprite.position.copy(tips[0].holder.position);
-      glow.set(0.5 + f.joy * 0.5 + f.night * 0.5, 1 + Math.sin(f.t * 3.1) * 0.06);
+      const batted = f.act(3, 6, 1.6), reach = batted >= 0 ? Math.sin(batted * Math.PI * 3) * hold(batted, 0.2) * f.awake : 0;
+      piece.turn(raised, 0, 0, -reach * 0.28 + f.joy * Math.sin(f.t * 12) * 0.25);
+      piece.turn(planted, f.joy * Math.sin(f.t * 12 + 2) * 0.12, 0, 0);
+      followTips(piece, [tip]);
+      const x = tip.holder.position.x, push = (x - was) * 9;
+      was = x;
+      piece.turn(tip.holder, 0, Math.sin(f.t * 0.5) * 0.25, Math.max(-0.7, Math.min(0.12, swing.to(-push - reach * 0.32 + Math.sin(f.t * 1.3) * 0.05, f.dt))));
+      paper.emissiveIntensity = lit * (0.92 + Math.sin(f.t * 2.3) * 0.06 + Math.sin(f.t * 7.1) * 0.03 + f.joy * 0.5 + f.night * 0.5);
+      glow.set(0.5 + f.joy * 0.5 + f.night * 0.5, 1 + Math.sin(f.t * 2.3) * 0.05);
     };
   });
   return { band, front, alive: true };
 }
+/** How its tail is held: up, then over at the end. */
+const HOOK = { bend: -0.35, curl: -2.5 };
+const SEAT: V3 = [0.0, -0.66, 0.22], KIT_SIZE = 1.26;
 
 // ------------------------------------------------------------- 2 成年
 
 /* 晶甲狐: twice the size, lying along the top of her ring, armoured in crystal. */
 function buildCrystalFox(): FormPiece {
   const shell = foxfire(), metal = gold();
+  // What grows out of it is paler than its coat, white-gold at the points: as amber as its armour it was lost on it (Chi, 2026-12-26).
+  const grown = stone(0xffd484, 0xe87808, { lit: 1.2 });
   const heart = stone(0xffc04a, 0xd23c00, { lit: 1.6 });
   const light = energy(FIRE, 1.8);
   const g = 0.19;
@@ -300,18 +358,18 @@ function buildCrystalFox(): FormPiece {
   const { look, mouth, face, brow } = foxHead({ scale: 0.76, at: [sx + 0.06, sy + 0.38, sz + 0.08], stage: 2, ears: 0.55, ruff: 0.95, light });
   look.head.add(turned(at(browPlate(1, shell, metal, heart), 0, brow[1] + 0.03, brow[2] + 0.03), -0.8));
   // Its crest: crystal grown up between its ears, swept back.
-  look.head.add(...[[0, 0.34, 0.056], [-0.07, 0.22, 0.04], [0.07, 0.22, 0.04]].map(([x, h, r], i) => turned(at(mesh(growthCut(r, h, i), shell), x, 0.4 - Math.abs(x) * 0.3, 0.06), -0.5, 0, -x * 4)));
+  look.head.add(...[[0, 0.5, 0.068], [-0.085, 0.33, 0.05], [0.085, 0.33, 0.05]].map(([x, h, r], i) => turned(at(mesh(growthCut(r, h, i), grown), x, 0.4 - Math.abs(x) * 0.3, 0.06), -0.5, 0, -x * 4)));
   const UP = [0, 0.1, 0.18] as const, DOWN = [0.05, -0.08, 0.24] as const;
   look.group.position.set(...UP);
   const neck = tube(fox(RUST), [[sx - 0.06, sy - 0.02, sz - 0.04], [sx + 0.02, sy + 0.2, sz + 0.02], [sx + 0.05, sy + 0.36, sz + 0.1]], [0.17, 0.145, 0.135], 8);
   const throat = tube(fox(CREAM, 1.15), [[sx + 0.04, sy, sz + 0.12], [sx + 0.07, sy + 0.24, sz + 0.14]], [0.13, 0.11], 6);
   // Crystal down its spine, tallest at its shoulders, each out of a gold root, a small one by it.
   const spine = [0.3, 0.13, -0.04, -0.2, -0.35].flatMap((x, i) => {
-    const r = 0.044 - i * 0.004, h = 0.3 - i * 0.042, y = g * (i > 0 && i < 3 ? 1.78 : 1.86);
+    const r = 0.064 - i * 0.005, h = 0.56 - i * 0.07, y = g * (i > 0 && i < 3 ? 1.78 : 1.86);
     const lean = 0.32 + i * 0.03;
     return [
-      turned(at(group(at(collar(r * 1.12, r * 0.95, metal, 8), 0, -r * 0.3, 0), mesh(growthCut(r, h, i + 3), shell)), x, y, 0.005), 0.08, 0, lean),
-      turned(at(mesh(growthCut(r * 0.6, h * 0.5, i + 9, 5), shell), x - r * 1.1, y - 0.01, r * 0.9), 0.4, 0, lean + 0.25),
+      turned(at(group(at(collar(r * 1.12, r * 0.95, metal, 8), 0, -r * 0.3, 0), mesh(growthCut(r, h, i + 3), grown)), x, y, 0.005), 0.08, 0, lean),
+      turned(at(mesh(growthCut(r * 0.62, h * 0.52, i + 9, 5), grown), x - r * 1.1, y - 0.01, r * 0.9), 0.4, 0, lean + 0.25),
     ];
   });
   // Flames of light along its flank.
@@ -345,7 +403,7 @@ function buildCrystalFox(): FormPiece {
     addTail(front, material, 1.12, foxBrush(0.155), [hx, hy + 0.02, hz], 1.35, 0.55, 0, { lean: -0.15 }),
     addTail(front, material, 1.0, foxBrush(0.142), [hx, hy - 0.04, hz - 0.08], 1.7, 0.75, 1.4, { lean: -0.35 }),
   ];
-  const tips = tipsOf(front, tails, () => tipFire(0.05, shell, metal, 2));
+  const tips = tipsOf(front, tails, () => tipFire(0.082, grown, metal, 2));
   finerSkin(front);
   const parts: FoxParts = { look, mouth, face, up: UP, down: DOWN, tails, paws, body };
   withMore(foxSoul(parts, front, 13), piece => {
@@ -359,7 +417,7 @@ function buildCrystalFox(): FormPiece {
       });
     };
   });
-  front.scale.setScalar(1.23);
+  front.scale.setScalar(1.19);
   return { band: group(), front, alive: true, at: onRing(front, 122) };
 }
 

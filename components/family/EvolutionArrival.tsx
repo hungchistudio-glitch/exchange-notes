@@ -50,11 +50,13 @@ const CARD_STAYS = 8_000;
 const CARD_STAYS_AFTER = 4_000;
 const LEAVING = 360;
 
-export default function EvolutionArrival({ id, to, scene, onLanded, onGone }: {
+export default function EvolutionArrival({ id, to, scene, stays = CARD_STAYS, onLanded, onGone }: {
   id: string;
   to: GrowthStage;
   /** Her scene on the home: where the pet's head is. */
   scene?: () => YumiSceneHandle | null;
+  /** How long the card stays, ms: shorter where it lies over what is being shown (the landing). */
+  stays?: number;
   onLanded: () => void;
   onGone: () => void;
 }) {
@@ -102,7 +104,7 @@ export default function EvolutionArrival({ id, to, scene, onLanded, onGone }: {
     stay.current = window.setTimeout(leave, ms);
   };
   useEffect(() => {
-    if (part === "card") wait(CARD_STAYS);
+    if (part === "card") wait(stays);
     if (part === "leaving") {
       const gone = window.setTimeout(() => calls.current.onGone(), LEAVING);
       return () => window.clearTimeout(gone);

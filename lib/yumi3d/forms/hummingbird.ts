@@ -1,8 +1,9 @@
-import { buildHummingbird } from "../companions";
+import * as THREE from "three";
+
 import { group, mesh } from "../outfitKit";
 import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
-import { birdFoot, foldedWing, hackles, openWing, trail, type Stops } from "../souls/birdShape";
+import { birdFoot, feathers, foldedWing, hackles, openWing, trail, type Stops } from "../souls/birdShape";
 import { ball, tube, type V3 } from "../souls/foxShape";
 import { COAT, CORAL, COVERT, CREAM, dressOf, FLIGHT, FUCHSIA, hummerHead, ROSE, RUBY, STREAMER, TAIL, trumpet, VIOLET, type Dress } from "../souls/hummingbirdLook";
 import { bead, type Tint } from "../souls/insectShape";
@@ -16,8 +17,8 @@ import { at, behindForm, besideForm, formLife, ringForm, turned } from "./kit";
    Quick and jewelled: the faster it goes, the more it shines.
 
      0 寶寶   at the flower pinned to her (companions.ts)
-     1 少年   寶石蜂鳥: its bill crystal, two streamers in its tail, a ruby
-              at its brow
+     1 少年   寶石蜂鳥: head first into its flower, wings up, tail wide open,
+              two streamers in it; its bill crystal, a ruby at its brow
      2 成年   棲枝蜂鳥: perched on her ring, its wings folded, a ruff of
               petals under its ruby throat, its streamers past the ring
      3 完全體 噴射騎士: beside her in petals for plates, a rapier as fine as
@@ -56,19 +57,69 @@ const TAIL_FAN: Stops = TAIL;
 
 // ------------------------------------------------------------- 1 少年
 
-/* 寶石蜂鳥: its bill crystal, a ruby at its brow, two streamers in its tail, a racket at the end of each. */
+/* 寶石蜂鳥 (made again, Chi, 2026-12-25: 不應該有相似的進化): head first into its flower out of a dive, its wings
+   thrown up, its tail wide open; its bill crystal, a ruby at its brow. */
 function buildYoung(): FormPiece {
-  const jewelled = buildHummingbird(({ inner, head, streamers, dress: d }) => {
-    const y = head.crown[1] - 0.12;
-    head.look.head.add(turned(at(setGem(0.062, d.ruby, d.metal, { sides: 8, claws: 5 }), 0, y, head.on(0, y) + 0.004), -0.62));
-    for (const side of SIDES) head.look.head.add(turned(at(setGem(0.034, d.ruby, d.metal, { sides: 8, claws: 4 }), side * 0.12, y - 0.015, head.on(side * 0.12, y - 0.015) + 0.004), -0.5, side * 0.35));
-    // Petals at its neck, the first it has put on.
-    inner.add(...ringOf(d, { n: 7, r: 0.044, y: 0.066, z: 0.03, length: 0.074, width: 0.052, colour: FUCHSIA, out: 1.0, from: 0.2, seed: 3 }));
-    streamers.push(...SIDES.map(side => trail(inner, d.quills, { length: 0.36, width: 0.066, stops: STREAMER, point: 0.3, eye: true, seed: 9 + side, segments: 10 }, [side * 0.008, -0.082, -0.08], Math.PI + side * 0.16, side * 0.5, side, { lean: 0.55, wave: 0.05 })));
+  const d = dressOf({ scale: 0.032 }), main = d.coat(COAT.main), pale = d.coat(CREAM);
+  const body = group(
+    tube(main, [[0, -0.1, -0.05], [0, -0.05, -0.026], [0, 0.014, 0.0], [0, 0.07, 0.01]], [0.022, 0.05, 0.058, 0.043], 12, 12), ball(main, [0, 0.016, -0.002], [0.06, 0.06, 0.056]),
+    tube(pale, [[0, -0.066, -0.004], [0, -0.012, 0.026], [0, 0.044, 0.03]], [0.026, 0.044, 0.038], 8, 10),
+  );
+  const head = hummerHead(1, d, { scale: 0.16, at: [0, 0.128, 0.026], bill: 1.0, gorget: 9 });
+  head.face.rotation.set(-0.86, 0.3, 0);
+  const UP = [0, 0.02, 0.02] as const, DOWN = [0.02, -0.03, 0.03] as const;
+  head.look.group.position.set(...UP);
+  const y = head.crown[1] - 0.12;
+  head.look.head.add(turned(at(setGem(0.062, d.ruby, d.metal, { sides: 8, claws: 5 }), 0, y, head.on(0, y) + 0.004), -0.62), ...SIDES.map(side => turned(at(setGem(0.034, d.ruby, d.metal, { sides: 8, claws: 4 }), side * 0.12, y - 0.015, head.on(side * 0.12, y - 0.015) + 0.004), -0.5, side * 0.35)));
+  // Its tail thrown open to the reader: seven, and the two long ones with an eye at their ends.
+  const fan = at(turned(group(feathers([-3, -2, -1, 0, 1, 2, 3].map(i => ({ from: [i * 0.004, 0, Math.abs(i) * -0.0015] as V3, angle: -Math.PI / 2 + i * 0.27, length: 0.225 - Math.abs(i) * 0.008, width: 0.058, stops: i % 2 ? TAIL : COVERT, point: 0.12, droop: 0.05, seed: i + 5, rows: 5 })), d.quills)), 0.2, 1.05), 0, -0.088, -0.046);
+  const wings = SIDES.map(side => {
+    const pivot = group(openWing({ span: 0.36, side, quills: d.quills, flight: FLIGHT, coverts: COVERT, coat: main, up: 0.3, point: 0.55, hand: 8, arm: 4 }));
+    pivot.position.set(side * 0.038, 0.05, -0.012);
+    pivot.rotation.set(-0.5, side * 0.75, side * 0.1);
+    return { pivot, side };
   });
-  // A little bigger than the one it was (tests/yumiSouls.test.ts: never smaller).
-  const front = group(jewelled);
-  front.scale.setScalar(1.12);
+  const feet = SIDES.map(side => tube(d.leg, [[side * 0.02, -0.045, 0.02], [side * 0.021, -0.066, 0.034], [side * 0.02, -0.07, 0.05]], [0.0055, 0.0045, 0.003], 4, 5));
+  const neck = turned(at(group(...ringOf(d, { n: 8, r: 0.043, y: 0, length: 0.08, width: 0.054, colour: FUCHSIA, out: 1.0, from: 0.2, seed: 3 })), 0, 0.078, 0.014), -0.2);
+  const inner = group(body, head.face, fan, ...wings.map(w => w.pivot), ...feet, neck), bird = group(inner);
+  const tails = SIDES.map(side => trail(inner, d.quills, { length: 0.44, width: 0.074, stops: STREAMER, point: 0.3, eye: true, seed: 9 + side, segments: 10 }, [side * 0.01, -0.09, -0.05], Math.PI + side * 0.34, side * 0.5, side, { lean: 0.2, yaw: 1.05, wave: 0.05 }));
+  inner.rotation.y = -Math.PI / 2 + 0.55;
+  bird.rotation.z = 1.98;
+  bird.scale.setScalar(1.42);
+  bird.position.set(0.12, 0.2, 0.12);
+  // Where its bill comes to, there the flower is, its mouth held up to it.
+  bird.updateMatrixWorld(true);
+  const tip = head.face.localToWorld(new THREE.Vector3(0, -0.03, 1.36)), way = head.face.localToWorld(new THREE.Vector3(0, -0.03, 0.4)).sub(tip).normalize();
+  const bloom = trumpet(d, 0.2, { seed: 2 }), foot = tip.clone().addScaledVector(way, -0.17);
+  bloom.position.copy(foot);
+  bloom.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), way);
+  const [fx, fy, fz] = foot.toArray();
+  // Its stem goes once round on itself on the way to where it is pinned.
+  const stem = vine([[0.12, -0.34, 0.0], [0.03, -0.42, 0.03], [fx + 0.02, -0.44, 0.05], [fx - 0.13, -0.34, fz * 0.5], [fx - 0.1, fy - 0.1, fz * 0.8], [fx - way.x * 0.02, fy - way.y * 0.02, fz - way.z * 0.02]], 0.0135, d.stem, { segments: 26, around: 7, tip: 0.7 });
+  const leaves = ([[0.09, -0.37, 0.01, -0.7, 0.2], [fx + 0.03, -0.435, 0.05, 2.7, 0.17], [fx - 0.125, -0.3, fz * 0.55, 1.2, 0.18]] as const).map(([x, ly, z, a, l], i) => { const one = group(leaf({ length: l, width: l * 0.56, fold: 0.18, curl: 0.16, teeth: 6, seed: i + 3, colour: blush(0x0a5030, 0x4cb84e) }, d.leaf)); one.position.set(x, ly, z); one.rotation.set(0.25, 0, a); return one; });
+  const pin = mesh(shapes.cylinder(0.012, 0.012, 0.16, 8), d.metal, 0.12, -0.34, -0.06);
+  pin.rotation.x = Math.PI / 2;
+  const front = group(pin, stem, ...leaves, bloom, bird);
+  finerSkin(bird);
+  formLife(front, {
+    seed: 120, head, up: UP, down: DOWN, tilt: 0.1, body, tails, snore: [0.4, 0.4, 0.3],
+    wings: wings.map(w => ({ ...w, amp: 0.3, speed: 5.5, joy: 0.5 })),
+    lights: [{ parent: bird, at: [-0.1, 0.0, 0.08], colour: 0xff5a8c, size: 0.2, base: 0.35 }],
+    more: piece => {
+      const flare = flares(piece, d);
+      return f => {
+        flare(f);
+        // In and out of its flower: it drinks as others sew.
+        const sip = f.act(4, 5, 2.4), k = sip >= 0 ? Math.sin(sip * Math.PI) : 0, dart = Math.sin(f.t * 9) * k * 0.012 - f.joy * 0.05;
+        piece.move(bird, -way.x * dart + Math.sin(f.t * 1.7) * 0.006, -way.y * dart + Math.sin(f.t * 5.3) * 0.006 * f.awake, 0);
+        piece.turn(bird, 0, 0, Math.sin(f.c * 0.9) * 0.05 + f.joy * Math.sin(f.t * 10) * 0.08);
+        piece.size(fan, 1 + Math.sin(f.c * 1.1) * 0.08 + f.joy * 0.2, 1, 1);
+        piece.turn(bloom, Math.sin(f.t * 7) * k * 0.03, 0, Math.sin(f.t * 1.1) * 0.03);
+      };
+    },
+  });
+  delete head.look.head.userData.closeLook;
+  front.scale.setScalar(1.08);
   return { band: group(), front, alive: true };
 }
 

@@ -58,7 +58,7 @@ export const FORM_NAMES: Readonly<Record<string, readonly [Names, Names, Names, 
   ],
   "pal-bat": [
     n("水晶耳蝙蝠", "Crystal-eared bat", "Chauve-souris aux oreilles de cristal", "Pipistrello dalle orecchie di cristallo", "Murciélago de orejas de cristal", "水晶耳コウモリ", "수정귀 박쥐"),
-    n("倒掛蝙蝠", "Hanging bat", "Chauve-souris suspendue", "Pipistrello appeso", "Murciélago colgante", "さかさまコウモリ", "거꾸로 매달린 박쥐"),
+    n("披翼蝙蝠", "Wing-cloaked bat", "Chauve-souris drapée dans ses ailes", "Pipistrello avvolto nelle ali", "Murciélago envuelto en sus alas", "つばさ衣のコウモリ", "날개를 두른 박쥐"),
     n("音波刺客", "Sonic assassin", "Assassin sonique", "Assassino sonico", "Asesino sónico", "音波の刺客", "음파 자객"),
     n("夜幕守護", "Night-veil guardian", "Gardien du voile nocturne", "Guardiano del velo notturno", "Guardián del manto nocturno", "夜幕の守護者", "밤장막 수호자"),
   ],

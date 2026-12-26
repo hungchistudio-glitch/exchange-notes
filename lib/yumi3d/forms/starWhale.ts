@@ -1,9 +1,9 @@
 import * as THREE from "three";
 
-import { buildStarWhale } from "../hatchlings";
-import { group, mesh } from "../outfitKit";
+import { group, mesh, std } from "../outfitKit";
 import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
+import { jumpRing } from "../station33Outfit";
 import { ball, tube, type V3 } from "../souls/foxShape";
 import { finFilm, softArm, stood, surfaceOf, veil } from "../souls/seaShape";
 import { cast, constellation, edge, framed, galaxy, gemStar, line, moon, nightCloak, plate, round, SILVER, silver, sky, star, studs } from "../souls/silverShape";
@@ -18,8 +18,8 @@ import { at, behindForm, besideForm, formLife, ringForm, turned } from "./kit";
    It swims the night: what it carries on its back is the sky.
 
      0 寶寶   hanging from her ear under a moon (hatchlings.ts)
-     1 少年   星斑鯨: a constellation standing out down its back, silver at the
-              tips of its flukes
+     1 少年   星斑鯨: leaping at the moon, its throat to the reader, the sea in
+              a crown about its flukes, a constellation down its back
      2 成年   巡游鯨: swimming above her ring, blowing a fountain of stars
      3 完全體 星艦領航員: beside her, upright on its flukes: a galaxy for a
               breastplate, a map of the stars for a shield, a cloak of night
@@ -51,15 +51,54 @@ function needle(w: number, h: number, d: WhaleDress, bend?: Bend, seed = 0) {
 
 // ------------------------------------------------------------- 1 少年
 
-/* 星斑鯨: its stars have come up out of its back, silver at the tips of its flukes. */
+/* 星斑鯨 (made again, Chi, 2026-12-25: 不應該有相似的進化): it leaps. Up out of the water on its side, its throat to the
+   reader, both arms flung wide, the sea standing in a crown about its flukes; its stars have come up out of its back. */
 function buildYoung(): FormPiece {
-  const drop = buildStarWhale(({ d, body, head }) => {
-    body.trunk.add(constellation(DIPPER.map(([t, a, r]) => ({ ...body.spine(t, a, 0.0006), r: 0.0105 * r })), d.light, d.jewel, JOINS, { wide: 0.0018, on: body.lay }));
-    const crown = head.on([0, 0.2, 0.1], [0, 0.75, 1], 0.9, 0.006);
-    head.look.head.add(turned(at(gemStar(0.085, d.metal, d.jewel), ...crown), -0.65));
+  const d = whaleDress({ scale: 0.062, stars: 0.56, pleats: 0.9, lit: 0.78, metalScale: 0.03 });
+  const face = whaleHead(1, d, { scale: 0.25, at: [0, 0, 0.06], calm: calmFor(1) }), { head } = face.look;
+  const UP = [0, 0.02, 0] as const, DOWN = [0, -0.05, 0.02] as const;
+  face.look.group.position.set(...UP);
+  const body = whaleBody(0.5, 0.118, d, { flukes: 0.21, arms: 0.3, rise: 0.34, sweep: 0.5 });
+  body.tail.rotation.x = 0.75;
+  body.trunk.add(constellation(DIPPER.map(([t, a, r]) => ({ ...body.spine(t, a, 0.0006), r: 0.0125 * r })), d.light, d.jewel, JOINS, { wide: 0.002, on: body.lay }));
+  head.add(turned(at(gemStar(0.09, d.metal, d.jewel), ...face.on([0, 0.2, 0.1], [0, 0.75, 1], 0.9, 0.006)), -0.65));
+  body.fins.forEach((fin, i) => { fin.rotation.z = (i ? 1 : -1) * 0.12; });
+  const fish = group(body.trunk, body.tail, ...body.fins, face.face);
+  // Its nose to the upper left, its back away to the right; its face comes round to whoever is watching.
+  const nose = new THREE.Vector3(-0.2, 0.96, 0.2).normalize(), away = new THREE.Vector3(0.78, 0.2, -0.6), back = away.addScaledVector(nose, -away.dot(nose)).normalize();
+  fish.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(back, nose), back, nose));
+  face.face.quaternion.copy(fish.quaternion).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.34, -0.3, 0.22)));
+  // Hung by its brow from the moon it leaps at.
+  fish.updateMatrixWorld(true);
+  const brow = head.localToWorld(new THREE.Vector3(...face.on([0, 0.1, -0.1], [0, 1, -0.1], 0.9, -0.05)));
+  fish.position.set(-brow.x, -0.235 - brow.y, 0.03 - brow.z);
+  fish.updateMatrixWorld(true);
+  finerSkin(fish);
+  const chrome = std(0xdfe6ee, 0.9, 0.2), thread = mesh(shapes.cylinder(0.0035, 0.0035, 0.13, 6), chrome, 0, -0.18, 0.02);
+  // The sea it came up out of: a crown of it, still standing.
+  const root = body.tail.getWorldPosition(new THREE.Vector3());
+  const crown = group(...Array.from({ length: 12 }, (_, i) => {
+    const a = (i / 12) * Math.PI * 2, tall = 0.12 + (i % 3) * 0.032, x = Math.sin(a), z = Math.cos(a);
+    const jet = tube(d.water, [[x * 0.075, -0.05, z * 0.075], [x * 0.11, 0.0, z * 0.11], [x * 0.14, tall * 0.7, z * 0.14], [x * 0.185, tall, z * 0.185]], [0.034, 0.026, 0.014, 0.006], 8, 6);
+    jet.geometry.deleteAttribute("uv");
+    return group(jet, mesh(shapes.sphere(0.0125, 8, 6).deleteAttribute("uv"), d.water, x * 0.2, tall + 0.012, z * 0.2));
+  }), mesh(shapes.sphere(0.12, 18, 8).scale(1, 0.34, 1).deleteAttribute("uv"), d.water, 0, -0.045, 0));
+  crown.position.copy(root).add(new THREE.Vector3(0.015, -0.03, 0));
+  const swing = group(at(moon(0.062, d.metal, { wide: 0.03, open: 1.9 }), 0, -0.088, 0.008), thread, fish, crown);
+  const front = group(jumpRing(0.028, 0.009, chrome), swing);
+  formLife(front, {
+    seed: 180, head: face, up: UP, down: DOWN, tilt: 0.12, body: body.trunk, snore: [0.45, 0.35, 0.3],
+    lights: [{ parent: head, at: [face.blow[0], face.blow[1] + 0.2, face.blow[2]], colour: SHINE, size: 1.5, base: 0.36 }],
+    more: piece => f => {
+      // It has only just left the water: its arms beat once at the top of it, its flukes work, the crown rises and falls.
+      const leap = Math.sin(f.t * 1.5), k = f.awake;
+      piece.turn(swing, 0, Math.sin(f.c * 0.45) * 0.16, leap * 0.05 + f.joy * Math.sin(f.t * 7) * 0.08);
+      piece.turn(body.tail, Math.sin(f.t * 1.5 + 0.8) * 0.3 * (1 + f.joy), 0, 0);
+      body.fins.forEach((fin, i) => piece.turn(fin, 0, 0, (i ? 1 : -1) * (Math.sin(f.t * 1.5 - 0.6) * 0.24 * k + f.joy * 0.4)));
+      piece.size(crown, 1 + leap * 0.04, 0.94 + Math.max(leap, f.joy) * 0.16, 1 + leap * 0.04);
+    },
   });
-  // A little bigger than the one it was (tests/yumiSouls.test.ts: never smaller).
-  const front = group(drop);
+  delete head.userData.closeLook;
   front.scale.setScalar(1.12);
   return { band: group(), front, alive: true };
 }

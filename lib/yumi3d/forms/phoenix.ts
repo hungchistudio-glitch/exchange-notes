@@ -1,12 +1,14 @@
 import * as THREE from "three";
 
-import { buildPhoenix } from "../hatchlings";
-import { group, mesh } from "../outfitKit";
+import { eggShell, freckles } from "../eggShell";
+import { brass, group, mesh, named } from "../outfitKit";
 import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { beakMouth, birdFoot, feathers, foldedWing, hackles, openWing, trail } from "../souls/birdShape";
 import { ball, stroke, tube, type V3 } from "../souls/foxShape";
 import { COAT, COVERT, coatOf, crestOf, EMBER, FLAME, phoenixHead, quillsOf } from "../souls/phoenixLook";
+import { Motes } from "../souls/props";
+import { tubeClamp } from "../station33Outfit";
 import { phys, std } from "../outfitKit";
 import { calmFor } from "./eyes";
 import { energy, type FormPiece } from "./crystal";
@@ -18,14 +20,14 @@ import { at, behindForm, besideForm, formLife, ringForm, turned, type Head, type
    Fire that is reborn: every form burns brighter than the last.
 
      0 寶寶   in the bottom of its egg on her head (hatchlings.ts)
-     1 少年   火冠鳳凰: a longer crest, its first stones set at the foot of
-              it, two long plumes behind it, each ending in a lit eye
+     1 少年   火冠鳳凰: up on the edge of its egg on long legs, its wings open
+              for the first time, two long plumes behind it, eyes in them
      2 成年   棲環鳳凰: perched on top of her ring, its wings folded, its
               tail of fire falling past the ring
      3 完全體 炎翼騎士: beside her, in feathers of red-hot stone set in gold,
               a blade that waves as a flame does, a sun for a shield
-     4 究極體 日輪鳳凰: behind her, its wings raised so that their feathers
-              are the sun's rays, a long train of fire, an eye in each plume
+     4 究極體 日輪鳳凰: behind her, in flight, its train of fire gone all the way
+              round it for a sun, an eye in every other plume
 
    Made finer (Chi, 2026-12-15: 照這個水準做, after the fox): one coat of small
    feathers with its fire showing between them, every long feather a feather
@@ -99,19 +101,71 @@ function sunGem(r: number, jewel: THREE.Material, metal: THREE.Material, rays = 
 
 // ------------------------------------------------------------- 1 少年
 
-/* 火冠鳳凰: its crest grown out, stones at the foot of it, two long plumes behind, each ending in a lit eye. */
+/* 火冠鳳凰 (made again, Chi, 2026-12-25: 不應該有相似的進化): out of its egg and up on the edge of it on long legs, both
+   wings thrown open for the first time, a sun at its brow, two long plumes behind it, each ending in a lit eye. */
 function buildYoung(): FormPiece {
-  const jewel = redHot(), metal = gold(), heart = sunStone();
-  const roost = buildPhoenix(({ look, face, tail, flames, chick }) => {
-    const [, y, z] = face.crown;
-    // A sun at its brow, a flame of stone each side of it, out of gold.
-    look.head.add(turned(at(sunGem(0.042, heart, metal, 8), 0, y - 0.085, face.face(0, y - 0.085) + 0.012), -0.5));
-    for (const side of SIDES) look.head.add(turned(at(group(at(collar(0.03, 0.028, metal, 8), 0, -0.01, 0), mesh(growthCut(0.028, 0.19, side + 3), jewel)), side * 0.115, y - 0.045, z + 0.1), -0.32, 0, -side * 0.42));
-    tail.push(...SIDES.map(side => trail(chick, flames, { length: 0.74, width: 0.125, stops: FLAME, point: 0.4, eye: true, seed: 20 + side, segments: 12 }, [side * 0.03, 0.005, -0.205], -side * 1.0, -side * 0.75, side, { lean: -0.25, wave: 0.05 })));
+  const dress = coatOf({ scale: 0.04, lit: 0.46 }), quills = quillsOf(0.52), jewel = redHot(), metal = gold(), heart = sunStone();
+  const main = dress(COAT.main), throat = dress(COAT.throat), horn = legOf(), claw = clawOf();
+  // What is left of its egg, tipped a little by its weight, cinders in the bottom of it.
+  const cup = group(eggShell("cup", 1.75), freckles("cup", 1.75)), LOW = 0.225;
+  cup.position.set(0, LOW, -0.09);
+  cup.scale.set(1.05, 0.72, 1.05);
+  // The tops of its teeth: what it stands on.
+  const RIM = LOW + new THREE.Box3().setFromObject(cup.children[0].clone()).max.y * 0.72 - 0.018;
+  const ash = std(0x57505c, 0, 1), cinder = std(0x9a2f12, 0, 0.8, { emissive: 0xff5a1c, emissiveIntensity: 0.7 });
+  const coals = group(...Array.from({ length: 20 }, (_, i) => { const a = i * 2.4, r = Math.sqrt(i / 20) * 0.165; return turned(mesh(shapes.dodecahedron(0.024 + (i % 4) * 0.004, 0), i % 3 ? ash : cinder, Math.sin(a) * r, 0.225 + (i % 5) * 0.004, Math.cos(a) * r - 0.09), i, i * 2); }));
+  // Upright, its breast out: young, and all legs.
+  const body = group(
+    tube(main, [[0, RIM + 0.2, -0.13], [0, RIM + 0.27, -0.05], [0, RIM + 0.38, 0.0], [0, RIM + 0.5, 0.015]], [0.06, 0.135, 0.14, 0.105], 13, 12), ball(main, [0, RIM + 0.3, -0.01], [0.155, 0.145, 0.15]),
+    tube(throat, [[0, RIM + 0.2, 0.06], [0, RIM + 0.3, 0.09], [0, RIM + 0.42, 0.08], [0, RIM + 0.5, 0.06]], [0.085, 0.115, 0.095, 0.08], 10, 10),
+    ...SIDES.map(side => ball(main, [side * 0.08, RIM + 0.19, 0.0], [0.066, 0.085, 0.07])),
+  );
+  const feet = SIDES.map(side => { const foot = birdFoot(horn, claw, 0.088, [0.0, 0.17, -0.02], 0.35); foot.position.set(side * 0.092, RIM + 0.012, 0.135); foot.rotation.set(0.06, side * 0.25, 0); return foot; });
+  const legs = SIDES.map(side => tube(horn, [[side * 0.082, RIM + 0.2, 0.02], [side * 0.088, RIM + 0.17, 0.09], [side * 0.092, RIM + 0.15, 0.118]], [0.024, 0.017, 0.0135], 6, 7));
+  const made = phoenixHead(1, dress, calmFor(1)), { look } = made, face = group(look.group);
+  face.scale.setScalar(0.4);
+  face.position.set(0, RIM + 0.64, 0.05);
+  const UP = [0, 0.03, 0.02] as const, DOWN = [0, -0.05, 0.05] as const;
+  look.group.position.set(...UP);
+  const crest = crestOf(look.head, made.crown, quills, { count: 5, long: 0.72, wide: 0.15, fan: 0.24, lean: -0.42 });
+  const [, y, z] = made.crown;
+  look.head.add(turned(at(sunGem(0.042, heart, metal, 8), 0, y - 0.085, made.face(0, y - 0.085) + 0.012), -0.5), ...SIDES.map(side => turned(at(group(at(collar(0.03, 0.028, metal, 8), 0, -0.01, 0), mesh(growthCut(0.028, 0.19, side + 3), jewel)), side * 0.115, y - 0.045, z + 0.1), -0.32, 0, -side * 0.42)));
+  // A scarf of flame at its breast: feathers it did not have in the egg.
+  const ruff = hackles({ at: [0, RIM + 0.5, 0.02], wide: [0.1, 0, 0.1], round: 2.0, rows: [{ up: -0.02, out: 1.05, length: 0.17, width: 0.075, count: 9, tip: 0.42, stops: COVERT, point: 0.6 }, { up: 0.03, out: 0.95, length: 0.12, width: 0.06, count: 8, tip: 0.5, stops: FLAME, point: 0.6 }] }, quills);
+  const wings = SIDES.map(side => {
+    const pivot = group(openWing({ span: 0.74, side, quills, flight: FLAME, coverts: COVERT, coat: main, up: 0.62, point: 0.5, hand: 8, arm: 6 }));
+    pivot.position.set(side * 0.1, RIM + 0.42, -0.05);
+    pivot.rotation.set(0, side * 0.22, side * 0.16);
+    return { pivot, side };
   });
-  // A little bigger than the one it was (tests/yumiSouls.test.ts: never smaller).
-  const front = group(roost);
-  front.scale.setScalar(1.12);
+  const bird = group(...wings.map(w => w.pivot), body, ...legs, ...feet, ruff, face);
+  const tails = [
+    ...[-2, -1, 0, 1, 2].map(i => trail(bird, quills, { length: 0.5 - Math.abs(i) * 0.04, width: 0.09, stops: FLAME, point: 0.72, seed: i + 9, segments: 9 }, [i * 0.022, RIM + 0.2, -0.17], Math.PI - i * 0.34, i * 0.22, i * 1.3, { lean: 0.5, wave: 0.06 })),
+    ...SIDES.map(side => trail(bird, quills, { length: 0.92, width: 0.14, stops: FLAME, point: 0.4, eye: true, seed: 20 + side, segments: 13 }, [side * 0.03, RIM + 0.2, -0.19], Math.PI - side * 0.62, side * 0.7, side, { lean: 0.35, wave: 0.05 })),
+  ];
+  finerSkin(bird);
+  const roost = group(cup, coals, bird);
+  roost.position.y = -0.03;
+  const front = group(named("hatch-band", tubeClamp(brass(), 0.02)), roost);
+  formLife(front, {
+    seed: 170, head: { look, mouth: beakMouth(made.lower), face }, up: UP, down: DOWN, tilt: 0.1, body, tails: [...tails, ...crest], snore: [0.5, 0.9, 0.3],
+    wings: wings.map(w => ({ ...w, amp: 0.16, speed: 1.1, joy: 0.45 })),
+    lights: [{ parent: roost, at: [0, 0.32, 0.1], colour: EMBER, size: 0.6, base: 0.4 }],
+    more: piece => {
+      const burn = breathes(piece, quills), embers = new Motes(piece, roost, 14, shapes.octahedron(0.01, 0), std(0xffb23c, 0, 0.4, { emissive: 0xff8a1c, emissiveIntensity: 1 }));
+      return f => {
+        burn(f);
+        // It tries them: a few beats, up on its toes, and is very surprised to be a little higher.
+        const go = f.act(6, 7, 2.2), k = Math.max(go >= 0 ? Math.sin(go * Math.PI) * f.awake : 0, f.joy), beat = Math.sin(f.t * 15) * k;
+        wings.forEach((w, i) => { w.pivot.rotation.z += (i ? 1 : -1) * beat * 0.34; });
+        piece.move(bird, 0, k * 0.035 + Math.abs(beat) * 0.018, 0);
+        embers.show();
+        for (let i = 0; i < 14; i += 1) { const u = (f.t * (0.24 + (i % 5) * 0.04) + i * 0.37) % 1, a = i * 2.4; embers.set(i, Math.sin(a) * 0.17 + Math.sin(f.t * 1.6 + i) * 0.03, 0.27 + u * 0.55, Math.cos(a) * 0.15, Math.sin(u * Math.PI) * (0.5 + k * 0.7), f.t * 3, i); }
+      };
+    },
+  });
+  delete look.head.userData.closeLook;
+  front.scale.setScalar(1.24);
   return { band: group(), front, alive: true };
 }
 
@@ -325,7 +379,8 @@ function buildFlameKnight(): FormPiece {
 
 // ------------------------------------------------------------- 4 究極體
 
-/* 日輪鳳凰: behind her, its wings raised so that their feathers are the rays of the sun, its train of fire about it. */
+/* 日輪鳳凰 (made again, Chi, 2026-12-25: 不應該有相似的進化): behind her, in flight, one wing up and one out as it turns; its
+   train of fire goes all the way round it, and that is the sun. */
 function buildSunWheel(): FormPiece {
   const dress = coatOf({ scale: 0.022, lit: 0.6 }), quills = quillsOf(0.75), jewel = redHot(1.1), metal = gold(0xf0b44c), heart = sunStone();
   const main = dress(COAT.main), throat = dress(COAT.throat), horn = legOf(), claw = clawOf();
@@ -343,8 +398,9 @@ function buildSunWheel(): FormPiece {
   ];
   const feet = SIDES.map(side => {
     const foot = birdFoot(horn, claw, 0.26, [0, 0.4, -0.06]);
-    foot.position.set(side * 0.22, -1.03, 0.16);
-    foot.rotation.y = side * 0.2;
+    // Drawn up and trailing, as it flies.
+    foot.position.set(side * 0.21, -0.72, -0.27);
+    foot.rotation.set(1.05, side * 0.2, 0);
     return foot;
   });
   // A collar of feathers of stone, the longest at its breast, the sun set over them.
@@ -360,7 +416,7 @@ function buildSunWheel(): FormPiece {
     { up: 0.2, out: 0.82, length: 0.3, width: 0.11, count: 11, tip: 0.5, stops: COVERT },
   ], round: 2.5 }, quills);
   const shoulders = SIDES.map(side => turned(at(group(...[[0.085, -0.06, 0.5], [-0.085, -0.06, -0.5], [0, -0.1, 0]].map(([x, y, t], i) => turned(at(featherPlate(0.17, 0.32, jewel, metal, { x: 0.17, y: 0.26 }, i === 2), x, y, i === 2 ? 0.02 : 0), 0, 0, t)), at(setGem(0.036, heart, metal, { sides: 8 }), 0, 0.04, 0.05)), side * 0.375, 0.33, 0.14), -0.08, side * 1.02, side * 0.1));
-  const bands = SIDES.map(side => at(collar(0.052, 0.07, metal, 12), side * 0.22, -0.72, 0.09));
+  const bands = SIDES.map(side => at(collar(0.052, 0.07, metal, 12), side * 0.216, -0.55, 0.09));
   const body = group(...flesh, ...feet, mane, ...necklace, core, ...shoulders, ...bands);
 
   const face = headOf(4, 0.84, neck, dress, quills, { count: 9, long: 1.02, wide: 0.17, fan: 0.15, lean: -0.62 });
@@ -375,21 +431,22 @@ function buildSunWheel(): FormPiece {
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;
   face.look.group.position.set(...UP);
 
-  // Its wings raised: the fan of their feathers is the sun.
   const wings = SIDES.map(side => {
-    const wing = openWing({ span: 1.72, side, quills, flight: FLAME, coverts: COVERT, coat: main, up: 1.22, point: 0.6, hand: 12, arm: 11 });
+    const wing = openWing({ span: 1.72, side, quills, flight: FLAME, coverts: COVERT, coat: main, up: side < 0 ? 1.1 : 0.34, point: 0.6, hand: 12, arm: 11 });
     const pivot = group(wing);
     pivot.position.set(side * 0.14, 0.3, -0.22);
-    pivot.rotation.set(-0.06, side * 0.16, side * 0.12);
+    pivot.rotation.set(-0.06, side * 0.16, side < 0 ? 0.02 : -0.05);
     return pivot;
   });
-  const front = group(body, face.face, ...wings);
-  // Its train, swept out low to either side and up at its ends, an eye in every other plume.
-  const tails = [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6].map(i => {
-    const side = Math.sign(i), far = Math.abs(i) - 1, eye = far % 2 === 0;
-    return trail(front, quills, { length: (eye ? 1.5 : 1.18) - far * 0.07, width: eye ? 0.22 : 0.15, stops: FLAME, point: 0.6, eye, seed: i + 7, segments: 11 }, [side * (0.05 + far * 0.018), -0.5 + far * 0.03, -0.36 - (eye ? 0 : 0.05)], -side * (2.5 - far * 0.2), side * (0.62 - far * 0.05), i * 0.9, { lean: 0.08, wave: 0.05 });
+  const bird = group(body, face.face, ...wings), front = group(bird);
+  bird.rotation.z = 0.3;
+  /* Its train: out from under it to the right and round over its head, one plume inside another, each as long as it needs to
+     be to go as far as it does, an eye at the end of every other one. */
+  const tails = Array.from({ length: 8 }, (_, i) => {
+    const eye = i % 2 === 0, r = 0.98 + i * 0.082, round = 4.7 - Math.abs(i - 5) * 0.42 - (eye ? 0 : 0.35);
+    return trail(front, quills, { length: r * round, width: eye ? 0.3 : 0.2, stops: FLAME, point: 0.6, eye, seed: i + 7, segments: 22 }, [0.12 + i * 0.012, -0.4 - i * 0.072, -0.58 - i * 0.02], -Math.PI / 2 - 0.12, -round, i * 0.9, { wave: 0.035 });
   });
-  const under = [-2, -1, 0, 1, 2].map(i => trail(front, quills, { length: 0.62, width: 0.15, stops: FLAME, point: 0.7, seed: i + 30, segments: 9 }, [i * 0.05, -0.5, -0.33], Math.PI - i * 0.4, -i * 0.12, i * 1.3, { lean: 0.35, wave: 0.06 }));
+  const under = [-2, -1, 0, 1, 2].map(i => trail(front, quills, { length: 0.7, width: 0.16, stops: FLAME, point: 0.7, seed: i + 30, segments: 9 }, [0.13 + i * 0.05, -0.46, -0.36], -Math.PI / 2 - 0.75 - i * 0.24, 0.3, i * 1.3, { lean: 0.2, wave: 0.06 }));
   finerSkin(front);
   formLife(front, {
     seed: 177, head: face, up: UP, down: DOWN, body,

@@ -1,5 +1,6 @@
 "use client";
 
+import { coveredWhole } from "@/lib/yumi3d/prepareWhenIdle";
 import { useEffect, useRef } from "react";
 
 import { HERO_PRINT_MS } from "../heroPrintClock";
@@ -862,6 +863,11 @@ export default function FishSchool() {
         frame = 0;
         const dt = (now - last) / 1000;
         last = now;
+        // A pet's evolution over the whole page has the phone to itself.
+        if (coveredWhole()) {
+          if (visible) frame = requestAnimationFrame(tick);
+          return;
+        }
         const time = clock();
         draw(time, dt, Math.min(1, time / 0.8));
         if (first) {

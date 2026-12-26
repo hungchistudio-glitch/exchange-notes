@@ -7,10 +7,10 @@ import { bow, crown, grows, put } from "./keepsakes";
 import { clothBand, group, named, phys, std, type NeckPiece } from "./outfitKit";
 import { shapes } from "./shapes";
 import { finerSkin } from "./skin";
-import { beakOpen, birdFoot, plume, trail } from "./souls/birdShape";
+import { beakOpen, birdFoot, openWing, plume, trail } from "./souls/birdShape";
 import { blink, gaze, LID, LID_SHUT } from "./souls/creatures";
 import { ball, tube } from "./souls/foxShape";
-import { CREST, parrotDress, parrotHead, sideWing, tongue, TONGUES, type ParrotDress, type ParrotHead } from "./souls/parrotShape";
+import { COVERT, CREST, FLIGHT, parrotDress, parrotHead, sideWing, tongue, TONGUES, type ParrotDress, type ParrotHead } from "./souls/parrotShape";
 import { Glow, Motes, Ripple } from "./souls/props";
 import { bump, clamp01, hash, hold, mix, smooth, Spring } from "./souls/soul";
 
@@ -92,10 +92,11 @@ function bubble(word: string, colour: number): Uint8ClampedArray | null {
 
 // ------------------------------------------------------------- the parrot
 
-const FAN = 0.145;
+/** How far apart the seven hang: closed like a scarf's ends, and as it sings open in half a circle. */
+const CLOSED = 0.145, OPEN = 0.4;
 
 export function buildParrot(young?: Young<{ d: ParrotDress; head: ParrotHead; bird: THREE.Group }>): NeckPiece {
-  const grown = young ? 1 : 0, d = parrotDress({ scale: 0.03, metalScale: 0.02 });
+  const grown = young ? 1 : 0, FAN = young ? OPEN : CLOSED, wide = young ? 0.4 : 1, d = parrotDress({ scale: 0.03, metalScale: 0.02 });
   // Its body: round, its breast paler, drawn out behind to where its tail is set.
   const body = group(
     tube(d.main, [[0, -0.245, -0.035], [0, -0.17, -0.005], [0, -0.07, 0.005], [0, 0.04, 0.0], [0, 0.14, 0.01]], [0.07, 0.146, 0.17, 0.142, 0.115], 14, 10),
@@ -103,8 +104,14 @@ export function buildParrot(young?: Young<{ d: ParrotDress; head: ParrotHead; bi
     ball(d.back, [0, 0.0, -0.06], [0.15, 0.17, 0.11]),
     ...[-1, 1].map(side => ball(d.main, [side * 0.07, -0.2, 0.055], [0.056, 0.062, 0.056])),
   );
-  // Wings folded down its sides: dark feathers, each edged in white.
+  // Wings folded down its sides: dark feathers, each edged in white. Grown, thrown up and open (Chi, 2026-12-25).
   const wings = [-1, 1].map(side => {
+    if (young) {
+      const open = named(side < 0 ? "wing0" : "wing1", group(openWing({ span: 0.72, side, quills: d.quills, flight: FLIGHT, coverts: COVERT, coat: d.back, up: 0.55, point: 0.25, hand: 7, arm: 5 })));
+      open.position.set(side * 0.115, 0.07, -0.04);
+      open.rotation.set(0, side * 0.24, side * 0.1);
+      return open;
+    }
     const wing = named(side < 0 ? "wing0" : "wing1", sideWing(side, 0.33, d));
     wing.position.set(side * 0.142, 0.05, 0.05);
     wing.rotation.set(0.2, side * -0.72, side * 0.12);
@@ -126,8 +133,8 @@ export function buildParrot(young?: Young<{ d: ParrotDress; head: ParrotHead; bi
 
   // The seven, hung where a scarf's ends would be: the middle ones the longest.
   const feathers = TONGUES.map(([code, colour], i) => {
-    const off = Math.abs(i - 3), material = d.tongues[i], far = 0.66 - off * 0.052;
-    const one = plume(material, { length: far, width: 0.105, stops: tongue(colour), point: 0.12, seed: i + 2, segments: 16 });
+    const off = Math.abs(i - 3), material = d.tongues[i], far = young ? 0.6 - off * 0.02 : 0.66 - off * 0.052;
+    const one = plume(material, { length: far, width: young ? 0.13 : 0.105, stops: tongue(colour), point: 0.12, seed: i + 2, segments: 16 });
     const root = group(one.mesh);
     root.position.set((i - 3) * 0.0155, -0.195, -0.018 - off * 0.012);
     root.rotation.set(0.06, 0, Math.PI + (i - 3) * FAN);
@@ -260,14 +267,14 @@ export function buildParrot(young?: Young<{ d: ParrotDress; head: ParrotHead; bi
         const target = Math.max(one.kept ? 0.34 : 0, aurora, up >= 0 ? hold(up, 0.12) * 1.5 : 0, spoken === i ? 1.4 : 0, f.joy * Math.max(0, Math.sin(f.t * 7 - i * 0.9)) * 1.1);
         one.lit += (target - one.lit) * (1 - Math.exp(-f.dt * 7));
         one.material.emissiveIntensity = one.rest * (0.9 + Math.sin(f.t * 0.8 + i) * 0.1) + one.lit * mix(0.9, 1.3, f.night);
-        piece.turn(one.root, -raise * 0.42 - spread * 0.05, 0, o * FAN * spread * 1.15);
+        piece.turn(one.root, -raise * 0.42 - spread * 0.05, 0, o * FAN * spread * 1.15 * wide);
         one.one.pose(o * (0.05 + spread * 0.1) + Math.sin(f.c * 0.55 * flow) * mix(0.1, 0.22, f.night), mix(0.035, 0.1, f.night) + f.awake * 0.02 + f.world.study * 0.02, f.t * flow * (0.9 + f.awake * 0.7) - i * 0.5, mix(0.03, 0.09, f.night), reach, Math.sin(f.c * 0.4 + i * 0.6) * 0.1);
         glows[i].sprite.position.copy(one.one.tip).multiplyScalar(0.88);
         glows[i].set(one.lit * 0.55);
         // The light goes up it, from the end to the one who hears it.
         if (up >= 0) for (let n = 0; n < 3; n += 1) {
           const u = clamp01(up * 2.1 - n * 0.07), at = 1 - u;
-          const a = Math.PI + o * FAN * (1 + spread * 1.15);
+          const a = Math.PI + o * FAN * (1 + spread * 1.15 * wide);
           const far = one.far * reach * at;
           const j = (i % 7) * 3 + n;
           rise.set(j, one.root.position.x - Math.sin(a) * far, one.root.position.y + Math.cos(a) * far, 0.06, u > 0.01 && u < 0.99 ? 1 + (2 - n) * 0.25 : 0, f.t * 5, j);

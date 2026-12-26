@@ -1,12 +1,12 @@
 import * as THREE from "three";
 
-import { buildJellyfish } from "../companions";
+import { jumpRing } from "../station33Outfit";
 import { group, mesh } from "../outfitKit";
 import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { Tendril } from "../souls/creatures";
 import { ball, tube, type V3 } from "../souls/foxShape";
-import { beads } from "../souls/insectShape";
+import { beads, sheet } from "../souls/insectShape";
 import { AURORA, bell, BODY, PALE, dewdrop, dressOf, hanging, heart, jellyHead, onBell, skirt, VIOLET, type Bell, type Dress } from "../souls/jellyShape";
 import { ice, softArm, stood, surfaceOf, veil } from "../souls/seaShape";
 import { calmFor } from "./eyes";
@@ -19,8 +19,8 @@ import { at, behindForm, besideForm, formLife, ringForm, turned } from "./kit";
    It floats and keeps quiet, and its light grows into an aurora.
 
      0 寶寶   hanging from her earring (companions.ts)
-     1 少年   光邊水母: a light at every lappet of its rim, a stone on its
-              crown, more threads
+     1 少年   光邊水母: not a bell yet but a star of eight arms, as a young
+              one is, a light at each point, its first face in the middle
      2 成年   浮空水母: floating over her ring, a face under its bell, its arms
               and its threads hanging down over the front of it
      3 完全體 極光術士: beside her, a robe of clear skirts one over the other,
@@ -69,11 +69,59 @@ function finial(h: number, d: Dress) {
 
 // ------------------------------------------------------------- 1 少年
 
-/* 光邊水母: a light at every lappet of its rim, a stone on its crown. */
+/** What a jellyfish is before it is a bell: a star of `n` arms, a light in the point of each, its crown up and its arms in the plane of y = 0. */
+function starBell(r: number, n: number, material: THREE.Material, seed = 0) {
+  const on = (t: number, v: number): V3 => {
+    const way = v * Math.PI, point = Math.abs(Math.cos(way * n * 0.5)), cut = Math.min(1, Math.max(0, (t - 0.3) / 0.7)), far = r * t * (1 - 0.52 * cut * (1 - point ** 0.9));
+    return [Math.sin(way) * far, r * (0.2 * (1 - t ** 1.7) - 0.13 * cut ** 2 * point), Math.cos(way) * far];
+  };
+  return { on, mesh: mesh(sheet({ rows: 14, cols: n * 8, picture: 1, seed, colour: 0xffffff, closed: true, out: [0, 0.2, 1], at: on }), material) };
+}
+
+/* 光邊水母 (made again, Chi, 2026-12-25: 不應該有相似的進化): a jellyfish newly come away is no bell yet. It is a star, an
+   ephyra, eight arms with a light at the point of each; and for the first time it has a face, in the middle of them. */
 function buildYoung(): FormPiece {
-  // A little bigger than the one it was (tests/yumiSouls.test.ts: never smaller).
-  const front = group(buildJellyfish(1));
-  front.scale.setScalar(1.12);
+  const d = dressOf({ lit: 0.94, clear: 0.6 }), S = 0.245, HEAD: V3 = [0, -0.395, 0.05], R = 0.3;
+  const face = jellyHead(1, d, { scale: S, at: HEAD, calm: calmFor(1) });
+  // (Its bell is the star behind it, which does not turn with its face: it hangs by it.)
+  face.bell.removeFromParent();
+  const UP = [0, 0.02, 0.02] as const, DOWN = [0, -0.05, 0.04] as const;
+  face.look.group.position.set(...UP);
+  const outer = starBell(R, 8, d.bell, 1), inner = starBell(R * 0.72, 8, d.lining, 2);
+  inner.mesh.rotation.y = Math.PI / 8;
+  inner.mesh.position.y = -0.03;
+  outer.mesh.renderOrder = inner.mesh.renderOrder = 2;
+  const lamps = Array.from({ length: 8 }, (_, i) => at(mesh(shapes.sphere(0.0125, 10, 8), d.lamp), ...outer.on(0.985, (i / 8) * 2 - 1)));
+  const veins = Array.from({ length: 8 }, (_, i) => { const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([0.3, 0.5, 0.7, 0.88, 0.97].map(t => new THREE.Vector3(...outer.on(t, (i / 8) * 2 - 1)))), 8, 0.0034, 4); g.deleteAttribute("uv"); return mesh(g, d.heart); });
+  const star = group(outer.mesh, inner.mesh, ...lamps, ...veins);
+  star.position.set(HEAD[0], HEAD[1] + 0.012, HEAD[2] - 0.05);
+  star.rotation.x = -1.4;
+  // From under its chin, all it has yet: a frill, four short arms, threads as long as itself.
+  const ruff = at(skirt({ top: 0.045, waist: 0.035, r: 0.085, lobes: 9, pleat: 0.09, deep: 0.16, rows: 6 }, d.lining), 0, HEAD[1] - 0.15, 0.06);
+  const below = hanging(d, 0.066, 0.36, { threads: 8, arms: 4, wide: 0.07, fine: 1, seed: 2 });
+  below.all.position.set(0, HEAD[1] - 0.12, 0.05);
+  const body = tube(d.flesh(BODY), [[0, HEAD[1] - 0.06, 0.05], [0, HEAD[1] - 0.105, 0.05], [0, HEAD[1] - 0.15, 0.055]], [0.056, 0.042, 0.03], 6, 9);
+  const top = HEAD[1] + 0.012 + R * 0.98, pin = turned(at(setGem(0.02, d.crystal, d.metal, { sides: 8, claws: 5 }), 0, top + 0.012, 0.045), 0);
+  const swim = group(star, face.face, ruff, body, below.all, pin, mesh(shapes.cylinder(0.004, 0.004, Math.abs(top) - 0.03, 6), d.metal, 0, (top - 0.03) / 2 + 0.005, 0.03));
+  swim.rotation.z = 0.16;
+  const front = group(jumpRing(0.028, 0.009, d.metal), swim);
+  finerSkin(swim);
+  formLife(front, {
+    seed: 110, head: face, up: UP, down: DOWN, tilt: 0.12, snore: [0.3, -0.2, 0.2],
+    lights: [{ parent: star, at: [0, 0.03, 0], colour: VIOLET, size: 0.5, base: 0.42 }],
+    more: piece => {
+      const skirts = squeezes(piece, ruff, -0.16);
+      return f => {
+        // All eight arms clap forward at once, and open slowly: how it swims.
+        const k = beat(f.t, 0.42 + f.joy * 0.6);
+        piece.size(star, 1 - k * 0.05, 1 + k * 0.9, 1 - k * 0.05);
+        skirts(k); below.wave(f.t, f.joy, k);
+        piece.turn(swim, 0, Math.sin(f.c * 0.5) * 0.14, k * 0.05 + Math.sin(f.t * 0.7) * 0.09 + f.joy * 0.2);
+      };
+    },
+  });
+  delete face.look.head.userData.closeLook;
+  front.scale.setScalar(1.24);
   return { band: group(), front, alive: true };
 }
 

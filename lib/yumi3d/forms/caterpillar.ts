@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import { buildCaterpillar } from "../companions";
-import { group, mesh } from "../outfitKit";
+import { jumpRing } from "../station33Outfit";
+import { group, mesh, phys } from "../outfitKit";
 import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { dressOf, FORE_GLASS, GREEN, grubHead, LIME, PALE, ring, wingPair, type Dress } from "../souls/butterflyShape";
@@ -19,14 +19,15 @@ import { at, behindForm, besideForm, formLife, ringForm, turned } from "./kit";
    Patient: it eats, it sleeps in crystal, and it opens.
 
      0 寶寶   on its leaf (companions.ts)
-     1 少年   晶斑毛毛蟲: cut stones set down its back, its horns lit, the
-              buds of its wings on its shoulders
+     1 少年   晶斑毛毛蟲: off its leaf and on a thread it spun, sitting in it
+              as in a swing, a stone in every ring, its first small wings
      2 成年   水晶蛹: half out of a chrysalis of glass hanging under her
               ring, its wings still small
      3 完全體 蝶翼騎士: beside her, in plates of jade leaf, a leaf for a
               blade and one for a shield, its wings open for the first time
-     4 究極體 彩窗蝶守護: behind her, four wings of stained glass with a rose
-              window in them, tailed as a swallowtail's are
+     4 究極體 彩窗蝶守護: behind her, turned aside, four wings of stained glass closed
+              over its back into one window with a rose in it, tailed as a
+              swallowtail's are
 
    Made finer (Chi, 2026-12-15: 照這個水準做 · 草 翡翠葉脈 · 彩繪玻璃翅、葉形劍):
    the same soft animal at every age (souls/butterflyShape.ts), what it wears
@@ -45,21 +46,62 @@ const dew = (d: Dress, r: number, where: V3) => { const one = bead(where, r, d.d
 
 // ------------------------------------------------------------- 1 少年
 
-/* 晶斑毛毛蟲: cut stones down its back, its horns lit, two small leaves on its shoulders where wings will be. */
+/* 晶斑毛毛蟲 (made again, Chi, 2026-12-26: 先改這三隻): it has let go of its leaf. It has spun a thread and sits in the
+   crook of it as in a swing, long and fat, a stone in every ring of it, on its shoulders two pairs of wings no
+   bigger than its face. */
 function buildYoung(): FormPiece {
-  const jar = buildCaterpillar(({ grub, dress: d }) => {
-    grub.forEach((one, i) => {
-      if (!i) return;
-      const r = 0.0355 * (1 - Math.abs(i - 4) * 0.018) * (i === grub.length - 1 ? 0.86 : 1);
-      // One on its back, a greater one on the side the reader sees (it is turned over: that is -Z).
-      one.add(turned(at(setGem(0.0095, d.amber, d.metal, { sides: 8, claws: 4 }), 0, r * 1.04, 0), -Math.PI / 2), turned(at(setGem(i % 2 ? 0.0135 : 0.0115, d.emerald, d.metal, { sides: 8, claws: 4 }), 0, r * 0.1, -r), 0, Math.PI, 0.4));
-    });
-    // Two small leaves on its shoulders.
-    for (const [n, l, z] of [[1, 0.1, -0.008], [2, 0.076, -0.014]] as const) grub[n].add(laid(at(leaf({ length: l, width: l * 0.54, fold: 0.16, curl: 0.12, teeth: 5, seed: n + 3, colour: blush(DEEP, SPRING) }, d.leaf), -0.004, 0.028, z), [-0.42, 0.8, -0.25], [0.2, 0.2, -0.95]));
-  }, 1);
-  // A little bigger than the one it was (tests/yumiSouls.test.ts: never smaller).
-  const front = group(finerSkin(jar));
-  front.scale.setScalar(1.12);
+  const d = dressOf({ lit: 0.66, scale: 0.03 }), silk = phys(0xfffdf2, { roughness: 0.32, clearcoat: 0.7, clearcoatRoughness: 0.2, sheen: 0.6, sheenColor: new THREE.Color(0xd6f0ff) });
+  const thread = (points: readonly V3[], r: number, segments = 14) => vine(points, r, silk, { segments, around: 6, tip: 1 });
+  // The way its body goes, tail to neck: down out of the thread, along the bottom of its swing, and up to look at you.
+  const way = new THREE.CatmullRomCurve3(([[-0.085, -0.365, 0.02], [-0.145, -0.435, 0.03], [-0.15, -0.525, 0.04], [-0.085, -0.61, 0.05], [0.02, -0.645, 0.055], [0.135, -0.63, 0.06], [0.22, -0.565, 0.065], [0.255, -0.475, 0.07], [0.26, -0.395, 0.08]] as const).map(p => new THREE.Vector3(...p)), false, "centripetal");
+  const N = 13, r = 0.05, rings = Array.from({ length: N }, (_, i) => {
+    const t = i / (N - 1), p = way.getPointAt(t), to = way.getTangentAt(t), size = r * (0.66 + 0.34 * Math.sin(Math.min(1, t * 2.2) * Math.PI * 0.5)) * (i > N - 3 ? 0.95 : 1);
+    const one = group(ring(d, size, i, { feet: i > N - 4 ? "true" : i > 2 && i < 8 ? "soft" : "none" }),
+      // One stone on its back, and one on the side the reader sees.
+      turned(at(setGem(size * 0.24, d.amber, d.metal, { sides: 8, claws: 4 }), 0, size * 1.03, 0), -Math.PI / 2), at(setGem(size * (i % 2 ? 0.34 : 0.27), d.emerald, d.metal, { sides: 8, claws: 4 }), 0, size * 0.12, size * 0.98));
+    one.position.copy(p);
+    // Its feet are to the inside of the swing, to hold on with; its back and its stones are out. (Its head is on the side away from her, or she hides its face.)
+    one.rotation.z = Math.atan2(to.y, to.x) + Math.PI;
+    return one;
+  });
+  const worm = group(...rings);
+  const face = grubHead(1, d, { scale: 0.168, at: [0.263, -0.297, 0.115], horns: 0.42, nape: false, calm: calmFor(1) });
+  const UP = [0, 0.02, 0.02] as const, DOWN = [0, -0.04, 0.04] as const;
+  face.look.group.position.set(...UP);
+  const neck = tube(d.skin(LIME), [[0.26, -0.4, 0.08], [0.262, -0.355, 0.09], [0.263, -0.315, 0.1]], [0.046, 0.044, 0.041], 6, 10);
+  const wings = SIDES.map(side => {
+    const pivot = group(wingPair(d, side, 0.19, { seed: 3 }));
+    pivot.position.set(0.26 + side * 0.028, -0.41, 0.03);
+    pivot.rotation.set(0, side * -0.3, -0.1);
+    return { pivot, side };
+  });
+  // What it spun: one thread down from her, parted in two, one for its feet to hold and one wound about its tail.
+  const KNOT: V3 = [0.05, -0.175, 0.035], tail = way.getPointAt(0.1), along = way.getTangentAt(0.1);
+  const wound = [-0.024, -0.008, 0.008, 0.024].map((off, i) => { const p = way.getPointAt(0.1 + off * 1.6), one = mesh(shapes.torus(0.0435 + (i % 2) * 0.002, 0.0062, 6, 20), silk); one.position.copy(p); one.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), along); one.rotateX(Math.sin(i * 2.3) * 0.14); return one; });
+  const web = group(
+    thread([[0, -0.028, 0], [0.02, -0.09, 0.014], KNOT], 0.0062), bead(KNOT, 0.0145, silk, 9),
+    thread([KNOT, [0.135, -0.285, 0.05], [0.18, -0.405, 0.085], [0.205, -0.49, 0.09]], 0.0048),
+    thread([KNOT, [0.015, -0.26, 0.035], [-0.06, -0.345, 0.03], [tail.x + 0.01, tail.y, tail.z + 0.012]], 0.0048),
+    ...wound, dew(d, 0.012, [0.015, -0.271, 0.04]), dew(d, 0.0085, [-0.03, -0.317, 0.038]), dew(d, 0.01, [0.147, -0.325, 0.066]), dew(d, 0.008, [0.026, -0.105, 0.02]),
+  );
+  const swing = group(web, ...wings.map(w => w.pivot), worm, neck, face.face), front = group(jumpRing(0.03, 0.009, d.metal), swing);
+  finerSkin(front);
+  formLife(front, {
+    seed: 160, head: face, up: UP, down: DOWN, tilt: 0.14, body: worm, snore: [0.3, 0.1, 0.3],
+    wings: wings.map(w => ({ ...w, amp: 0.2, speed: 1.4, joy: 0.6 })),
+    more: piece => {
+      const busy = feels(piece, face.feelers);
+      return f => {
+        busy(f);
+        // It swings, a little at a time; touched, as high as it can. A wave goes along it, ring after ring.
+        const go = Math.sin(f.t * 1.25);
+        piece.turn(swing, 0, go * 0.05, go * (0.035 + f.awake * 0.045) + Math.sin(f.t * 3.4) * f.joy * 0.22);
+        rings.forEach((one, i) => { const k = Math.sin((i / (N - 1)) * Math.PI), wave = Math.sin(f.t * 2.2 - i * 0.7) * 0.004 * (0.4 + f.awake + f.joy * 2); piece.move(one, 0, k * wave, 0); });
+      };
+    },
+  });
+  delete face.look.head.userData.closeLook;
+  front.scale.setScalar(1.2);
   return { band: group(), front, alive: true };
 }
 
@@ -261,7 +303,9 @@ function buildWingKnight(): FormPiece {
 
 // ------------------------------------------------------------- 4 究極體
 
-/* 彩窗蝶守護: behind her, four wings of stained glass with a rose window in the upper ones, the day coming through them. */
+/* 彩窗蝶守護 (made again, Chi, 2026-12-25: it faced the reader with its wings out, as its knight does): behind her, turned
+   aside and upright, its four wings of stained glass closed over its back into one great window, a rose in it, the day coming
+   through; its face comes round over its shoulder. */
 function buildStainedGlass(): FormPiece {
   const d = dressOf({ lit: 0.85, scale: 0.02 }), main = d.skin(GREEN), pale = d.skin(PALE), lime = d.skin(LIME);
   const limbs = { shell: d.stem, joint: d.metal, claw: d.claw };
@@ -299,7 +343,7 @@ function buildStainedGlass(): FormPiece {
   const hinge = at(group(tail.whole, bead([0, -0.985, 0.262], 0.034, d.tip, 8)), 0, -0.16, -0.06);
 
   const face = grubHead(4, d, { scale: 0.84, at: [-0.05, 1.0, 0.24], calm: calmFor(4), feelers: [[0, 0, 0], [0.07, 0.32, 0.12], [0.26, 0.64, 0.08], [0.58, 0.8, -0.06]], beads: 10 });
-  face.face.rotation.y = 0.12;
+  face.face.rotation.y = -0.62;
   const UP = [0, 0.08, 0.06] as const, DOWN = [0, -0.08, 0.12] as const;
   face.look.group.position.set(...UP);
   // A crown of it: the knight's helm grown out, a sprig of gold with dew at its ends.
@@ -311,17 +355,20 @@ function buildStainedGlass(): FormPiece {
   })));
 
   const wings = SIDES.map(side => {
-    const pivot = group(wingPair(d, side, 2.1, { rose: true, seed: 5, raise: 4, hind: 0.86 }));
+    const pivot = group(wingPair(d, side, 2.1, { rose: true, seed: 5, raise: 16, hind: 0.86 }));
     pivot.position.set(side * 0.09, 0.34, -0.24);
-    pivot.rotation.y = side * 0.08;
+    pivot.rotation.y = side * 1.16;
     return pivot;
   });
-  const front = group(body, hinge, face.face, ...wings);
+  const aside = group(body, hinge, face.face, ...wings);
+  aside.rotation.set(0.14, 0.98, 0, "YXZ");
+  aside.position.x = 0.42;
+  const front = group(aside);
   finerSkin(front);
   formLife(front, {
     seed: 167, head: face, up: UP, down: DOWN, body,
     wings: wings.map((pivot, i) => ({ pivot, side: i ? 1 : -1, amp: 0.12, speed: 0.4, joy: 0.35 })),
-    lights: [{ at: [0, 0.2, 0.52], colour: 0xffd88a, size: 0.7, base: 0.75 }],
+    lights: [{ parent: aside, at: [0, 0.2, 0.52], colour: 0xffd88a, size: 0.7, base: 0.75 }],
     more: piece => {
       const glass = d.glass as THREE.MeshStandardMaterial, rest = glass.emissiveIntensity, busy = feels(piece, face.feelers, 0.7);
       piece.whenStill(() => { glass.emissiveIntensity = rest; });

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import { buildSnail } from "../companions";
-import { group, mesh } from "../outfitKit";
+import { TUBE_FRONT, TUBE_RADIUS } from "../anatomy";
+import { group, mesh, phys } from "../outfitKit";
 import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { ball, tube, type V3 } from "../souls/foxShape";
@@ -19,8 +19,8 @@ import { at, behindForm, besideForm, formLife, ringForm, turned } from "./kit";
    Slow and steady: its shell keeps time, and at last it keeps the stars.
 
      0 寶寶   walking her brow (companions.ts)
-     1 少年   螺旋蝸牛: honey crystal all along the seam of its shell, the tips
-              of its short horns lit
+     1 少年   螺旋蝸牛: drawn in under a house of clear amber too big for it,
+              round as a ball, looking out from its door
      2 成年   時鐘蝸牛: sliding along the top of her ring, a clock in its shell
               that tells her own hour
      3 完全體 慢步騎士: beside her on its one foot, in mail wound round it as its
@@ -37,11 +37,54 @@ const SIDES = [-1, 1] as const;
 
 // ------------------------------------------------------------- 1 少年
 
-/* 螺旋蝸牛: a line of honey crystal along the seam of its shell, its short horns lit at their tips. */
+/** What its house is of while it is young: amber, smooth as a drop of honey, its colours in its points. (As ice, cut in facets, its great whorl was a mosaic.) */
+const amberHouse = (): Dress["house"] => phys(0xffffff, { roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.05, vertexColors: true, side: THREE.DoubleSide, emissive: 0xff7a10, emissiveIntensity: 0.1, envMapIntensity: 1.15 }) as unknown as Dress["house"];
+
+/* 螺旋蝸牛 (made again, Chi, 2026-12-25: 不應該有相似的進化): its house has grown first, to clear amber, and is more than
+   it can fill. It has drawn itself in under it, round as a ball, and looks out from its door with its two horns up. */
 function buildYoung(): FormPiece {
-  // A little bigger than the one it was (tests/yumiSouls.test.ts: never smaller).
-  const front = group(buildSnail(1));
-  front.scale.setScalar(1.12);
+  const d = { ...dressOf({ lit: 0.66, scale: 0.015 }), house: amberHouse() }, main = d.skin(FLESH), pale = d.skin(CREAM, true);
+  const light = new THREE.Color(0xf79a26), honey = new THREE.Color(0xc84c06), deep = new THREE.Color(0x4e1402);
+  // Darker toward its first turns, down in its seam, and in fine lines across it, a line for every rest it took.
+  const home = houseOf(d, { rows: 128, around: 20, colour: (t, v, c) => { c.copy(light).lerp(honey, 0.35 + 0.65 * (1 - t) + 0.25 * Math.sin(t * 9 + v)).lerp(deep, Math.min(0.86, Math.abs(v) ** 5 * 0.75 + Math.max(0, 1 - t * 1.6) * 0.45 + Math.max(0, Math.sin(t * 128)) ** 6 * 0.42)); } });
+  const tip = Math.max(...[-1, -0.5, 0, 0.5, 1].map(v => home.on(0.02, v, 0).at[2])) - 0.002;
+  const house = group(home.shell, crystalSeam(home, d.crystal, { from: 0.55, to: 0.985, n: 16, v: 0.72, r: 0.0105, h: 0.05, seed: 1 }), alongWhorl(home, 0.1, 0.985, 0.56, 0.0042, d.gold, { lift: 0.001, steps: 54, sides: 4 }), at(setGem(0.018, d.crystal, d.gold, { sides: 8, claws: 5 }), 0, 0, tip));
+  house.position.set(0.045, 0.3, -0.03);
+  house.rotation.set(0, -0.4, 0.62);
+  house.scale.setScalar(1.92);
+  // Hardly more of it out than its face: a short foot drawn up under its house, and the roll of its mantle round the door.
+  const line: readonly V3[] = [[0.2, 0.016, 0], [0.1, 0.034, 0], [-0.02, 0.046, 0], [-0.13, 0.05, 0], [-0.22, 0.044, 0]];
+  const body = group(tube(main, line, [0.014, 0.05, 0.068, 0.07, 0.044], 18, 12),
+    ...SIDES.map(side => tube(pale, Array.from({ length: 8 }, (_, i): V3 => { const u = i / 7; return [0.19 - u * 0.4, 0.01 + Math.sin(i * 2.4) * 0.004, side * (0.018 + 0.062 * Math.sin(u * Math.PI * 0.9))]; }), [0.009, 0.0165, 0.011], 16, 7)));
+  const soft = group(tube(main, [[-0.04, 0.09, 0], [-0.11, 0.125, 0], [-0.18, 0.145, 0]], [0.08, 0.086, 0.074], 7, 11));
+  const face = snailHead(1, d, { scale: 0.215, at: [-0.235, 0.165, 0.02], long: 0.62, calm: calmFor(1) });
+  face.face.rotation.y = -Math.PI / 2 + 0.95;
+  const UP = [0, 0.02, 0.02] as const, DOWN = [0, -0.05, -0.12] as const;
+  face.look.group.position.set(...UP);
+  const snail = group(finerSkin(group(body, soft, face.face, house), 5200));
+  // Mounted as the little one is (companions.ts, buildSnail): walking the upper edge of her brow, three quarters to the reader.
+  const path = group(group(snail)), lean = 0.62, out = new THREE.Vector3(Math.cos(lean), Math.sin(lean), 0), way = new THREE.Vector3(0, 0, 1);
+  path.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(way, out, new THREE.Vector3().crossVectors(way, out)));
+  path.position.set(Math.cos(lean) * (TUBE_RADIUS + 0.034), Math.sin(lean) * (TUBE_FRONT + 0.034), 0);
+  path.userData.stands = 0.7;
+  snail.scale.setScalar(1.3);
+  const front = group(path);
+  formLife(front, {
+    seed: 150, head: face, up: UP, down: DOWN, tilt: 0.1, body: soft, snore: [0.3, 0.6, 0.3],
+    lights: [{ parent: house, at: [0, 0, 0.08], colour: HONEY, size: 0.34, base: 0.4 }],
+    more: piece => {
+      const lives = snailLives(piece, face, 150);
+      return f => {
+        lives(f);
+        // Its house is too big for it: it rocks with every breath, and comes down over its eyes when it is shy.
+        const shy = f.act(7, 6, 2.6), k = shy >= 0 ? Math.sin(shy * Math.PI) ** 2 * f.awake : 0;
+        piece.turn(house, 0, 0, Math.sin(f.t * 1.1) * 0.035 + k * 0.16 + (1 - f.awake) * 0.1);
+        piece.size(snail, 1 + Math.sin(f.t * 1.1) * 0.012, 1 - Math.sin(f.t * 1.1) * 0.012 + f.joy * 0.05, 1);
+        piece.turn(snail, 0, 0, Math.sin(f.c * 0.4) * 0.05 * f.awake);
+      };
+    },
+  });
+  delete face.look.head.userData.closeLook;
   return { band: group(), front, alive: true };
 }
 
