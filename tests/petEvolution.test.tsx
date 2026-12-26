@@ -275,7 +275,7 @@ describe("on the home", () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(900); });
     expect(screen.getByRole("dialog", { name: /evolving/i })).toBeTruthy();
     // Out of sight, then dressed, and only then the film.
-    expect(did).toEqual(["covered", "dressed", "plays"]);
+    expect(did).toEqual(["covered", "dressed", "shown", "covered", "plays"]);
     const { formOf, ripePets } = await import("@/lib/shop/family");
     expect(formOf("pal-fox")).toBe(2);
     expect(ripePets()).toHaveLength(1);

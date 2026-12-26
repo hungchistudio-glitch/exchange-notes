@@ -13,6 +13,7 @@ import { makeScripture } from "./scripture";
 import { lavaHeart, layerForm, makeCocoon, makeFlash, makeFloor, type Cocoon } from "./cocoons";
 import { makeGrains, type GrainField } from "./grains";
 import { beforeAces, makeLens, type Lens } from "./post";
+import { drawOnceEach } from "./warm";
 import { sampleGrains, seeded } from "./sample";
 import { changeSeconds, grainCount, grandeur, momentAt, PHASES, playRate, skipTo, type EvolutionMoment, type EvolutionStage, type PhaseName } from "./timeline";
 
@@ -65,6 +66,8 @@ export type EvolutionOptions = {
 
 export type Evolution = {
   element: PetElement;
+  /** Everything it draws has been drawn once, out of sight (warm.ts): waited for before `start`. */
+  warmed: Promise<void>;
   start(): void;
   skip(): void;
   /** Where the new form's middle is on the canvas, in its css px. */
@@ -312,6 +315,11 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
   const running = (x: number) => x > 0 && x < 1;
   const shadowR = floor.uniforms.uShadowR.value;
 
+  const paint = (eye: THREE.PerspectiveCamera) => {
+    if (lens) lens.render(scene, eye);
+    else renderer.render(scene, eye);
+  };
+
   const draw = (now: number) => {
     if (disposed) return;
     const dt = last ? Math.min(0.1, Math.max(0, (now - last) / 1000)) : 0;
@@ -450,8 +458,8 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
       focusAt.copy(core).applyMatrix4(table.matrixWorld);
       const aperture = 2.2 * smooth(0, 0.6, m.break) * (1 - smooth(0, 0.8, m.reveal));
       lens.set(camera.position.distanceTo(focusAt), aperture, (night ? 1 : 0.5) * (1 + 1.4 * burst));
-      lens.render(scene, camera);
-    } else renderer.render(scene, camera);
+    }
+    paint(camera);
     if (m.done && options.at === undefined) {
       cue("done", true);
       return;
@@ -461,6 +469,7 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
 
   return {
     element,
+    warmed: drawOnceEach({ renderer, scene, camera, paint, gone: () => disposed }).catch(() => undefined),
     start() {
       if (disposed) return;
       clock = 0;

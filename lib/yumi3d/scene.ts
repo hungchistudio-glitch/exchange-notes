@@ -360,6 +360,8 @@ export type YumiSceneHandle = {
   catchUp?(): Promise<void>;
   /** Wholly under something else (an evolution's studio): she lives on and is not drawn. */
   setCovered?(covered: boolean): void;
+  /** While she is covered: what she has put on is drawn once, a material at a time, so nothing waits for it when she is seen (evolution/warm.ts). */
+  drawAhead?(): Promise<void>;
   /**
    * A form of a little one as a shadow, a picture's URL, or null (Chi,
    * 2026-12-13: 下一形態剪影; formShadow.ts). Drawn with this renderer
@@ -1923,6 +1925,13 @@ export function createYumiScene(
 
     setCovered(next) {
       covered = next;
+    },
+
+    async drawAhead() {
+      const { drawOnceEach, neverDrawn } = await import("./evolution/warm");
+      const gone = () => disposed || !covered;
+      if (gone()) return;
+      await drawOnceEach({ renderer, scene, camera, objects: neverDrawn(renderer, scene), patience: 1000, paint: eye => renderer.render(scene, eye), gone });
     },
 
     mouthOf(id) {
