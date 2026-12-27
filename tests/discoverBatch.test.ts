@@ -20,6 +20,14 @@ describe("Discover editorial balance", () => {
     expect(selectDiscoverBatch([card("art", " Art ")])).toHaveLength(1);
     expect(selectDiscoverBatch([])).toEqual([]);
   });
+  it("changes publisher for the second story only while the other's is about as new", () => {
+    const at = (id: string, sourceName: string, publishedAt: string) => ({ ...card(id, "Technology", sourceName), publishedAt });
+    const newest = at("a", "The Guardian", "2026-10-05T12:00:00Z");
+    const next = at("b", "The Guardian", "2026-10-05T08:00:00Z");
+    const ids = (cards: DailyNewsCard[]) => selectDiscoverBatch(cards).slice(0, 2).map(c => c.id);
+    expect(ids([newest, next, at("c", "Ars Technica", "2026-10-04T20:00:00Z")])).toEqual(["a", "c"]);
+    expect(ids([newest, next, at("c", "Ars Technica", "2026-10-01T12:00:00Z")])).toEqual(["a", "b"]);
+  });
   it("never repeats an article even when the pool contains different row IDs", () => {
     const original = card("art", "Art");
     expect(selectDiscoverBatch([original, { ...original, itemId: "duplicate-row" }, card("other", "Art")]).map(c => c.id)).toEqual(["art", "other"]);

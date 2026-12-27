@@ -87,4 +87,15 @@ describe("C2 multilingual editorial generation", () => {
     expect(result.some(a => a.sourceName === "Ars Technica")).toBe(true);
     expect(result.find(a => a.category === "Taiwan")?.sourceName).toBe("Focus Taiwan");
   });
+  it("makes up for slots with nothing new by a second story, after every slot's first", async () => {
+    mocks.rss.mockImplementation(async (source: { name: string }, category: string) =>
+      ["Hyperallergic", "The Japan Times"].includes(source.name)
+        ? [1, 2, 3].map(n => ({ ...article, sourceName: source.name, category, url: `https://publisher.example/${source.name}/${n}` }))
+        : []);
+    const pick = async (wanted?: number) => (await selectTodaysArticles(() => false, wanted)).map(a => a.url.slice(-1) + a.category);
+    expect(await pick()).toEqual(["1Art", "1Japan"]);
+    expect(await pick(5)).toEqual(["1Art", "1Japan", "2Art", "2Japan", "3Art"]);
+    // Asked for more than there is, it stops at what there is.
+    expect(await pick(12)).toHaveLength(6);
+  });
 });

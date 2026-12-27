@@ -26,16 +26,20 @@ export const GUARDIAN_SHOPPING_PATH = "/thefilter/";
 
 export const RSS_SOURCES = {
   hyperallergic: {
-    name: "Hyperallergic", url: "https://hyperallergic.com/rss/",
+    name: "Hyperallergic", url: "https://hyperallergic.com/latest/rss/",
     articleHosts: ["hyperallergic.com"], imageHosts: ["storage.ghost.io"],
   },
   artnews: {
     name: "ARTnews", url: "https://www.artnews.com/feed/",
     articleHosts: ["www.artnews.com", "artnews.com"], imageHosts: ["www.artnews.com"],
   },
+  /* The whole site's feed, kept to its Tech and AI stories: the Technology
+     Lab section's own feed had a story every few days, the newest nine days
+     old on 2026-12-27. */
   ars: {
-    name: "Ars Technica", url: "https://feeds.arstechnica.com/arstechnica/technology-lab",
+    name: "Ars Technica", url: "https://feeds.arstechnica.com/arstechnica/index",
     articleHosts: ["arstechnica.com"], imageHosts: ["cdn.arstechnica.net"],
+    includeCategories: ["Tech", "AI"],
   },
   vogue: {
     name: "Vogue", url: "https://www.vogue.com/feed/rss",
@@ -80,7 +84,7 @@ export const RSS_SOURCES = {
  * article's opening body, so the API stays first and these only stand in.
  *
  * Edition-prefixed where the bare path redirects by the reader's country
- * (technology, environment): the adapter refuses redirects.
+ * (technology, environment): where it leads would depend on the server.
  */
 const guardianFeed = (path: string): RssSource => ({
   name: "The Guardian",

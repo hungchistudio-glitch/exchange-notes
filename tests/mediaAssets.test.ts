@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it, vi } from "vitest";
 
 import { AssetWriteError, commitCapture, removeAssets } from "@/lib/media/assets";
@@ -172,5 +174,14 @@ describe("recognising a document", () => {
     expect(isPdf(new File([""], "notes.txt", { type: "text/plain" }))).toBe(
       false,
     );
+  });
+
+  /* pdf.js's ordinary build needs a browser of the last few months, and no
+     document opened on an iPhone older than that (2026-12-27). jsdom cannot
+     draw one, so what is held here is which build is asked for. */
+  it("asks pdf.js for the build that older iPhones can run, worker included", () => {
+    const asked = readFileSync("lib/media/pdf.ts", "utf8").match(/"pdfjs-dist[^"]*"/g) ?? [];
+    expect(asked).toHaveLength(3);
+    expect(asked.every((path) => path.startsWith('"pdfjs-dist/legacy/build/'))).toBe(true);
   });
 });

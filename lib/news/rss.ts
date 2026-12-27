@@ -2,7 +2,17 @@ import { XMLParser } from "fast-xml-parser";
 import type { NewsArticle, RssSource } from "./sources";
 
 const MAX_FEED_BYTES = 2_000_000;
-const MAX_AGE_MS = 14 * 86_400_000;
+/*
+ * No story older than this enters the pool, from any source (lib/dailyNews.ts
+ * holds the Guardian's API to it too).
+ *
+ * It was fourteen days for a feed and no limit at all for the API, so a
+ * section that had nothing new gave its newest unused story whatever its
+ * age: the Guardian's Art and Fashion put stories of 5 and 9 days on the
+ * front of the page (2026-12-27). Three days still reaches from a Monday
+ * night to the Friday before, when the art papers rest.
+ */
+export const MAX_STORY_AGE_MS = 3 * 86_400_000;
 const parser = new XMLParser({
   ignoreAttributes: false, parseTagValue: false, trimValues: true,
   processEntities: true, htmlEntities: true,
@@ -51,7 +61,7 @@ export function parseRssArticles(xml: string, source: RssSource, category: strin
     if (source.excludeCategories?.some(label => categories.includes(label.toLowerCase()))) return [];
     if (source.includeCategories && !source.includeCategories.some(label => categories.includes(label.toLowerCase()))) return [];
     if (url && source.excludePaths?.some(path => new URL(url).pathname.startsWith(path))) return [];
-    if (!url || used.has(url) || !title || !Number.isFinite(published) || published > now + 3_600_000 || published < now - MAX_AGE_MS) return [];
+    if (!url || used.has(url) || !title || !Number.isFinite(published) || published > now + 3_600_000 || published < now - MAX_STORY_AGE_MS) return [];
     // Ignore recruiting, shopping roundups and paid placements in mixed feeds.
     if (/\b(sponsored|is hiring|job listings?|shop (?:now|the)|best .{0,35} to buy)\b/i.test(title)) return [];
     const content = plain(item["content:encoded"]);
@@ -77,12 +87,35 @@ export function parseRssArticles(xml: string, source: RssSource, category: strin
   }).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 }
 
+/** Where a feed says it has moved to, if that is still the same https host. */
+function movedTo(response: Response, from: string): string | null {
+  const location = response.headers.get("location");
+  if (response.status < 300 || response.status >= 400 || !location) return null;
+  try {
+    const next = new URL(location, from);
+    return next.origin === new URL(from).origin && next.href !== from ? next.href : null;
+  } catch { return null; }
+}
+
+/*
+ * One redirect is followed, and only within the feed's own host. All of them
+ * were refused until 2026-12-27, and when Hyperallergic moved its feed from
+ * /rss/ to /latest/rss/ the first Art slot went quiet for weeks with nothing
+ * but a warning a night in the log.
+ */
 export async function fetchRssArticles(source: RssSource, category: string): Promise<NewsArticle[]> {
-  const response = await fetch(source.url, {
-    cache: "no-store", signal: AbortSignal.timeout(6_000),
+  const signal = AbortSignal.timeout(6_000);
+  const ask = (url: string) => fetch(url, {
+    cache: "no-store", signal,
     headers: { Accept: "application/rss+xml, application/xml, text/xml", "User-Agent": "ExchangeNotes/1.0 (RSS reader)" },
-    redirect: "error",
+    redirect: "manual",
   });
+  let response = await ask(source.url);
+  const moved = movedTo(response, source.url);
+  if (moved) {
+    console.warn(`${source.name} feed has moved to ${moved}; update lib/news/sources.ts`);
+    response = await ask(moved);
+  }
   if (!response.ok) throw new Error(`${source.name} feed returned ${response.status}`);
   if (!response.body || Number(response.headers.get("content-length")) > MAX_FEED_BYTES) return [];
   const reader = response.body.getReader();

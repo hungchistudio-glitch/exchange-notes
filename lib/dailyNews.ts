@@ -13,7 +13,7 @@ import { askText } from "@/lib/ai/askText";
  */
 export type { DailyNewsCard, VocabularyItem } from "@/lib/types/dailyNews";
 import { GUARDIAN_SHOPPING_PATH, NEWS_SLOTS, type NewsArticle, type NewsSlot } from "@/lib/news/sources";
-import { fetchRssArticles } from "@/lib/news/rss";
+import { fetchRssArticles, MAX_STORY_AGE_MS } from "@/lib/news/rss";
 import { hasAdvancedVocabularyDiversity, isNewsSourceAnchor } from "@/lib/news/vocabulary";
 import { toTraditional } from "@/lib/chinese/toTraditional";
 
@@ -216,6 +216,11 @@ async function fetchSlotCandidates(
 
   for (const result of results) {
     if (result.type !== "article") {
+      continue;
+    }
+
+    // Newest first is not new: a quiet section's newest can be a week old.
+    if (!(Date.parse(result.webPublicationDate) >= Date.now() - MAX_STORY_AGE_MS)) {
       continue;
     }
 
@@ -440,9 +445,14 @@ export type DailyNewsPoolItem = {
  * producing a card the pool then rejects on its unique constraint. Asking
  * `isIngested` first means a slow news day costs one Guardian request and
  * nothing else.
+ *
+ * With `wanted`, slots that have nothing new enough are made up for by a
+ * second story from the others, after every slot has given its first: the
+ * lists are already here, and the night need not wait for its next run.
  */
 export async function selectTodaysArticles(
-  isIngested: (url: string) => boolean
+  isIngested: (url: string) => boolean,
+  wanted = 0,
 ): Promise<NewsArticle[]> {
   const guardianApiKey = process.env.GUARDIAN_API_KEY;
 
@@ -486,18 +496,23 @@ export async function selectTodaysArticles(
   const chosen: NewsArticle[] = [];
   const takenThisRun = new Set<string>();
 
-  for (const candidates of candidateLists) {
-    // A query slot and a section slot can surface the same article — the
-    // Taiwan query returns whatever section that story was filed under — so
-    // this run's own picks are checked alongside the pool's.
-    const pick = candidates.find(
-      (article) => !isIngested(article.url) && !takenThisRun.has(article.url)
-    );
+  for (let round = 0; round === 0 || chosen.length < wanted; round++) {
+    const before = chosen.length;
+    for (const candidates of candidateLists) {
+      if (round > 0 && chosen.length >= wanted) break;
+      // A query slot and a section slot can surface the same article — the
+      // Taiwan query returns whatever section that story was filed under — so
+      // this run's own picks are checked alongside the pool's.
+      const pick = candidates.find(
+        (article) => !isIngested(article.url) && !takenThisRun.has(article.url)
+      );
 
-    if (!pick) continue;
+      if (!pick) continue;
 
-    takenThisRun.add(pick.url);
-    chosen.push(pick);
+      takenThisRun.add(pick.url);
+      chosen.push(pick);
+    }
+    if (chosen.length === before) break;
   }
 
   return chosen;

@@ -128,16 +128,33 @@ describe("a key the Guardian takes", () => {
           type: "article",
           webTitle: "Taiwan votes",
           webUrl: "https://www.theguardian.com/world/2026/nov/14/api",
-          webPublicationDate: "2026-11-14T10:00:00Z",
+          webPublicationDate: new Date(Date.now() - 3_600_000).toISOString(),
           fields: { trailText: "Trail", bodyText: "Body ".repeat(120) },
         }],
       },
     })));
     mocks.rss.mockResolvedValue([]);
 
-    await selectTodaysArticles(() => false);
+    const chosen = await selectTodaysArticles(() => false);
+    expect(chosen.map((article) => article.title)).toContain("Taiwan votes");
     const feedsRead = mocks.rss.mock.calls.map(([source]) => (source as { url: string }).url);
     expect(feedsRead.some((url) => url.includes("theguardian.com"))).toBe(false);
+  });
+
+  /* A quiet section's newest was taken whatever its age: Art and Fashion
+     stories of 5 and 9 days came out as the day's (2026-12-27). */
+  it("takes nothing older than three days from the API either, nor an undated story", async () => {
+    vi.stubEnv("GUARDIAN_API_KEY", "good-key");
+    const day = 86_400_000;
+    const result = (name: string, webPublicationDate: string) => ({
+      type: "article", webTitle: `Taiwan ${name}`, webUrl: `https://www.theguardian.com/${name}`, webPublicationDate,
+      fields: { trailText: "Trail", bodyText: "Body ".repeat(120) },
+    });
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ response: { results: [
+      result("undated", ""), result("nine-days", new Date(Date.now() - 9 * day).toISOString()), result("two-days", new Date(Date.now() - 2 * day).toISOString()),
+    ] } })));
+    mocks.rss.mockResolvedValue([]);
+    expect((await selectTodaysArticles(() => false, 12)).map((article) => article.title)).toEqual(["Taiwan two-days"]);
   });
 });
 
