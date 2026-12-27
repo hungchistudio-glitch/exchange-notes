@@ -43,6 +43,10 @@ describe("publisher RSS ingestion", () => {
     const xml = feed(item().replace("05 Oct", "01 Sep"), item().replace("05 Oct", "06 Oct"), item().replace(/<pubDate>.*?<\/pubDate>/, ""), item().replace(description, "A short teaser."));
     expect(parseRssArticles(xml, source, "Fashion", now)).toEqual([]);
   });
+  it("takes nothing older than three days", () => {
+    const xml = feed(item().replace("05 Oct", "03 Oct"), item("", "https://www.vogue.com/article/old").replace("05 Oct", "02 Oct"));
+    expect(parseRssArticles(xml, source, "Fashion", now).map(a => a.url)).toEqual(["https://www.vogue.com/article/sample"]);
+  });
   it("does not expand DTDs or parse oversized feeds", () => {
     expect(parseRssArticles('<!DOCTYPE rss [<!ENTITY bad "payload">]>' + feed(item()), source, "Fashion", now)).toEqual([]);
     expect(parseRssArticles("x".repeat(2_000_001), source, "Fashion", now)).toEqual([]);
@@ -55,7 +59,28 @@ describe("publisher RSS ingestion", () => {
     }))));
     expect(await fetchRssArticles(source, "Fashion")).toEqual([]);
     expect(cancel).toHaveBeenCalledOnce();
-    expect(fetch).toHaveBeenCalledWith(source.url, expect.objectContaining({ redirect: "error", cache: "no-store", signal: expect.any(AbortSignal) }));
+    expect(fetch).toHaveBeenCalledWith(source.url, expect.objectContaining({ redirect: "manual", cache: "no-store", signal: expect.any(AbortSignal) }));
+  });
+  /* Hyperallergic moved its feed, and every redirect was refused: the first
+     Art slot gave nothing for weeks (2026-12-27). */
+  it("follows a feed that moved within its own host, once, and says so", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const recent = item().replace("Mon, 05 Oct 2026 12:00:00 GMT", new Date(Date.now() - 3_600_000).toUTCString());
+    const moved = (location: string) => new Response(null, { status: 301, headers: { location } });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(moved("/latest/rss/")).mockResolvedValueOnce(new Response(feed(recent))));
+    expect(await fetchRssArticles(source, "Fashion")).toHaveLength(1);
+    expect(fetch).toHaveBeenLastCalledWith("https://www.vogue.com/latest/rss/", expect.anything());
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("has moved to"));
+
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => moved("/again/")));
+    await expect(fetchRssArticles(source, "Fashion")).rejects.toThrow("returned 301");
+    expect(fetch).toHaveBeenCalledTimes(2);
+    warn.mockRestore();
+  });
+  it.each(["https://elsewhere.example/feed", "http://www.vogue.com/feed/rss", "https://www.vogue.com.evil.example/", "file:///etc/hosts"])("does not follow a feed to %s", async (location) => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 302, headers: { location } })));
+    await expect(fetchRssArticles(source, "Fashion")).rejects.toThrow("Vogue feed returned 302");
+    expect(fetch).toHaveBeenCalledOnce();
   });
   it("reports a publisher outage to the per-source fallback", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 503 })));

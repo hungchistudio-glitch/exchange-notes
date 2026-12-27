@@ -80,7 +80,7 @@ export async function refillDailyNewsPool(
     (existing ?? []).map((row) => row.source_url as string),
   );
 
-  const candidates = await selectTodaysArticles((url) => ingested.has(url));
+  const candidates = await selectTodaysArticles((url) => ingested.has(url), limit);
   /* The categories the night lacks first, one story each, so a run fills
      World, Japan and Korea before a third Art story (fourteen slots, twelve
      cards); stable otherwise, keeping the slots' own order. */

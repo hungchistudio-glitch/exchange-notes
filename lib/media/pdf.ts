@@ -44,7 +44,7 @@ export class PdfRenderError extends Error {
   }
 }
 
-type PdfModule = typeof import("pdfjs-dist");
+type PdfModule = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
 
 let modulePromise: Promise<PdfModule> | null = null;
 
@@ -56,11 +56,18 @@ let modulePromise: Promise<PdfModule> | null = null;
  * initialised before they are needed — putting it in the camera screen's
  * bundle would slow down opening the camera for everyone in order to speed
  * up a file import for a few.
+ *
+ * The legacy build, both halves of it, because the ordinary one asks for the
+ * newest of browsers: it calls Map.getOrInsertComputed, which an iPhone a
+ * few versions behind does not have, so every document there failed with
+ * "could not be opened" while Chrome drew it (2026-12-27, in WebKit). The
+ * same library with what is missing filled in, about 60 KB more, and only
+ * for whoever opens a document.
  */
 async function loadPdfjs(): Promise<PdfModule> {
   if (!modulePromise) {
     modulePromise = (async () => {
-      const pdfjs = await import("pdfjs-dist");
+      const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
 
       /*
        * The worker is what keeps parsing off the main thread, which for a
@@ -69,7 +76,7 @@ async function loadPdfjs(): Promise<PdfModule> {
        * asset rather than expecting it to be served from a CDN.
        */
       pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-        "pdfjs-dist/build/pdf.worker.min.mjs",
+        "pdfjs-dist/legacy/build/pdf.worker.min.mjs",
         import.meta.url,
       ).toString();
 
