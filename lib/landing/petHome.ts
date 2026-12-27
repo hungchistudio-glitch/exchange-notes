@@ -30,13 +30,21 @@ const DRESS_PATIENCE = 10_000;
 /* Where she stands in the card, in its width and height, for each form she
    wears: a grown one lies on top of her, a knight stands at her side and a
    guardian behind her, and each needs its room. `near`: how much of the card
-   half of it fills once the camera has come. */
-const PLACES: Readonly<Record<GrowthStage, { x: number; y: number; r: number; near: number }>> = {
-  0: { x: 0.5, y: 0.48, r: 0.29, near: 1 },
-  1: { x: 0.5, y: 0.5, r: 0.28, near: 1 },
-  2: { x: 0.5, y: 0.58, r: 0.26, near: 0.86 },
-  3: { x: 0.58, y: 0.55, r: 0.25, near: 0.78 },
-  4: { x: 0.55, y: 0.62, r: 0.215, near: 0.7 },
+   half of it fills once the camera has come, and `up` how far down the card
+   its middle is then. A grown one's middle is its head, for a portrait; what
+   it has become is the whole of it, so its head stands higher here and the
+   camera further back (Chi, 2026-12-26: 看見寵物變進化). */
+const PLACES: Readonly<Record<GrowthStage, { x: number; y: number; r: number; near: number; up: number }>> = {
+  0: { x: 0.5, y: 0.48, r: 0.29, near: 1.06, up: 0.5 },
+  1: { x: 0.5, y: 0.5, r: 0.28, near: 1.06, up: 0.5 },
+  2: { x: 0.5, y: 0.58, r: 0.26, near: 0.66, up: 0.42 },
+  3: { x: 0.58, y: 0.55, r: 0.25, near: 0.54, up: 0.34 },
+  4: { x: 0.55, y: 0.62, r: 0.215, near: 0.55, up: 0.4 },
+};
+/* The fawn is measured with the wreath and the swing it is in; the grown whale leaps up and away from its head. */
+const ITS_OWN: Readonly<Record<string, Partial<Record<GrowthStage, { near: number; up: number }>>>> = {
+  "hatch-forest-fawn": { 0: { near: 1.18, up: 0.48 }, 1: { near: 1.12, up: 0.5 } },
+  "hatch-star-whale": { 2: { near: 0.56, up: 0.6 } },
 };
 
 export type PetHome = {
@@ -44,8 +52,8 @@ export type PetHome = {
   ready: Promise<boolean>;
   /** Her scene, as the evolution's film asks for it. */
   scene(): YumiSceneHandle | null;
-  /** Puts it in that form; resolved once it is whole and on the screen. */
-  wear(stage: GrowthStage): Promise<void>;
+  /** Puts it in that form; resolved once it is whole and on the screen. `unseen`: something covers it, so the camera is there at once. */
+  wear(stage: GrowthStage, unseen?: boolean): Promise<void>;
   /** The camera up to it, or back to all of her. */
   closer(on: boolean): void;
   /** Whether that point of the window is on it, or just beside it. */
@@ -62,6 +70,8 @@ export type PetHome = {
   /** Waiting for an answer: awake until told otherwise. */
   attend(waiting: boolean): void;
   speak: OnSyllable;
+  /** Its mouth open for that long, ms: something is coming. */
+  gape(ms: number): void;
   /** A mouthful: its mouth opens and shuts, and its body feels it. */
   gulp(): void;
   /** Trembling, its element's light at its feet: ready to evolve. */
@@ -94,6 +104,10 @@ export function createPetHome(canvas: HTMLCanvasElement, id: string, options: {
     tellSouls({ grown: told });
   };
   const stir = () => { touchedAt = performance.now(); };
+  /* The phoenix chick, glad enough, burns away and is born again three
+     seconds later (lib/yumi3d/hatchlings.ts). For a word remembered, not
+     while it is being fed or asked: there would be nobody there. */
+  const calmly = (strength: number) => (id === "hatch-phoenix" && form === 0 && strength < 1 ? Math.min(strength, 0.2) : strength);
 
   /* From afar all of her and of it, on her floor; close, it in the middle of the card. */
   const place = () => {
@@ -113,7 +127,8 @@ export function createPetHome(canvas: HTMLCanvasElement, id: string, options: {
   const approach = (immediate = false) => {
     const { width, height } = size;
     if (!close || !width || !height) return;
-    handle?.lookClosely?.({ id, x: width / 2, y: height * 0.5, r: Math.min(width * 0.31, height * 0.33) * PLACES[form].near }, immediate);
+    const { near, up } = ITS_OWN[id]?.[form] ?? PLACES[form];
+    handle?.lookClosely?.({ id, x: width / 2, y: height * up, r: Math.min(width * 0.31, height * 0.33) * near, exact: true }, immediate);
   };
   const measure = () => {
     size.width = canvas.clientWidth;
@@ -153,6 +168,7 @@ export function createPetHome(canvas: HTMLCanvasElement, id: string, options: {
     // Drawn once before it is shown: nothing is sent to the screen's memory as it comes.
     approach(true);
     made.frame(performance.now());
+    made.holdPrograms?.();
     sized?.observe(canvas);
     drawable = true;
     go();
@@ -166,16 +182,18 @@ export function createPetHome(canvas: HTMLCanvasElement, id: string, options: {
   return {
     ready,
     scene: () => (disposed ? null : handle),
-    async wear(stage) {
+    async wear(stage, unseen = false) {
       await loadSkin(id, stage);
       if (disposed) return;
       stir();
       tell(stage);
       await Promise.race([handle?.catchUp?.(), new Promise(resolve => window.setTimeout(resolve, DRESS_PATIENCE))]);
       if (disposed) return;
+      // Any of the five may be asked for again.
+      handle?.holdPrograms?.();
       place();
       // While it changed there was nobody to stand in front of, and the camera had begun to go back.
-      approach();
+      approach(unseen);
       stir();
     },
     closer(on) {
@@ -195,16 +213,16 @@ export function createPetHome(canvas: HTMLCanvasElement, id: string, options: {
       handle?.lookAt?.(x, y);
     },
     mouth: () => (drawable ? handle?.mouthOf?.(id) ?? null : null),
-    touch(strength) { stir(); handle?.stirPiece?.(id, strength); },
+    touch(strength) { stir(); handle?.stirPiece?.(id, calmly(strength)); },
     greet() {
       stir();
-      // The phoenix chick burns away and is born again when it is this glad (hatchlings.ts): not as it arrives.
-      if (id === "hatch-phoenix" && form === 0) handle?.stirPiece?.(id, 0.4);
+      if (id === "hatch-phoenix" && form === 0) handle?.stirPiece?.(id, calmly(0.4));
       else handle?.greetPiece?.(id);
     },
     attend(waiting) { handle?.attendPiece?.(waiting ? id : null); },
     speak(strength, mouth) { stir(); handle?.speakPiece?.(id, strength, mouth); },
-    gulp() { stir(); handle?.stirPiece?.(id, 0.5); handle?.speakPiece?.(id, 0.6); },
+    gape(ms) { stir(); handle?.speakPiece?.(id, 0.35, { shape: "open", lips: false, shut: false, ms, open: 1, hold: true }); },
+    gulp() { stir(); handle?.stirPiece?.(id, calmly(0.5)); handle?.speakPiece?.(id, 0.6); },
     ripe(on) {
       const element = elementOf(id) ?? "divine";
       handle?.setRipe?.(on ? [{ id, day: ELEMENT_DAY[element], night: ELEMENT_ACCENT[element] }] : []);

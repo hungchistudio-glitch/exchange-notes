@@ -331,9 +331,10 @@ export type YumiSceneHandle = {
    * 鏡頭推近到牠面前), or back to all of her (null). `x`, `y` and `r` say
    * where the piece goes and how big half of it is, in canvas CSS px. The
    * anchor still says where she rests, and is where she returns to. False if
-   * she does not wear it.
+   * she does not wear it. `exact`: that size whatever its depth; without it
+   * what hangs far in front of her comes out smaller.
    */
-  lookClosely?(piece: { id: string; x: number; y: number; r: number } | null, immediate?: boolean): boolean;
+  lookClosely?(piece: { id: string; x: number; y: number; r: number; exact?: boolean } | null, immediate?: boolean): boolean;
   /** The piece under a point of the window, or just beside it; null on her body, her eye or nothing. */
   pieceUnder?(clientX: number, clientY: number): string | null;
   /**
@@ -364,6 +365,14 @@ export type YumiSceneHandle = {
   setRipe?(ripe: readonly Ripe[]): void;
   /** Puts on at once whoever has grown since they were put on; resolved when they are whole and compiled. */
   catchUp?(): Promise<void>;
+  /**
+   * Every program made so far is kept for as long as she is. three.js lets
+   * one go with the last material that used it, and Safari, which keeps none
+   * of its own, then makes it again on the spot: a third of a second and
+   * more each time a form is put back on (the landing, where all five are
+   * tried one after another; Chi, 2026-12-26).
+   */
+  holdPrograms?(): void;
   /** Wholly under something else (an evolution's studio): she lives on and is not drawn. */
   setCovered?(covered: boolean): void;
   /** While she is covered: what she has put on is drawn once, a material at a time, so nothing waits for it when she is seen (evolution/warm.ts). */
@@ -1164,7 +1173,8 @@ export function createYumiScene(
     const depth = (s: number) => away / Math.max(1, away - closeAt.z * s);
     const e = closeNow * closeNow * (3 - 2 * closeNow);
     const wanted = closeWanted.r * upp / closeHalf;
-    const full = wanted / depth(wanted);
+    // Exactly that size on the screen, or near it: what hangs far forward comes out smaller, as the homes have always shown it.
+    const full = closeWanted.exact ? (wanted * away) / Math.max(1, away + closeAt.z * wanted) : wanted / depth(wanted);
     const s = scale * (full / scale) ** e;
     const restX = model.position.x * depth(scale) + closeAt.x * scale * depth(scale);
     const restY = model.position.y * depth(scale) + closeAt.y * scale * depth(scale);
@@ -1202,6 +1212,7 @@ export function createYumiScene(
   /* Puts on again what she has on, for a companion that has grown meanwhile
      (Chi, 2026-12-10: 會長大). */
   let dressAgain: (() => void) | null = null;
+  const heldPrograms = new WeakSet<object>();
 
   const mouthPoint = new THREE.Vector3(), headPoint = new THREE.Vector3();
   const headEdge = new THREE.Vector3(), headRight = new THREE.Vector3();
@@ -1210,7 +1221,7 @@ export function createYumiScene(
   const OVER_YAW = 0.55, OVER_PITCH = 0.2;
   let closeTo: NonNullable<ReturnType<typeof outfit.closeOn>> | null = null;
   let closeId: string | null = null;
-  let closeWanted = { x: 0, y: 0, r: 60 };
+  let closeWanted = { x: 0, y: 0, r: 60, exact: false };
   let closeNow = 0;
   let closeHalf = 1;
   let leavingClose = false;
@@ -1887,8 +1898,8 @@ export function createYumiScene(
         if (immediate) closeNow = 0;
         return true;
       }
-      closeWanted = { x: piece.x, y: piece.y, r: piece.r };
-      if (piece.id === closeId && closeTo) { leavingClose = false; return true; }
+      closeWanted = { x: piece.x, y: piece.y, r: piece.r, exact: piece.exact ?? false };
+      if (piece.id === closeId && closeTo && !immediate) { leavingClose = false; return true; }
       const next = outfit.closeOn(piece.id);
       if (!next) return false;
       // From one piece to the next the camera glides across; from afar it starts on the piece.
@@ -1998,6 +2009,15 @@ export function createYumiScene(
     catchUp() {
       if (dressAgain && outfit.outgrown()) dressAgain();
       return this.outfitReady?.() ?? Promise.resolve();
+    },
+
+    holdPrograms() {
+      for (const program of renderer.info.programs ?? []) {
+        if (heldPrograms.has(program)) continue;
+        heldPrograms.add(program);
+        // One more user than its materials: never let go of before the context itself is.
+        (program as unknown as { usedTimes: number }).usedTimes += 1;
+      }
     },
 
     setCovered(next) {

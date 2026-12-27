@@ -10,13 +10,15 @@
 .card {
   display: grid;
   min-width: 0;
-  gap: 16px;
+  gap: 12px;
   border: 1px solid var(--landing-line);
   border-radius: 28px;
   background: var(--landing-card);
   color: var(--landing-ink);
-  padding: 18px;
+  padding: 14px;
   box-shadow: var(--shadow-xl);
+  /* Brought into view (PetShowcase.tsx, bring), it stops under the page's bar. */
+  scroll-margin-top: 76px;
 }
 
 /* ------------------------------------------------ where the egg stands */
@@ -24,8 +26,12 @@
 /* The homes' ground (components/family/Family.module.css, --f-ground), in a
    window of the card: ice by day, obsidian in Cosmic. */
 .stage {
+  /* What is under it, to the end of the tray: status, tabs, panel and the
+     gaps. The two are one screen together (Chi, 2026-12-26: 一個畫面的操作台),
+     whatever is left under the page's bar being the stage's. */
+  --under: 19.4rem;
   position: relative;
-  height: clamp(320px, 88vw, 420px);
+  height: clamp(216px, calc(100svh - 78px - var(--under)), min(88vw, 420px));
   overflow: hidden;
   border-radius: 20px;
   background: radial-gradient(90% 62% at 50% 34%, #fdfeff 0%, #eaf1f8 58%, #dbe5f0 100%);
@@ -101,6 +107,16 @@
 .homeCanvas[data-shown],
 .still[data-shown] {
   opacity: 1;
+}
+
+/* The light it changes form in (lib/landing/formChange.ts). */
+.light {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 .touch {
@@ -197,8 +213,9 @@
 
 .status {
   display: grid;
-  min-height: 3.6em;
-  align-content: start;
+  /* Room for the longest of them, three lines, so the tray never moves. */
+  min-height: 4.6rem;
+  align-content: center;
   justify-items: center;
   gap: 4px;
   text-align: center;
@@ -206,7 +223,7 @@
 }
 
 .status strong {
-  font-size: 1.1875rem;
+  font-size: 1.125rem;
   font-weight: 650;
   line-height: 1.35;
 }
@@ -304,66 +321,195 @@
   transform: translateY(1px);
 }
 
-/* ------------------------------------------------ raised on capsules */
+/* ------------------------------------------------ what to do with it: one thing at a time */
 
-.feeding {
+.tray {
   display: grid;
-  justify-items: center;
-  gap: 10px;
-  border-top: 1px solid var(--landing-line);
-  padding-top: 16px;
+  gap: 12px;
 }
 
-.feeding h3 {
-  font-size: 1rem;
-  font-weight: 650;
-  line-height: 1.4;
-  text-align: center;
-  text-wrap: balance;
-}
-
-.feeding p {
-  color: var(--landing-soft);
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  text-align: center;
-  text-wrap: balance;
-}
-
-.rack {
-  display: flex;
-  justify-content: center;
-  gap: 14px;
-}
-
-.capsule {
+.tabs {
   position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--landing-ink) 9%, transparent);
+  padding: 4px;
+}
+
+/* The one that is on: it slides. */
+.tabs::before {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: 999px;
+  background: var(--btn-ink-face);
+  transform: translateX(calc(var(--at) * 100%));
+  transition: transform 260ms cubic-bezier(0.3, 1.2, 0.5, 1);
+  content: "";
+}
+
+.tabs button {
+  position: relative;
+  min-width: 0;
+  min-height: 44px;
+  border-radius: 999px;
+  color: var(--landing-soft);
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 1.2;
+  padding: 0 6px;
+  transition: color 180ms ease;
+}
+
+.tabs button[aria-selected="true"] {
+  color: var(--landing-on-ink);
+}
+
+/* As high whichever it is, so nothing under it moves. */
+.panel {
+  display: grid;
+  min-height: 8.25rem;
+  align-content: center;
+  gap: 8px;
+  animation: pet-panel 240ms ease-out;
+}
+
+@keyframes pet-panel {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.panel p {
+  color: var(--landing-soft);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.panel > .primary,
+.panel > .secondary {
+  min-width: 11rem;
+  min-height: 52px;
+  justify-self: center;
+}
+
+/* ------------------------------------------------ a word kept is a mouthful */
+
+.feeder {
+  position: relative;
+  /* Over the stage: the capsule flies across it. */
   z-index: 4;
   display: grid;
-  width: 72px;
-  justify-items: center;
-  gap: 6px;
-  color: var(--landing-amber);
-  cursor: grab;
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
 }
 
-.capsule:active {
-  cursor: grabbing;
+.feeder .primary[aria-disabled] {
+  opacity: 0.55;
+}
+
+.holds {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  height: 66px;
+  align-items: center;
+}
+
+.kept {
+  display: grid;
+  min-width: 0;
+  height: 100%;
+  align-content: center;
+  justify-items: center;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #ffffff, var(--landing-elevated));
+  padding: 4px 14px;
+  text-align: center;
+  box-shadow: var(--btn-paper-shadow);
+  animation: pet-word 300ms cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+@keyframes pet-word {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+
+.kept strong {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kept span {
+  color: var(--landing-soft);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+/* How far it has come to its next form, and that form. */
+.meter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.bar {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--landing-ink) 13%, transparent);
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--landing-amber);
+  transform-origin: left;
+  transition: transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.meter b {
+  color: var(--landing-amber);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.meter img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
 }
 
 /* Glass: one half in its tint, the other clear, a lip where they meet. */
 .pill {
   --tint: #5a82cf;
-  position: relative;
+  position: absolute;
+  top: calc(50% - 36px);
+  left: calc(50% - 22px);
   display: grid;
-  width: 48px;
-  height: 80px;
+  width: 44px;
+  height: 72px;
   place-items: center;
-  border-radius: 24px;
+  border-radius: 22px;
+  opacity: 0;
+  pointer-events: none;
   background:
     radial-gradient(60% 34% at 34% 14%, rgb(255 255 255 / 0.95), transparent),
     linear-gradient(180deg, rgb(255 255 255 / 0.72) 0 49%, #ffffff 49% 51%, color-mix(in oklab, var(--tint) 72%, white) 51%, var(--tint) 100%);
@@ -375,11 +521,11 @@
   will-change: transform;
 }
 
-.capsule[data-tone="1"] .pill {
+.pill[data-tone="1"] {
   --tint: #5fa9c4;
 }
 
-.capsule[data-tone="2"] .pill {
+.pill[data-tone="2"] {
   --tint: #7f8fb0;
 }
 
@@ -396,51 +542,7 @@
   line-height: 1;
 }
 
-.worth {
-  font-size: 0.8125rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-}
-
-/* Eaten: its place in the rack stays, empty. */
-.capsule:disabled {
-  cursor: default;
-}
-
-.capsule:disabled .pill {
-  background: none;
-  box-shadow: inset 0 0 0 1.5px var(--landing-line);
-}
-
-.capsule:disabled :is(.pill b, .worth) {
-  opacity: 0;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .capsule:not(:disabled):hover .worth {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-}
-
 /* ------------------------------------------------ how it grows */
-
-.growth {
-  display: grid;
-  gap: 12px;
-  border-top: 1px solid var(--landing-line);
-  padding-top: 16px;
-}
-
-.growth p,
-.home p {
-  color: var(--landing-soft);
-  font-size: 0.875rem;
-  line-height: 1.55;
-  text-align: center;
-  text-wrap: balance;
-}
 
 .forms {
   display: grid;
@@ -474,15 +576,6 @@
   object-fit: contain;
 }
 
-/* How far it has come to that form. */
-.forms button::after {
-  width: 70%;
-  height: 3px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--landing-amber) 0 0) 0 0 / calc(var(--reach) * 100%) 100% no-repeat var(--landing-line);
-  content: "";
-}
-
 .forms span {
   max-width: 100%;
   /* The longest ("Cucciolo", "Perfetto") whole on the narrowest phone, at any text size. */
@@ -504,6 +597,16 @@
 .home {
   display: grid;
   gap: 10px;
+  border-top: 1px solid var(--landing-line);
+  padding-top: 14px;
+}
+
+.home p {
+  color: var(--landing-soft);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  text-align: center;
+  text-wrap: balance;
 }
 
 /* ------------------------------------------------ living with one */
@@ -558,14 +661,39 @@
   outline-offset: 2px;
 }
 
+/* A short phone: closer together, and only the last small line below the fold. */
+@media (max-height: 600px) {
+  .card {
+    gap: 8px;
+    padding-top: 10px;
+    scroll-margin-top: 72px;
+  }
+
+  .stage {
+    --under: 16rem;
+    height: clamp(190px, calc(100svh - 78px - var(--under)), min(88vw, 420px));
+  }
+
+  .tray {
+    gap: 8px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .touch[data-calling]::after {
     animation: none;
   }
 
+  .panel,
+  .kept {
+    animation: none;
+  }
+
   .canvas,
   .homeCanvas,
-  .still {
+  .still,
+  .tabs::before,
+  .bar i {
     transition: none;
   }
 }
