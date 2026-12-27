@@ -20,7 +20,7 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/components/shop/ShopStage", () => ({ default: () => <div /> }));
 
-vi.mock("@/lib/yumi3d/thumbnails", () => ({
+vi.mock("@/lib/shop/thumbnailQueue", () => ({
   cachedThumbnail: () => undefined,
   requestThumbnails: () => {},
   subscribeToThumbnails: () => () => {},

@@ -1,5 +1,7 @@
 import { DEFAULT_LEARNING_PAIR, isLanguageCode, type LanguageCode } from "@/lib/languages";
 import { hardness, type AskedWord } from "@/lib/review/hardness";
+import { dueInOrder, isNewWord, metToday } from "@/lib/review/today";
+import { readAllRows } from "@/lib/supabase/allRows";
 import { createClient } from "@/lib/supabase/client";
 import { getSessionUser } from "@/lib/supabase/sessionUser";
 import { lastDeviceUser, noSessionOffline } from "@/lib/supabase/deviceUser";
@@ -32,9 +34,14 @@ export type ReviewWord = {
   category?: string;
   /** How hard it has been for this reader (lib/review/hardness.ts); higher is harder. */
   hard?: number;
+  /** Never answered yet; only so many of these come out a day (lib/review/today.ts). */
+  fresh?: boolean;
+  /** When it was last answered, in milliseconds; 0 for never. */
+  lastAsked?: number;
 };
 
 type VocabularyRow = Record<string, unknown>;
+type ScheduledRow = Parameters<typeof isNewWord>[0];
 
 function optionalString(
   value: unknown,
@@ -120,6 +127,8 @@ export function mapReviewWord(
     category: optionalString(row.category) ?? undefined,
 
     hard: hardness(row as AskedWord, term),
+    fresh: isNewWord(row as ScheduledRow),
+    lastAsked: Date.parse(optionalString(row.last_reviewed_at) ?? "") || 0,
   };
 }
 
@@ -163,25 +172,24 @@ export async function getTodaysReview(): Promise<
 
   const now = new Date().toISOString();
 
-  const { data, error } = await supabase
-    .from("vocabulary_items")
-    .select("*")
-    .eq("user_id", userId)
-    // Rows created while the review column was nullable must not disappear
-    // from every queue during a rolling migration.
-    .or(`next_review_at.is.null,next_review_at.lte.${now}`)
-    .order("next_review_at", {
-      ascending: true,
-      nullsFirst: true,
-    });
-
-  if (error) {
-    throw error;
-  }
-
-  return cleanReviewWords(
-    (data ?? []) as VocabularyRow[],
+  const rows = await readAllRows<VocabularyRow>(
+    (from, to) => supabase
+      .from("vocabulary_items")
+      .select("*")
+      .eq("user_id", userId)
+      // Rows created while the review column was nullable must not disappear
+      // from every queue during a rolling migration.
+      .or(`next_review_at.is.null,next_review_at.lte.${now}`)
+      .order("next_review_at", {
+        ascending: true,
+        nullsFirst: true,
+      })
+      .order("id")
+      .range(from, to),
+    (row) => String(row.id),
   );
+
+  return cleanReviewWords(rows);
 }
 
 export async function getAllReviewWords(): Promise<
@@ -196,77 +204,57 @@ export async function getAllReviewWords(): Promise<
     return [];
   }
 
-  const { data, error } = await supabase
-    .from("vocabulary_items")
-    .select("*")
-    .eq("user_id", userId)
-    .order("created_at", {
-      ascending: false,
-    });
+  return cleanReviewWords(await readLibrary(supabase, userId));
+}
 
-  if (error) {
-    throw error;
-  }
-
-  return cleanReviewWords(
-    (data ?? []) as VocabularyRow[],
+/** Every word the reader has, newest first. */
+function readLibrary(supabase: ReturnType<typeof createClient>, userId: string) {
+  return readAllRows<VocabularyRow>(
+    (from, to) => supabase
+      .from("vocabulary_items")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, to),
+    (row) => String(row.id),
   );
 }
 
 /**
- * Today's queue and the whole library, from one request.
+ * What is due and the whole library, from one read.
  *
  * The review screen asked for both at once, as two queries over the same
  * table — the second a `select *` of every word the reader owns, which the
  * first is a subset of. On 2026-09-28 that was two round trips (after two
- * auth checks) before the screen could show a card. The queue is now worked
- * out here from the library, with the same rule the query used: no schedule
- * yet, or due by now, soonest first and unscheduled words ahead of all.
+ * auth checks) before the screen could show a card. What is due is now worked
+ * out here from the library: no schedule yet, or due by now, in the order
+ * lib/review/today.ts asks it in.
+ *
+ * `due` is everything due, new words included; how many of those come out
+ * today is the screen's to work out (planToday), for the language chosen
+ * there, from `met`: how many new words have been met today already.
  */
 export async function getReviewWords(): Promise<{
   due: ReviewWord[];
   all: ReviewWord[];
+  met: number;
 }> {
   const { supabase, userId } = await getCurrentUserId();
 
   if (!userId) {
     // An account on this device but no session: offline, not empty.
     if (lastDeviceUser()) throw noSessionOffline();
-    return { due: [], all: [] };
+    return { due: [], all: [], met: 0 };
   }
 
-  const { data, error } = await supabase
-    .from("vocabulary_items")
-    .select("*")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    throw error;
-  }
-
-  const rows = (data ?? []) as VocabularyRow[];
+  const rows = await readLibrary(supabase, userId);
   const now = Date.now();
-
-  const dueRows = rows
-    .filter((row) => {
-      const at = (row as { next_review_at?: string | null }).next_review_at;
-      return !at || Date.parse(at) <= now;
-    })
-    .sort((a, b) => {
-      const at = (row: VocabularyRow) =>
-        (row as { next_review_at?: string | null }).next_review_at;
-      const left = at(a);
-      const right = at(b);
-      if (!left && !right) return 0;
-      if (!left) return -1;
-      if (!right) return 1;
-      return Date.parse(left) - Date.parse(right);
-    });
+  const scheduled = rows as (VocabularyRow & ScheduledRow)[];
 
   return {
-    due: cleanReviewWords(dueRows),
+    due: cleanReviewWords(dueInOrder(scheduled, now)),
     all: cleanReviewWords(rows),
+    met: metToday(scheduled, now),
   };
 }
-

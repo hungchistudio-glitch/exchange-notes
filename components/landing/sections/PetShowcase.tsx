@@ -8,6 +8,7 @@ import { useSpeaker } from "@/components/landing/listen";
 import { GHOST_PRESS } from "@/components/landing/sections/sectionLife";
 import useCosmicMode from "@/hooks/useCosmicMode";
 import useReducedMotion from "@/hooks/useReducedMotion";
+import { track } from "@/lib/analytics/track";
 import type { InterfaceLanguage } from "@/lib/appPreferences";
 import { fill, plural } from "@/lib/i18n/format";
 import type { TranslationDictionary } from "@/lib/i18n/types";
@@ -180,6 +181,7 @@ export default function PetShowcase({ copy, family, language, cta }: {
     cameOut.current = performance.now();
     setPhase("met");
     rememberMetPet(who);
+    track("egg_opened");
   }, []);
 
   /* Near: the stage is made, with the fawn out of its egg already if it was
@@ -447,6 +449,7 @@ export default function PetShowcase({ copy, family, language, cta }: {
   function look(stage: GrowthStage) {
     setAte(null);
     if (stage === shown) return;
+    if (stage > shown) track("pet_evolved");
     const from = shown, mine = ++looks.current, last = () => mine === looks.current;
     setShown(stage);
     const home = homeRef.current;
@@ -531,6 +534,7 @@ export default function PetShowcase({ copy, family, language, cta }: {
     setGone(before => before.map((had, i) => had || i === index));
     setKept(before => before + worth);
     setAte(word);
+    track("pet_fed");
     if (homeRef.current) homeRef.current.gulp();
     else touch(0.6);
     void import("@/lib/sound/interfaceSounds").then(({ interfaceSounds }) => interfaceSounds.piece("crunch"));
@@ -538,6 +542,7 @@ export default function PetShowcase({ copy, family, language, cta }: {
   }
 
   const grown = useCallback((to: GrowthStage) => {
+    if (to > 0) track("pet_evolved");
     setRaised(to);
     setShown(to);
     setGone(NONE_GONE);

@@ -12,6 +12,7 @@ import useDisplayLanguages from "@/hooks/useDisplayLanguages";
 import useVocabulary from "@/hooks/useVocabulary";
 import { reducedMotion } from "@/lib/discover/newsWindDay";
 import { decodeElement } from "@/lib/motion/pageArrival";
+import { readAllRows } from "@/lib/supabase/allRows";
 import { createClient } from "@/lib/supabase/client";
 import { getSessionUser } from "@/lib/supabase/sessionUser";
 
@@ -39,11 +40,19 @@ async function loadCollections(): Promise<CollectionRows> {
   if (!user) return { collections: [], members: [] };
   const [collections, members] = await Promise.all([
     supabase.from("vocabulary_collections").select("id, name, emoji").eq("user_id", user.id).order("created_at"),
-    supabase.from("vocabulary_collection_items").select("collection_id, vocabulary_item_id"),
+    readAllRows<CollectionRows["members"][number]>(
+      (from, to) => supabase
+        .from("vocabulary_collection_items")
+        .select("collection_id, vocabulary_item_id")
+        .order("collection_id")
+        .order("vocabulary_item_id")
+        .range(from, to),
+      (row) => `${row.collection_id} ${row.vocabulary_item_id}`,
+    ).catch((): CollectionRows["members"] => []),
   ]);
   return {
     collections: (collections.data ?? []) as CollectionRows["collections"],
-    members: (members.data ?? []) as CollectionRows["members"],
+    members,
   };
 }
 

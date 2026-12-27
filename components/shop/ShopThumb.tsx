@@ -10,7 +10,7 @@ import {
   requestThumbnails,
   shippedThumbnail,
   subscribeToThumbnails,
-} from "@/lib/yumi3d/thumbnails";
+} from "@/lib/shop/thumbnailQueue";
 
 import styles from "./YumiShop.module.css";
 

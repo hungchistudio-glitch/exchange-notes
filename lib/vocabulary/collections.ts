@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { readAllRows } from "@/lib/supabase/allRows";
 import type { VocabularyCollection, VocabularyItem } from "@/lib/types/app";
 
 export const COLLECTION_EMOJI_PRESETS = [
@@ -145,17 +146,24 @@ export async function readCollectionScope(
 ): Promise<{ name: string; emoji: string; itemIds: string[] } | null> {
   const { data, error } = await supabase
     .from("vocabulary_collections")
-    .select("name, emoji, vocabulary_collection_items(vocabulary_item_id)")
+    .select("name, emoji")
     .eq("id", collectionId)
     .maybeSingle();
 
   if (error) throw error;
   if (!data) return null;
 
-  const row = data as { name: string; emoji: string; vocabulary_collection_items?: { vocabulary_item_id: string }[] | null };
-  return {
-    name: row.name,
-    emoji: row.emoji,
-    itemIds: (row.vocabulary_collection_items ?? []).map((item) => item.vocabulary_item_id),
-  };
+  // Its words by themselves, a page at a time: embedded in the row above they
+  // stop at the database's row limit too (lib/supabase/allRows.ts).
+  const members = await readAllRows<{ vocabulary_item_id: string }>(
+    (from, to) => supabase
+      .from("vocabulary_collection_items")
+      .select("vocabulary_item_id")
+      .eq("collection_id", collectionId)
+      .order("vocabulary_item_id")
+      .range(from, to),
+    (row) => row.vocabulary_item_id,
+  );
+  const row = data as { name: string; emoji: string };
+  return { name: row.name, emoji: row.emoji, itemIds: members.map((member) => member.vocabulary_item_id) };
 }

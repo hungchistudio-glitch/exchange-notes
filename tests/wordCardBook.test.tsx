@@ -5,7 +5,7 @@ import WordCardBook from "@/components/vocabulary/WordCardBook";
 import english from "@/lib/i18n/en";
 import { stopSpoken } from "@/lib/spokenWords";
 import type { VocabularyItem } from "@/lib/types/app";
-import { BOOK_OPEN, BOOK_PAGES, OUT_OF_LIGHT, bookKeyframes, cardColour, cardLayout, flashAt, flyInAt, isDue, openAt, openDelay, landingAt, nextOfKind, orderBook, pageAngle, pageBend, pageCast, pageGloss, pageLift, pageLight, pageShade, poolAt, riffleSettleStep, splitWord, wordSize } from "@/lib/vocabulary/cardBook";
+import { BOOK_OPEN, BOOK_PAGES, OUT_OF_LIGHT, bookKeyframes, cardColour, cardLayout, flashAt, flyInAt, isDue, openAt, openDelay, landingAt, nextOfKind, orderBook, pageAngle, pageBend, pageCast, pageGloss, pageLift, pageLight, pageShade, poolAt, riffleSettleStep, splitWord, unbrokenEms, wordSize } from "@/lib/vocabulary/cardBook";
 
 /*
  * The library's word cards as a fanned book (Chi, 2026-11-29: 扇形翻頁書,
@@ -162,6 +162,20 @@ describe("paper, light and the book's order (the second pass)", () => {
     }
     expect(splitWord("harbour")).toEqual(["harb", "our"]);
     expect(splitWord("圖書館")).toEqual(["圖", "書", "館"]);
+  });
+
+  /* "coordinate" came out as "coordinat / e" on a small phone (2026-12-27). */
+  it("measures what a poster may not break, so its type can be made to fit", () => {
+    expect(unbrokenEms("coordinate")).toBeGreaterThan(unbrokenEms("river"));
+    // Only the longest word of a phrase counts: the rest can take a new line.
+    expect(unbrokenEms("look after")).toBeCloseTo(unbrokenEms("after"));
+    // Split in two lines, half as much; the second line's step is counted.
+    expect(unbrokenEms("coordinate", "split")).toBeLessThan(unbrokenEms("coordinate") * 0.7);
+    // Wide script turns anywhere, but not when it stands upright.
+    expect(unbrokenEms("圖書館")).toBe(1);
+    expect(unbrokenEms("圖書館", "vertical")).toBeGreaterThan(2.5);
+    // Never nothing: the type is divided by it.
+    expect(unbrokenEms("")).toBe(1);
   });
 });
 

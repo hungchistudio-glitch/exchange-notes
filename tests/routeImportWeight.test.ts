@@ -354,10 +354,16 @@ describe("what the heaviest tabs drag in with them", () => {
    * (lib/analytics/funnel.ts, lib/http/sendAndForget.ts). None imports
    * anything heavier than React; the notes themselves (components/stay) are
    * the protected layout's, behind lazy().
+   *
+   * Raised vocabulary 201 → 203 and home 222 → 224 (2026-12-27): two files
+   * that import nothing. lib/review/today.ts is what "due today" means now
+   * (all there is to review, and ten new words a day; Chi: 新字每天最多 10 個),
+   * which both tabs count; lib/supabase/allRows.ts is the paged read that was
+   * written out inside the library's repository, shared with the review page.
    */
   it.each([
-    ["vocabulary", TABS.vocabulary, 201],
-    ["home", TABS.home, 222],
+    ["vocabulary", TABS.vocabulary, 203],
+    ["home", TABS.home, 224],
   ] as const)(
     "keeps %s's static graph inside its ceiling",
     (_tab, entry, ceiling) => {
@@ -369,6 +375,18 @@ describe("what the heaviest tabs drag in with them", () => {
     for (const entry of Object.values(TABS)) {
       expect(graphFrom(entry)).not.toContain("lib/yumi3d/scene.ts");
     }
+  });
+
+  /*
+   * The shop and the games ask whether a card's picture may be drawn on every
+   * one of their first renders. That question lived in the file that draws
+   * them, and brought three.js and every builder into the first load (the
+   * 2026-12-27 audit); lib/shop/thumbnailQueue.ts asks it without them.
+   */
+  it.each(["shop", "games", "hangyumi", "wordvault", "starweaver"])("keeps three.js off the first load of %s", (page) => {
+    const files = [...graphFrom(`app/(protected)/${page}/page.tsx`)];
+    const heavy = files.filter((file) => staticImports(readFileSync(join(ROOT, file), "utf8")).some((name) => name === "three" || name.startsWith("three/")));
+    expect(heavy).toEqual([]);
   });
 
   /*

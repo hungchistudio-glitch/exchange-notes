@@ -710,6 +710,7 @@ const english: TranslationDictionary = {
     basicTranslation:
       "Google's AI is unavailable right now, so this is a basic translation. Look it up again later for example sentences.",
     /** The camera's first answer came from the phone, not the AI. */
+    earlyAnswer: "From the dictionary for now. The full answer, with example sentences, is still on its way…",
     onDevicePending:
       "Recognised on your phone. Asking the AI for a closer look and example sentences…",
     onDeviceFinal:
@@ -2681,6 +2682,9 @@ const english: TranslationDictionary = {
     dueWordsLabel: "Words due today",
     moreWords: "+{count} more",
     introLineOne: "Review due cards first.",
+    plan: "{review} to review · {fresh} new",
+    newWaiting: "{count} more new words are waiting. Up to {perDay} come out a day.",
+    roundSize: "{count} at a time",
     startReview: "Start review",
     emptyTitle: "Nothing to review yet",
     emptyDescription: "Words you save line up here for review. Start with one.",
@@ -2874,7 +2878,7 @@ const english: TranslationDictionary = {
     numbersLanguages: "Landing page languages",
     numbersNote: "The first list counts page openings, not people: opening the page twice counts twice.",
     numbersOutOf: "{count} of {total}",
-    steps: { landing_view: "Opened the landing page", trial_kept: "Kept the trial word", start_pressed: "Pressed Start", login_view: "Opened sign-in", google_pressed: "Pressed Google" },
+    steps: { landing_view: "Opened the landing page", trial_kept: "Kept the trial word", egg_opened: "Opened the egg", pet_fed: "Fed the pet", pet_evolved: "Saw it change form", start_pressed: "Pressed Start", login_view: "Opened sign-in", google_pressed: "Pressed Google" },
     accounts: { created: "Accounts made", onboarded: "Finished setting up", keptWord: "Kept a first word", cameBack: "Came back another day", stayedWeek: "Still here a week later" },
     button: "Report a problem",
     title: "Report a problem",

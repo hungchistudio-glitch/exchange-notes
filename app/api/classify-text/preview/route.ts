@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 
+import { tidyChineseDeep } from "@/lib/chinese/tidyChinese";
+import { DETECTION_CONFIDENCE_FLOOR, detectLanguage } from "@/lib/languageDetection";
+import { isLanguageCode } from "@/lib/languages";
 import { normalizeQuery } from "@/lib/lexicon/normalize";
 import type { LexiconPreview } from "@/lib/lexicon/types";
 import { readLanguageRoles } from "@/lib/profile/languagePair";
@@ -48,7 +51,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = (await request.json()) as { text?: string };
+    const body = (await request.json()) as { text?: string; full?: unknown; headLanguage?: unknown };
     const query = normalizeQuery(body.text ?? "");
 
     if (!query || query.length > MAX_QUERY_LENGTH) {
@@ -62,6 +65,25 @@ export async function POST(request: Request) {
      * what an index consulted without knowing the pair would hand back.
      */
     const roles = await readLanguageRoles(supabase, user.id);
+
+    /*
+     * The answer without the AI, for a lookup that has kept the reader
+     * waiting (useLexiconSearch asks for it after seven seconds; Chi,
+     * 2026-12-27: 8 秒後先給離線答案，AI 回來再換上). Here the basic
+     * translation service is worth its seconds: it is what the lookup
+     * itself falls back on, only sooner. The made-up examples stay out,
+     * because the real ones may still be coming.
+     */
+    if (body.full === true) {
+      const detection = detectLanguage(query);
+      const entry = await lookupOffline(query, {
+        source: detection.language && detection.confidence >= DETECTION_CONFIDENCE_FLOOR ? detection.language : null,
+        head: isLanguageCode(body.headLanguage) ? body.headLanguage : null,
+        roles,
+      });
+      return NextResponse.json(tidyChineseDeep({ ...entry, termExample: "", translationExample: "", highlight: null }));
+    }
+
     /*
      * The dictionaries on this server only — never the basic translation
      * service. Since 2026-09-28 lookupOffline asks MyMemory for anything the

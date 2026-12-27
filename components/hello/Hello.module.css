@@ -23,7 +23,7 @@
   --surface: #fdfdfe;
   --ink: #141c27;
   --soft: rgb(20 28 39 / 0.62);
-  --faint: rgb(20 28 39 / 0.44);
+  --faint: rgb(20 28 39 / 0.64);
   --line: rgb(20 28 39 / 0.14);
   --brass: #376ceb;
   --brass-soft: rgb(55 108 235 / 0.12);
@@ -32,7 +32,7 @@
   --grid: rgb(20 28 39 / 0.045);
   --grid-strong: rgb(20 28 39 / 0.085);
   /* A page's eyebrow and title, as the app sets them (app/tactile.css). */
-  --eyebrow: #4b7ea8;
+  --eyebrow: #3b6d96;
   --serif: var(--font-display);
   --cut: 1.25rem;
   --cut-small: 0.75rem;
@@ -53,7 +53,7 @@
   --surface: #101820;
   --ink: #e4ecee;
   --soft: rgb(228 236 238 / 0.68);
-  --faint: rgb(228 236 238 / 0.46);
+  --faint: rgb(228 236 238 / 0.64);
   --line: #34444e;
   --brass: #86d8d2;
   --brass-soft: rgb(134 216 210 / 0.14);
@@ -214,7 +214,7 @@
 }
 
 .yumiFrame::before {
-  background: repeating-conic-gradient(from -0.4deg, var(--faint) 0 0.8deg, transparent 0.8deg 6deg);
+  background: repeating-conic-gradient(from -0.4deg, color-mix(in srgb, var(--faint) 70%, transparent) 0 0.8deg, transparent 0.8deg 6deg);
   mask: radial-gradient(farthest-side, transparent calc(100% - 0.625rem), #000 calc(100% - 0.625rem));
 }
 

@@ -710,6 +710,7 @@ const spanish: TranslationDictionary = {
     basicTranslation:
       "La IA de Google no está disponible ahora mismo, así que esta es una traducción básica. Vuelve a buscarla más tarde para ver frases de ejemplo.",
     /** The camera's first answer came from the phone, not the AI. */
+    earlyAnswer: "De momento, la respuesta del diccionario. La completa, con frases de ejemplo, está en camino…",
     onDevicePending:
       "Reconocido en tu teléfono. Pidiendo a la IA una mirada más precisa y frases de ejemplo…",
     onDeviceFinal:
@@ -2677,6 +2678,9 @@ const spanish: TranslationDictionary = {
     dueWordsLabel: "Palabras para hoy",
     moreWords: "+{count} más",
     introLineOne: "Repasa primero las tarjetas pendientes.",
+    plan: "Para repasar: {review} · Nuevas: {fresh}",
+    newWaiting: "Palabras nuevas en espera: {count}. Salen hasta {perDay} al día.",
+    roundSize: "{count} por ronda",
     startReview: "Empezar el repaso",
     emptyTitle: "Aún no hay nada que repasar",
     emptyDescription: "Las palabras que guardes se ponen en fila aquí para repasarlas. Empieza con una.",
@@ -2870,7 +2874,7 @@ const spanish: TranslationDictionary = {
     numbersLanguages: "Idiomas de la portada",
     numbersNote: "La primera lista cuenta aperturas de página, no personas: abrirla dos veces cuenta dos veces.",
     numbersOutOf: "{count} de {total}",
-    steps: { landing_view: "Abrieron la portada", trial_kept: "Guardaron la palabra de prueba", start_pressed: "Pulsaron Empezar", login_view: "Abrieron el acceso", google_pressed: "Pulsaron Google" },
+    steps: { landing_view: "Abrieron la portada", trial_kept: "Guardaron la palabra de prueba", egg_opened: "Abrieron el huevo", pet_fed: "Dieron de comer a la mascota", pet_evolved: "Vieron un cambio de forma", start_pressed: "Pulsaron Empezar", login_view: "Abrieron el acceso", google_pressed: "Pulsaron Google" },
     accounts: { created: "Cuentas creadas", onboarded: "Terminaron la configuración", keptWord: "Guardaron una primera palabra", cameBack: "Volvieron otro día", stayedWeek: "Siguen una semana después" },
     button: "Informar de un problema",
     title: "Informar de un problema",

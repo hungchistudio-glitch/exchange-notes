@@ -22,6 +22,7 @@ import { decodeElement, decodeElements } from "@/lib/motion/pageArrival";
 import { mapReviewWord } from "@/lib/review/getTodaysReview";
 import { beginReviewRound, saveReviewResult } from "@/lib/review/saveReviewResult";
 import type { ReviewUpdate } from "@/lib/review/sm2";
+import { ROUND_CARDS, todaysCards } from "@/lib/review/today";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 import { speak, stopSpeech } from "@/lib/speech";
 import { voiceSignal, voiceStage } from "@/lib/voice/signal";
@@ -128,7 +129,6 @@ function readSaved(owner: string | null): Saved | null {
 const STATUS_NUMBER = { new: 0, learning: 1, mastered: 2 } as const;
 
 /** Due for review now: never reviewed, or its next review has come. */
-const isDue = (item: VocabularyItem, now: number) => !item.next_review_at || Date.parse(item.next_review_at) <= now;
 /** A word the review can ask: it has a word and a meaning (as the review page reads them). */
 const reviewable = (item: VocabularyItem) => {
   const word = mapReviewWord(item as unknown as Parameters<typeof mapReviewWord>[0]);
@@ -347,8 +347,9 @@ export default function WordSculpture({
     },
     [graded],
   );
-  /* Due today, and the review can ask it. */
-  const dueIds = useMemo(() => new Set(items.filter((item) => reviewable(item) && isDue(effective(item), now)).map((item) => item.id)), [items, effective, now]);
+  /* Today's cards the review can ask, as everywhere else in the app (lib/review/today.ts). */
+  const dueToday = useMemo(() => todaysCards(items.filter(reviewable).map(effective), now).cards.map((item) => item.id), [items, effective, now]);
+  const dueIds = useMemo(() => new Set(dueToday), [dueToday]);
   /* The filter: a group, or the words due today. */
   const matchFilter = useCallback(
     (item: VocabularyItem) => (filter === DUE ? dueIds.has(item.id) : matchesGroup(item, filter, grouping)),
@@ -883,17 +884,11 @@ export default function WordSculpture({
     [tileIndex, sculpture, learningLanguage, supportLanguage],
   );
 
-  /* ---- the quick quiz: today's words, one by one, answered and recorded ---- */
-  const dueQueue = useMemo(
-    () =>
-      (sculpture?.tiles ?? [])
-        .filter((tile) => dueIds.has(tile.id))
-        .map((tile) => byId.get(tile.id)!)
-        .sort((a, b) => (Date.parse(a.next_review_at ?? "") || 0) - (Date.parse(b.next_review_at ?? "") || 0))
-        .slice(0, 50)
-        .map((item) => item.id),
-    [sculpture, dueIds, byId],
-  );
+  /* ---- the quick quiz: today's words, one round of them, answered and recorded ---- */
+  const dueQueue = useMemo(() => {
+    const placed = new Set((sculpture?.tiles ?? []).map((tile) => tile.id));
+    return dueToday.filter((id) => placed.has(id)).slice(0, ROUND_CARDS);
+  }, [sculpture, dueToday]);
   const startQuiz = async (ids: string[]) => {
     const queue = ids.filter((id) => {
       const item = byId.get(id);

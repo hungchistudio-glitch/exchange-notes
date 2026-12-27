@@ -35,9 +35,14 @@ vi.mock("@/lib/supabase/server", () => ({
     auth: { getUser: async () => ({ data: { user: { id: "reader-1" } } }) },
     from: () => ({
       select: () => ({
-        eq: () => ({
-          order: async () => ({ data: mocks.rows, error: null }),
-        }),
+        eq: () => {
+          // As the real one answers: a page of an ordered read, never past 1,000 rows.
+          const read = {
+            order: () => read,
+            range: async (from: number, to: number) => ({ data: mocks.rows.slice(from, Math.min(to + 1, from + 1000)), error: null }),
+          };
+          return read;
+        },
       }),
       update: (patch: unknown) => {
         const filters: Record<string, string> = {};
@@ -203,6 +208,19 @@ describe("library fill when the quota is scarce", () => {
  * allowance — even while the models are too busy for background work.
  */
 describe("library fill from the built-in dictionaries", () => {
+  /* Read in one go, a library stopped at its thousandth word and said it was
+     done (2026-12-27). */
+  it("reaches the words past the thousandth", async () => {
+    mocks.backgroundAllowed.mockResolvedValue(false);
+    mocks.rows = [
+      ...Array.from({ length: 1200 }, (_, index) => ({ id: `w${index}`, part_of_speech: null, texts: { en: `word${index}`, fr: `mot${index}` }, examples: {} })),
+      { id: "row-last", part_of_speech: "noun", texts: { en: "apple" }, examples: {} },
+    ];
+    const body = (await (await POST(request())).json()) as { filled: number; updated: Array<{ id: string }> };
+    expect(body.filled).toBe(1);
+    expect(body.updated.map((row) => row.id)).toEqual(["row-last"]);
+  });
+
   it("fills everyday words without asking a model or charging", async () => {
     mocks.backgroundAllowed.mockResolvedValue(false);
     mocks.rows = [

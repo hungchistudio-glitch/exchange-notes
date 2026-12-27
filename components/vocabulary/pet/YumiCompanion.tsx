@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 
@@ -68,6 +69,8 @@ type YumiCompanionProps = {
    * answered by Yumi herself, with a key to look a word up.
    */
   needsFirstWord?: boolean;
+  /** The words are still being read, so what she can be fed is not known. */
+  wordsLoading?: boolean;
 };
 
 /* How long Yumi's "feed me a word first" stays up. */
@@ -112,6 +115,31 @@ function highlight(
   );
 }
 
+/*
+ * How tall the capsule band stood when it was last seen on this device.
+ *
+ * What is on it is known only once her row and the words are read, and until
+ * then the band was folded away; it opened a moment after the page had, and
+ * pushed everything under it down by 152 px (the 2026-12-27 audit). So the
+ * room it had last time is held for it while it is being read. Nothing is
+ * held on a first visit, or when it was empty.
+ */
+const BAND_KEY = "exchange-notes:capsule-band";
+/** Two rows at the largest text size; anything more was the tray opened out. */
+const BAND_MOST = 260;
+
+function lastBandHeight() {
+  try {
+    const height = Number(window.localStorage.getItem(BAND_KEY));
+    return height > 0 && height <= BAND_MOST ? height : 0;
+  } catch {
+    return 0;
+  }
+}
+
+const neverChanges = () => () => {};
+const noBand = () => 0;
+
 // Replaces the old data-dashboard at the top of the Vocabulary page: Yumi
 // is fed one "cookie" per saved word and grows/reacts over time, so every
 // word added reads as caring for a companion rather than a stat ticking up.
@@ -128,6 +156,7 @@ export default function YumiCompanion({
   onOpenCollections,
   onPrefetchFeatures,
   needsFirstWord = false,
+  wordsLoading = false,
 }: YumiCompanionProps) {
   const { t, locale } = useTranslation();
   const { isCosmic } = useInterfaceMode();
@@ -446,6 +475,27 @@ export default function YumiCompanion({
    */
   const trayEmpty = cookies.length === 0 && feeding.phase === "idle";
 
+  /* Until what is on the band is known, the room it had last time is kept. */
+  const bandKnown = petLoaded && !wordsLoading;
+  const bandBefore = useSyncExternalStore(neverChanges, lastBandHeight, noBand);
+  const heldBand = !bandKnown && trayEmpty ? bandBefore : 0;
+  const bandRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const band = bandRef.current;
+    if (!band || !bandKnown || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      const height = trayEmpty ? 0 : Math.round(entry.borderBoxSize?.[0]?.blockSize ?? 0);
+      if (height > BAND_MOST) return;
+      try {
+        window.localStorage.setItem(BAND_KEY, String(height));
+      } catch {
+        // No storage: the band opens when it is ready, as it always did.
+      }
+    });
+    observer.observe(band);
+    return () => observer.disconnect();
+  }, [bandKnown, trayEmpty]);
+
   /*
    * One line under Yumi, where there were two (Chi, 2026-12-05: 兩行狀態合成
    * 一行，只留有意義的數字).
@@ -468,7 +518,9 @@ export default function YumiCompanion({
       : []),
   ];
   if (summaryParts.length === 0 && trayEmpty) {
-    summaryParts.push({ text: isCosmic ? copy.coreTrayEmpty : copy.cookieTrayEmpty });
+    /* While the band's room is being held there are capsules on their way, so
+       "add a word to earn one" would be wrong: the line is kept, empty. */
+    summaryParts.push({ text: heldBand ? "\u00a0" : isCosmic ? copy.coreTrayEmpty : copy.cookieTrayEmpty });
   }
   const moodStatus = (() => {
     if (orbit.isOpen && feeding.phase === "idle") return copy.menuPrompt;
@@ -596,7 +648,13 @@ export default function YumiCompanion({
 
       {/* The band folds away when there is nothing on it; its sentence is
           the line above now. Kept mounted, so capsules can land in it. */}
-      <div className={styles.foodZone} data-stone="medium" data-empty={trayEmpty ? "true" : undefined}>
+      <div
+        ref={bandRef}
+        className={styles.foodZone}
+        data-stone="medium"
+        data-empty={trayEmpty && !heldBand ? "true" : undefined}
+        style={heldBand ? { minHeight: heldBand } : undefined}
+      >
         <CookieTray
           cookies={cookies}
           yumiZoneRef={yumiZoneRef}

@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 
 import { isScrolling } from "@/lib/shop/scrollQuiet";
-import { thumbnailsPaused } from "@/lib/yumi3d/thumbnails";
+import { thumbnailsPaused } from "@/lib/shop/thumbnailQueue";
 import type { LiveCardStage } from "@/lib/yumi3d/liveCard";
 
 /* 商品卡自己動 (Chi, 2026-12-10): which card plays, and when. Once the

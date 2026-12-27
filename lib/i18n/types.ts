@@ -760,6 +760,8 @@ export type TranslationDictionary = {
     degradedNotice: string;
     lowConfidence: string;
     basicTranslation: string;
+    /** The answer without the AI, while the AI is still being asked. */
+    earlyAnswer: string;
     onDevicePending: string;
     onDeviceFinal: string;
     example: string;
@@ -2561,6 +2563,12 @@ export type TranslationDictionary = {
     dueWordsLabel: string;
     moreWords: string;
     introLineOne: string;
+    /** What today's cards are: "{review}" and "{fresh}". */
+    plan: string;
+    /** New words kept for another day: "{count}", and "{perDay}" come out. */
+    newWaiting: string;
+    /** Beside a key that starts more than one round: "{count}". */
+    roundSize: string;
     startReview: string;
     emptyTitle: string;
     emptyDescription: string;
@@ -2750,7 +2758,7 @@ export type TranslationDictionary = {
     numbersLanguages: string;
     numbersNote: string;
     numbersOutOf: string;
-    steps: { landing_view: string; trial_kept: string; start_pressed: string; login_view: string; google_pressed: string };
+    steps: { landing_view: string; trial_kept: string; egg_opened: string; pet_fed: string; pet_evolved: string; start_pressed: string; login_view: string; google_pressed: string };
     accounts: { created: string; onboarded: string; keptWord: string; cameBack: string; stayedWeek: string };
     button: string;
     title: string;

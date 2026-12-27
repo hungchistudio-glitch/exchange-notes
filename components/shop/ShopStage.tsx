@@ -10,7 +10,7 @@ import { LIVING_FAMILY_MARKS, type LivingFamilyKey } from "@/lib/shop/livingSkin
 import type { YumiSceneHandle, YumiView } from "@/lib/yumi3d/scene";
 import { isScrolling } from "@/lib/shop/scrollQuiet";
 import { loadYumiScene } from "@/lib/yumi3d/prepareWhenIdle";
-import { pauseThumbnails } from "@/lib/yumi3d/thumbnails";
+import { pauseThumbnails } from "@/lib/shop/thumbnailQueue";
 import type { DressScanPhase } from "@/lib/yumi3d/dressScan";
 import { metFriends } from "@/lib/shop/family";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";

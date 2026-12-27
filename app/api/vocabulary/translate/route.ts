@@ -19,6 +19,7 @@ import {
   type LanguageCode,
 } from "@/lib/languages";
 import { readLearningPair } from "@/lib/profile/languagePair";
+import { readAllRows } from "@/lib/supabase/allRows";
 import { createClient } from "@/lib/supabase/server";
 import { builtinFill } from "@/lib/vocabulary/builtinTranslation";
 import { tidyChineseDeep } from "@/lib/chinese/tidyChinese";
@@ -220,20 +221,25 @@ export async function POST(request: Request) {
      * it had never looked at were still untranslated. A library stopped
      * halfway and said it had finished.
      *
-     * The columns are tiny (a word and a sentence per language), so reading
-     * all of them costs less than the paging that was getting this wrong.
+     * The columns are tiny (a word and a sentence per language), so all of
+     * them are read, a page at a time in one fixed order: asked for at once,
+     * the database stops at 1,000 rows and says nothing (lib/supabase/allRows.ts).
      */
-    const { data, error } = await supabase
-      .from("vocabulary_items")
-      .select("id, part_of_speech, texts, examples")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: true });
-
-    if (error) throw new Error(error.message);
+    const reader = supabase;
+    const rows = await readAllRows<Row>(
+      (from, to) => reader
+        .from("vocabulary_items")
+        .select("id, part_of_speech, texts, examples")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to) as unknown as PromiseLike<{ data: Row[] | null; error: unknown }>,
+      (row) => row.id,
+    );
 
     // "Has no key for this language" is awkward to express against jsonb
     // through the client and trivial to express here.
-    const outstanding = ((data ?? []) as Row[]).filter(
+    const outstanding = rows.filter(
       (row) => !row.texts?.[target]?.trim(),
     );
 

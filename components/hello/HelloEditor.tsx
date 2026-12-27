@@ -288,7 +288,7 @@ export default function HelloEditor({
       role="tab"
       aria-selected={source === value}
       onClick={() => setSource(value)}
-      className={`min-h-[44px] flex-1 rounded-full text-[0.875rem] font-semibold ${
+      className={`min-h-[44px] min-w-0 flex-1 rounded-[22px] px-3 py-1 text-[0.875rem] font-semibold leading-[1.2] text-balance ${
         source === value ? "bg-black text-white" : "text-ink-soft"
       }`}
     >
@@ -303,7 +303,7 @@ export default function HelloEditor({
           <h2 id="hello-step-word" className="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-ink-faint">
             1 · {copy.stepWord}
           </h2>
-          <div role="tablist" className="flex gap-1 rounded-full bg-black/[0.04] p-1">
+          <div role="tablist" className="flex gap-1 rounded-[26px] bg-black/[0.04] p-1">
             {tab("saved", copy.sourceSaved)}
             {tab("lookup", copy.sourceLookup)}
           </div>

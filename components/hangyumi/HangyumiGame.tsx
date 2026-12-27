@@ -689,7 +689,7 @@ export default function HangyumiGame({
           type="button"
           className={styles.languageKey}
           onClick={() => setLanguageOpen(true)}
-          aria-label={fillLanguage(copy.language, languageName, interfaceLanguage)}
+          aria-label={`${fillLanguage(copy.language, languageName, interfaceLanguage)} (${getLanguage(shownLanguage).badge})`}
           title={fillLanguage(copy.language, languageName, interfaceLanguage)}
         >
           <Globe size={16} strokeWidth={1.8} aria-hidden="true" />

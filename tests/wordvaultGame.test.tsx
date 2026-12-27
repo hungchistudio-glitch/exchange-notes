@@ -190,7 +190,7 @@ describe("a language picked in the middle of a word", () => {
     play();
     await screen.findByText("lasting a very short time");
     await guess("é");
-    fireEvent.click(screen.getByRole("button", { name: "Learning language: French" }));
+    fireEvent.click(screen.getByRole("button", { name: "Learning language: French (Fr)" }));
     fireEvent.click(await screen.findByRole("radio", { name: /English/ }));
     // Still the French word, with what comes next said over the studio.
     expect(screen.getByText("lasting a very short time")).toBeInTheDocument();
@@ -204,7 +204,7 @@ describe("a language picked in the middle of a word", () => {
   it("switches at once when no letter has been guessed yet", async () => {
     play();
     await screen.findByText("lasting a very short time");
-    fireEvent.click(screen.getByRole("button", { name: "Learning language: French" }));
+    fireEvent.click(screen.getByRole("button", { name: "Learning language: French (Fr)" }));
     fireEvent.click(await screen.findByRole("radio", { name: /English/ }));
     expect(await screen.findByText("honest and direct")).toBeInTheDocument();
   });
@@ -240,7 +240,7 @@ describe("a guess answered after the reader moved on", () => {
     fireEvent.click(screen.getByRole("button", { name: "Guess é" }));
     await waitFor(() => expect(release).not.toBeNull());
     // While it is out, the reader switches to English.
-    fireEvent.click(screen.getByRole("button", { name: "Learning language: French" }));
+    fireEvent.click(screen.getByRole("button", { name: "Learning language: French (Fr)" }));
     fireEvent.click(await screen.findByRole("radio", { name: /English/ }));
     expect(await screen.findByText("honest and direct")).toBeInTheDocument();
     release!();

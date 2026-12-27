@@ -142,7 +142,7 @@ export default function FeaturedStoryCard({
           理解度掃描儀), at the centre of the scope drawn in the corner, as
           the reading an instrument would give there.
         */}
-        <span data-wind-part="light" className="absolute right-[58px] top-[42px] z-[1] -translate-y-1/2 translate-x-1/2">
+        <span data-wind-part="light" className="absolute right-[58px] top-[38px] z-[1] -translate-y-1/2 translate-x-1/2">
           <ComprehensionGauge text={gaugeText} language={primaryLanguage} copy={copy.comprehension} size="scope" />
         </span>
         </>
@@ -205,10 +205,12 @@ export default function FeaturedStoryCard({
           Bilingual headline block. While the full story plays, the words
           light as they are said (Chi, 2026-11-14), and the language being
           read is shown whole, so the light never runs on past a clamp.
+          Without a photo it starts a little lower: the scope's count of new
+          words stands over its right end and used to touch the first line.
         */}
         <h2
           data-wind-part="heavy"
-          className={`mt-4 ${isAudioPlaying && audioMode === "primary" ? "" : "line-clamp-3"} text-[1.875rem] font-bold leading-[1.16] tracking-[-0.02em]`}
+          className={`${card.imageUrl ? "mt-4" : "mt-6"} ${isAudioPlaying && audioMode === "primary" ? "" : "line-clamp-3"} text-[1.875rem] font-bold leading-[1.16] tracking-[-0.02em]`}
           style={{ color: DISCOVER_COLORS.text }}
         >
           <SpokenText text={card.titles[primaryLanguage] ?? ""} lang={getLanguage(primaryLanguage).speechTag} marks={marksFor(card.titles[primaryLanguage] ?? "", getLanguage(primaryLanguage).speechTag)} onLongPressWord={laser(primaryLanguage, secondaryLanguage)} />

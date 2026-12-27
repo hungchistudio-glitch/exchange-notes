@@ -314,6 +314,13 @@ export type LexiconResult = {
    * is the answer the reader keeps.
    */
   onDevice?: "pending" | "final";
+
+  /**
+   * The answer without the AI, shown because the AI is slow (after about
+   * eight seconds). The real one is still being asked for and takes its
+   * place when it comes. No example sentences meanwhile.
+   */
+  early?: boolean;
 };
 
 const CONFIDENCES = ["high", "medium", "low"];

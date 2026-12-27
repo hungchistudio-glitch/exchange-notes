@@ -210,7 +210,7 @@ describe("a round of Hangyumi", () => {
   it("switches the language it deals in, and only that", async () => {
     play();
     await screen.findByText("lasting a very short time");
-    fireEvent.click(screen.getByRole("button", { name: "Learning language: French" }));
+    fireEvent.click(screen.getByRole("button", { name: "Learning language: French (Fr)" }));
     fireEvent.click(await screen.findByRole("radio", { name: /中文/ }));
     expect(window.localStorage.getItem("hangyumi-language")).toBe("zh-TW");
     // Chinese at C1 has no practice word: it says so rather than falling back.
@@ -288,13 +288,13 @@ describe("a round of Hangyumi", () => {
     const service = createPreviewHangyumi({ words: WORDS, delayMs: 0 });
     const { rerender } = render(<HangyumiGame service={service} defaultLanguage="fr" />);
     await screen.findByText("lasting a very short time");
-    fireEvent.click(screen.getByRole("button", { name: "Learning language: French" }));
+    fireEvent.click(screen.getByRole("button", { name: "Learning language: French (Fr)" }));
     fireEvent.click(await screen.findByRole("radio", { name: /中文/ }));
     expect(window.localStorage.getItem("hangyumi-language")).toBe("zh-TW");
     expect(window.localStorage.getItem("hangyumi-language-base")).toBe("fr");
 
     rerender(<HangyumiGame service={service} defaultLanguage="es" />);
-    expect(await screen.findByRole("button", { name: "Learning language: Spanish" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Learning language: Spanish (Es)" })).toBeInTheDocument();
     expect(window.localStorage.getItem("hangyumi-language")).toBeNull();
   });
 
@@ -302,7 +302,7 @@ describe("a round of Hangyumi", () => {
     window.localStorage.setItem("hangyumi-language", "zh-TW");
     window.localStorage.setItem("hangyumi-language-base", "it");
     play();
-    expect(await screen.findByRole("button", { name: "Learning language: French" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Learning language: French (Fr)" })).toBeInTheDocument();
     expect(window.localStorage.getItem("hangyumi-language")).toBeNull();
   });
 
