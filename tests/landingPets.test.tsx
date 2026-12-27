@@ -1,12 +1,14 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import PetShowcase from "@/components/landing/sections/PetShowcase";
 import { GHOST_PRESS } from "@/components/landing/sections/sectionLife";
+import WordFeeder from "@/components/landing/sections/WordFeeder";
 import { getTranslations } from "@/lib/i18n";
+import type { FormChange } from "@/lib/landing/formChange";
 import { metPet, rememberMetPet } from "@/lib/landing/metPet";
 import type { PetHome } from "@/lib/landing/petHome";
 import { PET_WORDS, type PetStage } from "@/lib/landing/petStage";
@@ -25,13 +27,13 @@ vi.mock("@/lib/landing/petStage", () => ({
     return { ready: Promise.resolve(true), feed: stage.feed, open: stage.open, touch: stage.touch, speak: vi.fn(), play: vi.fn(), dispose: vi.fn() } satisfies PetStage;
   },
 }));
-const home = vi.hoisted(() => ({ made: null as null | { stage: number }, worn: [] as number[], closer: vi.fn(), gulp: vi.fn(), ripe: vi.fn() }));
+const home = vi.hoisted(() => ({ made: null as null | { stage: number }, worn: [] as number[], closer: vi.fn(), gape: vi.fn(), gulp: vi.fn(), look: vi.fn(), greet: vi.fn(), ripe: vi.fn() }));
 vi.mock("@/lib/landing/petHome", () => ({
   createPetHome: (_canvas: unknown, _id: string, options: { stage: number }) => {
     home.made = options;
     return {
       ready: Promise.resolve(true), scene: () => null, wear: async (form: number) => { home.worn.push(form); }, closer: home.closer, onIt: () => true,
-      turn: vi.fn(), look: vi.fn(), mouth: () => null, touch: vi.fn(), greet: vi.fn(), attend: vi.fn(), speak: vi.fn(), gulp: home.gulp, ripe: home.ripe,
+      turn: vi.fn(), look: home.look, mouth: () => ({ x: 200, y: 160, r: 12, px: 0, py: 0 }) as never, touch: vi.fn(), greet: home.greet, attend: vi.fn(), speak: vi.fn(), gape: home.gape, gulp: home.gulp, ripe: home.ripe,
       night: vi.fn(), play: vi.fn(), dispose: vi.fn(),
     } satisfies PetHome;
   },
@@ -42,7 +44,17 @@ const film = vi.hoisted(() => ({ played: [] as string[] }));
 vi.mock("@/components/family/EvolutionStage", () => ({
   default: ({ from, to, onDone }: { from: number; to: number; onDone(played: boolean): void }) => <button type="button" onClick={() => { film.played.push(`${from}>${to}`); onDone(true); }}>film</button>,
 }));
-vi.mock("@/lib/sound/interfaceSounds", () => ({ interfaceSounds: { knock: vi.fn(), hatched: vi.fn(), piece: vi.fn() }, listenToEgg: vi.fn(), wakeForPetVoice: vi.fn() }));
+vi.mock("@/lib/sound/interfaceSounds", () => ({ interfaceSounds: { knock: vi.fn(), hatched: vi.fn(), piece: vi.fn(), capsule: vi.fn(), dress: vi.fn(), formed: vi.fn() }, listenToEgg: vi.fn(), wakeForPetVoice: vi.fn() }));
+vi.mock("@/lib/yumi3d/skin/baked", async original => ({ ...await original<typeof import("@/lib/yumi3d/skin/baked")>(), loadSkin: async () => {} }));
+/* The light it changes in: closed until told to open. */
+const light = vi.hoisted(() => ({ on: false, begun: [] as string[], opened: 0, shut: [] as Array<() => void> }));
+vi.mock("@/lib/landing/formChange", () => ({
+  createFormChange: () => (light.on ? {
+    begin: (_from: string, to: string) => { light.begun.push(to); for (const done of light.shut.splice(0)) done(); return new Promise<void>(done => { light.shut.push(done); }); },
+    open: async () => { light.opened += 1; },
+    dispose: () => {},
+  } satisfies FormChange : null),
+}));
 vi.mock("@/lib/shop/petSpeech", () => ({ sayAsPet: stage.pet, watchPetSaying: () => () => {} }));
 vi.mock("@/components/landing/listen", () => ({ useSpeaker: () => ({ say: stage.say }) }));
 
@@ -56,6 +68,9 @@ const showAtHome = async () => {
   await show();
   await screen.findByRole("button", { name: t.family.look });
 };
+const tab = (one: keyof typeof t.landing.pets.tabs) => screen.getByRole("tab", { name: t.landing.pets.tabs[one] });
+/** What was asked for a moment ago has been done: what is loaded on demand, and the form put on. */
+const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
 const word = (index: number) => screen.getByRole("group", { name: t.landing.pets.wordsLabel }).querySelectorAll("button")[index];
 
 beforeEach(() => {
@@ -64,7 +79,8 @@ beforeEach(() => {
   home.made = null;
   home.worn = [];
   film.played = [];
-  for (const spy of [stage.feed, stage.open, stage.touch, stage.say, stage.pet]) spy.mockClear();
+  Object.assign(light, { on: false, begun: [], opened: 0, shut: [] });
+  for (const spy of [stage.feed, stage.open, stage.touch, stage.say, stage.pet, home.closer, home.gape, home.gulp, home.look, home.greet, home.ripe]) spy.mockClear();
   vi.stubGlobal("IntersectionObserver", class {
     constructor(private seen: (entries: Array<{ isIntersecting: boolean }>) => void) {}
     observe() { this.seen([{ isIntersecting: true }]); }
@@ -103,8 +119,8 @@ describe("the landing page's egg", () => {
     await showAtHome();
     expect(stage.made).toBeNull();
     expect(home.made?.stage).toBe(0);
-    fireEvent.click(screen.getByRole("button", { name: t.family.listen }));
-    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+    fireEvent.click(tab("talk"));
+    await settle();
     expect(stage.pet.mock.calls[0].slice(0, 3)).toEqual(["hatch-axolotl", "luna", "it-IT"]);
     expect(screen.getByRole("status").textContent).not.toContain("moon");
     fireEvent.click(screen.getByRole("button", { name: t.family.remembered }));
@@ -114,11 +130,47 @@ describe("the landing page's egg", () => {
   it("puts any form on it at once, and an open question away", async () => {
     rememberMetPet("hatch-axolotl");
     await showAtHome();
-    fireEvent.click(screen.getByRole("button", { name: t.family.listen }));
+    fireEvent.click(tab("talk"));
+    fireEvent.click(tab("forms"));
     fireEvent.click(screen.getByRole("button", { name: `${t.family.stages[4]} · 333 words` }));
+    await settle();
     expect(screen.queryByRole("button", { name: t.family.remembered })).toBeNull();
     expect(screen.getByRole("status").textContent).toContain("333 words");
     expect(home.worn).toEqual([4]);
+  });
+
+  it("changes form inside the light, and only into the last one asked for", async () => {
+    light.on = true;
+    rememberMetPet("hatch-dragon");
+    await showAtHome();
+    fireEvent.click(tab("forms"));
+    fireEvent.click(screen.getByRole("button", { name: `${t.family.stages[2]} · 33 words` }));
+    await settle();
+    expect(home.worn).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: `${t.family.stages[3]} · 99 words` }));
+    await settle();
+    expect(light.begun).toHaveLength(2);
+    expect(home.worn).toEqual([]);
+    home.greet.mockClear();
+    light.shut.splice(0).forEach(done => done());
+    await settle();
+    expect(home.worn).toEqual([3]);
+    expect(light.opened).toBe(1);
+    expect(home.greet).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows one thing to do at a time, and moves between them by the arrow keys", async () => {
+    rememberMetPet("hatch-dragon");
+    await showAtHome();
+    expect(tab("feed").getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByRole("group", { name: t.family.formsLabel })).toBeNull();
+    fireEvent.keyDown(tab("feed"), { key: "ArrowRight" });
+    expect(document.activeElement).toBe(tab("forms"));
+    expect(screen.getByRole("group", { name: t.family.formsLabel })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Keep/ })).toBeNull();
+    fireEvent.keyDown(tab("forms"), { key: "ArrowLeft" });
+    expect(tab("feed").getAttribute("aria-selected")).toBe("true");
+    expect(screen.getAllByRole("tab").filter(one => one.tabIndex === 0)).toEqual([tab("feed")]);
   });
 
   it("comes up close on a tap, and goes back", async () => {
@@ -131,52 +183,111 @@ describe("the landing page's egg", () => {
   });
 });
 
-describe("raised on letter capsules", () => {
-  const rack = () => within(screen.getByRole("group", { name: t.landing.pets.feedTitle })).getAllByRole("button");
+describe("raised on the words kept", () => {
+  const keep = () => screen.getByRole("button", { name: /^Keep “/ });
 
-  it("grows at the app's own counts, three capsules to each form, each in the app's own film, and once more from the start", async () => {
+  it("grows at the app's own counts, three words to each form, each in the app's own film, and once more from the start", async () => {
     rememberMetPet("hatch-dragon");
     await showAtHome();
+    const given: string[] = [];
     for (const to of [1, 2, 3, 4]) {
-      const worth = (GROWS_AT[to - 1] - (to > 1 ? GROWS_AT[to - 2] : 0)) / 3;
+      const from = to > 1 ? GROWS_AT[to - 2] : 0, worth = (GROWS_AT[to - 1] - from) / 3;
       expect(Number.isInteger(worth)).toBe(true);
-      expect(rack()).toHaveLength(3);
-      expect(rack()[0].textContent).toContain(`+${worth}`);
-      fireEvent.click(rack()[0]);
-      fireEvent.click(rack()[1]);
-      expect(screen.queryByRole("button", { name: t.family.evolveKey })).toBeNull();
-      fireEvent.click(rack()[2]);
+      expect(screen.getByText(t.landing.pets.feedHint.replace("{count}", String(worth)))).toBeTruthy();
+      for (const nth of [0, 1, 2]) {
+        expect(screen.queryByRole("button", { name: t.family.evolveKey })).toBeNull();
+        expect(screen.getByText(`${from + worth * nth} / ${GROWS_AT[to - 1]}`)).toBeTruthy();
+        given.push(keep().getAttribute("aria-label")!);
+        fireEvent.click(keep());
+      }
       expect(home.ripe).toHaveBeenLastCalledWith(true);
       fireEvent.click(screen.getByRole("button", { name: t.family.evolveKey }));
       fireEvent.click(await screen.findByRole("button", { name: "film" }));
       expect(film.played.at(-1)).toBe(`${to - 1}>${to}`);
       expect(screen.getByRole("status").textContent).toContain(`${GROWS_AT[to - 1]} words`);
     }
+    expect(new Set(given).size).toBe(12);
     fireEvent.click(screen.getByRole("button", { name: t.landing.pets.again }));
+    await settle();
     expect(home.worn.at(-1)).toBe(0);
-    expect(rack()).toHaveLength(3);
+    expect(screen.getByText("0 / 9")).toBeTruthy();
   });
 
   it("hands the focus on when the key that was pressed goes", async () => {
     rememberMetPet("hatch-dragon");
     await showAtHome();
-    for (const capsule of rack()) { capsule.focus(); fireEvent.click(capsule); }
+    for (let i = 0; i < 3; i += 1) { keep().focus(); fireEvent.click(keep()); }
     expect(document.activeElement).toBe(screen.getByRole("button", { name: t.family.evolveKey }));
     fireEvent.click(document.activeElement!);
     const skip = await screen.findByRole("button", { name: "film" });
     skip.focus();
     fireEvent.click(skip);
-    expect(document.activeElement).toBe(rack()[0]);
+    expect(document.activeElement).toBe(keep());
   });
 
-  it("gives an eaten capsule only once, and goes back to the form it has reached", async () => {
+  it("is fed in the form it has reached, whichever was looked at", async () => {
     rememberMetPet("hatch-dragon");
     await showAtHome();
+    fireEvent.click(tab("forms"));
     fireEvent.click(screen.getByRole("button", { name: `${t.family.stages[3]} · 99 words` }));
-    fireEvent.click(rack()[0]);
+    await settle();
+    fireEvent.click(tab("feed"));
+    fireEvent.click(keep());
+    await settle();
     expect(home.worn).toEqual([3, 0]);
-    expect((rack()[0] as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByRole("status").textContent).toContain("6 more words");
+  });
+
+  it("looks back at the reader when another tab is chosen with a capsule on its way", async () => {
+    Element.prototype.animate = vi.fn(() => ({ cancel() {} })) as never;
+    try {
+      rememberMetPet("hatch-dragon");
+      await showAtHome();
+      fireEvent.click(keep());
+      expect(home.look.mock.lastCall![0]).not.toBeNull();
+      fireEvent.click(tab("forms"));
+      expect(home.look).toHaveBeenLastCalledWith(null);
+      expect(home.gulp).not.toHaveBeenCalled();
+      fireEvent.click(tab("feed"));
+      expect(screen.getByText("0 / 9")).toBeTruthy();
+    } finally {
+      delete (Element.prototype as { animate?: unknown }).animate;
+    }
+  });
+
+  it("folds the word into a capsule that flies to its open mouth, one at a time", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance"] });
+    const animate = vi.fn(() => ({ cancel() {} }) as unknown as Animation);
+    Element.prototype.animate = animate as never;
+    try {
+      let mouth = { x: 200, y: 100 };
+      const onKeep = vi.fn(), onWait = vi.fn(), onPath = vi.fn(), onLanded = vi.fn();
+      const [one] = feastFor("en");
+      render(<WordFeeder word={one} index={0} first still={false} keep="Keep" keepLabel="Keep it" target={() => mouth} onKeep={onKeep} onWait={onWait} onPath={onPath} onLanded={onLanded} />);
+      const key = screen.getByRole("button", { name: "Keep it" });
+      fireEvent.click(key);
+      fireEvent.click(key);
+      expect(onKeep).toHaveBeenCalledTimes(1);
+      expect(key.getAttribute("aria-disabled")).toBe("true");
+      expect(animate).toHaveBeenCalledTimes(2);
+      await act(async () => { await vi.advanceTimersByTimeAsync(450); });
+      expect(onWait).toHaveBeenCalledTimes(1);
+      const capsule = document.querySelector<HTMLElement>("[data-tone]")!;
+      expect(capsule.style.transform).toBe("");
+      await act(async () => { await vi.advanceTimersByTimeAsync(900); });
+      expect(capsule.style.opacity).toBe("1");
+      expect(onLanded).not.toHaveBeenCalled();
+      // It swings: the capsule comes to where its mouth is by then.
+      mouth = { x: 260, y: 120 };
+      await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+      expect(capsule.style.transform).toContain("translate3d(260.0px, 120.0px, 0)");
+      expect(onLanded).toHaveBeenCalledTimes(1);
+      expect(onPath).toHaveBeenLastCalledWith(null);
+      expect(key.getAttribute("aria-disabled")).toBeNull();
+    } finally {
+      delete (Element.prototype as { animate?: unknown }).animate;
+      vi.useRealTimers();
+    }
   });
 });
 

@@ -270,10 +270,15 @@ export type TranslationDictionary = {
       touch: string;
       touchHint: string;
       growth: string;
-      /** The capsules thrown to it: what they do, what one is worth, one's own name for a screen reader. */
+      /** A word kept becomes a capsule it eats: what that does, what one is worth here, the key and its whole name. */
       feedTitle: string;
       feedHint: string;
-      capsule: string;
+      keep: string;
+      keepWord: string;
+      formsTitle: string;
+      /** What there is to do with it, one at a time under its stage. */
+      tabsLabel: string;
+      tabs: { feed: string; forms: string; talk: string };
       again: string;
       words: string;
       hatched: string;
