@@ -383,6 +383,14 @@ export type YumiSceneHandle = {
    */
   compileAhead?(form: THREE.Object3D): Promise<void>;
   /**
+   * A form she does not wear, made ready to be put on in one go: its programs
+   * compiled and each drawn once, out of sight, one at a time with the page's
+   * own frames in between. For the landing, whose five forms are changed into
+   * where it stands. `stop` ends it early (a finger, or one of them asked
+   * for): resolved to false, and asked again it goes on from there.
+   */
+  meetForm?(form: THREE.Object3D, stop: () => boolean): Promise<boolean>;
+  /**
    * A form of a little one as a shadow, a picture's URL, or null (Chi,
    * 2026-12-13: 下一形態剪影; formShadow.ts). Drawn with this renderer
    * between frames, once a visit for each.
@@ -631,10 +639,10 @@ export function createYumiScene(
   const places = (): readonly (readonly [string, THREE.WebGLRenderTarget])[] =>
     groundNow || options.keepUp ? [["screen", corner], ["floor", ground.corner]] : [["screen", corner]];
   const anyNew = (objects: readonly THREE.Object3D[]) => places().some(([place]) => neverDrawn(objects, place).length > 0);
-  const drawnFirst = async (objects: readonly THREE.Object3D[], patience = FIRST_DRAWS_MS) => {
+  const drawnFirst = async (objects: readonly THREE.Object3D[], patience = FIRST_DRAWS_MS, stop = () => false) => {
     for (const [place, into] of places()) {
       const drawn = await drawOnceEach({
-        renderer, scene, camera, objects: neverDrawn(objects, place), patience, rest: covered ? 0 : FIRST_DRAW_REST_MS, gone: () => disposed,
+        renderer, scene, camera, objects: neverDrawn(objects, place), patience, rest: covered ? 0 : FIRST_DRAW_REST_MS, gone: () => disposed || stop(),
         paint: eye => {
           const before = renderer.getRenderTarget();
           renderer.setRenderTarget(into);
@@ -2030,6 +2038,28 @@ export function createYumiScene(
         if (disposed) return;
         renderer.compile(only(object), camera, scene);
       }
+    },
+
+    async meetForm(form, stop) {
+      const over = () => disposed || stop();
+      const each = oneOfEach(form);
+      form.visible = false;
+      scene.add(form);
+      try {
+        await inTurn(async () => {
+          for (const object of each) {
+            await nextTask();
+            if (over()) return;
+            await renderer.compileAsync(only(object), camera, scene).catch(() => {});
+          }
+          if (!over()) await drawnFirst(each, FIRST_DRAWS_MS, stop);
+        });
+        // It is let go of now, and what was made for it is to be there when it is put on.
+        if (!disposed) this.holdPrograms?.();
+      } finally {
+        scene.remove(form);
+      }
+      return !over() || !anyNew(each);
     },
 
     async drawAhead() {

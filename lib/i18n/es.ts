@@ -230,6 +230,8 @@ const spanish: TranslationDictionary = {
       hatched: "Recién nacido",
       takeHome: "Llevar a casa",
       homeNote: "Al iniciar sesión, {name} te esperará en tu primer huevo. Guarda 3 palabras y volverán a encontrarse.",
+      waiting: "Otros seis te están esperando",
+      waitingLine: "Todos nacen de las palabras que guardas, cada uno con su voz y sus cinco formas.",
       careTitle: "Cómo es vivir con él",
       care: [
         { title: "Olvidar no importa", line: "Te guarda la palabra y te la pregunta otra vez." },

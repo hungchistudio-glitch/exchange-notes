@@ -228,6 +228,8 @@ const traditionalChinese: TranslationDictionary = {
       hatched: "剛孵出來",
       takeHome: "帶牠回家",
       homeNote: "登入後，{name}會在你的第一顆蛋裡等你。再收藏 3 個字，就能重逢。",
+      waiting: "還有六隻在等你",
+      waitingLine: "牠們都從你收藏的字孵出來，各有自己的聲音和五種樣子。",
       careTitle: "怎麼和牠相處",
       care: [
         { title: "忘記也沒關係", line: "想不起來的字，牠幫你收著，下次再問你。" },

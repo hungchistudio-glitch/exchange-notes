@@ -6,7 +6,7 @@ import { calmFor } from "../forms/eyes";
 import { group, phys, std } from "../outfitKit";
 import { shapes } from "../shapes";
 import { coatMaterial } from "../skin/field";
-import { beakMouth, birdHeadShape, featherMaterial, hackles, plumage, type BirdHead, type Stops } from "./birdShape";
+import { BIRD, beakMouth, birdHeadShape, featherMaterial, hackles, plumage, type BirdHead, type Stops } from "./birdShape";
 import { ball, type FoxEyes, type V3 } from "./foxShape";
 import { bead, type Tint } from "./insectShape";
 import { GOLD, jade, jadeLump, petal, through, vine } from "./leafShape";
@@ -50,11 +50,11 @@ export const VIOLET: Tint = through(0xffe2f0, 0xa46ae0, 0x5a2cb0);
 export const CORAL: Tint = through(0xffe08a, 0xff8a4a, 0xf0442c, 0xd82044);
 
 export const EYES: Record<0 | 1 | 2 | 3 | 4, FoxEyes> = {
-  0: { size: 0.142, iris: 0x8a4a1c, deep: 0x1c0a04, pupil: [0.8, 0.8], lid: -0.3, low: -0.12, slant: -0.08, lit: 0.36 },
-  1: { size: 0.134, iris: 0xb86a1e, deep: 0x341404, pupil: [0.74, 0.74], lid: -0.2, low: -0.12, slant: -0.04, lit: 0.42 },
-  2: { size: 0.124, iris: 0xe09a24, deep: 0x4c2204, pupil: [0.68, 0.7], lid: -0.22, low: -0.12, slant: -0.1, lit: 0.46 },
-  3: { size: 0.118, iris: 0xf0ac28, deep: 0x5c2c04, pupil: [0.62, 0.66], lid: -0.14, low: -0.1, slant: -0.05, lit: 0.5 },
-  4: { size: 0.116, iris: 0xffbf2a, deep: 0x6c3604, pupil: [0.58, 0.64], lid: -0.1, low: -0.1, slant: -0.02, lit: 0.62 },
+  0: { size: 0.142, iris: 0x8a4a1c, deep: 0x1c0a04, pupil: [0.70, 0.70], wild: BIRD, lid: -0.3, low: -0.12, slant: -0.08, lit: 0.36 },
+  1: { size: 0.134, iris: 0xb86a1e, deep: 0x341404, pupil: [0.65, 0.65], wild: BIRD, lid: -0.2, low: -0.12, slant: -0.04, lit: 0.42 },
+  2: { size: 0.124, iris: 0xe09a24, deep: 0x4c2204, pupil: [0.60, 0.62], wild: BIRD, lid: -0.22, low: -0.12, slant: -0.1, lit: 0.46 },
+  3: { size: 0.118, iris: 0xf0ac28, deep: 0x5c2c04, pupil: [0.55, 0.58], wild: BIRD, lid: -0.14, low: -0.1, slant: -0.05, lit: 0.5 },
+  4: { size: 0.116, iris: 0xffbf2a, deep: 0x6c3604, pupil: [0.51, 0.56], wild: BIRD, lid: -0.1, low: -0.1, slant: -0.02, lit: 0.62 },
 };
 
 /** What a form of it is made of, once each, so that its parts are drawn together. */

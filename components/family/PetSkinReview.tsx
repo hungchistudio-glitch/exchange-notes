@@ -11,7 +11,7 @@ import { makeStudioEnvironment } from "@/lib/yumi3d/scene";
 import { skinning } from "@/lib/yumi3d/skin";
 import { loadSkin } from "@/lib/yumi3d/skin/baked";
 import { COMPANION_ITEMS, HATCHLING_ITEMS } from "@/lib/shop/companionCollection";
-import { LID, LID_SHUT } from "@/lib/yumi3d/souls/creatures";
+import { drawFilm, LID, shutLids } from "@/lib/yumi3d/souls/lids";
 
 /* The review of the one skin (app/pet-skin-review). Development only. */
 
@@ -61,7 +61,7 @@ export default function PetSkinReview({ id, stage, still, wire, all, cosmic, onl
 
     const lives: PieceLife[] = [];
     let closed = false;
-    const shut = new URLSearchParams(window.location.search).has("shut");
+    const query = new URLSearchParams(window.location.search), shut = query.has("shut");
     const ids = all ? [...COMPANION_ITEMS, ...HATCHLING_ITEMS].map(item => item.id).filter(one => hasForm(one, 2)) : only ? [id] : [id, id];
     const columns = all ? 4 : only ? 1 : el.clientWidth > el.clientHeight ? 2 : 1;
     // As she wears them: in the skins made ahead.
@@ -83,13 +83,14 @@ export default function PetSkinReview({ id, stage, still, wire, all, cosmic, onl
       holder.rotation.y = yaw;
       holder.scale.multiplyScalar(all ? 0.95 : 1.1);
       scene.add(holder);
-      if (shut) creature.traverse(o => { if (o.name === LID) o.rotation.x = (o.userData.shut as number | undefined) ?? LID_SHUT; });
+      if (shut) creature.traverse(o => { if (o.name === LID) shutLids(o.parent!, Number(query.get("shut")) || 1); });
+      // &film=0.5 the third lid half across; &dark=1 its pupils wide open.
+      if (query.has("film") || query.has("dark")) creature.traverse(o => { if (o.name === LID) drawFilm(o.parent!, Number(query.get("film")) || 0, Number(query.get("dark")) || 0); });
       const life = still ? null : bringPieceToLife(one, [creature]);
       if (life) lives.push(life);
     }); });
 
     // &zoom=3&aim=0.2,0.3 closer on one place; &fur=0 the skin under it; &shut=1 its eyes closed.
-    const query = new URLSearchParams(window.location.search);
     const zoom = Number(query.get("zoom")) || 1, [aimX = 0, aimY = 0] = (query.get("aim") ?? "").split(",").map(Number);
     if (query.get("fur") === "0") scene.onBeforeRender = () => scene.traverse(o => { if (o.name === "fur") o.visible = false; });
     const camera = new THREE.PerspectiveCamera(28, el.clientWidth / el.clientHeight, 0.01, 100);

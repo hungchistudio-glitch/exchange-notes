@@ -230,6 +230,8 @@ const english: TranslationDictionary = {
       hatched: "Just hatched",
       takeHome: "Take it home",
       homeNote: "Once you sign in, {name} will be waiting in your first egg. Keep 3 words and you meet again.",
+      waiting: "Six more are waiting for you",
+      waitingLine: "Each hatches from words you keep, with a voice and five forms of its own.",
       careTitle: "Living with one",
       care: [
         { title: "Forgetting is fine", line: "It keeps the word for you and asks again next time." },

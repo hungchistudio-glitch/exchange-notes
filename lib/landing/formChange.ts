@@ -13,7 +13,10 @@
    it (lib/landing/petHome.ts, `wear`), the first time for longer than the
    light needs: it stays closed, breathing, until told to open. A plain 2D
    canvas, so that nothing here asks anything of the driver while the form
-   does.
+   does. But it is drawn by the page, and a page held for a moment by the
+   driver holds it too; so the rays and sparks turning in it are the
+   stylesheet's (PetShowcase.module.css, `.turning`), which the compositor
+   goes on turning whatever the page is doing (Chi, 2026-12-26: 停頓).
    ========================================================= */
 
 const GATHER = 0.36;
@@ -142,28 +145,6 @@ export function createFormChange(canvas: HTMLCanvasElement, { tint: hex, night }
     }
     g.fillStyle = veil;
     g.fillRect(0, 0, width, height);
-
-    // Rays turning slowly behind the figure.
-    if (shut > 0.5 && out < 0.5) {
-      const strength = (shut - 0.5) * 2 * (1 - out * 2) * 0.34;
-      g.save();
-      g.translate(x, y);
-      g.rotate(clock * 0.7);
-      const ray = g.createRadialGradient(0, 0, R * 0.15, 0, 0, R * 1.5);
-      ray.addColorStop(0, ink(WHITE, strength));
-      ray.addColorStop(1, ink(WHITE, 0));
-      g.fillStyle = ray;
-      for (let i = 0; i < 12; i += 1) {
-        g.rotate(Math.PI / 6);
-        const half = 0.055 + 0.03 * Math.sin(clock * 3 + i * 1.7);
-        g.beginPath();
-        g.moveTo(0, 0);
-        g.lineTo(Math.cos(-half) * R * 1.5, Math.sin(-half) * R * 1.5);
-        g.lineTo(Math.cos(half) * R * 1.5, Math.sin(half) * R * 1.5);
-        g.fill();
-      }
-      g.restore();
-    }
 
     // The far half of the grains, the figure, then the near half over it.
     const orbit = (behind: boolean) => {

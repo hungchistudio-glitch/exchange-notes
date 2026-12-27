@@ -21,6 +21,7 @@ import { INTERFACE_LANGUAGE_CODE, getInterfaceLanguageMeta, getLanguage } from "
 import { EGG_CLUES, HATCHLING_ITEMS, littleName, sentence } from "@/lib/shop/companionCollection";
 import { ELEMENT_ACCENT, ELEMENT_DAY, elementOf } from "@/lib/shop/elements";
 import type { formName as FormName } from "@/lib/shop/formNames";
+import { petShadow } from "@/lib/shop/petShadows";
 import { GROWS_AT, LAST_STAGE, stageFrom, stageOf, wordsToGrow, type GrowthStage } from "@/lib/shop/growth";
 
 import styles from "./PetShowcase.module.css";
@@ -61,13 +62,24 @@ import WordFeeder from "./WordFeeder";
      (lib/landing/formChange.ts), alive, to be turned and touched.
    - Listen: it asks a word in its own voice.
 
-   Who was met is remembered for a week and waits in the reader's first egg
-   (lib/landing/metPet.ts), which is what the last key says.
+   It is always the fawn (Chi, 2026-12-26: 小鹿當主角): one visitor used to
+   meet a dragon and the next a whale, and neither was told there were others.
+   Now the page has one face, and under it stand the shadows of the other six.
+
+   Having met it is remembered for a week and it waits in the reader's first
+   egg (lib/landing/metPet.ts), which is what the last key says.
    ========================================================= */
 
 type Phase = "egg" | "opening" | "met";
 type Talk = "idle" | "asked" | "remembered" | "forgot";
 type Tab = "feed" | "forms" | "talk";
+
+/** Who is in the egg here, always (Chi, 2026-12-26: 將小鹿作為hero頁的介紹寵物): the fawn, whose face is Honey's, Chi's own dog. */
+const GUIDE = "hatch-forest-fawn";
+/** The other six, as shadows, once it is out (還有六隻在等你). */
+const OTHERS = HATCHLING_ITEMS.filter(item => item.id !== GUIDE);
+/** In the form their shadows are told apart by at a glance: a hatchling is still half its egg and its ring. */
+const GUESSED: GrowthStage = 2;
 
 const TABS: readonly Tab[] = ["feed", "forms", "talk"];
 
@@ -170,8 +182,8 @@ export default function PetShowcase({ copy, family, language, cta }: {
     rememberMetPet(who);
   }, []);
 
-  /* Near: who it is is settled (somebody met this week is still here), and
-     the stage is made. Far: it is let go. */
+  /* Near: the stage is made, with the fawn out of its egg already if it was
+     met here this week. Far: it is let go. */
   const chosen = useRef<string | null>(null);
   useEffect(() => {
     const root = rootRef.current;
@@ -179,9 +191,8 @@ export default function PetShowcase({ copy, family, language, cta }: {
     const comes = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       if (!chosen.current) {
-        const before = metPet();
-        chosen.current = before ?? HATCHLING_ITEMS[Math.floor(Math.random() * HATCHLING_ITEMS.length)].id;
-        if (before) {
+        chosen.current = GUIDE;
+        if (metPet() === GUIDE) {
           now.current.phase = "met";
           setPhase("met");
         }
@@ -305,11 +316,20 @@ export default function PetShowcase({ copy, family, language, cta }: {
       if (change.current === light) change.current = null;
     };
   }, [atHome, id, night, reducedMotion]);
-  /* The other forms' skins on their way as soon as the forms are looked at. */
+  /* The other four forms made ready while there is nothing to see of it, from
+     behind the egg on (Chi, 2026-12-26: 修掉第一次看成年和完全體時的停頓):
+     the first time a device ever draws one, its driver takes a moment over
+     each new material, and the change stood still in its light. Not while a
+     word is on its way into the egg, while it opens, or while the light or
+     the film is on. */
+  const busyUntil = useRef(0);
+  const quiet = useRef(false);
+  useEffect(() => { quiet.current = phase !== "opening" && !changing && !film; }, [phase, changing, film]);
+  useEffect(() => { busyUntil.current = performance.now() + (phase === "met" ? 1200 : 1500); }, [fed, phase, atHome]);
   useEffect(() => {
-    if (tab !== "forms" || !atHome || !id) return;
-    void import("@/lib/yumi3d/skin/baked").then(({ loadSkin }) => { for (const stage of STAGES) void loadSkin(id, stage); }, () => undefined);
-  }, [tab, atHome, id]);
+    if (!homeReady || reducedMotion) return;
+    void homeRef.current?.meet(STAGES, () => quiet.current && performance.now() > busyUntil.current).catch(() => undefined);
+  }, [homeReady, reducedMotion]);
   useEffect(() => { homeRef.current?.closer(close); }, [close, atHome]);
   /* Who is being fed has to be seen: once, the camera goes up to it. Sent back, it stays back. */
   const cameUp = useRef(false);
@@ -644,6 +664,7 @@ export default function PetShowcase({ copy, family, language, cta }: {
           {/* eslint-disable-next-line @next/next/no-img-element -- a small shipped picture, swapped as the forms are looked at */}
           <img key={still} src={still} alt="" className={styles.still} data-shown={asPicture || undefined} loading="lazy" decoding="async" />
           <canvas ref={lightRef} className={styles.light} aria-hidden="true" />
+          <span className={styles.turning} data-on={changing || undefined} aria-hidden="true"><i /><i /><i /></span>
           {phase === "met" ? (
             <button
               type="button"
@@ -786,6 +807,16 @@ export default function PetShowcase({ copy, family, language, cta }: {
           </>
         )}
       </div>
+
+      {phase === "met" ? (
+        <div className={styles.others}>
+          <div aria-hidden="true">
+            {OTHERS.map((other, index) => <i key={other.id} style={{ "--who": `url("${petShadow(other.id, GUESSED)}")`, "--tone": EGG_CLUES[other.id].tone, "--late": index } as CSSProperties} />)}
+          </div>
+          <h3>{copy.waiting}</h3>
+          <p>{copy.waitingLine}</p>
+        </div>
+      ) : null}
 
       <div className={styles.care}>
         <h3>{copy.careTitle}</h3>

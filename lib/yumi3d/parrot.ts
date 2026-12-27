@@ -8,7 +8,8 @@ import { clothBand, group, named, phys, std, type NeckPiece } from "./outfitKit"
 import { shapes } from "./shapes";
 import { finerSkin } from "./skin";
 import { beakOpen, birdFoot, openWing, plume, trail } from "./souls/birdShape";
-import { blink, gaze, LID, LID_SHUT } from "./souls/creatures";
+import { gaze } from "./souls/creatures";
+import { shutLids, WildEyes } from "./souls/lids";
 import { ball, tube } from "./souls/foxShape";
 import { COVERT, CREST, FLIGHT, parrotDress, parrotHead, sideWing, tongue, TONGUES, type ParrotDress, type ParrotHead } from "./souls/parrotShape";
 import { Glow, Motes, Ripple } from "./souls/props";
@@ -120,7 +121,7 @@ export function buildParrot(young?: Young<{ d: ParrotDress; head: ParrotHead; bi
 
   // Its head: a face of cream, a barred crown, and the shell it listens in.
   const face = parrotHead(grown, d, { scale: 0.465, at: [0, 0, 0], count: young ? 5 : 3, crest: young ? 0.44 : 0.2, shells: "egg" });
-  const head = group(face.face), eyes = face.look.eyes;
+  const head = group(face.face), eyes = face.look.eyes, sight = WildEyes.of(eyes);
   head.position.set(0, 0.218, 0.026);
 
   const feet = group(...[-1, 1].map(side => {
@@ -230,12 +231,8 @@ export function buildParrot(young?: Young<{ d: ParrotDress; head: ParrotHead; bi
       const bob = Math.abs(Math.sin(f.t * 9)) * f.joy * 0.03;
       piece.move(head, tidy * side * 0.028, -(1 - k) * 0.05 + bob - tidy * 0.012, -(1 - k) * 0.004);
       piece.turn(head, (1 - k) * 0.42 - now.y * 0.2 * (1 - tidy) + tidy * 0.42 + nibble * 0.1, now.x * (spoken >= 0 ? 0.16 : 0.5) * (1 - tidy) + tidy * side * 1.25, roll * (1 - tidy * 0.6) + (1 - k) * 0.16);
-      const lid = Math.max(0.08, (1 - blink(f, 9)) * smooth((f.awake - 0.18) / 0.5) * (1 - tidy * 0.45));
-      for (const eye of eyes) {
-        const upperLid = eye.getObjectByName(LID);
-        if (upperLid) upperLid.rotation.x = (1 - lid) / 0.92 * ((upperLid.userData.shut as number | undefined) ?? LID_SHUT);
-        else eye.scale.y = lid;
-      }
+      const lid = Math.max(0.08, (sight?.update(f, 9, 0, smooth((f.awake - 0.18) / 0.5)) ?? 1) * (1 - tidy * 0.45));
+      for (const eye of eyes) shutLids(eye, (1 - lid) / 0.92);
       face.crest.forEach((one, i) => one.tail.pose(one.bend, one.wave + f.joy * 0.1, f.t * 1.4 + i * 1.1, 0.08, 1 + f.joy * 0.14));
       const breath = Math.sin(f.t * 1.6);
       piece.size(body, 1 + breath * 0.012 + (1 - k) * 0.05, 1, 1 + breath * 0.016 + (1 - k) * 0.05);

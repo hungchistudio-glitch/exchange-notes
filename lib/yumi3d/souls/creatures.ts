@@ -4,6 +4,7 @@ import { bake, group, mesh, phys, std } from "../outfitKit";
 import { real } from "../realism";
 import { shapes } from "../shapes";
 import { drawnByTendril } from "../skin/tendrils";
+import { LID, shutLids, WildEyes } from "./lids";
 import { clamp01, hash, mix, wander, type Piece, TAU, type SoulFrame } from "./soul";
 
 /* =========================================================
@@ -125,10 +126,6 @@ export type AnimalLook = {
   wide?: number;
 };
 
-/** The name of an eye's own upper lid, where it has one: it turns down over the eye. An eye without one is pressed flat. */
-export const LID = "upper-lid";
-/** How far a lid turns to meet the lower one. */
-export const LID_SHUT = 1.15;
 
 export type Animal = {
   group: THREE.Group;
@@ -247,6 +244,8 @@ export function animal(look: AnimalLook): Animal {
 
   const want = { x: 0, y: 0 };
   const now = { x: 0, y: 0 };
+  // (Found once it first moves: a sculpted head sets eyes of its own in these.)
+  let wild: WildEyes | null | undefined;
   return {
     group: body, head, ears, eyes, paws,
     live(f, seed, open = 1) {
@@ -256,14 +255,15 @@ export function animal(look: AnimalLook): Animal {
       now.x += (want.x - now.x) * k;
       now.y += (want.y - now.y) * k;
       head.rotation.set(-now.y * 0.3, now.x * 0.5, wander(f.t * 0.9 * (1 - calm * 0.5), seed) * 0.08 * (1 - calm * 0.6));
-      const lid = Math.max(0.08, open * (1 - blink(f, seed, calm) * 0.92));
+      if (wild === undefined) wild = WildEyes.of(eyes);
+      const lid = wild ? wild.update(f, seed, calm, open) : Math.max(0.08, open * (1 - blink(f, seed, calm) * 0.92));
       for (const eye of eyes) {
         const upper = eye.getObjectByName(LID);
-        if (upper) upper.rotation.x = (1 - lid) / 0.92 * ((upper.userData.shut as number | undefined) ?? LID_SHUT);
-        else eye.scale.y = lid;
+        if (!shutLids(eye, (1 - lid) / 0.92)) eye.scale.y = lid;
         const pupil = eye.getObjectByName("life-pupil");
         // As a lid comes down its eye goes back to the middle: looking aside, it stood out through the lid (2026-12-26).
-        const away = upper ? ((lid - 0.08) / 0.92) ** 2 * size * 0.3 : size * 0.3;
+        // Under lids that are one it does not move at all: they look where it looks.
+        const away = upper ? upper.userData.one ? 0 : ((lid - 0.08) / 0.92) ** 2 * size * 0.3 : size * 0.3;
         if (pupil) { pupil.position.x = now.x * away; pupil.position.y = now.y * away; }
       }
       // One ear flicks by itself; both prick up at a touch.

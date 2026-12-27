@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 
-import { birdHeadShape, feathers, featherMaterial, plumage, trail, type BirdHead, type Feather, type Stops } from "./birdShape";
+import { BIRD, birdHeadShape, feathers, featherMaterial, plumage, trail, type BirdHead, type Feather, type Stops } from "./birdShape";
 import type { FoxEyes, V3 } from "./foxShape";
 
 /* =========================================================
@@ -27,11 +27,11 @@ export const quillsOf = (lit = 0.55) => featherMaterial({ glow: 0xff7a1c, lit, d
 
 export const EYES: Record<0 | 1 | 2 | 3 | 4, FoxEyes> = {
   // A nestling's are round and wide open; they narrow as it grows, and stay calm.
-  0: { size: 0.134, iris: 0xd07a1c, deep: 0x3a1204, pupil: [0.68, 0.68], lid: -0.26, slant: -0.12, lit: 0.45 },
-  1: { size: 0.126, iris: 0xe08a20, deep: 0x5a1c04, pupil: [0.64, 0.64], lid: -0.14, slant: -0.04, lit: 0.45 },
-  2: { size: 0.108, iris: 0xe88418, deep: 0x6a1c04, pupil: [0.58, 0.58], lid: 0.05, slant: 0.14, lit: 0.42 },
-  3: { size: 0.106, iris: 0xf08c1a, deep: 0x741f04, pupil: [0.54, 0.56], lid: 0.05, slant: 0.2, lit: 0.5 },
-  4: { size: 0.106, iris: 0xf8961e, deep: 0x7c2404, pupil: [0.5, 0.54], lid: 0.05, slant: 0.2, lit: 0.62 },
+  0: { size: 0.134, iris: 0xd07a1c, deep: 0x3a1204, pupil: [0.60, 0.60], wild: BIRD, lid: -0.26, slant: -0.12, lit: 0.45 },
+  1: { size: 0.126, iris: 0xe08a20, deep: 0x5a1c04, pupil: [0.56, 0.56], wild: BIRD, lid: -0.14, slant: -0.04, lit: 0.45 },
+  2: { size: 0.108, iris: 0xe88418, deep: 0x6a1c04, pupil: [0.51, 0.51], wild: BIRD, lid: 0.05, slant: 0.14, lit: 0.42 },
+  3: { size: 0.106, iris: 0xf08c1a, deep: 0x741f04, pupil: [0.48, 0.49], wild: BIRD, lid: 0.05, slant: 0.2, lit: 0.5 },
+  4: { size: 0.106, iris: 0xf8961e, deep: 0x7c2404, pupil: [0.44, 0.48], wild: BIRD, lid: 0.05, slant: 0.2, lit: 0.62 },
 };
 
 export function phoenixHead(stage: 0 | 1 | 2 | 3 | 4, dress: (colour: number) => THREE.Material, calm = 0): BirdHead {

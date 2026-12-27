@@ -4,9 +4,10 @@ import type { EyeStage } from "../forms/eyes";
 import { bake, group, mesh, phys, std, taperedTube } from "../outfitKit";
 import { real } from "../realism";
 import { shapes } from "../shapes";
-import { carved, growsIn, growsOut } from "../skin/field";
+import { coatSpot, faceMarked } from "../realism/faceMarks";
+import { carved, growsOut } from "../skin/field";
 import { animal } from "./creatures";
-import { ball, eyeball, fox, frontOf, insideOf, leaf, lock, noseGeometry, stroke, tube, type FoxEyes, type FoxHead, type V3 } from "./foxShape";
+import { ball, eyeball, fox, frontOf, insideOf, leaf, noseGeometry, stroke, tube, type FoxEyes, type FoxHead, type V3 } from "./foxShape";
 import { sheet } from "./insectShape";
 import { blush, jade, leaf as leafOf, through } from "./leafShape";
 import { hash, TAU } from "./soul";
@@ -25,25 +26,30 @@ import { painted, type Stain } from "./woodShape";
    plum blossoms on it (梅花鹿), a white scut. And its antlers are a tree's:
    they are of the same cherry wood as what it wears, and they flower.
 
-   Its face is Chi's own dog's (Chi, 2026-12-16: 可以讓小鹿的臉更像我的狗的臉，
-   但要保持小鹿的型): chocolate, a white blaze from its crown down between its
-   eyes into an all white muzzle, a cream spot for a brow over each eye, tan
-   on its cheeks, a liver nose, wide dark wet eyes looking up. The build under
-   them is the deer's: its wedge, its ears, its antlers, its plum blossoms.
+   Its face is Honey's, Chi's own dog (Chi, 2026-12-16: 可以讓小鹿的臉更像我的狗
+   的臉，但要保持小鹿的型; 2026-12-26, from nine photographs: 將小鹿的臉特徵做的更像
+   Honey · 身體要同一顏色). Dark chocolate, its body too, in all five forms; a
+   white line no wider than a few hairs from its crown down between its eyes,
+   opening only below them into a white muzzle; a cream almond close over the
+   inner half of each eye; cream and tan from the corner of its mouth up behind
+   its eye, a darker patch left round the eye itself; amber eyes, no bigger
+   than a dog's; a broad liver nose with nostrils; long hair falling from its
+   ears, off its cheeks and down its chest, which is white. The build under
+   them is the deer's: its wedge, its leaf ears, its antlers, its plum blossoms.
 
    Head units as the fox's (foxShape.ts). forms/fawn.ts dresses it.
    ========================================================= */
 
-export type DeerCoat = { fur: number; pale: number; dark: number; leg: number; /** Its face, the rings round its eyes, its brows and its cheeks. */ face: number; mask: number; brow: number; tan: number; nose: number };
-export const DEER: DeerCoat = { fur: 0xa9602e, pale: 0xfff4e6, dark: 0x5a2e18, leg: 0x643519, face: 0x6b3c24, mask: 0x4a2717, brow: 0xf0cf9c, tan: 0xbe8a58, nose: 0x6b3a33 };
+export type DeerCoat = { /** Its face and all its body. */ fur: number; pale: number; /** Round its eyes. */ dark: number; brow: number; tan: number; nose: number };
+export const DEER: DeerCoat = { fur: 0x54352a, pale: 0xfff7ec, dark: 0x3a221a, brow: 0xe8c795, tan: 0xc08d5c, nose: 0x472a26 };
 
-/** Its eyes as it grows: a fawn's, nearly all pupil, then the brown in them, warmer each time. */
+/** Its eyes as it grows: Honey's, brown with light in them. A fawn's are the larger, its pupils wide. */
 export const DEER_EYES: Record<0 | EyeStage, FoxEyes> = {
-  0: { size: 0.13, iris: 0x5c3218, deep: 0x160904, pupil: [0.72, 0.7], lid: -0.08, slant: -0.05, lit: 0.36, low: -0.1 },
-  1: { size: 0.128, iris: 0x64371a, deep: 0x180a04, pupil: [0.7, 0.68], lid: -0.07, slant: -0.05, lit: 0.37, low: -0.09, fine: 0.9 },
-  2: { size: 0.122, iris: 0x6c3c1c, deep: 0x1a0b05, pupil: [0.68, 0.65], lid: -0.06, slant: -0.04, lit: 0.38, low: -0.08, fine: 0.85 },
-  3: { size: 0.118, iris: 0x74401e, deep: 0x1e0d05, pupil: [0.66, 0.62], lid: -0.05, slant: -0.03, lit: 0.4, low: -0.07, fine: 0.85 },
-  4: { size: 0.12, iris: 0x8a4e26, deep: 0x260f06, pupil: [0.63, 0.59], lid: -0.04, slant: -0.02, lit: 0.46, low: -0.06, fine: 0.85 },
+  0: { size: 0.112, iris: 0x70411f, deep: 0x26100a, pupil: [0.6, 0.58], lid: 0.03, slant: 0.1, lit: 0.36 },
+  1: { size: 0.107, iris: 0x72421f, deep: 0x26100a, pupil: [0.58, 0.55], lid: 0.04, slant: 0.1, lit: 0.36, fine: 0.9 },
+  2: { size: 0.101, iris: 0x754421, deep: 0x28110a, pupil: [0.55, 0.52], lid: 0.06, slant: 0.11, lit: 0.37, fine: 0.85 },
+  3: { size: 0.098, iris: 0x794822, deep: 0x2a130a, pupil: [0.53, 0.5], lid: 0.07, slant: 0.11, lit: 0.38, fine: 0.85 },
+  4: { size: 0.099, iris: 0x855026, deep: 0x2e150a, pupil: [0.51, 0.48], lid: 0.07, slant: 0.12, lit: 0.42, fine: 0.85 },
 };
 
 const SIDES = [-1, 1] as const;
@@ -52,26 +58,72 @@ const turned = <T extends THREE.Object3D>(object: T, x: number, y = 0, z = 0): T
 
 type DeerHeadLook = { coat: DeerCoat; eyes: FoxEyes; /** 0 a fawn .. 1 grown. */ grown: number; ears: number; calm?: number };
 
-/** An ear from its root at the origin, up +Y, open to +Z: a leaf, narrow at its foot, its hollow pale with long hair. */
-function deerEar(coat: DeerCoat, h: number, side: number) {
-  const shell = leaf(fox(coat.face, 0.5), [[0, -0.08], [0.075, -0.06], [0.1, 0.02], [0.142, h * 0.24], [0.16, h * 0.44], [0.142, h * 0.66], [0.085, h * 0.86], [0.03, h * 0.97], [0, h]], 0.44);
-  const cup = carved(leaf(fox(0xc98a72, 0.3), [[0, 0.02], [0.058, 0.04], [0.1, h * 0.24], [0.118, h * 0.44], [0.1, h * 0.64], [0.05, h * 0.82], [0, h * 0.9]], 0.6));
-  cup.position.set(0, 0.015, 0.08);
-  const hair = fox(coat.brow, 0.6);
-  const tufts = [
-    lock(hair, [-side * 0.05, 0.0, 0.045], [-side * 0.064, h * 0.52, 0.07], 0.046, [0, 0, 0.014], 0.36),
-    lock(hair, [side * 0.03, -0.01, 0.05], [side * 0.05, h * 0.4, 0.07], 0.042, [0, 0, 0.014], 0.36),
-  ];
-  const bristle = phys(new THREE.Color(coat.brow).lerp(new THREE.Color(0xffffff), 0.3), { roughness: 0.72, sheen: 0.3, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xffffff) });
-  const hairs = bake(group(...Array.from({ length: 9 }, (_, i) => {
-    const t = i / 8, odd = hash(i * 3 + 1) - 0.5, two = hash(i * 5 + 2) - 0.5, long = h * (0.46 - Math.abs(t - 0.35) * 0.3) * (0.86 + odd * 0.5);
-    const root: V3 = [side * (-0.07 + t * 0.14), h * (0.1 + two * 0.08), 0.05], end: V3 = [root[0] + side * (t - 0.5) * 0.07, root[1] + long, 0.08 + odd * 0.05];
-    const one = taperedTube(new THREE.CatmullRomCurve3([root, [(root[0] + end[0]) / 2, root[1] + long * 0.5, 0.1 + two * 0.02], end].map(p => new THREE.Vector3(...(p as [number, number, number])))), u => 0.008 * (1 - u * u * 0.94), 4, 3);
-    one.deleteAttribute("uv");
-    return mesh(one, bristle);
-  })));
-  return group(shell, cup, ...tufts.map(growsIn), growsOut(hairs));
+/** Long hair, darker at its root than where it ends. All of a head's is of one stuff, its colours in its points. */
+export type Hair = { material: THREE.Material; root: THREE.Color; tip: THREE.Color };
+export const hairStuff = () => phys(0xffffff, { side: THREE.DoubleSide, vertexColors: true, roughness: 0.72, sheen: 0.25, sheenRoughness: 0.5, sheenColor: new THREE.Color(0x9a7a64) });
+export const hairOf = (material: THREE.Material, root: THREE.ColorRepresentation, tip: THREE.ColorRepresentation): Hair => ({ material, root: new THREE.Color(root), tip: new THREE.Color(tip) });
+/**
+ * A hair, from `from` to `to`, bowed by `sag`: a ribbon that ends in a point,
+ * five triangles. As round tubes a head's four hundred came to twelve
+ * thousand, and a piece with that much on it gets no skin (skin/index.ts).
+ */
+function strand(from: V3, to: V3, r: number, sag: V3, look: Hair) {
+  const a = new THREE.Vector3(...from), c = new THREE.Vector3(...to), b = a.clone().add(c).multiplyScalar(0.5).add(new THREE.Vector3(...sag));
+  const line = new THREE.QuadraticBezierCurve3(a, b.multiplyScalar(2).addScaledVector(a, -0.5).addScaledVector(c, -0.5), c);
+  const at: number[] = [], out: number[] = [], shade: number[] = [], index: number[] = [], rows = 3, c0 = new THREE.Color(), p = new THREE.Vector3(), way = new THREE.Vector3(), over = new THREE.Vector3(), up = new THREE.Vector3(), front = new THREE.Vector3(0, 0.25, 1).normalize();
+  for (let i = 0; i <= rows; i += 1) {
+    const u = i / rows, w = r * (1 - u * u);
+    line.getPoint(u, p); line.getTangent(u, way);
+    over.crossVectors(way, front).normalize(); up.crossVectors(over, way).normalize();
+    for (const k of i < rows ? [-1, 1] : [0]) { at.push(p.x + over.x * w * k, p.y + over.y * w * k, p.z + over.z * w * k); const n = up.clone().addScaledVector(over, k * 0.5).normalize(); out.push(n.x, n.y, n.z); c0.copy(look.root).lerp(look.tip, u * u); shade.push(c0.r, c0.g, c0.b); }
+    if (i < rows - 1) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+    else if (i < rows) index.push(i * 2, i * 2 + 1, i * 2 + 2);
+  }
+  const one = new THREE.BufferGeometry();
+  one.setAttribute("position", new THREE.Float32BufferAttribute(at, 3));
+  one.setAttribute("normal", new THREE.Float32BufferAttribute(out, 3));
+  one.setAttribute("color", new THREE.Float32BufferAttribute(shade, 3));
+  one.setIndex(index);
+  return mesh(one, look.material);
 }
+/** Hairs that leave together and end together, as long hair falls: `n` of them, `wide` apart at their roots. */
+export function sheaf(look: Hair, from: V3, to: V3, wide: V3, n: number, r: number, sag: V3, seed: number) {
+  return Array.from({ length: n }, (_, i) => {
+    const a = hash(seed + i * 7) - 0.5, b = hash(seed + i * 11 + 3) - 0.5, c = hash(seed + i * 13 + 5), far = 0.72 + c * 0.38;
+    const root: V3 = [from[0] + a * wide[0] * 2, from[1] + b * wide[1] * 2, from[2] + (c - 0.5) * wide[2] * 2];
+    const end = [0, 1, 2].map(k => root[k] + (to[k] - from[k]) * far - (root[k] - from[k]) * 0.72 + (k === 2 ? a : b) * 0.018) as unknown as V3;
+    return strand(root, end, r * (0.8 + c * 0.4), sag, look);
+  });
+}
+/**
+ * An ear from its root at the origin, up +Y, open to +Z: a leaf, narrow at its
+ * foot, its hollow pale with long hair. Off its lower edge falls Honey's: long,
+ * chocolate, lighter where it ends.
+ */
+function deerEar(coat: DeerCoat, h: number, side: number, stuff: THREE.Material) {
+  const shell = leaf(fox(coat.fur, 0.7), [[0, -0.08], [0.075, -0.06], [0.1, 0.02], [0.142, h * 0.24], [0.16, h * 0.44], [0.144, h * 0.66], [0.102, h * 0.86], [0.06, h * 0.98], [0.026, h * 1.07], [0, h * 1.1]], 0.46);
+  const cup = carved(leaf(fox(0x8d6b5e, 0.34), [[0, 0.02], [0.05, 0.04], [0.086, h * 0.24], [0.1, h * 0.44], [0.082, h * 0.64], [0.04, h * 0.8], [0, h * 0.88]], 0.6));
+  cup.position.set(-side * 0.012, 0.015, 0.08);
+  const mid = (k: number) => new THREE.Color(coat.fur).lerp(new THREE.Color(coat.tan), k);
+  // Down, as the ear is held (deerHeadShape turns it out to its side by HELD).
+  const dx = side * Math.sin(HELD), dy = -Math.cos(HELD), edge = [0.085, 0.122, 0.142, 0.146, 0.126, 0.09];
+  const at = (t: number, deep = 0.8, down = 0): V3 => { const k = Math.max(0, t) * (edge.length - 1), f = Math.floor(Math.min(k, edge.length - 1.001)); return [side * lerp(edge[f], edge[f + 1], k - f) * deep + dx * down, h * (0.05 + t * 0.84) + dy * down, 0.006]; };
+  // The hair of its lower edge: a soft fold of it, and what falls from that.
+  const fold = tube(fox(coat.fur, 1.8), [at(-0.02, 0.5, 0.03), at(0.24, 0.62, 0.05), at(0.5, 0.66, 0.036), at(0.78, 0.6, 0.0)], [0.05, 0.062, 0.052, 0.026], 10);
+  const falls = [hairOf(stuff, coat.fur, mid(0.7)), hairOf(stuff, mid(0.1), mid(0.95)), hairOf(stuff, coat.dark, mid(0.35))], hairs: THREE.Object3D[] = [];
+  for (let i = 0; i < 13; i += 1) {
+    const t = i / 12, far = (0.37 - 0.18 * t) * (0.88 + hash(i * 5 + 1) * 0.28), from = at(t), sway = (hash(i * 17 + 9) - 0.5) * 0.08;
+    hairs.push(...sheaf(falls[i % 3], from, [from[0] + dx * far + side * sway, from[1] + dy * far + sway, 0.04], [0.02, h * 0.07, 0.03], 6, 0.0052, [side * 0.026, 0.03, 0.014], i * 31 + 7));
+  }
+  // A few stand up off its other edge, by its head, and some in its hollow.
+  for (let i = 0; i < 4; i += 1) { const y = h * (0.05 + i * 0.1); hairs.push(...sheaf(falls[0], [-side * (0.085 + i * 0.012), y, 0.02], [-side * (0.15 + i * 0.01), y + 0.11, 0.05], [0.012, 0.03, 0.03], 4, 0.0046, [-side * 0.016, -0.006, 0], i * 23 + 3)); }
+  const inner = hairOf(stuff, 0x7d5a4a, 0xa88672);
+  for (let i = 0; i < 3; i += 1) hairs.push(...sheaf(inner, [-side * (0.05 - i * 0.03), i * 0.02, 0.05], [-side * (0.05 - i * 0.035), h * (0.42 - i * 0.05), 0.08], [0.026, 0.012, 0.008], 5, 0.0046, [0, 0, 0.012], i * 41 + 11));
+  return group(shell, cup, fold, growsOut(bake(group(...hairs))));
+}
+
+/** How far out to its side an ear is held. */
+const HELD = 1.14;
 
 /** The deer's head. Its antlers are `antlers`, which a form puts on it. */
 export function deerHeadShape(o: DeerHeadLook): FoxHead {
@@ -80,81 +132,88 @@ export function deerHeadShape(o: DeerHeadLook): FoxHead {
   const head = look.head;
   for (const child of [...head.children]) if (child instanceof THREE.Mesh) { head.remove(child); child.geometry.dispose(); }
 
-  const fur = fox(coat.face, 0.62), short = fox(coat.face, 0.36), cream = fox(coat.pale, 0.5), chin = fox(coat.pale, 0.34), mask = fox(coat.mask, 0.3), brow = fox(coat.brow, 0.4), tan = fox(coat.tan, 0.46);
-  const tipZ = lerp(0.6, 0.68, k), tipY = lerp(-0.1, -0.125, k);
+  const s = o.eyes.size, ex = lerp(0.222, 0.206, k), ey = lerp(0.045, 0.055, k), out = 0.36;
+  const tipZ = lerp(0.62, 0.71, k), tipY = lerp(-0.1, -0.125, k);
+  // Its markings, which every hair of its face is drawn in (realism/faceMarks.ts): its coat is one chocolate under them.
+  faceMarked(head, { eye: [ex, ey, s], muzzle: lerp(0.375, 0.425, k), fur: coat.fur, pale: coat.pale, dark: coat.dark, brow: coat.brow, tan: coat.tan, dust: 0xc79a88 });
+  const fur = fox(coat.fur, 0.62), short = fox(coat.fur, 0.36), low = fox(coat.fur, 0.34), jaw = fox(coat.fur, 0.5), stuff = hairStuff();
 
   // A wedge: broad over its eyes, drawn in to its muzzle, its jaw light.
   const skull = [
-    ball(fur, [0, 0.09, -0.06], [lerp(0.4, 0.365, k), lerp(0.4, 0.365, k), 0.4]),
+    ball(fur, [0, 0.09, -0.06], [lerp(0.4, 0.365, k), lerp(0.395, 0.355, k), 0.4]),
     ...SIDES.map(side => ball(fur, [side * 0.17, 0.0, 0.07], [0.19, 0.2, 0.25])),
     ...SIDES.map(side => ball(fur, [side * 0.135, -0.16, 0.09], [0.155, 0.11, 0.21])),
-    ball(cream, [0, -0.2, 0.04], [0.17, 0.12, 0.2]),
+    ball(jaw, [0, -0.2, 0.04], [0.17, 0.12, 0.2]),
   ];
   const face = [
-    tube(short, [[0, lerp(0.09, 0.12, k), lerp(0.08, 0.16, k)], [0, 0.07, lerp(0.35, 0.38, k)], [0, 0.03, lerp(0.42, 0.46, k)]], [lerp(0.17, 0.19, k), 0.142, 0.118], 12),
-    // Its muzzle, white all round.
-    tube(chin, [[0, 0.0, lerp(0.41, 0.46, k)], [0, -0.016, lerp(0.46, 0.52, k)], [0, -0.03, lerp(0.5, 0.57, k)]], [lerp(0.112, 0.12, k), lerp(0.116, 0.12, k), 0.108], 12),
-    tube(chin, [[0, -0.1, 0.22], [0, -0.11, lerp(0.4, 0.45, k)], [0, tipY, tipZ - 0.1], [0, tipY, tipZ - 0.045]], [lerp(0.122, 0.145, k), lerp(0.106, 0.118, k), 0.102, 0.078], 12),
-    ...SIDES.map(side => ball(chin, [side * 0.052, tipY - 0.03, tipZ - 0.12], [0.074, 0.07, 0.1])),
-    ball(chin, [0, tipY - 0.084, tipZ - 0.16], [0.076, 0.048, 0.1]),
+    tube(short, [[0, lerp(0.09, 0.12, k), lerp(0.08, 0.16, k)], [0, 0.068, lerp(0.35, 0.38, k)], [0, 0.026, lerp(0.42, 0.46, k)]], [lerp(0.16, 0.18, k), 0.116, 0.098], 12),
+    // Its muzzle, and the lips hanging either side of it.
+    tube(low, [[0, 0.0, lerp(0.41, 0.46, k)], [0, -0.02, lerp(0.47, 0.54, k)], [0, -0.036, lerp(0.525, 0.605, k)]], [lerp(0.096, 0.1, k), lerp(0.1, 0.104, k), 0.098], 12),
+    tube(low, [[0, -0.1, 0.22], [0, -0.11, lerp(0.41, 0.46, k)], [0, tipY, tipZ - 0.1], [0, tipY, tipZ - 0.045]], [lerp(0.122, 0.145, k), lerp(0.106, 0.118, k), 0.102, 0.078], 12),
+    ...SIDES.map(side => ball(low, [side * 0.056, tipY - 0.032, tipZ - 0.13], [0.076, 0.07, 0.112])),
+    ball(low, [0, tipY - 0.086, tipZ - 0.16], [0.076, 0.048, 0.104]),
   ];
   head.add(...skull, ...face);
   const front = frontOf([...skull, ...face]);
-  /* A mark in its coat at (x, y) of its face, `w` by `h` across: a ball most of
-     it sunk, thick enough to be one skin with it, so that its cap is the mark. */
-  const mark = (material: THREE.Material, x: number, y: number, w: number, h: number, roll = 0) => {
-    const e = 0.02, out = new THREE.Vector3(-(front(x + e, y) - front(x - e, y)) / (2 * e), -(front(x, y + e) - front(x, y - e)) / (2 * e), 1).normalize(), deep = Math.max(w, h) * 1.3;
-    const one = ball(material, [x - out.x * deep * 0.64, y - out.y * deep * 0.64, front(x, y) - out.z * deep * 0.64], [w * 1.4, h * 1.4, deep]);
-    one.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), out).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), roll));
-    return one;
-  };
-  // The blaze: from its crown, narrow between its eyes, opening into its muzzle.
-  const blaze = ([[0.37, 0.016], [0.31, 0.034], [0.22, 0.038], [0.13, 0.034], [0.07, 0.048], [0.03, 0.08]] as const).map(([y, r], i) => ({ p: [0, y, front(0, y) - r * (i ? 0.56 : 1.5)] as V3, r }));
-  head.add(tube(chin, blaze.map(one => one.p), blaze.map(one => one.r), 10));
 
-  // Eyes out at its sides, looking a little forward, each in a ring of white.
-  const s = o.eyes.size, ex = lerp(0.268, 0.25, k), ey = lerp(0.04, 0.05, k), out = 0.46, liner = fox(0x24120b, 0.14), wet = fox(0xb98272, 0.14);
+  // Its eyes, under a brow that only just stands out, looking a little to either side.
+  const liner = fox(0x1f110c, 0.14), wet = fox(0x8b5a4b, 0.14);
   look.eyes.forEach((eye, i) => {
     const side = i ? 1 : -1, tilt = side * o.eyes.slant, z = front(ex, ey), away: V3 = [side * Math.sin(out), 0, Math.cos(out)];
     for (const child of [...eye.children]) { eye.remove(child); child.traverse(part => { if (part instanceof THREE.Mesh) part.geometry.dispose(); }); }
     const here = (x: number, y: number, deep: number): V3 => [side * ex - away[0] * deep + side * Math.cos(out) * x, ey + y, z - away[2] * deep - Math.sin(out) * x];
-    eye.position.set(...here(0, 0, s * 0.8));
+    eye.position.set(...here(0, 0, s * 0.76));
     eye.rotation.y = side * out;
-    eye.add(eyeball(o.eyes, side, coat.face, real(std(coat.mask, 0, 0.82), { skin: { kind: "down", scale: 0.0052, depth: 0.3, flow: [side * 0.8, 0.6, 0] } })));
+    eye.add(eyeball(o.eyes, side, coat.dark, real(std(coat.dark, 0, 0.82), { skin: { kind: "down", scale: 0.0052, depth: 0.3, flow: [side * 0.8, 0.6, 0] } })));
     head.add(
-      turned(carved(ball(liner, here(s * 0.1, -s * 0.04, s * 0.2), [s * 0.78, s * (0.6 - o.eyes.lid * 0.5), s * 0.98])), 0, side * out, tilt),
-      // Dark round it, a little bare rose skin along its lower lid.
-      turned(ball(mask, here(0, -s * 0.02, s * 0.5), [s * 1.22, s * 1.12, s * 0.62]), 0, side * out, tilt),
-      turned(ball(wet, here(s * 0.04, -s * 0.3, s * 0.42), [s * 1.0, s * 0.62, s * 0.6]), 0, side * out, tilt),
-      // A cream spot for a brow, its inner end the higher: it asks.
-      mark(brow, side * (ex - s * 0.62), ey + s * 1.3, lerp(0.05, 0.043, k), lerp(0.041, 0.034, k), -side * 0.5),
-      // Tan over its cheek, from the corner of its mouth up and back.
-      mark(tan, side * 0.155, -0.105, 0.07, 0.042, side * 0.5),
-      mark(tan, side * 0.235, -0.065, 0.06, 0.04, side * 0.6),
+      turned(carved(ball(liner, here(s * 0.06, -s * 0.03, s * 0.2), [s * 0.84, s * (0.6 - o.eyes.lid * 0.5), s * 0.98])), 0, side * out, tilt),
+      turned(ball(short, here(0, -s * 0.02, s * 0.5), [s * 1.22, s * 1.1, s * 0.6]), 0, side * out, tilt),
+      // A little bare skin along its lower lid.
+      turned(ball(wet, here(s * 0.02, -s * 0.26, s * 0.42), [s * 0.96, s * 0.58, s * 0.56]), 0, side * out, tilt),
+      turned(ball(short, [side * (ex - s * 0.3), ey + s * 1.12, front(ex - s * 0.3, ey + s * 1.12) - s * 0.46], [s * 0.95, s * 0.4, s * 0.6]), 0.2, side * out, side * 0.2),
     );
-    // Lashes, off the outer half of its upper lid.
-    const lash = std(0x160c08, 0, 0.5);
-    head.add(growsOut(bake(group(...[0, 1, 2].map(n => {
-      const a = 0.72 + n * 0.28, root = here(Math.sin(a) * s * 0.96, Math.cos(a) * s * 0.66, s * 0.1), end = here(Math.sin(a) * s * (1.46 - n * 0.02), Math.cos(a) * s * 0.84 + s * 0.2, -s * 0.12);
-      const hair = taperedTube(new THREE.CatmullRomCurve3([root, [(root[0] + end[0]) / 2, (root[1] + end[1]) / 2 - s * 0.08, (root[2] + end[2]) / 2 + s * 0.05], end].map(p => new THREE.Vector3(...(p as [number, number, number])))), t => 0.0085 * (1 - t * 0.85), 4, 3);
-      hair.deleteAttribute("uv");
-      return mesh(hair, lash);
-    })))));
   });
 
-  const leather = real(phys(coat.nose, { roughness: 0.28, clearcoat: 0.85, clearcoatRoughness: 0.16 }), { skin: { kind: "nose", scale: 0.0034, depth: 0 } });
-  const nose = mesh(noseGeometry(lerp(0.077, 0.076, k)), leather, 0, tipY + 0.036, tipZ - 0.022);
-  nose.rotation.x = -0.3;
+  // Broad, square at its top, a nostril at either side.
+  const leather = real(phys(coat.nose, { roughness: 0.36, clearcoat: 0.6, clearcoatRoughness: 0.24 }), { skin: { kind: "nose", scale: 0.0034, depth: 0 } });
+  const r = lerp(0.086, 0.084, k), nose = group(mesh(noseGeometry(r), leather), ...SIDES.map(side => { const one = mesh(shapes.sphere(1, 9, 7).deleteAttribute("uv"), std(0x1e0f0d, 0, 0.7), side * r * 0.56, -r * 0.14, r * 0.5); one.scale.set(r * 0.21, r * 0.17, r * 0.16); one.rotation.set(0, side * 0.5, side * 0.45); return one; }));
+  nose.position.set(0, tipY + 0.036, tipZ - 0.022);
+  nose.rotation.x = -0.24;
+  nose.scale.set(1.1, 1.04, 1);
   // A fawn with no mouth says its words with its nose (hatchlings.ts, buildForestFawn).
   nose.userData.nose = true;
   head.add(nose);
-  const lip = std(0x55302a, 0, 0.6), on = (x: number, y: number): V3 => [x, y, front(x, y) + 0.008];
-  head.add(stroke(lip, [[0, tipY - 0.02, tipZ - 0.016], on(0, tipY - 0.048), on(0, tipY - 0.068)], 0.0068, 4));
-  for (const side of SIDES) head.add(stroke(lip, [on(0, tipY - 0.066), on(side * 0.034, tipY - 0.082), on(side * 0.07, tipY - 0.074), on(side * 0.094, tipY - 0.05)], 0.0075, 7));
+  const lip = std(0x4a2a25, 0, 0.6), on = (x: number, y: number): V3 => [x, y, front(x, y) + 0.008];
+  head.add(stroke(lip, [[0, tipY - 0.024, tipZ - 0.018], on(0, tipY - 0.05), on(0, tipY - 0.07)], 0.0066, 4));
+  for (const side of SIDES) head.add(stroke(lip, [on(0, tipY - 0.068), on(side * 0.034, tipY - 0.083), on(side * 0.072, tipY - 0.078), on(side * 0.102, tipY - 0.054)], 0.0074, 7));
+
+  // The hair of its cheeks: a ruff of long fur in its face's own markings, and hair falling off it from behind its eye to its throat.
+  const long = fox(coat.fur, 1.7), sandy = new THREE.Color(coat.fur).lerp(new THREE.Color(coat.tan), 0.6), falling: THREE.Object3D[] = [];
+  const falls = [hairOf(stuff, coat.fur, sandy), hairOf(stuff, sandy, coat.brow), hairOf(stuff, coat.brow, coat.pale)];
+  for (const side of SIDES) {
+    head.add(
+      turned(ball(long, [side * 0.29, -0.07, -0.05], [0.115, 0.17, 0.15]), 0, 0, -side * 0.5),
+      turned(ball(long, [side * 0.21, -0.2, 0.0], [0.115, 0.12, 0.15]), 0, 0, -side * 0.9),
+      ball(long, [side * 0.09, -0.27, 0.02], [0.11, 0.085, 0.14]),
+    );
+    for (let i = 0; i < 11; i += 1) {
+      const t = i / 10, a = 0.16 - t * 1.5, c = Math.cos(a), d = Math.sin(a), far = 0.17 + 0.07 * Math.sin(Math.PI * t);
+      const from: V3 = [side * (0.12 + c * 0.23), -0.06 + d * 0.2, lerp(-0.07, 0.05, t)];
+      falling.push(...sheaf(falls[i > 8 ? 2 : i === 2 || i === 4 || i === 7 ? 1 : 0], from, [from[0] + side * c * far * 0.62, from[1] + d * far * 0.5 - far * 0.72, from[2] - 0.04], [0.03, 0.034, 0.06], 7, 0.005, [side * 0.03, 0.012, 0.012], i * 37 + 5));
+    }
+  }
+
+  // Whiskers, white as Honey's.
+  const white = hairOf(stuff, 0xcdbfae, 0xfffaf2);
+  falling.push(...SIDES.flatMap(side => [0, 1, 2, 3].map(i => {
+    const y = tipY - 0.012 - i * 0.017, z = tipZ - 0.1 - (i % 2) * 0.03, far = 0.17 + (i % 2) * 0.05;
+    return strand([side * 0.09, y, z], [side * (0.09 + far), y + 0.045 - i * 0.04, z - 0.07], 0.0036, [0, 0.016 - i * 0.006, 0.012], white);
+  })));
+  head.add(growsOut(bake(group(...falling))));
 
   for (const side of SIDES) {
     // `live` turns an ear to nothing when it is still, so how it is held is inside it.
-    const held = turned(deerEar(coat, o.ears, side), -0.12, side * 0.16, -side * 1.14), root = group(held);
+    const held = turned(deerEar(coat, o.ears, side, stuff), -0.12, side * 0.16, -side * HELD), root = group(held);
     root.position.set(side * lerp(0.31, 0.285, k), lerp(0.26, 0.25, k), -0.07);
     look.ears.push(root);
     head.add(root);
@@ -305,9 +364,4 @@ export function onFront(parts: readonly THREE.Mesh[]) {
   };
 }
 /** A plum blossom on its coat (梅花鹿): a round of pale fur, one skin with it, at `at`, facing `out`. */
-export function dapple(material: THREE.Material, at: V3, out: THREE.Vector3, r: number) {
-  // A ball nearly all sunk in it, so that it is thick enough to be one skin with it: what shows is its cap, `r` across.
-  const R = r * 1.4, deep = R * 0.7, one = ball(material, [at[0] - out.x * deep, at[1] - out.y * deep, at[2] - out.z * deep], [R, R * 0.9, R]);
-  one.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), out);
-  return one;
-}
+export const dapple = (at: V3, r: number) => coatSpot(at as [number, number, number], r);

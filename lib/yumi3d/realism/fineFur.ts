@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { FACE_MARKS, faceUniforms, markedShader } from "./faceMarks";
 import type { FurOptions } from "./fur";
 
 /* =========================================================
@@ -149,6 +150,14 @@ const FRAGMENT_BODY = /* glsl */ `
   float lockFine = smoothstep(0.3, 0.9, pixel / lockCell);
   float locks = lockFine < 1.0 ? (furNoise(drawn) * 0.65 + furNoise(drawn * 2.3 + 5.0) * 0.35 - 0.5) * (1.0 - lockFine) : 0.0;
 
+#ifdef FACE_MARKS
+  // Coloured as the skin its hair grows from, hair by hair: the edge of a marking is as uneven as the coat.
+  {
+    vec3 along = (skin - flow * dot(skin, flow) * 0.9) / (uFurCell * 1.6);
+    float hairs = (furNoise(along) - 0.5) * (1.0 - smoothstep(0.6, 2.0, pixel / uFurCell));
+    diffuseColor.rgb = furMarks(diffuseColor.rgb, skin, flow * furL * hairs * -1.4);
+  }
+#endif
   float edge = 1.0 - clamp(facing / 0.34, 0.0, 1.0);
   /* How the coat rounds away under the look: past the turn of a head the look
      goes in at the tips and out again, and never meets the skin. Taken as
@@ -251,8 +260,9 @@ const FRAGMENT_BODY = /* glsl */ `
  * come out above the hair.
  */
 export function underFur(skin: THREE.Material, fur: THREE.Material) {
-  const { uFurLength } = fur.userData.fur as FineUniforms;
+  const { uFurLength } = fur.userData.fur as FineUniforms, marks = marksOf(fur);
   skin.onBeforeCompile = shader => {
+    if (marks) markedShader(shader, marks);
     shader.uniforms.uFurLength = uFurLength;
     shader.vertexShader = `attribute float furKeep;\nattribute float furSize;\nuniform float uFurLength;\n${shader.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
 transformed -= normalize(normal) * uFurLength * clamp(furSize * ${SIZE_SHARE.toFixed(3)} / uFurLength, 0.12, 2.2) * (0.16 + furKeep * 0.42);`).replace("#include <project_vertex>", `#include <project_vertex>
@@ -260,9 +270,12 @@ transformed -= normalize(normal) * uFurLength * clamp(furSize * ${SIZE_SHARE.toF
 vec4 furBehind = projectionMatrix * vec4(mvPosition.xyz * (1.0 + uFurLength * 0.45 * length(modelMatrix[0].xyz) / max(length(mvPosition.xyz), 1e-4)), 1.0);
 gl_Position.z = furBehind.z / furBehind.w * gl_Position.w;`)}`;
   };
-  skin.customProgramCacheKey = () => "yumi-under-fur-3";
+  skin.customProgramCacheKey = () => (marks ? "yumi-under-fur-3-marked-1" : "yumi-under-fur-3");
   skin.needsUpdate = true;
 }
+
+const marked = new WeakMap<THREE.Material, ReturnType<typeof faceUniforms>>();
+const marksOf = (fur: THREE.Material) => marked.get(fur);
 
 /** The same names fur.ts gives its uniforms, for what reads them early. */
 type FineUniforms = Record<"uFurLength" | "uFurCell" | "uFurRadius" | "uFurLean" | "uFurRoot" | "uFurTipMix" | "uFurTipOwn" | "uFurClump", { value: number }> &
@@ -278,6 +291,8 @@ export function fineFurMaterial(coat: THREE.MeshStandardMaterial, unit: number, 
     uFurTip: { value: new THREE.Color(o.tip ?? 0xffffff) }, uFurTipMix: { value: o.tipMix }, uFurTipOwn: { value: o.tip == null ? 0 : 1 },
     uFurFlow: { value: new THREE.Vector3(...o.flow).normalize() }, uFurKeepCount: { value: 0 },
   };
+  const marks = options.marks ? faceUniforms(options.marks) : null;
+  if (marks) marked.set(material, marks);
   material.userData = { ...coat.userData, fur: uniforms, coat };
   // Its soft edge over what is behind it; solid otherwise, and it still hides what comes after.
   material.blending = THREE.CustomBlending;
@@ -286,16 +301,16 @@ export function fineFurMaterial(coat: THREE.MeshStandardMaterial, unit: number, 
   material.blendSrcAlpha = THREE.OneFactor;
   material.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, uniforms);
+    Object.assign(shader.uniforms, uniforms, marks);
     shader.vertexShader = VERTEX_HEAD + shader.vertexShader.replace("#include <begin_vertex>", VERTEX_BODY).replace("#include <project_vertex>", `#include <project_vertex>
 // About where its strands are met, not at their tips: what sits in the coat is not covered by it.
 vec4 furIn = projectionMatrix * vec4(mvPosition.xyz * (1.0 + furLong * 0.3 * vFurToZ.w / max(length(mvPosition.xyz), 1e-4)), 1.0);
 gl_Position.z = furIn.z / furIn.w * gl_Position.w;`);
-    shader.fragmentShader = FRAGMENT_HEAD + shader.fragmentShader
+    shader.fragmentShader = (marks ? `#define FACE_MARKS\n${FACE_MARKS}` : "") + FRAGMENT_HEAD + shader.fragmentShader
       .replace("#include <color_fragment>", FRAGMENT_BODY)
       .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal = normalize(normal + furTilt * 0.55);\n// Never turned away from the reader: past the edge, sheen has no end and comes out white.\nnormal = normalize(normal + normalize(vViewPosition) * max(0.0, 0.16 - dot(normal, normalize(vViewPosition))));")
       .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.specularF90 = min(material.specularF90, 0.22);\n#ifdef USE_SHEEN\nmaterial.sheenColor = mix(diffuseColor.rgb, vec3(1.0), 0.18) * max(material.sheenColor.r, max(material.sheenColor.g, material.sheenColor.b));\n#endif");
   };
-  material.customProgramCacheKey = () => "yumi-fur-fine-10";
+  material.customProgramCacheKey = () => (marks ? "yumi-fur-fine-10-marked-1" : "yumi-fur-fine-10");
   return material;
 }

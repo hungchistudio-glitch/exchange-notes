@@ -308,13 +308,24 @@ Every piece Yumi can wear is built in code. There are no model files.
     `finerSkin` a number.
   - A guardian whose eyes stand on stalks is made a little smaller
     (`behindForm(front, 1.86)`), or Cosmic's readings lie over them.
-  - **The fawn's face is Chi's own dog's** (Chi, 2026-12-16: 可以讓小鹿的臉更像
-    我的狗的臉，但要保持小鹿的型): chocolate, a white blaze that is narrow between
-    its eyes and opens into a white muzzle, a cream spot over each eye, tan
-    cheeks, a liver nose, wide dark eyes. Keep them in all five forms, the cream
-    guardian's too, and keep the deer under them: its wedge of a face, leaf ears,
-    antlers and plum blossoms. A mark in a coat is a ball nearly all sunk
-    (`mark`, `dapple`), so it is one skin with it and only its colour shows.
+  - **The fawn's face is Chi's own dog's, Honey's** (Chi, 2026-12-16: 可以讓小鹿的臉
+    更像我的狗的臉，但要保持小鹿的型; from nine photographs of her, 2026-12-26: 更像
+    Honey，但身體要同一顏色): chocolate, a white line a few hairs wide between
+    her eyes that opens into a white muzzle, a cream almond over each eye,
+    tan cheeks with a dark patch round the eye, a broad liver nose, almond
+    eyes of dark amber, long hair falling from her ears and cheeks, whiskers,
+    a white chest. Head and body are one chocolate (`DEER`,
+    `souls/deerShape.ts`) in all five forms, with the pale rounds, the white
+    throat and belly and the scut; keep the deer under them: its wedge of a
+    face, leaf ears, antlers and plum blossoms.
+    - The markings are not in the skin's points: a whole deer is two to five
+      thousand triangles, and a line in them came out as dashes. A head asks
+      for them (`faceMarked`), a round in the coat is a `coatSpot`, and the
+      fur's shader works them out for every pixel (`realism/faceMarks.ts`).
+    - Hanging hair is ribbons of five triangles (`sheaf`, `hairOf`). As round
+      tubes it was twelve thousand, and past some thirteen thousand of what
+      is not coat no skin is made at all: the plain parts show, its eyes
+      among them.
   - **The chameleon changes** (Chi: 會慢慢變色的鱗甲): `changing` runs a colour
     of what she wears along its grain from its nose to its tail, its edge
     every colour at once, lets go of it again, and dyes its mail's four rows
@@ -346,11 +357,26 @@ Every piece Yumi can wear is built in code. There are no model files.
     metal first; small beads and claws add up.
   - A nestling's eyes are round and wide (`lid` below 0, `slant` outward);
     level lids on a small round face look cross.
-  - **Its lids** are real: an eye with a part named `LID` (`souls/creatures.ts`)
+  - **Its lids** are real: an eye with a part named `LID` (`souls/lids.ts`)
     has it turned down to blink and to sleep; one without is pressed flat. A
     round, wide eye (`low`) is shut by a whole half ball, so it closes to its
     corners: look at every new face with `&shut=1` too.
-  - `/pet-skin-review?id=pal-fox&stage=3&only=1&still=1` takes `&zoom=3`,
+  - **A dragon's, a chameleon's and a bird's eyes** (Chi, 2026-12-26, from a
+    film of a crocodile's: 以真實性為主; `souls/lids.ts`, `FoxEyes.wild`). The
+    iris has grain, spots and cracks and a bright rim round its pupil, which is
+    a slit in the light from the dragon's adult on and opens in the dark and
+    when it is touched (`dark`); the young ones' stay round, or they look
+    cross. The third lid is a film one can see through, drawn from the corner
+    by its nose: the dragon's slowly, every second or third blink, after a
+    touch and first of all as it falls asleep; a bird's with every blink, in a
+    third of a second. Both are drawn by the ball itself (`glass-eye`,
+    realism/skin.ts; its `flow` is how far the film has come and which side
+    its nose is), so they cost no triangle, no draw and no new program. A
+    chameleon has neither: its two lids are one, a cone of its own scales open
+    only at the tip (`open`), and it blinks by closing that. The other animals
+    keep the eyes they had. `tests/wildEyes.test.ts`.
+  - `/pet-skin-review?id=pal-fox&stage=3&only=1&still=1` takes `&film=0.5` (the
+    third lid half across), `&dark=1` (pupils wide), `&zoom=3`,
     `&aim=0,0.25`, `&yaw=0.7`, `&fur=0`, `&shut=1`, `&mode=cosmic`.
     `SKINS_OF=pal-fox` with `UPDATE_SKINS=1` writes one animal's skins only.
 - **A form close up** (Chi, 2026-12-12: 點到寵物時應該要 zoom in; 2026-12-13:
