@@ -19,7 +19,7 @@ vi.mock("@/components/shop/ShopStage", () => ({
 }));
 vi.mock("@/components/shop/EnergyCookie", () => ({ default: () => <span aria-hidden="true" /> }));
 vi.mock("@/components/shop/ShopThumb", () => ({ default: () => <span aria-hidden="true" /> }));
-vi.mock("@/lib/yumi3d/thumbnails", () => ({
+vi.mock("@/lib/shop/thumbnailQueue", () => ({
   cachedThumbnail: () => undefined,
   requestThumbnails: () => {},
   subscribeToThumbnails: () => () => {},

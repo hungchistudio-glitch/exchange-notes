@@ -1,7 +1,7 @@
 /* =========================================================
    The steps before an account (Chi, 2026-12-21: 匿名漏斗數字)
 
-   Five of the app's events are counted, and only counted: the server adds
+   A few of the app's events are counted, and only counted: the server adds
    one to today's total for that step in that interface language
    (public.funnel_daily). Nothing is sent that says who, and nothing is kept
    on the device to recognise a visitor by, so the numbers are openings of a
@@ -15,6 +15,11 @@
 export const FUNNEL_EVENTS = [
   "landing_view",
   "trial_kept",
+  /* The landing's egg and who came out of it (PetShowcase; Chi, 2026-12-27:
+     先加上孵蛋、餵食、進化的匿名計數). */
+  "egg_opened",
+  "pet_fed",
+  "pet_evolved",
   "start_pressed",
   "login_view",
   "google_pressed",

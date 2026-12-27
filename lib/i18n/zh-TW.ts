@@ -705,6 +705,7 @@ const traditionalChinese: TranslationDictionary = {
     basicTranslation:
       "Google 的 AI 暫時無法使用，這是簡易翻譯，例句請稍後再查。",
     /** The camera's first answer came from the phone, not the AI. */
+    earlyAnswer: "先給你字典的答案，完整的解釋和例句還在路上…",
     onDevicePending:
       "手機先認出來了，正在請 AI 看得更仔細並補上例句…",
     onDeviceFinal:
@@ -2652,6 +2653,9 @@ const traditionalChinese: TranslationDictionary = {
     dueWordsLabel: "今天要複習的字",
     moreWords: "還有 {count} 個",
     introLineOne: "先複習今天到期的單字。",
+    plan: "複習 {review} 張 · 新字 {fresh} 個",
+    newWaiting: "還有 {count} 個新字在排隊，每天最多帶出 {perDay} 個。",
+    roundSize: "每輪 {count} 張",
     startReview: "開始複習",
     emptyTitle: "還沒有單字可以複習",
     emptyDescription: "存下的單字會在這裡排隊等你複習。先存一個吧。",
@@ -2836,7 +2840,7 @@ const traditionalChinese: TranslationDictionary = {
     numbersLanguages: "首頁使用的語言",
     numbersNote: "上面這份清單算的是頁面打開次數，不是人數；同一個人打開兩次就算兩次。",
     numbersOutOf: "{total} 人中 {count} 人",
-    steps: { landing_view: "打開首頁", trial_kept: "留下試用的字", start_pressed: "按下開始", login_view: "打開登入頁", google_pressed: "按下 Google 登入" },
+    steps: { landing_view: "打開首頁", trial_kept: "留下試用的字", egg_opened: "孵出蛋", pet_fed: "餵了寵物", pet_evolved: "看了進化", start_pressed: "按下開始", login_view: "打開登入頁", google_pressed: "按下 Google 登入" },
     accounts: { created: "建立帳號", onboarded: "完成初次設定", keptWord: "存下第一個字", cameBack: "隔天以後回來過", stayedWeek: "一週後還在使用" },
     button: "回報問題",
     title: "回報問題",

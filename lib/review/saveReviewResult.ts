@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/client";
 import type { ReviewGrade, ReviewUpdate } from "@/lib/review/sm2";
+import { noteFirstAnswer } from "@/lib/review/today";
 import { refreshEnergyRewards } from "@/lib/shop/energy";
 
 function isFiniteNumber(value: unknown): value is number {
@@ -72,6 +73,8 @@ export async function saveReviewResult(
     throw new Error("Review save returned an invalid result.");
   }
 
+  // A new word met: it counts towards the day's new ones (lib/review/today.ts).
+  if (data.review_count === 1) noteFirstAnswer(id);
   refreshEnergyRewards();
   return data;
 }

@@ -273,6 +273,11 @@ function BridgeLine({ bridge, label }: { bridge: Bridge; label: string }) {
  */
 function ReadingKey({ group, label }: { group: ReadingGroup; label: string }) {
   const { playing, toggle } = useSpeakToggle({ text: group.text, lang: group.speechTag });
+  /* A reading in plain letters is what the key says, so it is in its name
+     too; zhuyin, pinyin and IPA would only be the word said twice. */
+  const letters = group.readings
+    .filter((reading) => reading.script === "rr" || reading.script === "romaji" || reading.script === "said")
+    .map((reading) => reading.label);
 
   return (
     <button
@@ -282,10 +287,11 @@ function ReadingKey({ group, label }: { group: ReadingGroup; label: string }) {
         event.stopPropagation();
         toggle();
       }}
-      aria-label={label}
+      aria-label={[label, ...letters].join(" ")}
       aria-pressed={playing}
       lang={group.language}
-      className="block min-w-0 max-w-full rounded-md text-left transition-colors hover:text-ink-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-amber)]/30 active:text-black"
+      /* One line of Korean was 16 px high: never less than a finger's least. */
+      className="flex min-h-[24px] flex-col justify-center min-w-0 max-w-full rounded-md text-left transition-colors hover:text-ink-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-amber)]/30 active:text-black"
     >
       {group.readings.map((reading) => (
         <span

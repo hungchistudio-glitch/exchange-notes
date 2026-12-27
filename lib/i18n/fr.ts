@@ -705,6 +705,7 @@ const french: TranslationDictionary = {
     basicTranslation:
       "L’IA de Google est indisponible pour le moment : voici une traduction simple. Recherchez à nouveau plus tard pour avoir des exemples.",
     /** The camera's first answer came from the phone, not the AI. */
+    earlyAnswer: "Voici d’abord la réponse du dictionnaire. La réponse complète, avec des exemples, est en route…",
     onDevicePending:
       "Reconnu sur votre téléphone. L’IA affine la réponse et ajoute des exemples…",
     onDeviceFinal:
@@ -2559,6 +2560,9 @@ const french: TranslationDictionary = {
     dueWordsLabel: "Mots à revoir aujourd’hui",
     moreWords: "+{count} autres",
     introLineOne: "Révisez d’abord les fiches dues.",
+    plan: "À revoir : {review} · Nouvelles : {fresh}",
+    newWaiting: "Mots nouveaux en attente : {count}. Il en sort {perDay} par jour au plus.",
+    roundSize: "{count} à la fois",
     startReview: "Commencer la révision",
     emptyTitle: "Rien à réviser pour l’instant",
     emptyDescription: "Les mots que vous enregistrez viennent se ranger ici pour être révisés. Commencez par un.",
@@ -2732,7 +2736,7 @@ const french: TranslationDictionary = {
     numbersLanguages: "Langues de la page d’accueil",
     numbersNote: "La première liste compte des ouvertures de page, pas des personnes : l’ouvrir deux fois compte deux fois.",
     numbersOutOf: "{count} sur {total}",
-    steps: { landing_view: "Ont ouvert la page d’accueil", trial_kept: "Ont gardé le mot d’essai", start_pressed: "Ont appuyé sur Commencer", login_view: "Ont ouvert la connexion", google_pressed: "Ont appuyé sur Google" },
+    steps: { landing_view: "Ont ouvert la page d’accueil", trial_kept: "Ont gardé le mot d’essai", egg_opened: "Ont ouvert l’œuf", pet_fed: "Ont nourri l’animal", pet_evolved: "L’ont vu changer de forme", start_pressed: "Ont appuyé sur Commencer", login_view: "Ont ouvert la connexion", google_pressed: "Ont appuyé sur Google" },
     accounts: { created: "Comptes créés", onboarded: "Ont terminé la configuration", keptWord: "Ont gardé un premier mot", cameBack: "Sont revenus un autre jour", stayedWeek: "Toujours là une semaine après" },
     button: "Signaler un problème",
     title: "Signaler un problème",

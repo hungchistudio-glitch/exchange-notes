@@ -38,6 +38,7 @@ import {
   bookKeyframes,
   cardColour,
   cardLayout,
+  unbrokenEms,
   flashAt,
   openAt,
   openDelay,
@@ -303,6 +304,7 @@ type CardView = {
 function FrontDesign({ view, interactive, focusable, rich }: { view: CardView; interactive: boolean; focusable: boolean; rich: boolean }) {
   const language = getLanguage(view.sides.primary.language);
   const size = wordSize(view.word);
+  const room = { "--ems": unbrokenEms(view.word, view.layout).toFixed(2) } as CSSProperties;
   const spoken = <Said text={view.word} lang={language.speechTag} rich={rich} />;
   const key = view.sides.primary.text ? (
     <SoundKey side={view.sides.primary} readings={view.readings.primary} interactive={interactive} focusable={focusable} />
@@ -312,7 +314,7 @@ function FrontDesign({ view, interactive, focusable, rich }: { view: CardView; i
     case "vertical":
       body = (
         <div className={styles.posterVertical}>
-          <h3 className={styles.word} data-size={size} lang={view.sides.primary.language}>{spoken}</h3>
+          <h3 className={styles.word} data-size={size} style={room} lang={view.sides.primary.language}>{spoken}</h3>
           <ul className={styles.posterNotes} aria-hidden="true">
             <li>{view.kind}</li>
             <li>{language.endonym}</li>
@@ -325,7 +327,7 @@ function FrontDesign({ view, interactive, focusable, rich }: { view: CardView; i
       body = (
         <div className={styles.posterSplit}>
           <span className={styles.rule} aria-hidden="true" />
-          <h3 className={styles.word} data-size={size} lang={view.sides.primary.language} aria-label={view.word}>
+          <h3 className={styles.word} data-size={size} style={room} lang={view.sides.primary.language} aria-label={view.word}>
             <SaidParts text={view.word} lang={language.speechTag} rich={rich} />
           </h3>
         </div>
@@ -336,7 +338,7 @@ function FrontDesign({ view, interactive, focusable, rich }: { view: CardView; i
         <div className={styles.posterGrid}>
           <span className={styles.posterNumber} aria-hidden="true">{view.serial.split(" / ")[0]}</span>
           <div className={styles.posterBand}>
-            <h3 className={styles.word} data-size={size} lang={view.sides.primary.language}>{spoken}</h3>
+            <h3 className={styles.word} data-size={size} style={room} lang={view.sides.primary.language}>{spoken}</h3>
           </div>
           <span className={styles.posterKind} aria-hidden="true">{view.kind} ●</span>
         </div>
@@ -347,7 +349,7 @@ function FrontDesign({ view, interactive, focusable, rich }: { view: CardView; i
         <div className={styles.posterOrbit}>
           <span className={styles.posterDisc} aria-hidden="true" />
           <span className={styles.posterArrow} aria-hidden="true">{view.kind} ⟶</span>
-          <h3 className={styles.word} data-size={size} lang={view.sides.primary.language}>{spoken}</h3>
+          <h3 className={styles.word} data-size={size} style={room} lang={view.sides.primary.language}>{spoken}</h3>
         </div>
       );
       break;
@@ -355,7 +357,7 @@ function FrontDesign({ view, interactive, focusable, rich }: { view: CardView; i
       body = (
         <div className={styles.wordBlock}>
           <span className={styles.rule} aria-hidden="true" />
-          <h3 className={styles.word} data-size={size} lang={view.sides.primary.language}>{spoken}</h3>
+          <h3 className={styles.word} data-size={size} style={room} lang={view.sides.primary.language}>{spoken}</h3>
         </div>
       );
   }
@@ -387,7 +389,7 @@ function GhostDesign({ view, back }: { view: CardView; back: boolean }) {
     <div className={styles.design} data-side={back ? "back" : undefined} data-ghost="">
       <div className={styles.wordBlock}>
         <span className={styles.rule} aria-hidden="true" />
-        <p className={back ? styles.meaning : styles.word} data-size={wordSize(text)} lang={back ? view.sides.secondary.language : view.sides.primary.language}>{text}</p>
+        <p className={back ? styles.meaning : styles.word} data-size={wordSize(text)} style={{ "--ems": unbrokenEms(text).toFixed(2) } as CSSProperties} lang={back ? view.sides.secondary.language : view.sides.primary.language}>{text}</p>
       </div>
     </div>
   );
@@ -424,7 +426,7 @@ function BackDesign({
       </header>
       <div className={styles.meaningBlock}>
         {view.meaning ? (
-          <p className={styles.meaning} data-size={wordSize(view.meaning)} lang={view.sides.secondary.language}>
+          <p className={styles.meaning} data-size={wordSize(view.meaning)} style={{ "--ems": unbrokenEms(view.meaning).toFixed(2) } as CSSProperties} lang={view.sides.secondary.language}>
             <Said text={view.meaning} lang={getLanguage(view.sides.secondary.language).speechTag} rich={rich} />
           </p>
         ) : null}

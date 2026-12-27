@@ -147,6 +147,10 @@ const NEW_SHELF_SIZE = 16;
 const EMPTY_STATE: WardrobeState = { earned: 0, paid: 0, game: 0, spent: 0, balance: 0, owned: [], outfit: {}, egg: null, companions: {}, friends: [], formsSeen: {} };
 
 /** Takes one choice back out of the filters in force. */
+/** About how long the shop's name is on its plate, in ems, tracking included. */
+const signEms = (name: string) =>
+  Array.from(name).reduce((sum, character) => sum + (character > "\u1100" ? 1.07 : 0.68), 0);
+
 const without = (group: FilterGroup, option: string) => (current: ShopFilters) => choose(current, group, option);
 
 /** Each department's mark on its tab (Chi, 2026-12-07: 一條導航). */
@@ -1118,13 +1122,16 @@ export default function YumiShop({
               lacquered plate on two rods, the name lit in gilt, and where
               the station is under it. */}
           <div className={styles.signArea}>
-            <h1 ref={signRef} className={styles.sign} data-holo-frame="">
+            <h1 ref={signRef} className={styles.sign} data-holo-frame="" style={{ "--sign-ems": signEms(copy.title) } as CSSProperties}>
               <span className={styles.signHooks} aria-hidden="true" />
               {/* The gilt name runs its letters into place (Chi, 2026-11-15). */}
               <span className={styles.signName}><TitleText text={copy.title} clipped /></span>
               <span className={styles.signOrbit} aria-hidden="true">
                 <span className={styles.signLights}><i /><i /><i /></span>
-                {copy.station.orbit}
+                {/* Its second half goes, whole, where the plate has no room for both. */}
+                <span className={styles.signPlace}>
+                  {copy.station.orbit.split(/(?=\s?[·・])/).map(part => <span key={part}>{part}</span>)}
+                </span>
               </span>
             </h1>
           </div>
@@ -1132,7 +1139,7 @@ export default function YumiShop({
             <button
               type="button"
               className={styles.language}
-              aria-label={`${copy.language}: ${getInterfaceLanguageMeta(language).endonym}`}
+              aria-label={`${copy.language}: ${getInterfaceLanguageMeta(language).endonym} (${getInterfaceLanguageMeta(language).badge})`}
               onClick={openLanguages}
             >
               <Globe size={16} strokeWidth={1.8} aria-hidden="true" />

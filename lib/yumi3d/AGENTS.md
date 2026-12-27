@@ -683,7 +683,11 @@ Every piece Yumi can wear is built in code. There are no model files.
     Chrome first; the script's header has the commands). Use
     `--collection <name>` to redo only one collection, and check the results
     at `/yumi-shop-thumbnails-review`.
-  - `thumbnails.ts` renders on the device only as a fallback. Bump
+  - `thumbnails.ts` renders on the device only as a fallback. A page never
+    imports it: which pictures are wanted, and the pause while she is turned,
+    are `lib/shop/thumbnailQueue.ts`, which fetches the renderer when it has
+    to (three.js was in the shop's and the games' first load until
+    2026-12-27; `tests/routeImportWeight.test.ts` holds it out). Bump
     `THUMBNAIL_VERSION` (`lib/shop/pictures.ts`) whenever a builder or the thumbnail pose changes
     (not for new ids alone: the Living Specimens left it where it was).
   - The Living Specimens and the companions are rendered at 384, the rest at

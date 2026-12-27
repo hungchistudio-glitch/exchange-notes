@@ -300,6 +300,41 @@ export function splitWord(word: string): string[] {
   return [characters.slice(0, middle).join(""), characters.slice(middle).join("")];
 }
 
+/* How wide each letter stands in the book's heavy face, in ems. */
+const LETTER_EMS: Record<string, number> = {
+  i: 0.33, j: 0.33, l: 0.33, f: 0.41, t: 0.45, r: 0.47, c: 0.53, s: 0.52, z: 0.51,
+  m: 0.99, w: 0.88, M: 0.96, W: 1, "-": 0.34, "'": 0.3, "\u2019": 0.3,
+};
+/** Its letter spacing (WordCardBook.module.css). */
+const TRACKING = -0.045;
+
+/** A run of letters as the book draws it, in ems. */
+function runEms(run: string) {
+  return Array.from(run).reduce((sum, character) => {
+    if (WIDE.test(character)) return sum + 1 + TRACKING;
+    const plain = character.normalize("NFD")[0];
+    return sum + (LETTER_EMS[plain] ?? (/[A-Z]/.test(plain) ? 0.74 : 0.65)) + TRACKING;
+  }, 0);
+}
+
+/**
+ * The longest thing a poster may not break, in ems: its type is never drawn
+ * larger than the room divided by this. "coordinate" stood 68 px across a
+ * 65 px page on a small phone and came out as "coordinat / e" (the
+ * 2026-12-27 audit). A wide script may turn at any character, so only one
+ * set upright, which has no second line to turn to, counts whole.
+ */
+export function unbrokenEms(word: string, layout?: CardLayout): number {
+  const text = word.trim();
+  if (layout === "vertical") return Math.max(1, runEms(text));
+  if (layout === "split") {
+    // Every other line stands in half an em (.posterSplit).
+    return Math.max(1, ...splitWord(text).map((part, index) => runEms(part) + (index % 2 ? 0.5 : 0)));
+  }
+  const runs = text.split(/[\s\-/]+/).filter((run) => !WIDE.test(run));
+  return Math.max(1, ...runs.map(runEms));
+}
+
 /* ---------------------------------------------------------------
    The order the book is read in (Chi, 2026-11-29: 排序／篩選切換)
    --------------------------------------------------------------- */

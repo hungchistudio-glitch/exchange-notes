@@ -16,6 +16,7 @@ function fakeService(tables: Record<string, Row[]>) {
     const filters: Array<(row: Row) => boolean> = [];
     let pendingUpdate: Row | null = null;
     let pendingInsert: Row | null = null;
+    let window: [number, number] = [0, Infinity];
     const api = {
       select: () => api,
       eq: (column: string, value: unknown) => {
@@ -31,6 +32,10 @@ function fakeService(tables: Record<string, Row[]>) {
         return api;
       },
       order: () => api,
+      range: (from: number, to: number) => {
+        window = [from, to];
+        return api;
+      },
       update: (values: Row) => {
         pendingUpdate = values;
         updated.push({ table, values });
@@ -47,7 +52,9 @@ function fakeService(tables: Record<string, Row[]>) {
       then: (resolve: (value: { data: Row[]; error: null }) => unknown, reject?: (reason: unknown) => unknown) => {
         const rows = (tables[table] ?? []).filter((row) => filters.every((f) => f(row)));
         if (pendingUpdate) for (const row of rows) Object.assign(row, pendingUpdate);
-        return Promise.resolve({ data: rows, error: null }).then(resolve, reject);
+        // As the real one answers: the range asked for, and never past 1,000.
+        const page = rows.slice(window[0], Math.min(window[1] + 1, window[0] + 1000));
+        return Promise.resolve({ data: page, error: null }).then(resolve, reject);
       },
     };
     return api;
@@ -171,5 +178,15 @@ describe("saving from the share extension", () => {
     const result = await save({ term: "merci", translation: "謝謝", termLanguage: "fr", translationLanguage: "zh-TW" });
     expect(result.body).toEqual({ status: "duplicate", id: "old" });
     expect(service.inserted.filter((entry) => entry.table === "vocabulary_items")).toHaveLength(0);
+  });
+
+  /* The database hands over 1,000 rows at most, so the word kept longest ago
+     in a large library used to be saved a second time (2026-12-27). */
+  it("finds it past the thousandth word too", async () => {
+    const words = service.tables.vocabulary_items;
+    const newer = Array.from({ length: 1200 }, (_, index) => ({ ...words[0], id: `w${index}`, word: `mot${index}`, texts: { fr: `mot${index}` } }));
+    words.unshift(...newer);
+    const result = await save({ term: "merci", translation: "謝謝", termLanguage: "fr", translationLanguage: "zh-TW" });
+    expect(result.body).toEqual({ status: "duplicate", id: "old" });
   });
 });

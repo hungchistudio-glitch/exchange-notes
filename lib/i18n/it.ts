@@ -705,6 +705,7 @@ const italian: TranslationDictionary = {
     basicTranslation:
       "L’IA di Google non è disponibile al momento, quindi questa è una traduzione semplice. Cercala di nuovo più tardi per le frasi di esempio.",
     /** The camera's first answer came from the phone, not the AI. */
+    earlyAnswer: "Per ora, la risposta del dizionario. Quella completa, con frasi di esempio, sta arrivando…",
     onDevicePending:
       "Riconosciuto sul telefono. Sto chiedendo all’IA uno sguardo più preciso e frasi di esempio…",
     onDeviceFinal:
@@ -2559,6 +2560,9 @@ const italian: TranslationDictionary = {
     dueWordsLabel: "Parole da ripassare oggi",
     moreWords: "+{count} altre",
     introLineOne: "Ripassa prima le schede in scadenza.",
+    plan: "Da ripassare: {review} · Nuove: {fresh}",
+    newWaiting: "Parole nuove in attesa: {count}. Ne escono al massimo {perDay} al giorno.",
+    roundSize: "{count} alla volta",
     startReview: "Inizia il ripasso",
     emptyTitle: "Ancora niente da ripassare",
     emptyDescription: "Le parole che salvi si mettono in fila qui per il ripasso. Inizia con una.",
@@ -2732,7 +2736,7 @@ const italian: TranslationDictionary = {
     numbersLanguages: "Lingue della pagina iniziale",
     numbersNote: "Il primo elenco conta le aperture della pagina, non le persone: aprirla due volte vale due.",
     numbersOutOf: "{count} su {total}",
-    steps: { landing_view: "Hanno aperto la pagina iniziale", trial_kept: "Hanno tenuto la parola di prova", start_pressed: "Hanno premuto Inizia", login_view: "Hanno aperto l’accesso", google_pressed: "Hanno premuto Google" },
+    steps: { landing_view: "Hanno aperto la pagina iniziale", trial_kept: "Hanno tenuto la parola di prova", egg_opened: "Hanno aperto l’uovo", pet_fed: "Hanno dato da mangiare al cucciolo", pet_evolved: "L’hanno visto cambiare forma", start_pressed: "Hanno premuto Inizia", login_view: "Hanno aperto l’accesso", google_pressed: "Hanno premuto Google" },
     accounts: { created: "Account creati", onboarded: "Hanno finito la configurazione", keptWord: "Hanno salvato una prima parola", cameBack: "Sono tornati un altro giorno", stayedWeek: "Ancora qui dopo una settimana" },
     button: "Segnala un problema",
     title: "Segnala un problema",

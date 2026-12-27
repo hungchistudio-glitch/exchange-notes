@@ -7,7 +7,7 @@ import { getInterfaceLanguage } from "@/lib/appPreferences";
  * The app's analytics seam.
  *
  * One function and a closed set of event names. Since 2026-12-21 (Chi:
- * 匿名漏斗數字) the five steps before an account are added to the app's own
+ * 匿名漏斗數字) the steps before an account are added to the app's own
  * daily totals (lib/analytics/funnel.ts says what that is and is not). Every
  * other event still goes nowhere: it is visible in the console in
  * development, and in production the call does nothing. Their properties are
@@ -23,6 +23,9 @@ import { getInterfaceLanguage } from "@/lib/appPreferences";
 export type AnalyticsEvent =
   | "landing_view"
   | "trial_kept"
+  | "egg_opened"
+  | "pet_fed"
+  | "pet_evolved"
   | "start_pressed"
   | "login_view"
   | "google_pressed"

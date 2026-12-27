@@ -87,6 +87,17 @@ function primeFromEntry(entry: LexiconEntry | null) {
   primePhonetics(entry.termLanguage, entry.term, { ipa });
 }
 
+/*
+ * How long the AI may keep a reader waiting before the answer without it is
+ * asked for as well (Chi, 2026-12-27: 8 秒後先給離線答案，AI 回來再換上).
+ *
+ * When every model is busy the server spends 12 to 18 seconds finding out
+ * and then sends exactly this answer. Asked for at seven seconds, it is on
+ * the card by about eight, and the AI's takes its place when it comes. Most
+ * lookups answer in one to five seconds and never get here.
+ */
+const EARLY_ANSWER_MS = 7_000;
+
 const AUTO_RETRY_MAX_WAIT_MS = 20_000;
 const AUTO_RETRY_MIN_WAIT_MS = 1_500;
 
@@ -460,6 +471,49 @@ export default function useLexiconSearch({
         return data;
       };
 
+      /*
+       * The answer without the AI, on the card while the AI is still being
+       * asked. Its examples are left out: they are templates, and the real
+       * ones may be seconds away.
+       */
+      let early = false;
+      const showEarly = (entry: LexiconEntry) => {
+        if (early || !isCurrent() || entry.translationUnavailable) return;
+        early = true;
+        setPreview(null);
+        setResult({
+          ...settle({ ...entry, kind: queryKind, termExample: "", translationExample: "" }, { degraded: false, offline: false }),
+          early: true,
+        });
+        setStatus("ready");
+        announceHomeMoment("word-answered");
+      };
+      /* A card already being read stays put if the field has moved on. */
+      const settleStatus = () =>
+        setStatus((current) => (early && current === "typing" ? current : "ready"));
+
+      let waiting = true;
+      const earlyTimer = quiet
+        ? undefined
+        : window.setTimeout(async () => {
+            try {
+              const response = await fetch("/api/classify-text/preview", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ text, full: true, headLanguage: chosenHead ?? undefined }),
+              });
+              if (!response.ok) return;
+              const entry = (await response.json()) as LexiconEntry;
+              const basic = waiting && entry.translationUnavailable
+                ? await basicTranslationInBrowser(entry, roles.learning)
+                : null;
+              if (!waiting) return;
+              showEarly(basic ? { ...entry, ...basic, translationUnavailable: false, basicTranslation: true } : entry);
+            } catch {
+              /* Nothing sooner to show: the lookup itself still answers. */
+            }
+          }, EARLY_ANSWER_MS);
+
       try {
         let data = await ask();
 
@@ -489,7 +543,11 @@ export default function useLexiconSearch({
           data.retryAfterMs <= AUTO_RETRY_MAX_WAIT_MS
         ) {
           if (!isCurrent()) return;
-          if (!quiet) setRetrying(true);
+          if (!quiet) {
+            setRetrying(true);
+            // An answer is in hand: read it while the AI is asked once more.
+            showEarly(data);
+          }
 
           await wait(Math.max(AUTO_RETRY_MIN_WAIT_MS, data.retryAfterMs));
           if (!isCurrent()) return;
@@ -546,7 +604,7 @@ export default function useLexiconSearch({
             dailyLimitReached,
           }),
         );
-        setStatus("ready");
+        settleStatus();
 
         /*
          * Announced here, once, for every surface that searches — the home
@@ -577,6 +635,19 @@ export default function useLexiconSearch({
 
         setRetrying(false);
         setPreview(null);
+
+        // The AI never answered, but the reader has an answer: it stays, as
+        // the basic one it is.
+        if (early) {
+          setResult((current) =>
+            current?.early && current.entry
+              ? { ...current, early: undefined, degraded: true, entry: { ...current.entry, basicTranslation: true } }
+              : current,
+          );
+          settleStatus();
+          return;
+        }
+
         announceHomeMoment("word-unavailable");
 
         const [local] = searchPersonal(items, text, 1);
@@ -592,6 +663,9 @@ export default function useLexiconSearch({
           lookupError instanceof LookupFailure ? lookupError.kind : "failed",
         );
         setStatus("error");
+      } finally {
+        waiting = false;
+        window.clearTimeout(earlyTimer);
       }
     },
     [explainLanguage, items, pair, roles],

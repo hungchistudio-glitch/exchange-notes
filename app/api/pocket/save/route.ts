@@ -4,6 +4,7 @@ import { isLanguageCode } from "@/lib/languages";
 import { findDuplicate } from "@/lib/lexicon/personal";
 import { pocketKeyFrom, userForPocketKey } from "@/lib/pocket/keys";
 import { readLanguageRoles } from "@/lib/profile/languagePair";
+import { readAllRows } from "@/lib/supabase/allRows";
 import { createServiceClient } from "@/lib/supabase/service";
 import type { VocabularyCategory, VocabularyItem } from "@/lib/types/app";
 import { buildVocabularyRow } from "@/lib/vocabulary/entryRow";
@@ -72,14 +73,22 @@ export async function POST(request: Request) {
   });
 
   // The same duplicate rule as the app, against the reader's library.
-  const { data: library, error: readError } = await service
-    .from("vocabulary_items")
-    .select("id, word, word_language, texts, translation, created_at")
-    .eq("user_id", userId);
-  if (readError) {
+  let library: VocabularyItem[];
+  try {
+    library = await readAllRows<VocabularyItem>(
+      (from, to) => service
+        .from("vocabulary_items")
+        .select("id, word, word_language, texts, translation, created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, to) as unknown as PromiseLike<{ data: VocabularyItem[] | null; error: unknown }>,
+      (row) => row.id,
+    );
+  } catch {
     return NextResponse.json({ error: "failed" }, { status: 500, headers: NO_STORE });
   }
-  const existing = findDuplicate((library ?? []) as VocabularyItem[], term, identity.termLanguage);
+  const existing = findDuplicate(library, term, identity.termLanguage);
   if (existing) {
     return NextResponse.json({ status: "duplicate", id: existing.id }, { headers: NO_STORE });
   }

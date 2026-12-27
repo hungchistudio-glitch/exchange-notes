@@ -363,6 +363,7 @@ export default function useVocabularyPage({
     onOpenCamera: () => openSearch({ camera: true }),
     /* Nothing saved yet: Review is answered by Yumi in place. */
     needsFirstWord: !loading && items.length === 0,
+    wordsLoading: loading,
     /*
      * The Pronunciation Lab's only other entry point is on the standard home
      * screen (see PronunciationHub), so before the Command Halo carried it,

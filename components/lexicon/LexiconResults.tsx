@@ -742,7 +742,17 @@ export default function LexiconResults({
                 )}
 
               {/* ---- notices ---- */}
-              {entry.basicTranslation && (
+              {result?.early && (
+                <p
+                  role="status"
+                  data-lookup-early=""
+                  className="mt-4 rounded-[16px] border border-line bg-surface px-4 py-3 text-[0.75rem] leading-5 text-ink-soft"
+                >
+                  {copy.earlyAnswer}
+                </p>
+              )}
+
+              {entry.basicTranslation && !result?.early && (
                 <p
                   role="status"
                   className="mt-4 rounded-[16px] border border-line bg-surface px-4 py-3 text-[0.75rem] leading-5 text-ink-soft"

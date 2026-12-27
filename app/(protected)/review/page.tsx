@@ -19,6 +19,7 @@ import {
   type ReviewWord,
 } from "@/lib/review/getTodaysReview";
 import { beginReviewRound, saveReviewResult } from "@/lib/review/saveReviewResult";
+import { NEW_A_DAY, planToday, ROUND_CARDS } from "@/lib/review/today";
 import type { ReviewGrade } from "@/types/vocabulary";
 import { SpeakKey, SpokenText } from "@/components/speech/Spoken";
 import MilestoneBanner from "@/components/review/MilestoneBanner";
@@ -49,6 +50,11 @@ const DUE_WORDS_SHOWN = 6;
 /* "weak": only the words the weak-spot radar names (Chi, 2026-11-15).
    "scope": one collection or one kind, from Word Yumi's card (2026-11-28). */
 type Mode = "due" | "all" | "weak" | "scope";
+
+const isFresh = (word: ReviewWord) => Boolean(word.fresh);
+/** Never asked first (newest kept first), then what was asked longest ago. */
+const unaskedFirst = (words: readonly ReviewWord[]) =>
+  words.toSorted((a, b) => (a.lastAsked ?? 0) - (b.lastAsked ?? 0));
 
 /** A collection read for a scoped review: found, gone, or not readable right now. */
 type CollectionScope = {
@@ -189,6 +195,8 @@ export default function ReviewPage() {
 
   const [dueWords, setDueWords] = useState<ReviewWord[]>([]);
   const [allWords, setAllWords] = useState<ReviewWord[]>([]);
+  /* New words met today already: only so many come out a day (lib/review/today.ts). */
+  const [metToday, setMetToday] = useState(0);
 
   /**
    * Which language to review, or null for every one of them.
@@ -207,7 +215,9 @@ export default function ReviewPage() {
   /* Bumped to read the queue again; see `noWords` below. */
   const [loadRound, setLoadRound] = useState(0);
 
+  /* This round, at most ROUND_CARDS, and what the next ones are dealt from. */
   const [queue, setQueue] = useState<ReviewWord[]>([]);
+  const [later, setLater] = useState<ReviewWord[]>([]);
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const roundRef = useRef<string | undefined>(undefined);
@@ -228,11 +238,12 @@ export default function ReviewPage() {
 
       try {
         // One request for both; see getReviewWords.
-        const { due, all } = await getReviewWords();
+        const { due, all, met } = await getReviewWords();
 
         if (active) {
           setDueWords(due);
           setAllWords(all);
+          setMetToday(met);
         }
       } catch (error) {
         if (active) {
@@ -288,7 +299,9 @@ export default function ReviewPage() {
   const inReviewLanguage = (word: ReviewWord) =>
     !reviewLanguage || word.termLanguage === reviewLanguage;
 
-  const dueInLanguage = dueWords.filter(inReviewLanguage);
+  /* What is due, told apart: to review, and the day's few new words. */
+  const today = planToday(dueWords.filter(inReviewLanguage), isFresh, metToday);
+  const dueInLanguage = today.cards;
   const allInLanguage = allWords.filter(inReviewLanguage);
 
   /* The collection behind a collection scope: its name, and which words are in it. */
@@ -350,15 +363,19 @@ export default function ReviewPage() {
   const startSession = useCallback(
     async (selectedMode: Mode, only?: readonly string[]) => {
       if (startingRef.current) return;
-      const source = (
-        selectedMode === "due"
-          ? only ? dueWords.filter((word) => only.includes(word.id)) : dueWords
-          : selectedMode === "weak" || selectedMode === "scope"
-            ? allWords.filter((word) => only?.includes(word.id))
-            : allWords
-      ).filter(
-        (word) => !reviewLanguage || word.termLanguage === reviewLanguage,
-      );
+      const inLanguage = (words: readonly ReviewWord[]) =>
+        words.filter((word) => !reviewLanguage || word.termLanguage === reviewLanguage);
+      const chosen = only ? new Set(only) : null;
+      /* Free practice asks what has gone unasked longest first, so its
+         rounds move through the library instead of dealing one twenty again. */
+      const source = chosen
+        ? inLanguage(selectedMode === "due" ? dueWords : selectedMode === "all" ? unaskedFirst(allWords) : allWords)
+            .filter((word) => chosen.has(word.id))
+        : selectedMode === "due"
+          ? planToday(inLanguage(dueWords), isFresh, metToday).cards
+          : unaskedFirst(inLanguage(allWords));
+      /* One round, whatever it is a round of (Chi, 2026-12-27: 每輪最多 20 張). */
+      const round = source.slice(0, ROUND_CARDS);
 
       if (source.length === 0) {
         return;
@@ -372,7 +389,7 @@ export default function ReviewPage() {
       setErrorMessage("");
       const roundId = crypto.randomUUID();
       try {
-        await beginReviewRound(source.map(word => word.id), roundId);
+        await beginReviewRound(round.map(word => word.id), roundId);
         roundRef.current = roundId;
       } catch (error) {
         console.error(error);
@@ -382,13 +399,14 @@ export default function ReviewPage() {
         setStarting(false);
       }
       setMode(selectedMode);
-      setQueue(source);
+      setQueue(round);
+      setLater(source.slice(ROUND_CARDS));
       setIndex(0);
       setRevealed(false);
       setPhase("session");
       setLaunchToken((token) => token + 1);
     },
-    [dueWords, allWords, reviewLanguage],
+    [dueWords, allWords, metToday, reviewLanguage],
   );
 
   /* Started once for each address: coming back to it from the finished
@@ -404,8 +422,21 @@ export default function ReviewPage() {
     return () => window.clearTimeout(timer);
   }, [itselfIds, phase, scopeText, startSession]);
 
-  /** What was due and has not been asked in this review. */
-  const restDue = dueWords.filter((word) => !queue.some((asked) => asked.id === word.id));
+  /** What a finished round offers next: the rest of its own cards, or, after
+      one that began by itself, the rest of today's. */
+  const next: { mode: Mode; words: ReviewWord[] } =
+    later.length > 0
+      ? { mode, words: later }
+      : itself && mode === "scope"
+        ? {
+            mode: "due",
+            words: planToday(
+              dueWords.filter((word) => !queue.some((asked) => asked.id === word.id)),
+              isFresh,
+              metToday + queue.filter(isFresh).length,
+            ).cards,
+          }
+        : { mode, words: [] };
 
   async function handleGrade(grade: ReviewGrade) {
     const currentWord = queue[index];
@@ -716,6 +747,7 @@ export default function ReviewPage() {
       className: isCosmic ? className : `${className} ${riseClassName}`,
       style: { "--rise-index": order } as CSSProperties,
     });
+    const nextRound = Math.min(ROUND_CARDS, next.words.length);
     const summary = (
       <>
         {isCosmic ? (
@@ -755,18 +787,24 @@ export default function ReviewPage() {
           {exitLabel}
         </Link>
 
-        {/* One word from a reminder, or the easy few: the rest is offered, never pushed. */}
-        {itself && mode === "scope" && restDue.length > 0 ? (
+        {/* The next round is offered, never pushed: after one word from a
+            reminder or the easy few, and between rounds of a longer day. */}
+        {nextRound > 0 ? (
           <button
             type="button"
             aria-busy={starting}
             disabled={starting}
-            onClick={() => void startSession("due", restDue.map((word) => word.id))}
+            onClick={() => void startSession(next.mode, next.words.map((word) => word.id))}
             data-review-rest=""
-            {...rise(4, "mt-3 flex h-12 items-center justify-center rounded-full border border-line px-6 text-sm font-semibold disabled:opacity-50")}
+            {...rise(4, "mt-3 flex min-h-12 items-center justify-center rounded-full border border-line px-6 py-2 text-sm font-semibold disabled:opacity-50")}
           >
-            {plural(restDue.length, locale, t.stay.restOne, t.stay.restOther, { count: restDue.length.toLocaleString(locale) })}
+            {plural(nextRound, locale, t.stay.restOne, t.stay.restOther, { count: nextRound.toLocaleString(locale) })}
           </button>
+        ) : null}
+        {next.words.length > nextRound ? (
+          <p {...rise(5, "mt-2 text-xs text-ink-soft")} data-review-later="">
+            {insertValues(copy.remaining, { count: next.words.length.toLocaleString(locale) })}
+          </p>
         ) : null}
       </>
     );
@@ -788,6 +826,13 @@ export default function ReviewPage() {
       </Screen>
     );
   }
+
+  /** "20 at a time", beside a key that starts more than one round of cards. */
+  const roundSize = (className: string) => (
+    <span className={`text-xs font-semibold ${className}`} data-review-round-size="">
+      {insertValues(copy.roundSize, { count: ROUND_CARDS })}
+    </span>
+  );
 
   if (scopeView) {
     const ready = scopeView.state === "ready" ? scopeView : null;
@@ -847,8 +892,11 @@ export default function ReviewPage() {
                       onClick={() => void startSession("scope", ready.words.map((word) => word.id))}
                       className="mt-5 flex w-full items-center justify-between border-t border-white/10 pt-4 text-left text-sm font-semibold disabled:opacity-50"
                     >
-                      {copy.scope.start}
-                      <ArrowRightIcon />
+                      <span>{copy.scope.start}</span>
+                      <span className="flex items-center gap-2">
+                        {count > ROUND_CARDS ? roundSize("text-ink-invert-faint") : null}
+                        <ArrowRightIcon />
+                      </span>
                     </button>
                   </>
                 ) : (
@@ -1043,6 +1091,17 @@ export default function ReviewPage() {
               <p className="mt-2 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink-invert-faint">
                 {!loading && dueInLanguage.length === 1 ? copy.cardReady : copy.cardsReady}
               </p>
+              {/* What they are, and what is kept for another day (Chi, 2026-12-27). */}
+              {!loading && today.review > 0 && today.fresh > 0 ? (
+                <p className="mt-2 text-[0.8125rem] font-semibold" data-review-plan="">
+                  {insertValues(copy.plan, { review: today.review.toLocaleString(locale), fresh: today.fresh.toLocaleString(locale) })}
+                </p>
+              ) : null}
+              {!loading && today.waiting > 0 ? (
+                <p className="mt-1.5 text-[0.8125rem] leading-5 text-ink-invert-faint" data-review-waiting="">
+                  {insertValues(copy.newWaiting, { count: today.waiting.toLocaleString(locale), perDay: NEW_A_DAY })}
+                </p>
+              ) : null}
 
               {/*
                 Which words they are (Chi, 2026-11-13). A first reader was told
@@ -1081,9 +1140,12 @@ export default function ReviewPage() {
                 </span>
               ) : null}
 
-              <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4 text-sm font-semibold">
-                {copy.startReview}
-                <ArrowRightIcon />
+              <div className="mt-5 flex items-center justify-between gap-3 border-t border-white/10 pt-4 text-sm font-semibold">
+                <span>{copy.startReview}</span>
+                <span className="flex items-center gap-2">
+                  {dueInLanguage.length > ROUND_CARDS ? roundSize("text-ink-invert-faint") : null}
+                  <ArrowRightIcon />
+                </span>
               </div>
             </button>
 
@@ -1110,6 +1172,7 @@ export default function ReviewPage() {
                 {copy.practiceAllWords}
                 <span>{loading ? "…" : allInLanguage.length}</span>
               </button>
+              {allInLanguage.length > ROUND_CARDS ? <p className="mt-2 text-right">{roundSize("text-ink-soft")}</p> : null}
             </div>
 
             {/* Where the reader is weakest, and a key for just those words. */}

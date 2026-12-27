@@ -1,7 +1,9 @@
 import type { VocabularyItem } from "@/lib/types/app";
 import { calculateRetention } from "@/lib/review/sm2";
+import { isDueAt, todaysCards } from "@/lib/review/today";
 
 export type ReviewAnalytics = {
+  /** Today's cards: what is to be reviewed and the day's new words (lib/review/today.ts). */
   due: number;
   reviewed: number;
   accuracy: number;
@@ -13,8 +15,7 @@ export type ReviewAnalytics = {
 };
 
 export function isDue(item: VocabularyItem, now: number) {
-  if (!item.next_review_at) return true;
-  return new Date(item.next_review_at).getTime() <= now;
+  return isDueAt(item, now);
 }
 
 export function buildReviewAnalytics(items: VocabularyItem[]): ReviewAnalytics {
@@ -38,7 +39,7 @@ export function buildReviewAnalytics(items: VocabularyItem[]): ReviewAnalytics {
   const today = new Date(now).toDateString();
 
   return {
-    due: items.filter((item) => isDue(item, now)).length,
+    due: todaysCards(items, now).cards.length,
     reviewed: totalReviews,
     accuracy: totalReviews ? Math.round((correct / totalReviews) * 100) : 0,
     retention,

@@ -58,6 +58,10 @@ vi.mock("@/lib/landing/formChange", () => ({
 vi.mock("@/lib/shop/petSpeech", () => ({ sayAsPet: stage.pet, watchPetSaying: () => () => {} }));
 vi.mock("@/components/landing/listen", () => ({ useSpeaker: () => ({ say: stage.say }) }));
 
+const counted = vi.hoisted(() => ({ track: vi.fn() }));
+vi.mock("@/lib/analytics/track", () => ({ track: counted.track }));
+const steps = () => new Set(counted.track.mock.calls.map(([event]) => event as string));
+
 const t = getTranslations("english")!;
 /** Always the one in the egg here (Chi, 2026-12-26: 小鹿當主角). */
 const FAWN = "hatch-forest-fawn";
@@ -82,7 +86,7 @@ beforeEach(() => {
   home.worn = [];
   film.played = [];
   Object.assign(light, { on: false, begun: [], opened: 0, shut: [] });
-  for (const spy of [stage.feed, stage.open, stage.touch, stage.say, stage.pet, home.closer, home.gape, home.gulp, home.look, home.greet, home.ripe]) spy.mockClear();
+  for (const spy of [stage.feed, stage.open, stage.touch, stage.say, stage.pet, home.closer, home.gape, home.gulp, home.look, home.greet, home.ripe, counted.track]) spy.mockClear();
   vi.stubGlobal("IntersectionObserver", class {
     constructor(private seen: (entries: Array<{ isIntersecting: boolean }>) => void) {}
     observe() { this.seen([{ isIntersecting: true }]); }
@@ -106,6 +110,8 @@ describe("the landing page's egg", () => {
     act(() => stage.made!.onHatched());
     expect(metPet()).toBe(FAWN);
     expect(screen.getByText("home")).toBeTruthy();
+    // Counted as opened, and as nothing it has not done yet.
+    expect(steps()).toEqual(new Set(["egg_opened"]));
   });
 
   it("is the fawn's, whoever was met before, and says that the other six are waiting once it is out", async () => {
@@ -242,6 +248,8 @@ describe("raised on the words kept", () => {
       expect(screen.getByRole("status").textContent).toContain(`${GROWS_AT[to - 1]} words`);
     }
     expect(new Set(given).size).toBe(12);
+    // Somebody met on an earlier visit opened no egg today.
+    expect(steps()).toEqual(new Set(["pet_fed", "pet_evolved"]));
     fireEvent.click(screen.getByRole("button", { name: t.landing.pets.again }));
     await settle();
     expect(home.worn.at(-1)).toBe(0);

@@ -352,3 +352,13 @@ partners (none missing, none extra), and every one still found a stranger by
 exact Exchange ID. The same check, run again against the live view once
 it was applied, gave the same result; anon cannot read the view and
 authenticated cannot write to it.
+
+`20261227120000_avatars_not_listed` (2026-12-27; Chi: 照推薦做, the avatars'
+permissions named in the question) was applied before the merge, because the
+live code uploads to the reader's own folder and reads by address, which it
+leaves alone. It was run through `supabase db query` in one transaction with
+its own row in `schema_migrations`, so the recorded version is the
+filename's. First it was run with `supabase/tests/avatars.sql` in a
+transaction that rolled back; afterwards the test passed again, a signed-out
+listing of the bucket gave nothing (it had given the folders), and the four
+pictures in it still opened by address.

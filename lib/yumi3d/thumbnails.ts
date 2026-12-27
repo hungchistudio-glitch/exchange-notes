@@ -1,7 +1,6 @@
 import * as THREE from "three";
 
 import { shopItem } from "@/lib/shop/catalog";
-import { shippedThumbnail, THUMBNAIL_VERSION } from "@/lib/shop/pictures";
 
 import { buildThumbnailObject, disposeObject } from "./outfit";
 import { makeStudioEnvironment } from "./scene";
@@ -15,56 +14,15 @@ import { makeStudioEnvironment } from "./scene";
    each picture is rendered from the same builder the stand uses, on one small
    borrowed canvas released as soon as the batch is done.
 
-   Rendering is the expensive part, so normally it is not done here at all:
-   every piece ships as a picture in public/shop-thumbs, made by this same
-   code ahead of time (scripts/render-shop-thumbnails.mjs). What follows is
-   the fallback for a piece without one, done as little and as quietly as
-   possible (Chi, 2026-10-12: "動畫很卡"):
-
-     - only for cards that are on screen or about to be;
-     - in idle time, one picture at a time, and not at all while the reader
-       is turning Yumi on the stand;
-     - once per device: each picture is kept in Cache Storage under a version
-       that changes when the pieces do, and the next visit just reads it.
+   Normally none of this runs: every piece ships as a picture in
+   public/shop-thumbs, made by this same code ahead of time
+   (scripts/render-shop-thumbnails.mjs). Which pictures are wanted, when they
+   may be drawn and where they are kept is lib/shop/thumbnailQueue.ts, which
+   fetches this file only when one has to be drawn. Import that one from a
+   page: this one brings three.js and every builder with it.
    ========================================================= */
 
 const SIZE = 160;
-
-/* Prefixed so the service worker's clean-up on a new release keeps it. */
-const CACHE_NAME = "exchange-notes-shop-thumbnails";
-
-export { shippedThumbnail };
-const cacheKey = (id: string) => `/__yumi-shop-thumbnail/v${THUMBNAIL_VERSION}/${id}.png`;
-
-const urls = new Map<string, string>();
-const wanted = new Set<string>();
-const listeners = new Set<() => void>();
-let running = false;
-let paused = false;
-let prunedOldVersions = false;
-
-export function cachedThumbnail(id: string): string | undefined {
-  return urls.get(id);
-}
-
-/** For useSyncExternalStore: any picture landing notifies; each card reads its own. */
-export function subscribeToThumbnails(listener: () => void) {
-  listeners.add(listener);
-  return () => { listeners.delete(listener); };
-}
-
-export const thumbnailsPaused = () => paused;
-
-/** Held while the reader is turning Yumi: her frames come first. */
-export function pauseThumbnails(pause: boolean) {
-  paused = pause;
-  if (!pause) kick();
-}
-
-function publish(id: string, blob: Blob) {
-  urls.set(id, URL.createObjectURL(blob));
-  for (const listener of listeners) listener();
-}
 
 /** Pose: three quarters for things, nearly square-on for flat ones, from above for hats. */
 function pose(id: string, pivot: THREE.Object3D) {
@@ -72,38 +30,6 @@ function pose(id: string, pivot: THREE.Object3D) {
   const flat = item?.slot === "pin" || item?.slot === "pupil" || item?.slot === "iris" || item?.slot === "eyewear" || id === "road-sign";
   const hat = item?.slot === "head";
   pivot.rotation.set(hat ? 0.5 : flat ? 0.06 : 0.2, flat ? -0.22 : -0.48, 0);
-}
-
-/** A quiet moment: idle time where the browser offers it, else a short wait. */
-function quietMoment() {
-  return new Promise<void>(resolve => {
-    const wait = () => {
-      if (paused) { setTimeout(wait, 200); return; }
-      const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-      if (idle) idle(() => resolve(), { timeout: 700 });
-      else setTimeout(resolve, 80);
-    };
-    wait();
-  });
-}
-
-async function openCache(): Promise<Cache | null> {
-  if (typeof caches === "undefined") return null;
-  try {
-    const cache = await caches.open(CACHE_NAME);
-    if (!prunedOldVersions) {
-      prunedOldVersions = true;
-      const current = `/__yumi-shop-thumbnail/v${THUMBNAIL_VERSION}/`;
-      void cache.keys().then(keys => {
-        for (const request of keys) {
-          if (!new URL(request.url).pathname.startsWith(current)) void cache.delete(request);
-        }
-      });
-    }
-    return cache;
-  } catch {
-    return null;
-  }
 }
 
 /** The little room every picture is taken in; a living card plays in one of its own (liveCard.ts). */
@@ -183,7 +109,8 @@ export function frameInStudio(studio: Studio, id: string, object: THREE.Object3D
   return pivot;
 }
 
-async function render(studio: Studio, id: string, type = "image/png", quality?: number): Promise<Blob | null> {
+/** One picture, for the shop's queue (lib/shop/thumbnailQueue.ts). */
+export async function renderThumbnail(studio: Studio, id: string, type = "image/png", quality?: number): Promise<Blob | null> {
   const pivot = await drawThumbnail(studio, id);
   if (!pivot) return null;
   try {
@@ -192,52 +119,6 @@ async function render(studio: Studio, id: string, type = "image/png", quality?: 
     studio.scene.remove(pivot);
     disposeObject(pivot);
   }
-}
-
-async function drain() {
-  const cache = await openCache();
-  let studio: Studio | null = null;
-  try {
-    while (wanted.size) {
-      const [id] = wanted;
-      wanted.delete(id);
-      if (urls.has(id)) continue;
-
-      // Kept from an earlier visit: no rendering at all.
-      const kept = await cache?.match(cacheKey(id)).catch(() => undefined);
-      if (kept) {
-        publish(id, await kept.blob());
-        continue;
-      }
-
-      await quietMoment();
-      studio ??= openStudio();
-      if (!studio) { wanted.clear(); return; }
-      const blob = await render(studio, id);
-      if (!blob) continue;
-      publish(id, blob);
-      void cache?.put(cacheKey(id), new Response(blob, { headers: { "Content-Type": "image/png" } })).catch(() => {});
-    }
-  } finally {
-    if (studio) closeStudio(studio);
-  }
-}
-
-function kick() {
-  if (running || !wanted.size || paused) return;
-  running = true;
-  void drain()
-    .catch(() => { wanted.clear(); })
-    .finally(() => {
-      running = false;
-      if (wanted.size) kick();
-    });
-}
-
-/** Ask for a picture of each of these pieces; subscribers hear as each lands. */
-export function requestThumbnails(ids: readonly string[]) {
-  for (const id of ids) if (!urls.has(id)) wanted.add(id);
-  kick();
 }
 
 /**
