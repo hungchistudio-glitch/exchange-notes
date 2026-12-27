@@ -228,6 +228,8 @@ const korean: TranslationDictionary = {
       hatched: "갓 태어남",
       takeHome: "집으로 데려가기",
       homeNote: "로그인하면 첫 번째 알 속에서 기다리고 있을게요: {name}. 단어 3개를 더 간직하면 다시 만나요.",
+      waiting: "아직 여섯 친구가 기다리고 있어요",
+      waitingLine: "모두 간직한 단어에서 태어나요. 목소리도, 다섯 가지 모습도 저마다 달라요.",
       careTitle: "함께 지내는 법",
       care: [
         { title: "잊어도 괜찮아요", line: "기억나지 않는 단어는 맡아 두었다가 다음에 다시 물어봐요." },

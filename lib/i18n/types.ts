@@ -284,6 +284,9 @@ export type TranslationDictionary = {
       hatched: string;
       takeHome: string;
       homeNote: string;
+      /** Over the shadows of the six who did not come out. */
+      waiting: string;
+      waitingLine: string;
       careTitle: string;
       /** Forgetting, the day's wish, the diary, and calling one over: the four small cards. */
       care: ReadonlyArray<{ title: string; line: string }>;

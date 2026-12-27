@@ -25,15 +25,15 @@ export type SkinOptions = {
   kind: SkinKind;
   /** How big its pattern is, as a share of the whole animal's radius. */
   scale?: number;
-  /** How deep its relief is. */
+  /** How deep its relief is. Of a glass eye, how much of a reptile's grain is in it (0 a fox's: souls/lids.ts). */
   depth?: number;
   /** The iris's colour (eye), the crease colour (scales, shell), the colour deep inside (gem, glass-eye, lamp), a feather's edging (plumage), the gold drawn on it (lacquer), a wing's veins (gauze), its patches (koi), its rays (fin), the foot of a bell (jelly), its spots (slick), the gold of its veins (leaf), every fourth pane (pane), the colour it is changing to (chroma), the gold sunk in its lacquer (wood), the gold a stone is mended with (geode), the flames on a shell (whorl), what lies between its grains (hide), the enamel's far light (silver), the clouds in its sky (night), the gold of its scales' edges (dragon) or the shade between its curls (fleece). */
   tint?: THREE.ColorRepresentation;
   /** A glass eye's pupil, half its width and half its height, of the iris's radius. Of `koi`, `slick`, `chroma`, `wood`, `geode`, `whorl`, `hide` and the four after it, two amounts of their own (KIND_DEFAULTS); of `plumage`, how far it throws colours back as it turns. */
   pupil?: readonly [number, number];
-  /** Which way feathers and growth lines run, in the part's frame. Of `chroma`, where its nose is. */
+  /** Which way feathers and growth lines run, in the part's frame. Of `chroma`, where its nose is. Of a glass eye, how far its third lid has come (0..1) and which side it comes from (-1, 1; 0 it has none). */
   flow?: readonly [number, number, number];
-  /** What glows between its feathers and along their shafts (plumage, vane), of the stars drawn on it (lacquer, gauze), along its rays and lines (fin, jelly), of its rings (slick), as bright as its `emissive` says. */
+  /** What glows between its feathers and along their shafts (plumage, vane), of the stars drawn on it (lacquer, gauze), along its rays and lines (fin, jelly), of its rings (slick), the wet flesh of a third lid (glass-eye), as bright as its `emissive` says. */
   glow?: THREE.ColorRepresentation;
   /** A koi's head: the same skin with no scales on it. Its part of the one skin carries it, by how long its flow is (skin/index.ts). */
   bare?: boolean;
@@ -533,11 +533,47 @@ const COLOUR = /* glsl */ `
   iris *= 0.72 + fibres * 0.56;
   iris += diffuseColor.rgb * smoothstep(-0.15, 0.85, -at.y) * smoothstep(1.0, 0.5, r) * 0.42;
   iris *= 1.0 - smoothstep(0.84, 1.0, r) * 0.74;
-  float hole = length(at / max(uSkinPupil, vec2(0.01)));
-  float pupil = 1.0 - smoothstep(1.0 - soft * 2.5 - 0.06, 1.0 + soft * 1.5, hole);
-  iris = mix(iris, vec3(0.006, 0.005, 0.008), pupil);
-  iris = mix(iris, vec3(0.03, 0.018, 0.014), smoothstep(0.96, 1.06, r));
-  iris *= 1.0 - 0.5 * smoothstep(0.05, 0.75, o.y);
+  if (uSkinDepth > 0.0) {
+    /* A reptile's, or a bird's (souls/lids.ts). Its iris is sown with grains
+       and dark spots and netted with cracks, brown about the pupil, which has
+       a thin bright rim; that is round in the dark and in the light a slit
+       that comes to a point at both ends. The brow's shadow has an edge, and
+       a little sky lies in it. */
+    float px = max(fwidth(r), 1e-4), seen = clamp(1.3 - px * 9.0, 0.0, 1.0) * uSkinDepth;
+    vec2 q = abs(at) / max(uSkinPupil, vec2(0.01));
+    float hole = mix(length(q), q.x + q.y * q.y, smoothstep(0.85, 0.5, uSkinPupil.x / max(uSkinPupil.y, 0.01)));
+    float away = (hole - 1.0) * px / max(fwidth(hole), 1e-4);
+    // (Turned and stirred, or its noise shows the squares it is made on.)
+    vec2 g = mat2(0.8, 0.6, -0.6, 0.8) * at;
+    g += (vec2(skinNoise(vec3(g * 9.0, 4.1)), skinNoise(vec3(g * 9.0, 9.7))) - 0.5) * 0.17;
+    float dust = skinNoise(vec3(g * 41.0, g.x * 7.0)) * 0.55 + skinNoise(vec3(g.yx * 21.0, g.y * 5.0)) * 0.45, spots = smoothstep(0.6, 0.76, skinNoise(vec3(g * 27.0, g.y * 13.0 + 7.3)));
+    float cracks = 1.0 - smoothstep(0.0, 0.07, abs(skinNoise(vec3(g * 9.0, g.x * 3.0 + 2.9)) - 0.5));
+    iris *= mix(1.0, (0.76 + dust * 0.52) * (1.0 - spots * 0.6) * (1.0 - cracks * 0.42 * smoothstep(0.2, 0.7, r)), seen);
+    iris = mix(iris, uSkinTint * 0.9, smoothstep(0.3, 0.0, away) * smoothstep(0.42, 0.7, fibres) * 0.55 * uSkinDepth);
+    iris += diffuseColor.rgb * 0.85 * smoothstep(-0.01, 0.015, away) * (1.0 - smoothstep(0.03, 0.03 + max(0.04, px * 1.5), away));
+    iris = mix(iris, vec3(0.006, 0.005, 0.008), 1.0 - smoothstep(-px, px * 0.7, away));
+    iris = mix(iris, vec3(0.03, 0.018, 0.014), smoothstep(0.96, 1.06, r));
+    float brow = smoothstep(0.3, 0.52, o.y + (fibres - 0.5) * 0.08);
+    iris *= 1.0 - 0.5 * brow;
+    iris += vec3(0.012, 0.026, 0.048) * smoothstep(0.25, 0.7, o.y) * uSkinDepth;
+    if (uSkinFlow.y != 0.0) {
+      /* The third lid: from the corner by its nose, a wet fold of flesh and
+         behind it a film one can see through, its shade running ahead. */
+      float n = atan(o.x * uSkinFlow.y, sqrt(o.z * o.z + o.y * o.y * 0.3)), past = n - mix(0.98, -1.3, uSkinFlow.x) + o.y * o.y * mix(-0.7, 0.3, smoothstep(0.0, 0.25, uSkinFlow.x));
+      float line = max(fwidth(past), 1e-4), folded = 1.0 - smoothstep(0.02, 0.3, uSkinFlow.x);
+      iris *= 1.0 - 0.4 * smoothstep(-0.2, 0.0, past);
+      float edge = max(folded, 1.0 - smoothstep(0.07, 0.11, past)), silk = skinNoise(vec3(o.xy * 6.0, 3.0));
+      vec3 film = mix(vec3(0.17, 0.25, 0.36), vec3(0.5, 0.6, 0.72), clamp(silk * 0.5 + smoothstep(-0.6, 0.6, o.y) * 0.5, 0.0, 1.0));
+      film = mix(film, uSkinGlow * (0.4 + silk * 0.3 + 0.25 * smoothstep(0.0, 0.05, past)), edge) * (1.0 - 0.45 * smoothstep(0.05, 0.08, past) * (1.0 - smoothstep(0.1, 0.16, past)) * (1.0 - folded));
+      iris = mix(iris, film, smoothstep(-line, line, past) * mix(0.56 + silk * 0.2, 1.0, edge));
+    }
+  } else {
+    float hole = length(at / max(uSkinPupil, vec2(0.01)));
+    float pupil = 1.0 - smoothstep(1.0 - soft * 2.5 - 0.06, 1.0 + soft * 1.5, hole);
+    iris = mix(iris, vec3(0.006, 0.005, 0.008), pupil);
+    iris = mix(iris, vec3(0.03, 0.018, 0.014), smoothstep(0.96, 1.06, r));
+    iris *= 1.0 - 0.5 * smoothstep(0.05, 0.75, o.y);
+  }
   diffuseColor.rgb = iris * 0.75;
   skinLit = iris;
 #elif SKIN_KIND == 15
@@ -1522,7 +1558,7 @@ export function skinMaterial(material: THREE.MeshStandardMaterial, unit: number,
     uSkinUnit: { value: unit },
     uSkinDepth: { value: options.depth ?? own.depth },
     uSkinTint: { value: new THREE.Color(options.tint ?? own.tint) },
-    uSkinFlow: { value: options.kind === "chroma" ? new THREE.Vector3(...(options.flow ?? [0, 0, 0])) : new THREE.Vector3(...(options.flow ?? [0, 1, 0])).normalize() },
+    uSkinFlow: { value: options.kind === "chroma" || options.kind === "glass-eye" ? new THREE.Vector3(...(options.flow ?? [0, 0, 0])) : new THREE.Vector3(...(options.flow ?? [0, 1, 0])).normalize() },
     uSkinGlow: { value: new THREE.Color(options.glow ?? 0x000000) },
     uSkinPupil: { value: new THREE.Vector2(...(options.pupil ?? (options.kind === "koi" || options.kind === "slick" || options.kind === "plumage" || options.kind === "chroma" || options.kind === "wood" || options.kind === "geode" || options.kind === "whorl" || options.kind === "hide" || KIND_NUMBER[options.kind] > 29 ? [0, 0] : [0.5, 0.5]))) },
   };

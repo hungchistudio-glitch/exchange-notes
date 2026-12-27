@@ -24,6 +24,8 @@ import { soulWorld, tellSouls } from "@/lib/yumi3d/souls/world";
 
 /** For this long after the last touch, every frame is drawn. */
 const RESTLESS_MS = 1200;
+/** Nobody has touched it for this long: another form may be made ready. */
+const CALM_MS = 900;
 /** Were one piece never to compile, it is shown all the same. A first visit takes six (the driver's first draws, scene.ts). */
 const DRESS_PATIENCE = 10_000;
 
@@ -54,6 +56,12 @@ export type PetHome = {
   scene(): YumiSceneHandle | null;
   /** Puts it in that form; resolved once it is whole and on the screen. `unseen`: something covers it, so the camera is there at once. */
   wear(stage: GrowthStage, unseen?: boolean): Promise<void>;
+  /**
+   * The forms it is not in, made ready to be changed into (`meetForm`,
+   * scene.ts), in that order, one at a time and only while nobody is touching
+   * it and `calm` says so.
+   */
+  meet(stages: readonly GrowthStage[], calm: () => boolean): Promise<void>;
   /** The camera up to it, or back to all of her. */
   closer(on: boolean): void;
   /** Whether that point of the window is on it, or just beside it. */
@@ -95,6 +103,8 @@ export function createPetHome(canvas: HTMLCanvasElement, id: string, options: {
   let touchedAt = -Infinity;
   let close = options.close, night = options.night;
   let form = options.stage;
+  /* A form being made ready: its compile is waited for before anything is let go. */
+  let meeting: Promise<boolean> = Promise.resolve(true);
   let told: Readonly<Record<string, number>> = {};
   const size = { width: 0, height: 0 };
 
@@ -183,6 +193,7 @@ export function createPetHome(canvas: HTMLCanvasElement, id: string, options: {
     ready,
     scene: () => (disposed ? null : handle),
     async wear(stage, unseen = false) {
+      stir();
       await loadSkin(id, stage);
       if (disposed) return;
       stir();
@@ -195,6 +206,33 @@ export function createPetHome(canvas: HTMLCanvasElement, id: string, options: {
       // While it changed there was nobody to stand in front of, and the camera had begun to go back.
       approach(unseen);
       stir();
+    },
+    async meet(stages, calm) {
+      const [{ buildCreature, disposeObject }, { bringPieceToLife }] = await Promise.all([import("@/lib/yumi3d/outfit"), import("@/lib/yumi3d/livingPieces")]);
+      const calmNow = () => calm() && performance.now() - touchedAt > CALM_MS;
+      for (const stage of stages) {
+        if (disposed || stage === form) continue;
+        await loadSkin(id, stage);
+        let made: ReturnType<typeof buildCreature> = null;
+        for (let done = false; !done && !disposed;) {
+          if (!calmNow()) {
+            await new Promise(resolve => window.setTimeout(resolve, 200));
+            continue;
+          }
+          if (!made) {
+            await nextTask();
+            made = buildCreature(id, stage);
+            if (!made) break;
+            // What its soul brings is drawn as well: grains, lights, what flies round it.
+            bringPieceToLife(id, [made]);
+            await nextTask();
+          }
+          // A finger, or a form asked for: it leaves off at once, and goes on from there once that is over.
+          meeting = (handle?.meetForm?.(made, () => disposed || !calmNow()) ?? Promise.resolve(true)).catch(() => true);
+          done = await meeting;
+        }
+        if (made) disposeObject(made);
+      }
     },
     closer(on) {
       stir();
@@ -246,7 +284,7 @@ export function createPetHome(canvas: HTMLCanvasElement, id: string, options: {
       // Only what was said here is unsaid: the home may have told its own already.
       if (soulWorld().grown === told) tellSouls({ grown: {} });
       /* Nothing goes while its compile is in flight (lib/yumi3d/AGENTS.md). */
-      void ready.finally(() => {
+      void ready.then(() => meeting).finally(() => {
         handle?.dispose();
         // The canvas is never drawn on again: its memory goes now, not when a phone gets round to it.
         const context = handle ? canvas.getContext("webgl2") : null;

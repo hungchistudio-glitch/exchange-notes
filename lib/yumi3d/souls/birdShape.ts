@@ -7,6 +7,7 @@ import { real } from "../realism";
 import { carved, growsOut } from "../skin/field";
 import { animal, Tendril, type Animal } from "./creatures";
 import { ball, eyeball, frontOf, tube, type FoxEyes, type V3 } from "./foxShape";
+import type { Wild } from "./lids";
 import type { SoulFrame } from "./soul";
 
 /* =========================================================
@@ -297,6 +298,9 @@ export type BirdHeadLook = {
   /** A flush on its cheeks. */
   blush?: number;
 };
+/** A bird's eye (souls/lids.ts): a fine-grained iris, a round pupil, a third lid that crosses it with every blink. */
+export const BIRD: Wild = { third: "quick", grain: 0.7, flesh: 0xe0a49a, dark: [0.8, 0.8] };
+
 export type BirdHead = { look: Animal; mouth: V3; lower: THREE.Group; crown: V3; face: (x: number, y: number) => number };
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -327,7 +331,8 @@ export function birdHeadShape(o: BirdHeadLook): BirdHead {
 
   // Eyes well to the sides, as a bird's are, but looking at the reader; a ring of bare skin round each.
   const s = o.eyes.size, ex = mix(0.205, 0.178, k), ey = mix(0.05, 0.07, k), ez = front(ex, ey) - s * 0.8;
-  const liner = dress(0x2a120c);
+  // Its sockets, in the shade of its own colour: a dark of their own showed grey at the corner by its beak.
+  const liner = dress(new THREE.Color(o.coat.mask).lerp(new THREE.Color(0x2a120c), 0.5).getHex());
   look.eyes.forEach((eye, i) => {
     const side = i ? 1 : -1;
     for (const child of [...eye.children]) { eye.remove(child); child.traverse(part => { if (part instanceof THREE.Mesh) part.geometry.dispose(); }); }

@@ -475,7 +475,7 @@ export function buildForestFawn(): THREE.Object3D {
   // Three buds open on it already.
   const opened = bake(group(...([[2.5, 0.03], [2.82, 0.021], [0.5, 0.025]] as const).map(([a, r], i) => { const one = sakura(r, petalOf, metal, { seed: i }); one.position.set(Math.cos(a) * R, Math.sin(a) * R, 0.018); one.rotation.set(-0.2, 0.2, i); return one; })));
 
-  const coat = DEER, fur = fox(coat.fur, 0.5), pale = fox(coat.pale, 0.6), shin = fox(coat.leg, 0.3);
+  const coat = DEER, fur = fox(coat.fur, 0.5), pale = fox(coat.pale, 0.6), shin = fox(coat.fur, 0.3);
   const made = deerHeadShape({ coat, eyes: DEER_EYES[0], grown: 0, ears: 0.5 }), { look } = made;
   const horned = antlers(0, 0.6, bark, 0.033, { young: 0xb0623a });
   look.head.add(horned.wood);
@@ -487,7 +487,7 @@ export function buildForestFawn(): THREE.Object3D {
   // Sitting on the hoop's foot: its chest white, plum blossoms on its haunches.
   const torso = [tube(fur, [[0, -0.07, 0.012], [0, -0.115, 0.0], [0, -0.165, -0.018]], [0.044, 0.058, 0.064], 8), ...[-1, 1].map(side => ball(fur, [side * 0.07, -0.162, -0.004], [0.04, 0.046, 0.058]))];
   const spotAt = onFront(torso);
-  const spots = ([[0.072, -0.135, 0.0085], [0.092, -0.152, 0.0075], [0.066, -0.16, 0.0075], [0.084, -0.176, 0.0065]] as const).flatMap(([x, y, r]) => [-1, 1].map(side => { const { at, out } = spotAt(side * x, y); return dapple(pale, at, out, r); }));
+  const spots = ([[0.072, -0.135, 0.0085], [0.092, -0.152, 0.0075], [0.066, -0.16, 0.0075], [0.084, -0.176, 0.0065]] as const).flatMap(([x, y, r]) => [-1, 1].map(side => { return dapple(spotAt(side * x, y).at, r); }));
   const chest = group(...torso, ball(pale, [0, -0.11, 0.034], [0.034, 0.05, 0.032]), ball(pale, [0, -0.15, 0.03], [0.03, 0.036, 0.03]), ...spots);
   const hooves = [-1, 1].map(side => {
     const foot = hoof(0.0135, horn()); foot.position.y = -0.072;

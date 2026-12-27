@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import type { FaceMarks } from "./faceMarks";
 import { fineFurMaterial, FINE_DEFAULTS, underFur } from "./fineFur";
 
 /* =========================================================
@@ -53,9 +54,11 @@ export type FurOptions = {
   fine?: boolean;
   /** On one skin of many coats, how long this one's fur is beside the rest (fine fur only): a muzzle's short, a tail's long. */
   long?: number;
+  /** A face's own markings (faceMarks.ts; fine fur only). Its skin puts them here as it is dressed. */
+  marks?: FaceMarks;
 };
 
-const DEFAULTS: Required<Omit<FurOptions, "tip" | "fine" | "long">> & { tip: THREE.ColorRepresentation | null } = {
+const DEFAULTS: Required<Omit<FurOptions, "tip" | "fine" | "long" | "marks">> & { tip: THREE.ColorRepresentation | null } = {
   length: 0.055, spacing: 0.26, thickness: 0.7, lean: 1, flow: [0, -1, -0.4], root: 0.58, tip: null, tipMix: 0.3, curl: 0, clump: 0.6,
 };
 

@@ -4,7 +4,8 @@ import { bake, group, mesh, phys, std, taperedTube } from "../outfitKit";
 import { real } from "../realism";
 import { shapes } from "../shapes";
 import { carved, growsIn, growsOut } from "../skin/field";
-import { animal, LID, LID_SHUT, type Animal } from "./creatures";
+import { animal, type Animal } from "./creatures";
+import { LID, LID_SHUT, LOW_LID, type Wild } from "./lids";
 
 /* =========================================================
    The fox, sculpted (Chi, 2026-12-15: 目前每個角色的質感還做得很粗曠，我要
@@ -134,17 +135,57 @@ export type FoxEyes = {
   low?: number;
   /** Of how few triangles, for one that is never seen close: 1 all of them. */
   fine?: number;
+  /** A reptile's or a bird's: its grain, its slit, its third lid (souls/lids.ts). */
+  wild?: Wild;
 };
+
+/**
+ * Half of the lids of an eye whose two are one (a chameleon's): a dome of its
+ * skin up to a hole of `open` round the way it looks, a little raised at its
+ * lip. Shut, its halves turn to each other until there is none, the lower
+ * one over the upper, as a lizard's comes up.
+ */
+function domed(s: number, r: number, open: number, from: number, to: number, rows: number, out: number) {
+  const around = 18, over = 0.12, at: number[] = [], index: number[] = [];
+  for (let j = 0; j <= rows; j += 1) for (let i = 0; i <= around; i += 1) {
+    const a = -over + (i / around) * (Math.PI + over * 2), t = open + from + (j / rows) * (to - from);
+    const far = s * (r + out + 0.03 * Math.exp(-(((t - open) / 0.2) ** 2)));
+    at.push(Math.sin(t) * Math.cos(a) * far, Math.sin(t) * Math.sin(a) * far, Math.cos(t) * far);
+    if (i < around && j < rows) { const n = j * (around + 1) + i, m = n + around + 1; index.push(n, m, n + 1, n + 1, m, m + 1); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** A catchlight with the sky's window in it: a round one drawn out toward its corners. */
+function paned(g: THREE.BufferGeometry) {
+  const at = g.getAttribute("position") as THREE.BufferAttribute;
+  for (let i = 0; i < at.count; i += 1) {
+    const x = at.getX(i), y = at.getY(i), k = Math.hypot(x, y) / (Math.max(1e-9, x ** 4 + y ** 4) ** 0.25 || 1);
+    at.setXYZ(i, x * k * 0.8 + y * 0.12, y * k * 1.02, at.getZ(i));
+  }
+  return g;
+}
+
+/** How far a reptile's lower lid comes up to meet the other. */
+const RISES = 0.5;
 
 /** One eye, looking along +Z: a ball of glass between two lids (`bare`: what they are of, where it is not short hair). Its `life-pupil` is what looks about (souls/creatures.ts). */
 export function eyeball(o: FoxEyes, side: number, fur: THREE.ColorRepresentation, bare?: THREE.Material) {
-  const s = o.size, some = (n: number) => Math.max(4, Math.round(n * (o.fine ?? 1)));
-  const glass = real(phys(o.iris, { roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, emissive: 0xffffff, emissiveIntensity: o.lit, envMapIntensity: 1.15 }), { skin: { kind: "glass-eye", tint: o.deep, pupil: o.pupil } });
+  const s = o.size, some = (n: number) => Math.max(4, Math.round(n * (o.fine ?? 1))), { wild } = o;
+  const glass = real(phys(o.iris, { roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, emissive: 0xffffff, emissiveIntensity: o.lit, envMapIntensity: 1.15 }), {
+    skin: { kind: "glass-eye", tint: o.deep, pupil: o.pupil, ...(wild ? { depth: wild.grain, glow: wild.flesh, flow: [0, wild.third === "none" ? 0 : -side, 0] as const } : {}) },
+  });
   // Only the front of it: the rest is in its head. (Its pole looks along +Z, as the shader reads it.)
   const look = group(mesh(shapes.sphere(s, some(20), some(10), 0, Math.PI * 2, 0, Math.PI * 0.64).rotateX(Math.PI / 2), glass));
   look.name = "life-pupil";
   // Lids in the colour of its coat, rimmed with dark wet skin: a fox's own liner.
-  const rimmed = phys(0x21130f, { roughness: 0.34, clearcoat: 0.5, clearcoatRoughness: 0.25 });
+  // (A reptile's is wet flesh; a bird's stays dark.)
+  const rimmed = wild && wild.third !== "quick" ? phys(wild.flesh, { roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.06 }) : phys(0x21130f, { roughness: 0.34, clearcoat: 0.5, clearcoatRoughness: 0.25 });
+  const edge = wild?.third === "slow" ? 0.085 : 0.13;
   // Their short hair lies up and out, off the nose; darker than the brow, in whose shade they are.
   const skin = bare ?? real(std(new THREE.Color(fur).lerp(new THREE.Color(0x7c1a04), 0.3), 0, 0.82), { skin: { kind: "down", scale: 0.0052, depth: 0.3, flow: [side * 0.8, 0.6, 0] } });
   const lid = (r: number, open: number, over: number, back: number) => {
@@ -152,19 +193,30 @@ export function eyeball(o: FoxEyes, side: number, fur: THREE.ColorRepresentation
     // (Round whatever its eye is: with fewer sides its flats let the eye's catchlight through.)
     const part = (material: THREE.Material, from: number, to: number, out: number, rows: number) =>
       turned(mesh(shapes.sphere(s * (r + out), 22, rows, 0, Math.PI * 2, from, to - from), material), over);
-    return group(part(rimmed, open - 0.13, open, 0.012, 1), part(skin, Math.max(0, open - back), open - 0.1, 0, 4));
+    return group(part(rimmed, open - edge, open, 0.012, 1), part(skin, Math.max(0, open - back), open - edge + 0.03, 0, 4));
   };
-  // The upper one comes down over it as it blinks or sleeps (`LID`, souls/creatures.ts).
+  const half = (r: number, over: number) => {
+    const part = (material: THREE.Material, from: number, to: number, rows: number, out: number) => { const one = mesh(domed(s, r, wild!.open!, from, to, rows, out), material); one.rotation.z = over; return one; };
+    return group(part(rimmed, 0, 0.1, 1, -0.012), part(skin, 0.07, 1.5, 6, 0));
+  };
+  // The upper one comes down over it as it blinks or sleeps (`LID`, souls/lids.ts).
   // (A round eye's is the whole half of a ball tipped further back, so that it still covers it to its corners when it is shut.)
-  const upper = o.low ? lid(1.05, 1.6, -0.55 + o.lid, 1.6) : lid(1.05, 1.66 + o.lid, -0.61, 1.6);
+  const upper = wild?.open ? half(1.03, 0) : o.low ? lid(1.05, 1.6, -0.55 + o.lid, 1.6) : lid(1.05, 1.66 + o.lid, -0.61, 1.6);
   upper.name = LID;
   // One held wide open has further to come.
   if (o.lid < -0.15 || o.low) upper.userData.shut = LID_SHUT - Math.min(0, o.lid) - (o.low ?? 0);
   // Their edges all but meet at its corners, so it closes whole.
-  const lower = lid(1.035, 1.44 + (o.low ?? 0), Math.PI + 0.47, 0.6);
+  const lower = wild?.open ? half(1.065, Math.PI) : lid(1.035, 1.44 + (o.low ?? 0), Math.PI + 0.47, 0.6);
+  lower.name = LOW_LID;
+  if (wild) {
+    upper.userData.wild = { third: wild.third, light: [...o.pupil], dark: [...wild.dark] };
+    if (wild.open) Object.assign(upper.userData, { shut: wild.open + 0.05, rise: wild.open + 0.05, one: true });
+    // A dragon shuts its eyes from below as much as from above.
+    else if (wild.third === "slow") Object.assign(upper.userData, { shut: ((upper.userData.shut as number | undefined) ?? LID_SHUT) - RISES * 0.8, rise: RISES });
+  }
   const shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.85 });
   const spark = (x: number, y: number, r: number) => {
-    const z = Math.sqrt(1 - x * x - y * y), one = mesh(shapes.circle(s * r, 12), shine, x * s * 1.012, y * s * 1.012, z * s * 1.012);
+    const z = Math.sqrt(1 - x * x - y * y), round = wild ? paned(shapes.circle(s * r, 20)) : shapes.circle(s * r, 12), one = mesh(round, shine, x * s * 1.012, y * s * 1.012, z * s * 1.012);
     one.lookAt(x * s * 2, y * s * 2, z * s * 2);
     return one;
   };

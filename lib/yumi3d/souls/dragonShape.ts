@@ -10,6 +10,7 @@ import { coatMaterial, growsOut } from "../skin/field";
 import { leather, spreadWing } from "./batShape";
 import { animal } from "./creatures";
 import { ball, frontOf, stroke, tube, type FoxEyes, type V3 } from "./foxShape";
+import type { Wild } from "./lids";
 import { sheet } from "./insectShape";
 import { bareHead, seatEyes, surfaceOf } from "./seaShape";
 import { silver } from "./silverShape";
@@ -42,12 +43,15 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 export const CORAL = 0xd43c31, RED = 0x9a1f2c, AMBER = 0xf0903a, CREAM = 0xffeccb, GOLD = 0xffc24e, SKIN = 0xb52d34, THIN = 0xff9440;
 
+/** A crocodile's (Chi, 2026-12-26): a slit from the adult on, round while it is small or in the dark. */
+const wild = (dark: number): Wild => ({ third: "slow", grain: 1, flesh: 0xb4602f, dark: [dark, 0.84] });
+
 export const EYES: Record<0 | 1 | 2 | 3 | 4, FoxEyes> = {
-  0: { size: 0.118, iris: 0xffc02c, deep: 0x9a4206, pupil: [0.74, 0.8], lid: -0.26, low: -0.28, slant: -0.06, lit: 0.42, fine: 0.7 },
-  1: { size: 0.114, iris: 0xffc02c, deep: 0x9a4206, pupil: [0.68, 0.8], lid: -0.24, low: -0.28, slant: -0.05, lit: 0.46, fine: 0.8 },
-  2: { size: 0.104, iris: 0xffc334, deep: 0xa04608, pupil: [0.56, 0.8], lid: -0.2, low: -0.26, slant: -0.03, lit: 0.52 },
-  3: { size: 0.1, iris: 0xffc63c, deep: 0xa04608, pupil: [0.52, 0.8], lid: -0.18, low: -0.26, slant: -0.02, lit: 0.58, fine: 0.8 },
-  4: { size: 0.098, iris: 0xffd052, deep: 0xb0540c, pupil: [0.48, 0.8], lid: -0.16, low: -0.24, slant: 0, lit: 0.7, fine: 0.85 },
+  0: { size: 0.118, iris: 0xffc02c, deep: 0x9a4206, pupil: [0.6, 0.78], wild: wild(0.78), lid: -0.26, low: -0.28, slant: -0.06, lit: 0.42, fine: 0.7 },
+  1: { size: 0.114, iris: 0xffc02c, deep: 0x9a4206, pupil: [0.36, 0.8], wild: wild(0.74), lid: -0.24, low: -0.28, slant: -0.05, lit: 0.46, fine: 0.8 },
+  2: { size: 0.104, iris: 0xffc334, deep: 0xa04608, pupil: [0.13, 0.86], wild: wild(0.64), lid: -0.1, low: -0.26, slant: -0.03, lit: 0.52 },
+  3: { size: 0.1, iris: 0xffc63c, deep: 0xa04608, pupil: [0.12, 0.86], wild: wild(0.6), lid: -0.04, low: -0.26, slant: -0.02, lit: 0.52, fine: 0.8 },
+  4: { size: 0.098, iris: 0xffd052, deep: 0xb0540c, pupil: [0.11, 0.87], wild: wild(0.58), lid: 0, low: -0.24, slant: 0, lit: 0.58, fine: 0.85 },
 };
 
 export function dragonDress(o: { scale?: number; lit?: number; gilt?: number; metalScale?: number; metalLit?: number } = {}) {
@@ -61,7 +65,8 @@ export function dragonDress(o: { scale?: number; lit?: number; gilt?: number; me
     bone: coatMaterial(real(phys(0xffffff, { roughness: 0.3, clearcoat: 0.7, clearcoatRoughness: 0.18, envMapIntensity: 0.95, vertexColors: true, emissive: 0xffffff, emissiveIntensity: o.lit ?? 0.7 }), { skin: { kind: "dragon", tint: GOLD, glow: 0xffa23c, pupil: [o.gilt ?? 0.75, 0.5], scale: 0.05 } }), false),
     web: leather({ thin: THIN, glow: 0x7a1408, lit: 0.95 }),
     metal, ember: stone(0xffe29a, 0xff5a1c, { lit: 1.2 }), night: stone(0x9fdcff, 0x1a3fd0, { lit: 1.15 }),
-    lid: phys(0x9c2a2e, { roughness: 0.5, clearcoat: 0.4, clearcoatRoughness: 0.3 }),
+    // Its lids are beaded, finer than the rest of it (Chi, 2026-12-26: a crocodile's).
+    lid: coatMaterial(real(phys(0xb8342c, { roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.24, envMapIntensity: 0.9, emissive: 0xffffff, emissiveIntensity: (o.lit ?? 0.7) * 0.8 }), { skin: { kind: "dragon", tint: GOLD, glow: 0xff7a1c, pupil: [(o.gilt ?? 0.75) * 0.6, 0.3], scale: (o.scale ?? 0.05) * 0.42, flow: [0, -1, 0] } }), false),
     line: std(0x521019, 0, 0.5),
   };
 }

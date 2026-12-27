@@ -8,7 +8,7 @@ import { eggShell, freckles } from "../eggShell";
 import { brass, group, mesh, phys, std } from "../outfitKit";
 import { shapes } from "../shapes";
 import { coatMaterial, growsOut } from "../skin/field";
-import { beak, beakMouth, featherMaterial, feathers, foldedWing, plumage, trail, type Feather, type Placed, type Stops } from "./birdShape";
+import { BIRD, beak, beakMouth, featherMaterial, feathers, foldedWing, plumage, trail, type Feather, type Placed, type Stops } from "./birdShape";
 import { animal, type Animal } from "./creatures";
 import { ball, frontOf, stroke, tube, type FoxEyes, type V3 } from "./foxShape";
 import { bareHead, seatEyes, stood, surfaceOf } from "./seaShape";
@@ -78,11 +78,11 @@ export function parrotDress(o: { scale?: number; lit?: number; metalScale?: numb
 export type ParrotDress = ReturnType<typeof parrotDress>;
 
 export const EYES: Record<0 | 1 | 2 | 3 | 4, FoxEyes> = {
-  0: { size: 0.1, iris: 0x9a5c2a, deep: 0x2a1208, pupil: [0.76, 0.78], lid: -0.26, low: -0.22, slant: -0.06, lit: 0.36 },
-  1: { size: 0.1, iris: 0xb06a22, deep: 0x261006, pupil: [0.78, 0.78], lid: -0.26, low: -0.24, slant: -0.05, lit: 0.4 },
-  2: { size: 0.102, iris: 0xe0a02c, deep: 0x4a2206, pupil: [0.7, 0.72], lid: -0.22, low: -0.2, slant: -0.05, lit: 0.46, fine: 0.85 },
-  3: { size: 0.1, iris: 0xeeb030, deep: 0x5a2c06, pupil: [0.64, 0.68], lid: -0.18, low: -0.18, slant: -0.03, lit: 0.5, fine: 0.8 },
-  4: { size: 0.1, iris: 0xffc036, deep: 0x683606, pupil: [0.6, 0.66], lid: -0.16, low: -0.18, slant: -0.02, lit: 0.62 },
+  0: { size: 0.1, iris: 0x9a5c2a, deep: 0x2a1208, pupil: [0.67, 0.69], wild: BIRD, lid: -0.26, low: -0.22, slant: -0.06, lit: 0.36 },
+  1: { size: 0.1, iris: 0xb06a22, deep: 0x261006, pupil: [0.69, 0.69], wild: BIRD, lid: -0.26, low: -0.24, slant: -0.05, lit: 0.4 },
+  2: { size: 0.102, iris: 0xe0a02c, deep: 0x4a2206, pupil: [0.62, 0.63], wild: BIRD, lid: -0.22, low: -0.2, slant: -0.05, lit: 0.46, fine: 0.85 },
+  3: { size: 0.1, iris: 0xeeb030, deep: 0x5a2c06, pupil: [0.56, 0.60], wild: BIRD, lid: -0.18, low: -0.18, slant: -0.03, lit: 0.5, fine: 0.8 },
+  4: { size: 0.1, iris: 0xffc036, deep: 0x683606, pupil: [0.53, 0.58], wild: BIRD, lid: -0.16, low: -0.18, slant: -0.02, lit: 0.62 },
 };
 
 export type ParrotHead = {

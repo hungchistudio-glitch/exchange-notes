@@ -4,9 +4,10 @@ import { fineChain, Mouth } from "../companions";
 import { bake, group, mesh } from "../outfitKit";
 import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
-import { ball, fox, lock, tube, type V3 } from "../souls/foxShape";
+import { growsOut } from "../skin/field";
+import { ball, fox, tube, type V3 } from "../souls/foxShape";
 import { blush, DEEP, jade, JADE, leaf as leafOf, leafBlade, SPRING, vine } from "../souls/leafShape";
-import { antlers, BARK, bough, CHERRY, dapple, DEER, DEER_EYES, deerHeadShape, flowering, HEARTWOOD, hoof, horn, onFlank, onFront, petalSkin, sakura, sakuraPetal, sprig, type DeerCoat } from "../souls/deerShape";
+import { antlers, BARK, bough, CHERRY, dapple, DEER, DEER_EYES, deerHeadShape, flowering, hairOf, hairStuff, HEARTWOOD, hoof, horn, onFlank, onFront, petalSkin, sakura, sakuraPetal, sheaf, sprig } from "../souls/deerShape";
 import { Motes } from "../souls/props";
 import { bump, hash, TAU } from "../souls/soul";
 import { carvedPlate, rounded, wood } from "../souls/woodShape";
@@ -38,9 +39,6 @@ import { addTail, at, behindForm, besideForm, formLife, ringForm, turned } from 
 
 const SIDES = [-1, 1] as const;
 const ROSE = 0xff8fb8;
-/** The guardian's: cream and gold, its legs the colour of cherry bark. */
-const STAG: DeerCoat = { fur: 0xd9a45e, pale: 0xfff6e8, dark: 0x9a5a2a, leg: 0x6b3b22, face: 0x7d4b2e, mask: 0x53301d, brow: 0xffe3b4, tan: 0xcf9c66, nose: 0x74423a };
-
 /** What it wears is made of. */
 const dress = () => ({
   cherry: wood({ dust: 0.1, lit: 0.72 }),
@@ -94,8 +92,8 @@ function leafShield(d: Dress, l: number, w: number, thick: number) {
 }
 
 /** Its head, as each form has it, its antlers in flower. */
-function deerHead(d: Dress, o: { scale: number; at: V3; stage: EyeStage; ears: number; coat?: DeerCoat; tall: number; thick: number; bloom: number; by?: number; leaves?: number; gem?: number }) {
-  const made = deerHeadShape({ coat: o.coat ?? DEER, eyes: DEER_EYES[o.stage], grown: [0, 0.35, 0.75, 0.95, 1][o.stage], ears: o.ears, calm: calmFor(o.stage) }), { look } = made;
+function deerHead(d: Dress, o: { scale: number; at: V3; stage: EyeStage; ears: number; tall: number; thick: number; bloom: number; by?: number; leaves?: number; gem?: number }) {
+  const made = deerHeadShape({ coat: DEER, eyes: DEER_EYES[o.stage], grown: [0, 0.35, 0.75, 0.95, 1][o.stage], ears: o.ears, calm: calmFor(o.stage) }), { look } = made;
   const mouth = new Mouth(look.head, made.mouth, 0.06, 10);
   const { wood: horns, tines } = antlers(o.stage, o.tall, d.bark, o.thick, { young: 0xa8542e });
   const blooms = tines.map((one, i) => flowering(one, o.bloom * (one.big ? 1 : 0.8) * (0.88 + hash(i) * 0.24), d.petals, d.metal, d.green, i + 1, { by: one.big ? o.by ?? 1 : 0, leaves: one.big ? o.leaves ?? 1 : i % 2 }));
@@ -139,7 +137,7 @@ function garland(d: Dress, place: (a: number) => { at: V3; out: V3 }, n: number,
    Its face is the baby's, not touched (Chi's own dog's: deerShape.ts). */
 function buildYoung(): FormPiece {
   const d = dress(), coat = DEER, R = 0.178, FLOOR = -0.63, Z = 0.15;
-  const fur = fox(coat.fur, 0.5), pale = fox(coat.pale, 0.6), shin = fox(coat.leg, 0.3), dusk = fox(coat.dark, 0.4);
+  const fur = fox(coat.fur, 0.5), pale = fox(coat.pale, 0.6), shin = fox(coat.fur, 0.3);
 
   // Its hoop, flat: the same two twigs, and three more laid across for it to stand on.
   const round = (turn: number, r: number, wide: number) => bough(Array.from({ length: 25 }, (_, i) => { const a = turn * 0.1 + (i / 24) * TAU * 1.02, w = a * 7 + turn * Math.PI, far = R + Math.cos(w) * wide; return [Math.cos(a) * far, Math.sin(w) * wide, Math.sin(a) * far] as const; }), r, d.bark, { segments: 44, around: 5, tip: 0.62, old: 0x6a3018, young: 0xa8552e });
@@ -171,10 +169,9 @@ function buildYoung(): FormPiece {
   const hinds = [leg(hip, 1, [hip - 0.034, 0.104, 0.044], [hip - 0.03, 0, 0.05], true), leg(hip + 0.008, -1, [hip - 0.006, 0.1, -0.044], [hip + 0.012, 0, -0.05], true)];
   const still = leg(chest, -1, [chest + 0.004, 0.106, -0.036], [chest + 0.0, 0, -0.04], false);
   const spotAt = onFront([...trunk, hinds[0].children[0] as THREE.Mesh]);
-  const spots = ([[-0.115, 0.262, 0.0095], [-0.082, 0.272, 0.0085], [-0.1, 0.235, 0.0085], [-0.066, 0.246, 0.0095], [-0.036, 0.265, 0.008], [-0.028, 0.236, 0.0085], [0.006, 0.262, 0.0085], [0.036, 0.244, 0.0075], [-0.122, 0.214, 0.007]] as const).map(([x, y, r]) => { const { at: p, out } = spotAt(x, y); return dapple(pale, p, out, r); });
+  const spots = ([[-0.115, 0.262, 0.0095], [-0.082, 0.272, 0.0085], [-0.1, 0.235, 0.0085], [-0.066, 0.246, 0.0095], [-0.036, 0.265, 0.008], [-0.028, 0.236, 0.0085], [0.006, 0.262, 0.0085], [0.036, 0.244, 0.0075], [-0.122, 0.214, 0.007]] as const).map(([x, y, r]) => { return dapple(spotAt(x, y).at, r); });
   const body = group(
     ...trunk, ...spots,
-    tube(dusk, [[hip - 0.024, back + g * 0.62, 0], [0, back + g * 0.56, 0], [chest, back + g * 0.64, 0]], [0.026, 0.028, 0.026], 9),
     tube(pale, [[hip + 0.03, back - g * 0.66, 0], [0, back - g * 0.6, 0], [chest + 0.02, back - g * 0.42, 0.004]], [g * 0.5, g * 0.52, g * 0.62], 8),
     ball(pale, [hip - g * 0.9, back - 0.002, 0], [g * 0.34, g * 0.52, g * 0.5]),
   );
@@ -184,7 +181,6 @@ function buildYoung(): FormPiece {
   paw.position.set(-chest - 0.012, 0.012 - back, -0.03);
   const neckAt: V3 = [chest + 0.062, back + 0.128, 0.004];
   const neck = tube(fur, [[chest + 0.004, back + 0.018, 0], [chest + 0.036, back + 0.076, 0.002], neckAt], [0.052, 0.036, 0.031], 9);
-  const nape = tube(fox(coat.face, 0.5), [[chest + 0.014, back + 0.07, -0.002], [chest + 0.034, back + 0.1, 0], [neckAt[0] - 0.004, neckAt[1] + 0.004, -0.002]], [0.02, 0.03, 0.031], 7);
   const throat = tube(pale, [[chest + 0.034, back + 0.008, 0.008], [chest + 0.056, back + 0.068, 0.006], [neckAt[0] + 0.012, neckAt[1], 0.008]], [0.034, 0.025, 0.021], 8);
 
   // The baby's own face, on a longer neck.
@@ -201,7 +197,7 @@ function buildYoung(): FormPiece {
   const UP = [0, 0.06, 0.05] as const, DOWN = [0.04, -0.12, 0.12] as const;
   look.group.position.set(...UP);
 
-  const stood = group(body, ...hinds, still, raised, neck, nape, throat);
+  const stood = group(body, ...hinds, still, raised, neck, throat);
   stood.rotation.y = TURN;
   const fawn = group(stood, face);
   fawn.position.set(-0.01, FLOOR + 0.012, Z);
@@ -240,7 +236,7 @@ function buildYoung(): FormPiece {
 /* 花冠鹿: lying along the top of her ring, its antlers in flower, a garland round its neck. */
 function buildCrowned(): FormPiece {
   const d = dress(), coat = DEER, l = 0.66, g = 0.175, back = -l / 2;
-  const fur = fox(coat.fur, 0.75), pale = fox(coat.pale, 0.9), shin = fox(coat.leg, 0.35), dusk = fox(coat.dark, 0.6);
+  const fur = fox(coat.fur, 0.75), pale = fox(coat.pale, 0.9), shin = fox(coat.fur, 0.35);
   const trunk = [
     tube(fur, [[back, -0.005, -0.02], [-l * 0.2, 0.005, 0], [l * 0.15, 0.0, 0.01], [l * 0.45, 0.02, 0.03]], [g * 0.92, g * 0.96, g * 1.0, g * 0.9], 14),
     ball(fur, [back + 0.03, -0.005, 0.01], [g * 0.94, g * 1.0, g * 0.98]),
@@ -249,12 +245,10 @@ function buildCrowned(): FormPiece {
   ];
   const spotAt = onFront(trunk);
   // Plum blossoms along its side, in two rows, as a sika's are.
-  const spots = ([[-0.33, 0.1, 0.021], [-0.25, 0.125, 0.02], [-0.3, 0.035, 0.019], [-0.21, 0.06, 0.021], [0.02, 0.12, 0.018], [0.2, 0.11, 0.019], [0.26, 0.045, 0.02], [-0.36, -0.035, 0.017], [-0.235, -0.02, 0.018], [0.33, -0.02, 0.017]] as const).map(([x, y, r]) => { const { at: p, out } = spotAt(x, y); return dapple(pale, p, out, r); });
+  const spots = ([[-0.33, 0.1, 0.021], [-0.25, 0.125, 0.02], [-0.3, 0.035, 0.019], [-0.21, 0.06, 0.021], [0.02, 0.12, 0.018], [0.2, 0.11, 0.019], [0.26, 0.045, 0.02], [-0.36, -0.035, 0.017], [-0.235, -0.02, 0.018], [0.33, -0.02, 0.017]] as const).map(([x, y, r]) => { return dapple(spotAt(x, y).at, r); });
   const foot = (x: number, y: number, z: number, way: number) => { const one = hoof(g * 0.2, d.horn, d.metal); one.position.set(x, y, z); one.rotation.set(0, 0, way * 1.35); return one; };
   const body = group(
     ...trunk, ...spots,
-    // Darker down its spine.
-    tube(dusk, [[back + 0.02, g * 0.9, -0.02], [-l * 0.1, g * 0.92, 0], [l * 0.4, g * 0.86, 0.02]], [0.022, 0.03, 0.026], 8),
     tube(pale, [[-l * 0.28, -g * 0.62, g * 0.26], [l * 0.1, -g * 0.64, g * 0.34], [l * 0.42, -g * 0.36, g * 0.44]], [g * 0.4, g * 0.46, g * 0.5], 8),
     ball(pale, [back - g * 0.56, 0.0, 0], [g * 0.44, g * 0.62, g * 0.6]),
     // Its legs folded under it: the hind one forward along its side, the near foreleg back, the far one out before it.
@@ -269,8 +263,6 @@ function buildCrowned(): FormPiece {
   body.position.y = g;
   const sx = l * 0.45, sy = g * 1.1, sz = 0.04;
   const neck = tube(fur, [[sx - 0.07, sy - 0.02, sz - 0.02], [sx + 0.03, sy + 0.15, sz + 0.03], [sx + 0.07, sy + 0.34, sz + 0.07]], [0.14, 0.102, 0.088], 10);
-  // Its face's chocolate runs down the back of its neck.
-  const nape = tube(fox(coat.face, 0.7), [[sx + 0.0, sy + 0.17, sz + 0.0], [sx + 0.035, sy + 0.25, sz + 0.02], [sx + 0.062, sy + 0.35, sz + 0.045]], [0.05, 0.088, 0.09], 8);
   const throat = tube(pale, [[sx + 0.01, sy - 0.02, sz + 0.1], [sx + 0.065, sy + 0.16, sz + 0.075], [sx + 0.09, sy + 0.32, sz + 0.11]], [0.085, 0.07, 0.06], 8);
   const made = deerHead(d, { scale: 0.6, at: [sx + 0.09, sy + 0.38, sz + 0.12], stage: 2, ears: 0.56, tall: 0.98, thick: 0.04, bloom: 0.115, by: 1 });
   const UP = [0.02, 0.06, 0.04] as const, DOWN = [0.1, -0.12, 0.1] as const;
@@ -279,7 +271,7 @@ function buildCrowned(): FormPiece {
   const plates = [0, 1, 2].map(i => { const x = 0.07 - i * 0.13; return turned(at(petalPlate(d, 0.27 - i * 0.02, 0.185 - i * 0.01, 0.026, { bend: { y: g * 1.2, x: 0.3 }, n: 20, edge: 0.0062, plain: false }), x, g * (1 + 1.0 * Math.cos(0.5)), g * 1.04 * Math.sin(0.5) + 0.012 - i * 0.004), -1.06, 0, -0.06 - i * 0.07); });
   const boss = turned(at(rosette(d, 0.088, { n: 12 }), 0.17, g * 1.52, g * 1.06), -0.42, 0.12, 0.1);
   const wreath = garland(d, a => ({ at: [sx - 0.005 + Math.sin(a) * 0.15, sy + 0.085 - Math.cos(a) * 0.045, sz + 0.02 + Math.cos(a) * 0.14], out: [Math.sin(a), 0.25, Math.cos(a)] }), 9, 0.062);
-  const front = group(body, neck, nape, throat, made.face, ...plates, boss, ...wreath);
+  const front = group(body, neck, throat, made.face, ...plates, boss, ...wreath);
   const scut = addTail(front, pale, 0.11, (t: number) => 0.052 * Math.sin(Math.PI * Math.min(1, t * 0.8 + 0.2)) + 0.012, [back - g * 0.72, g * 1.5, 0], 1.9, 0.3, 0, { segments: 8, around: 9 });
   finerSkin(front);
   formLife(front, {
@@ -308,7 +300,7 @@ function cherryBow(d: Dress, side: number) {
 /* 森林騎士: up on its hind hooves beside her, in carved cherry wood, a bow in its hand. */
 function buildForestKnight(): FormPiece {
   const d = dress(), coat = DEER;
-  const fur = fox(coat.fur, 0.75), pale = fox(coat.pale, 1.0), shin = fox(coat.leg, 0.35);
+  const fur = fox(coat.fur, 0.75), pale = fox(coat.pale, 1.0), shin = fox(coat.fur, 0.35);
   const legs = group(...SIDES.flatMap(side => {
     const cut: V3 = [side * 0.172, 0.335, -0.005];
     const greave = carved(d, rounded(mirrored([[0, 0.12], [0.042, 0.075], [0.05, 0], [0.032, -0.075], [0, -0.125]]), 16), 0.022, { bend: { x: 0.07 }, edge: 0.0062 });
@@ -327,7 +319,6 @@ function buildForestKnight(): FormPiece {
     ...SIDES.map(side => ball(fur, [side * 0.225, 1.165, 0], [0.1, 0.098, 0.1])),
     ball(pale, [0, 0.98, 0.08], [0.15, 0.2, 0.115]), ball(pale, [0, 0.78, 0.07], [0.115, 0.13, 0.1]),
     tube(fur, [[0, 1.17, 0.0], [0, 1.34, 0.01], [0, 1.49, 0.04]], [0.165, 0.12, 0.108], 9),
-    tube(fox(coat.face, 0.7), [[0, 1.3, -0.035], [0, 1.39, -0.015], [0, 1.49, 0.015]], [0.07, 0.108, 0.112], 8),
     tube(pale, [[0, 1.2, 0.07], [0, 1.35, 0.08], [0, 1.48, 0.1]], [0.115, 0.09, 0.075], 8),
   );
   // Its breastplate: two leaves of cherry wood closing on a carved blossom, lines of gold running out from it.
@@ -403,10 +394,21 @@ function heartwood(d: Dress, r: number) {
   );
 }
 
+/** The white hair of its chest, falling from under its jaw (`top`) to between its legs (`foot`): `rows` of it, `wide` across. */
+function chestHair(top: V3, foot: V3, wide: number, long: number, rows: number) {
+  const look = hairOf(hairStuff(), new THREE.Color(DEER.pale).lerp(new THREE.Color(DEER.brow), 0.35), DEER.pale), hairs: THREE.Object3D[] = [];
+  for (let i = 0; i < rows; i += 1) {
+    const t = i / (rows - 1), across = (hash(i * 7 + 2) - 0.5) * 2, x = across * wide * (0.55 + 0.45 * Math.sin(Math.PI * (0.2 + t * 0.7))), back = Math.abs(across) * 0.07;
+    const from: V3 = [top[0] + (foot[0] - top[0]) * t + x, top[1] + (foot[1] - top[1]) * t, top[2] + (foot[2] - top[2]) * t - back];
+    hairs.push(...sheaf(look, from, [from[0] + x * 0.2, from[1] - long, from[2] + 0.05], [0.05, 0.05, 0.02], 7, 0.0085, [0, 0.02, 0.035], i * 29 + 1));
+  }
+  return growsOut(bake(group(...hairs)));
+}
+
 /* 森之守護: a stag behind her, a cherry tree in full flower on its head, its petals falling. */
 function buildForestGuardian(): FormPiece {
-  const d = dress(), coat = STAG;
-  const fur = fox(coat.fur, 1.0), pale = fox(coat.pale, 1.35), shin = fox(coat.leg, 0.45), dusk = fox(coat.dark, 0.8), mane = fox(0xffe6bd, 1.5);
+  const d = dress(), coat = DEER;
+  const fur = fox(coat.fur, 1.0), pale = fox(coat.pale, 1.35), shin = fox(coat.fur, 0.45), mane = fox(coat.pale, 1.5);
   const neck: V3 = [0.02, 0.98, 0.5];
   /* It stands half turned, its near side to the reader: deep in the chest, high
      at the withers, its flanks drawn up, its legs long and fine. */
@@ -431,7 +433,7 @@ function buildForestGuardian(): FormPiece {
   const spotAt = [onFlank(trunk, -1), onFlank(trunk, 1)];
   const places = [[0.34, -0.1], [0.36, -0.34], [0.33, -0.58], [0.2, 0.0], [0.22, -0.24], [0.2, -0.48], [0.2, -0.72], [0.05, -0.12], [0.06, -0.38], [0.05, -0.62], [-0.08, -0.74], [0.28, 0.2], [0.1, 0.22]] as const;
   // Plum blossoms: rounds of white in its coat, and on the near side some of them flowers, lit.
-  const rounds = SIDES.flatMap((side, s) => places.filter((_, i) => s === 0 || i % 3 === 0).map(([y, z], i) => { const { at: p, out } = spotAt[s](y + (hash(i) - 0.5) * 0.04, z); return dapple(pale, p, out, 0.058 + hash(i + 3) * 0.014); }));
+  const rounds = SIDES.flatMap((side, s) => places.filter((_, i) => s === 0 || i % 3 === 0).map(([y, z], i) => { return dapple(spotAt[s](y + (hash(i) - 0.5) * 0.04, z).at, 0.058 + hash(i + 3) * 0.014); }));
   const flowers = ([[0.22, -0.24], [0.33, -0.58], [0.05, -0.12], [0.05, -0.62], [0.36, -0.1]] as const).map(([y, z], i) => {
     const { at: p, out } = spotAt[0](y, z), one = sakura(0.07 + hash(i) * 0.016, d.petals, d.metal, { seed: i, open: 0.96 });
     one.position.set(p[0] + out.x * 0.026, p[1] + out.y * 0.026, p[2] + out.z * 0.026);
@@ -440,7 +442,6 @@ function buildForestGuardian(): FormPiece {
   });
   const trunkAt = group(
     ...trunk, ...rounds, ...flowers,
-    tube(dusk, [[0, 0.46, 0.06], [0, 0.46, -0.3], [0, 0.4, -0.78]], [0.05, 0.06, 0.05], 8),
     tube(pale, [[0, -0.2, 0.14], [0, -0.2, -0.2], [0, -0.16, -0.5]], [0.2, 0.19, 0.17], 8),
     ball(pale, [0, 0.1, -0.95], [0.17, 0.22, 0.1]),
     ...[[-0.2, true], [0.2, true], [-0.2, false], [0.2, false]].flatMap(([x, front]) => leg(x as number, front as boolean)),
@@ -453,10 +454,10 @@ function buildForestGuardian(): FormPiece {
     tube(fur, [[0.06, 0.3, 0.2], [0.05, 0.62, 0.31], [0.03, 0.95, 0.4]], [0.29, 0.21, 0.165], 12),
     ball(pale, [0.07, 0.04, 0.44], [0.2, 0.34, 0.2]),
     tube(pale, [[0.06, 0.5, 0.44], [0.04, 0.74, 0.44], [0.025, 0.94, 0.5]], [0.15, 0.13, 0.105], 8),
-    ...[-2, -1, 0, 1, 2].map(i => lock(mane, [0.04 + i * 0.07, 0.76 - Math.abs(i) * 0.03, 0.44 - Math.abs(i) * 0.05], [0.06 + i * 0.15, 0.3 + Math.abs(i) * 0.05, 0.66 - Math.abs(i) * 0.1], 0.1, [i * 0.02, 0.02, 0.05], 0.03)),
-    // (Filled up under its jaw, or the night shows between its ruff and its head.)
-    ball(mane, [0.03, 0.86, 0.47], [0.19, 0.12, 0.15]),
-    ...[-1, 0, 1].map(i => lock(mane, [0.035 + i * 0.08, 0.9, 0.46 - Math.abs(i) * 0.03], [0.045 + i * 0.16, 0.56 + Math.abs(i) * 0.04, 0.64 - Math.abs(i) * 0.08], 0.095, [i * 0.016, 0.02, 0.04], 0.03)),
+    // Its chest, long and white as Honey's: a soft fall of it, filled up under its jaw, or the night shows between that and its head.
+    ball(mane, [0.03, 0.87, 0.46], [0.16, 0.12, 0.14]),
+    tube(mane, [[0.03, 0.88, 0.48], [0.045, 0.68, 0.5], [0.06, 0.48, 0.56], [0.07, 0.34, 0.6]], [0.13, 0.155, 0.14, 0.07], 12),
+    chestHair([0.03, 0.9, 0.56], [0.075, 0.42, 0.7], 0.2, 0.24, 12),
   ];
   // Its heart: a slice of the tree it is, framed in gold, petals of wood about it.
   const core = turned(at(group(
@@ -466,7 +467,7 @@ function buildForestGuardian(): FormPiece {
   const sashes = SIDES.map(side => vine([[0.075 + side * 0.17, 0.17, 0.64], [0.07 + side * 0.28, 0.33, 0.5], [0.06 + side * 0.31, 0.5, 0.26]], 0.026, d.metal, { segments: 8, around: 5, tip: 0.7 }));
   const wreath = garland(d, a => ({ at: [0.06 + Math.sin(a) * 0.37, 0.41 - Math.cos(a) * 0.1, 0.3 + Math.cos(a) * 0.38], out: [Math.sin(a), 0.2, Math.cos(a)] }), 8, 0.1, 1.35);
   const body = group(trunkAt, ...flesh, core, ...sashes, ...wreath);
-  const made = deerHead(d, { scale: 0.78, at: neck, stage: 4, ears: 0.62, coat, tall: 1.16, thick: 0.058, bloom: 0.17, by: 0, gem: 0.066 });
+  const made = deerHead(d, { scale: 0.78, at: neck, stage: 4, ears: 0.62, tall: 1.16, thick: 0.058, bloom: 0.17, by: 0, gem: 0.066 });
   const UP = [0, 0.08, 0.04] as const, DOWN = [0, -0.08, 0.12] as const;
   made.look.group.position.set(...UP);
   const front = group(body, made.face);

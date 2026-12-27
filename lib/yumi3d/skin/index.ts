@@ -3,6 +3,7 @@ import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 
 import { Bones } from "../bones";
 import { bakedSkin, type BakedSkin } from "./baked";
+import { faceMarksIn, markSkin } from "../realism/faceMarks";
 import { colourAt, field, isCoat, joinSweeps, Kind, neckBetween, shapeOf, sweepOf, whole, type Shape, type SweepRing } from "./field";
 import type { Simplify } from "./simplify";
 import { righted, unfold } from "./unfold";
@@ -327,6 +328,13 @@ function dress(root: THREE.Object3D, made: Dressed): THREE.SkinnedMesh {
   material.emissiveMap = null;
   material.vertexColors = true;
   material.userData.coat = false;
+  // A face with markings of its own (realism/faceMarks.ts): on the skin, and on the fur that will grow on it.
+  root.updateMatrixWorld(true);
+  const marks = faceMarksIn(root), kind = material.userData.real as { fur?: object } | undefined;
+  if (marks) {
+    markSkin(material, marks);
+    if (kind?.fur) material.userData.real = { ...kind, fur: { ...kind.fur, marks } };
+  }
   material.needsUpdate = true;
 
   const skin = new THREE.SkinnedMesh(geometry, material);

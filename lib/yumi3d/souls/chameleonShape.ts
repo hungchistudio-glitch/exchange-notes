@@ -10,6 +10,7 @@ import { carved, coatMaterial, growsOut } from "../skin/field";
 import { animal, Tendril } from "./creatures";
 import { ball, eyeball, stroke, tube, type FoxEyes, type V3 } from "./foxShape";
 import type { Tint } from "./insectShape";
+import type { Wild } from "./lids";
 import { blush, GOLD, jade, jadeLump, laid, leaf } from "./leafShape";
 import { bareHead, ice, smoothly, surfaceOf } from "./seaShape";
 import type { SoulFrame } from "./soul";
@@ -49,12 +50,15 @@ const DARK = [0x7c1220, 0x8a3208, 0x8a5c06, 0x0a5a30, 0x04565e, 0x142c8a, 0x4018
 /** A leaf of the `i`th of them, deep at its root. */
 export const seventh = (i: number, edge = 0.2): Tint => blush(DARK[i % 7], SEVEN[i % 7], edge);
 
+/** Its lids are one, a cone of scales open only at its tip (Chi, 2026-12-26: 以真實性為主): `open`, and its pupil in the dark. */
+const wild = (dark: number, open: number): Wild => ({ third: "none", grain: 1, flesh: 0x3a2a1c, dark: [dark, dark], open });
+
 export const EYES: Record<0 | 1 | 2 | 3 | 4, FoxEyes> = {
-  0: { size: 0.118, iris: 0xd88a20, deep: 0x3c1804, pupil: [0.72, 0.72], lid: -0.34, low: -0.22, slant: 0, lit: 0.4 },
-  1: { size: 0.116, iris: 0xf09c24, deep: 0x4c2004, pupil: [0.66, 0.66], lid: -0.28, low: -0.18, slant: 0, lit: 0.46 },
-  2: { size: 0.11, iris: 0xffac2a, deep: 0x6a3004, pupil: [0.58, 0.6], lid: -0.22, low: -0.14, slant: 0, lit: 0.5 },
-  3: { size: 0.108, iris: 0xffb62e, deep: 0x743a04, pupil: [0.54, 0.58], lid: -0.16, low: -0.12, slant: 0, lit: 0.56 },
-  4: { size: 0.108, iris: 0xffc23a, deep: 0x804404, pupil: [0.5, 0.56], lid: -0.12, low: -0.1, slant: 0, lit: 0.7 },
+  0: { size: 0.118, iris: 0xd88a20, deep: 0x3c1804, pupil: [0.6, 0.6], wild: wild(0.72, 0.8), lid: -0.34, low: -0.22, slant: 0, lit: 0.4 },
+  1: { size: 0.116, iris: 0xf09c24, deep: 0x4c2004, pupil: [0.52, 0.52], wild: wild(0.66, 0.74), lid: -0.28, low: -0.18, slant: 0, lit: 0.46 },
+  2: { size: 0.11, iris: 0xffac2a, deep: 0x6a3004, pupil: [0.44, 0.44], wild: wild(0.58, 0.66), lid: -0.22, low: -0.14, slant: 0, lit: 0.5 },
+  3: { size: 0.108, iris: 0xffb62e, deep: 0x743a04, pupil: [0.42, 0.42], wild: wild(0.56, 0.62), lid: -0.16, low: -0.12, slant: 0, lit: 0.56 },
+  4: { size: 0.108, iris: 0xffc23a, deep: 0x804404, pupil: [0.4, 0.4], wild: wild(0.54, 0.6), lid: -0.12, low: -0.1, slant: 0, lit: 0.7 },
 };
 
 /**

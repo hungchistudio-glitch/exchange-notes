@@ -233,6 +233,8 @@ const french: TranslationDictionary = {
       hatched: "Tout juste éclos",
       takeHome: "Ramener à la maison",
       homeNote: "Après la connexion, {name} vous attendra dans votre premier œuf. Gardez 3 mots et vous vous retrouverez.",
+      waiting: "Six autres vous attendent",
+      waitingLine: "Tous naissent des mots que vous gardez, chacun avec sa voix et ses cinq formes.",
       careTitle: "Vivre avec lui",
       care: [
         { title: "Oublier n’est pas grave", line: "Il garde le mot pour vous et le redemande plus tard." },

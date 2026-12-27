@@ -27,12 +27,12 @@ vi.mock("@/lib/landing/petStage", () => ({
     return { ready: Promise.resolve(true), feed: stage.feed, open: stage.open, touch: stage.touch, speak: vi.fn(), play: vi.fn(), dispose: vi.fn() } satisfies PetStage;
   },
 }));
-const home = vi.hoisted(() => ({ made: null as null | { stage: number }, worn: [] as number[], closer: vi.fn(), gape: vi.fn(), gulp: vi.fn(), look: vi.fn(), greet: vi.fn(), ripe: vi.fn() }));
+const home = vi.hoisted(() => ({ made: null as null | { stage: number }, worn: [] as number[], met: [] as number[], calm: null as null | (() => boolean), closer: vi.fn(), gape: vi.fn(), gulp: vi.fn(), look: vi.fn(), greet: vi.fn(), ripe: vi.fn() }));
 vi.mock("@/lib/landing/petHome", () => ({
   createPetHome: (_canvas: unknown, _id: string, options: { stage: number }) => {
     home.made = options;
     return {
-      ready: Promise.resolve(true), scene: () => null, wear: async (form: number) => { home.worn.push(form); }, closer: home.closer, onIt: () => true,
+      ready: Promise.resolve(true), scene: () => null, wear: async (form: number) => { home.worn.push(form); }, meet: async (stages: readonly number[], calm: () => boolean) => { home.met = [...stages]; home.calm = calm; }, closer: home.closer, onIt: () => true,
       turn: vi.fn(), look: home.look, mouth: () => ({ x: 200, y: 160, r: 12, px: 0, py: 0 }) as never, touch: vi.fn(), greet: home.greet, attend: vi.fn(), speak: vi.fn(), gape: home.gape, gulp: home.gulp, ripe: home.ripe,
       night: vi.fn(), play: vi.fn(), dispose: vi.fn(),
     } satisfies PetHome;
@@ -59,6 +59,8 @@ vi.mock("@/lib/shop/petSpeech", () => ({ sayAsPet: stage.pet, watchPetSaying: ()
 vi.mock("@/components/landing/listen", () => ({ useSpeaker: () => ({ say: stage.say }) }));
 
 const t = getTranslations("english")!;
+/** Always the one in the egg here (Chi, 2026-12-26: 小鹿當主角). */
+const FAWN = "hatch-forest-fawn";
 const show = async () => {
   render(<PetShowcase copy={t.landing.pets} family={t.family} language="english" cta={<button type="button">home</button>} />);
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
@@ -102,8 +104,22 @@ describe("the landing page's egg", () => {
     expect(stage.open).toHaveBeenCalledTimes(1);
     expect(metPet()).toBeNull();
     act(() => stage.made!.onHatched());
-    expect(HATCHLING_ITEMS.map(item => item.id)).toContain(metPet());
+    expect(metPet()).toBe(FAWN);
     expect(screen.getByText("home")).toBeTruthy();
+  });
+
+  it("is the fawn's, whoever was met before, and says that the other six are waiting once it is out", async () => {
+    rememberMetPet("hatch-dragon");
+    await show();
+    expect(stage.made?.hatched).toBe(false);
+    const { waiting } = t.landing.pets;
+    expect(screen.queryByText(waiting)).toBeNull();
+    for (const index of [0, 1, 2]) fireEvent.click(word(index));
+    act(() => stage.made!.onHatched());
+    const shadows = [...screen.getByText(waiting).parentElement!.querySelectorAll<HTMLElement>("i")].map(one => one.style.getPropertyValue("--who"));
+    expect(shadows).toHaveLength(6);
+    expect(new Set(shadows).size).toBe(6);
+    expect(shadows.join()).not.toContain(FAWN);
   });
 
   it("is only stirred by the page's own demonstration finger: no word, no voice", async () => {
@@ -115,20 +131,20 @@ describe("the landing page's egg", () => {
   });
 
   it("has somebody met this week already at home on Yumi, who asks a word and is glad of an answer", async () => {
-    rememberMetPet("hatch-axolotl");
+    rememberMetPet(FAWN);
     await showAtHome();
     expect(stage.made).toBeNull();
     expect(home.made?.stage).toBe(0);
     fireEvent.click(tab("talk"));
     await settle();
-    expect(stage.pet.mock.calls[0].slice(0, 3)).toEqual(["hatch-axolotl", "luna", "it-IT"]);
+    expect(stage.pet.mock.calls[0].slice(0, 3)).toEqual([FAWN, "luna", "it-IT"]);
     expect(screen.getByRole("status").textContent).not.toContain("moon");
     fireEvent.click(screen.getByRole("button", { name: t.family.remembered }));
     expect(screen.getByRole("status").textContent).toContain("moon");
   });
 
   it("puts any form on it at once, and an open question away", async () => {
-    rememberMetPet("hatch-axolotl");
+    rememberMetPet(FAWN);
     await showAtHome();
     fireEvent.click(tab("talk"));
     fireEvent.click(tab("forms"));
@@ -141,7 +157,7 @@ describe("the landing page's egg", () => {
 
   it("changes form inside the light, and only into the last one asked for", async () => {
     light.on = true;
-    rememberMetPet("hatch-dragon");
+    rememberMetPet(FAWN);
     await showAtHome();
     fireEvent.click(tab("forms"));
     fireEvent.click(screen.getByRole("button", { name: `${t.family.stages[2]} · 33 words` }));
@@ -159,8 +175,27 @@ describe("the landing page's egg", () => {
     expect(home.greet).toHaveBeenCalledTimes(1);
   });
 
+  it("has its other forms made ready ahead, but never while the light is on", async () => {
+    light.on = true;
+    rememberMetPet(FAWN);
+    await showAtHome();
+    expect(home.met).toEqual(expect.arrayContaining([1, 2, 3, 4]));
+    const now = vi.spyOn(performance, "now").mockReturnValue(performance.now() + 60_000);
+    try {
+      expect(home.calm!()).toBe(true);
+      fireEvent.click(tab("forms"));
+      fireEvent.click(screen.getByRole("button", { name: `${t.family.stages[2]} · 33 words` }));
+      expect(home.calm!()).toBe(false);
+      light.shut.splice(0).forEach(done => done());
+      await settle();
+      expect(home.calm!()).toBe(true);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   it("shows one thing to do at a time, and moves between them by the arrow keys", async () => {
-    rememberMetPet("hatch-dragon");
+    rememberMetPet(FAWN);
     await showAtHome();
     expect(tab("feed").getAttribute("aria-selected")).toBe("true");
     expect(screen.queryByRole("group", { name: t.family.formsLabel })).toBeNull();
@@ -174,7 +209,7 @@ describe("the landing page's egg", () => {
   });
 
   it("comes up close on a tap, and goes back", async () => {
-    rememberMetPet("hatch-dragon");
+    rememberMetPet(FAWN);
     await showAtHome();
     fireEvent.click(screen.getByRole("button", { name: t.family.look }));
     expect(home.closer).toHaveBeenLastCalledWith(true);
@@ -187,7 +222,7 @@ describe("raised on the words kept", () => {
   const keep = () => screen.getByRole("button", { name: /^Keep “/ });
 
   it("grows at the app's own counts, three words to each form, each in the app's own film, and once more from the start", async () => {
-    rememberMetPet("hatch-dragon");
+    rememberMetPet(FAWN);
     await showAtHome();
     const given: string[] = [];
     for (const to of [1, 2, 3, 4]) {
@@ -214,7 +249,7 @@ describe("raised on the words kept", () => {
   });
 
   it("hands the focus on when the key that was pressed goes", async () => {
-    rememberMetPet("hatch-dragon");
+    rememberMetPet(FAWN);
     await showAtHome();
     for (let i = 0; i < 3; i += 1) { keep().focus(); fireEvent.click(keep()); }
     expect(document.activeElement).toBe(screen.getByRole("button", { name: t.family.evolveKey }));
@@ -226,7 +261,7 @@ describe("raised on the words kept", () => {
   });
 
   it("is fed in the form it has reached, whichever was looked at", async () => {
-    rememberMetPet("hatch-dragon");
+    rememberMetPet(FAWN);
     await showAtHome();
     fireEvent.click(tab("forms"));
     fireEvent.click(screen.getByRole("button", { name: `${t.family.stages[3]} · 99 words` }));
@@ -241,7 +276,7 @@ describe("raised on the words kept", () => {
   it("looks back at the reader when another tab is chosen with a capsule on its way", async () => {
     Element.prototype.animate = vi.fn(() => ({ cancel() {} })) as never;
     try {
-      rememberMetPet("hatch-dragon");
+      rememberMetPet(FAWN);
       await showAtHome();
       fireEvent.click(keep());
       expect(home.look.mock.lastCall![0]).not.toBeNull();

@@ -233,6 +233,8 @@ const italian: TranslationDictionary = {
       hatched: "Appena nato",
       takeHome: "Porta a casa",
       homeNote: "Dopo l’accesso, {name} ti aspetterà nel tuo primo uovo. Conserva 3 parole e vi ritroverete.",
+      waiting: "Altri sei ti aspettano",
+      waitingLine: "Nascono tutti dalle parole che conservi, ognuno con la sua voce e le sue cinque forme.",
       careTitle: "Vivere insieme",
       care: [
         { title: "Dimenticare va bene", line: "Ti tiene da parte la parola e te la richiede." },

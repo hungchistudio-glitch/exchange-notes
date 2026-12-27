@@ -24,6 +24,8 @@ import { buildCreature } from "@/lib/yumi3d/outfit";
 const DIR = join(process.cwd(), "public/pet-shadows");
 const WRITE = process.env.UPDATE_PET_SHADOWS === "1";
 const SIZE = 192, FINE = 4;
+/** Bytes: a page may show a dozen of them. */
+const HEAVY = 6_000;
 const FORMS = [...COMPANION_ITEMS, ...HATCHLING_ITEMS].filter(item => isLittleOne(item.id)).flatMap(item => ([0, 1, 2, 3, 4] as const).map(stage => ({ id: item.id, stage })));
 
 /** Turned a little, as the close-up's shadow of the next form is (formShadow.ts). */
@@ -106,14 +108,17 @@ beforeAll(async () => {
     const alpha = await sharp(Buffer.from(mask), { raw: { width: px, height: px, channels: 1 } }).resize(SIZE, SIZE, { kernel: "lanczos3" }).extractChannel(0).raw().toBuffer();
     const whole = Buffer.alloc(SIZE * SIZE * 4, 255);
     for (let i = 0; i < SIZE * SIZE; i += 1) whole[i * 4 + 3] = alpha[i];
-    writeFileSync(join(DIR, `${id}-${stage}.webp`), await sharp(whole, { raw: { width: SIZE, height: SIZE, channels: 4 } }).webp({ quality: 40, alphaQuality: 80, effort: 6 }).toBuffer());
+    const at = (alphaQuality: number) => sharp(whole, { raw: { width: SIZE, height: SIZE, channels: 4 } }).webp({ quality: 40, alphaQuality, effort: 6 }).toBuffer();
+    // The fawn's falling hair is all edge: a little coarser where a shadow would weigh too much.
+    const fine = await at(80);
+    writeFileSync(join(DIR, `${id}-${stage}.webp`), fine.length < HEAVY ? fine : await at(50));
   }
 }, 300_000);
 
 describe("a waiting pet's shadow", () => {
   it("is there for every form one can grow out of, and for nothing else", () => {
     expect(readdirSync(DIR).sort()).toEqual(FORMS.map(one => `${one.id}-${one.stage}.webp`).sort());
-    for (const { id, stage } of FORMS) expect(readFileSync(join(process.cwd(), "public", petShadow(id, stage).split("?")[0])).length).toBeLessThan(6_000);
+    for (const { id, stage } of FORMS) expect(readFileSync(join(process.cwd(), "public", petShadow(id, stage).split("?")[0])).length).toBeLessThan(HEAVY);
   });
 
   it("is of that form (else: UPDATE_PET_SHADOWS=1 npx vitest run tests/petShadows.test.ts)", async () => {

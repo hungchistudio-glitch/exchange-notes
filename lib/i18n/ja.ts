@@ -228,6 +228,8 @@ const japanese: TranslationDictionary = {
       hatched: "生まれたて",
       takeHome: "おうちに連れて帰る",
       homeNote: "ログインすると、{name}が最初のたまごの中で待っています。あと3語とっておくと、また会えます。",
+      waiting: "あと六ぴきが待っています",
+      waitingLine: "みんな、とっておいた単語から生まれます。声も、五つのすがたも、それぞれちがいます。",
       careTitle: "いっしょに暮らすと",
       care: [
         { title: "忘れてもだいじょうぶ", line: "思い出せない単語は預かって、次にまた聞きます。" },
