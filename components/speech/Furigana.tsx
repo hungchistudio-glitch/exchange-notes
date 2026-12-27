@@ -6,8 +6,6 @@ import usePhonetics from "@/hooks/usePhonetics";
 import {
   alignFurigana,
   hasKanji,
-  parseAnnotatedFurigana,
-  stripAnnotatedFurigana,
   type FuriganaSegment,
 } from "@/lib/japanese/kana";
 import type { LanguageCode } from "@/lib/languages";
@@ -125,25 +123,6 @@ export function useWordFurigana(
     }
     return any ? segments : undefined;
   }, [wanted, pieces, place, knownReading, phoneticsFor, language]);
-}
-
-/**
- * Long Japanese text written with its readings inline: the plain text to
- * say and search, and the segments to draw — or none, if the reader keeps
- * furigana to word cards or off.
- */
-export function useTextFurigana(
-  annotated: string,
-  language: LanguageCode,
-): { text: string; ruby?: FuriganaSegment[] } {
-  const display = useReadingDisplay();
-  return useMemo(() => {
-    if (language !== "ja" || !annotated.includes("{")) return { text: annotated };
-    const text = stripAnnotatedFurigana(annotated);
-    return showsFurigana(display, "text")
-      ? { text, ruby: parseAnnotatedFurigana(annotated) }
-      : { text };
-  }, [annotated, language, display]);
 }
 
 /**

@@ -36,7 +36,7 @@ import { cast, edge, line, plate, silver } from "./silverShape";
 const SIDES = [-1, 1] as const, TAU = Math.PI * 2;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-export const WOOL = 0xf6f9ff, SHADE = 0xc6d3ee, FACE = 0x4b4660, MUZZLE = 0x6d6684, PINK = 0xf0a6b6, BOLT = 0xffcc33;
+export const WOOL = 0xf6f9ff, SHADE = 0xc6d3ee, FACE = 0x4b4660, MUZZLE = 0x6d6684, PINK = 0xf0a6b6;
 
 export const EYES: Record<0 | 1 | 2 | 3 | 4, FoxEyes> = {
   0: { size: 0.112, iris: 0xffb92e, deep: 0x8a3f08, pupil: [0.8, 0.62], lid: -0.2, low: -0.3, slant: -0.1, lit: 0.42, fine: 0.7 },

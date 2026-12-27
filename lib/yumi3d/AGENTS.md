@@ -124,12 +124,10 @@ Every piece Yumi can wear is built in code. There are no model files.
   hook (`Young<parts>` in `companions.ts`). A part added to a piece changes
   its count of parts, which is how its baked skin is found: bake it again, or
   it is worked out on the phone, a second at a time (2026-12-26). Stages 2,
-  3 and 4 are on her ring (`ringForm`), beside her (`besideForm`,
-  `warrior()`) and behind her (`behindForm`, `guardian()`), made from the
-  shared kit (`forms/kit.ts`: `head`, `helm`, `wings`, `weapon`, `shield`,
-  `crown`, `addTail`, `formLife`). `wings()`'s `spread` is how far apart a
-  pair stand: a lower pair is turned down by its roll, never by a negative
-  spread, which crossed them over. A soul that changes a material (a
+  3 and 4 are on her ring (`ringForm`), beside her (`besideForm`) and behind
+  her (`behindForm`). `forms/kit.ts` has only what they all share (tails,
+  the three places, `formLife`); bodies, heads and armour are each animal's
+  own. A soul that changes a material (a
   phoenix's fire) puts it back with `piece.whenStill`. Count a form's
   triangles before showing it: Tendrils and lathes add up fast. See them at
   `/yumi-souls-review?ids=pal-fox&grown=1` … `&grown=4`, or on Home with
@@ -149,8 +147,8 @@ Every piece Yumi can wear is built in code. There are no model files.
   `skin/`: `realise()` calls `fuse(animal)` before anything is furred. The
   coat's parts (`isCoat`: fur, wet, scales, feather; `coatMaterial()` marks
   one by hand) become signed distance shapes (`field.ts`: ellipsoid,
-  capsule, cone, lathe, torus, box, and a `Sweep` of rings for a `Tendril`,
-  a `limb()` or a `taperedTube`, rooted at its thick end), joined by a smooth
+  capsule, cone, lathe, torus, box, and a `Sweep` of rings for a `Tendril`
+  or a `taperedTube`, rooted at its thick end), joined by a smooth
   minimum and meshed by surface nets (`mesher.ts`) into one `SkinnedMesh`
   named `skin`. The parts stay in the tree as its bones, with
   `layers.disableAll()` and `userData.fused` (cameras and rays skip them;
@@ -174,20 +172,14 @@ Every piece Yumi can wear is built in code. There are no model files.
     every coat, is one piece where it should be, rests as built and bends.
 - **Each its own animal, grown up** (Chi, 2026-12-14: 把每個寵物一一做完美 ·
   神獸感 · 帥氣但溫和 · 同一隻長大了).
-  - **The last form's body** is `forms/majesty.ts`: `guardian(k, { build,
-    tall })` gives a deep chest, a long neck, and the legs, coils, arms or
-    wings of its kind (`beast`, `hoofed`, `bird`, `bat`, `sea`, `insect`,
-    `octopus`, `jelly`, `snail`, `crab`), and says where the head goes
-    (`neck`) and the core (`heartAt`). `tall` is the neck; past about 0.9 a
-    face goes up behind Cosmic's readings (its height is checked by eye on
+  - **The last form** has a deep chest, a long neck, and the legs, coils,
+    arms or wings of its kind. With too long a neck a face goes up behind
+    Cosmic's readings (its height is checked by eye on
     `/standard-home-review?frame=1&wear=<id>&words=400&days=34&mode=cosmic`).
-  - **A knight stands as its kind**: `warrior(k, { stance })` (`beast`, the
-    default, `hoofed`, `bird`, `insect`, `crab`), with `stanceLeg` and
-    `knightBody` for its legs, trunk and an insect's or a crab's other limbs.
-  - **A head** (`head` in `forms/kit.ts`) takes its own `skull`, `snout`,
-    `eyesAt` and `marks`, so a fawn's is not a fox's; the snout is made of the
-    face's own material.
-  - **Eyes** (`forms/eyes.ts`) are open and calm from the adult on. The iris
+  - **A knight stands as its kind**: on a beast's legs, on hooves, or as a
+    bird, an insect or a crab does.
+  - **Eyes** are open and calm from the adult on (`calmFor` in
+    `forms/eyes.ts`; the eyes themselves are in each `souls/*Shape.ts`). The iris
     is lit by its own colour: lit by the form's glow, a yellow one came out
     white. Brows only where they are asked for.
   - **On its own** (its evolution, the next form's shadow) a form is stood up

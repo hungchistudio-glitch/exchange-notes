@@ -112,7 +112,7 @@ export async function removeVocabularyItem(
    * writes two of them, that leak would have doubled.
    *
    * After the delete, not before, and never allowed to fail the delete. A
-   * file that outlives its row is litter the orphan sweep can find; a row
+   * file that outlives its row is litter that nothing shows; a row
    * whose picture was removed first is a card with a hole in it that
    * nothing will ever repair.
    */

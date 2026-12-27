@@ -74,9 +74,6 @@
 :global(html[data-interface-mode="yumi-cosmic"]) .caption {
   color: #9fb4b8;
 }
-.fresh {
-  opacity: 0.85;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .gauge[data-scanned] .arc {

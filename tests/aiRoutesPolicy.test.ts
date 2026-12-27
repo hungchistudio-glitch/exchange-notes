@@ -5,10 +5,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
    Chi's audit asked whether the AI system had too many sources. Part of the
    answer was six routes that each walked the whole candidate list on their
-   own terms. These pin the two routes readers meet most often after the
-   camera: a note translation must fall past a busy model instead of failing
-   on it, and a voice lookup must stop asking after three refusals instead of
-   spending the whole of a Google-wide 503 on one recording.
+   own terms. These pin the one readers meet most often after the camera: a voice
+   lookup must stop asking after three refusals instead of spending the whole
+   of a Google-wide 503 on one recording, and must fall past a slow model to
+   the next one.
    ========================================================= */
 
 const mocks = vi.hoisted(() => ({
@@ -41,7 +41,6 @@ vi.mock("@google/genai", () => ({
 
 import { CORE_MAX_ATTEMPTS } from "@/lib/ai/hedge";
 import { resetModelHealthForTests } from "@/lib/ai/modelHealth";
-import { POST as translateNote } from "@/app/api/translate-note/route";
 import { POST as voiceLookup } from "@/app/api/voice-lookup/route";
 
 function busy() {
@@ -55,31 +54,6 @@ beforeEach(() => {
   mocks.generateContent.mockReset();
   mocks.refund.mockClear();
   resetModelHealthForTests();
-});
-
-describe("note translation", () => {
-  it("falls past a busy strong model to the next one", async () => {
-    const translation = {
-      translatedText: "Bonjour",
-      detectedLanguage: "zh-TW",
-    };
-    mocks.generateContent
-      .mockRejectedValueOnce(busy())
-      .mockResolvedValueOnce({ text: JSON.stringify(translation) });
-
-    const response = await translateNote({
-      json: async () => ({ text: "你好" }),
-    } as Request);
-
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toMatchObject(translation);
-    expect(mocks.generateContent).toHaveBeenCalledTimes(2);
-
-    const [first, second] = mocks.generateContent.mock.calls.map(
-      ([request]) => (request as { model: string }).model,
-    );
-    expect(first).not.toBe(second);
-  });
 });
 
 describe("voice lookup", () => {

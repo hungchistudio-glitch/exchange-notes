@@ -130,14 +130,6 @@
   --yumi-mark: var(--yumi-mark-light);
 
   /*
-   * The corner radius of the app icon *as Exchange Notes previews it* — the
-   * install card, settings, onboarding. Never baked into an exported icon:
-   * every OS applies its own mask, and a shape rounded twice shows a lighter
-   * seam inside the platform's squircle.
-   */
-  --exchange-icon-radius: 12%;
-
-  /*
    * Accent and component colours that used to be written as raw hex at each
    * call site. Naming them is what makes Yumi Cosmic Mode possible: the mode
    * repaints the app by redefining these in one place (app/cosmic.css) rather
@@ -150,23 +142,6 @@
   /* The app's gold. Categories, highlights, selected chips, Yumi's warmth. */
   --accent-amber: #51a7eb;
 
-  /*
-   * The Signal Radar's palette, Standard Mode.
-   *
-   * The radar is the only refresh control Discover has now, in every shell, so
-   * it needs a set of these outside Cosmic Mode too. Same six token names, so
-   * the component never asks which mode it is in — only the values differ, and
-   * they differ completely: here the instrument sits on paper rather than in
-   * deep space, so the orb is a warm near-black and the signal colour is the
-   * app's own accent rather than a cyan that would have nothing else on the
-   * page to belong to.
-   */
-  --radar-core-bg: #1c2530;
-  --radar-cyan-primary: #51a7eb;
-  --radar-blue-secondary: #8aa6c4;
-  --radar-violet-accent: #8b5cf6;
-  --radar-success: #2f9e6b;
-  --radar-warning: #51a7eb;
   --accent-amber-ink: #142338;
   --accent-amber-deep: #3a557d;
   --accent-amber-soft: #afe5fe;
@@ -183,17 +158,8 @@
   --yumi-wash-top: #f8fafe;
   --yumi-wash-bottom: #ebf2fb;
 
-  /* The modal family — a cooler, greener neutral than the page behind it. */
-  --modal-scrim: #1e2734;
-  --modal-surface: #fafcff;
-  --modal-ink: #28313d;
-  --modal-accent: #22324a;
-  --modal-muted: #64696f;
+  /* A sheet's ruled line. */
   --modal-line: #e6ecf5;
-
-  /* Round controls that sit on top of content (back buttons, and friends). */
-  --control-surface: #f2f6fc;
-  --control-ink: #22324a;
 
   /* The floating dock. Its glass, its line, and the circular energy base that
      slides behind whichever icon is active. */

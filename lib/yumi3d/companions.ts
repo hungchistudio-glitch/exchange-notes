@@ -87,12 +87,6 @@ export function mapped(material: THREE.MeshStandardMaterial, map: THREE.Texture)
   return material;
 }
 
-/** Turns a tapered tube's uv so a map from `along` runs down its length. */
-export function stripeAlong(geometry: THREE.BufferGeometry) {
-  const uv = geometry.attributes.uv;
-  for (let i = 0; i < uv.count; i += 1) uv.setXY(i, uv.getY(i), uv.getX(i));
-}
-
 /** A fluffy tail's thickness along it: thin at the root, full, and a soft point. */
 export const brush = (r: number, tip = 0.82) => (t: number) => r * (0.42 + 0.58 * smooth(t / 0.4)) * (t > tip ? Math.sqrt(Math.max(0.0004, 1 - ((t - tip) / (1 - tip)) ** 2)) : 1);
 
@@ -699,52 +693,6 @@ export function buildJellyfish(): THREE.Object3D {
       });
     },
   });
-}
-
-/** A wing that is a cloak shut and a sail open: one sheet on three fingers, curled about a shoulder. */
-export class Membrane {
-  readonly mesh: THREE.Mesh;
-  private readonly position: THREE.BufferAttribute;
-  /** `skin` and `bones` as sRGB bytes. */
-  constructor(private readonly side: number, private readonly width: number, private readonly height: number, private readonly wrap: number, skin: readonly [number, number, number] = [150, 104, 172], bones: readonly [number, number, number] = [66, 44, 84]) {
-    const geometry = shapes.plane(1, 1, 24, 6);
-    this.position = geometry.attributes.position as THREE.BufferAttribute;
-    this.position.setUsage(THREE.DynamicDrawUsage);
-    // Its fingers, dark, running out from the wrist to each point of the hem.
-    const W = 96, H = 48, data = new Uint8Array(W * H * 4);
-    for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) {
-      const u = x / (W - 1), v = 1 - y / (H - 1);
-      let bone = v < 0.07 ? 1 : 0;
-      for (const end of [0.36, 0.68, 0.985]) bone = Math.max(bone, 1 - smooth((Math.abs(u - mix(0.3, end, v ** 0.7)) - 0.008) / 0.014));
-      const i = (y * W + x) * 4, shade = 1 - v * 0.18;
-      for (let c = 0; c < 3; c += 1) data[i + c] = mix(skin[c] * shade, bones[c], bone); data[i + 3] = 255;
-    }
-    const map = new THREE.DataTexture(data, W, H);
-    map.colorSpace = THREE.SRGBColorSpace; map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearFilter; map.needsUpdate = true;
-    this.mesh = new THREE.Mesh(geometry, phys(0xffffff, { map, roughness: 0.55, side: THREE.DoubleSide }));
-    this.mesh.frustumCulled = false;
-  }
-  pose(open: number, flap: number) {
-    const { side, width, height, wrap, position } = this;
-    for (let i = 0; i <= 24; i += 1) {
-      const u = i / 24, s = u * width;
-      // Along it: an arc round the body when shut, swept back from the wrist when open.
-      const turn = -0.35 + u * 2.5, round = wrap * (side > 0 ? 1.1 : 1) + Math.sin(u * Math.PI * 6) * 0.004;
-      const a = 0.12 + flap * (0.35 + u * 0.65);
-      const openX = Math.cos(a) * s, openZ = Math.sin(a) * s - Math.sin(u * 3) * 0.02;
-      // The hem hangs in scallops between the points; the wrist is the highest of it.
-      const hem = Math.abs(Math.sin((u * 3 + 0.06) * Math.PI));
-      const top = mix(0.01, u < 0.34 ? Math.sin((u / 0.34) * Math.PI / 2) * 0.085 : 0.085 - (u - 0.34) * 0.17, open);
-      const low = mix(-height * (1 - u * 0.12), -height * (1.02 - u * 0.62), open) + hem * mix(0.012, 0.045, open);
-      for (let j = 0; j <= 6; j += 1) {
-        // A cloak: full at the shoulder, gathered at the feet, one side over the other.
-        const full = round * (1.04 - (j / 6) ** 2 * 0.42);
-        position.setXYZ(j * 25 + i, side * mix(Math.cos(turn) * full, openX, open), mix(top, low, j / 6), mix(Math.sin(turn) * full, openZ, open));
-      }
-    }
-    position.needsUpdate = true;
-    this.mesh.geometry.computeVertexNormals();
-  }
 }
 
 /* 蝙蝠: up when you are asleep. It does not see what is upside down about it.

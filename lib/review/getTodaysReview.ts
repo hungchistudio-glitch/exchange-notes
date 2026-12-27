@@ -192,21 +192,6 @@ export async function getTodaysReview(): Promise<
   return cleanReviewWords(rows);
 }
 
-export async function getAllReviewWords(): Promise<
-  ReviewWord[]
-> {
-  const { supabase, userId } =
-    await getCurrentUserId();
-
-  if (!userId) {
-    // An account on this device but no session: offline, not empty.
-    if (lastDeviceUser()) throw noSessionOffline();
-    return [];
-  }
-
-  return cleanReviewWords(await readLibrary(supabase, userId));
-}
-
 /** Every word the reader has, newest first. */
 function readLibrary(supabase: ReturnType<typeof createClient>, userId: string) {
   return readAllRows<VocabularyRow>(

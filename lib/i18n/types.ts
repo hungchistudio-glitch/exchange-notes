@@ -64,7 +64,6 @@ export type TranslationDictionary = {
     needsConnection: string;
     pendingOne: string;
     pendingMany: string;
-    savedLocally: string;
     /** The network is there but too slow to wait for; the screen is showing the device's copy. A short floating label. */
     weakLabel: string;
     /** Above a kept copy of a list or conversation: when it was saved. {when} is keptToday or a date and time. */
@@ -214,7 +213,6 @@ export type TranslationDictionary = {
         };
       };
       cta: string;
-      ctaLoading: string;
       /**
        * One phrase's journey, the hero's example. The phrase is in a
        * language other than the reader's, so every reader meets a foreign
@@ -440,7 +438,6 @@ export type TranslationDictionary = {
       titleSecond: string;
       description: string;
       cta: string;
-      ctaLoading: string;
     };
   };
   onboarding: {
@@ -522,7 +519,6 @@ export type TranslationDictionary = {
       subtitle: string;
       englishTitle: string;
       englishDescription: string;
-      traditionalChineseDescription: string;
       continue: string;
     };
 
@@ -692,16 +688,13 @@ export type TranslationDictionary = {
    */
   lexicon: {
     open: string;
-    fieldPlaceholder: string;
     /** Takes the learning language's own localized name. */
     fieldPlaceholderLanguage: string;
-    fieldHint: string;
     inputAriaLabel: string;
 
     modeType: string;
     modeVoice: string;
     modeCamera: string;
-    modeImage: string;
 
     search: string;
     clear: string;
@@ -751,7 +744,6 @@ export type TranslationDictionary = {
     saving: string;
     saved: string;
     alreadySaved: string;
-    alreadySavedDescription: string;
     openSavedWord: string;
     noTranslation: string;
     noTranslationDetail: string;
@@ -827,8 +819,6 @@ export type TranslationDictionary = {
         busy: string;
         missing: string;
         close: string;
-        /** Yumi's own label while she wears her earmuffs. */
-        yumiDeaf: string;
         /** When the refusal is the iPhone's audio, not a setting (WebKit bug 319706). */
         notSettings: string;
         reload: string;
@@ -859,7 +849,6 @@ export type TranslationDictionary = {
    * anything the system does not actually know.
    */
   cosmic: {
-    modeName: string;
     deck: {
       eyebrow: string;
       title: string;
@@ -871,8 +860,6 @@ export type TranslationDictionary = {
       readoutLexicon: string;
       readoutDue: string;
       readoutLearning: string;
-      languageEnglish: string;
-      languageChinese: string;
       /** The home's orbit key, which folds the six features away (Chi, 2026-11-12). */
       orbitOpen: string;
       orbitClose: string;
@@ -888,8 +875,6 @@ export type TranslationDictionary = {
       memory: { name: string; familiar: string; description: string };
     };
     status: {
-      wordsSaved: string;
-      dueNow: string;
       nothingDue: string;
       unreadMessages: string;
       loading: string;
@@ -915,22 +900,11 @@ export type TranslationDictionary = {
       placeholderHeard: string;
       inputText: string;
       inputVoice: string;
-      inputCamera: string;
-      inputImage: string;
       submit: string;
       clear: string;
       listening: string;
       scanning: string;
-      acquired: string;
-      noMatch: string;
-      noMatchHint: string;
       degraded: string;
-      addToVocabulary: string;
-      recentSignals: string;
-      playLearning: string;
-      playTranslation: string;
-      playExampleLearning: string;
-      playExampleTranslation: string;
       save: string;
       saved: string;
       share: string;
@@ -986,7 +960,6 @@ export type TranslationDictionary = {
     readVocabWordAriaLabel: string;
     readVocabChineseAriaLabel: string;
 
-    loadingNewStories: string;
     sendToFriendAriaLabel: string;
     loginRequiredError: string;
     loadFriendsError: string;
@@ -1047,12 +1020,7 @@ export type TranslationDictionary = {
     playFullStory: string;
     stopStory: string;
     playFullStoryAriaLabel: string;
-    languageEnglish: string;
-    languageChinese: string;
-    languageEnglishShort: string;
-    languageChineseShort: string;
 
-    addToVocabulary: string;
     addedToVocabulary: string;
     addToVocabularyAriaLabel: string;
     wordAlreadySaved: string;
@@ -1099,7 +1067,6 @@ export type TranslationDictionary = {
 
     source: {
       photoLibrary: string;
-      cameraStarting: string;
     };
 
     camera: {
@@ -1107,7 +1074,6 @@ export type TranslationDictionary = {
       captureAriaLabel: string;
       closeCameraAriaLabel: string;
       selectedObjectAlt: string;
-      chooseAnother: string;
       /*
        * The target camera's own vocabulary. `focusHint` and `opening` went
        * with the overlay this replaced: there is no separate "opening the
@@ -1158,8 +1124,6 @@ export type TranslationDictionary = {
       confidence: string;
       englishWord: string;
       traditionalChinese: string;
-      playEnglishAriaLabel: string;
-      playChineseAriaLabel: string;
       partOfSpeech: string;
       collection: string;
       englishExample: string;
@@ -1186,11 +1150,9 @@ export type TranslationDictionary = {
       noCamera: string;
       cameraInUse: string;
       cameraUnavailable: string;
-      cameraPreview: string;
       processImage: string;
       selectImage: string;
       imageTooLarge: string;
-      cameraNotReady: string;
       captureImage: string;
       identifyImage: string;
       identifyBusy: string;
@@ -1224,21 +1186,11 @@ export type TranslationDictionary = {
     panelDiscover: string;
     panelPeople: string;
     panelMine: string;
-    toolCapture: string;
     toolMenu: string;
-    yumiPanelTitle: string;
 
     hero: {
       title: string;
       description: string;
-      titleCurious: string;
-      descriptionCurious: string;
-      titleCelebrate: string;
-      descriptionCelebrate: string;
-      titleDancing: string;
-      descriptionDancing: string;
-      titleWelcomeBack: string;
-      descriptionWelcomeBack: string;
     };
 
     yumi: {
@@ -1274,12 +1226,9 @@ export type TranslationDictionary = {
       wordReady: string;
       wordsReady: string;
       caughtUp: string;
-      reviewDescription: string;
-      caughtUpDescription: string;
       retention: string;
       accuracy: string;
       continueReview: string;
-      exploreVocabulary: string;
       progressLabel: string;
     };
 
@@ -1297,7 +1246,6 @@ export type TranslationDictionary = {
       emptyDescription: string;
       previousWord: string;
       nextWord: string;
-      swipeHint: string;
       /** The back of a card in the library's book: its meaning. */
       meaning: string;
       /** Under the library's book of cards. */
@@ -1317,7 +1265,6 @@ export type TranslationDictionary = {
       indexDue: string;
       gradeAgain: string;
       gradeGood: string;
-      gradeSaved: string;
       gradeFailed: string;
       collect: string;
     };
@@ -1330,7 +1277,6 @@ export type TranslationDictionary = {
       wordReady: string;
       wordsReady: string;
       caughtUp: string;
-      captureDescription: string;
     };
 
     pronunciation: {
@@ -1342,11 +1288,8 @@ export type TranslationDictionary = {
     progress: {
       eyebrow: string;
       title: string;
-      todaysReview: string;
       word: string;
       words: string;
-      readyDescription: string;
-      caughtUpDescription: string;
       continueReview: string;
       accuracy: string;
       retention: string;
@@ -1364,23 +1307,16 @@ export type TranslationDictionary = {
       title: string;
       findFriends: string;
       description: string;
-      partnerLabel: string;
-      partnerTagline: string;
-      pendingRequestsBadge: string;
     };
 
     notes: {
       eyebrow: string;
       title: string;
-      spaceEyebrow: string;
       spaceTitle: string;
-      spaceDescription: string;
       newNote: string;
       emptyTitle: string;
       emptyDescription: string;
       deleteNote: string;
-      translateError: string;
-      recentTitle: string;
       viewAll: string;
       composerTitle: string;
       composerDescription: string;
@@ -1563,7 +1499,6 @@ export type TranslationDictionary = {
     activeDays: string;
     activeDaysValue: string;
     streak: string;
-    topWordLine: string;
     footer: string;
     footerOne: string;
     quiet: string;
@@ -1732,7 +1667,6 @@ export type TranslationDictionary = {
         rhythm: string;
         notEnough: string;
         soundsMastered: string;
-        practisedCount: string;
       };
 
       mastery: {
@@ -1768,7 +1702,6 @@ export type TranslationDictionary = {
         examples: string;
         minimalPairs: string;
         recordYourself: string;
-        practiceAgain: string;
         nativeSpeed: string;
         slowSpeed: string;
         replay: string;
@@ -1778,7 +1711,6 @@ export type TranslationDictionary = {
         airflow: string;
         voicing: string;
         resonance: string;
-        writtenAs: string;
         difficulty: string;
         notFound: string;
       };
@@ -1805,7 +1737,6 @@ export type TranslationDictionary = {
         recording: string;
         analyzing: string;
         retry: string;
-        continueLabel: string;
         native: string;
         you: string;
         compare: string;
@@ -1859,8 +1790,6 @@ export type TranslationDictionary = {
         title: string;
         subtitle: string;
         rule: string;
-        primaryStress: string;
-        secondaryStress: string;
         linked: string;
         held: string;
         toneLabel: string;
@@ -1884,11 +1813,8 @@ export type TranslationDictionary = {
         complete: string;
         completeBody: string;
         backToLab: string;
-        resumeTitle: string;
-        resumeBody: string;
         resume: string;
         startOver: string;
-        leaveConfirm: string;
       };
 
       states: {
@@ -1896,8 +1822,6 @@ export type TranslationDictionary = {
         error: string;
         errorBody: string;
         retry: string;
-        signedOut: string;
-        signedOutBody: string;
         notSaved: string;
         audioUnavailable: string;
       };
@@ -1954,7 +1878,6 @@ export type TranslationDictionary = {
     unmuteConversation: string;
     /** On a conversation row whose other person is no longer a friend. */
     historyOnlyTag: string;
-    noConversationsFound: string;
     typingIndicator: string;
     statusSent: string;
     statusDelivered: string;
@@ -2578,7 +2501,6 @@ export type TranslationDictionary = {
     queueData: string;
     ready: string;
     loadError: string;
-    caughtUpDescription: string;
     sessionEyebrow: string;
     sessionTitle: string;
     remaining: string;
@@ -2634,7 +2556,6 @@ export type TranslationDictionary = {
     menu: {
       title: string;
       cameraHint: string;
-      detecting: string;
       detected: string;
       capture: string;
       close: string;
@@ -2645,7 +2566,6 @@ export type TranslationDictionary = {
       targetLanguage: string;
       cameraPermissionDenied: string;
       cameraUnavailable: string;
-      cameraRetry: string;
 
       qualityTitle: string;
       qualityBody: string;
@@ -2699,7 +2619,6 @@ export type TranslationDictionary = {
 
       originalLabel: string;
       priceLabel: string;
-      aboutLabel: string;
       cuisineLabel: string;
       cuisines: {
         /** One per key in CUISINE_KEYS (lib/scanner/menuTypes.ts). */
@@ -2827,7 +2746,6 @@ export type TranslationDictionary = {
       rowDescription: string;
       rowGift: string;
       stepDone: string;
-      stepToday: string;
       stepTomorrow: string;
       stepLater: string;
       go: string;
@@ -2906,7 +2824,6 @@ export type TranslationDictionary = {
       changePhoto: string;
       addPhoto: string;
       removePhoto: string;
-      loadingProfile: string;
       profile: string;
       yourName: string;
       namePlaceholder: string;
@@ -2949,9 +2866,7 @@ export type TranslationDictionary = {
       cropCancel: string;
       cropError: string;
       editProfile: string;
-      copyHandle: string;
       copied: string;
-      viewQr: string;
       checkingAvailability: string;
       idAvailable: string;
       idTaken: string;
@@ -3089,7 +3004,6 @@ export type TranslationDictionary = {
     };
 
     pocketKeys: {
-
       rowTitle: string;
 
       rowDescription: string;
@@ -3526,13 +3440,11 @@ export type TranslationDictionary = {
     /** Who stays beside her on the homes (Chi, 2026-12-17: 身邊最多 3 隻，其他在家; components/family/BesideHer.tsx). `besideKey` is the paw key's label ({here}, {home}); `besideNews*` its mark's (Chi, 2026-12-20: 平常不提示，有新消息才亮); the rest the fan's (角落扇形展開), `besideWords` the chip under each, how many words to its next form, and `besideCame`/`besideWent` said as one walks over or home. */
     besideKey: string;
     besideTitle: string;
-    besideNote: string;
     besideHere: string;
     besideHome: string;
     besideRipe: string;
     besideNewsNew: string;
     besideNewsRipe: string;
-    besideEmpty: string;
     besideWords: string;
     besideCame: string;
     besideWent: string;
@@ -3544,7 +3456,6 @@ export type TranslationDictionary = {
     roomBack: string;
     /** On the Wear it key: what it takes off, and from where. */
     replaces: string;
-    ripeCapsule: string;
     evolving: string;
     skipEvolution: string;
     evolved: string;
@@ -3671,7 +3582,6 @@ export type TranslationDictionary = {
     today: string;
     todayLabel: string;
     roundEarned: string;
-    letterPaid: string;
     wordPaid: string;
     alreadyPaid: string;
     capped: string;
@@ -3894,7 +3804,6 @@ export type TranslationDictionary = {
     voiceFor: string;
     createYours: string;
     meet: string;
-    signInToAdd: string;
     addFriend: string;
     adding: string;
     requestSent: string;
