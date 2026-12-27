@@ -82,7 +82,6 @@ export type AiOperation =
   | "word_lookup"
   | "vision_identification"
   | "menu_scan"
-  | "note_translation"
   | "note_interpretation"
   | "message_decode"
   | "reply_coach"

@@ -307,7 +307,7 @@ type SpokenTextProps = {
   onLongPressWord?: (word: string, rect?: DOMRect) => void;
   /**
    * Japanese furigana for this text, its segments' plain text being `text`
-   * (useWordFurigana, useTextFurigana). Drawn whether or not it is
+   * (useWordFurigana). Drawn whether or not it is
    * sounding, so the reading lights with its kanji (Chi, 2026-11-16).
    */
   ruby?: readonly FuriganaSegment[];

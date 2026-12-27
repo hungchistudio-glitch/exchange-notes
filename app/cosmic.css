@@ -36,7 +36,6 @@ html[data-interface-mode="yumi-cosmic"] {
   --cosmic-glow: rgba(184, 232, 229, 0.1);
   --cosmic-star: rgba(228, 236, 238, 0.6);
   --cosmic-violet: #e5add2;
-  --cosmic-violet-dim: rgba(229, 173, 210, 0.3);
   --cosmic-blue: #809cf4;
   --cosmic-amber: #a8dcf5;
 
@@ -73,13 +72,10 @@ html[data-interface-mode="yumi-cosmic"] {
   --cosmic-surface-instrument: #15212a;
   --cosmic-surface-note-lit: #172530;
   --cosmic-surface-note-shade: #0e161c;
-  --cosmic-surface-notes: #101a22;
-  --cosmic-surface-notes-glow: #1d3340;
 
   /* Hairlines, in the same cool slate as --cosmic-ring. */
   --cosmic-hairline: rgba(160, 196, 208, 0.16);
   --cosmic-hairline-soft: rgba(160, 196, 208, 0.11);
-  --cosmic-hairline-cool: rgba(184, 232, 229, 0.16);
   --cosmic-sheen: inset 0 1px 0 rgba(228, 236, 238, 0.05);
 
   --accent-amber: #a8dcf5;
@@ -92,15 +88,7 @@ html[data-interface-mode="yumi-cosmic"] {
   --success-soft: #12302c;
   --yumi-wash-top: #15232d;
   --yumi-wash-bottom: #0b1218;
-
-  --modal-scrim: #020406;
-  --modal-surface: var(--cosmic-surface-sheet);
-  --modal-ink: #e4ecee;
-  --modal-accent: var(--cosmic-cyan);
-  --modal-muted: #a9bac2;
   --modal-line: #34444e;
-  --control-surface: #18242c;
-  --control-ink: #e4ecee;
 
   --dock-surface: #0e161d;
   --dock-line: #2c3c46;
@@ -153,13 +141,6 @@ html[data-interface-mode="yumi-cosmic"] {
   --msg-mark-surface: #ebeef3;
   --msg-mark-highlight: #ffffff;
 
-  --radar-core-bg: #0a1016;
-  --radar-cyan-primary: var(--cosmic-cyan);
-  --radar-blue-secondary: var(--cosmic-blue);
-  --radar-violet-accent: var(--cosmic-violet);
-  --radar-success: var(--cosmic-teal);
-  --radar-warning: var(--cosmic-amber);
-
   --core-tone-new: var(--cosmic-blue);
   --core-tone-new-lift: #c5d1fa;
   --core-tone-learning: var(--cosmic-cyan);
@@ -200,10 +181,6 @@ html[data-interface-mode="yumi-cosmic"] .hud-label {
   letter-spacing: 0.045em;
   text-transform: none;
   color: var(--cosmic-ink-dim);
-}
-
-html[data-interface-mode="yumi-cosmic"] .hud-frame {
-  position: relative;
 }
 
 /*
@@ -631,37 +608,6 @@ html[data-interface-mode="yumi-cosmic"] .cosmic-orbit-mark::after {
  * transforms to scroll/portal ancestors, so camera layers and the native
  * keyboard coordinate space survive the repaint.
  */
-html[data-interface-mode="yumi-cosmic"] .cosmic-header {
-  background-color: var(--background);
-  border-bottom-color: var(--cosmic-hairline-soft);
-}
-
-/* The bar grows with the reader's text size and with a translated title
-   instead of clipping either. */
-html[data-interface-mode="yumi-cosmic"] .cosmic-header > div {
-  height: auto;
-  min-height: 4rem;
-  flex-wrap: wrap;
-  padding-block: 0.65rem;
-}
-
-html[data-interface-mode="yumi-cosmic"] .cosmic-header > div > div:first-of-type {
-  flex-basis: 10rem;
-}
-
-html[data-interface-mode="yumi-cosmic"] .cosmic-header h1 {
-  font-weight: 500;
-  letter-spacing: -0.035em;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  line-height: 1.3;
-}
-
-html[data-interface-mode="yumi-cosmic"] .cosmic-header p {
-  overflow-wrap: anywhere;
-  letter-spacing: 0.06em;
-}
-
 html[data-interface-mode="yumi-cosmic"] .cosmic-card {
   border-radius: var(--cosmic-card-radius);
   border-color: var(--cosmic-hairline);

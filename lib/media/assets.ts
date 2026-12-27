@@ -122,7 +122,7 @@ export async function commitCapture(
  * The files a word owned, removed.
  *
  * Best-effort by design, and called after the row is gone rather than
- * before: an image with no row is litter that the orphan sweep will find,
+ * before: an image with no row is litter that nothing shows,
  * whereas a row whose image was deleted first is a card with a hole in it
  * that nothing will ever repair.
  */
@@ -139,66 +139,4 @@ export async function removeAssets(
       // Reported nowhere on purpose. The reader asked to delete a word, and
       // they did; a storage object that outlived it is the sweep's problem.
     });
-}
-
-/**
- * Everything in a reader's folder that no row of theirs points at.
- *
- * The answer to the spec's orphan requirement and to the bug that made it
- * necessary: deleting a word has never deleted its picture, so every
- * library carries some number of files that nothing references. Also covers
- * the genuinely unavoidable case — a tab closed between the upload and the
- * insert.
- *
- * Returns the paths rather than deleting them, so a caller can decide. The
- * one caller sweeps at most once a session and never blocks on it.
- */
-export function findOrphans(
-  storedPaths: readonly string[],
-  referencedPaths: readonly string[],
-): string[] {
-  const referenced = new Set(referencedPaths);
-
-  return storedPaths.filter((path) => !referenced.has(path));
-}
-
-/**
- * A group folder listed, as full paths.
- *
- * Supabase lists one level at a time and returns names relative to the
- * prefix, which is a detail every caller would otherwise have to rebuild.
- */
-export async function listOwnedPaths(
-  supabase: SupabaseClient,
-  userId: string,
-): Promise<string[]> {
-  const storage = supabase.storage.from(VOCABULARY_BUCKET);
-
-  const { data: groups, error } = await storage.list(userId, { limit: 1000 });
-
-  if (error || !groups) return [];
-
-  const paths: string[] = [];
-
-  for (const group of groups) {
-    /*
-     * A legacy image is a file directly in the reader's folder — the old
-     * `{userId}/{uuid}.jpg` — rather than a group folder. Supabase reports
-     * both here; the file has metadata and the folder does not.
-     */
-    if (group.id) {
-      paths.push(`${userId}/${group.name}`);
-      continue;
-    }
-
-    const { data: files } = await storage.list(`${userId}/${group.name}`, {
-      limit: 100,
-    });
-
-    for (const file of files ?? []) {
-      paths.push(`${userId}/${group.name}/${file.name}`);
-    }
-  }
-
-  return paths;
 }

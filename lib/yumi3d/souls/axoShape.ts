@@ -28,7 +28,7 @@ import { bareHead, finFilm, ice, jelly, ridge, seaGlass, seatEyes, slick, smile,
 
 const SIDES = [-1, 1] as const;
 
-export const PINK = 0xf99fb8, PALE = 0xffe3e8, ROSE = 0xff7799, CRIMSON = 0xd62458, WINE = 0xb03a62, WATER = 0x7fd8ff;
+export const PINK = 0xf99fb8, PALE = 0xffe3e8, ROSE = 0xff7799, WINE = 0xb03a62, WATER = 0x7fd8ff;
 
 /** What its feathers are: red, as it is born with them, and after that with more and more of the river's ice at their ends. */
 export const FEATHERS: Record<0 | 1 | 2 | 3 | 4, readonly [number, number, number]> = {

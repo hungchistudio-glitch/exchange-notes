@@ -36,7 +36,6 @@ const words = vi.hoisted(() => ({ due: [] as unknown[] }));
 
 vi.mock("@/lib/review/getTodaysReview", () => ({
   getTodaysReview: vi.fn(async () => words.due),
-  getAllReviewWords: vi.fn(async () => words.due),
   getReviewWords: vi.fn(async () => ({ due: words.due, all: words.due })),
 }));
 vi.mock("@/lib/review/saveReviewResult", () => ({

@@ -17,9 +17,6 @@ import type { LocalizedText } from "./localizedText";
 // didn't change, just how it's organized into cards.
 
 export type LetterCategory = "vowel" | "consonant";
-// Kept under its old name too since teachingSteps.ts / page.tsx already
-// import `EnglishCategory` — same type, still just "vowel" | "consonant".
-export type EnglishCategory = LetterCategory;
 
 export type GuidancePoint = { label: LocalizedText; text: LocalizedText };
 

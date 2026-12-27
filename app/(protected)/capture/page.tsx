@@ -675,7 +675,7 @@ function CaptureContent() {
        * whose insert failed was removed in a catch, which works right up
        * until the tab closes between the two. Now the assets are committed
        * as a pair by lib/media/assets, and a failed insert leaves at most
-       * two files that the orphan sweep already knows how to find.
+       * two files that nothing shows.
        */
       let media = null;
 

@@ -34,7 +34,6 @@ const english: TranslationDictionary = {
     needsConnection: "This needs a connection",
     pendingOne: "1 change waiting to sync",
     pendingMany: "{count} changes waiting to sync",
-    savedLocally: "Saved on this device",
     weakLabel: "Weak signal · showing what is on this device",
     keptOffline: "Offline · showing the copy saved {when}",
     keptWeak: "Weak signal · showing the copy saved {when}",
@@ -173,7 +172,6 @@ const english: TranslationDictionary = {
         },
       },
       cta: "Start with one phrase — Continue with Google",
-      ctaLoading: "Opening Google…",
       journey: {
         phrase: "海豚",
         phraseLang: "zh-Hant",
@@ -397,7 +395,6 @@ const english: TranslationDictionary = {
       titleSecond: "Keep one word worth finding again.",
       description: "Start with one word, then let your language grow around it.",
       cta: "Start with one phrase — Continue with Google",
-      ctaLoading: "Opening Google…",
     },
   },
   onboarding: {
@@ -475,7 +472,6 @@ const english: TranslationDictionary = {
       subtitle: "Select the language used throughout the app.",
       englishTitle: "English",
       englishDescription: "Use Exchange Notes in English",
-      traditionalChineseDescription: "Use Exchange Notes in Traditional Chinese",
       continue: "Continue",
     },
 
@@ -645,15 +641,12 @@ const english: TranslationDictionary = {
 
   lexicon: {
     open: "Search or add a word",
-    fieldPlaceholder: "Search or add a word…",
     fieldPlaceholderLanguage: "{language} word or phrase…",
-    fieldHint: "Type it, say it, or point your camera at it.",
     inputAriaLabel: "Search or add a word",
 
     modeType: "Type",
     modeVoice: "Voice",
     modeCamera: "Scan",
-    modeImage: "Image",
 
     search: "Search",
     clear: "Clear",
@@ -696,7 +689,6 @@ const english: TranslationDictionary = {
     saving: "Saving…",
     saved: "Saved",
     alreadySaved: "Already in your vocabulary",
-    alreadySavedDescription: "You saved this one on {date}.",
     openSavedWord: "Open the saved word",
     noTranslation: "No meaning yet",
     noTranslationDetail:
@@ -817,7 +809,6 @@ const english: TranslationDictionary = {
         busy: "Another app is using the microphone. End the call or recording and try again.",
         missing: "No microphone was found. Connect headphones or a microphone and try again.",
         close: "Close",
-        yumiDeaf: "Yumi has her earmuffs on: the microphone is off. Tap her to see how to turn it on.",
         notSettings: "This isn’t a setting: the iPhone’s audio got stuck. Reloading the page usually fixes it.",
         reload: "Reload the page",
       },
@@ -841,7 +832,6 @@ const english: TranslationDictionary = {
   },
 
   cosmic: {
-    modeName: "Yumi Cosmic Mode",
     deck: {
       eyebrow: "Command Deck",
       title: "Yumi Command Deck",
@@ -853,8 +843,6 @@ const english: TranslationDictionary = {
       readoutLexicon: "Lexicon",
       readoutDue: "Due",
       readoutLearning: "Learning",
-      languageEnglish: "English",
-      languageChinese: "Chinese",
       orbitOpen: "Open home features",
       orbitClose: "Close home features",
       orbitHint: "Your six features are in here",
@@ -892,8 +880,6 @@ const english: TranslationDictionary = {
       },
     },
     status: {
-      wordsSaved: "{count} saved",
-      dueNow: "{count} due",
       nothingDue: "All caught up",
       unreadMessages: "{count} unread",
       loading: "…",
@@ -913,22 +899,11 @@ const english: TranslationDictionary = {
       placeholderHeard: "Some {language} you heard?",
       inputText: "Type",
       inputVoice: "Voice",
-      inputCamera: "Scan",
-      inputImage: "Image",
       submit: "Identify",
       clear: "Clear",
       listening: "Listening\u2026",
       scanning: "Identifying\u2026",
-      acquired: "Word identified",
-      noMatch: "Yumi could not place that one",
-      noMatchHint: "Try another spelling, say it aloud, or show Yumi a photo.",
       degraded: "Offline dictionary result",
-      addToVocabulary: "Add to vocabulary",
-      recentSignals: "Recent signals",
-      playLearning: "Play the word",
-      playTranslation: "Play the translation",
-      playExampleLearning: "Play the example",
-      playExampleTranslation: "Play the translated example",
       save: "Add to vocabulary",
       saved: "Saved",
       share: "Share",
@@ -984,7 +959,6 @@ const english: TranslationDictionary = {
     readVocabWordAriaLabel: "Read {word} and its example",
     readVocabChineseAriaLabel: "Read {translation} and its example",
 
-    loadingNewStories: "Loading",
     sendToFriendAriaLabel: "Send to a friend",
     loginRequiredError: "You're not logged in. Log in to share with a partner.",
     loadFriendsError: "Couldn't load your friends. Try again.",
@@ -1045,12 +1019,7 @@ const english: TranslationDictionary = {
     playFullStory: "Play full story",
     stopStory: "Stop",
     playFullStoryAriaLabel: "Play the full story aloud",
-    languageEnglish: "English",
-    languageChinese: "中文",
-    languageEnglishShort: "EN",
-    languageChineseShort: "ZH",
 
-    addToVocabulary: "Add to Vocabulary",
     addedToVocabulary: "Added",
     addToVocabularyAriaLabel: "Add {word} to Vocabulary",
     wordAlreadySaved: "Already in your words",
@@ -1113,7 +1082,6 @@ const english: TranslationDictionary = {
 
     source: {
       photoLibrary: "Photo library",
-      cameraStarting: "Opening camera…",
     },
 
     camera: {
@@ -1121,7 +1089,6 @@ const english: TranslationDictionary = {
       captureAriaLabel: "Capture photo",
       closeCameraAriaLabel: "Close camera",
       selectedObjectAlt: "Selected object",
-      chooseAnother: "Choose another",
       torchOn: "Turn the light on",
       torchOff: "Turn the light off",
       importFile: "Import a document",
@@ -1156,8 +1123,6 @@ const english: TranslationDictionary = {
       confidence: "{value} confidence",
       englishWord: "English word",
       traditionalChinese: "Traditional Chinese",
-      playEnglishAriaLabel: "Play English pronunciation",
-      playChineseAriaLabel: "Play Chinese pronunciation",
       partOfSpeech: "Part of speech",
       collection: "Collection",
       englishExample: "English example",
@@ -1186,11 +1151,9 @@ const english: TranslationDictionary = {
       cameraInUse: "The camera is already being used by another application.",
       cameraUnavailable:
         "Camera access is unavailable. Try choosing an image instead.",
-      cameraPreview: "Could not start the camera preview. Try again.",
       processImage: "Could not process this image.",
       selectImage: "Please select an image file.",
       imageTooLarge: "Please choose an image smaller than 10 MB.",
-      cameraNotReady: "The camera is not ready yet.",
       captureImage: "Could not capture the image.",
       identifyImage: "Could not identify this image.",
       identifyBusy:
@@ -1232,21 +1195,11 @@ const english: TranslationDictionary = {
     panelDiscover: "Discover",
     panelPeople: "People",
     panelMine: "Mine",
-    toolCapture: "Identify a thing",
     toolMenu: "Translate a menu",
-    yumiPanelTitle: "How Yumi is",
 
     hero: {
       title: "Keep learning",
       description: "Build useful vocabulary from the world around you.",
-      titleCurious: "Nice start",
-      descriptionCurious: "Yumi is curious about your new word.",
-      titleCelebrate: "Great work",
-      descriptionCelebrate: "Yumi is happy and full.",
-      titleDancing: "Yumi is dancing",
-      descriptionDancing: "3 new words unlocked a dance.",
-      titleWelcomeBack: "Welcome back",
-      descriptionWelcomeBack: "One small word is a great new start.",
     },
 
     yumi: {
@@ -1282,14 +1235,9 @@ const english: TranslationDictionary = {
       wordReady: "1 word is ready",
       wordsReady: "{count} words are ready",
       caughtUp: "You’re all caught up",
-      reviewDescription:
-        "Review the words due today to keep your memory strong.",
-      caughtUpDescription:
-        "Explore new words and keep building your vocabulary.",
       retention: "Retention",
       accuracy: "Accuracy",
       continueReview: "Continue review",
-      exploreVocabulary: "Explore vocabulary",
       /* Daily Focus's cells, for a screen reader. */
       progressLabel: "{done} of {total} reviewed today",
     },
@@ -1308,7 +1256,6 @@ const english: TranslationDictionary = {
       emptyDescription: "Add a vocabulary word and it will show up here.",
       previousWord: "Previous word",
       nextWord: "Next word",
-      swipeHint: "Swipe to browse vocabulary cards",
       meaning: "Meaning",
       bookHint: "Drag to turn · tap to turn over · hold to collect",
       orderLabel: "Order",
@@ -1326,7 +1273,6 @@ const english: TranslationDictionary = {
       indexDue: "Due",
       gradeAgain: "Again",
       gradeGood: "Got it",
-      gradeSaved: "Saved to your reviews",
       gradeFailed: "Not saved — try again",
       collect: "Add to a collection",
     },
@@ -1339,7 +1285,6 @@ const english: TranslationDictionary = {
       wordReady: "1 word ready",
       wordsReady: "{count} words ready",
       caughtUp: "You are caught up",
-      captureDescription: "Learn a word from a photo",
     },
 
     pronunciation: {
@@ -1351,11 +1296,8 @@ const english: TranslationDictionary = {
     progress: {
       eyebrow: "Your progress",
       title: "Learning overview",
-      todaysReview: "Today’s Review",
       word: "word",
       words: "words",
-      readyDescription: "Your vocabulary is ready to review.",
-      caughtUpDescription: "You’re all caught up for now.",
       continueReview: "Continue Review",
       accuracy: "Accuracy",
       retention: "Retention",
@@ -1373,23 +1315,16 @@ const english: TranslationDictionary = {
       title: "Learning partners",
       findFriends: "Find friends",
       description: "Add a friend by Exchange ID or QR code.",
-      partnerLabel: "Learning Partner",
-      partnerTagline: "Practice together every day",
-      pendingRequestsBadge: "{count} pending friend request(s)",
     },
 
     notes: {
       eyebrow: "Personal",
       title: "Your notes",
-      spaceEyebrow: "Personal learning space",
       spaceTitle: "Notes",
-      spaceDescription: "Save useful words, sentences, and ideas.",
       newNote: "New note",
       emptyTitle: "No notes yet",
       emptyDescription: "Save a new word or idea from today's learning.",
       deleteNote: "Delete note",
-      translateError: "Could not translate this note. Please try again.",
-      recentTitle: "Recent notes",
       viewAll: "View all",
       composerTitle: "New note",
       composerDescription: "Keep the original thought. Yumi can interpret it in other languages later.",
@@ -1597,7 +1532,6 @@ const english: TranslationDictionary = {
     activeDays: "Days learning",
     activeDaysValue: "{n}/7",
     streak: "Day streak",
-    topWordLine: "Most reviewed: {word}",
     footer: "{count} words in your library · Exchange Notes",
     footerOne: "{count} word in your library · Exchange Notes",
     quiet: "No learning logged this week yet. A few reviews will fill this card.",
@@ -1860,7 +1794,6 @@ const english: TranslationDictionary = {
         rhythm: "Rhythm",
         notEnough: "Not enough practice yet",
         soundsMastered: "{mastered} of {total} mastered",
-        practisedCount: "{count} practised",
       },
 
       mastery: {
@@ -1896,7 +1829,6 @@ const english: TranslationDictionary = {
         examples: "Example words",
         minimalPairs: "Easy to confuse",
         recordYourself: "Record yourself",
-        practiceAgain: "Practise again",
         nativeSpeed: "Native speed",
         slowSpeed: "Slow",
         replay: "Replay",
@@ -1906,7 +1838,6 @@ const english: TranslationDictionary = {
         airflow: "Airflow",
         voicing: "Voicing",
         resonance: "Resonance",
-        writtenAs: "Written as",
         difficulty: "Difficulty",
         notFound: "That sound isn't in this language's pack.",
       },
@@ -1933,7 +1864,6 @@ const english: TranslationDictionary = {
         recording: "Recording — tap to stop",
         analyzing: "Analyzing…",
         retry: "Record again",
-        continueLabel: "Continue",
         native: "Native",
         you: "You",
         compare: "Compare",
@@ -1991,8 +1921,6 @@ const english: TranslationDictionary = {
         title: "Rhythm",
         subtitle: "Where the weight falls, and how it moves.",
         rule: "The rule",
-        primaryStress: "Primary stress",
-        secondaryStress: "Secondary stress",
         linked: "Links to the next syllable",
         held: "Held longer",
         toneLabel: "Tone {tone}",
@@ -2016,11 +1944,8 @@ const english: TranslationDictionary = {
         complete: "Session complete",
         completeBody: "{correct} of {answered} correct.",
         backToLab: "Back to the Lab",
-        resumeTitle: "You left a session open",
-        resumeBody: "Pick up where you stopped, or start fresh.",
         resume: "Resume",
         startOver: "Start over",
-        leaveConfirm: "Leave this session? Your answers so far are saved.",
       },
 
       states: {
@@ -2028,8 +1953,6 @@ const english: TranslationDictionary = {
         error: "Couldn't load your progress",
         errorBody: "The sounds still work — only your history is missing.",
         retry: "Try again",
-        signedOut: "Sign in to keep your progress",
-        signedOutBody: "Everything here works without an account; nothing is remembered.",
         notSaved: "Saved on this device only.",
         audioUnavailable: "No audio available for this yet.",
       },
@@ -2084,7 +2007,6 @@ const english: TranslationDictionary = {
     muteConversation: "Mute",
     unmuteConversation: "Unmute",
     historyOnlyTag: "History only",
-    noConversationsFound: "No conversations found.",
     typingIndicator: "{name} is typing…",
     statusSent: "Sent",
     statusDelivered: "Delivered",
@@ -2695,7 +2617,6 @@ const english: TranslationDictionary = {
     queueData: "Today’s queue",
     ready: "Ready",
     loadError: "Unable to load today’s review.",
-    caughtUpDescription: "There are no vocabulary cards due right now.",
     sessionEyebrow: "Daily review",
     sessionTitle: "Session in progress",
     remaining: "{count} remaining",
@@ -2745,7 +2666,6 @@ const english: TranslationDictionary = {
     menu: {
       title: "Menu Translator",
       cameraHint: "Fill the frame with one page of the menu",
-      detecting: "Looking for a menu",
       detected: "Menu detected",
       capture: "Capture",
       close: "Close",
@@ -2759,7 +2679,6 @@ const english: TranslationDictionary = {
         "Camera access is off for Exchange Notes. Turn it on in your browser settings, or choose a photo instead.",
       cameraUnavailable:
         "This device's camera could not be opened. You can still choose a photo.",
-      cameraRetry: "Try the camera again",
 
       qualityTitle: "Some text may be hard to read",
       qualityBody:
@@ -2822,7 +2741,6 @@ const english: TranslationDictionary = {
 
       originalLabel: "On the menu",
       priceLabel: "Price",
-      aboutLabel: "What it is",
       cuisineLabel: "Cuisine",
       cuisines: {
         japanese: "Japanese",
@@ -2943,7 +2861,6 @@ const english: TranslationDictionary = {
       rowDescription: "{count} of 7 done",
       rowGift: "Yumi’s gift is waiting for you",
       stepDone: "Done",
-      stepToday: "Today",
       stepTomorrow: "Tomorrow",
       stepLater: "Later",
       go: "Go",
@@ -3025,7 +2942,6 @@ const english: TranslationDictionary = {
       changePhoto: "Change photo",
       addPhoto: "Add photo",
       removePhoto: "Remove profile photo",
-      loadingProfile: "Loading your profile…",
       profile: "Profile",
       yourName: "Your name",
       namePlaceholder: "Your name",
@@ -3069,9 +2985,7 @@ const english: TranslationDictionary = {
       cropCancel: "Cancel",
       cropError: "Could not open that photo.",
       editProfile: "Edit profile",
-      copyHandle: "Copy",
       copied: "Copied!",
-      viewQr: "QR code",
       checkingAvailability: "Checking availability…",
       idAvailable: "This Exchange ID is available.",
       idTaken: "This Exchange ID is already taken.",
@@ -3212,7 +3126,6 @@ const english: TranslationDictionary = {
     },
 
     pocketKeys: {
-
       rowTitle: "Sharing to Yumi Pocket Lookup",
 
       rowDescription: "Keys for looking up and saving words shared from other apps",
@@ -3730,13 +3643,11 @@ const english: TranslationDictionary = {
     ripeGo: "Go home to evolve",
     besideKey: "Beside Yumi: {here} with her, {home} at home",
     besideTitle: "Beside Yumi",
-    besideNote: "Tap one to bring it over or send it home.",
     besideHere: "Beside her",
     besideHome: "Resting at home",
     besideRipe: "Waiting to evolve",
     besideNewsNew: "{name} has just come and is waiting at home",
     besideNewsRipe: "{name} is waiting at home to evolve",
-    besideEmpty: "Empty seat",
     besideWords: "{count} to go",
     besideCame: "{name} is walking over",
     besideWent: "{name} is going home to rest",
@@ -3746,7 +3657,6 @@ const english: TranslationDictionary = {
     roomKeep: "Keep {name} at home for now",
     roomBack: "Back",
     replaces: "Replaces {name} · {slot}",
-    ripeCapsule: "Evolution capsule: {name}",
     evolving: "{name} is evolving…",
     skipEvolution: "Skip",
     evolved: "{name} became {form}",
@@ -3869,7 +3779,6 @@ const english: TranslationDictionary = {
     today: "Today",
     todayLabel: "{earned} of {cap} capsules today",
     roundEarned: "+{count} this round",
-    letterPaid: "+{count}",
     wordPaid: "Word bonus +{count}",
     alreadyPaid: "This word has already paid today.",
     capped: "Only {count} left today, so that is what it paid.",
@@ -4081,7 +3990,6 @@ const english: TranslationDictionary = {
     voiceFor: "{language} voice",
     createYours: "Make your own Yumi",
     meet: "Meet {name}",
-    signInToAdd: "Sign in to add {name}",
     addFriend: "Send a friend request",
     adding: "Sending…",
     requestSent: "Request sent — waiting for {name}",

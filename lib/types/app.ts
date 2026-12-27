@@ -4,17 +4,6 @@ import type {
   LanguagePairAtCreation,
 } from "@/lib/vocabulary/languageIdentity";
 
-export type Profile = {
-  id: string;
-  display_name: string;
-  exchange_id: string;
-  avatar_url: string | null;
-  native_language: LanguageCode;
-  learning_language: LanguageCode;
-  city: string | null;
-  discoverable: boolean;
-};
-
 export type VocabularyStatus = "new" | "learning" | "mastered";
 
 export type VocabularyCategory = "people" | "objects" | "actions" | "other";

@@ -21,7 +21,7 @@ import { crescentCut, painted } from "./woodShape";
    it. What is drawn on it is worked out in realism/skin.ts ("silver").
    ========================================================= */
 
-export const SILVER = 0xc9d3ea, PEWTER = 0x8d9bc4, NIGHT = 0x1c38a8, STAR = 0xeef6ff;
+export const SILVER = 0xc9d3ea, NIGHT = 0x1c38a8, STAR = 0xeef6ff;
 
 const TAU = Math.PI * 2;
 

@@ -32,7 +32,7 @@ import { ice } from "./seaShape";
 const SIDES = [-1, 1] as const;
 
 export const COAT = { main: 0x0c8a52, mask: 0x075a50, throat: 0xe01450 };
-export const CREAM = 0xeef4e2, DUSK = 0x4c2a8c;
+export const CREAM = 0xeef4e2;
 
 /** Its flight feathers: dusk green at the root, emerald, the blue of shallow water at the tip. */
 export const FLIGHT: Stops = [[0, 0x06281f], [0.35, 0x0a6a4a], [0.72, 0x1aa890], [1, 0x7ae6e0]];

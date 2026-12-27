@@ -104,21 +104,6 @@ export type RadarMotionPolicy = {
   reducedMotion: boolean;
 };
 
-/*
- * The motion budget, per tier.
- *
- * The brief caps continuous animated layers at four or five and visible
- * particles at five, and the reason is worth restating: past that the radar
- * stops reading as a precise instrument and starts reading as a screensaver.
- * These numbers are the budget the stylesheet spends, exported so the cap
- * lives next to the tiers rather than being rediscovered in CSS.
- */
-export const RADAR_NODE_COUNT: Record<RadarQualityTier, number> = {
-  high: 3,
-  balanced: 2,
-  efficient: 0,
-};
-
 /**
  * Steps a tier down to what the device is actually managing.
  *

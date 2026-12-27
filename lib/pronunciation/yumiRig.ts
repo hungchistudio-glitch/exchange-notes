@@ -8,9 +8,8 @@
 // against real recorded audio. We don't have measured audio (Browser TTS
 // timing is not reproducible frame-to-frame, and there's no forced-aligner
 // in this project), so instead this derives ONE static target pose per
-// sound from its phonetic features, and the animation timeline
-// (YUMI_TIMING below) interpolates idle → target → idle using fixed
-// durations rather than per-audio events. That's a reasonable, honest
+// sound from its phonetic features, and the animation
+// interpolates idle → target → idle using fixed durations rather than per-audio events. That's a reasonable, honest
 // approximation for a first pass — not a substitute for the real
 // audio-synced system if this ever needs to be that precise.
 
@@ -231,16 +230,6 @@ export function isAttendingState(state: YumiAnimationState): boolean {
     state === "calibrating"
   );
 }
-
-// Fixed durations since we have no measured per-audio timeline to drive
-// off of — see the scope note at the top of this file.
-export const YUMI_TIMING = {
-  prepareMs: 250,
-  tongueMoveMs: 350,
-  contactPulseMs: 180,
-  releaseMs: 260,
-  returnToIdleMs: 450,
-} as const;
 
 // Neutral resting pose — mouth gently closed, tongue relaxed in the
 // middle of the mouth, no airflow, no voicing, no contact highlight.

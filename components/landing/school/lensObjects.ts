@@ -543,12 +543,6 @@ export function lensObjectPoints(kind: number, count: number, seed = 13): LensPo
   return { count, place, surface };
 }
 
-/** Its turn round its own up at `time` (s): the shader's own (schoolSim.ts). */
-export function lensYaw(kind: number, time: number) {
-  const view = LENS_VIEW[kind];
-  return view.yaw + Math.sin(time * view.rate) * view.sway + time * view.spin;
-}
-
 /** A point of it turned and tipped toward the viewer (y up, z toward us). */
 export function turnPoint(p: Vec, yaw: number, pitch: number): Vec {
   const cy = Math.cos(yaw);
