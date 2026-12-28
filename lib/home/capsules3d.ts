@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import { cjkSerifFor } from "@/lib/fonts/cjkFaces";
 import { drawOnceEach, inTurn, neverDrawn, oneOfEach, rememberDrawn } from "@/lib/yumi3d/evolution/warm";
-import { makeStudioEnvironment } from "@/lib/yumi3d/scene";
+import { hangStudioLight } from "@/lib/yumi3d/scene";
 
 /* =========================================================
    Letter capsules (Chi, 2026-11-21: 能量字母膠囊)
@@ -383,7 +383,7 @@ export function createCapsuleField(
   renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
 
   const scene = new THREE.Scene();
-  scene.environment = makeStudioEnvironment(renderer);
+  const takeDownLight = hangStudioLight(renderer, scene);
   const camera = new THREE.OrthographicCamera(0, 1, 0, -1, -2000, 2000);
   camera.position.z = 1000;
   /* The field's lamp: up and to the left, as Yumi's shadow has it. */
@@ -718,7 +718,7 @@ export function createCapsuleField(
       lip.dispose();
       plane.dispose();
       blob.dispose();
-      scene.environment?.dispose();
+      takeDownLight();
       renderer.dispose();
     },
   };

@@ -64,14 +64,7 @@ export function righted(indices: Uint32Array, positions: Float32Array, normals: 
   const count = positions.length / 3, face = new Float32Array(count * 3);
   let found = 0;
   for (let round = 0; round < rounds; round += 1) {
-    face.fill(0);
-    for (let i = 0; i < indices.length; i += 3) {
-      const a = indices[i] * 3, b = indices[i + 1] * 3, c = indices[i + 2] * 3;
-      const ux = positions[b] - positions[a], uy = positions[b + 1] - positions[a + 1], uz = positions[b + 2] - positions[a + 2];
-      const vx = positions[c] - positions[a], vy = positions[c + 1] - positions[a + 1], vz = positions[c + 2] - positions[a + 2];
-      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-      for (const v of [a, b, c]) { face[v] += nx; face[v + 1] += ny; face[v + 2] += nz; }
-    }
+    facesOf(indices, positions, face);
     const wrong = new Map<number, number[]>();
     for (let v = 0; v < count; v += 1) {
       const x = face[v * 3], y = face[v * 3 + 1], z = face[v * 3 + 2], l = Math.hypot(x, y, z);
@@ -103,3 +96,61 @@ export function righted(indices: Uint32Array, positions: Float32Array, normals: 
 
 /** How far a point's light may lean from the way its triangles face (a cosine). */
 const ASKEW = 0.5;
+
+/**
+ * A coat's points, once it is drawn in few triangles, face the way those do.
+ * A small dent that was thinned away left its points looking down into it, and
+ * fur stands out the way its point looks: a nick in the coat, and dark, for
+ * the shade of the dent was still on it (a baby fox's brow, 2026-12-27). A
+ * handful in each animal. Returns how many there were.
+ */
+export function combed(indices: Uint32Array, positions: Float32Array, normals: Float32Array, colours: Float32Array): number {
+  const face = facesOf(indices, positions), leaning = new Map<number, number>(), round = new Map<number, number[]>();
+  const smooth = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
+  let found = 0;
+  for (let v = 0; v < face.length; v += 3) {
+    const l = Math.hypot(face[v], face[v + 1], face[v + 2]);
+    if (!l) continue;
+    const lean = (face[v] * normals[v] + face[v + 1] * normals[v + 1] + face[v + 2] * normals[v + 2]) / l, much = smooth((0.96 - lean) / 0.1);
+    if (!much) continue;
+    found += 1;
+    if (lean < 0.85) leaning.set(v / 3, smooth((0.85 - lean) / 0.15));
+    for (let k = 0; k < 3; k += 1) normals[v + k] += (face[v + k] / l - normals[v + k]) * much;
+    const now = Math.hypot(normals[v], normals[v + 1], normals[v + 2]) || 1;
+    for (let k = 0; k < 3; k += 1) normals[v + k] /= now;
+  }
+  // And where it leaned far, the colour of those round it that did not.
+  for (let i = 0; i < indices.length; i += 1) if (leaning.has(indices[i])) {
+    const sum = round.get(indices[i]) ?? [0, 0, 0, 0], from = i - (i % 3);
+    round.set(indices[i], sum);
+    for (let k = 0; k < 3; k += 1) if (!leaning.has(indices[from + k])) {
+      for (let c = 0; c < 3; c += 1) sum[c] += colours[indices[from + k] * 3 + c];
+      sum[3] += 1;
+    }
+  }
+  for (const [v, sum] of round) if (sum[3]) for (let c = 0; c < 3; c += 1) colours[v * 3 + c] += (sum[c] / sum[3] - colours[v * 3 + c]) * leaning.get(v)!;
+  // A coat is smoother than the skin it grows on: halfway to how those round it face. (Where they face every way, at the rim of an ear, it stays.)
+  const near = new Float32Array(normals.length);
+  for (let i = 0; i < indices.length; i += 3) for (let k = 0; k < 3; k += 1) for (let o = 1; o < 3; o += 1) for (let c = 0; c < 3; c += 1) near[indices[i + k] * 3 + c] += normals[indices[i + ((k + o) % 3)] * 3 + c];
+  for (let v = 0; v < near.length; v += 3) {
+    const l = Math.hypot(near[v], near[v + 1], near[v + 2]), along = l ? (near[v] * normals[v] + near[v + 1] * normals[v + 1] + near[v + 2] * normals[v + 2]) / l : 0;
+    if (along < 0.5) continue;
+    for (let k = 0; k < 3; k += 1) normals[v + k] += near[v + k] / l;
+    const now = Math.hypot(normals[v], normals[v + 1], normals[v + 2]) || 1;
+    for (let k = 0; k < 3; k += 1) normals[v + k] /= now;
+  }
+  return found;
+}
+
+/** Which way the triangles round each point face, the bigger ones counting for more. */
+function facesOf(indices: Uint32Array, positions: Float32Array, face = new Float32Array(positions.length)) {
+  face.fill(0);
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = indices[i] * 3, b = indices[i + 1] * 3, c = indices[i + 2] * 3;
+    const ux = positions[b] - positions[a], uy = positions[b + 1] - positions[a + 1], uz = positions[b + 2] - positions[a + 2];
+    const vx = positions[c] - positions[a], vy = positions[c + 1] - positions[a + 1], vz = positions[c + 2] - positions[a + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    for (const v of [a, b, c]) { face[v] += nx; face[v + 1] += ny; face[v + 2] += nz; }
+  }
+  return face;
+}

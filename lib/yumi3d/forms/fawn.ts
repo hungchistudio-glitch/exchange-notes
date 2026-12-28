@@ -5,7 +5,7 @@ import { bake, group, mesh } from "../outfitKit";
 import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { growsOut } from "../skin/field";
-import { ball, fox, tube, type V3 } from "../souls/foxShape";
+import { ball, fox, HAIR, tube, type V3 } from "../souls/foxShape";
 import { blush, DEEP, jade, JADE, leaf as leafOf, leafBlade, SPRING, vine } from "../souls/leafShape";
 import { antlers, BARK, bough, CHERRY, dapple, DEER, DEER_EYES, deerHeadShape, flowering, hairOf, hairStuff, HEARTWOOD, hoof, horn, onFlank, onFront, petalSkin, sakura, sakuraPetal, sheaf, sprig } from "../souls/deerShape";
 import { Motes } from "../souls/props";
@@ -137,7 +137,7 @@ function garland(d: Dress, place: (a: number) => { at: V3; out: V3 }, n: number,
    Its face is the baby's, not touched (Chi's own dog's: deerShape.ts). */
 function buildYoung(): FormPiece {
   const d = dress(), coat = DEER, R = 0.178, FLOOR = -0.63, Z = 0.15;
-  const fur = fox(coat.fur, 0.5), pale = fox(coat.pale, 0.6), shin = fox(coat.fur, 0.3);
+  const fur = fox(coat.fur, 0.5), pale = fox(coat.pale, 0.6), shin = fox(coat.fur, 0.3, HAIR.paw);
 
   // Its hoop, flat: the same two twigs, and three more laid across for it to stand on.
   const round = (turn: number, r: number, wide: number) => bough(Array.from({ length: 25 }, (_, i) => { const a = turn * 0.1 + (i / 24) * TAU * 1.02, w = a * 7 + turn * Math.PI, far = R + Math.cos(w) * wide; return [Math.cos(a) * far, Math.sin(w) * wide, Math.sin(a) * far] as const; }), r, d.bark, { segments: 44, around: 5, tip: 0.62, old: 0x6a3018, young: 0xa8552e });
@@ -236,7 +236,7 @@ function buildYoung(): FormPiece {
 /* 花冠鹿: lying along the top of her ring, its antlers in flower, a garland round its neck. */
 function buildCrowned(): FormPiece {
   const d = dress(), coat = DEER, l = 0.66, g = 0.175, back = -l / 2;
-  const fur = fox(coat.fur, 0.75), pale = fox(coat.pale, 0.9), shin = fox(coat.fur, 0.35);
+  const fur = fox(coat.fur, 0.75), pale = fox(coat.pale, 0.9), shin = fox(coat.fur, 0.35, HAIR.paw);
   const trunk = [
     tube(fur, [[back, -0.005, -0.02], [-l * 0.2, 0.005, 0], [l * 0.15, 0.0, 0.01], [l * 0.45, 0.02, 0.03]], [g * 0.92, g * 0.96, g * 1.0, g * 0.9], 14),
     ball(fur, [back + 0.03, -0.005, 0.01], [g * 0.94, g * 1.0, g * 0.98]),
@@ -300,7 +300,7 @@ function cherryBow(d: Dress, side: number) {
 /* 森林騎士: up on its hind hooves beside her, in carved cherry wood, a bow in its hand. */
 function buildForestKnight(): FormPiece {
   const d = dress(), coat = DEER;
-  const fur = fox(coat.fur, 0.75), pale = fox(coat.pale, 1.0), shin = fox(coat.fur, 0.35);
+  const fur = fox(coat.fur, 0.75), pale = fox(coat.pale, 1.0), shin = fox(coat.fur, 0.35, HAIR.paw);
   const legs = group(...SIDES.flatMap(side => {
     const cut: V3 = [side * 0.172, 0.335, -0.005];
     const greave = carved(d, rounded(mirrored([[0, 0.12], [0.042, 0.075], [0.05, 0], [0.032, -0.075], [0, -0.125]]), 16), 0.022, { bend: { x: 0.07 }, edge: 0.0062 });
@@ -408,7 +408,7 @@ function chestHair(top: V3, foot: V3, wide: number, long: number, rows: number) 
 /* 森之守護: a stag behind her, a cherry tree in full flower on its head, its petals falling. */
 function buildForestGuardian(): FormPiece {
   const d = dress(), coat = DEER;
-  const fur = fox(coat.fur, 1.0), pale = fox(coat.pale, 1.35), shin = fox(coat.fur, 0.45), mane = fox(coat.pale, 1.5);
+  const fur = fox(coat.fur, 1.0), pale = fox(coat.pale, 1.35), shin = fox(coat.fur, 0.45, HAIR.paw), mane = fox(coat.pale, 1.5, HAIR.mane);
   const neck: V3 = [0.02, 0.98, 0.5];
   /* It stands half turned, its near side to the reader: deep in the chest, high
      at the withers, its flanks drawn up, its legs long and fine. */

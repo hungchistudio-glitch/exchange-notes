@@ -28,11 +28,18 @@ import { LID, LID_SHUT, LOW_LID, type Wild } from "./lids";
    ========================================================= */
 
 export type V3 = readonly [number, number, number];
+/** How long an animal's hairs are left where they are not as long as its down says (Chi, 2026-12-27: 腳掌和臉上修短、修整齊). */
+export const HAIR = { none: 0, paw: 0.14, ear: 0.55, brush: 1.2, ruff: 1.6, mane: 1.9, tail: 1.7 } as const;
 export type FoxCoat = { fur: number; pale: number; sock: number };
 
-/** Its fur. `long` is how long it is there, beside the rest of it: a face's short, a ruff's long. */
-export function fox(colour: THREE.ColorRepresentation, long = 1) {
-  return real(phys(colour, { roughness: 0.8, sheen: 0.35, sheenRoughness: 0.55, sheenColor: new THREE.Color(colour).lerp(new THREE.Color(0xffffff), 0.2) }), { fur: { fine: true, long } });
+/**
+ * Its fur. `long` is how long its down is there, beside the rest of it: a
+ * face's short, a ruff's long. `hair` is how long the hairs are that grow
+ * through it (realism/hairs.ts), of its longest down: a paw's trimmed, a tail's
+ * let grow. By its down where it is not said.
+ */
+export function fox(colour: THREE.ColorRepresentation, long = 1, hair?: number) {
+  return real(phys(colour, { roughness: 0.8, sheen: 0.35, sheenRoughness: 0.55, sheenColor: new THREE.Color(colour).lerp(new THREE.Color(0xffffff), 0.2) }), { fur: { fine: true, long, ...(hair === undefined ? {} : { hair }) } });
 }
 
 export function ball(material: THREE.Material, [x, y, z]: V3, [rx, ry, rz]: V3) {
@@ -74,9 +81,9 @@ export function leaf(material: THREE.Material, profile: ReadonlyArray<readonly [
  */
 function ear(coat: FoxCoat, tall: number, tip: number, dark: number, side: number) {
   const h = tall;
-  const shell = leaf(fox(coat.fur, 0.5), [[0, -0.1], [0.13, -0.08], [0.168, 0.02], [0.168, h * 0.3], [0.138, h * 0.56], [0.092, h * 0.78], [0.05, h * 0.93], [0, h]], 0.46);
-  const black = leaf(fox(tip, 0.5), [[0, h * 0.64], [0.118, h * 0.66], [0.098, h * 0.8], [0.056, h * 0.95], [0, h * 1.02]], 0.6);
-  const cup = carved(leaf(fox(dark, 0.3), [[0, 0.0], [0.09, 0.02], [0.126, h * 0.16], [0.12, h * 0.36], [0.086, h * 0.58], [0.04, h * 0.75], [0, h * 0.81]], 0.58));
+  const shell = leaf(fox(coat.fur, 0.5, HAIR.ear), [[0, -0.1], [0.13, -0.08], [0.168, 0.02], [0.168, h * 0.3], [0.138, h * 0.56], [0.092, h * 0.78], [0.05, h * 0.93], [0, h]], 0.46);
+  const black = leaf(fox(tip, 0.5, HAIR.ear), [[0, h * 0.64], [0.118, h * 0.66], [0.098, h * 0.8], [0.056, h * 0.95], [0, h * 1.02]], 0.6);
+  const cup = carved(leaf(fox(dark, 0.3, HAIR.none), [[0, 0.0], [0.09, 0.02], [0.126, h * 0.16], [0.12, h * 0.36], [0.086, h * 0.58], [0.04, h * 0.75], [0, h * 0.81]], 0.58));
   cup.position.set(side * 0.006, 0.015, 0.076);
   const hair = fox(coat.pale, 0.6);
   // The down at its foot, of one piece with its head...
@@ -331,7 +338,7 @@ export function foxHeadShape(o: FoxHeadLook): FoxHead {
   for (const side of SIDES) head.add(stroke(lip, [on(0, tipY - 0.084), on(side * 0.034, tipY - 0.099), on(side * 0.072, tipY - 0.094), on(side * 0.104, tipY - 0.066)], 0.0085, 9));
 
   // The ruff: locks off its cheeks, the top ones rust, fanned from beside its eye down to its throat.
-  const f = o.ruff, rustLong = fox(coat.fur, 1.1), creamLong = fox(coat.pale, 1.1);
+  const f = o.ruff, rustLong = fox(coat.fur, 1.1, HAIR.ruff), creamLong = fox(coat.pale, 1.1, HAIR.ruff);
   for (const side of SIDES) for (let i = 0; i < 7; i += 1) {
     const t = i / 6, a = 0.16 - t * 1.62, c = Math.cos(a), d = Math.sin(a);
     const long = (0.25 + 0.09 * f) * (1 - Math.abs(t - 0.42) * 0.6), back = lerp(-0.16, 0.04, t);
@@ -383,7 +390,8 @@ export function foxFoot(sock: THREE.Material, size: number, claw: THREE.Material
     ...toes.flatMap(([x, z, r]) => {
       const toe = ball(sock, [x * size, -size * 0.17, z * size], [size * r * 0.92, size * 0.32, size * r * 1.35]);
       if (!claw) return [toe];
-      const nail = mesh(shapes.cone(size * 0.085, size * 0.34, 5), claw, x * size * 1.02, -size * 0.27, (z + r * 1.12) * size);
+      // (Out past its trimmed fur: any further in, it was a dot.)
+      const nail = mesh(shapes.cone(size * 0.085, size * 0.34, 5), claw, x * size * 1.02, -size * 0.27, (z + r * 1.12 + 0.12) * size);
       nail.rotation.x = Math.PI / 2 + 0.5;
       return [toe, growsOut(nail)];
     }),

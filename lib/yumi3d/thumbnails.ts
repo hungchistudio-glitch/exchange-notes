@@ -121,6 +121,9 @@ export async function renderThumbnail(studio: Studio, id: string, type = "image/
   }
 }
 
+/** How many times over a shipped picture is drawn before it is brought down to its size: a coat's hairs (realism/hairs.ts) are then as fine in it as close to, not the few thick ones of a pet seen from afar, which stood on a back like thorns. */
+const OVER = 3;
+
 /**
  * Every listed piece rendered at once, as data URLs, for the script that
  * writes public/shop-thumbs (through app/yumi-shop-thumbnails-review). Not
@@ -135,8 +138,11 @@ export async function renderThumbnailSet(
   onProgress?: (done: number, total: number) => void,
 ): Promise<Record<string, string>> {
   if (cancelled()) return {};
-  const studio = openStudio(size);
+  const paper = document.createElement("canvas"), ink = paper.getContext("2d");
+  const studio = ink && openStudio(size * OVER);
   if (!studio) return {};
+  paper.width = paper.height = size;
+  ink.imageSmoothingQuality = "high";
   const out: Record<string, string> = {};
   try {
     for (const id of ids) {
@@ -146,7 +152,9 @@ export async function renderThumbnailSet(
       try {
         // Offline export only. Avoid background-tab Blob/FileReader throttling;
         // the live shop continues to encode asynchronously in idle time.
-        out[id] = studio.canvas.toDataURL(type, quality);
+        ink.clearRect(0, 0, size, size);
+        ink.drawImage(studio.canvas, 0, 0, size, size);
+        out[id] = paper.toDataURL(type, quality);
         onProgress?.(Object.keys(out).length, ids.length);
       } finally {
         studio.scene.remove(pivot);

@@ -49,7 +49,8 @@ function shadowOf(id: string, stage: number, px: number): Uint8Array {
   const visit = (object: THREE.Object3D) => {
     if (!object.visible) return;
     const mesh = object as THREE.Mesh;
-    if (mesh.isMesh && mesh.layers.mask !== 0 && !(mesh as THREE.InstancedMesh).isInstancedMesh) {
+    // (What is drawn many times over is put where it goes by the graphics card: a coat's hairs, realism/hairs.ts. Its down is outline enough.)
+    if (mesh.isMesh && mesh.layers.mask !== 0 && !(mesh as THREE.InstancedMesh).isInstancedMesh && !(mesh.geometry as THREE.InstancedBufferGeometry).isInstancedBufferGeometry) {
       const pale = LOOKED_THROUGH.has(id) && stage < 2 && glass(mesh);
       const { index } = mesh.geometry, count = index ? index.count : mesh.geometry.attributes.position.count;
       for (let i = 0; i < count; i += 1) {

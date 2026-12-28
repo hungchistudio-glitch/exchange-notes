@@ -1,7 +1,8 @@
 import * as THREE from "three";
 
 import type { FaceMarks } from "./faceMarks";
-import { fineFurMaterial, FINE_DEFAULTS, underFur } from "./fineFur";
+import { fineFurMaterial, FINE_DEFAULTS, FINE_LEAST, FINE_SHARE, underFur } from "./fineFur";
+import { growHairs } from "./hairs";
 
 /* =========================================================
    Shell fur (Chi, 2026-12-12: 每個寵物的臉及身體的質感應該要更真實 ·
@@ -54,11 +55,15 @@ export type FurOptions = {
   fine?: boolean;
   /** On one skin of many coats, how long this one's fur is beside the rest (fine fur only): a muzzle's short, a tail's long. */
   long?: number;
+  /** How long the hairs that grow through it are there, beside what its length says (fine fur only; hairs.ts): a paw's trimmed, a ruff's let grow. */
+  hair?: number;
+  /** It ends round (a red panda's tail), and is seen to: its skin keeps its shape there (skin/index.ts, `bareness`). */
+  blunt?: boolean;
   /** A face's own markings (faceMarks.ts; fine fur only). Its skin puts them here as it is dressed. */
   marks?: FaceMarks;
 };
 
-const DEFAULTS: Required<Omit<FurOptions, "tip" | "fine" | "long" | "marks">> & { tip: THREE.ColorRepresentation | null } = {
+const DEFAULTS: Required<Omit<FurOptions, "tip" | "fine" | "long" | "hair" | "blunt" | "marks">> & { tip: THREE.ColorRepresentation | null } = {
   length: 0.055, spacing: 0.26, thickness: 0.7, lean: 1, flow: [0, -1, -0.4], root: 0.58, tip: null, tipMix: 0.3, curl: 0, clump: 0.6,
 };
 
@@ -338,4 +343,11 @@ export function furPart(part: THREE.Mesh, unit: number, options: FurOptions = {}
   hull.renderOrder = part.renderOrder + (options.fine ? 1 : 0);
   part.add(hull);
   return hull;
+}
+
+/** And the longer hairs that grow through a fine one (hairs.ts), where it is over one whole skin: a little at a time, as `growHairs`. */
+export function* hairsThrough(part: THREE.Mesh, hull: THREE.Mesh, options: FurOptions = {}): Generator<undefined, void, void> {
+  if (!options.fine || !(part instanceof THREE.SkinnedMesh)) return;
+  const { uFurLength } = (hull.material as THREE.Material).userData.fur as FurUniforms;
+  if (yield* growHairs(part, uFurLength.value, FINE_SHARE, FINE_LEAST, hull.renderOrder + 1, options.marks)) hull.geometry.setAttribute("furEnd", part.geometry.getAttribute("furEnd"));
 }

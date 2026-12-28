@@ -11,6 +11,7 @@ import {
   type FloorRipple,
   type FloorView,
 } from "./floorWater";
+import { IN_MIRROR } from "./realism/layers";
 
 /* =========================================================
    The ground under Yumi (Chi, 2026-11-21)
@@ -533,6 +534,7 @@ export function createYumiGround(
   const passCamera = new THREE.PerspectiveCamera();
   passCamera.matrixWorldAutoUpdate = false;
   passCamera.matrixAutoUpdate = false;
+  passCamera.layers.enable(IN_MIRROR);
   const pivot = new THREE.Vector3();
   const orbit = new THREE.Quaternion().setFromAxisAngle(X_AXIS, MIRROR_PITCH);
 

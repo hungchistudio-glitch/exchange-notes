@@ -7,7 +7,7 @@ import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
 import { coatMaterial } from "../skin/field";
 import type { Animal } from "../souls/creatures";
-import { ball, fox, foxFoot, foxHeadShape, lock, stroke, tube, type FoxCoat, type FoxEyes, type V3 } from "../souls/foxShape";
+import { ball, fox, foxFoot, foxHeadShape, HAIR, lock, stroke, tube, type FoxCoat, type FoxEyes, type V3 } from "../souls/foxShape";
 import { Glow, Motes } from "../souls/props";
 import { bump, greeting, hash, hold, smooth, Spring, TAU, type SoulFrame } from "../souls/soul";
 import { calmFor, type EyeStage } from "./eyes";
@@ -122,7 +122,7 @@ function foxHead(o: { scale: number; at: V3; stage: EyeStage; coat?: FoxCoat; ea
 
 /** A front leg hanging down -Y from its shoulder: upper arm, wrist, a foot with its toes. */
 function foreleg(length: number, r: number, coat: FoxCoat, claw?: THREE.Material) {
-  const rust = fox(coat.fur, 0.7), sock = fox(coat.sock, 0.45);
+  const rust = fox(coat.fur, 0.7), sock = fox(coat.sock, 0.45, HAIR.paw);
   const cut: V3 = [0, -length * 0.6, -0.004];
   return group(
     tube(rust, [[0, r * 0.4, 0], [0, -length * 0.3, -0.012], cut], [r * 1.42, r * 1.12, r * 0.86], 9),
@@ -134,7 +134,7 @@ function foreleg(length: number, r: number, coat: FoxCoat, claw?: THREE.Material
 /** Its body lying along +X: a deep chest toward +X, drawn in at the waist, its haunch at -X and a hind leg folded under it. */
 function lyingBody(o: { length: number; girth: number; coat?: FoxCoat; claw?: THREE.Material }) {
   const coat = o.coat ?? KIT_COAT, { length: l, girth: g } = o;
-  const rust = fox(coat.fur), cream = fox(coat.pale, 1.15), leg = fox(coat.fur, 0.7), sock = fox(coat.sock, 0.45);
+  const rust = fox(coat.fur), cream = fox(coat.pale, 1.15), leg = fox(coat.fur, 0.7), sock = fox(coat.sock, 0.45, HAIR.paw);
   const back = -l * 0.5 - 0.02, hock: V3 = [back - g * 0.5, -g * 1.5, g * 0.42];
   const hind = group(
     ball(rust, [back + g * 0.12, -g * 0.42, g * 0.42], [g * 0.78, g * 0.92, g * 0.6]),
@@ -166,7 +166,7 @@ const foxBrush = (r: number, full = 0.56) => (t: number) => r * (0.36 + 0.64 * s
 
 /** Its colours down it, root to tip, in its long fur. */
 function brushOf(stops: ReadonlyArray<readonly [number, number]>, long = 1.5) {
-  return real(coatMaterial(mapped(std(0xffffff, 0, 0.8), along(stops))), { fur: { fine: true, long } });
+  return real(coatMaterial(mapped(std(0xffffff, 0, 0.8), along(stops))), { fur: { fine: true, long, hair: HAIR.tail } });
 }
 
 // ----------------------------------------------------------- its armour
@@ -282,7 +282,7 @@ function paperLantern(r: number, paper: THREE.Material, flame: THREE.Material, m
    tail the lamp post: straight up behind it and hooked over, a paper lantern hung from the end, which it bats at. */
 function buildKindleFox(): FormPiece {
   const band = group(clothBand(fox(RUST), 0.34, 0.1), lining(0xc4581f));
-  const rust = fox(RUST), cream = fox(CREAM, 1.15), leg = fox(RUST, 0.7), sock = fox(SOCK, 0.45);
+  const rust = fox(RUST), cream = fox(CREAM, 1.15), leg = fox(RUST, 0.7), sock = fox(SOCK, 0.45, HAIR.paw);
   const shell = foxfire(), metal = gold();
   // Sat on its haunches, half turned to its lantern.
   const body = group(
@@ -445,7 +445,7 @@ function buildFoxfireWarrior(): FormPiece {
   const shell = foxfire(), metal = gold();
   const heart = stone(0xffc04a, 0xd23c00, { lit: 1.6 });
   const light = energy(FIRE, 1.8);
-  const rust = fox(RUST, 0.85), cream = fox(CREAM, 1.2), sock = fox(SOCK, 0.4), leg = fox(RUST, 0.6);
+  const rust = fox(RUST, 0.85), cream = fox(CREAM, 1.2), sock = fox(SOCK, 0.4, HAIR.paw), leg = fox(RUST, 0.6);
   const grip = std(0x2a1712, 0.1, 0.6);
 
   // Legs: a fox's, up on its toes, the hock back, with shaped greaves and a stone at each knee.
@@ -601,7 +601,7 @@ function buildSkyFox(): FormPiece {
   const shell = stone(0xff9418, 0x8a2000, { lit: 1 }), metal = gold(0xe6b050);
   const heart = stone(0xffc856, 0xd84400, { lit: 1.6 });
   const light = energy(FIRE, 1.9);
-  const coat = fox(sky.fur), bib = fox(sky.pale, 1.5), limb = fox(sky.fur, 0.65), sock = fox(sky.sock, 0.45);
+  const coat = fox(sky.fur), bib = fox(sky.pale, 1.5, HAIR.mane), limb = fox(sky.fur, 0.65), sock = fox(sky.sock, 0.45, HAIR.paw);
   // Sitting upright behind her, as a guardian does: forelegs straight, haunches folded at its sides, its neck carried high.
   const neck: V3 = [-0.14, 1.165, 0.34];
   const flesh = [

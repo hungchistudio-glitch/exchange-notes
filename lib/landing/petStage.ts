@@ -3,8 +3,9 @@ import * as THREE from "three";
 import { EGG_CLUES } from "@/lib/shop/companionCollection";
 import type { OnSyllable } from "@/lib/shop/petSpeech";
 import { buildHatchling, buildShell, createHatching, type Hatching } from "@/lib/starweaver/hatching";
+import { drawOnceEach, inTurn, neverDrawn, oneOfEach, rememberDrawn } from "@/lib/yumi3d/evolution/warm";
 import { disposeObject } from "@/lib/yumi3d/outfit";
-import { makeStudioEnvironment } from "@/lib/yumi3d/scene";
+import { hangStudioLight } from "@/lib/yumi3d/scene";
 import { loadSkin } from "@/lib/yumi3d/skin/baked";
 import { tellSouls } from "@/lib/yumi3d/souls/world";
 
@@ -47,6 +48,9 @@ const breathe = () => new Promise<void>(resolve => {
 });
 
 const REST_MS = 1000 / 31;
+/** The page's own time after each thing the driver had never drawn, and how long it is waited for in all. */
+const FIRST_DRAW_REST_MS = 20;
+const FIRST_DRAWS_MS = 5000;
 
 export function createPetStage(canvas: HTMLCanvasElement, id: string, { hatched, onKnock, onHatched }: {
   /** Met already: they are simply there. */
@@ -139,9 +143,7 @@ export function createPetStage(canvas: HTMLCanvasElement, id: string, { hatched,
     await breathe();
     if (disposed) return false;
 
-    const environment = makeStudioEnvironment(renderer);
-    made.push(() => environment.dispose());
-    scene.environment = environment;
+    made.push(hangStudioLight(renderer, scene));
     scene.add(new THREE.HemisphereLight(0xffffff, 0x6b6a64, 0.6));
     const light = (colour: number, strength: number, x: number, y: number, z: number) => {
       const one = new THREE.DirectionalLight(colour, strength);
@@ -157,10 +159,20 @@ export function createPetStage(canvas: HTMLCanvasElement, id: string, { hatched,
     /* The egg first, then whoever is in it: two tasks, not one. */
     const nest = live.young, holder = nest.parent;
     nest.removeFromParent();
-    await renderer.compileAsync(scene, camera).catch(() => undefined);
-    await breathe();
-    if (!disposed) await renderer.compileAsync(nest, camera, scene).catch(() => undefined);
-    holder?.add(nest);
+    await inTurn(async () => {
+      if (disposed) return;
+      await renderer.compileAsync(scene, camera).catch(() => undefined);
+      await breathe();
+      if (!disposed) await renderer.compileAsync(nest, camera, scene).catch(() => undefined);
+      holder?.add(nest);
+      if (disposed) return;
+      /* The first time a device draws them, one look at a time (evolution/warm.ts): its fourteen new ones in one picture held the page for 1.3 to 2.4 s, in a browser that had never been here (2026-12-27). */
+      const drawn = await drawOnceEach({
+        renderer, scene, camera, objects: neverDrawn(oneOfEach(scene), "egg"), patience: FIRST_DRAWS_MS, rest: FIRST_DRAW_REST_MS, gone: () => disposed,
+        paint: eye => { renderer.render(scene, eye); renderer.clear(); },
+      });
+      rememberDrawn(drawn, "egg");
+    });
     if (disposed) return false;
     // Drawn once whole before it is shown: nothing is sent to the screen's memory as it opens.
     renderer.render(scene, camera);

@@ -18,7 +18,7 @@ import { CORAL, cupGeometry, dressOf as octoDress, octoHead, thickness } from ".
 import type { Tail } from "./forms/kit";
 import { feathers, openWing } from "./souls/birdShape";
 import { batHead, dressOf as batDress, hangingFoot, NIGHT as BAT_NIGHT, wingPair as wingsOf } from "./souls/batShape";
-import { ball, fox, foxFoot, foxHeadShape, lock, tube, type V3 } from "./souls/foxShape";
+import { ball, fox, foxFoot, foxHeadShape, HAIR, lock, tube, type V3 } from "./souls/foxShape";
 import { dressOf as grubDress, grubHead, ring, wingPair } from "./souls/butterflyShape";
 import { COAT as HUMMER, COVERT as COVERT_GREEN, CREAM, dressOf as hummerDress, FLIGHT, hummerHead, sweptBy, TAIL, trumpet } from "./souls/hummingbirdLook";
 import { BACK, bands, chamHead, changing, coiledTail, dressOf as chamDress, GREEN, LIME, mitten, MOSS, spines, watching } from "./souls/chameleonShape";
@@ -183,7 +183,7 @@ export type Young<T> = (parts: T) => void;
 
 /* 小貓熊: asleep across the top of her like a hat, its ringed tail over the edge. (Made finer, Chi, 2026-12-15: souls/pandaShape.ts.) */
 export function buildRedPanda(): THREE.Object3D {
-  const rust = fox(PANDA.fur), dark = fox(PANDA.dark, 0.7), black = fox(PANDA.dark, 0.5);
+  const rust = fox(PANDA.fur), dark = fox(PANDA.dark, 0.7), black = fox(PANDA.dark, 0.5, HAIR.paw);
   const made = pandaHeadShape({ coat: PANDA, eyes: PANDA_EYES[0], grown: 0, ears: 0.42, ruff: 0.6 }), { look } = made;
   const mouth = new Mouth(look.head, made.mouth, 0.07);
   const face = group(look.group);
@@ -446,7 +446,7 @@ export function buildHermitCrab(): THREE.Object3D {
 /* 狐狸圍巾: it was cold, and so were you. */
 function buildFoxScarf(): NeckPiece {
   const RUST = 0xdb6a28;
-  const sock = fox(0x2d1b16, 0.45);
+  const sock = fox(0x2d1b16, 0.45, HAIR.paw);
   const wrap = clothBand(fox(RUST), 0.34, 0.1);
   wrap.rotation.z = 0.5;
   const back = clothBand(fox(0xc4581f), 0.17, 0.2);
@@ -470,7 +470,7 @@ function buildFoxScarf(): NeckPiece {
     paw.rotation.x = -0.15;
     return paw;
   });
-  const tail = new Tendril(real(coatMaterial(mapped(std(0xffffff, 0, 0.82), along([[0, 0xc9581c], [0.6, RUST], [0.72, 0xfff5e8], [1, 0xfffdf8]]))), { fur: { fine: true, long: 1.5 } }), 0.82, brush(0.125, 0.72), 18, 8);
+  const tail = new Tendril(real(coatMaterial(mapped(std(0xffffff, 0, 0.82), along([[0, 0xc9581c], [0.6, RUST], [0.72, 0xfff5e8], [1, 0xfffdf8]]))), { fur: { fine: true, long: 1.5, hair: HAIR.tail } }), 0.82, brush(0.125, 0.72), 18, 8);
   const held = group(tail.mesh);
   held.position.set(0.19, 0.02, 0.1);
   held.rotation.z = Math.PI - 0.12;

@@ -35,10 +35,14 @@ import type { FurOptions } from "./fur";
    (2026-12-15, measured in WebKit).
    ========================================================= */
 
-export const FINE_DEFAULTS = { length: 0.06, spacing: 0.15, thickness: 0.78, lean: 2.1, flow: [0, -1, -0.4] as const, root: 0.62, tipMix: 0.2, clump: 0.5 };
+export const FINE_DEFAULTS = { length: 0.06, spacing: 0.1, thickness: 0.78, lean: 2.1, flow: [0, -1, -0.4] as const, root: 0.62, tipMix: 0.2, clump: 0.4 };
 
 /** Of a part's own radius, the longest its fur may be. */
-const SIZE_SHARE = 0.24;
+export const FINE_SHARE = 0.19;
+/** And of the longest down on it, the shortest it is anywhere: a paw's, close enough for its claws to come through. */
+export const FINE_LEAST = 0.06;
+/** The down is this much shorter than a coat says its fur is: the rest of it is its hairs' (hairs.ts). */
+const DOWN = 0.8;
 
 const VERTEX_HEAD = /* glsl */ `
 #ifdef FUR_KEEP
@@ -47,6 +51,7 @@ attribute float furKeep;
 #ifdef FUR_FLOW
 attribute vec3 furFlow;
 attribute float furSize;
+attribute float furEnd;
 #endif
 uniform float uFurLength;
 uniform vec3 uFurFlow;
@@ -55,7 +60,7 @@ varying vec3 vFurNormal;
 varying vec3 vFurCam;
 varying vec3 vFurFlow;
 varying vec4 vFurToX;
-varying vec4 vFurToY;
+varying vec3 vFurToY;
 varying vec4 vFurToZ;
 `;
 
@@ -65,7 +70,7 @@ vFurNormal = normal;
 float furLong = uFurLength;
 #ifdef FUR_FLOW
 vFurFlow = furFlow;
-furLong *= clamp(furSize * ${SIZE_SHARE.toFixed(3)} / uFurLength, 0.12, 2.2);
+furLong *= clamp(furSize * ${FINE_SHARE.toFixed(3)} / uFurLength, ${FINE_LEAST.toFixed(2)}, 2.2);
 #else
 vFurFlow = uFurFlow;
 #endif
@@ -74,18 +79,24 @@ float furHere = 1.0;
 furHere = furKeep;
 #endif
 // No further out than the fur is long just here.
+// (Where something sits on it, just under where the skin was: an eye or a line of a mouth stays on top, and there is never a hole beside it.)
+float furOut = furLong * (furHere - 0.12 * (1.0 - smoothstep(0.0, 0.25, furHere)));
 furLong *= max(furHere, 0.04);
-transformed += normalize(normal) * furLong;
+#ifdef FUR_FLOW
+// The end of a lock draws in to a point, and only its hairs go on: let out all round, it was a block.
+furOut -= furEnd * (furSize * 0.6 + furLong);
+#endif
+transformed += normalize(normal) * furOut;
 vFurPos = transformed;
 // How this point has bent with its bones: the way the reader looks at it is taken back to where it was built.
 mat4 furBent = modelMatrix;
 #ifdef USE_SKINNING
 furBent = modelMatrix * skinMatrix;
 #endif
-vFurCam = (inverse(furBent) * vec4(cameraPosition, 1.0)).xyz;
-mat3 furTo = mat3(viewMatrix * furBent);
+vFurCam = inverse(mat3(furBent)) * (cameraPosition - furBent[3].xyz);
+mat3 furTo = mat3(viewMatrix) * mat3(furBent);
 vFurToX = vec4(furTo[0], furLong);
-vFurToY = vec4(furTo[1], furHere);
+vFurToY = furTo[1];
 vFurToZ = vec4(furTo[2], length(furTo[0]));
 `;
 
@@ -103,24 +114,45 @@ varying vec3 vFurNormal;
 varying vec3 vFurCam;
 varying vec3 vFurFlow;
 varying vec4 vFurToX;
-varying vec4 vFurToY;
+varying vec3 vFurToY;
 varying vec4 vFurToZ;
 vec3 furTilt = vec3(0.0);
+float furHue = 0.0;
 vec3 furHash(vec3 p) {
   p = fract(p * vec3(0.1031, 0.1030, 0.0973));
   p += dot(p, p.yxz + 33.33);
   return fract((p.xxy + p.yxx) * p.zyx);
 }
+// The first number of furHash at the eight corners of a cell, four at a time: their sums are mostly the same ones.
+void furCorners(vec3 i, out vec4 near, out vec4 far) {
+  vec2 x = fract(vec2(i.x, i.x + 1.0) * 0.1031), y = fract(vec2(i.y, i.y + 1.0) * 0.1030), z = fract(vec2(i.z, i.z + 1.0) * 0.0973);
+  vec4 xs = x.xyxy, ys = y.xxyy, sum = xs + ys, both = 2.0 * xs * ys + 33.33 * sum;
+  vec2 up = z * (z + 33.33);
+  vec4 a = both + up.x, b = both + up.y;
+  near = fract((sum + 2.0 * a) * (z.x + a));
+  far = fract((sum + 2.0 * b) * (z.y + b));
+}
 float furNoise(vec3 p) {
-  vec3 i = floor(p), f = fract(p);
+  vec3 f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(mix(furHash(i).x, furHash(i + vec3(1, 0, 0)).x, f.x), mix(furHash(i + vec3(0, 1, 0)).x, furHash(i + vec3(1, 1, 0)).x, f.x), f.y),
-    mix(mix(furHash(i + vec3(0, 0, 1)).x, furHash(i + vec3(1, 0, 1)).x, f.x), mix(furHash(i + vec3(0, 1, 1)).x, furHash(i + vec3(1, 1, 1)).x, f.x), f.y), f.z);
+  vec4 a, b;
+  furCorners(floor(p), a, b);
+  a = mix(a, b, f.z);
+  a.xy = mix(a.xy, a.zw, f.y);
+  return mix(a.x, a.y, f.x);
+}
+// And which way it goes up there, and how steeply.
+vec4 furSlope(vec3 p) {
+  vec3 f = fract(p), u = f * f * (3.0 - 2.0 * f), d = 6.0 * f * (1.0 - f);
+  vec4 a, b;
+  furCorners(floor(p), a, b);
+  vec4 m = mix(a, b, u.z), up = b - a;
+  vec2 row = mix(m.xy, m.zw, u.y), lift = mix(up.xy, up.zw, u.y);
+  return vec4(mix(row.x, row.y, u.x), d * vec3(row.y - row.x, mix(m.z - m.x, m.w - m.y, u.x), mix(lift.x, lift.y, u.x)));
 }
 `;
 
-const STEPS = 10;
+const STEPS = 7;
 
 /* The strands' grid is turned off every axis of the animal: square to one, a
    coat that hangs straight down came out in columns, like knitting. */
@@ -132,7 +164,9 @@ const FRAGMENT_BODY = /* glsl */ `
   float furL = vFurToX.w;
   vec3 n = normalize(vFurNormal);
   vec3 rd = normalize(vFurPos - vFurCam);
-  float facing = -dot(rd, n);
+  vec3 px = dFdx(vFurPos), py = dFdy(vFurPos), plane = cross(px, py);
+  // How far it is turned to the reader: by its rounded light, or by the triangle itself where that says more. (The far slope of a brow, still in sight, was taken for the edge of the head, and an ear showed through it.)
+  float facing = max(-dot(rd, n), 0.85 * abs(dot(rd, plane)) / max(length(plane), 1e-12));
   float pixel = length(fwidth(vFurPos));
   // Where a strand is finer than a pixel there is nothing to walk: the coat's average, and its soft edge.
   float fine = smoothstep(0.42, 1.0, pixel / uFurCell);
@@ -148,7 +182,8 @@ const FRAGMENT_BODY = /* glsl */ `
   vec3 skin = vFurPos - n * furL;
   vec3 drawn = (skin - flow * dot(skin, flow) * 0.68) / lockCell;
   float lockFine = smoothstep(0.3, 0.9, pixel / lockCell);
-  float locks = lockFine < 1.0 ? (furNoise(drawn) * 0.65 + furNoise(drawn * 2.3 + 5.0) * 0.35 - 0.5) * (1.0 - lockFine) : 0.0;
+  vec4 lockSlope = lockFine < 1.0 ? furSlope(drawn) : vec4(0.5, 0.0, 0.0, 0.0);
+  float locks = lockFine < 1.0 ? (lockSlope.x * 0.65 + furNoise(drawn * 2.3 + 5.0) * 0.35 - 0.5) * (1.0 - lockFine) : 0.0;
 
 #ifdef FACE_MARKS
   // Coloured as the skin its hair grows from, hair by hair: the edge of a marking is as uneven as the coat.
@@ -162,21 +197,21 @@ const FRAGMENT_BODY = /* glsl */ `
   /* How the coat rounds away under the look: past the turn of a head the look
      goes in at the tips and out again, and never meets the skin. Taken as
      flat, the hull ended there in a hard, straight cut. */
-  vec3 px = dFdx(vFurPos), py = dFdy(vFurPos);
   float rounds = max(0.0, 0.5 * (dot(dFdx(n), px) / max(dot(px, px), 1e-10) + dot(dFdy(n), py) / max(dot(py, py), 1e-10)));
   // (It is one number for a whole triangle: on a sharp fold too great, and a hole in the coat.)
   rounds = min(rounds, 0.09 / furL);
   // How near the skin it comes, 1 the tips, 0 the skin.
   float nearest = max(0.0, 1.0 - max(facing, 0.0) * max(facing, 0.0) / max(2.0 * rounds * furL, 1e-4));
-  float softly = (1.0 - smoothstep(0.35, 1.0, edge)) * (1.0 - smoothstep(0.35, 1.0, nearest));
+  // (Turned to the reader it is whole, however sharply it bends: over a brow in front of an ear, the ear showed through.)
+  float softly = max((1.0 - smoothstep(0.5, 1.0, edge)) * (1.0 - smoothstep(0.6, 1.0, nearest)), smoothstep(0.36, 0.56, facing));
   float cover = softly, tone = 0.86, tips = 0.35;
 
   if (fine < 0.995 && furL > uFurCell * 0.6) {
     float reach = furL / max(facing, 0.2);
     float dt = reach / float(${STEPS});
-    // Each pixel starts its own little way in, so the layers never show as bands.
-    // (Not at its edge, where they would show as dots.)
-    float start = mix(fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), 0.5, edge);
+    // Each pixel starts a little its own way in, so the layers never show as bands.
+    // (No more than a little, and at its edge not at all: it showed as dots, and as the weave of a cloth.)
+    float start = mix(0.35 + 0.3 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), 0.5, edge);
     float seen = 0.0, sum = 0.0, sumTips = 0.0;
     vec3 lean = vec3(0.0);
     const mat3 turn = ${TURN};
@@ -211,8 +246,9 @@ const FRAGMENT_BODY = /* glsl */ `
       float c0 = clamp((rad - off) / soft + 0.5, 0.0, 1.0);
       if (c0 <= 0.003) continue;
       float w = (1.0 - seen) * c0;
-      // Darker toward its root, each strand a shade of its own, its side turned from the light a little darker.
-      float shade = mix(uFurRoot, 1.0, smoothstep(0.05, 0.85, up)) * (0.9 + r.x * 0.2) * (0.93 + lr.y * 0.12);
+      // Darker toward its root and its sides, each strand a shade and a little of a hue of its own.
+      float shade = mix(uFurRoot, 1.0, smoothstep(0.05, 0.85, up)) * (0.86 + r.x * 0.56) * (0.94 + lr.y * 0.2) * (1.0 - 0.3 * min((off * off) / (rad * rad), 1.0));
+      furHue += w * (r.y - 0.5);
       sum += w * shade;
       sumTips += w * smoothstep(0.55, 1.0, up) * (0.5 + r.y);
       lean += w * d / max(rad, 0.05);
@@ -220,7 +256,7 @@ const FRAGMENT_BODY = /* glsl */ `
       if (seen > 0.93) break;
     }
     // Between the strands, the down under them: never a hole in the middle of a coat.
-    float under = smoothstep(0.1, 0.3, facing) * (1.0 - smoothstep(0.2, 0.6, nearest));
+    float under = max(softly, smoothstep(0.1, 0.3, facing) * (1.0 - smoothstep(0.2, 0.6, nearest)));
     float left = (1.0 - seen) * under;
     sum += left * uFurRoot * 1.04;
     float all = seen + left;
@@ -229,7 +265,12 @@ const FRAGMENT_BODY = /* glsl */ `
     cover = mix(all, softly, fine);
     tone = mix(walked, tone, fine);
     tips = mix(walkedTips, tips, fine);
-    furTilt = mat3(vFurToX.xyz, vFurToY.xyz, vFurToZ.xyz) * (lean * turn) * (1.0 - fine) / max(vFurToZ.w, 1e-4);
+    furTilt = mat3(vFurToX.xyz, vFurToY, vFurToZ.xyz) * (lean * turn) * (1.0 - fine) / max(vFurToZ.w, 1e-4);
+  }
+  // A lock is a round thing the light falls on.
+  if (lockFine < 1.0) {
+    vec3 over = cross(n, flow);
+    furTilt -= mat3(vFurToX.xyz, vFurToY, vFurToZ.xyz) * (over * dot(lockSlope.yzw, over) * 0.77 + flow * dot(lockSlope.yzw, flow) * 0.28) / max(vFurToZ.w, 1e-4) * (1.0 - lockFine);
   }
   if (shortly > 0.0) {
     float hairCell = uFurCell * 0.6, hairFine = smoothstep(0.35, 1.0, pixel / hairCell);
@@ -239,17 +280,16 @@ const FRAGMENT_BODY = /* glsl */ `
       tone *= 1.0 + hair * 0.62 * shortly;
     }
   }
-  // Short and gone where something sits on it.
-  cover *= smoothstep(0.03, 0.2, vFurToY.w);
   if (cover < 0.02) discard;
 
   // Light carried through pale hair fills its roots: white fur is not grey at the skin.
   float pale = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-  float held = mix(tone, 1.0, pale * 0.22) * (1.0 + locks * mix(0.34, 0.24, pale));
+  float held = mix(tone, 1.0, clamp(pale * 0.75, 0.0, 0.6)) * 1.06 * (1.0 + locks * mix(0.34, 0.24, pale));
   // In its own shadow a coat is richer, not greyer.
   diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.0 + (1.0 - held) * 0.35)) * held;
   vec3 tip = uFurTipOwn > 0.5 ? uFurTip : min(diffuseColor.rgb * 1.3 + 0.025, vec3(1.0));
   diffuseColor.rgb = mix(diffuseColor.rgb, tip, clamp(tips, 0.0, 1.0) * uFurTipMix);
+  diffuseColor.rgb *= mix(vec3(1.0), furHue > 0.0 ? vec3(1.16, 0.95, 0.8) : vec3(0.9, 1.03, 1.12), clamp(abs(furHue) * 1.5, 0.0, 0.6));
   diffuseColor.a = cover;
 }
 `;
@@ -264,13 +304,13 @@ export function underFur(skin: THREE.Material, fur: THREE.Material) {
   skin.onBeforeCompile = shader => {
     if (marks) markedShader(shader, marks);
     shader.uniforms.uFurLength = uFurLength;
-    shader.vertexShader = `attribute float furKeep;\nattribute float furSize;\nuniform float uFurLength;\n${shader.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
-transformed -= normalize(normal) * uFurLength * clamp(furSize * ${SIZE_SHARE.toFixed(3)} / uFurLength, 0.12, 2.2) * (0.16 + furKeep * 0.42);`).replace("#include <project_vertex>", `#include <project_vertex>
+    shader.vertexShader = `attribute float furKeep;\nattribute float furSize;\nattribute float furEnd;\nuniform float uFurLength;\n${shader.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+transformed -= normalize(normal) * uFurLength * clamp(furSize * ${FINE_SHARE.toFixed(3)} / uFurLength, ${FINE_LEAST.toFixed(2)}, 2.2) * (0.16 + furKeep * 0.42) + normalize(normal) * furEnd * furSize * 0.6;`).replace("#include <project_vertex>", `#include <project_vertex>
 // And a little further from the reader than it is, where only its depth is asked: in a crease the hair is always in front of it.
 vec4 furBehind = projectionMatrix * vec4(mvPosition.xyz * (1.0 + uFurLength * 0.45 * length(modelMatrix[0].xyz) / max(length(mvPosition.xyz), 1e-4)), 1.0);
 gl_Position.z = furBehind.z / furBehind.w * gl_Position.w;`)}`;
   };
-  skin.customProgramCacheKey = () => (marks ? "yumi-under-fur-3-marked-1" : "yumi-under-fur-3");
+  skin.customProgramCacheKey = () => (marks ? "yumi-under-fur-6-marked-1" : "yumi-under-fur-6");
   skin.needsUpdate = true;
 }
 
@@ -286,7 +326,7 @@ export function fineFurMaterial(coat: THREE.MeshStandardMaterial, unit: number, 
   const o = { ...FINE_DEFAULTS, ...options };
   const material = coat.clone();
   const uniforms: FineUniforms = {
-    uFurLength: { value: Math.min(unit * o.length, size * SIZE_SHARE) }, uFurCell: { value: unit * o.length * o.spacing },
+    uFurLength: { value: Math.min(unit * o.length * DOWN, size * FINE_SHARE) }, uFurCell: { value: unit * o.length * o.spacing },
     uFurRadius: { value: o.thickness * 0.5 }, uFurLean: { value: o.lean }, uFurRoot: { value: o.root }, uFurClump: { value: o.clump },
     uFurTip: { value: new THREE.Color(o.tip ?? 0xffffff) }, uFurTipMix: { value: o.tipMix }, uFurTipOwn: { value: o.tip == null ? 0 : 1 },
     uFurFlow: { value: new THREE.Vector3(...o.flow).normalize() }, uFurKeepCount: { value: 0 },
@@ -311,6 +351,6 @@ gl_Position.z = furIn.z / furIn.w * gl_Position.w;`);
       .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal = normalize(normal + furTilt * 0.55);\n// Never turned away from the reader: past the edge, sheen has no end and comes out white.\nnormal = normalize(normal + normalize(vViewPosition) * max(0.0, 0.16 - dot(normal, normalize(vViewPosition))));")
       .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.specularF90 = min(material.specularF90, 0.22);\n#ifdef USE_SHEEN\nmaterial.sheenColor = mix(diffuseColor.rgb, vec3(1.0), 0.18) * max(material.sheenColor.r, max(material.sheenColor.g, material.sheenColor.b));\n#endif");
   };
-  material.customProgramCacheKey = () => (marks ? "yumi-fur-fine-10-marked-1" : "yumi-fur-fine-10");
+  material.customProgramCacheKey = () => (marks ? "yumi-fur-fine-22-marked-1" : "yumi-fur-fine-22");
   return material;
 }

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 import { lookOf } from "./outfitKit";
+import { again } from "./shapes";
 
 /* =========================================================
    Still parts, drawn together (2026-12-11, Chi: 為什麼手機使用時卡卡的)
@@ -98,7 +99,7 @@ function gatherInto(carrier: THREE.Object3D, cloth: boolean) {
        unless something that moves has it too: a soul may be about to light
        that one up. */
     const key = [held.has(material) ? material.uuid : lookOf(material), shapeOf(part.mesh.geometry), part.mesh.layers.mask, part.mesh.castShadow, part.mesh.receiveShadow].join("|");
-    const end = cloth ? endOf(part.mesh.geometry.clone().applyMatrix4(part.toCarrier)) : "";
+    const end = cloth ? endOf(again(part.mesh.geometry).applyMatrix4(part.toCarrier)) : "";
     const whole = `${key}|${end}`;
     alike.set(whole, [...(alike.get(whole) ?? []), part]);
   }
@@ -107,7 +108,7 @@ function gatherInto(carrier: THREE.Object3D, cloth: boolean) {
   for (const parts of alike.values()) {
     if (parts.length < 2) continue;
     const pieces = parts.map(({ mesh, toCarrier }) => {
-      const geometry = mesh.geometry.clone();
+      const geometry = again(mesh.geometry);
       if (!geometry.index) geometry.setIndex(Array.from({ length: geometry.attributes.position.count }, (_, i) => i));
       geometry.applyMatrix4(toCarrier);
       // Mirrored: three turns such a mesh's faces round as it draws it, so they are turned here.

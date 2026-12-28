@@ -6,7 +6,7 @@ import { bake, group, mesh, phys, std, taperedTube } from "../outfitKit";
 import { real } from "../realism";
 import { carved, coatMaterial, growsIn, growsOut } from "../skin/field";
 import { animal } from "./creatures";
-import { ball, eyeball, fox, foxFoot, frontOf, leaf, lock, noseGeometry, stroke, tube, type FoxEyes, type FoxHead, type V3 } from "./foxShape";
+import { ball, eyeball, fox, foxFoot, frontOf, HAIR, leaf, lock, noseGeometry, stroke, tube, type FoxEyes, type FoxHead, type V3 } from "./foxShape";
 import { blush, jade, leaf as leafOf } from "./leafShape";
 import { cane, wood, type Bamboo } from "./woodShape";
 
@@ -47,11 +47,11 @@ type PandaHeadLook = { coat: PandaCoat; eyes: FoxEyes; /** 0 a cub .. 1 grown. *
 
 /** An ear, its root at the origin, up +Y, open to +Z: broad at its foot, its end a blunt point; white at the rim, dark in the cup. */
 function pandaEar(coat: PandaCoat, h: number, side: number) {
-  const shell = leaf(fox(coat.pale, 0.62), [[0, -0.1], [0.16, -0.08], [0.212, 0.03], [0.222, h * 0.3], [0.205, h * 0.56], [0.158, h * 0.8], [0.084, h * 0.96], [0, h]], 0.42);
+  const shell = leaf(fox(coat.pale, 0.62, HAIR.ear), [[0, -0.1], [0.16, -0.08], [0.212, 0.03], [0.222, h * 0.3], [0.205, h * 0.56], [0.158, h * 0.8], [0.084, h * 0.96], [0, h]], 0.42);
   // Rust behind and at its foot, where it comes out of its crown.
-  const back = leaf(fox(coat.fur, 0.6), [[0, -0.1], [0.17, -0.06], [0.2, h * 0.24], [0.176, h * 0.56], [0.11, h * 0.82], [0, h * 0.95]], 0.4);
+  const back = leaf(fox(coat.fur, 0.6, HAIR.ear), [[0, -0.1], [0.17, -0.06], [0.2, h * 0.24], [0.176, h * 0.56], [0.11, h * 0.82], [0, h * 0.95]], 0.4);
   back.position.z = -0.034;
-  const cup = carved(leaf(fox(0x6e3222, 0.3), [[0, 0.0], [0.1, 0.02], [0.142, h * 0.18], [0.142, h * 0.4], [0.112, h * 0.62], [0.06, h * 0.78], [0, h * 0.84]], 0.56));
+  const cup = carved(leaf(fox(0x6e3222, 0.3, HAIR.none), [[0, 0.0], [0.1, 0.02], [0.142, h * 0.18], [0.142, h * 0.4], [0.112, h * 0.62], [0.06, h * 0.78], [0, h * 0.84]], 0.56));
   cup.position.set(side * 0.004, 0.015, 0.078);
   const hair = fox(coat.pale, 0.7);
   const tufts = [
@@ -130,7 +130,7 @@ export function pandaHeadShape(o: PandaHeadLook): FoxHead {
   for (const side of SIDES) head.add(stroke(lip, [on(0, tipY - 0.078), on(side * 0.04, tipY - 0.096), on(side * 0.086, tipY - 0.09), on(side * 0.122, tipY - 0.06)], 0.0085, 9));
 
   // Its cheeks stand out in five long locks, white, swept down and back.
-  const f = o.ruff, long = fox(coat.pale, 1.1);
+  const f = o.ruff, long = fox(coat.pale, 1.1, HAIR.ruff);
   for (const side of SIDES) for (let i = 0; i < 5; i += 1) {
     const t = i / 4, a = 0.02 - t * 1.2, c = Math.cos(a), d = Math.sin(a), l = (0.27 + 0.1 * f) * [0.86, 1.04, 1.1, 0.94, 0.72][i];
     const from: V3 = [side * (0.17 + c * 0.2), -0.07 + d * 0.15, lerp(0.0, 0.1, t)];
@@ -166,15 +166,15 @@ export function pandaRings(n: number, o: { rust?: number; pale?: number; tip?: n
   stops.push([end + 0.01, tip], [1, tip]);
   return stops;
 }
-/** Its tail's fur, in those colours. */
+/** Its tail's fur, in those colours: shorter than a fox's, for a tail that is round at its end. */
 export const pandaBrush = (stops: ReadonlyArray<readonly [number, number]>, long = 1.35, glow?: THREE.ColorRepresentation) =>
-  real(coatMaterial(mapped(std(0xffffff, 0, 0.8, glow === undefined ? {} : { emissive: glow, emissiveIntensity: 0.1 }), along(stops))), { fur: { fine: true, long } });
+  real(coatMaterial(mapped(std(0xffffff, 0, 0.8, glow === undefined ? {} : { emissive: glow, emissiveIntensity: 0.1 }), along(stops))), { fur: { fine: true, long, hair: HAIR.brush, blunt: true } });
 /** As thick nearly all its length, round at its end. */
 export const pandaTail = (r: number) => (t: number) => r * (0.5 + 0.5 * Math.min(1, t / 0.2) ** 0.7) * (0.94 + 0.08 * Math.sin(t * Math.PI)) * (t > 0.86 ? Math.sqrt(Math.max(0.02, 1 - ((t - 0.86) / 0.145) ** 2)) : 1);
 
 /** A front leg hanging down -Y from its shoulder, black, its paw turned in. */
 export function pandaLeg(length: number, r: number, coat: PandaCoat, side: number, o: { claw?: THREE.Material | null; top?: THREE.Material } = {}) {
-  const dark = fox(coat.dark, 0.6);
+  const dark = fox(coat.dark, 0.6, HAIR.paw);
   const foot = turned(foxFoot(dark, r * 1.42, o.claw), 0, -side * 0.22);
   foot.position.set(0, -length - r * 0.4, r * 0.5);
   return group(

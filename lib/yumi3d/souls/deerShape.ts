@@ -7,7 +7,7 @@ import { shapes } from "../shapes";
 import { coatSpot, faceMarked } from "../realism/faceMarks";
 import { carved, growsOut } from "../skin/field";
 import { animal } from "./creatures";
-import { ball, eyeball, fox, frontOf, insideOf, leaf, noseGeometry, stroke, tube, type FoxEyes, type FoxHead, type V3 } from "./foxShape";
+import { ball, eyeball, fox, frontOf, HAIR, insideOf, leaf, noseGeometry, stroke, tube, type FoxEyes, type FoxHead, type V3 } from "./foxShape";
 import { sheet } from "./insectShape";
 import { blush, jade, leaf as leafOf, through } from "./leafShape";
 import { hash, TAU } from "./soul";
@@ -101,15 +101,15 @@ export function sheaf(look: Hair, from: V3, to: V3, wide: V3, n: number, r: numb
  * chocolate, lighter where it ends.
  */
 function deerEar(coat: DeerCoat, h: number, side: number, stuff: THREE.Material) {
-  const shell = leaf(fox(coat.fur, 0.7), [[0, -0.08], [0.075, -0.06], [0.1, 0.02], [0.142, h * 0.24], [0.16, h * 0.44], [0.144, h * 0.66], [0.102, h * 0.86], [0.06, h * 0.98], [0.026, h * 1.07], [0, h * 1.1]], 0.46);
-  const cup = carved(leaf(fox(0x8d6b5e, 0.34), [[0, 0.02], [0.05, 0.04], [0.086, h * 0.24], [0.1, h * 0.44], [0.082, h * 0.64], [0.04, h * 0.8], [0, h * 0.88]], 0.6));
+  const shell = leaf(fox(coat.fur, 0.7, HAIR.ear), [[0, -0.08], [0.075, -0.06], [0.1, 0.02], [0.142, h * 0.24], [0.16, h * 0.44], [0.144, h * 0.66], [0.102, h * 0.86], [0.06, h * 0.98], [0.026, h * 1.07], [0, h * 1.1]], 0.46);
+  const cup = carved(leaf(fox(0x8d6b5e, 0.34, HAIR.none), [[0, 0.02], [0.05, 0.04], [0.086, h * 0.24], [0.1, h * 0.44], [0.082, h * 0.64], [0.04, h * 0.8], [0, h * 0.88]], 0.6));
   cup.position.set(-side * 0.012, 0.015, 0.08);
   const mid = (k: number) => new THREE.Color(coat.fur).lerp(new THREE.Color(coat.tan), k);
   // Down, as the ear is held (deerHeadShape turns it out to its side by HELD).
   const dx = side * Math.sin(HELD), dy = -Math.cos(HELD), edge = [0.085, 0.122, 0.142, 0.146, 0.126, 0.09];
   const at = (t: number, deep = 0.8, down = 0): V3 => { const k = Math.max(0, t) * (edge.length - 1), f = Math.floor(Math.min(k, edge.length - 1.001)); return [side * lerp(edge[f], edge[f + 1], k - f) * deep + dx * down, h * (0.05 + t * 0.84) + dy * down, 0.006]; };
   // The hair of its lower edge: a soft fold of it, and what falls from that.
-  const fold = tube(fox(coat.fur, 1.8), [at(-0.02, 0.5, 0.03), at(0.24, 0.62, 0.05), at(0.5, 0.66, 0.036), at(0.78, 0.6, 0.0)], [0.05, 0.062, 0.052, 0.026], 10);
+  const fold = tube(fox(coat.fur, 1.8, HAIR.ruff), [at(-0.02, 0.5, 0.03), at(0.24, 0.62, 0.05), at(0.5, 0.66, 0.036), at(0.78, 0.6, 0.0)], [0.05, 0.062, 0.052, 0.026], 10);
   const falls = [hairOf(stuff, coat.fur, mid(0.7)), hairOf(stuff, mid(0.1), mid(0.95)), hairOf(stuff, coat.dark, mid(0.35))], hairs: THREE.Object3D[] = [];
   for (let i = 0; i < 13; i += 1) {
     const t = i / 12, far = (0.37 - 0.18 * t) * (0.88 + hash(i * 5 + 1) * 0.28), from = at(t), sway = (hash(i * 17 + 9) - 0.5) * 0.08;
@@ -188,7 +188,7 @@ export function deerHeadShape(o: DeerHeadLook): FoxHead {
   for (const side of SIDES) head.add(stroke(lip, [on(0, tipY - 0.068), on(side * 0.034, tipY - 0.083), on(side * 0.072, tipY - 0.078), on(side * 0.102, tipY - 0.054)], 0.0074, 7));
 
   // The hair of its cheeks: a ruff of long fur in its face's own markings, and hair falling off it from behind its eye to its throat.
-  const long = fox(coat.fur, 1.7), sandy = new THREE.Color(coat.fur).lerp(new THREE.Color(coat.tan), 0.6), falling: THREE.Object3D[] = [];
+  const long = fox(coat.fur, 1.7, 1.1), sandy = new THREE.Color(coat.fur).lerp(new THREE.Color(coat.tan), 0.6), falling: THREE.Object3D[] = [];
   const falls = [hairOf(stuff, coat.fur, sandy), hairOf(stuff, sandy, coat.brow), hairOf(stuff, coat.brow, coat.pale)];
   for (const side of SIDES) {
     head.add(

@@ -251,8 +251,10 @@ export default function PetShowcase({ copy, family, language, cta }: {
 
   /* At home on Yumi. Made in a quiet moment from the first word on, so it is
      ready behind the egg by the time somebody is out of it, and shown once
-     they have been seen for a moment where they hatched. */
-  const wanted = near && !!id && (fed.length > 0 || phase === "met");
+     they have been seen for a moment where they hatched. Not while the egg's
+     own stage is being made: each waited for the other in the driver, and the
+     page for both (a second, in a browser new to them; 2026-12-27). */
+  const wanted = near && !!id && ((fed.length > 0 && live) || phase === "met");
   useEffect(() => {
     const canvas = homeCanvasRef.current;
     if (!wanted || !id || !canvas || stillness()) return;
