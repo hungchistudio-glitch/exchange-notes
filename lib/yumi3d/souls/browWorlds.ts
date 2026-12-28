@@ -3,7 +3,8 @@ import * as THREE from "three";
 import { TUBE_FRONT } from "../anatomy";
 import { bake, glaze, group, mesh, phys, std } from "../outfitKit";
 import { shapes } from "../shapes";
-import { animal, MiniEye, Tendril } from "./creatures";
+import { lying, stained } from "../skin/field";
+import { animal, furred, MiniEye, Tendril } from "./creatures";
 import { box, car, lampMaterial } from "./toys";
 import { Glow, Motes, Puffs, Ripple } from "./props";
 import { bump, clamp01, hash, hold, mix, smooth, Spring, TAU, type Piece, type SoulBuilder } from "./soul";
@@ -350,11 +351,11 @@ export const BROW_SOULS: Record<string, SoulBuilder> = {
     const world = piece.part("world");
     const fur = { fur: 0xe39a4f, pale: 0xfff1dd, ears: "point" as const, muzzle: 0.17 };
     const head = animal(fur);
-    const coat = phys(0xe39a4f, { roughness: 0.85, sheen: 0.8 });
-    const body = mesh(shapes.capsule(0.026, 0.045, 6, 14), coat);
+    const coat = furred(0xe39a4f);
+    const body = lying(mesh(shapes.capsule(0.026, 0.045, 6, 14), coat), { way: [0.35, 1, 0] });
     body.rotation.z = Math.PI / 2;
     const legs = [-0.03, -0.018, 0.018, 0.03].map((x, i) => {
-      const leg = group(mesh(shapes.capsule(0.0065, 0.022, 4, 8), coat, 0, -0.016));
+      const leg = group(lying(mesh(shapes.capsule(0.0065, 0.022, 4, 8), coat, 0, -0.016), { way: [0, -1, 0], long: 0.8 }));
       leg.position.set(x, -0.016, i % 2 ? 0.012 : -0.012);
       return leg;
     });
@@ -481,11 +482,12 @@ export const BROW_SOULS: Record<string, SoulBuilder> = {
   "s33v4-orbital-bamboo": piece => {
     const world = piece.part("world");
     const look = animal({ fur: 0xf7f4ec, pale: 0xffffff, ears: "round", inner: 0x16181b, muzzle: 0.17, paws: true });
-    const black = phys(0x191b1f, { roughness: 0.85, sheen: 0.5 });
-    look.ears.forEach(ear => ear.traverse(child => { if (child instanceof THREE.Mesh) child.material = black; }));
+    const black = furred(0x191b1f);
+    // (Black all over, the hollow too.)
+    look.ears.forEach(ear => ear.traverse(child => { if (child instanceof THREE.Mesh) { child.material = black; if (child.userData.carve) lying(child, {}); } }));
     for (const side of [-1, 1]) {
-      const patch = mesh(shapes.sphere(0.12, 14, 10), black, side * 0.22, 0.06, 0.37);
-      patch.scale.set(0.85, 1.15, 0.5);
+      const patch = stained(mesh(shapes.sphere(0.12, 14, 10), black, side * 0.22, 0.05, 0.42));
+      patch.scale.set(1.05, 1.4, 1);
       patch.rotation.z = side * 0.4;
       look.head.add(patch);
     }

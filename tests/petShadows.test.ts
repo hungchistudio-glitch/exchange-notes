@@ -8,6 +8,7 @@ import { COMPANION_ITEMS, HATCHLING_ITEMS, isLittleOne } from "@/lib/shop/compan
 import { shopItem } from "@/lib/shop/catalog";
 import { petShadow } from "@/lib/shop/petShadows";
 import { buildCreature } from "@/lib/yumi3d/outfit";
+import { HAIRS } from "@/lib/yumi3d/realism/light";
 
 /* =========================================================
    The shadows in the evolution capsules (Chi, 2026-12-15: 膠囊裡是寵物
@@ -49,8 +50,8 @@ function shadowOf(id: string, stage: number, px: number): Uint8Array {
   const visit = (object: THREE.Object3D) => {
     if (!object.visible) return;
     const mesh = object as THREE.Mesh;
-    // (What is drawn many times over is put where it goes by the graphics card: a coat's hairs, realism/hairs.ts. Its down is outline enough.)
-    if (mesh.isMesh && mesh.layers.mask !== 0 && !(mesh as THREE.InstancedMesh).isInstancedMesh && !(mesh.geometry as THREE.InstancedBufferGeometry).isInstancedBufferGeometry) {
+    // (A coat's hairs, wool and feathers are put where they go by the graphics card: realism/hairs.ts, tufts.ts. Its skin is outline enough.)
+    if (mesh.isMesh && mesh.layers.mask !== 0 && !(mesh as THREE.InstancedMesh).isInstancedMesh && mesh.name !== HAIRS) {
       const pale = LOOKED_THROUGH.has(id) && stage < 2 && glass(mesh);
       const { index } = mesh.geometry, count = index ? index.count : mesh.geometry.attributes.position.count;
       for (let i = 0; i < count; i += 1) {

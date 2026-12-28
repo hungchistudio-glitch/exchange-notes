@@ -13,7 +13,7 @@ import type { YumiSceneHandle } from "../scene";
    start at once.
 
    So the home makes them while it is idle, as soon as a pet it shows is
-   ready (HomeFamily), one form a task, and the studio takes them
+   ready (HomeFamily), a slice at a time, and the studio takes them
    (`takePrepared`) instead of building its own. They are plain objects
    until a renderer draws them, so one left untaken costs no GPU memory and
    is simply dropped for the next. A tap before they are made builds them in
@@ -30,6 +30,8 @@ type Prepared = { key: string; from: THREE.Object3D; to: THREE.Object3D };
 
 let prepared: Prepared | null = null;
 let preparing: string | null = null;
+/** The one being made this moment, and what settles once it is made, or will not be. */
+let begun: { key: string; made: Promise<void> } | null = null;
 
 const keyOf = (id: string, from: number, to: number) => `${id}@${from}>${to}`;
 
@@ -39,26 +41,31 @@ export function prepareEvolution(id: string, from: number, to: number, scene?: (
   if (prepared?.key === key || preparing === key) return () => {};
   preparing = key;
   const cancel = prepareWhenIdle(async () => {
+    let made = () => {};
+    begun = { key, made: new Promise(resolve => { made = resolve; }) };
     try {
-      const [{ buildCreature }, { loadSkin, soon }] = await Promise.all([import("../outfit"), import("../skin/baked")]);
+      const [{ makeCreature }, { unhurried }, { loadSkin, soon }] = await Promise.all([import("../outfit"), import("../realism/making"), import("../skin/baked")]);
       await soon([loadSkin(id, from), loadSkin(id, to)]);
-      if (preparing !== key) return;
-      const old = buildCreature(id, from);
-      await nextTask();
-      if (preparing !== key || !old) return;
-      const next = buildCreature(id, to);
+      const wanted = () => preparing === key;
+      if (!wanted()) return;
+      const old = await unhurried(makeCreature(id, from), nextTask, wanted);
+      if (!old) return;
+      const next = await unhurried(makeCreature(id, to), nextTask, wanted);
       if (!next) return;
       await Promise.all([old, next].map(form => (form.userData.ready as Promise<unknown> | undefined)?.catch(() => {})));
-      if (preparing === key) prepared = { key, from: old, to: next };
+      if (wanted()) prepared = { key, from: old, to: next };
+      made();
       /* The studio's own code too, in a task of its own: run after the tap,
          its modules were a third of a second before the film could start
          (2026-12-19). */
       await nextTask();
-      if (preparing === key) await import("./studio");
+      if (wanted()) await import("./studio");
       // The old one is on her already.
-      if (preparing === key) await scene?.()?.compileAhead?.(next);
+      if (wanted()) await scene?.()?.compileAhead?.(next);
     } finally {
+      made();
       if (preparing === key) preparing = null;
+      if (begun?.key === key) begun = null;
     }
   });
   return () => {
@@ -67,9 +74,11 @@ export function prepareEvolution(id: string, from: number, to: number, scene?: (
   };
 }
 
-/** The two forms made ahead for this evolution, once; null when they were not. */
-export function takePrepared(id: string, from: number, to: number): { from: THREE.Object3D; to: THREE.Object3D } | null {
-  if (prepared?.key !== keyOf(id, from, to)) return null;
+/** The two forms made ahead for this evolution, once; null when they were not. Being made this moment, they are waited for: what is left of them is less than both of them again. */
+export async function takePrepared(id: string, from: number, to: number): Promise<{ from: THREE.Object3D; to: THREE.Object3D } | null> {
+  const key = keyOf(id, from, to);
+  if (begun?.key === key) await begun.made;
+  if (prepared?.key !== key) return null;
   const { from: old, to: next } = prepared;
   prepared = null;
   return { from: old, to: next };
@@ -78,4 +87,5 @@ export function takePrepared(id: string, from: number, to: number): { from: THRE
 export function resetPreparedForTests() {
   prepared = null;
   preparing = null;
+  begun = null;
 }

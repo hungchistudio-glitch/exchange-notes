@@ -149,6 +149,8 @@ export type PieceLife = {
   out(away: boolean): void;
   /** True while it has a soul whose code has not come yet (souls/registry.ts). */
   readonly wantsSoul: boolean;
+  /** What its soul has brought it (realism/, `coating`). */
+  readonly brought: readonly THREE.Object3D[];
   /** Gives it its soul, once that is here. What the soul brought, for the scene to compile, then `begin`. */
   takeSoul(): { brought: readonly THREE.Object3D[]; begin(): void } | null;
   /** What it sounds like under a finger. */
@@ -826,7 +828,8 @@ type Driven = { object: THREE.Object3D; mark: LifeMark; base: { position: THREE.
  * 2026-12-09). `objects` are what the outfit rig added for it. Emitters and
  * lights are added to the marked parts here.
  */
-export function bringPieceToLife(id: string, objects: THREE.Object3D[]): PieceLife | null {
+/** `soulAfter`: its soul is given to it later (`takeSoul`), also where its code is here already. (One built alive has its own from the start.) */
+export function bringPieceToLife(id: string, objects: THREE.Object3D[], soulAfter = false): PieceLife | null {
   // Built by itself (a hatching, a card): made real here, if it was not as it went on (realism/).
   realise(objects, id);
   if (!objects.length) return null;
@@ -898,7 +901,7 @@ export function bringPieceToLife(id: string, objects: THREE.Object3D[]): PieceLi
   let soul: Soul | null = null;
   const around = { ...ALONE, world: soulWorld(), cloth: cloths[0]?.gesture ?? null };
   const piece = souled ? new Piece(id, objects) : null;
-  const build = own ?? (souled ? soulFor(id) : null);
+  const build = own ?? (souled && !soulAfter ? soulFor(id) : null);
   if (piece && build) soul = new Soul(piece, build);
   // What its soul brought counts too: fur on its smallest parts gives way if it would be too heavy.
   if (soul) lighten(objects);
@@ -908,6 +911,7 @@ export function bringPieceToLife(id: string, objects: THREE.Object3D[]): PieceLi
     voice,
     get probe() { return probe; },
     get wantsSoul() { return !!piece && !soul; },
+    get brought() { return piece?.extras ?? []; },
     takeSoul() {
       const late = piece && !soul ? soulFor(id) : null;
       if (!piece || !late) return null;

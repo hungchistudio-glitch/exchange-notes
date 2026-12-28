@@ -1,7 +1,9 @@
 import * as THREE from "three";
 
 import { group, mesh, phys, std } from "../outfitKit";
+import { HAIRS } from "../realism/light";
 import { shapes } from "../shapes";
+import { lying, stained } from "../skin/field";
 import { animal, bird, crab, furred, insect, lizard, MiniEye, Tendril, toward, type Animal, type AnimalLook } from "./creatures";
 import { Glow, Motes, Puffs } from "./props";
 import { SOUL_GROUPS } from "./registry";
@@ -137,9 +139,12 @@ export const LODGER_SOULS: Record<string, SoulBuilder> = {
       });
     const pet = piece.extras[piece.extras.length - 1].children[0];
     pet.add(nut);
-    for (const x of [-0.16, 0, 0.16]) {
-      const stripe = mesh(shapes.capsule(0.028, 0.3, 4, 8), dark, x, 0.43 - Math.abs(x) * 0.35, 0.12);
-      stripe.rotation.x = Math.PI / 2 - 0.5;
+    for (const x of [-0.23, 0, 0.23]) {
+      // (In its hair: a marking from its brow over its crown, tapering at both ends, deep enough to be found wherever its head is
+      // round, and as wide as a few tufts: a narrower one came out as spots.)
+      const stripe = stained(mesh(shapes.sphere(1, 16, 12), dark, x, 0.43 - Math.abs(x) * 0.2, 0.16));
+      stripe.scale.set(x ? 0.056 : 0.066, 0.12, x ? 0.29 : 0.34);
+      stripe.rotation.x = 0.36;
       pet.children[0].add(stripe);
     }
     return f => {
@@ -271,7 +276,11 @@ export const LODGER_SOULS: Record<string, SoulBuilder> = {
     const look = animal({ fur: 0xf1ddba, pale: 0xfff3df, ears: "small", inner: 0xd9a58c, muzzle: 0.22, paws: true });
     const face = piece.bring(pompom, group(look.group));
     const uncurl = new Spring(0, 1.2, 0.45);
+    // The pompom's own stray hairs (realism/yarn.ts) would be over its face: its spines stand there instead.
+    const wisps = pompom.getObjectByName(HAIRS);
+    if (wisps) piece.whenStill(() => { wisps.visible = true; });
     return f => {
+      if (wisps) wisps.visible = false;
       const k = clamp01(uncurl.to(f.awake > 0.4 && f.joy < 0.75 ? 1 : 0, f.dt));
       // Startled, it is a ball again, all spines; then it looks to see who it was.
       const bristle = 1 + f.joy * 0.7 + Math.sin(f.t * 1.6) * 0.05;
@@ -328,7 +337,7 @@ export const LODGER_SOULS: Record<string, SoulBuilder> = {
         eye.scale.y *= 1 - slow * 0.9;
         const pupil = eye.getObjectByName("life-pupil");
         // Slits by day, round at night.
-        if (pupil) pupil.scale.set(mix(0.32, 1, Math.max(f.night, f.joy)), 1.15, 0.7);
+        if (pupil) { pupil.scale.x = mix(0.32, 1, Math.max(f.night, f.joy)); pupil.scale.y = 1.15; }
       }
       pet.head.rotation.z += Math.sin(f.c * 0.5) * 0.14 * out;
     }),
@@ -338,7 +347,8 @@ export const LODGER_SOULS: Record<string, SoulBuilder> = {
     const hat = piece.part("hat");
     const look = animal({ fur: 0x9a6f47, pale: 0xf1e2c6, ears: "tuft", inner: 0x7a5434, iris: 0xf7b52c, eye: 0.16, beak: 0x4a3a2a, muzzle: 0, wide: 1.12 });
     for (const side of [-1, 1]) {
-      const disc = mesh(shapes.sphere(0.23, 18, 12), furred(0xf1e2c6), side * 0.2, 0.06, 0.32);
+      // (Its face is two dishes of fine feathers, each spreading from its eye.)
+      const disc = lying(mesh(shapes.sphere(0.23, 18, 12), furred(0xf1e2c6), side * 0.2, 0.06, 0.32), { from: [0, 0, 0.26], long: 0.7 });
       disc.scale.set(1, 1.1, 0.42);
       look.head.add(disc);
     }
@@ -349,7 +359,7 @@ export const LODGER_SOULS: Record<string, SoulBuilder> = {
     const bib = mesh(shapes.sphere(0.34, 18, 14), furred(0xf1e2c6), 0, 0.4, 0.14);
     bib.scale.set(0.9, 1.1, 0.8);
     const wings = [-1, 1].map(side => {
-      const leaf = mesh(shapes.sphere(0.3, 16, 12), furred(0x7a5434), side * 0.03, -0.2, 0);
+      const leaf = lying(mesh(shapes.sphere(0.3, 16, 12), furred(0x7a5434), side * 0.03, -0.2, 0), { way: [0, -1, -0.15], long: 1.7 });
       leaf.scale.set(0.3, 1.1, 0.8);
       const wing = group(leaf);
       wing.position.set(side * 0.38, 0.62, -0.02);
@@ -475,12 +485,13 @@ export const LODGER_SOULS: Record<string, SoulBuilder> = {
     const look = animal({ fur: 0xe7d9bd, pale: 0xf6ecd8, ears: "none", muzzle: 0.17, nose: 0x3a2a20, wide: 1.1 });
     const mask = furred(0x54412f);
     for (const side of [-1, 1]) {
-      const patch = mesh(shapes.capsule(0.065, 0.14, 4, 10), mask, side * 0.25, 0.02, 0.36);
+      const patch = stained(mesh(shapes.sphere(1, 16, 12), mask, side * 0.27, 0.01, 0.38));
+      patch.scale.set(0.075, 0.18, 0.14);
       patch.rotation.set(0, side * 0.5, side * 1.15);
       look.head.add(patch);
     }
     look.eyes.forEach(eye => { eye.position.z += 0.05; });
-    look.head.add(mesh(shapes.sphere(0.46, 20, 16), coat, 0, 0.06, -0.07));
+    look.head.add(lying(mesh(shapes.sphere(0.46, 20, 16), coat, 0, 0.06, -0.07), { from: [0, 0.3, 0.42], long: 1.5 }));
     // It hangs from the front of the brim by its arms, its back to her.
     const body = mesh(shapes.capsule(0.27, 0.34, 8, 18), coat, 0, -0.62, -0.08);
     const bib = mesh(shapes.sphere(0.22, 16, 12), furred(0xc9b592), 0, -0.6, 0.1);
@@ -491,6 +502,8 @@ export const LODGER_SOULS: Record<string, SoulBuilder> = {
       const arm = group(limb);
       for (const c of [-0.05, 0, 0.05]) { const one = mesh(shapes.capsule(0.017, 0.11, 3, 6), claw, c, 0.76, 0.04); one.rotation.x = 0.7; arm.add(one); }
       arm.position.set(side * 0.24, -0.42, -0.06);
+      // Built held out: hung as it hangs, its arms are inside its head, and what is inside is no part of its skin.
+      arm.rotation.z = side * -1.5;
       return arm;
     });
     const legs = [-1, 1].map(side => {
@@ -507,6 +520,8 @@ export const LODGER_SOULS: Record<string, SoulBuilder> = {
     trunk.rotation.x = -0.72;
     for (const part of [body, bib, ...legs]) part.position.y += 0.2;
     const sloth = piece.bring(hat, group(group(trunk, ...arms, look.group)));
+    // Its hair is long, and lies the way it hangs.
+    sloth.userData.shaggy = 1.5;
     const bugs = new Motes(piece, hat, 6, shapes.sphere(0.01, 8, 6), std(0xfff3a0, 0, 0.3, { emissive: 0xffe66a, emissiveIntensity: 1 }));
     const glows = [0, 1, 2].map(() => new Glow(piece, hat, 0xffe98a, 0.14));
     return f => {

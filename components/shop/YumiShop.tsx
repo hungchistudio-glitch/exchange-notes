@@ -218,6 +218,8 @@ export default function YumiShop({
      its shelf, its name on the bar and the wardrobe's count would all say who
      is inside while it is still rocking. */
   const unopened = useRef<HatchResult | null>(null);
+  /** The wardrobe it came with, for a press on "Wear it" before the page has taken that in. */
+  const cameWith = useRef<WardrobeState | null>(null);
   /* Left before it opened: the shell comes off Yumi everywhere all the same. */
   useEffect(() => () => {
     const left = unopened.current;
@@ -697,6 +699,7 @@ export default function YumiShop({
       const [result, shown] = await Promise.all([wallet.hatch(egg.id), loadReveal().then(() => true, () => false)]);
       if (!result.item) { setState(result.state); setNotice(eggHint); return; }
       unopened.current = result;
+      cameWith.current = result.state;
       setHatchedWear(null);
       if (shown) { setHatchedId(result.item); return; }
       // No signal for the scene it opens in: said in words.
@@ -716,14 +719,19 @@ export default function YumiShop({
   function wearHatched(goingHome?: string | null) {
     const item = shopItem(hatchedId);
     if (!item || pendingWrite.current) return;
-    const withItem = { ...state.outfit, [item.slot]: item.id };
+    /* Its key is there a frame or more before this page has been drawn again with
+       it among hers. Pressed in between, it was left out as somebody else's, and
+       the reveal said she wore it (2026-12-28). */
+    tellHatched();
+    const mine = state.owned.includes(item.id) ? state : cameWith.current ?? state;
+    const withItem = { ...mine.outfit, [item.slot]: item.id };
     // Every seat beside her taken: asked on the reveal first.
-    const [first] = seatsFor(state.outfit, withItem);
+    const [first] = seatsFor(mine.outfit, withItem);
     if (first?.full && goingHome === undefined) { setHatchedSeat(first); return; }
     setHatchedSeat(null);
     setHatchedWear("wearing");
     void runWrite(async () => {
-      await save(withItem, state, copy.saved, first ? { seat: first, goingHome: goingHome ?? null } : undefined);
+      await save(withItem, mine, copy.saved, first ? { seat: first, goingHome: goingHome ?? null } : undefined);
       setDraft(withItem);
     }).then(done => setHatchedWear(done ? "worn" : "failed"));
   }

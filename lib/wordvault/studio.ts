@@ -3,7 +3,9 @@ import * as THREE from "three";
 import type { YumiOutfit } from "@/lib/shop/catalog";
 import { ARM_ROOT, EYE_REST, buildYumiActor } from "@/lib/yumi3d/actor";
 import { SHELL_RADIUS, TUBE_RADIUS } from "@/lib/yumi3d/anatomy";
-import { buildThumbnailObject, createOutfitRig, disposeObject } from "@/lib/yumi3d/outfit";
+import { drawnAhead, madeReady, pieceAlone, throwShadows, wardrobe } from "@/lib/yumi3d/dressing";
+import { createOutfitRig, disposeObject } from "@/lib/yumi3d/outfit";
+import { picturesFor } from "@/lib/yumi3d/realism/woollens";
 import { makeHaloTexture, makeNightEnvironment, makeStudioEnvironment } from "@/lib/yumi3d/scene";
 import { cjkSerifFor } from "@/lib/fonts/cjkFaces";
 
@@ -466,6 +468,13 @@ export function createWordvaultStudio(
     model, eyeGroup, lookGroup, pupil, shellMaterial,
     settling: () => (compiles.size ? Promise.allSettled([...compiles]) : undefined),
   });
+  const clothes = wardrobe(rig);
+  const stage = { renderer, scene, camera, place: "wordvault", compiling };
+  /** What is laid out behind her, before she changes. */
+  const clothesReady = () => {
+    throwShadows([model]);
+    return madeReady(stage, model, () => disposed);
+  };
 
   // -------------------------------------------------- the energy copies
   /* Her U, I and O, in light: the same shapes, never her own parts. */
@@ -829,7 +838,7 @@ export function createWordvaultStudio(
   set.add(giftHolder);
   /* Built once the show is over and the scene is still: a piece's first
      compile can hold a frame, and it should not be one of the key's. */
-  type Gift = { itemId: string; piece: THREE.Object3D | null; ready: boolean; started: number | null; onShown: () => void };
+  type Gift = { itemId: string; piece: THREE.Object3D | null; building: boolean; ready: boolean; started: number | null; onShown: () => void };
   let gift: Gift | null = null;
   const giftFrom = new THREE.Vector3(CHEST_X, 0.24 + H * 0.5, 0);
   const giftHover = new THREE.Vector3(CHEST_X, 0.24 + H + 1.1, 0.15);
@@ -848,34 +857,20 @@ export function createWordvaultStudio(
     if (shown) current.onShown();
   }
 
-  function buildGift(current: Gift) {
-    let piece: THREE.Object3D | null = null;
-    try {
-      piece = buildThumbnailObject(current.itemId);
-    } catch {
-      piece = null;
-    }
-    if (!piece) {
+  async function buildGift(current: Gift) {
+    current.building = true;
+    const holder = await pieceAlone(current.itemId, GIFT_SIZE, () => gift === current && !disposed);
+    if (gift !== current) return;
+    if (!holder) {
       dropGift(true);
       return;
     }
-    /* Centred and made the same size whatever it is. */
-    const sphere = new THREE.Box3().setFromObject(piece).getBoundingSphere(new THREE.Sphere());
-    piece.position.sub(sphere.center);
-    const holder = new THREE.Group();
-    holder.add(piece);
-    holder.scale.setScalar(GIFT_SIZE / Math.max(0.05, sphere.radius));
-    holder.traverse(object => { if ((object as THREE.Mesh).isMesh) object.castShadow = true; });
     giftHolder.add(holder);
     current.piece = holder;
-    /* Its shaders compile inside the chest, out of sight. */
-    giftHolder.visible = true;
-    const compiled = compiling(renderer.compileAsync(giftHolder, camera, scene)).catch(() => undefined);
-    giftHolder.visible = false;
-    void compiled.then(() => {
-      current.ready = true;
-      wake();
-    });
+    // Inside the chest, out of sight.
+    await madeReady(stage, giftHolder, () => gift !== current || disposed);
+    current.ready = true;
+    wake();
   }
 
   function runGift(now: number) {
@@ -884,7 +879,7 @@ export function createWordvaultStudio(
     if (current.started === null) {
       /* After the key, the lid and the coins: the show is over. */
       if (live || queue.length || reset || entry || rest.status !== "won") return;
-      if (!current.piece) buildGift(current);
+      if (!current.building) void buildGift(current);
       if (!current.ready) return;
       current.started = now;
       giftHolder.visible = true;
@@ -941,9 +936,13 @@ export function createWordvaultStudio(
   let frame = 0;
   let last = performance.now();
   let disposed = false;
+  /* Its programs are compiled and each drawn once unseen (`ready`). Nothing is
+     drawn before: that frame waited for every program in turn with the page
+     held, three to four seconds the first time a device came here. */
+  let warm = false;
 
   function render() {
-    if (disposed) return;
+    if (disposed || !warm) return;
     rig.sync(0, reduced);
     renderer.render(scene, camera);
   }
@@ -997,7 +996,7 @@ export function createWordvaultStudio(
   }
 
   function wake() {
-    if (disposed || frame || document.hidden) return;
+    if (disposed || !warm || frame || document.hidden) return;
     last = performance.now();
     frame = requestAnimationFrame(tick);
   }
@@ -1057,28 +1056,29 @@ export function createWordvaultStudio(
     ready() {
       readyPromise ??= compiling(showingAll(() => renderer.compileAsync(scene, camera)))
         .catch(() => undefined)
+        .then(() => drawnAhead(stage, scene, () => disposed))
         .then(() => {
           if (disposed) return;
           /* The first draw is where buffers and textures go up and the
              driver finishes linking: drawn once with everything, unseen. */
+          warm = true;
           showingAll(() => renderer.render(scene, camera));
           render();
           readyAt = performance.now();
+          wake();
         });
       return readyPromise;
     },
     arrive(outfit, { instant = false } = {}) {
       if (arriving || disposed) return;
       arriving = true;
-      for (const piece of rig.apply(outfit ?? {})) {
-        piece.traverse(object => { if ((object as THREE.Mesh).isMesh) object.castShadow = true; });
-      }
       /* Dressed above the frame, where compiling her costs nothing seen. */
-      model.visible = true;
-      poseYumi(pathX(at), DROP);
-      const compiled = compiling(renderer.compileAsync(model, camera, scene)).catch(() => undefined);
-      model.visible = false;
-      void compiled.then(() => {
+      void clothes.lay(outfit, clothesReady).then(() => {
+        if (disposed) return;
+        clothes.change();
+        poseYumi(pathX(at), DROP);
+        return compiling(renderer.compileAsync(model, camera, scene)).catch(() => undefined);
+      }).then(() => {
         if (disposed) return;
         showingAll(() => renderer.render(scene, camera));
         arrived = true;
@@ -1146,17 +1146,20 @@ export function createWordvaultStudio(
         onShown();
         return;
       }
-      gift = { itemId, piece: null, ready: false, started: null, onShown };
+      gift = { itemId, piece: null, building: false, ready: false, started: null, onShown };
+      void picturesFor([itemId]);
       wake();
     },
     wear(outfit) {
-      for (const piece of rig.apply(outfit ?? {})) {
-        piece.traverse(object => { if ((object as THREE.Mesh).isMesh) object.castShadow = true; });
-      }
-      render();
+      void clothes.lay(outfit, clothesReady).then(() => {
+        if (disposed) return;
+        clothes.change();
+        render();
+      });
     },
     dispose() {
       disposed = true;
+      clothes.clear();
       dropGift(false);
       if (frame) cancelAnimationFrame(frame);
       observer?.disconnect();

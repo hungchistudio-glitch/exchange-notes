@@ -2,7 +2,8 @@ import * as THREE from "three";
 
 import { glaze, group, mesh, phys, std } from "../outfitKit";
 import { shapes } from "../shapes";
-import { animal, bird, fish, MiniEye, Tendril } from "./creatures";
+import { lying } from "../skin/field";
+import { animal, bird, fish, furred, MiniEye, Tendril } from "./creatures";
 import { Glow, Motes, Puffs, Ripple } from "./props";
 import { bump, clamp01, hash, hold, mix, smooth, Spring, TAU, wander, type SoulBuilder } from "./soul";
 import { box, lampMaterial } from "./toys";
@@ -385,9 +386,10 @@ export const ORBIT_SOULS: Record<string, SoulBuilder> = {
     const root = piece.part("moon");
     const craters = piece.all("crater");
     const look = animal({ fur: 0xffffff, pale: 0xffffff, ears: "long", inner: 0xf6b6c0, muzzle: 0.24 });
-    const body = mesh(shapes.sphere(0.52, 18, 14), phys(0xffffff, { roughness: 0.85, sheen: 0.8 }), 0, -0.72, -0.08);
+    const white = furred(0xffffff), body = lying(mesh(shapes.sphere(0.52, 18, 14), white, 0, -0.72, -0.08), { way: [0, -1, -0.2] });
     body.scale.set(0.9, 1, 0.85);
-    const paws = [-1, 1].map(side => mesh(shapes.sphere(0.15, 10, 8), phys(0xffffff, { roughness: 0.85 }), side * 0.2, -0.45, 0.42));
+    // (Built clear of each other and of the rest of it: they are at the pestle from its first moment on.)
+    const paws = [-1, 1].map(side => lying(mesh(shapes.sphere(0.15, 10, 8), white, side * 0.8, -0.45, 0.42), { way: [0, -0.35, 1], long: 0.8, apart: true }));
     const rabbit = piece.bring(root, group(look.group, body, ...paws));
     const wood = std(0x9a6a3c, 0.05, 0.6);
     const mortar = piece.bring(root, group(mesh(shapes.cylinder(0.028, 0.02, 0.034, 18), wood, 0, 0.017, 0), mesh(shapes.cylinder(0.023, 0.023, 0.006, 18), std(0x5d3d20, 0, 0.8), 0, 0.034, 0)));

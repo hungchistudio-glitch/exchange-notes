@@ -1,10 +1,12 @@
 import * as THREE from "three";
 import { MeshSurfaceSampler } from "three/addons/math/MeshSurfaceSampler.js";
 
-import type { YumiOutfit } from "@/lib/shop/catalog";
+import { sameOutfit, type YumiOutfit } from "@/lib/shop/catalog";
 import { ARM_ROOT, EYE_REST, buildYumiActor } from "@/lib/yumi3d/actor";
 import { EYE_RADIUS, SHELL_RADIUS, TUBE_RADIUS } from "@/lib/yumi3d/anatomy";
-import { buildThumbnailObject, createOutfitRig, disposeObject } from "@/lib/yumi3d/outfit";
+import { drawnAhead, madeReady, pieceAlone, throwShadows, wardrobe } from "@/lib/yumi3d/dressing";
+import { createOutfitRig, disposeObject } from "@/lib/yumi3d/outfit";
+import { picturesFor } from "@/lib/yumi3d/realism/woollens";
 import { makeHaloTexture, makeNightEnvironment, makeStudioEnvironment } from "@/lib/yumi3d/scene";
 
 import { createGrains, type Grain } from "./particles";
@@ -51,7 +53,7 @@ import { createGrains, type Grain } from "./particles";
 export type StudioPose = {
   misses: number;
   status: "playing" | "won" | "lost";
-  /** Put on only once the word is won. */
+  /** Put on only once the word is won, and made ready from the moment it is known. */
   outfit?: YumiOutfit | null;
 };
 
@@ -135,6 +137,18 @@ export function createHangyumiStudio(
   renderer.localClippingEnabled = true;
   renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
 
+  /* Nothing is disposed while a compile is in flight (lib/yumi3d/AGENTS.md):
+     three polls every material until it is ready, and one disposed under it
+     throws from that poll. */
+  const compiles = new Set<Promise<unknown>>();
+  const compiling = (compile: Promise<unknown>) => {
+    const promise = compile.catch(() => undefined);
+    compiles.add(promise);
+    void promise.finally(() => compiles.delete(promise));
+    return promise;
+  };
+  const settling = () => (compiles.size ? Promise.allSettled([...compiles]) : undefined);
+
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(backdrop);
   /* The floor fades into the backdrop instead of meeting it at a line. */
@@ -146,6 +160,7 @@ export function createHangyumiStudio(
 
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
   const target = new THREE.Vector3(-0.35, 3.75, 0);
+  const stage = { renderer, scene, camera, place: "hangyumi", compiling };
 
   // ------------------------------------------------------------- light
   scene.add(new THREE.HemisphereLight(cosmic ? 0xffe9c8 : 0xffffff, cosmic ? 0x17130f : 0xb8b2a6, cosmic ? 0.3 : 0.5));
@@ -472,8 +487,9 @@ export function createHangyumiStudio(
     if (mesh.isMesh && mesh.material && (mesh.material as THREE.Material).visible !== false) mesh.castShadow = true;
   });
 
-  const rig = createOutfitRig({ model, eyeGroup, lookGroup, pupil, shellMaterial });
-  let wearing = false;
+  const rig = createOutfitRig({ model, eyeGroup, lookGroup, pupil, shellMaterial, settling });
+  const clothes = wardrobe(rig);
+  let wearing: YumiOutfit | null = null;
 
   /* Every material of hers carries the clipping plane from the start, set
      far away, so the dissolve never recompiles a shader mid-animation. */
@@ -543,7 +559,17 @@ export function createHangyumiStudio(
   /* The swing, as a damped pendulum about the beam. */
   let angle = 0;
   let velocity = 0;
-  let pendingOutfit: YumiOutfit | null = null;
+  /* Her own clothes, laid out behind her while the word is being played: which,
+     and whether all of it is there. The first time a device dresses her here
+     its graphics driver works on them for seconds, and that used to come
+     between the last letter and her first turn, with the page held for all of
+     it. So a win has only to change her (`toChange`), with a burst of gold
+     where she is seen to win (`gold`). */
+  let laid: YumiOutfit | null = null;
+  let allThere = false;
+  let toChange = false;
+  let gold = false;
+  let laidOut: Promise<void> = Promise.resolve();
 
   /* Leaving a finished round: which way, and since when. While it runs the
      new round's pose waits in pendingPose. */
@@ -566,6 +592,7 @@ export function createHangyumiStudio(
   /* Two whole turns while she falls, and the moment in them she is dressed. */
   const TRANSFORM_TURN = Math.PI * 4;
   const DRESS_AT = Math.PI * 2.5;
+  const QUIET_MS = 900;
   const BLINK_MS = 190;
   /* The struggle starts once the body has landed, and is over by this. */
   const STRUGGLE_DELAY = 0.45;
@@ -680,12 +707,15 @@ export function createHangyumiStudio(
     }
     /* She changes into her own clothes edge-on in the second turn, where
        the change cannot be seen happening, with a burst of gold; without
-       motion, simply once she is down. */
-    if (pendingOutfit && (free === 1 || (!reduced && free > 0 && model.rotation.y >= DRESS_AT))) {
-      for (const piece of rig.apply(pendingOutfit)) piece.traverse(o => { if ((o as THREE.Mesh).isMesh) o.castShadow = true; });
-      wearing = true;
-      pendingOutfit = null;
-      if (!reduced && free < 1) {
+       motion, or into others later, or where they are not there by then,
+       simply as soon as they are. */
+    if (toChange && allThere && (free === 1 || (!reduced && free > 0 && model.rotation.y >= DRESS_AT))) {
+      clothes.change();
+      wearing = laid;
+      laid = null;
+      toChange = false;
+      if (gold) {
+        gold = false;
         grains.load(glints());
         grainsAt = now;
         grainsActive = true;
@@ -740,7 +770,7 @@ export function createHangyumiStudio(
      compile can hold a frame, and it should not be one of her drop. */
   const GIFT_BUILD_MS = FREE_MS + 100;
   type Gift = {
-    piece: THREE.Object3D | null; compiled: Promise<unknown>; ready: boolean; started: number | null;
+    piece: THREE.Object3D | null; ready: boolean; started: number | null;
     onShown: () => void; timer: number;
   };
   let gift: Gift | null = null;
@@ -757,8 +787,7 @@ export function createHangyumiStudio(
     const piece = current.piece;
     if (piece) {
       giftHolder.remove(piece);
-      /* Nothing goes while its compile is in flight (lib/yumi3d/AGENTS.md). */
-      void current.compiled.finally(() => disposeObject(piece));
+      void Promise.resolve(settling()).then(() => disposeObject(piece));
     }
     if (shown) current.onShown();
   }
@@ -941,9 +970,43 @@ export function createHangyumiStudio(
     lostAt = null;
     lastHung = 0;
     free = freeWanted = 0;
-    if (wearing || pendingOutfit) rig.apply({});
-    wearing = false;
-    pendingOutfit = null;
+    undress();
+  }
+
+  /** Until the line has been still for a moment, with the page's keys out, or she has won and is waiting. */
+  async function quietMoment(wanted: () => boolean) {
+    for (let since = performance.now(); wanted() && !toChange && performance.now() - since < QUIET_MS;) {
+      await new Promise(resolve => window.setTimeout(resolve, 50));
+      if (frame) since = performance.now();
+    }
+  }
+
+  /** Has these made behind her back (dressing.ts), once. */
+  function layOut(outfit: YumiOutfit) {
+    if (laid && sameOutfit(laid, outfit)) return;
+    laid = outfit;
+    allThere = false;
+    const wanted = () => laid === outfit && !disposed;
+    laidOut = readyPromise.then(async () => {
+      await quietMoment(wanted);
+      if (!wanted()) return;
+      await clothes.lay(outfit, async () => {
+        throwShadows([model]);
+        // Nobody waits for it meanwhile; and once the word is won she does not wait for the last of it.
+        await madeReady(stage, model, () => !wanted() || toChange, 60_000);
+      });
+      if (!wanted()) return;
+      allThere = true;
+      wake();
+    });
+  }
+
+  function undress() {
+    clothes.clear();
+    laid = null;
+    toChange = gold = false;
+    if (wearing) rig.apply({});
+    wearing = null;
   }
 
   function finishExit() {
@@ -998,14 +1061,15 @@ export function createHangyumiStudio(
     if (nextFree !== freeWanted) {
       freeWanted = nextFree;
       freeStartedAt = instant ? now - FREE_MS : now;
+      gold = nextFree === 1 && !instant;
     }
     if (status === "won") {
-      pendingOutfit = outfit ?? {};
-    } else if (wearing || pendingOutfit) {
-      pendingOutfit = null;
-      rig.apply({});
-      wearing = false;
+      toChange = !wearing || !sameOutfit(wearing, outfit ?? {});
+      if (toChange) layOut(outfit ?? {});
+      return;
     }
+    if (status === "lost" || wearing || toChange) undress();
+    if (status === "playing" && outfit) layOut(outfit);
   }
 
   function wake() {
@@ -1051,13 +1115,11 @@ export function createHangyumiStudio(
       for (const object of culled) object.frustumCulled = true;
     }
   }
-  /* The first compile while it is in flight: nothing is disposed under it (`dispose`). */
-  let firstCompile: Promise<unknown> = Promise.resolve();
   const readyPromise: Promise<void> = (async () => {
     await new Promise<void>(resolve => window.setTimeout(resolve, 0));
     if (disposed) return;
-    firstCompile = showingAll(() => renderer.compileAsync(scene, camera)).catch(() => undefined);
-    await firstCompile;
+    await showingAll(() => compiling(renderer.compileAsync(scene, camera)));
+    await drawnAhead(stage, scene, () => disposed);
     if (disposed) return;
     showingAll(() => renderer.render(scene, camera));
     warm = true;
@@ -1074,7 +1136,8 @@ export function createHangyumiStudio(
 
   return {
     ready() {
-      return readyPromise;
+      // A round picked up already won shows her dressed.
+      return readyPromise.then(() => (toChange ? laidOut : undefined));
     },
     present(itemId, onShown) {
       dropGift(false);
@@ -1083,37 +1146,21 @@ export function createHangyumiStudio(
         onShown();
         return;
       }
-      const next: Gift = { piece: null, compiled: Promise.resolve(), ready: false, started: null, onShown, timer: 0 };
+      const next: Gift = { piece: null, ready: false, started: null, onShown, timer: 0 };
       gift = next;
-      next.timer = window.setTimeout(() => {
-        if (gift !== next || disposed) return;
-        let piece: THREE.Object3D | null = null;
-        try {
-          piece = buildThumbnailObject(itemId);
-        } catch {
-          piece = null;
-        }
-        if (!piece) {
+      void picturesFor([itemId]);
+      next.timer = window.setTimeout(async () => {
+        const holder = await pieceAlone(itemId, GIFT_SIZE, () => gift === next && !disposed);
+        if (gift !== next) return;
+        if (!holder) {
           dropGift(true);
           return;
         }
-        /* Centred and made the same size whatever it is. */
-        const sphere = new THREE.Box3().setFromObject(piece).getBoundingSphere(new THREE.Sphere());
-        piece.position.sub(sphere.center);
-        const holder = new THREE.Group();
-        holder.add(piece);
-        holder.scale.setScalar(GIFT_SIZE / Math.max(0.05, sphere.radius));
-        holder.traverse(object => { if ((object as THREE.Mesh).isMesh) object.castShadow = true; });
         giftHolder.add(holder);
         next.piece = holder;
-        /* Its shaders compile while she is still being freed, out of sight. */
-        giftHolder.visible = true;
-        next.compiled = renderer.compileAsync(giftHolder, camera, scene).catch(() => undefined);
-        giftHolder.visible = false;
-        void next.compiled.then(() => {
-          next.ready = true;
-          wake();
-        });
+        await madeReady(stage, giftHolder, () => gift !== next || disposed);
+        next.ready = true;
+        wake();
       }, GIFT_BUILD_MS);
       wake();
     },
@@ -1142,14 +1189,13 @@ export function createHangyumiStudio(
     dispose() {
       disposed = true;
       dropGift(false);
+      clothes.clear();
       if (frame) cancelAnimationFrame(frame);
       observer?.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
-      /* Nothing goes while the first compile is in flight: three polls every
-         material until it is ready, and one disposed under it throws from
-         that poll (lib/yumi3d/AGENTS.md). A mode switch rebuilds the studio
-         at once, so this can come before the compile is done. */
-      void firstCompile.finally(() => {
+      /* A mode switch builds the studio again at once, so this can come before
+         the first compile is done. */
+      void Promise.resolve(settling()).then(() => {
         rig.dispose();
         grains.dispose();
         const geometries = new Set<THREE.BufferGeometry>();

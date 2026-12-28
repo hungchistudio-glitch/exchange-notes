@@ -317,7 +317,7 @@ export function feltTexture(seed: number, base: string, fleck: string) {
 }
 
 /** `alive`: an animal rather than cloth, so its front moves itself and does not flutter (companions.ts). `upright`: it sits on her, and does not lean with the tube in the shop's picture. */
-export type NeckPiece = { band: THREE.Object3D; front: THREE.Object3D; alive?: boolean; upright?: boolean };
+export type NeckPiece = { band: THREE.Object3D; front: THREE.Object3D; alive?: boolean; upright?: boolean; /** A weight of wool, not cloth: its front swings as one. */ heavy?: boolean };
 
 export function stripes(seed: number, base: string, stripe: string, every = 32, width = 9, angle = 1) {
   return paint(256, 256, seed, (ctx, _rand, w, h) => {
@@ -397,6 +397,7 @@ export function lookOf(material: THREE.Material): string {
   }
   // What it is made of (realism/): a marked eye or coat is not its plain twin.
   if (material.userData.real) parts.push(`real:${JSON.stringify(material.userData.real)}`);
+  if (material.userData.yarn) parts.push(`yarn:${JSON.stringify(material.userData.yarn)}`);
   // Nor is a leg of the same lacquer as its skin part of that skin (skin/field.ts, coatMaterial).
   if (material.userData.coat !== undefined) parts.push(`coat:${String(material.userData.coat)}`);
   return parts.join("|");

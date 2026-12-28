@@ -39,6 +39,12 @@ export type Shape = {
   bones: number[];
   /** Which way its fur lies, in the animal's frame (a sweep's runs down it, to its tip). */
   flow?: [number, number, number];
+  /** Where its fur starts, in the animal's frame, instead of one way for all of it (`Lies`, a face's nose). */
+  from?: [number, number, number];
+  /** Of a ring whose fur lies along it (`Lies`): two of its own ways, x and y, in the animal's frame. */
+  round?: [number, number, number, number, number, number];
+  /** How long its fur is beside the rest's, where the part says (`Lies`) and not its material. */
+  long?: number;
   /** Its colour, linear (r, g, b), or a sweep's at each ring. */
   colour: number[];
   /** A tube whose colour runs along it in a map (a striped tail): read at every point, not ring by ring. */
@@ -49,15 +55,33 @@ export type Shape = {
   carve?: boolean;
   /** Joined on after the cutting, so that it can grow in a cut (`growsIn`): the hair in an ear. */
   inCut?: boolean;
+  /** A marking (`stained`): where it is the coat has its colour, and there is nothing else of it. */
+  stain?: boolean;
   /** A fish's head: its skin has no scales (realism/skin.ts, `bare`). */
   bare?: boolean;
+  /** What is cut out here has no hair in it (`Lies`): the hollow of a small animal's ear. */
+  bald?: boolean;
+  /** Of two tubes joined, one bare and one not (a lamb's leg in its wool, then below it): how bare each ring is, 0 or 1. */
+  bares?: number[];
 };
+
+/**
+ * How the fur of a small animal's part lies (souls/creatures.ts), said on the
+ * mesh, in its own frame: away from a point of it (a face's from its nose, an
+ * ear's from its root), one way, or along a ring (a fox wound round her neck);
+ * how long, beside the rest's; and whether it is joined to what is beside it.
+ */
+export type Lies = { from?: readonly [number, number, number]; way?: readonly [number, number, number]; /** Along it, this way round (a torus only), and as much `way` as that. */ round?: 1 | -1; long?: number; /** It stands by itself: a paw over the edge of a hat, whose arm nobody sees. */ apart?: boolean; /** Of what is cut out (`carved`): there is no hair in it. */ bald?: boolean };
+export function lying<T extends THREE.Mesh>(mesh: T, lies: Lies): T { mesh.userData.lies = lies; return mesh; }
 
 /**
  * Marks a coat part as cut out of the skin rather than part of it (Chi,
  * 2026-12-15: 我要細緻). Its colour is the colour of the cut. Never drawn.
  */
 export function carved<T extends THREE.Mesh>(mesh: T): T { mesh.userData.carve = true; return mesh; }
+
+/** Marks a coat part as a marking: where it is, the coat is its colour (a chipmunk's stripes). Never drawn itself. */
+export function stained<T extends THREE.Mesh>(mesh: T): T { mesh.userData.stain = true; return mesh; }
 
 /** Marks a coat part as growing where something was cut out: it is joined on once everything is cut. */
 export function growsIn<T extends THREE.Mesh>(mesh: T): T { mesh.userData.inCut = true; return mesh; }
@@ -81,7 +105,7 @@ const ROOT_REACH = 0.3;
    a few hundred thousand of these, and on a phone it has to be quick. */
 
 export const STRIDE = 26;
-// kind, k, unit, inv[12] (3..14), a[8] (15..22), profile offset, profile count, whether it is cut out
+// kind, k, unit, inv[12] (3..14), a[8] (15..22), profile offset, profile count, whether it is cut out (1), grows in a cut (2) or only stains (3)
 const K = 0, BL = 1, UNIT = 2, INV = 3, A = 15, PO = 23, PN = 24, CUT = 25;
 
 /** `bounds`: for a sweep's segment i (at its ring's place in `profiles`), the middle and radius of a sphere holding it. */
@@ -92,7 +116,7 @@ export function compile(shapes: readonly Shape[]): Program {
   const profiles: number[] = [];
   shapes.forEach((s, i) => {
     const o = i * STRIDE;
-    data[o + K] = s.kind; data[o + BL] = s.k; data[o + UNIT] = s.unit; data[o + CUT] = s.carve ? 1 : s.inCut ? 2 : 0;
+    data[o + K] = s.kind; data[o + BL] = s.k; data[o + UNIT] = s.unit; data[o + CUT] = s.carve ? 1 : s.inCut ? 2 : s.stain ? 3 : 0;
     for (let n = 0; n < 12; n += 1) data[o + INV + n] = s.inv.length ? s.inv[[0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14][n]] : 0;
     for (let n = 0; n < Math.min(8, s.a.length); n += 1) data[o + A + n] = s.a[n];
     if (s.profile) { data[o + PO] = profiles.length; data[o + PN] = s.profile.length / (s.kind === Kind.Sweep ? 4 : 2); profiles.push(...s.profile); }
@@ -240,7 +264,12 @@ export function field(p: Program, list: Int32Array, x: number, y: number, z: num
   const n = list.length, data = p.data;
   for (let i = 0; i < n; i += 1) {
     const s = list[i];
-    if (data[s * STRIDE + CUT] !== 0) { if (data[s * STRIDE + CUT] === 1) cuts += 1; else after += 1; continue; }
+    const cut = data[s * STRIDE + CUT];
+    if (cut !== 0) {
+      if (cut === 1) cuts += 1; else if (cut === 2) after += 1;
+      else if (each) { each[i] = distance(p, s, x, y, z); if (alongs) alongs[i] = along; }
+      continue;
+    }
     const di = distance(p, s, x, y, z);
     if (each) each[i] = di;
     if (alongs) alongs[i] = along;
@@ -359,6 +388,8 @@ export function shapeOf(mesh: THREE.Mesh, local: THREE.Matrix4, bone: number): S
   if (g instanceof THREE.CylinderGeometry) {
     if (!full(p.thetaStart, p.thetaLength, Math.PI * 2) || p.openEnded || p.radialSegments < 8) return null;
     const { inv, unit } = frame(local, false);
+    /* (A `ConeGeometry` calls its one radius by another name, so it has no size here and stays a part of its own. What should
+       be one with its animal, an ear or a tail, is a cylinder drawn in to almost nothing: souls/creatures.ts.) */
     const r = Math.max(p.radiusTop, p.radiusBottom), h = p.height / 2;
     const size = ((p.radiusTop + p.radiusBottom) / 2) * unit;
     return { ...base, kind: Kind.Cone, inv, unit, a: Float64Array.of(p.radiusBottom, p.radiusTop, h), box: boxOf(local, new THREE.Vector3(-r, -h, -r), new THREE.Vector3(r, h, r)), size: Math.max(size, 0.4 * r * unit), k: size * BLEND };
@@ -429,10 +460,11 @@ export function joinSweeps(shapes: Shape[]): Shape[] {
     again = false;
     for (const a of out) {
       if (a.kind !== Kind.Sweep || !a.profile) continue;
-      const n = a.profile.length;
+      const n = a.profile.length, bares = (s: Shape) => s.bares ?? new Array<number>(s.profile!.length / 4).fill(s.bare ? 1 : 0);
       const b = out.find(o => o !== a && o.kind === Kind.Sweep && o.profile
         && Math.hypot(o.profile[0] - a.profile![n - 4], o.profile[1] - a.profile![n - 3], o.profile[2] - a.profile![n - 2]) < 1e-5);
       if (!b || !b.profile) continue;
+      if (a.bares || b.bares || !!a.bare !== !!b.bare) { a.bares = [...bares(a).slice(0, -1), ...bares(b)]; a.bare = undefined; }
       a.profile = Float64Array.from([...a.profile, ...b.profile.slice(4)]);
       a.bones = [...a.bones, ...b.bones.slice(1)];
       a.colour = [...a.colour.slice(0, -3), ...b.colour];

@@ -5,10 +5,13 @@ import { shopItem } from "@/lib/shop/catalog";
 import { isLivingSkinItem } from "@/lib/shop/livingSkinCollection";
 
 import { collectCollection03Motion, updateCollection03Motion } from "./collection03Motion";
+import { madeReady } from "./dressing";
 import { gather } from "./gather";
 import { bringPieceToLife } from "./livingPieces";
+import { coating } from "./realism";
+import { runOut, unhurried, type Making } from "./realism/making";
 import { buildLivingSkin, type LivingSkin } from "./livingSkins";
-import { buildThumbnailObject, disposeObject } from "./outfit";
+import { buildThumbnailObject, disposeObject, makeThumbnailObject } from "./outfit";
 import { loadSkin, soon } from "./skin/baked";
 import { hasSoul, loadSouls } from "./souls/registry";
 import { closeStudio, frameInStudio, openStudio, type Studio } from "./thumbnails";
@@ -67,21 +70,26 @@ export type LiveCardStage = {
   dispose(): void;
 };
 
-type Act = { update(t: number, dt: number): void; speak(strength: number, mouth?: MouthBeat | null): void; objects: THREE.Object3D[] };
+type Act = { /** Brings it to life before its first moment, a step at a time. */ wake(): Making<void>; update(t: number, dt: number): void; speak(strength: number, mouth?: MouthBeat | null): void; objects: THREE.Object3D[] };
 
 /** A piece made ready for a card: built, framed in the studio, compiled and drawn once. */
 type Ready = { id: string; host: HTMLElement; touch: boolean; side: number; made: Studio; act: Act; clear(): void };
 
 /** What one piece does on its card. Tested for every piece on sale (tests/yumiLiveCards.test.ts). */
 export function actFor(id: string, touch = true): Act | null {
+  return isSkin(id) ? skinAct(id) : pieceAct(id, buildThumbnailObject(id), touch);
+}
+
+const isSkin = (id: string) => shopItem(id)?.slot === "material";
+
+function skinAct(id: string): Act | null {
+  const skin: LivingSkin | null = isLivingSkinItem(id) ? buildLivingSkin(id) : null;
+  return skin && { objects: [skin.object], *wake() {}, update: t => skin.update(2.4 + t, 1, 120), speak: () => {} };
+}
+
+function pieceAct(id: string, object: THREE.Object3D | null, touch: boolean): Act | null {
   const item = shopItem(id);
-  if (!item) return null;
-  if (item.slot === "material") {
-    const skin: LivingSkin | null = isLivingSkinItem(id) ? buildLivingSkin(id) : null;
-    return skin && { objects: [skin.object], update: t => skin.update(2.4 + t, 1, 120), speak: () => {} };
-  }
-  const object = buildThumbnailObject(id);
-  if (!object) return null;
+  if (!item || !object) return null;
   let own: THREE.Object3D | null = null;
   object.traverse(child => { if (child.userData.shopSlot) own ??= child; });
   const piece: THREE.Object3D = own ?? object;
@@ -94,11 +102,19 @@ export function actFor(id: string, touch = true): Act | null {
   // Souls hang things beside a piece as well as in it.
   const holder = new THREE.Group().add(object);
   holder.userData.ready = object.userData.ready;
+  // Framed as the picture was, before anything of its life is added.
+  function* wake(): Making<void> {
+    if (life) return;
+    life = bringPieceToLife(id, [piece]);
+    // The small animals its soul brought are given their coats before they move (realism/).
+    yield* coating(life?.brought ?? []);
+    life?.show();
+  }
   return {
     objects: [holder],
+    wake,
     update(t, dt) {
-      // Framed as the picture was, before anything of its life is added.
-      if (!life) { life = bringPieceToLife(id, [piece]); life?.show(); }
+      if (!life) runOut(wake());
       if (touch && !touched && t >= TOUCH_AT) { touched = true; life?.nudge(0.85); }
       updateCollection03Motion(motion, t * 1.6, false);
       life?.update(t, dt, false, 0);
@@ -163,18 +179,21 @@ export function createLiveCardStage(): LiveCardStage | null {
     const side = sideFor(host);
     const made = side > 40 ? room(side) : null;
     if (!made) return null;
-    // Its parts: the largest step, and one that cannot be cut smaller.
-    const act = actFor(id, touch);
+    // Its parts, and what it is covered with.
+    const act = isSkin(id) ? skinAct(id) : pieceAct(id, (await unhurried(makeThumbnailObject(id), between, live)) ?? null, touch);
     if (!act) return null;
     await (act.objects[0].userData.ready as Promise<unknown> | undefined)?.catch(() => undefined);
     await between();
     if (!live()) { for (const object of act.objects) disposeObject(object); return null; }
     const pivot = frameInStudio(made, id, act.objects[0]);
     const clear = () => { made.scene.remove(pivot); disposeObject(pivot); };
+    await unhurried(act.wake(), between, live);
+    if (!live()) { clear(); return null; }
     act.update(0, 0);
     await between();
     if (!live()) { clear(); return null; }
-    await made.renderer.compileAsync(made.scene, made.camera).catch(() => undefined);
+    // And each of its looks drawn once ahead, where this device never has: a lamb's all in one frame held the shop for two seconds (dressing.ts).
+    await madeReady({ renderer: made.renderer, scene: made.scene, camera: made.camera, place: "card", compiling: compile => compile }, pivot, () => !live());
     await between();
     if (!live()) { clear(); return null; }
     // Its first draw, which sends its buffers and textures up, before anyone can see it.
@@ -182,17 +201,21 @@ export function createLiveCardStage(): LiveCardStage | null {
     return { id, host, touch, side, made, act, clear };
   }
 
-  /** The piece for this card, made ready ahead or made now. */
-  async function readyFor(host: HTMLElement, id: string, touch: boolean): Promise<Ready | null> {
+  /** The piece for this card, made ready ahead or made now. `wanted`: it is still what the reader looks at. */
+  async function readyFor(host: HTMLElement, id: string, touch: boolean, wanted: () => boolean): Promise<Ready | null> {
     const fits = (one: Ready | null) => !!one && one.id === id && one.host === host && one.touch === touch && one.side === sideFor(host);
     if (making && (making.id !== id || making.host !== host)) { ask += 1; making = null; }
     if (making) await making.done;
+    // Scrolled past while it was being made: made again now, it came to stand in the next card's picture, beside that one's piece (2026-12-28).
+    if (!wanted()) return null;
     if (fits(held)) {
       const one = held!;
       held = null;
       return one;
     }
     letGo();
+    // And whatever a card before this one was having made is let go of.
+    ask += 1;
     return make(host, id, touch);
   }
 
@@ -215,7 +238,7 @@ export function createLiveCardStage(): LiveCardStage | null {
     finish?.();
     const mine = run += 1;
     const current = () => !disposed && run === mine && host.isConnected;
-    const ready = await readyFor(host, id, options?.seconds === undefined);
+    const ready = await readyFor(host, id, options?.seconds === undefined, current);
     if (!ready) return false;
     if (!current()) { ready.clear(); return false; }
     const { made, act, clear } = ready;

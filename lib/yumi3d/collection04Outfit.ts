@@ -4,6 +4,7 @@ import { EYE_RADIUS } from "./anatomy";
 import { ball, block, brow, collar, disc, hanging, hat, necklace, pin, polygon, ring, wire } from "./collection03Outfit";
 import { life } from "./livingPieces";
 import { bake, brass, chrome, ellipseRing, extrude, glaze, group, irisCap, lathe, mesh, named, paint, phys, std, taperedTube, tintedLens, type NeckPiece } from "./outfitKit";
+import { yarn } from "./realism/yarn";
 import { shapes } from "./shapes";
 
 /* =========================================================
@@ -738,12 +739,12 @@ export const COLLECTION04_HEAD: Record<string, Builder> = {
 
   /* A crooked mountain-ridge crown over a double soft brim, in felt. */
   "s33v4-orbital-felt-ridge": () => {
-    const felt = matte(PALETTE.teal, 0.92);
+    const felt = yarn(matte(PALETTE.teal, 0.92), { kind: "felt" });
     const crown = mesh(lathe([[0, 0], [0.32, 0], [0.3, 0.14], [0.22, 0.3], [0.08, 0.36], [0, 0.34]], 7), felt, 0, 0.05);
     crown.rotation.y = 0.3;
     crown.scale.set(1.1, 1, 0.9);
     const brim = cylinder(0.55, 0.55, 0.03, felt, 0, 0.04, 0, 36);
-    const under = cylinder(0.5, 0.5, 0.025, matte(PALETTE.tangerine, 0.9), 0, 0.015, 0, 36);
+    const under = cylinder(0.5, 0.5, 0.025, yarn(matte(PALETTE.tangerine, 0.9), { kind: "felt" }), 0, 0.015, 0, 36);
     const band = cylinder(0.33, 0.33, 0.05, enamel(PALETTE.saffron), 0, 0.09);
     return hat(named("hat", group(under, brim, crown, band)));
   },
@@ -833,8 +834,9 @@ export const COLLECTION04_NECK: Record<string, () => NeckPiece> = {
   "s33v4-orbital-andes": () => {
     const front = group();
     const bands = [PALETTE.ruby, PALETTE.tangerine, PALETTE.saffron, PALETTE.magenta, PALETTE.teal];
-    bands.forEach((color, index) => front.add(named(`step${index}`, block(0.62 - index * 0.04, 0.07, 0.06, matte(color, 0.85), 0, 0.12 - index * 0.07))));
-    return collar(front, matte(PALETTE.ruby, 0.85));
+    const wool = (color: number) => yarn(matte(color, 0.85), { kind: "weave" });
+    bands.forEach((color, index) => front.add(named(`step${index}`, block(0.62 - index * 0.04, 0.07, 0.06, wool(color), 0, 0.12 - index * 0.07))));
+    return collar(front, wool(PALETTE.ruby));
   },
 
   /* A cream linen neckerchief, blue running stitch and a small wooden toggle. */
@@ -1374,7 +1376,8 @@ export const COLLECTION04_PUPILS: Record<string, Builder> = {
     quill.rotation.z = -0.5;
     const shaft = block(0.012, 0.42, 0.012, brass(), 0, 0, EYE_RADIUS + 0.045);
     shaft.rotation.z = -0.5;
-    return named("quill", group(quill, shaft));
+    // (In a group of its own: its soul turns it about its nib and writes beside it, and all of that comes off with it.)
+    return group(named("quill", group(quill, shaft)));
   },
 
   /* A dark round pupil with a thin crescent bitten from one side. */

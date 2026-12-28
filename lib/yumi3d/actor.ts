@@ -1,8 +1,10 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 import {
   ARM_RADIUS, EYE_RADIUS, GAP_HALF, SHELL_DEPTH, SHELL_RADIUS, TUBE_RADIUS,
 } from "./anatomy";
+import { BODY_ORDER, solidThatFades } from "./realism/layers";
 
 /* =========================================================
    Yumi herself: her shell (YU), her arm and her eye (MI)
@@ -25,16 +27,14 @@ export function buildYumiActor() {
   // ----------------------------------------------------------- materials
   /* Physical rather than standard so a shop finish can add a clear coat
      (enamel, lacquer, porcelain). With none, it renders as it always has. */
-  const shellMaterial = new THREE.MeshPhysicalMaterial({
+  const shellMaterial = solidThatFades(new THREE.MeshPhysicalMaterial({
     color: 0x040507, metalness: 0.5, roughness: 0.4, envMapIntensity: 0.38,
     /* Her shipping coat (SHELL_DEFAULT in outfit.ts). */
     clearcoat: 0.42, clearcoatRoughness: 0.2,
-    transparent: true, opacity: 1,
-  });
-  const silverMaterial = new THREE.MeshStandardMaterial({
+  }));
+  const silverMaterial = solidThatFades(new THREE.MeshStandardMaterial({
     color: 0x8d9399, metalness: 0.95, roughness: 0.23, envMapIntensity: 0.95,
-    transparent: true, opacity: 1,
-  });
+  }));
   const eyeMaterial = new THREE.MeshStandardMaterial({
     color: 0xf2f0e8, metalness: 0.03, roughness: 0.2,
     emissive: 0xf2f0e8, emissiveIntensity: 0,
@@ -46,10 +46,7 @@ export function buildYumiActor() {
     color: 0x030405, metalness: 0.5, roughness: 0.26, envMapIntensity: 0.6,
   });
   const highlightMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const accentMaterial = new THREE.MeshStandardMaterial({
-    color: 0x8fa79a, metalness: 0.35, roughness: 0.3,
-    transparent: true, opacity: 1,
-  });
+  const accentMaterial = solidThatFades(new THREE.MeshStandardMaterial({ color: 0x8fa79a, metalness: 0.35, roughness: 0.3 }));
   /* The eye is not in this list. It is lit and present from the film's first
      frame and the shell condenses around it — the single-eye boot. */
   const fadeMaterials = [shellMaterial, silverMaterial, accentMaterial];
@@ -64,20 +61,21 @@ export function buildYumiActor() {
   const miGroup = new THREE.Group();
   model.add(yuGroup, miGroup);
 
+  /* The C and its two round ends are one mesh, and so are the three beads on
+     it (below): however small, each thing drawn costs an iPhone's engine a
+     tenth of a millisecond, and again in her floor's mirror (2026-12-28). */
   const shell = new THREE.Mesh(
-    new THREE.TorusGeometry(SHELL_RADIUS, TUBE_RADIUS, 28, 200, Math.PI * 2 - GAP_HALF * 2),
+    mergeGeometries([
+      new THREE.TorusGeometry(SHELL_RADIUS, TUBE_RADIUS, 28, 200, Math.PI * 2 - GAP_HALF * 2),
+      // (Each where it is, seen from the C, which is turned.)
+      ...[GAP_HALF, -GAP_HALF].map(angle => new THREE.SphereGeometry(TUBE_RADIUS, 28, 18)
+        .translate(Math.cos(angle) * SHELL_RADIUS, Math.sin(angle) * SHELL_RADIUS, 0).rotateZ(-GAP_HALF)),
+    ]),
     shellMaterial,
   );
   shell.rotation.z = GAP_HALF;
   shell.scale.z = SHELL_DEPTH;
   yuGroup.add(shell);
-
-  for (const angle of [GAP_HALF, -GAP_HALF]) {
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(TUBE_RADIUS, 28, 18), shellMaterial);
-    cap.position.set(Math.cos(angle) * SHELL_RADIUS, Math.sin(angle) * SHELL_RADIUS, 0);
-    cap.scale.z = SHELL_DEPTH;
-    yuGroup.add(cap);
-  }
 
   /*
    * The arm runs from the C's spine into the centre and holds the eye —
@@ -130,15 +128,12 @@ export function buildYumiActor() {
   highlight.position.set(-0.17, 0.19, EYE_RADIUS * 0.95);
   lookGroup.add(highlight);
 
-  for (const position of [
-    new THREE.Vector3(Math.cos(GAP_HALF) * SHELL_RADIUS, Math.sin(GAP_HALF) * SHELL_RADIUS, TUBE_RADIUS * SHELL_DEPTH * 0.55),
-    new THREE.Vector3(Math.cos(-GAP_HALF) * SHELL_RADIUS, Math.sin(-GAP_HALF) * SHELL_RADIUS, TUBE_RADIUS * SHELL_DEPTH * 0.55),
-    new THREE.Vector3(-SHELL_RADIUS + TUBE_RADIUS, 0, 0),
-  ]) {
-    const seam = new THREE.Mesh(new THREE.SphereGeometry(0.082, 20, 14), accentMaterial);
-    seam.position.copy(position);
-    yuGroup.add(seam);
-  }
+  yuGroup.add(new THREE.Mesh(mergeGeometries(([
+    [Math.cos(GAP_HALF) * SHELL_RADIUS, Math.sin(GAP_HALF) * SHELL_RADIUS, TUBE_RADIUS * SHELL_DEPTH * 0.55],
+    [Math.cos(-GAP_HALF) * SHELL_RADIUS, Math.sin(-GAP_HALF) * SHELL_RADIUS, TUBE_RADIUS * SHELL_DEPTH * 0.55],
+    [-SHELL_RADIUS + TUBE_RADIUS, 0, 0],
+  ] as const).map(([x, y, z]) => new THREE.SphereGeometry(0.082, 20, 14).translate(x, y, z))), accentMaterial));
+  model.traverse(part => { if (part instanceof THREE.Mesh && fadeMaterials.includes(part.material)) part.renderOrder = BODY_ORDER; });
 
   return {
     model, yuGroup, miGroup, shell, arm, armCollar, eyeGroup, eyeBall, eyeHit,

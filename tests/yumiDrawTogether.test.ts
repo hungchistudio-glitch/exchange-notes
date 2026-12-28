@@ -3,9 +3,11 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { shopItem, type ShopSlot } from "@/lib/shop/catalog";
 import { COMPANION_ITEMS, HATCHLING_ITEMS, isLittleOne } from "@/lib/shop/companionCollection";
-import { drawnTogether, drawTogether, onlyDrawn, TOGETHER, TONE_SWAPS } from "@/lib/yumi3d/drawTogether";
+import { drawnTogether, drawTogether, onlyDrawn, SKIN_SWAPS, surfacesOf, TOGETHER, TONE_SWAPS } from "@/lib/yumi3d/drawTogether";
 import { hasForm } from "@/lib/yumi3d/forms";
 import { createOutfitRig } from "@/lib/yumi3d/outfit";
+import { programByProgram } from "@/lib/yumi3d/realism/layers";
+import { skinMaterial } from "@/lib/yumi3d/realism/skin";
 import { tendrilOf } from "@/lib/yumi3d/skin/tendrils";
 import { loadAllSouls } from "@/lib/yumi3d/souls/registry";
 import { pretendSkies, tellSouls } from "@/lib/yumi3d/souls/world";
@@ -82,6 +84,30 @@ function watch(her: THREE.Object3D) {
   return { parts, drawn };
 }
 
+type Skin = Record<"uSkinTint" | "uSkinGlow", { value: THREE.Color }> & Record<"uSkinDepth" | "uSkinCell" | "uSkinUnit", { value: number }> & { uSkinFlow: { value: THREE.Vector3 }; uSkinPupil: { value: THREE.Vector2 } };
+
+/** What three does as it is about to draw one: enough of a renderer for the light of its own (realism/light.ts) that is worked out first. */
+const RENDERER = { info: { render: { frame: 0 } }, getCurrentViewport: (to: THREE.Vector4) => to.set(0, 0, 100, 100) } as unknown as THREE.WebGLRenderer;
+const SCENE = new THREE.Scene(), CAMERA = new THREE.PerspectiveCamera();
+const aboutToDraw = (mesh: THREE.Mesh) => mesh.onBeforeRender(RENDERER, SCENE, CAMERA, mesh.geometry, mesh.material as THREE.Material, null!);
+
+/** Surfaces drawn as one: each part's numbers, as they are now, are in its tone. */
+function holdTones(one: THREE.SkinnedMesh, points: Drawn["points"], name: string) {
+  const material = one.material as THREE.MeshPhysicalMaterial, tones = material.userData.tones as Float32Array | undefined, skin = material.userData.skin as Skin | undefined;
+  if (!tones) return;
+  aboutToDraw(one);
+  for (const { at, part } of points) {
+    const own = part.material as THREE.MeshPhysicalMaterial, its = own.userData.skin as Skin, t = one.geometry.attributes.skinIndex.getY(at) * (skin ? 28 : 16);
+    const { color: c, emissive: e, emissiveIntensity: i } = own;
+    const want = Float32Array.of(c.r, c.g, c.b, own.opacity, e.r * i, e.g * i, e.b * i, own.roughness);
+    expect(Array.from(tones.subarray(t, t + 8)), `${name}: a part in another's colours`).toEqual(Array.from(want));
+    if (!skin) { expect(Array.from(tones.subarray(t + 11, t + 14)), `${name}: a part in another's gloss`).toEqual(Array.from(Float32Array.of(own.metalness, own.clearcoat ?? 0, own.clearcoatRoughness ?? 0))); continue; }
+    const { value: tint } = its.uSkinTint, { value: glow } = its.uSkinGlow;
+    expect(Array.from(tones.subarray(t + 11, t + 28)), `${name}: a part in another's skin`).toEqual(Array.from(Float32Array.of(
+      own.metalness, tint.r, tint.g, tint.b, its.uSkinDepth.value, glow.r, glow.g, glow.b, its.uSkinCell.value, ...its.uSkinFlow.value.toArray(), its.uSkinUnit.value, ...its.uSkinPupil.value.toArray(), own.clearcoat ?? 0, own.clearcoatRoughness ?? 0)));
+  }
+}
+
 const point = new THREE.Vector3(), truth = new THREE.Vector3();
 const bone = new THREE.Matrix4();
 
@@ -105,6 +131,7 @@ function hold({ parts, drawn }: ReturnType<typeof watch>, her: THREE.Object3D, n
       seen += 1;
     }
   }
+  for (const { one, points } of drawn) holdTones(one, points, name);
   expect(worst, `${name}: a point is away from its part`).toBeLessThan(2e-3);
   expect(seen, name).toBeGreaterThan(0);
   for (const part of parts.values()) {
@@ -131,6 +158,58 @@ describe("A pet's parts, drawn together", () => {
       expect(fragmentShader, from).toContain(from);
       expect(to, from).toContain("vTone");
     }
+  });
+
+  /* Eight feathers in the parrot's tail, each lit by its own word, were eight draws; a chameleon's seven stones, seven (2026-12-28). */
+  it("takes surfaces of one kind together, whatever their colours, and leaves all that is seen through its own", () => {
+    const of = (kind: "vane" | "leaf" | "jelly", tint: number, o: THREE.MeshPhysicalMaterialParameters = {}) => {
+      const material = new THREE.MeshPhysicalMaterial({ emissive: 0xffffff, emissiveIntensity: tint / 0xffffff, ...o });
+      material.userData.real = { skin: { kind } };
+      return new THREE.Mesh(Object.assign(new THREE.PlaneGeometry(), {}), skinMaterial(material, 1, { kind, tint, glow: 0xffffff - tint }));
+    };
+    const root = new THREE.Group();
+    for (const tint of [0x112233, 0x445566, 0x778899]) { root.add(of("vane", tint), of("jelly", tint, { transparent: true, opacity: 0.5 })); }
+    root.add(of("leaf", 0x335533));
+    drawTogether([root]);
+    const drawn = root.children.filter(child => child.layers.mask !== 0) as THREE.Mesh[], ones = drawn.filter(child => child.name === TOGETHER) as THREE.SkinnedMesh[];
+    // Three feathers in one; three of jelly and a leaf by itself, each with its own program.
+    expect(drawn).toHaveLength(5);
+    expect(ones).toHaveLength(1);
+    const material = ones[0].material as THREE.MeshPhysicalMaterial;
+    expect((material.userData.real as { skin: { kind: string } }).skin.kind).toBe("vane");
+    const text = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader } as Parameters<THREE.Material["onBeforeCompile"]>[0];
+    material.onBeforeCompile(text, null!);
+    // No number of its skin is a uniform any more, but read from its tone, and only which tone it is goes from point to pixel.
+    for (const [from, to] of SKIN_SWAPS) { expect(text.fragmentShader).not.toContain(from); expect(text.fragmentShader).toContain(to); }
+    expect(text.fragmentShader).not.toMatch(/uniform \w+ uSkin/);
+    for (const [, to] of TONE_SWAPS.fragment) expect(text.fragmentShader).toContain(to);
+    expect(text.vertexShader).not.toContain("uTones");
+    expect(text.vertexShader.match(/varying int vTone;/g)).toHaveLength(1);
+    expect(text.vertexShader).toContain("vTone = int(skinIndex.y + 0.5) * 7;");
+    expect(material.customProgramCacheKey()).toBe("yumi-skin-14-tones-2");
+  });
+
+  /* A stone drawn by itself as well as with others had its light put on both, and what draws them all had it twice: the fox's armour was not drawn at all (2026-12-28). */
+  it("takes a surface as it was before anything lights it, and still says where those of each colour are", () => {
+    const stone = (tint: number) => { const material = new THREE.MeshPhysicalMaterial({ color: tint }); material.userData.real = { skin: { kind: "gem" } }; return skinMaterial(material, 1, { kind: "gem", tint }); };
+    const amber = stone(0xffb428), ruby = stone(0xff5a12), at = (material: THREE.Material, x: number, y: number) => { const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material); mesh.position.set(x, y, 0); return mesh; };
+    const alone = at(amber, 9, 9);
+    alone.castShadow = true;
+    const root = new THREE.Group();
+    root.add(at(amber, 0, 0), at(amber, 4, 0), at(ruby, 0, 7), alone);
+    drawTogether([root]);
+    const [one] = root.children.filter(child => child.name === TOGETHER) as THREE.SkinnedMesh[], itself = amber.onBeforeCompile;
+    expect(alone.layers.mask).not.toBe(0);
+    amber.onBeforeCompile = (shader, renderer) => { itself.call(amber, shader, renderer); shader.fragmentShader = `// lit\n${shader.fragmentShader}`; };
+    const text = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader } as Parameters<THREE.Material["onBeforeCompile"]>[0];
+    (one.material as THREE.Material).onBeforeCompile(text, null!);
+    expect(text.fragmentShader).toContain("SKIN_KIND 10");
+    expect(text.fragmentShader).not.toContain("// lit");
+    // Each colour, how many wear it, and where they all are: the light a pet's stones give comes from there (realism/light.ts).
+    expect(surfacesOf(one.geometry)!.map(({ material, parts, box }) => [material, parts, box.min.toArray(), box.max.toArray()])).toEqual([
+      [amber, 2, [-0.5, -0.5, -0.5], [4.5, 0.5, 0.5]],
+      [ruby, 1, [-0.5, 6.5, -0.5], [0.5, 7.5, 0.5]],
+    ]);
   });
 
   for (const stage of [0, 1, 2, 3, 4]) {
@@ -174,10 +253,10 @@ describe("A pet's parts, drawn together", () => {
     }, 240_000);
   }
 
-  it("carries each part's own colour, light, gloss and opacity, as they are now", () => {
+  it("carries each part's own colour, light, gloss, lacquer and opacity, as they are now", () => {
     const root = new THREE.Group();
-    const red = new THREE.MeshStandardMaterial({ color: 0xff0000, roughness: 0.2, metalness: 0.9 });
-    const lit = new THREE.MeshStandardMaterial({ color: 0x00ff00, emissive: 0x0000ff, emissiveIntensity: 0.5 });
+    const red = new THREE.MeshPhysicalMaterial({ color: 0xff0000, roughness: 0.2, metalness: 0.9, clearcoat: 0.75, clearcoatRoughness: 0.25 });
+    const lit = new THREE.MeshPhysicalMaterial({ color: 0x00ff00, emissive: 0x0000ff, emissiveIntensity: 0.5, clearcoat: 0.5 });
     root.add(new THREE.Mesh(new THREE.BoxGeometry(), red), new THREE.Mesh(new THREE.BoxGeometry(), lit));
     drawTogether([root]);
     const ones = root.children.filter(child => child.name === TOGETHER) as THREE.SkinnedMesh[];
@@ -187,15 +266,33 @@ describe("A pet's parts, drawn together", () => {
     expect(tones.slice(0, 4)).toEqual([1, 0, 0, 1]);
     expect(tones[7]).toBeCloseTo(0.2);
     expect(tones[11]).toBeCloseTo(0.9);
-    expect(tones.slice(12, 16)).toEqual([0, 1, 0, 1]);
-    expect(tones[18]).toBeCloseTo(0.5);
+    expect(tones.slice(12, 14)).toEqual([0.75, 0.25]);
+    expect(tones.slice(16, 20)).toEqual([0, 1, 0, 1]);
+    expect(tones[22]).toBeCloseTo(0.5);
+    expect(tones.slice(28, 30)).toEqual([0.5, 0]);
     // A soul lights one up.
     red.emissive.set(0xffffff);
     red.emissiveIntensity = 2;
     expect(read().slice(4, 7)).toEqual([2, 2, 2]);
-    expect(read()[18]).toBeCloseTo(0.5);
+    expect(read()[22]).toBeCloseTo(0.5);
     const tone = ones[0].geometry.attributes.skinIndex;
     expect([tone.getY(0), tone.getY(tone.count - 1)]).toEqual([0, 1]);
+    // What has no lacquer is of another kind: three's program for it is another.
+    const bare = new THREE.Group();
+    bare.add(new THREE.Mesh(new THREE.BoxGeometry(), red), new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshPhysicalMaterial({ ior: 1.5 })));
+    drawTogether([bare]);
+    expect(bare.children.filter(child => child.name === TOGETHER)).toHaveLength(0);
+  });
+
+  /* Three pets on a home changed program forty times a picture for twenty-six of them, a tenth of what it took (2026-12-28). */
+  it("is drawn a program at a time, and a coat still after all that is solid", () => {
+    const programs = new Map<THREE.Material, number>(), of = (program: number) => { const material = new THREE.Material(); if (program) programs.set(material, program); return material; };
+    let sort: (a: unknown, b: unknown) => number = () => 0;
+    programByProgram({ properties: { get: (material: THREE.Material) => ({ currentProgram: programs.has(material) ? { id: programs.get(material) } : undefined }) }, setOpaqueSort: (by: typeof sort) => { sort = by; } } as unknown as THREE.WebGLRenderer);
+    const [metal, skin, gold, wool, unmet] = [of(7), of(3), of(7), of(1), of(0)];
+    const item = (name: string, material: THREE.Material, renderOrder = 0, z = 0, groupOrder = 0) => ({ name, material, renderOrder, groupOrder, z, id: 1, materialVariant: 0 });
+    const drawn = [item("her", metal, 0, 0, 1), item("coat", wool, 1), item("ring", metal, 0, 4), item("ruff", skin), item("ring near", metal, 0, 2), item("back", skin, -1), item("chain", gold), item("new", unmet)].sort(sort).map(one => one.name);
+    expect(drawn).toEqual(["back", "new", "ruff", "ring near", "ring", "chain", "coat", "her"]);
   });
 
   it("keeps a mirrored part right side out, and leaves alone what it cannot carry", () => {

@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import PetShowcase from "@/components/landing/sections/PetShowcase";
@@ -207,8 +207,8 @@ describe("the landing page's egg", () => {
       fireEvent.click(screen.getByRole("button", { name: `${t.family.stages[2]} · 33 words` }));
       expect(home.calm!()).toBe(false);
       light.shut.splice(0).forEach(done => done());
-      await settle();
-      expect(home.calm!()).toBe(true);
+      // (On a busy machine the change takes longer than a `settle`.)
+      await waitFor(() => expect(home.calm!()).toBe(true));
     } finally {
       now.mockRestore();
     }

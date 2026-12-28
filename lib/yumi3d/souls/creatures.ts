@@ -2,7 +2,9 @@ import * as THREE from "three";
 
 import { bake, group, mesh, phys, std } from "../outfitKit";
 import { real } from "../realism";
+import type { TuftKind } from "../realism/tuftPictures";
 import { shapes } from "../shapes";
+import { carved, coatMaterial, lying } from "../skin/field";
 import { drawnByTendril } from "../skin/tendrils";
 import { LID, shutLids, WildEyes } from "./lids";
 import { clamp01, hash, mix, wander, type Piece, TAU, type SoulFrame } from "./soul";
@@ -145,18 +147,30 @@ export function furred(colour: THREE.ColorRepresentation, wet = false) {
     : real(phys(colour, { roughness: 0.86, sheen: 0.7, sheenRoughness: 0.5, sheenColor: new THREE.Color(colour).lerp(new THREE.Color(0xffffff), 0.35) }), { fur: {} });
 }
 
+/** Bare skin that is one with the rest of an animal and has no hair on it: a mouse's tail and feet, the hollow of an ear. */
+export function naked(colour: THREE.ColorRepresentation) {
+  return coatMaterial(real(std(colour, 0, 0.7), { skin: { kind: "skin", bare: true } }));
+}
+
+/** How far out from the middle of its eye a small animal's pupil sits, of the eye's own size: a low round button whose rim is on the ball. (Sunk in it, what showed was where two round things cut each other, and it was in rags.) */
+const PUPIL_OUT = 0.885;
+
+/** What grows on a small animal (realism/, `coating`), said on any part of it; without it, fur. */
+const FEATHERED = "feather" satisfies TuftKind;
+
 /** A small animal's head (and its paws on an edge), about one unit across, facing +Z. */
 export function animal(look: AnimalLook): Animal {
   const fur = furred(look.fur, look.wet);
   const pale = furred(look.pale ?? 0xf3ece0, look.wet);
-  // An ear's hollow is bare skin; a dark eye has an iris under a clear cornea (realism/).
-  const inner = real(std(look.inner ?? 0xe9a9a0, 0, 0.7), { skin: { kind: "skin" } });
+  // An ear's hollow is bare skin, cut out of the ear where the animal is one skin (skin/); a dark eye has an iris under a clear cornea (realism/).
+  const inner = naked(look.inner ?? 0xe9a9a0);
   const ink = std(0x08090b, 0.1, 0.08);
   const dark = real(phys(0x0b0a0c, { roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.03 }), { skin: { kind: "eye" } });
   const shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.8 });
   const head = group();
   const wide = look.wide ?? 1.08;
-  const skull = mesh(shapes.sphere(0.5, 28, 20), fur);
+  // (Its hair grows away from its nose, short on its muzzle, its ears and its paws: realism/, `coating`.)
+  const skull = lying(mesh(shapes.sphere(0.5, 28, 20), fur), { from: [0, -0.16, 0.5] });
   skull.scale.set(wide, 0.94, 0.94);
   head.add(skull);
 
@@ -167,26 +181,28 @@ export function animal(look: AnimalLook): Animal {
     const ear = group();
     if (kind === "round" || kind === "small") {
       const r = kind === "round" ? 0.21 : 0.13;
-      const shell = mesh(shapes.sphere(r, 18, 12), fur, 0, r * 0.7, 0);
+      const shell = lying(mesh(shapes.sphere(r, 18, 12), fur, 0, r * 0.7, 0), { from: [0, -r, 0] });
       shell.scale.z = 0.42;
-      const hollow = mesh(shapes.sphere(r * 0.68, 14, 10), inner, 0, r * 0.7, r * 0.24);
-      hollow.scale.z = 0.36;
+      const hollow = lying(carved(mesh(shapes.sphere(r * 0.7, 14, 10), inner, 0, r * 0.72, r * 0.34)), { bald: true });
+      hollow.scale.z = 0.4;
       ear.add(shell, hollow);
       ear.position.set(side * (kind === "round" ? 0.36 : 0.34) * wide, 0.3, 0);
       ear.rotation.z = -side * 0.5;
     } else if (kind === "point" || kind === "tuft") {
-      const shell = mesh(shapes.cone(0.17, kind === "tuft" ? 0.46 : 0.36, 14), fur, 0, 0.16, 0);
+      // (A cylinder drawn in to almost nothing: a cone would not be one with the head, skin/field.ts.)
+      const shell = lying(mesh(shapes.cylinder(0.022, 0.17, kind === "tuft" ? 0.46 : 0.36, 14), fur, 0, 0.16, 0), { from: [0, -0.3, 0] });
       shell.scale.z = 0.5;
-      const hollow = mesh(shapes.cone(0.1, 0.24, 12), inner, 0, 0.13, 0.05);
-      hollow.scale.z = 0.4;
+      const hollow = lying(carved(mesh(shapes.cylinder(0.012, 0.1, 0.24, 12), inner, 0, 0.13, 0.056)), { bald: true });
+      hollow.scale.z = 0.5;
+      hollow.rotation.x = -0.2;
       ear.add(shell, hollow);
       ear.position.set(side * 0.27 * wide, 0.34, 0);
       ear.rotation.z = -side * 0.28;
     } else {
-      const shell = mesh(shapes.capsule(0.11, 0.42, 6, 14), fur, 0, 0.3, 0);
+      const shell = lying(mesh(shapes.capsule(0.11, 0.42, 6, 14), fur, 0, 0.3, 0), { way: [0, 1, 0] });
       shell.scale.z = 0.5;
-      const hollow = mesh(shapes.capsule(0.06, 0.32, 4, 10), inner, 0, 0.3, 0.05);
-      hollow.scale.z = 0.4;
+      const hollow = lying(carved(mesh(shapes.capsule(0.06, 0.32, 4, 10), inner, 0, 0.3, 0.056)), { bald: true });
+      hollow.scale.z = 0.5;
       ear.add(shell, hollow);
       ear.position.set(side * 0.2 * wide, 0.36, -0.02);
       ear.rotation.z = -side * 0.2;
@@ -201,9 +217,10 @@ export function animal(look: AnimalLook): Animal {
     const eye = group();
     if (look.iris !== undefined) {
       const ball = mesh(shapes.sphere(size, 18, 14), real(phys(look.iris, { roughness: 0.15, clearcoat: 1 }), { skin: { kind: "iris" } }));
-      const pupil = mesh(shapes.sphere(size * 0.6, 14, 10), ink, 0, 0, size * 0.56);
-      pupil.scale.z = 0.7;
+      const pupil = mesh(shapes.sphere(size * 0.47, 20, 10), ink, 0, 0, size * PUPIL_OUT);
+      pupil.scale.z = 0.36;
       pupil.name = "life-pupil";
+      pupil.userData.on = size;
       eye.add(ball, pupil);
     } else eye.add(mesh(shapes.sphere(size, 16, 12), dark));
     eye.add(mesh(shapes.sphere(size * 0.24, 8, 6), shine, -size * 0.3, size * 0.36, size * (look.iris !== undefined ? 1 : 0.84)));
@@ -223,7 +240,7 @@ export function animal(look: AnimalLook): Animal {
     head.add(beak);
   } else if ((look.muzzle ?? 0.2) > 0) {
     const r = look.muzzle ?? 0.2;
-    const muzzle = mesh(shapes.sphere(r, 18, 14), pale, 0, -0.13, 0.4);
+    const muzzle = lying(mesh(shapes.sphere(r, 18, 14), pale, 0, -0.13, 0.4), { from: [0, r * 0.4, r], long: 0.6 });
     muzzle.scale.set(1.2, 0.85, 0.85);
     // Nose leather, cobbled and wet (realism/).
     const nose = mesh(shapes.sphere(0.052, 14, 10), real(phys(look.nose ?? 0x2a1512, { roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.2 }), { skin: { kind: "nose" } }), 0, -0.06, 0.4 + r * 0.82);
@@ -232,10 +249,12 @@ export function animal(look: AnimalLook): Animal {
   }
 
   const body = group(head);
+  // (A beak has feathers behind it.)
+  if (look.beak !== undefined) body.userData.tufts = FEATHERED;
   const paws: THREE.Object3D[] = [];
   if (look.paws) {
     for (const side of [-1, 1]) {
-      const paw = mesh(shapes.sphere(0.12, 14, 10), pale, side * 0.33, -0.4, 0.42);
+      const paw = lying(mesh(shapes.sphere(0.12, 14, 10), pale, side * 0.33, -0.4, 0.42), { way: [0, -0.35, 1], long: 1.3, apart: true });
       paw.scale.set(1, 0.72, 1.15);
       paws.push(paw);
       body.add(paw);
@@ -264,7 +283,16 @@ export function animal(look: AnimalLook): Animal {
         // As a lid comes down its eye goes back to the middle: looking aside, it stood out through the lid (2026-12-26).
         // Under lids that are one it does not move at all: they look where it looks.
         const away = upper ? upper.userData.one ? 0 : ((lid - 0.08) / 0.92) ** 2 * size * 0.3 : size * 0.3;
-        if (pupil) { pupil.position.x = now.x * away; pupil.position.y = now.y * away; }
+        if (pupil) {
+          pupil.position.x = now.x * away; pupil.position.y = now.y * away;
+          // Round the ball of its eye, not through it: looking aside, half of it was under and what showed was in rags.
+          const on = pupil.userData.on as number | undefined;
+          if (on) {
+            const { x, y } = pupil.position, z = Math.sqrt(Math.max(0, (on * PUPIL_OUT) ** 2 - x * x - y * y));
+            pupil.position.z = z;
+            pupil.rotation.set(-Math.atan2(y, z), Math.atan2(x, Math.hypot(y, z)), 0);
+          }
+        }
       }
       // One ear flicks by itself; both prick up at a touch.
       ears.forEach((ear, i) => {
@@ -544,16 +572,16 @@ export function toward(world: THREE.Vector3, part: THREE.Object3D, out: THREE.Ve
 export type Walker = { group: THREE.Group; live(f: SoulFrame, seed: number, open: number, moving: number): void };
 
 /** A small bird, about one unit tall, facing +Z. `moving` 0 perched .. 1 flying. */
-export function bird(look: { back: THREE.ColorRepresentation; breast: THREE.ColorRepresentation; beak: THREE.ColorRepresentation; ring?: THREE.ColorRepresentation }): Walker {
+export function bird(look: { back: THREE.ColorRepresentation; breast: THREE.ColorRepresentation; beak: THREE.ColorRepresentation; ring?: THREE.ColorRepresentation; /** A chick, in its down. */ down?: boolean }): Walker {
   const back = furred(look.back), breast = furred(look.breast);
   const ink = std(0x0a0b0c, 0.1, 0.08);
   const shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.8 });
-  const body = mesh(shapes.sphere(0.32, 22, 16), breast, 0, 0.34, 0);
+  const body = lying(mesh(shapes.sphere(0.32, 22, 16), breast, 0, 0.34, 0), { way: [0, -1, -0.25] });
   body.scale.set(0.95, 1, 1.15);
-  const mantle = mesh(shapes.sphere(0.31, 22, 16), back, 0, 0.39, -0.06);
+  const mantle = lying(mesh(shapes.sphere(0.31, 22, 16), back, 0, 0.39, -0.06), { way: [0, -0.55, -1] });
   mantle.scale.set(0.98, 0.98, 1.15);
-  const head = group(mesh(shapes.sphere(0.22, 20, 14), back));
-  const chin = mesh(shapes.sphere(0.17, 16, 12), breast, 0, -0.07, 0.07);
+  const head = group(lying(mesh(shapes.sphere(0.22, 20, 14), back), { from: [0, 0, 0.24] }));
+  const chin = lying(mesh(shapes.sphere(0.17, 16, 12), breast, 0, -0.07, 0.07), { from: [0, 0.08, 0.18] });
   const beak = mesh(shapes.cone(0.045, 0.16, 10), std(look.beak, 0.1, 0.4), 0, -0.01, 0.27);
   beak.rotation.x = Math.PI / 2;
   head.add(chin, beak);
@@ -568,16 +596,18 @@ export function bird(look: { back: THREE.ColorRepresentation; breast: THREE.Colo
     head.add(eye);
   }
   const wings = [-1, 1].map(side => {
-    const leaf = mesh(shapes.sphere(0.24, 16, 10), back, side * 0.05, -0.1, -0.08);
+    const leaf = lying(mesh(shapes.sphere(0.24, 16, 10), back, side * 0.05, -0.1, -0.08), { way: [0, -0.3, -1], long: 2 });
     leaf.scale.set(0.28, 0.75, 1.25);
     const wing = group(leaf);
     wing.position.set(side * 0.27, 0.48, 0);
     return wing;
   });
-  const tail = mesh(shapes.box(0.16, 0.03, 0.36), back, 0, 0.3, -0.46);
+  const tail = lying(mesh(shapes.sphere(0.2, 14, 10), back, 0, 0.3, look.down ? -0.34 : -0.44), { way: [0, 0, -1], long: 3 });
+  tail.scale.set(0.5, 0.17, look.down ? 0.7 : 1.2);
   tail.rotation.x = 0.3;
   const legs = [-1, 1].map(side => mesh(shapes.cylinder(0.014, 0.014, 0.16, 6), std(look.beak, 0.1, 0.5), side * 0.1, 0.04, 0.03));
   const g = group(body, mantle, head, ...wings, tail, ...legs);
+  if (!look.down) g.userData.tufts = FEATHERED;
   const want = { x: 0, y: 0 };
   const now = { x: 0, y: 0 };
   return {
@@ -847,15 +877,16 @@ export function turtle(shellColour: THREE.ColorRepresentation, skinColour: THREE
 
 /** A penguin about one unit tall, facing +Z. `moving` is how hard it is trying. */
 export function penguin(): Walker {
-  const coat = furred(0x1d232e), bib = furred(0xfdfcf8);
+  // (Its feathers are so small and lie so close that they are a fur.)
+  const coat = furred(0x1d232e), bib = furred(0xfdfcf8), close = { way: [0, -1, -0.1] as const, long: 0.8 };
   const orange = std(0xf28a2e, 0, 0.5);
   const ink = std(0x07080a, 0.1, 0.08);
   const shine = std(0xffffff, 0, 0.2, { emissive: 0xffffff, emissiveIntensity: 0.8 });
-  const body = mesh(shapes.capsule(0.27, 0.26, 10, 24), coat, 0, 0.42, 0);
-  const front = mesh(shapes.capsule(0.23, 0.24, 8, 22), bib, 0, 0.39, 0.075);
-  const head = group(mesh(shapes.sphere(0.22, 22, 16), coat));
+  const body = lying(mesh(shapes.capsule(0.27, 0.26, 10, 24), coat, 0, 0.42, 0), close);
+  const front = lying(mesh(shapes.capsule(0.23, 0.24, 8, 22), bib, 0, 0.39, 0.075), close);
+  const head = group(lying(mesh(shapes.sphere(0.22, 22, 16), coat), { from: [0, -0.04, 0.24], long: 0.8 }));
   for (const side of [-1, 1]) {
-    const cheek = mesh(shapes.sphere(0.125, 16, 12), bib, side * 0.085, -0.02, 0.115);
+    const cheek = lying(mesh(shapes.sphere(0.125, 16, 12), bib, side * 0.085, -0.02, 0.115), { from: [-side * 0.085, -0.02, 0.13], long: 0.8 });
     head.add(cheek);
   }
   const beak = mesh(shapes.cone(0.048, 0.13, 10), orange, 0, -0.045, 0.265);
@@ -870,14 +901,14 @@ export function penguin(): Walker {
   });
   head.position.set(0, 0.82, 0.02);
   const flippers = [-1, 1].map(side => {
-    const blade = mesh(shapes.sphere(0.2, 14, 10), coat, side * 0.02, -0.17, 0);
+    const blade = lying(mesh(shapes.sphere(0.2, 14, 10), coat, side * 0.02, -0.17, 0), close);
     blade.scale.set(0.2, 1, 0.5);
     const flipper = group(blade);
     flipper.position.set(side * 0.27, 0.58, 0.01);
     return flipper;
   });
   const feet = [-1, 1].map(side => { const foot = mesh(shapes.sphere(0.085, 12, 8), orange, side * 0.12, 0.03, 0.1); foot.scale.set(1, 0.35, 1.5); return foot; });
-  const tail = mesh(shapes.cone(0.06, 0.12, 8), coat, 0, 0.13, -0.27);
+  const tail = lying(mesh(shapes.cylinder(0.012, 0.06, 0.12, 8), coat, 0, 0.13, -0.27), { way: [0, 1, 0], long: 0.8 });
   tail.rotation.x = -2.0;
   const want = { x: 0, y: 0 };
   return {

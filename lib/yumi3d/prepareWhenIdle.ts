@@ -1,4 +1,5 @@
 import type { YumiOutfit } from "@/lib/shop/catalog";
+import { openKept } from "./realism/kept";
 
 /* =========================================================
    Making a Yumi before anyone scrolls to her
@@ -110,10 +111,14 @@ export async function makeYumiScene(canvas: HTMLCanvasElement, options: import("
 export function sendAheadFor(outfit: YumiOutfit): void {
   const ids = Object.values(outfit).filter((id): id is string => typeof id === "string" && id.length > 0);
   if (!ids.length) return;
+  // What they are covered with is read from this device, or painted off the page meanwhile (realism/elsewhere.ts).
+  void openKept();
+  void import("./realism/woollens").then(({ picturesFor }) => { void picturesFor(ids); }).catch(() => {});
   void Promise.all([import("./souls/registry"), import("./souls/friends")])
     .then(([registry, friends]) => {
       void registry.loadSouls(ids);
-      if (friends.friendsAmong(ids).length) void registry.loadTogether();
+      const pairs = friends.friendsAmong(ids);
+      if (pairs.length) void registry.loadTogether(pairs.flatMap(pair => ("who" in pair && pair.who ? [pair.who] : [])));
     })
     .catch(() => {});
 }
@@ -182,9 +187,10 @@ export const coveredWhole = () => typeof document !== "undefined" && document.qu
    Both homes drew Yumi and her floor at every frame the screen showed, all
    the time: with three little ones on, a phone gave a quarter of its main
    thread to a figure that was only breathing. While nothing is going on
-   (nobody has touched the page for a moment, she is not held, flicked,
-   flying or being dressed, and none of her little ones is performing:
-   scene.ts, `resting`) they now draw every other frame. Her breath, a blink
+   (nobody has touched the page for a moment, she is not held, flicked or
+   flying, and none of her little ones is performing: scene.ts, `resting`)
+   they now draw every other frame. So they do while she is being dressed,
+   when what is made for her needs the time (2026-12-28). Her breath, a blink
    and the slow cruise look the same at thirty; a touch brings sixty back on
    the next frame. Here rather than in a file of its own because both homes
    already load this one (tests/routeImportWeight.test.ts holds Home's

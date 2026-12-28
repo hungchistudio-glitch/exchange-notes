@@ -2,12 +2,12 @@ import * as THREE from "three";
 
 import { alive, along, drowse, mapped, Mouth, Snore } from "../companions";
 import { clothBand, group, mesh, phys, std } from "../outfitKit";
-import { real } from "../realism";
+import { real, wound } from "../realism";
 import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
-import { coatMaterial } from "../skin/field";
+import { coatMaterial, lying } from "../skin/field";
 import type { Animal } from "../souls/creatures";
-import { ball, fox, foxFoot, foxHeadShape, HAIR, lock, stroke, tube, type FoxCoat, type FoxEyes, type V3 } from "../souls/foxShape";
+import { ball, FLANK, FLANK_COLOURS, fox, foxFoot, foxHeadShape, HAIR, lock, stroke, tube, type FoxCoat, type FoxEyes, type V3 } from "../souls/foxShape";
 import { Glow, Motes } from "../souls/props";
 import { bump, greeting, hash, hold, smooth, Spring, TAU, type SoulFrame } from "../souls/soul";
 import { calmFor, type EyeStage } from "./eyes";
@@ -97,7 +97,7 @@ const EYES: Record<EyeStage, FoxEyes> = {
 
 /** The scarf's thick back, as the kit has it. */
 function lining(colour: number) {
-  return at(clothBand(fox(colour), 0.18, 0.2), 0, 0, -0.06);
+  return at(lying(clothBand(fox(colour, 1, HAIR.brush), 0.18, 0.2), FLANK), 0, 0, -0.06);
 }
 
 /** The fox's head, as each form has it. Its marks of light come in with the second. */
@@ -281,7 +281,7 @@ function paperLantern(r: number, paper: THREE.Material, flame: THREE.Material, m
 /* 燈火小狐 (made again, Chi, 2026-12-26: 這兩個太像了; it lay as the grown one lies): sitting up on its scarf, its own
    tail the lamp post: straight up behind it and hooked over, a paper lantern hung from the end, which it bats at. */
 function buildKindleFox(): FormPiece {
-  const band = group(clothBand(fox(RUST), 0.34, 0.1), lining(0xc4581f));
+  const band = wound(group(lying(clothBand(fox(FLANK_COLOURS[0], 1, HAIR.brush), 0.34, 0.1), FLANK), lining(FLANK_COLOURS[1])), 3200);
   const rust = fox(RUST), cream = fox(CREAM, 1.15), leg = fox(RUST, 0.7), sock = fox(SOCK, 0.45, HAIR.paw);
   const shell = foxfire(), metal = gold();
   // Sat on its haunches, half turned to its lantern.

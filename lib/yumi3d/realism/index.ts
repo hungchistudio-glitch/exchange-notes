@@ -2,9 +2,13 @@ import * as THREE from "three";
 
 import { shapes } from "../shapes";
 import { furLength, furPart, furredCost, hairsThrough, KEEP, partSize, type FurOptions, type Keep } from "./fur";
-import { ballsOf, HAIRS } from "./light";
+import { balling, HAIRS, lightPet } from "./light";
+import { runOut, type Making } from "./making";
 import { skinMaterial, type SkinOptions } from "./skin";
-import { drawn, fuse, nearness } from "../skin";
+import type { TuftKind } from "./tuftPictures";
+import { layTufts } from "./tufts";
+import { spinning } from "./yarn";
+import { drawn, finerSkin, fuse, nearness } from "../skin";
 
 /* =========================================================
    Real surfaces for Yumi's little ones (Chi, 2026-12-12: 每個寵物的臉及身
@@ -47,6 +51,14 @@ export function real<T extends THREE.Material>(material: T, what: Real): T {
   return material;
 }
 
+/**
+ * A length of its body wound round her (a fox worn as a scarf; Chi, 2026-12-27:
+ * 所有毛髮): it was a smooth ring of plastic beside its own furry head. One
+ * skin of its own, in so many triangles, about Z; no hair on the side that
+ * lies on her; and its light is still its animal's (light.ts).
+ */
+export function wound<T extends THREE.Object3D>(band: T, triangles: number): T { band.userData.wound = true; return finerSkin(realisable(band), triangles); }
+
 const realOf = (material: THREE.Material | THREE.Material[]) => (Array.isArray(material) ? undefined : (material.userData.real as Real | undefined));
 
 /* A part smaller than this share of the whole animal is left smooth: a toe
@@ -77,12 +89,17 @@ export const realisable = <T extends THREE.Object3D>(object: T): T => { object.u
  * counts every part of it, a form placed on her ring included.
  */
 export function realise(roots: THREE.Object3D | readonly THREE.Object3D[], id?: string) {
-  const work = realising(roots, id);
-  while (!work.next().done);
+  runOut(making(roots, id));
 }
 
-/** The same with a `yield` every millisecond or two of what takes longest (a coat's hairs, met for the first time), for one put on while the page is seen. */
-export function* realising(roots: THREE.Object3D | readonly THREE.Object3D[], id?: string): Generator<undefined, void, void> {
+/** The same, for somebody who has frames to draw in between, and can wait (elsewhere.ts). */
+export function* making(roots: THREE.Object3D | readonly THREE.Object3D[], id?: string): Making<void> {
+  yield* realising(roots, id);
+  yield* spinning(roots instanceof THREE.Object3D ? [roots] : roots);
+}
+
+/** Its fur, its feathers and its skins; what is knitted or felted comes after (yarn.ts), once a piece's still parts are drawn together. */
+export function* realising(roots: THREE.Object3D | readonly THREE.Object3D[], id?: string): Making<void> {
   const list: readonly THREE.Object3D[] = roots instanceof THREE.Object3D ? [roots] : roots;
   const fresh = list.filter(root => !root.userData.realised);
   if (!fresh.length) return;
@@ -145,7 +162,24 @@ export function* realising(roots: THREE.Object3D | readonly THREE.Object3D[], id
   for (const { part, skin, home } of skins) {
     rested(part.geometry);
     local.multiplyMatrices(home.matrixWorld.clone().invert(), part.matrixWorld).decompose(new THREE.Vector3(), new THREE.Quaternion(), scale);
-    skinMaterial(part.material as THREE.MeshStandardMaterial, (radii.get(home) ?? 1) / Math.max(scale.x, scale.y, scale.z), skin);
+    const unit = (radii.get(home) ?? 1) / Math.max(scale.x, scale.y, scale.z), material = part.material as THREE.MeshStandardMaterial;
+    skinMaterial(material, unit, skin);
+    // A fleece is locks laid on it (tufts.ts), over deep plain wool.
+    if (skin.kind === "fleece" && part instanceof THREE.SkinnedMesh) {
+      const { uSkinCell, uSkinUnit, uSkinPupil, uSkinTint, uSkinGlow } = material.userData.skin as Record<string, { value: number }> & { uSkinPupil: { value: THREE.Vector2 }; uSkinTint: { value: THREE.Color }; uSkinGlow: { value: THREE.Color } };
+      const size = Math.min(uSkinCell.value * 0.72, uSkinUnit.value * 0.066);
+      // As far from what sits on it as one is wide.
+      bareUnder(part, size, true, 0, size * 1.1);
+      if (yield* layTufts(part, { kind: "wool", size, tint: uSkinTint.value, glow: uSkinGlow.value.clone().multiplyScalar(uSkinPupil.value.y), lit: material.emissiveIntensity })) uSkinPupil.value.x = 0;
+    }
+    // A bird's coat is feathers, each lying over the next one's root, over its down.
+    if (skin.kind === "plumage" && part instanceof THREE.SkinnedMesh) {
+      const { uSkinCell, uSkinDepth, uSkinPupil, uSkinTint, uSkinGlow } = material.userData.skin as Record<string, { value: number }> & { uSkinPupil: { value: THREE.Vector2 }; uSkinTint: { value: THREE.Color }; uSkinGlow: { value: THREE.Color } };
+      const size = uSkinCell.value * 0.68;
+      // The smallest by its eyes and its beak, and none over them. (Its long feathers grow out from among them.)
+      bareUnder(part, size, true, size * 0.36, size * 4, material => realOf(material)?.skin?.kind === "vane");
+      if (yield* layTufts(part, { kind: "feather", size, tint: uSkinTint.value, glow: uSkinGlow.value, lit: material.emissiveIntensity, ways: uSkinPupil.value, cells: skin.pointed ? [4, 4] : [0, 4] })) uSkinDepth.value = 0;
+    }
   }
 
   // The biggest first, coarser under their fur, as far as the budget goes.
@@ -169,9 +203,9 @@ export function* realising(roots: THREE.Object3D | readonly THREE.Object3D[], id
     const hull = furPart(part, unit, fur, keeps[i]);
     hull.userData.share = share;
     yield* hairsThrough(part, hull, fur);
-    // What its light is told of its shape (light.ts) is worked out once too.
-    if (part instanceof THREE.SkinnedMesh && part.children.some(child => child.name === HAIRS)) { yield; ballsOf(part); }
   }
+  // What its light is told of its shape (light.ts) is worked out once too.
+  yield* balling(fresh);
 }
 
 /* Where each point is as built, for the shaders: a tail its soul bends then
@@ -194,6 +228,74 @@ export function realNow<T extends THREE.Object3D>(object: T, unit: number): T {
   });
   return object;
 }
+
+/** How big one tuft of a small animal's coat is (half of it), beside the animal; and its skin's triangles, worked out on the spot or made ahead. */
+const SMALL_TUFT = { fur: 0.1, feather: 0.066, wool: 0.1 } satisfies Record<TuftKind, number>, SMALL_SKIN = 2600;
+const NONE = new THREE.Color(0x000000);
+
+/**
+ * A coat for each small animal a soul has brought (Chi, 2026-12-27:
+ * 帽子裡的小動物; a chipmunk under a cap, a gull on a scarf). They come after
+ * their piece was made real, and until then were bare balls: a head, a muzzle,
+ * two ears. Each is made one skin, as the bigger ones are (skin/), and tufts
+ * of fur or feathers are laid on that (tufts.ts), so it is drawn in fewer goes
+ * than it was; and it has a light of its own (light.ts). `yield`s as it goes.
+ */
+export function* coating(brought: readonly THREE.Object3D[]): Making<void> {
+  const coated: THREE.Object3D[] = [];
+  for (const root of brought) {
+    if (root.userData.realised) continue;
+    let parts = 0, kind = "fur" as TuftKind, shaggy = 1, ways: THREE.Vector2 | undefined, planes: THREE.Plane[] | null = null;
+    root.traverse(child => {
+      if (child instanceof THREE.Mesh && realOf(child.material)?.fur) { parts += 1; planes ??= (child.material as THREE.Material).clippingPlanes; }
+      kind = (child.userData.tufts as TuftKind | undefined) ?? kind;
+      shaggy = (child.userData.shaggy as number | undefined) ?? shaggy;
+      ways = (child.userData.ways as THREE.Vector2 | undefined) ?? ways;
+    });
+    if (parts < 2) continue;
+    root.userData.realised = true;
+    /* It waits out of sight, and what is out of sight is no part of a skin. So it is
+       in sight for as long as one is worked out, and never while the page has a frame:
+       a bare one stood there for a dozen of them. */
+    const { visible } = root;
+    const inSight = <T>(work: () => T): T => { root.visible = true; try { return work(); } finally { root.visible = visible; } };
+    const skin = inSight(() => fuse(finerSkin(root, SMALL_SKIN)));
+    if (!skin) continue;
+    const g = skin.geometry as THREE.BufferGeometry, size = g.boundingSphere!.radius * SMALL_TUFT[kind] * shaggy;
+    yield;
+    inSight(() => bareUnder(skin, size, true, size * 0.2, size * 1.7));
+    yield;
+    // The skin under it is in its shade.
+    const tufts = yield* layTufts(skin, { kind, size, tint: NONE, glow: NONE, lit: 0, ways, ...(kind === "feather" ? { cells: [0, 4] as const } : {}) });
+    if (tufts) (skin.material as THREE.MeshStandardMaterial).color.setScalar(0.8);
+    // The ring that puts a piece on in the shop passes over its coat too (dressScan.ts): the same planes, not copies of them.
+    for (const one of [skin, tufts]) if (one) (one.material as THREE.Material).clippingPlanes = planes;
+    ownMaterials(root, brought);
+    coated.push(root);
+  }
+  if (!coated.length) return;
+  yield* balling(coated);
+  for (const root of coated) lightPet(root);
+}
+
+/** What a small animal shares with anything else that was brought (`shareMaterials`: its black eyes and a note's ink) is its own from now on: its light is worked out for it, and is there only while it is. */
+function ownMaterials(root: THREE.Object3D, brought: readonly THREE.Object3D[]) {
+  const others = new Set<THREE.Material>(), own = new Map<THREE.Material, THREE.Material>();
+  const walk = (object: THREE.Object3D) => {
+    if (object === root) return;
+    if (object instanceof THREE.Mesh) others.add(object.material as THREE.Material);
+    for (const child of object.children) walk(child);
+  };
+  for (const other of brought) if (other !== root && !within(other, root)) walk(other);
+  if (others.size) root.traverse(child => {
+    if (!(child instanceof THREE.Mesh) || !others.has(child.material as THREE.Material)) return;
+    const was = child.material as THREE.Material;
+    let mine = own.get(was);
+    if (!mine) { mine = was.clone(); mine.clippingPlanes = was.clippingPlanes; mine.onBeforeCompile = was.onBeforeCompile; mine.customProgramCacheKey = was.customProgramCacheKey; own.set(was, mine); }
+    child.material = mine;
+  });
+}
+const within = (object: THREE.Object3D, root: THREE.Object3D) => { for (let o: THREE.Object3D | null = object; o; o = o.parent) if (o === root) return true; return false; };
 
 /** Once its soul has brought what it brings: the smallest parts' fur comes off until the piece fits its budget. */
 export function lighten(roots: readonly THREE.Object3D[]) {
@@ -295,14 +397,17 @@ function keepsOf(part: THREE.Mesh, length: number, fine = false): Keep[] {
    written into its points as `furKeep`, 0 under it and in the fur's reach
    of it, 1 clear of it. The twelve `Keep`s a part has are not enough for a
    knight in its armour. */
-function bareUnder(skin: THREE.SkinnedMesh, length: number, fine = false): Keep[] {
+function bareUnder(skin: THREE.SkinnedMesh, length: number, fine = false, gone = length * (fine ? 0.05 : 0.3), over = length * (fine ? 0.5 : 1.3), passes?: (material: THREE.Material) => boolean): Keep[] {
   // Made ahead with the rest of it (skin/baked.ts).
   if (skin.geometry.getAttribute("furKeep")) return [];
-  // Fine fur lies down, so it comes right up to an eye or the edge of a plate; the rest stands, and needs the room.
-  const gone = length * (fine ? 0.05 : 0.3), over = length * (fine ? 0.5 : 1.3);
-  const near = nearness(skin, gone + over);
+  // (Fine fur lies down, so it comes right up to an eye or the edge of a plate; the rest stands, and needs the room.)
+  const near = nearness(skin, gone + over, passes);
   const keep = new Float32Array(near.length);
   for (let i = 0; i < near.length; i += 1) keep[i] = Math.min(1, Math.max(0, (near[i] - gone) / over));
+  if (skin.parent?.userData.wound) {
+    const at = skin.geometry.getAttribute("position"), out = skin.geometry.getAttribute("normal");
+    for (let i = 0; i < near.length; i += 1) keep[i] *= Math.min(1, Math.max(0, 2.6 + (2.9 * (at.getX(i) * out.getX(i) + at.getY(i) * out.getY(i))) / (Math.hypot(at.getX(i), at.getY(i)) || 1)));
+  }
   skin.geometry.setAttribute("furKeep", new THREE.BufferAttribute(keep, 1));
   return [];
 }

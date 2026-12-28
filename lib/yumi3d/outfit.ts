@@ -15,9 +15,11 @@ import { soulWorld } from "./souls/world";
 import { drawnTogether, drawTogether } from "./drawTogether";
 import { gather } from "./gather";
 import { growUp } from "./keepsakes";
-import { realise, realising } from "./realism";
+import { coating, making, realise, realising } from "./realism";
+import { runOut, type Making } from "./realism/making";
 import { floorShade } from "./realism/floorShade";
 import { lightPet } from "./realism/light";
+import { spinning, yarn } from "./realism/yarn";
 import { formFor } from "./forms";
 import { standAlone } from "./forms/stand";
 import type { FormPiece } from "./forms/crystal";
@@ -400,6 +402,13 @@ const SHELL_FINISHES: Record<string, ShellFinish> = {
  * back what she wears herself.
  */
 export const LITTLE_ONES_NEXT: readonly THREE.Object3D[] = Object.freeze([]);
+/**
+ * Yielded once by a `dress` that is made behind what she has on, when all of
+ * it is made: what comes after it, to the end, belongs in one piece of work.
+ */
+export const ALL_AT_ONCE: readonly THREE.Object3D[] = Object.freeze([]);
+/** What a `dress` stops at: what it has just put on, nothing, or something being worked out elsewhere (realism/elsewhere.ts), which only somebody who drives it `patiently` is told of, and waits for. */
+export type Step = readonly THREE.Object3D[] | Promise<void>;
 
 export function isShellMaterial(id: string | undefined): boolean {
   return !!id && (id in SHELL_FINISHES || isLivingSkin(id));
@@ -779,7 +788,7 @@ function buildLongLashes(): THREE.Object3D {
 
 
 function buildBeret(): THREE.Object3D {
-  const felt = std(0xffffff, 0, 0.96, { map: feltTexture(5, "#3c3a3b", "#8a8789") });
+  const felt = yarn(std(0xffffff, 0, 0.96, { map: feltTexture(5, "#3c3a3b", "#8a8789") }), { kind: "felt" });
   const crown = mesh(shapes.sphere(0.8, 48, 24), felt, 0, 0.1, 0);
   crown.scale.set(1, 0.36, 1);
   const band = mesh(shapes.torus(0.5, 0.07, 12, 56), std(0x2b2a2b, 0, 0.9), 0, -0.02, 0);
@@ -890,26 +899,32 @@ function buildHeadphones(): THREE.Object3D {
  * muffs, their surface pushed out by a little seeded noise, on a soft band.
  */
 function fluff(radius: number, seed: number, material: THREE.Material) {
-  const geometry = shapes.icosahedron(radius, 3);
+  const ball = shapes.icosahedron(radius, 6).getAttribute("position");
   const rand = seeded(seed);
-  const position = geometry.getAttribute("position");
   const point = new THREE.Vector3();
-  /* Shared corners must move together, or the muff splits along its seams. */
-  const pushed = new Map<string, number>();
-  for (let i = 0; i < position.count; i += 1) {
-    point.fromBufferAttribute(position, i);
+  /* Each corner once, so that it is round: with three to a triangle every one of them showed through its fur. */
+  const known = new Map<string, number>(), points: number[] = [], index: number[] = [];
+  for (let i = 0; i < ball.count; i += 1) {
+    point.fromBufferAttribute(ball, i);
     const key = `${point.x.toFixed(4)},${point.y.toFixed(4)},${point.z.toFixed(4)}`;
-    let push = pushed.get(key);
-    if (push === undefined) { push = 1 + (rand() - 0.5) * 0.16; pushed.set(key, push); }
-    point.multiplyScalar(push);
-    position.setXYZ(i, point.x, point.y, point.z);
+    let corner = known.get(key);
+    if (corner === undefined) {
+      corner = known.size;
+      known.set(key, corner);
+      point.multiplyScalar(1 + (rand() - 0.5) * 0.05);
+      points.push(point.x, point.y, point.z);
+    }
+    index.push(corner);
   }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+  geometry.setIndex(index);
   geometry.computeVertexNormals();
   return new THREE.Mesh(geometry, material);
 }
 
 function buildEarmuffs(): THREE.Object3D {
-  const plush = phys(0xf0b6ca, { roughness: 0.92, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
+  const plush = yarn(phys(0xf0b6ca, { roughness: 0.92, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff }), { kind: "pile" });
   /* Facing the reader, as she is mostly seen: a muff either side of the top
      of her shell and the band arched between them, so it reads as earmuffs
      from the front rather than one pompom (a pair worn front and back). */
@@ -2101,6 +2116,12 @@ export type OutfitRigParts = {
    */
   settling?: (object: THREE.Object3D) => Promise<unknown> | undefined;
   /**
+   * Whoever has her gives the souls out (`takeSouls`) once she is dressed.
+   * What one brings, a beret's mouse with its fur, is out of sight until it
+   * comes out: it is no reason for the beret to wait (2026-12-28).
+   */
+  soulsAfter?: boolean;
+  /**
    * The shop's scan (dressScan.ts): a piece taken off stays where it is
    * until this settles (the ring has passed it), then goes.
    */
@@ -2127,9 +2148,10 @@ export type OutfitRig = {
    * The same, a piece at a time, for a caller that has frames to draw in
    * between (scene.ts): it stops before each piece it builds and gives what
    * it has built after. Left off part way, `apply` or another `dress` goes
-   * on from what she has on.
+   * on from what she has on. `behind`: nothing of hers changes until all of it
+   * is made (ALL_AT_ONCE).
    */
-  dress(outfit: YumiOutfit): Generator<readonly THREE.Object3D[], void>;
+  dress(outfit: YumiOutfit, behind?: boolean): Generator<Step, void>;
   /** True while a shop material is on the shell. */
   hasShellFinish(): boolean;
   /**
@@ -2200,6 +2222,8 @@ export type OutfitRig = {
   friendless(): boolean;
   /** Gives them it: what each brought, to compile, and its start. */
   takeFriends(made: typeof import("./souls/together"), most?: number): Array<{ brought: readonly THREE.Object3D[]; begin(): void }>;
+  /** Who will go between them (souls/friends.ts), of the pairs still to come: their skins are made ahead (skin/baked.ts). */
+  travellers(): string[];
   dispose(): void;
 };
 
@@ -2312,8 +2336,7 @@ function buildStation33(slot: ShopSlot, id: string, stage = 0): { model?: THREE.
       piece.front.position.copy(tubeCentre(NECK_ANGLE));
       piece.front.position.z = TUBE_FRONT + 0.07;
     }
-    // Its ends trail and flutter (livingPieces.ts, Cloth).
-    if (!piece.alive) piece.front.userData.lifeCloth = true;
+    hangs(piece.front, piece);
     piece.front.name = "front";
     return { model: group(frame, piece.front), formed };
   }
@@ -2353,6 +2376,12 @@ function buildStation33(slot: ShopSlot, id: string, stage = 0): { model?: THREE.
     return { model: group(necklaceSwing(form ? form.front : STATION33_NECKLACE[id]()), necklaceStuds()), formed };
   }
   return null;
+}
+
+/** How a scarf's front hangs: its ends trail and flutter (livingPieces.ts, Cloth), but a weight of wool swings as one, out from her, and an animal moves itself. */
+function hangs(front: THREE.Object3D, piece: NeckPiece) {
+  if (piece.heavy) front.userData.lifeHang = { hz: 0.9, damp: 2.8, limit: 0.32, gain: 0.35, xRange: [-0.4, 0.02] } satisfies HangSpec;
+  else if (!piece.alive) front.userData.lifeCloth = true;
 }
 
 /** Builds the piece for one slot, already placed in the model's frame. */
@@ -2790,7 +2819,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
   const shellMesh = (() => {
     let found: THREE.Mesh | null = null;
     model.traverse(child => {
-      if (!found && child instanceof THREE.Mesh && child.material === shellMaterial && child.geometry instanceof THREE.TorusGeometry) found = child;
+      if (!found && child instanceof THREE.Mesh && child.material === shellMaterial) found = child;
     });
     return found as THREE.Mesh | null;
   })();
@@ -2830,6 +2859,14 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
     }
   };
 
+  /** Takes it out of the scene, and lets go of all it is made of: not while a compile may still be asking after its materials (AGENTS.md, "Disposal while compiling"). */
+  const letGo = (object: THREE.Object3D) => {
+    object.removeFromParent();
+    const pending = parts.settling?.(object);
+    if (pending) void pending.then(() => disposeObject(object), () => disposeObject(object));
+    else disposeObject(object);
+  };
+
   function remove(slot: ShopSlot, walking = true) {
     const current = worn.get(slot);
     if (!current) return;
@@ -2837,12 +2874,9 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
     const goes: Array<() => void> = [];
     for (const object of current.objects) {
       const go = () => {
-        object.parent?.remove(object);
+        letGo(object);
         // Its seat goes with it, once it has gone (after the scan, if one is passing).
         if (seatGroup && !seatGroup.children.length) seatGroup.removeFromParent();
-        const pending = parts.settling?.(object);
-        if (pending) void pending.then(() => disposeObject(object), () => disposeObject(object));
-        else disposeObject(object);
       };
       goes.push(go);
     }
@@ -2866,19 +2900,98 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
     if (slot === "pupil") pupil.visible = true;
   }
 
-  /** Lets the page have a frame, with these out of sight. */
-  function* pause(objects: readonly THREE.Object3D[]): Generator<readonly THREE.Object3D[], void> {
+  /** Lets the page have a frame, or as many as it takes for something being worked out elsewhere (realism/elsewhere.ts), with these out of sight. */
+  function* pause(objects: readonly THREE.Object3D[], until?: Promise<void>): Generator<Step, void> {
     for (const object of objects) object.visible = false;
-    yield [];
+    yield until ?? [];
     for (const object of objects) object.visible = true;
   }
 
-  function* dress(next: YumiOutfit): Generator<readonly THREE.Object3D[], void> {
+  /** Goes through a making to its end, with a pause at each of its stops (`often`), or only at those where it has to wait. */
+  function* resting(making: Making<void>, objects: readonly THREE.Object3D[], often = true): Generator<Step, void> {
+    for (let step = making.next(); !step.done; step = making.next()) if (often || step.value) yield* pause(objects, step.value ?? undefined);
+  }
+
+  const discard = ({ objects, seat }: Pick<Worn, "objects" | "seat">) => {
+    for (const object of objects) letGo(object);
+    seat?.group.removeFromParent();
+  };
+
+  /** Makes a piece: on her and out of sight, whole, drawn together, lit and alive, and not worn yet. Left off part way, nothing of it is left. */
+  function* make(slot: ShopSlot, id: string, grown: number): Generator<Step, Worn | null> {
+    const built = buildForSlot(slot, id, grown);
+    if (!built) return null;
+    const objects: THREE.Object3D[] = [];
+    // A grown form worn somewhere of its own sits in a seat among the others (crowd.ts).
+    const seat = built.model ? seatFor(id, built.model) : null;
+    if (built.model) {
+      if (seat) { seat.group.add(built.model); model.add(seat.group); }
+      else model.add(built.model);
+      objects.push(built.model);
+    }
+    if (built.eye) { eyewear.add(built.eye); objects.push(built.eye); }
+    if (built.look) { lookGroup.add(built.look); objects.push(built.look); }
+    for (const object of objects) object.userData.shopSlot = slot;
+    /* A little one is the most of what takes time: built, made real and
+       brought to life in turns, the page's frames in between. Out of sight
+       until it is whole, and gone again if she is dressed otherwise
+       meanwhile. */
+    const little = isLittleOne(id);
+    let whole = false;
+    let end: End | null = null;
+    let life: PieceLife | null = null;
+    try {
+      if (little) yield* pause(objects);
+      /* A form not made yet is its first, grown as it was before there were
+         five (33 and 99 words, now its third and fourth). */
+      if (!built.formed) growUp(objects, grown >= 3 ? 2 : grown === 2 ? 1 : 0);
+      // Whole now: its fur and skin made real, before the scan's planes are given out (realism/).
+      yield* resting(realising(objects, id), objects, little);
+      if (little) yield* pause(objects);
+      gather(objects);
+      // What is knitted, woven or felted, drawn together first (realism/yarn.ts).
+      yield* resting(spinning(objects), objects);
+      if (parts.onFriends && hasFriend(id)) {
+        model.updateWorldMatrix(true, false);
+        end = new End(objects, herInverse.copy(model.matrixWorld).invert());
+      }
+      life = bringPieceToLife(id, objects, parts.soulsAfter);
+      // The small animals its soul brought are given their coats before they move (realism/, `coating`).
+      yield* resting(coating(life?.brought ?? []), objects);
+      if (little) yield* pause(objects);
+      // Alive as it is built (companions.ts), its soul already has its parts: drawn as a dozen meshes, not two hundred.
+      if (objects.some(isAlive)) drawTogether(objects);
+      // Whole, and drawn by the meshes it will be drawn by: lit as itself (realism/light.ts).
+      const lit = lightPet(objects);
+      // One with a place of its own beside or behind her has its shade on her floor there (realism/floorShade.ts).
+      if (lit && seat) objects[0].add(floorShade(lit, () => seat.stands(model)));
+      whole = true;
+    } finally {
+      if (!whole) discard({ objects, seat });
+    }
+    return { id, objects, motion: hasSoul(id) ? [] : collectCollection03Motion(objects), life, scanSide: 0, near: false, rouseAt: 0, end, grown, seat };
+  }
+
+  /** What was made is hers from now on. */
+  const wear = (slot: ShopSlot, piece: Worn) => {
+    if (slot === "pupil") pupil.visible = false;
+    worn.set(slot, piece);
+    // In its own place before it is seen, the others making room for it.
+    if (piece.seat) arrangeCrowd();
+    // Brought over from home by the paw key: it walks in from there, or hops on where it is worn (walks.ts).
+    if (takeWalk(piece.id, "in")) {
+      if (piece.seat) piece.seat.walkIn();
+      else hop(piece.objects, "on");
+    }
+  };
+
+  function* dress(next: YumiOutfit, behind = false): Generator<Step, void> {
     const outfit = cleanOutfit(next);
 
-    if (outfit.material !== finish) {
+    function* shellLook(): Generator<Step, void> {
+      if (outfit.material === finish) return;
       // Before any of it: left off here, the next one finds the old finish and starts over.
-      yield [];
+      if (!behind) yield [];
       finish = outfit.material && isShellMaterial(outfit.material) ? outfit.material : undefined;
       let handedOver = false;
       parts.shellChanging?.(shellMesh, living ? null : () => {
@@ -2895,6 +3008,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
         yield [skin.object];
       }
     }
+    if (!behind) yield* shellLook();
 
     /* Her own pieces first, then her little ones (Chi, 2026-12-17: 好一隻就
        先出現一隻): what she wears is on her before the first of them is
@@ -2904,70 +3018,48 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       .sort((a, b) => a.later - b.later || a.index - b.index)
       .map(one => one.slot);
     let toldLittle = false;
-    for (const slot of slots) {
-      const id = outfit[slot];
-      const grown = (id && soulWorld().grown[id]) || 0;
-      const now = worn.get(slot);
-      if (now?.id === id && (now?.grown ?? 0) === grown) continue;
-      remove(slot);
-      if (!id || !shopItem(id)) continue;
-      if (!toldLittle && isLittleOne(id)) { toldLittle = true; yield LITTLE_ONES_NEXT; }
-      yield [];
-      const built = buildForSlot(slot, id, grown);
-      if (!built) continue;
-      const objects: THREE.Object3D[] = [];
-      // A grown form worn somewhere of its own sits in a seat among the others (crowd.ts).
-      const seat = built.model ? seatFor(id, built.model) : null;
-      if (built.model) {
-        if (seat) { seat.group.add(built.model); model.add(seat.group); }
-        else model.add(built.model);
-        objects.push(built.model);
+    /* Behind what she has on (2026-12-28), for the shop's ring, which needs
+       what goes and what comes in one piece of work: all of it is made first,
+       out of sight and with the page's frames in between, and only then
+       changed for what she wore. Made and changed in one, it held the shop
+       for a tenth of a second to four, and longer the finer they were. */
+    const ready: Array<{ slot: ShopSlot; piece: Worn | null }> = [];
+    let changing = !behind;
+    try {
+      for (const slot of slots) {
+        const id = outfit[slot];
+        const grown = (id && soulWorld().grown[id]) || 0;
+        const now = worn.get(slot);
+        if (now?.id === id && (now?.grown ?? 0) === grown) continue;
+        if (!behind) remove(slot);
+        let piece: Worn | null = null;
+        if (id && shopItem(id)) {
+          if (!toldLittle && isLittleOne(id)) { toldLittle = true; yield LITTLE_ONES_NEXT; }
+          yield [];
+          piece = yield* make(slot, id, grown);
+        }
+        if (behind) {
+          for (const object of piece?.objects ?? []) object.visible = false;
+          ready.push({ slot, piece });
+        } else if (piece) {
+          wear(slot, piece);
+          yield piece.objects;
+        }
       }
-      if (built.eye) { eyewear.add(built.eye); objects.push(built.eye); }
-      if (built.look) { lookGroup.add(built.look); objects.push(built.look); }
-      for (const object of objects) object.userData.shopSlot = slot;
-      /* A little one is the most of what takes time: built, made real and
-         brought to life in turns, the page's frames in between. Out of sight
-         until it is whole, and gone again if she is dressed otherwise
-         meanwhile. */
-      const little = isLittleOne(id);
-      let whole = false;
-      try {
-        if (little) yield* pause(objects);
-        /* A form not made yet is its first, grown as it was before there were
-           five (33 and 99 words, now its third and fourth). */
-        if (!built.formed) growUp(objects, grown >= 3 ? 2 : grown === 2 ? 1 : 0);
-        // Whole now: its fur and skin made real, before the scan's planes are given out (realism/).
-        const making = realising(objects, id);
-        while (!making.next().done) if (little) yield* pause(objects);
-        if (little) yield* pause(objects);
-        whole = true;
-      } finally {
-        if (!whole) for (const object of objects) { object.removeFromParent(); disposeObject(object); }
-        if (!whole && seat) seat.group.removeFromParent();
+      if (behind) {
+        yield ALL_AT_ONCE;
+        changing = true;
+        yield* shellLook();
+        for (const { slot, piece } of ready) {
+          remove(slot);
+          if (!piece) continue;
+          for (const object of piece.objects) object.visible = true;
+          wear(slot, piece);
+          yield piece.objects;
+        }
       }
-      if (slot === "pupil") pupil.visible = false;
-      gather(objects);
-      let end: End | null = null;
-      if (parts.onFriends && hasFriend(id)) {
-        model.updateWorldMatrix(true, false);
-        end = new End(objects, herInverse.copy(model.matrixWorld).invert());
-      }
-      worn.set(slot, { id, objects, motion: hasSoul(id) ? [] : collectCollection03Motion(objects), life: bringPieceToLife(id, objects), scanSide: 0, near: false, rouseAt: 0, end, grown, seat });
-      // Alive as it is built (companions.ts), its soul already has its parts: drawn as a dozen meshes, not two hundred.
-      if (objects.some(isAlive)) drawTogether(objects);
-      // Whole, and drawn by the meshes it will be drawn by: lit as itself (realism/light.ts).
-      const lit = lightPet(objects);
-      // One with a place of its own beside or behind her has its shade on her floor there (realism/floorShade.ts).
-      if (lit && seat) objects[0].add(floorShade(lit, () => seat.stands(model)));
-      // In its own place before it is seen, the others making room for it.
-      if (seat) arrangeCrowd();
-      // Brought over from home by the paw key: it walks in from there, or hops on where it is worn (walks.ts).
-      if (takeWalk(id, "in")) {
-        if (seat) seat.walkIn();
-        else hop(objects, "on");
-      }
-      yield objects;
+    } finally {
+      if (!changing) for (const { piece } of ready) if (piece) discard(piece);
     }
 
     arrangeCrowd();
@@ -2985,7 +3077,9 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
   return {
     dress,
     apply(next) {
-      return [...dress(next)].flat();
+      const added: THREE.Object3D[] = [];
+      for (const step of dress(next)) if (!(step instanceof Promise)) added.push(...step);
+      return added;
     },
 
     hasShellFinish() {
@@ -3301,6 +3395,10 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       return ties.some(tie => !tie.bond);
     },
 
+    travellers() {
+      return ties.flatMap(({ bond, friendship }) => (bond || !("who" in friendship) || !friendship.who ? [] : [friendship.who]));
+    },
+
     takeFriends(made, most = Infinity) {
       const taken: Array<{ brought: readonly THREE.Object3D[]; begin(): void }> = [];
       for (const tie of ties) {
@@ -3345,6 +3443,11 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
  * builds the next. Fresh each call; its fur and skin are real (realism/).
  */
 export function buildCreature(id: string, stage: number): THREE.Object3D | null {
+  return runOut(makeCreature(id, stage));
+}
+
+/** The same a step at a time, for somebody who has frames to draw in between, and can wait (`unhurried`, realism/making.ts). Left off part way, nothing of it is left. */
+export function* makeCreature(id: string, stage: number): Making<THREE.Object3D | null> {
   const made = formFor(id, stage);
   let creature: THREE.Object3D | null = made ? made().front : null;
   if (!creature) {
@@ -3363,10 +3466,22 @@ export function buildCreature(id: string, stage: number): THREE.Object3D | null 
   creature.position.set(0, 0, 0);
   if (made) creature.rotation.set(0, 0, 0);
   standAlone(creature);
-  const root = group(creature);
-  realise(root, id);
-  lightPet(root);
-  return root;
+  return yield* madeReal(group(creature), id);
+}
+
+/** Its fur, its cloth and its light, once it is whole. */
+function* madeReal(object: THREE.Object3D, id: string): Making<THREE.Object3D> {
+  let whole = false;
+  try {
+    yield;
+    yield* making(object, id);
+    yield;
+    lightPet(object);
+    whole = true;
+  } finally {
+    if (!whole) disposeObject(object);
+  }
+  return object;
 }
 
 /**
@@ -3375,10 +3490,14 @@ export function buildCreature(id: string, stage: number): THREE.Object3D | null 
  * on the origin; the caller frames it.
  */
 export function buildThumbnailObject(id: string): THREE.Object3D | null {
+  return runOut(makeThumbnailObject(id));
+}
+
+/** The same a step at a time, for somebody who has frames to draw in between, and can wait (realism/elsewhere.ts). Left off part way, nothing of it is left. */
+export function* makeThumbnailObject(id: string): Making<THREE.Object3D | null> {
   const object = buildThumbnailPiece(id);
   // A little one's picture shows its fur as she wears it (realism/).
-  if (object) { realise(object, id); lightPet(object); }
-  return object;
+  return object && (yield* madeReal(object, id));
 }
 
 function buildThumbnailPiece(id: string): THREE.Object3D | null {
@@ -3439,7 +3558,7 @@ function buildThumbnailPiece(id: string): THREE.Object3D | null {
     const front = piece.front;
     front.position.z = TUBE_FRONT + 0.07;
     // As on her, for a card that brings it to life (liveCard.ts).
-    if (!piece.alive) front.userData.lifeCloth = true;
+    hangs(front, piece);
     front.name = "front";
     const g = group(tube, band, front);
     g.rotation.z = 0.9;

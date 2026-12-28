@@ -1,3 +1,4 @@
+import { guestOf, guestsFor, skinHere } from "../skin/baked";
 import type { SoulBuilder } from "./soul";
 
 /* =========================================================
@@ -103,10 +104,14 @@ const FETCH: Record<SoulGroup, () => Promise<Souls>> = {
 const loaded = new Map<SoulGroup, Souls>();
 const loading = new Map<SoulGroup, Promise<void>>();
 
-/** The soul of a piece, once its group has been fetched. */
+/** Whose small animal's skin (skin/baked.ts) did not come: it is worked out on the spot. */
+const without = new Set<string>();
+
+/** The soul of a piece, once its group has been fetched, and the skin of the small animal it brings. */
 export function soulFor(id: string): SoulBuilder | null {
   const group = GROUP_OF.get(id);
-  return (group && loaded.get(group)?.[id]) ?? null;
+  if (!group || !(skinHere(guestOf(id), 0) || without.has(id))) return null;
+  return loaded.get(group)?.[id] ?? null;
 }
 
 /** Fetches the souls of these pieces. One that cannot be fetched (no signal) leaves the piece as it is. */
@@ -114,7 +119,9 @@ export async function loadSouls(ids: Iterable<string>): Promise<void> {
   const waits: Promise<void>[] = [];
   for (const id of ids) {
     const group = GROUP_OF.get(id);
-    if (!group || loaded.has(group)) continue;
+    if (!group) continue;
+    if (!skinHere(guestOf(id), 0) && !without.has(id)) waits.push(guestsFor([id]).then(() => { if (!skinHere(guestOf(id), 0)) without.add(id); }));
+    if (loaded.has(group)) continue;
     let wait = loading.get(group);
     if (!wait) {
       wait = FETCH[group]()
@@ -128,9 +135,14 @@ export async function loadSouls(ids: Iterable<string>): Promise<void> {
   await Promise.all(waits);
 }
 
-/** What friends do together (together.ts), fetched the first time two of them are worn. Null with no signal. */
-export async function loadTogether(): Promise<typeof import("./together") | null> {
-  try { return await import("./together"); } catch { return null; }
+/** What friends do together (together.ts), fetched the first time two of them are worn, with the skins of those who go between them. Null with no signal. */
+export async function loadTogether(who: Iterable<string> = []): Promise<typeof import("./together") | null> {
+  const skins = guestsFor(who);
+  try {
+    const made = await import("./together");
+    await skins;
+    return made;
+  } catch { return null; }
 }
 
 export function loadAllSouls(): Promise<void> {

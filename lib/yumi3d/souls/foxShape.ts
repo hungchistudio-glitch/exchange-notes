@@ -30,6 +30,10 @@ import { LID, LID_SHUT, LOW_LID, type Wild } from "./lids";
 export type V3 = readonly [number, number, number];
 /** How long an animal's hairs are left where they are not as long as its down says (Chi, 2026-12-27: 腳掌和臉上修短、修整齊). */
 export const HAIR = { none: 0, paw: 0.14, ear: 0.55, brush: 1.2, ruff: 1.6, mane: 1.9, tail: 1.7 } as const;
+/** How a flank's fur lies where it is wound round her: back along the body and down it. (Along it alone, its outline was all hairs seen end on: stubble.) */
+export const FLANK = { round: 1, way: [0, 0, -1] } as const;
+/** And its colours, outside and in: a shade paler than its tail, as it was before it had fur. */
+export const FLANK_COLOURS = [0xde752a, 0xc76121] as const;
 export type FoxCoat = { fur: number; pale: number; sock: number };
 
 /**

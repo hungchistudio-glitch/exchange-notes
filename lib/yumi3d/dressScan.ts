@@ -710,6 +710,7 @@ export function createDressScan(parts: {
         const ghost = new THREE.Mesh(shell.geometry, look);
         ghost.raycast = noRaycast;
         ghost.userData.dressGhost = true;
+        ghost.renderOrder = shell.renderOrder;
         shell.add(ghost);
         tr.ghost = ghost;
         tr.ghostTextures = [...new Set([look.map, look.roughnessMap, look.metalnessMap].filter((t): t is THREE.Texture => !!t))];

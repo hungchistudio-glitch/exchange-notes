@@ -360,10 +360,16 @@ describe("what the heaviest tabs drag in with them", () => {
    * (all there is to review, and ten new words a day; Chi: 新字每天最多 10 個),
    * which both tabs count; lib/supabase/allRows.ts is the paged read that was
    * written out inside the library's repository, shared with the review page.
+   *
+   * Raised home 224 → 225 (2026-12-28): lib/yumi3d/realism/kept.ts, which
+   * imports nothing. It opens the device's own store of coats already worked
+   * out as soon as the page knows what she wears; asked only once her scene's
+   * code was here, it answered after the whole home had opened, and her pets
+   * were seen that much later.
    */
   it.each([
     ["vocabulary", TABS.vocabulary, 203],
-    ["home", TABS.home, 224],
+    ["home", TABS.home, 225],
   ] as const)(
     "keeps %s's static graph inside its ceiling",
     (_tab, entry, ceiling) => {
@@ -387,6 +393,17 @@ describe("what the heaviest tabs drag in with them", () => {
     const files = [...graphFrom(`app/(protected)/${page}/page.tsx`)];
     const heavy = files.filter((file) => staticImports(readFileSync(join(ROOT, file), "utf8")).some((name) => name === "three" || name.startsWith("three/")));
     expect(heavy).toEqual([]);
+  });
+
+  /*
+   * What is worked out off the page (lib/yumi3d/realism/elsewhere.ts, 2026-12-28)
+   * is worth it only while its worker is there at once: numbers, and not three.js
+   * read a second time beside a home that is opening.
+   */
+  it.each(["realism/coatWorker", "skin/bakedWorker"])("keeps three.js out of the worker %s", (worker) => {
+    const files = [...graphFrom(`lib/yumi3d/${worker}.ts`)];
+    expect(files.length).toBeGreaterThan(1);
+    expect(files.filter((file) => staticImports(readFileSync(join(ROOT, file), "utf8")).some((name) => name === "three" || name.startsWith("three/")))).toEqual([]);
   });
 
   /*

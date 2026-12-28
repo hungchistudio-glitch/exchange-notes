@@ -373,8 +373,9 @@ Every piece Yumi can wear is built in code. There are no model files.
     `SKINS_OF=pal-fox` with `UPDATE_SKINS=1` writes one animal's skins only.
 - **Hairs, and a light of its own** (Chi, 2026-12-27: 所有毛髮應該可以做的更細節
   更質感; 自然, 腳掌和臉上修短、修整齊; 影子、暗處、金屬反光，加上夜間專屬的光). The
-  fox, the red panda, the fawn and the bat first; wool, feathers and the other
-  pets' light wait for Chi.
+  fox, the red panda, the fawn and the bat first (PR #409); then, the next day,
+  the lamb's wool, the three birds' feathers, the small animals souls bring,
+  whatever is knitted, woven or felted, and the light for the other fifteen.
   - **Hairs** (`realism/hairs.ts`): ribbons of three hairs each, grown through
     the down (`fineFur.ts`) of an animal whose fine fur lies over one skin.
     They are as long as the down says (`groomed`) unless the part says so
@@ -384,8 +385,62 @@ Every piece Yumi can wear is built in code. There are no model files.
     flat there. Seven thousand close to, a thousand on a home, none in the
     mirror. They are worked out once for a skin (`userData.from`), a slice at a
     time as it is put on (`realising`); a piece's 20,000 triangles are counted
-    without them. What walks a pet's meshes skips `life-` names, and an
-    `InstancedBufferGeometry`: its points are one hair's.
+    without them. What walks a pet's meshes skips `life-` names (a coat is
+    `HAIRS`): their points are not where they are drawn.
+  - **Wool and feathers** (`realism/tufts.ts`): a coat laid piece by piece, each a
+    small card showing one lock of wool, one feather or one tuft of fur, drawn
+    fibre by fibre once for the page (`tuftPictures.ts`: which way each pixel
+    faces and how deep it lies, never its colour). Where they lie is worked out
+    once for a skin, down the coat, the last over the first. From afar there are
+    fewer and bigger (`least`), and each is more like the next (`calm`), or a
+    small animal across the room looks crocheted. A long feather is a sheet
+    (`birdShape.ts`, `featherMaterial`): alpha to coverage with one-and-zero
+    blending, since any other left a dark line round it. The alpha that says how
+    many samples it covers is written with them, so the page showed through
+    each edge and the floor's mirror lit it up in red and green: `wholeEdges`
+    (`layers.ts`, one square over each bird, twice as far from its middle as it
+    reaches at rest) makes whole every sample something solid is on, before
+    anything soft is drawn. The cards of a coat are one plain mesh: as instances
+    of four points they were half as dear again.
+  - **What a part says of its coat**: `lying(part, { from | way | round, long,
+    apart, bald })` (`skin/field.ts`): away from a point of it, one way, or along
+    a ring; how long; a skin of its own (a paw on an edge); none. `naked`
+    (`souls/creatures.ts`) is bare skin in the same skin, `stained` a patch of
+    another colour, `bares` how bare each ring of a joined limb is. A cone is
+    not one of the shapes a skin is made of: a cylinder drawn in to almost
+    nothing is. **How fur lies and where it is bare is in the skin's file**
+    (`furFlow`, `furKeep`): change any of these and nothing shows until the
+    skins are written again.
+  - **A length of its body wound round her** (the young foxes): `wound(band,
+    triangles)`, one skin of its own with `FLANK` for its fur, bare only where it
+    lies on her, lit by its animal's light and filled with no balls of its own.
+  - **The small animals souls bring** (`coating`, `realism/index.ts`): one skin
+    each (kept as `guest-<piece>`; `SKINS_OF` takes the piece's id, or the name
+    of one that goes between two friends), 2,600 tufts at most, a light of its
+    own. What grows on it is said on any part of it, `userData.tufts` (without
+    it, fur). It is made over many frames, and is in sight only while
+    something is worked out from it (`inSight`): never across a `yield`, or it
+    stands there bare and in pieces for a dozen frames.
+    `/yumi-souls-review?ids=beret&near=1&strip=3.2&poke=1.4`.
+  - **Knitted, woven, felted** (`realism/yarn.ts`): a builder says what a cloth is,
+    `yarn(material, { kind, size?, turned?, strays? })`, and `spinning` does the
+    rest: a picture drawn fibre by fibre (`yarnPictures.ts`), as many stitches
+    round it and up it as fit where it is worn, and a few hundred stray hairs
+    that stand up at the outline only. None on ends that flutter (`Cloth` moves
+    those). A fleece is locks (tufts.ts) in gold, and its scarf is `heavy`: it
+    swings as one. What a scene puts on by itself (her earmuffs) goes through no
+    `realise`, so it runs `spinning` itself.
+  - **Drawn in this order**: what is solid, her own body (`BODY_ORDER`,
+    `realism/layers.ts`), then every coat. Coats are laid over what is behind
+    them, and three.js draws whatever is `transparent` after all that is not: she
+    was, so she was painted over every hair that stood out past its animal. What
+    fades and is otherwise solid takes `solidThatFades`, never `transparent`.
+    **The nearest `THREE.Group`'s order goes before a mesh's own**, and a
+    group's 0 counts too: a group with an order takes all in it away from
+    where it belongs (`ordered`, `livingSkins.ts`, gives one only to what is
+    clear). The scan skins' tracking marks had been under her body for that
+    reason since the first day. They lie on the flat of her front: she never
+    hides them, what stands before her does.
   - **Its light** (`realism/light.ts`): no shadow map. Its skin is filled with a
     dozen balls carried by its bones (`ballsOf`), and each point of it works
     out what they hide of each lamp and of the room, and what its metal
@@ -397,10 +452,39 @@ Every piece Yumi can wear is built in code. There are no model files.
     A light added to one scene is added to all (`LAMPS`).
   - **Its shade on her floor** (`realism/floorShade.ts`): a patch from the same
     balls, by day only. `realism/layers.ts`: her own camera alone sees
-    `ON_FLOOR`; the camera of her floor's mirror has `IN_MIRROR` on.
+    `ON_FLOOR`; the camera of her floor's mirror has `IN_MIRROR` on. It is not
+    counted with a piece's 20,000 triangles, as the hairs are not.
   - What it costs: close up as much as before it (the down has fewer layers
     now), and three pets on a home half a millisecond more a frame (Chrome,
-    this Mac; the same in WebKit within its noise).
+    this Mac; the same in WebKit within its noise). The second batch's was
+    earned back in draws: each costs WebKit a tenth to a sixth of a
+    millisecond, and each change of program a thirtieth.
+    - Parts alike but for colour or lacquer are one mesh (`drawTogether.ts`
+      looks a point's tone up by its number, because a phone hands only fifteen
+      things from one shader to the other); her C with its round ends, and her
+      three beads, are one mesh each; solids are drawn a program at a time
+      (`programByProgram`). One kind of surface is one program however many
+      colours it comes in, one colour too: written apart, each was compiled
+      twice.
+    - A surface takes its program before it is lit (`lightPet`), and a stone's
+      light counts each of its colours, though they are drawn as one.
+  - **Worked out off the page, and kept** (2026-12-28). What a coat is drawn
+    from and where its pieces lie are numbers (`tuftPictures.ts`,
+    `yarnPictures.ts`, `laying.ts`), a tenth to a third of a second of them for
+    a beret. A worker does them (`elsewhere.ts`, `coatWorker.ts`) and the device
+    keeps them, with the skin's own file (`kept.ts`, IndexedDB). None of these
+    may import three.js (`tests/routeImportWeight.test.ts`).
+    - Whoever makes a piece goes through a `Making` (`making.ts`): it `yield`s
+      every few milliseconds, and a promise where it cannot go on yet.
+      `unhurried` waits for that; `runOut` works it out where it stands, and it
+      comes out the same to the last bit (`tests/coatWorker.test.ts`).
+    - Change one of those three files and `tests/coatsKept.test.ts` says what to
+      write at `MADE_BY`, or devices go on showing what they kept.
+    - A new piece of wool, felt or feathers goes in the table of `woollens.ts`:
+      its pictures are asked for before her scene's code has even come.
+    - While a home opens it is the number of waits that makes a piece late, not
+      the length of a slice. A hat is put on before its small animal is made
+      (`soulsAfter`, outfit.ts; `giveSouls`, scene.ts).
   - Traps, each met on the way:
     - **What a vertex shader holds at once has a limit.** With its light worked
       out four balls at a time, in matrices, the hull's stopped an Intel
@@ -417,6 +501,13 @@ Every piece Yumi can wear is built in code. There are no model files.
       only once the render target is back to the canvas.
     - A skeleton no frame has posed yet is all zeros: a light read from it is
       NaN, and the pet stands still for good (`lightPet` poses it).
+    - What is mostly not there must hide nothing: a coat's soft edge wrote its
+      depth, and a line of the page showed along the outline, in front of the
+      hairs behind it (`fineFur.ts`, under half there is not drawn).
+    - Two eyes and a note's ink may be one material (`shareMaterials`): what is
+      lit as itself gets its own first (`ownMaterials`).
+    - `/yumi-souls-review` is where to look at these, but the live site's never
+      loads kept skins: to compare, use `/pet-skin-review` or a home.
   - After a change to a builder, a part's `hair` or `bareness` in
     `skin/index.ts`, write the skins again. A change to the hairs, the light or
     the floor needs none, but new pictures.
@@ -531,7 +622,27 @@ Every piece Yumi can wear is built in code. There are no model files.
     driver's queue. What a device has drawn is kept in localStorage, so a
     later visit skips it all. The letter capsules (`lib/home/capsules3d.ts`,
     `ready`) do it too. Measure with shader sources salted per run: the system
-    keeps pipelines, and an unsalted second run shows nothing.
+    keeps pipelines, and an unsalted second run shows nothing. Clear
+    localStorage and IndexedDB too, or the device remembers what it drew and
+    draws nothing ahead.
+  - So do the games' stages, the shop's playing cards and a piece shown whole
+    (2026-12-28), through `dressing.ts`: `madeReady` compiles what is drawn,
+    then `drawnAhead` draws each new look once, remembered by the stage's
+    `place`. Before that a first win in Hangyumi held the page for eight
+    seconds, the other two games' opening for three to four and a half, an egg's
+    for two to three. Nothing of a stage is drawn before its `ready`.
+    `tests/gameStages.test.ts`.
+  - **What is seen comes first** (2026-12-28): the driver takes one thing after
+    another, and a device's first visit waits for all of them. A little one put
+    on her is there as soon as the screen's own are made; its image in the floor
+    waits until the last of them is on (`unmirrored`, `scene.ts`), and what a
+    fast turn needs comes after that (`readyToTurn`). While she is being dressed
+    a home at rest keeps to thirty frames, whose time those things need.
+    `tests/gameStages.test.ts`.
+  - The small copy of the screen is `likeTheCanvas` (`spinBlur.ts`): four
+    samples, a stencil, `RGBA8`, drawn with the screen's programs. The motion
+    blur of a fast turn draws into one as well: in half floats, as it was, every
+    look she has got a pipeline of its own at the first flick (2.8 s).
   - Under reduced motion, or where it cannot play, the note shows instead.
   - Since Chi's second look (2026-12-13: 更好更逼真), on top of that: glossy
     grains with a shutter's blur and simple physics (water falls and
@@ -599,7 +710,14 @@ Every piece Yumi can wear is built in code. There are no model files.
   moving piece are the same view. A soul is told it is being shown (`show()`,
   `f.act` then does its habit at once). `tests/yumiLiveCards.test.ts` holds
   that every piece on sale is seen to move there: a new piece needs something
-  that happens within three seconds.
+  that happens within three seconds. There is one little studio for all the
+  cards: whoever waited while the reader scrolled on asks whether it is still
+  wanted before it makes anything (two pieces had stood in one picture).
+- **Her clothes on a game's stage** (`dressing.ts`, `wardrobe`; 2026-12-28).
+  They change in one frame, as she turns edge-on or drops in, so they are laid
+  out behind what she has on, a slice at a time, and only the change is left for
+  that frame. Hangyumi's are laid out while the word is being played, in the
+  page's quiet moments. A coat throws no shadow there (its skin does).
 - **Little ones must stay smooth** (Chi, 2026-12-15: 目前很卡…徹底檢查出問題來源).
   A grown one is a hundred to four hundred parts, and each was set up and
   drawn by itself, twice a frame. Three guardians were over six hundred draws
@@ -750,7 +868,10 @@ Every piece Yumi can wear is built in code. There are no model files.
     `UPDATE_FINISHES=1 npx vitest run tests/shopFinishes.test.ts`.
 - **Measuring jank**
   - The Browser pane cannot time anything. Measure a production build in a
-    separate headless Chrome over CDP, A/B against production.
+    separate headless Chrome over CDP, A/B against production, turn about, with
+    both versions' code already in the browser's cache and no other headless
+    Chrome left running. `pace.ts` lowers her resolution where frames come late:
+    a version that draws fewer pixels is not a faster one.
   - A stall without a long task is GPU raster.
   - Starting a Web Animation rasterises its layer at its *largest* animated
     scale, even at opacity 0. `visibility: hidden` prevents that;

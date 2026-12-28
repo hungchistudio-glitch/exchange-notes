@@ -1,9 +1,12 @@
 import * as THREE from "three";
 
-import { buildThumbnailObject, disposeObject } from "@/lib/yumi3d/outfit";
+import { disposeObject, makeThumbnailObject } from "@/lib/yumi3d/outfit";
+import { drawnAhead, madeReady, type Stage } from "@/lib/yumi3d/dressing";
+import { onlyDrawn } from "@/lib/yumi3d/drawTogether";
+import { unhurried } from "@/lib/yumi3d/realism/making";
 import { makeStudioEnvironment } from "@/lib/yumi3d/scene";
 
-import { buildHatchling, buildShell, createHatching, type Hatching } from "./hatching";
+import { createHatching, makeHatchling, makeShell, type Hatching } from "./hatching";
 
 /* =========================================================
    A relic shown whole (Chi, 2026-11-11: "答對七題後的獎品，應該要有個動畫
@@ -49,6 +52,9 @@ const breathe = () => new Promise<void>(resolve => {
   if (scheduler?.yield) void scheduler.yield().then(resolve, resolve);
   else setTimeout(resolve, 0);
 });
+
+/** So long at most for what this device has never drawn, for the egg and for who is in it: RelicReveal says its name after twelve seconds, come what may. */
+const FIRST_DRAWS_MS = 4500;
 
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
@@ -102,16 +108,16 @@ export function createRelicShowcase(
     let hatching: Hatching | null = null;
     try {
       if (hatch) {
-        // Who hatched, then the shell, then the two put together: a task each.
-        const young = buildHatchling(itemId);
+        // Who hatched, then the shell, then the two put together.
+        const young = (await unhurried(makeHatchling(itemId), breathe, () => !disposed)) ?? null;
         await breathe();
-        const egg = disposed ? null : buildShell(reducedMotion);
-        if (disposed) { if (young) disposeObject(young); return false; }
+        const egg = disposed || reducedMotion ? null : (await unhurried(makeShell(), breathe, () => !disposed)) ?? null;
+        if (disposed) { for (const one of [young, egg]) if (one) disposeObject(one); return false; }
         await breathe();
         hatching = createHatching(itemId, reducedMotion, { young, egg });
         if (disposed) { hatching?.dispose(); return false; }
       }
-      piece = hatching?.object ?? buildThumbnailObject(itemId);
+      piece = hatching?.object ?? (await unhurried(makeThumbnailObject(itemId), breathe, () => !disposed)) ?? null;
     } catch {
       piece = null;
     }
@@ -236,15 +242,21 @@ export function createRelicShowcase(
     fit();
 
     /* The egg and its light first, then whoever is in it, lit by the same
-       scene: the programs are the same, made in two tasks, not one. */
+       scene: the programs are the same, made in two tasks, not one. And what
+       this device has never drawn, a look at a time (dressing.ts): all in one
+       picture they held the page for three seconds, the first time an egg
+       ever opened on it (2026-12-28). */
+    const stage: Stage = { renderer, scene, camera, place: "reveal", compiling: compile => compile };
+    const gone = () => disposed;
     const young = hatching?.young ?? null;
     const nest = young?.parent ?? null;
     young?.removeFromParent();
-    await renderer.compileAsync(scene, camera).catch(() => undefined);
+    await madeReady(stage, scene, gone, FIRST_DRAWS_MS);
     if (young) {
       await breathe();
-      if (!disposed) await renderer.compileAsync(young, camera, scene).catch(() => undefined);
+      if (!disposed) await renderer.compileAsync(onlyDrawn(young), camera, scene).catch(() => undefined);
       nest?.add(young);
+      await drawnAhead(stage, young, gone, FIRST_DRAWS_MS);
     }
     if (disposed) return false;
     /* Drawn once whole, out of sight (the canvas shows once this settles):

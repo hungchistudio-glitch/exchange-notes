@@ -1,8 +1,11 @@
+import type { Object3D } from "three";
+
 import { shopItem, type YumiOutfit } from "@/lib/shop/catalog";
 import { ELEMENT_ACCENT, ELEMENT_DAY, elementOf } from "@/lib/shop/elements";
 import type { GrowthStage } from "@/lib/shop/growth";
 import type { OnSyllable } from "@/lib/shop/petSpeech";
 import { coveredWhole, nextTask, onRestingBeat } from "@/lib/yumi3d/prepareWhenIdle";
+import { unhurried } from "@/lib/yumi3d/realism/making";
 import { createYumiScene, type YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { loadSkin } from "@/lib/yumi3d/skin/baked";
 import { soulWorld, tellSouls } from "@/lib/yumi3d/souls/world";
@@ -208,12 +211,12 @@ export function createPetHome(canvas: HTMLCanvasElement, id: string, options: {
       stir();
     },
     async meet(stages, calm) {
-      const [{ buildCreature, disposeObject }, { bringPieceToLife }] = await Promise.all([import("@/lib/yumi3d/outfit"), import("@/lib/yumi3d/livingPieces")]);
+      const [{ makeCreature, disposeObject }, { bringPieceToLife }] = await Promise.all([import("@/lib/yumi3d/outfit"), import("@/lib/yumi3d/livingPieces")]);
       const calmNow = () => calm() && performance.now() - touchedAt > CALM_MS;
       for (const stage of stages) {
         if (disposed || stage === form) continue;
         await loadSkin(id, stage);
-        let made: ReturnType<typeof buildCreature> = null;
+        let made: Object3D | null = null;
         for (let done = false; !done && !disposed;) {
           if (!calmNow()) {
             await new Promise(resolve => window.setTimeout(resolve, 200));
@@ -221,7 +224,7 @@ export function createPetHome(canvas: HTMLCanvasElement, id: string, options: {
           }
           if (!made) {
             await nextTask();
-            made = buildCreature(id, stage);
+            made = (await unhurried(makeCreature(id, stage), nextTask, () => !disposed)) ?? null;
             if (!made) break;
             // What its soul brings is drawn as well: grains, lights, what flies round it.
             bringPieceToLife(id, [made]);

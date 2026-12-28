@@ -3,6 +3,7 @@ import * as THREE from "three";
 import type { FaceMarks } from "./faceMarks";
 import { fineFurMaterial, FINE_DEFAULTS, FINE_LEAST, FINE_SHARE, underFur } from "./fineFur";
 import { growHairs } from "./hairs";
+import type { Making } from "./making";
 
 /* =========================================================
    Shell fur (Chi, 2026-12-12: 每個寵物的臉及身體的質感應該要更真實 ·
@@ -346,7 +347,7 @@ export function furPart(part: THREE.Mesh, unit: number, options: FurOptions = {}
 }
 
 /** And the longer hairs that grow through a fine one (hairs.ts), where it is over one whole skin: a little at a time, as `growHairs`. */
-export function* hairsThrough(part: THREE.Mesh, hull: THREE.Mesh, options: FurOptions = {}): Generator<undefined, void, void> {
+export function* hairsThrough(part: THREE.Mesh, hull: THREE.Mesh, options: FurOptions = {}): Making<void> {
   if (!options.fine || !(part instanceof THREE.SkinnedMesh)) return;
   const { uFurLength } = (hull.material as THREE.Material).userData.fur as FurUniforms;
   if (yield* growHairs(part, uFurLength.value, FINE_SHARE, FINE_LEAST, hull.renderOrder + 1, options.marks)) hull.geometry.setAttribute("furEnd", part.geometry.getAttribute("furEnd"));
