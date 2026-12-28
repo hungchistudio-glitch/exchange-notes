@@ -8,6 +8,7 @@ import { bringPieceToLife, type PieceLife } from "@/lib/yumi3d/livingPieces";
 import { hasForm } from "@/lib/yumi3d/forms";
 import { buildCreature } from "@/lib/yumi3d/outfit";
 import { makeStudioEnvironment } from "@/lib/yumi3d/scene";
+import { HAIRS, type Room } from "@/lib/yumi3d/realism/light";
 import { skinning } from "@/lib/yumi3d/skin";
 import { loadSkin } from "@/lib/yumi3d/skin/baked";
 import { COMPANION_ITEMS, HATCHLING_ITEMS } from "@/lib/shop/companionCollection";
@@ -51,6 +52,8 @@ export default function PetSkinReview({ id, stage, still, wire, all, cosmic, onl
     el.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
     scene.environment = makeStudioEnvironment(renderer);
+    const room: Room = { night: cosmic ? 1 : 0, time: 0 };
+    scene.userData.room = room;
     const key = new THREE.DirectionalLight(0xffffff, 1.6);
     key.position.set(3.4, 4.2, 5);
     const fill = new THREE.DirectionalLight(0xffffff, 0.5);
@@ -58,6 +61,8 @@ export default function PetSkinReview({ id, stage, still, wire, all, cosmic, onl
     const rim = new THREE.DirectionalLight(0xffffff, 0.9);
     rim.position.set(-2.4, 2, -4.5);
     scene.add(key, fill, rim, new THREE.HemisphereLight(0xffffff, 0x6b6a64, 0.55));
+    // As Yumi Cosmic's home has them (scene.ts).
+    if (cosmic) { key.color.set(0xd8ece8); rim.color.set(0xc7a8dc); rim.intensity = 2; }
 
     const lives: PieceLife[] = [];
     let closed = false;
@@ -90,14 +95,21 @@ export default function PetSkinReview({ id, stage, still, wire, all, cosmic, onl
       if (life) lives.push(life);
     }); });
 
-    // &zoom=3&aim=0.2,0.3 closer on one place; &fur=0 the skin under it; &shut=1 its eyes closed.
+    // &zoom=3&aim=0.2,0.3 closer on one place; &fur=0 the skin under it, &down=0 and &hairs=0 without one of the two; &shut=1 its eyes closed.
     const zoom = Number(query.get("zoom")) || 1, [aimX = 0, aimY = 0] = (query.get("aim") ?? "").split(",").map(Number);
-    if (query.get("fur") === "0") scene.onBeforeRender = () => scene.traverse(o => { if (o.name === "fur") o.visible = false; });
+    const off = [query.get("fur") === "0" || query.get("down") === "0" ? "fur" : "", query.get("fur") === "0" || query.get("hairs") === "0" ? HAIRS : ""];
+    if (off.some(Boolean)) scene.onBeforeRender = () => scene.traverse(o => { if (o.name && off.includes(o.name)) o.visible = false; });
     const camera = new THREE.PerspectiveCamera(28, el.clientWidth / el.clientHeight, 0.01, 100);
     camera.position.set(aimX, aimY + 0.1 / zoom, (all ? 12 : only ? 1.9 : 4.2) / zoom);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.target.set(aimX, aimY, 0);
+    // What one picture costs the GPU, in ms, each waited for: `__cost()` in the console.
+    (window as unknown as { __cost?: (n?: number) => number }).__cost = (n = 60) => {
+      const gl = renderer.getContext(), one = new Uint8Array(4), took: number[] = [];
+      for (let i = 0; i < n; i += 1) { const t0 = performance.now(); renderer.render(scene, camera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); took.push(performance.now() - t0); }
+      return took.sort((x, y) => x - y)[Math.floor(n / 2)];
+    };
     let frame = 0, last = performance.now();
     const start = last;
     const tick = () => {
@@ -106,6 +118,7 @@ export default function PetSkinReview({ id, stage, still, wire, all, cosmic, onl
       last = now;
       for (const life of lives) life.update((now - start) / 1000, dt, false, cosmic ? 1 : 0);
       controls.update();
+      if (!still) room.time = (now - start) / 1000;
       renderer.render(scene, camera);
       frame = requestAnimationFrame(tick);
     };

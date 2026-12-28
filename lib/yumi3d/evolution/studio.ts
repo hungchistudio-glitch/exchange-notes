@@ -4,6 +4,7 @@ import { ELEMENT_ACCENT, elementOf, type PetElement } from "@/lib/shop/elements"
 
 import { buildCreature } from "../outfit";
 import { nextTask } from "../prepareWhenIdle";
+import type { Room } from "../realism/light";
 import { makeStudioEnvironment } from "../scene";
 import { cloneWithSkin } from "../skin";
 import { loadSkin, soon } from "../skin/baked";
@@ -143,6 +144,8 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
   const rim = new THREE.DirectionalLight(0xffffff, night ? 1.2 : 0.8);
   rim.position.set(-2, 3, -4.5);
   scene.add(top, fill, rim, new THREE.HemisphereLight(0xffffff, night ? 0x0a0c10 : 0x7d8590, night ? 0.35 : 0.4));
+  // What the forms' own light is worked out from (realism/light.ts). Their copies under the floor are lit as they are.
+  const room: Room = scene.userData.room = { night: night ? 1 : 0, time: 0, floor: FLOOR, mirrored: true };
 
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 80);
   const lens: Lens | null = light ? null : makeLens(renderer, night);
@@ -333,6 +336,7 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
     clock += dt * rate;
     const step = dt * rate;
     const seconds = options.at ?? clock;
+    room.time = seconds;
     const m = momentAt(seconds, to);
     const u = grains.uniforms;
     u.uRates.value.set(
@@ -476,7 +480,7 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
     element,
     warmed: drawOnceEach({
       renderer, scene, camera, gone: () => disposed, objects: neverDrawn(oneOfEach(scene), place),
-      paint: eye => { paint(eye); renderer.setRenderTarget(null); renderer.clear(); },
+      paint: eye => { try { paint(eye); } finally { renderer.setRenderTarget(null); renderer.clear(); } },
     }).then(drawn => rememberDrawn(drawn, place)).catch(() => undefined),
     start() {
       if (disposed) return;

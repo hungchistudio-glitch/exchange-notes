@@ -20,7 +20,7 @@ import { axoHead, breathing, dressOf as axoDress, hand as axoHand, PALE, PINK, R
 import { blink, gaze, Tendril } from "./souls/creatures";
 import { antlers, bough, dapple, DEER, DEER_EYES, deerHeadShape, hoof, horn, onFront, petalSkin, sakura, sakuraPetal, sprig } from "./souls/deerShape";
 import { bellyPlates, dragonDress, dragonFoot, dragonHead, SKIN, tailFan, THIN } from "./souls/dragonShape";
-import { ball, fox, tube } from "./souls/foxShape";
+import { ball, fox, HAIR, tube } from "./souls/foxShape";
 import { cloudStuff, lambDress, lambHead, lambLeg, ramHorn } from "./souls/lambShape";
 import { jade } from "./souls/leafShape";
 import { COAT, COVERT, coatOf, crestOf, FLAME, phoenixHead, quillsOf } from "./souls/phoenixLook";
@@ -475,7 +475,7 @@ export function buildForestFawn(): THREE.Object3D {
   // Three buds open on it already.
   const opened = bake(group(...([[2.5, 0.03], [2.82, 0.021], [0.5, 0.025]] as const).map(([a, r], i) => { const one = sakura(r, petalOf, metal, { seed: i }); one.position.set(Math.cos(a) * R, Math.sin(a) * R, 0.018); one.rotation.set(-0.2, 0.2, i); return one; })));
 
-  const coat = DEER, fur = fox(coat.fur, 0.5), pale = fox(coat.pale, 0.6), shin = fox(coat.fur, 0.3);
+  const coat = DEER, fur = fox(coat.fur, 0.5), pale = fox(coat.pale, 0.6), shin = fox(coat.fur, 0.3, HAIR.paw);
   const made = deerHeadShape({ coat, eyes: DEER_EYES[0], grown: 0, ears: 0.5 }), { look } = made;
   const horned = antlers(0, 0.6, bark, 0.033, { young: 0xb0623a });
   look.head.add(horned.wood);

@@ -8,7 +8,7 @@ import { real, realNow } from "../realism";
 import { shapes } from "../shapes";
 import { carved, growsIn, growsOut } from "../skin/field";
 import { animal } from "./creatures";
-import { ball, eyeball, fox, frontOf, leaf, lock, noseGeometry, stroke, tube, type FoxEyes, type V3 } from "./foxShape";
+import { ball, eyeball, fox, frontOf, HAIR, leaf, lock, noseGeometry, stroke, tube, type FoxEyes, type V3 } from "./foxShape";
 import { sheet, type Tint } from "./insectShape";
 import { bareHead, smoothly, stood, surfaceOf } from "./seaShape";
 import { crystal, druse, flaked, geode, growths, obsidian, turnedStone } from "./stoneShape";
@@ -63,7 +63,7 @@ export function dressOf(o: { coat?: BatCoat; lit?: number; glow?: boolean; mende
   const coat = o.coat ?? BAT;
   return {
     coat,
-    fur: fox(coat.fur, 0.85), short: fox(coat.fur, 0.42), face: fox(coat.face, 0.42), mantle: fox(coat.mantle, 1.3), limb: fox(coat.dark, 0.5),
+    fur: fox(coat.fur, 0.85), short: fox(coat.fur, 0.42), rim: fox(coat.fur, 0.42, HAIR.ear), face: fox(coat.face, 0.42), mantle: fox(coat.mantle, 1.3, HAIR.ruff), limb: fox(coat.dark, 0.5, HAIR.paw),
     leather: leather({ glow: o.glow ? 0x7a30d0 : undefined }),
     lid: real(std(new THREE.Color(coat.fur).lerp(new THREE.Color(coat.face), 0.4), 0, 0.82), { skin: { kind: "down", scale: 0.0052, depth: 0.3, flow: [0, 1, 0] } }),
     claw: phys(0x2a1d33, { roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.2 }),
@@ -89,7 +89,7 @@ export type BatHead = Head & {
 function batEar(d: Dress, h: number, side: number, fine: boolean) {
   const wide: ReadonlyArray<readonly [number, number]> = [[0, 0.1], [0.1, 0.196], [0.3, 0.238], [0.5, 0.22], [0.72, 0.164], [0.88, 0.092], [1, 0.012]];
   const widthAt = (t: number) => { let i = 0; while (i < wide.length - 2 && t > wide[i + 1][0]) i += 1; const [a, x] = wide[i], [b, y] = wide[i + 1]; return lerp(x, y, smoothly(0, 1, (t - a) / (b - a)) * 0.5 + ((t - a) / (b - a)) * 0.5); };
-  const shell = leaf(d.short, [[0, -0.12], [0.15, -0.09], [0.21, 0.03], [0.246, h * 0.3], [0.228, h * 0.5], [0.17, h * 0.73], [0.094, h * 0.9], [0.03, h * 0.99], [0, h * 1.01]], 0.36);
+  const shell = leaf(d.rim, [[0, -0.12], [0.15, -0.09], [0.21, 0.03], [0.246, h * 0.3], [0.228, h * 0.5], [0.17, h * 0.73], [0.094, h * 0.9], [0.03, h * 0.99], [0, h * 1.01]], 0.36);
   const cup = carved(leaf(d.face, [[0, h * 0.08], [0.085, h * 0.1], [0.158, h * 0.2], [0.196, h * 0.34], [0.182, h * 0.52], [0.124, h * 0.74], [0.056, h * 0.9], [0, h * 0.96]], 0.52));
   put(cup, 0, 0.01, 0.088);
   const pink = new THREE.Color(0xb25a7e), deep = new THREE.Color(0x561f42), edge = new THREE.Color(0xdc86a6), rows = fine ? 24 : 15;
@@ -156,7 +156,7 @@ export function batHead(stage: 0 | 1 | 2 | 3 | 4, d: Dress, o: { scale: number; 
   }
   // A cowlick between its ears, and its cheeks' fur.
   if (stage < 3) for (const i of [-1, 0, 1]) head.add(lock(d.fur, [i * 0.07, 0.42, 0.1], [i * 0.11 + 0.015, 0.55 - Math.abs(i) * 0.05, 0.17], 0.07, [0, 0.02, 0.02], 0.16));
-  const f = o.ruff ?? 0.6, long = fox(coat.fur, 1.1);
+  const f = o.ruff ?? 0.6, long = fox(coat.fur, 1.1, HAIR.ruff);
   for (const side of SIDES) for (let i = 0; i < 4; i += 1) {
     const t = i / 3, a = -0.1 - t * 1.15, c = Math.cos(a), q = Math.sin(a), l = (0.2 + 0.1 * f) * [0.8, 1, 1, 0.8][i], from: V3 = [side * (0.16 + c * 0.21), -0.06 + q * 0.17, lerp(-0.02, 0.1, t)];
     head.add(lock(i > 1 ? d.mantle : long, from, [from[0] + side * c * l, from[1] + q * l - 0.04, from[2] + lerp(-0.1, 0.02, t)], 0.092 - t * 0.012, [side * 0.014, 0.03, 0.02], 0.12));

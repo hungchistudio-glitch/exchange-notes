@@ -32,6 +32,20 @@ let keptBytes = 0;
 const bytesOf = (shape: THREE.BufferGeometry) =>
   Object.values(shape.attributes).reduce((n, a) => n + (a as THREE.BufferAttribute).array.byteLength, shape.index?.array.byteLength ?? 0);
 
+/**
+ * A shape once more, with arrays of its own: what `clone()` gives, without the
+ * class's default shape (a torus of 600 points) that three.js works out first
+ * each time and throws away. A chain's hundred links were half of what the
+ * baby fawn cost to build (2026-12-27).
+ */
+export function again<G extends THREE.BufferGeometry>(shape: G): G {
+  // Made as the class itself would be, without working its points out again.
+  const copy = Reflect.construct(THREE.BufferGeometry, [], shape.constructor) as G;
+  copy.copy(shape);
+  (copy as { type: string }).type = shape.type;
+  return copy;
+}
+
 function keptOf<C extends Kind>(name: string, Shape: C) {
   return (...args: ConstructorParameters<C>): InstanceType<C> => {
     const key = `${name}:${args.join(",")}`;
@@ -49,10 +63,7 @@ function keptOf<C extends Kind>(name: string, Shape: C) {
       kept.delete(oldest);
       keptBytes -= one.bytes;
     }
-    // Made as the class itself would be, without working its points out again.
-    const copy = Reflect.construct(THREE.BufferGeometry, [], Shape) as InstanceType<C>;
-    copy.copy(first.shape);
-    (copy as { type: string }).type = first.shape.type;
+    const copy = again(first.shape) as InstanceType<C>;
     copy.userData = {};
     return copy;
   };

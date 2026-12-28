@@ -4,7 +4,7 @@ import { Mouth } from "../companions";
 import { group, mesh } from "../outfitKit";
 import { shapes } from "../shapes";
 import { finerSkin } from "../skin";
-import { ball, fox, foxFoot, lock, tube, type V3 } from "../souls/foxShape";
+import { ball, fox, foxFoot, HAIR, lock, tube, type V3 } from "../souls/foxShape";
 import { jade, vine } from "../souls/leafShape";
 import { bambooLeaf, HONEY, PANDA, PANDA_EYES, pandaBrush, pandaHeadShape, pandaLeg, pandaRings, pandaTail, type PandaCoat } from "../souls/pandaShape";
 import { Glow } from "../souls/props";
@@ -103,7 +103,7 @@ function pandaHead(d: Dress, o: { scale: number; at: V3; stage: EyeStage; ears: 
    cane of bamboo taller than it is with a light in its cut top, its tail straight up behind it. */
 function buildYoung(): FormPiece {
   const d = dress(), coat = PANDA;
-  const rust = fox(coat.fur), dark = fox(coat.dark, 0.7), black = fox(coat.dark, 0.5);
+  const rust = fox(coat.fur), dark = fox(coat.dark, 0.7), black = fox(coat.dark, 0.5, HAIR.paw);
   const X = -0.1, POLE: V3 = [0.17, 0, 0.17];
   // Upright: its back rust, all of its front black, as they are.
   const body = group(
@@ -149,7 +149,7 @@ function buildYoung(): FormPiece {
 /* 午睡貓熊: asleep along the top of her ring, under a blanket of bamboo slips. */
 function buildNapper(): FormPiece {
   const d = dress(), coat = PANDA, l = 0.74, g = 0.2;
-  const rust = fox(coat.fur), dark = fox(coat.dark, 0.8), sock = fox(coat.dark, 0.5);
+  const rust = fox(coat.fur), dark = fox(coat.dark, 0.8), sock = fox(coat.dark, 0.5, HAIR.paw);
   const back = -l * 0.5 - 0.02, hock: V3 = [back - g * 0.42, -g * 1.1, g * 0.5];
   const sx = l * 0.5 + 0.03, sy = g, sz = 0.08;
   const body = group(
@@ -274,7 +274,7 @@ function moonShield(d: Dress, r: number) {
 /* 竹影武僧: a monk beside her, in split bamboo, a crescent on its staff, its rain hat down its back. */
 function buildMonk(): FormPiece {
   const d = dress(), coat = PANDA;
-  const rust = fox(coat.fur, 0.85), dark = fox(coat.dark, 0.7), sock = fox(coat.dark, 0.45), cream = fox(coat.pale, 1.1);
+  const rust = fox(coat.fur, 0.85), dark = fox(coat.dark, 0.7), sock = fox(coat.dark, 0.45, HAIR.paw), cream = fox(coat.pale, 1.1);
   const legs = group(...SIDES.flatMap(side => {
     const cut: V3 = [side * 0.178, 0.31, 0.035];
     const greave = laced(d, { n: 3, width: 0.112, head: u => 0.105 - u * u * 0.02, foot: u => -0.11 + u * u * 0.02, rows: [0.055, -0.055], bend: { x: 0.075 }, thick: 0.015, seed: side + 4, cord: 0.005 });
@@ -370,7 +370,7 @@ function buildMonk(): FormPiece {
 /* 月輪守護: a guardian behind her inside the wheel of its own tail, a moon in its chest, bamboo lit in its crown. */
 function buildMoonGuardian(): FormPiece {
   const d = dress(), coat = GUARDIAN;
-  const rust = fox(coat.fur), mane = fox(coat.pale, 1.5), gilt = fox(0xe89a4c, 1.4), dark = fox(coat.dark, 0.9), limb = fox(coat.dark, 0.6);
+  const rust = fox(coat.fur), mane = fox(coat.pale, 1.5, HAIR.mane), gilt = fox(0xe89a4c, 1.4, HAIR.mane), dark = fox(coat.dark, 0.9), limb = fox(coat.dark, 0.6, HAIR.paw);
   const neck: V3 = [-0.1, 1.08, 0.34];
   // Sitting upright: broad in the chest, black in front and down its legs, its mane in three rows.
   const flesh = [

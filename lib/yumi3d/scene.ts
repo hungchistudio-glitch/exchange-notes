@@ -18,6 +18,8 @@ import { skinsFor } from "./skin/baked";
 import { loadSouls, loadTogether } from "./souls/registry";
 import { soulWorld } from "./souls/world";
 import { createPace } from "./pace";
+import { IN_MIRROR, ON_FLOOR } from "./realism/layers";
+import type { Room } from "./realism/light";
 import type { Ripe } from "./ripe";
 import { createSpinBlur } from "./spinBlur";
 import { drawFormShadow } from "./formShadow";
@@ -510,6 +512,27 @@ export function makeStudioEnvironment(
 }
 
 /**
+ * The studio's light over `scene`, and how to take it down. It is a picture
+ * in the graphics card's memory and nowhere else, so it is painted again when
+ * the browser gives the canvas back: after the system had started the card
+ * again, or a phone had taken back the memory of a page left in the
+ * background, she stood there black (2026-12-27).
+ */
+export function hangStudioLight(renderer: THREE.WebGLRenderer, scene: THREE.Scene, options?: { softboxes?: boolean }): () => void {
+  const paint = () => {
+    scene.environment?.dispose();
+    scene.environment = makeStudioEnvironment(renderer, options);
+  };
+  paint();
+  // (After three.js's own listener, which has made its memory of the card new by then.)
+  renderer.domElement.addEventListener("webglcontextrestored", paint);
+  return () => {
+    renderer.domElement.removeEventListener("webglcontextrestored", paint);
+    scene.environment?.dispose();
+  };
+}
+
+/**
  * A studio at night, for the games' stages in Yumi Cosmic (Chi, 2026-11-12:
  * Hangyumi and Wordvault, after Starweaver): the same painted environment
  * as by day, dark and tinted, with one soft lamp for her lacquer to catch.
@@ -596,7 +619,7 @@ export function createYumiScene(
   camera.position.set(0, 0, 19.5);
   camera.lookAt(0, 0, 0);
 
-  scene.environment = makeStudioEnvironment(renderer, { softboxes: true });
+  const takeDownLight = hangStudioLight(renderer, scene, { softboxes: true });
 
   const keyLight = new THREE.DirectionalLight(0xffffff, 1.5);
   keyLight.position.set(3.4, 4.2, 5.0);
@@ -607,6 +630,9 @@ export function createYumiScene(
   const ambient = new THREE.HemisphereLight(0xffffff, 0x6b6a64, 0.5);
   scene.add(keyLight, fillLight, rimLight, ambient);
   const LIGHT_REST = { key: 1.5, fill: 0.45, rim: 0.9, ambient: 0.5 };
+  /* What her little ones' own light is worked out from (realism/light.ts), and the one camera that sees their shade on her floor. */
+  const room: Room = scene.userData.room = {};
+  camera.layers.enable(ON_FLOOR);
 
   // ------------------------------------------------- the character itself
   /* Built in actor.ts, which Hangyumi shares (its studio hangs the same
@@ -638,16 +664,20 @@ export function createYumiScene(
   // `keepUp`: a home, whose floor is laid with its first frame.
   const places = (): readonly (readonly [string, THREE.WebGLRenderTarget])[] =>
     groundNow || options.keepUp ? [["screen", corner], ["floor", ground.corner]] : [["screen", corner]];
-  const anyNew = (objects: readonly THREE.Object3D[]) => places().some(([place]) => neverDrawn(objects, place).length > 0);
+  /* Her floor's mirror leaves some of a little one out (realism/layers.ts): that is never drawn there, so not ahead of time either. */
+  const mirrored = new THREE.Layers();
+  mirrored.enable(IN_MIRROR);
+  const newAt = (place: string, objects: readonly THREE.Object3D[]) => neverDrawn(place === "floor" ? objects.filter(one => one.layers.test(mirrored)) : objects, place);
+  const anyNew = (objects: readonly THREE.Object3D[]) => places().some(([place]) => newAt(place, objects).length > 0);
   const drawnFirst = async (objects: readonly THREE.Object3D[], patience = FIRST_DRAWS_MS, stop = () => false) => {
     for (const [place, into] of places()) {
       const drawn = await drawOnceEach({
-        renderer, scene, camera, objects: neverDrawn(objects, place), patience, rest: covered ? 0 : FIRST_DRAW_REST_MS, gone: () => disposed || stop(),
+        renderer, scene, camera, objects: newAt(place, objects), patience, rest: covered ? 0 : FIRST_DRAW_REST_MS, gone: () => disposed || stop(),
         paint: eye => {
           const before = renderer.getRenderTarget();
           renderer.setRenderTarget(into);
-          renderer.render(scene, eye);
-          renderer.setRenderTarget(before);
+          // Given back whatever happens: left here, every frame after it was drawn out of sight and she stood still for good (2026-12-27).
+          try { renderer.render(scene, eye); } finally { renderer.setRenderTarget(before); }
         },
       });
       rememberDrawn(drawn, place);
@@ -1469,6 +1499,14 @@ export function createYumiScene(
       scene.updateMatrixWorld();
       scene.matrixWorldAutoUpdate = false;
 
+      room.night = cosmicNow;
+      room.time = options.reducedMotion ? 0 : nowMs / 1000;
+      /* On the homes' floor, not on the shop's plinth, whose face is a mirror pressed to its rim. */
+      const under = groundNow && !groundNow.clip && !film && !parts ? groundNow : null;
+      room.floor = under ? (canvasSize().height / 2 - under.floorY) * unitsPerPixel() : undefined;
+      // Gone once she is well above it, or the reader comes close.
+      room.ground = under ? THREE.MathUtils.clamp(1.12 - (under.floorY - anchorNow.y - anchorNow.r) / Math.max(1, anchorNow.r), 0, 1) * Math.max(0, 1 - closeNow * 2) : 0;
+
       /* Her shadow or her reflection, from the pose just set. */
       if (film || parts) ground.skip();
       else {
@@ -1545,7 +1583,7 @@ export function createYumiScene(
         shellMaterial, silverMaterial, eyeMaterial, pupilMaterial,
         bezelMaterial, highlightMaterial, accentMaterial,
       ]) material.dispose();
-      scene.environment?.dispose();
+      takeDownLight();
       renderer.dispose();
     },
 

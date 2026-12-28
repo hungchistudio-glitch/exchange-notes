@@ -1,7 +1,8 @@
 import * as THREE from "three";
 
 import { shapes } from "../shapes";
-import { furLength, furPart, furredCost, KEEP, partSize, type FurOptions, type Keep } from "./fur";
+import { furLength, furPart, furredCost, hairsThrough, KEEP, partSize, type FurOptions, type Keep } from "./fur";
+import { ballsOf, HAIRS } from "./light";
 import { skinMaterial, type SkinOptions } from "./skin";
 import { drawn, fuse, nearness } from "../skin";
 
@@ -76,6 +77,12 @@ export const realisable = <T extends THREE.Object3D>(object: T): T => { object.u
  * counts every part of it, a form placed on her ring included.
  */
 export function realise(roots: THREE.Object3D | readonly THREE.Object3D[], id?: string) {
+  const work = realising(roots, id);
+  while (!work.next().done);
+}
+
+/** The same with a `yield` every millisecond or two of what takes longest (a coat's hairs, met for the first time), for one put on while the page is seen. */
+export function* realising(roots: THREE.Object3D | readonly THREE.Object3D[], id?: string): Generator<undefined, void, void> {
   const list: readonly THREE.Object3D[] = roots instanceof THREE.Object3D ? [roots] : roots;
   const fresh = list.filter(root => !root.userData.realised);
   if (!fresh.length) return;
@@ -157,7 +164,14 @@ export function realise(roots: THREE.Object3D | readonly THREE.Object3D[], id?: 
   }
   // Every part's features first, then the hulls, so that no hull is taken for a feature.
   const keeps = chosen.map(({ part, fur, unit }) => keepsOf(part, furLength(unit, partSize(part), fur), fur.fine));
-  chosen.forEach(({ part, fur, share, unit }, i) => { rested(part.geometry); furPart(part, unit, fur, keeps[i]).userData.share = share; });
+  for (const [i, { part, fur, share, unit }] of chosen.entries()) {
+    rested(part.geometry);
+    const hull = furPart(part, unit, fur, keeps[i]);
+    hull.userData.share = share;
+    yield* hairsThrough(part, hull, fur);
+    // What its light is told of its shape (light.ts) is worked out once too.
+    if (part instanceof THREE.SkinnedMesh && part.children.some(child => child.name === HAIRS)) { yield; ballsOf(part); }
+  }
 }
 
 /* Where each point is as built, for the shaders: a tail its soul bends then
@@ -203,6 +217,9 @@ export function lighten(roots: readonly THREE.Object3D[]) {
     if (part && whole && under) { part.geometry.setIndex(whole); total += (whole.count - under.count) / 3; }
     hull.removeFromParent();
     (hull.material as THREE.Material).dispose();
+    // The hairs that grow through it go with it.
+    const hairs = part?.children.find(child => child.name === HAIRS) as THREE.Mesh | undefined;
+    if (hairs) { hairs.removeFromParent(); hairs.geometry.dispose(); (hairs.material as THREE.Material).dispose(); }
   }
 }
 

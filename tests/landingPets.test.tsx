@@ -19,12 +19,12 @@ import { GROWS_AT } from "@/lib/shop/growth";
 
 /* The landing page's egg (Chi, 2026-12-25): three words, somebody, a word asked. */
 
-const stage = vi.hoisted(() => ({ made: null as null | { hatched: boolean; onHatched(): void }, feed: vi.fn(), open: vi.fn(), touch: vi.fn(), say: vi.fn(), pet: vi.fn() }));
+const stage = vi.hoisted(() => ({ made: null as null | { hatched: boolean; onHatched(): void }, ready: null as null | Promise<boolean>, feed: vi.fn(), open: vi.fn(), touch: vi.fn(), say: vi.fn(), pet: vi.fn() }));
 vi.mock("@/lib/landing/petStage", () => ({
   PET_WORDS: 3,
   createPetStage: (_canvas: unknown, _id: string, options: { hatched: boolean; onHatched(): void }) => {
     stage.made = options;
-    return { ready: Promise.resolve(true), feed: stage.feed, open: stage.open, touch: stage.touch, speak: vi.fn(), play: vi.fn(), dispose: vi.fn() } satisfies PetStage;
+    return { ready: stage.ready ?? Promise.resolve(true), feed: stage.feed, open: stage.open, touch: stage.touch, speak: vi.fn(), play: vi.fn(), dispose: vi.fn() } satisfies PetStage;
   },
 }));
 const home = vi.hoisted(() => ({ made: null as null | { stage: number }, worn: [] as number[], met: [] as number[], calm: null as null | (() => boolean), closer: vi.fn(), gape: vi.fn(), gulp: vi.fn(), look: vi.fn(), greet: vi.fn(), ripe: vi.fn() }));
@@ -82,6 +82,7 @@ const word = (index: number) => screen.getByRole("group", { name: t.landing.pets
 beforeEach(() => {
   window.localStorage.clear();
   stage.made = null;
+  stage.ready = null;
   home.made = null;
   home.worn = [];
   film.played = [];
@@ -126,6 +127,19 @@ describe("the landing page's egg", () => {
     expect(shadows).toHaveLength(6);
     expect(new Set(shadows).size).toBe(6);
     expect(shadows.join()).not.toContain(FAWN);
+  });
+
+  it("has Yumi's own stage begun from the first word on, but not beside the egg's while that is being made", async () => {
+    let shown: (live: boolean) => void = () => {};
+    stage.ready = new Promise<boolean>(resolve => { shown = resolve; });
+    await show();
+    fireEvent.click(word(0));
+    await settle();
+    expect(stage.made).not.toBeNull();
+    expect(home.made).toBeNull();
+    shown(true);
+    await settle();
+    expect(home.made?.stage).toBe(0);
   });
 
   it("is only stirred by the page's own demonstration finger: no word, no voice", async () => {

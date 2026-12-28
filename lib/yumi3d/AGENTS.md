@@ -371,6 +371,62 @@ Every piece Yumi can wear is built in code. There are no model files.
     third lid half across), `&dark=1` (pupils wide), `&zoom=3`,
     `&aim=0,0.25`, `&yaw=0.7`, `&fur=0`, `&shut=1`, `&mode=cosmic`.
     `SKINS_OF=pal-fox` with `UPDATE_SKINS=1` writes one animal's skins only.
+- **Hairs, and a light of its own** (Chi, 2026-12-27: 所有毛髮應該可以做的更細節
+  更質感; 自然, 腳掌和臉上修短、修整齊; 影子、暗處、金屬反光，加上夜間專屬的光). The
+  fox, the red panda, the fawn and the bat first; wool, feathers and the other
+  pets' light wait for Chi.
+  - **Hairs** (`realism/hairs.ts`): ribbons of three hairs each, grown through
+    the down (`fineFur.ts`) of an animal whose fine fur lies over one skin.
+    They are as long as the down says (`groomed`) unless the part says so
+    itself: `hair` in its fur, from `HAIR` in `souls/foxShape.ts` (`none`,
+    `paw`, `ear`, `brush`, `ruff`, `mane`, `tail`). None lies over an eye.
+    `blunt` is for what ends round (a red panda's tail), whose skin was cut
+    flat there. Seven thousand close to, a thousand on a home, none in the
+    mirror. They are worked out once for a skin (`userData.from`), a slice at a
+    time as it is put on (`realising`); a piece's 20,000 triangles are counted
+    without them. What walks a pet's meshes skips `life-` names, and an
+    `InstancedBufferGeometry`: its points are one hair's.
+  - **Its light** (`realism/light.ts`): no shadow map. Its skin is filled with a
+    dozen balls carried by its bones (`ballsOf`), and each point of it works
+    out what they hide of each lamp and of the room, and what its metal
+    mirrors of them. `lightPet(objects)` comes after `drawTogether` (it lights
+    what is drawn) wherever one is built: the rig, `buildCreature`, the
+    pictures. What the room is like is `scene.userData.room` (night, time,
+    floor), set by whoever draws it. Eyes (`glass-eye`) are left alone, and
+    what faces the lamp stays as bright as it was, so Honey is Honey's colour.
+    A light added to one scene is added to all (`LAMPS`).
+  - **Its shade on her floor** (`realism/floorShade.ts`): a patch from the same
+    balls, by day only. `realism/layers.ts`: her own camera alone sees
+    `ON_FLOOR`; the camera of her floor's mirror has `IN_MIRROR` on.
+  - What it costs: close up as much as before it (the down has fewer layers
+    now), and three pets on a home half a millisecond more a frame (Chrome,
+    this Mac; the same in WebKit within its noise).
+  - Traps, each met on the way:
+    - **What a vertex shader holds at once has a limit.** With its light worked
+      out four balls at a time, in matrices, the hull's stopped an Intel
+      graphics card on the first picture of a fresh browser, four times in
+      ten: the canvas goes, or she comes out black, and the system's log says
+      `GPURestartBegin`. A ball at a time, never. Try a new shader in a few
+      dozen fresh browsers, not in one.
+    - A vertex shader costs what its length is, also where a branch is never
+      taken. A thing drawn costs that much again for being one draw more:
+      `layers.test` says no where nothing of it would show.
+    - Uniforms are dear to send in WebKit: one list, not a name each.
+    - A home at rest runs at 30 fps and the graphics card slows down with it:
+      compare two versions only at full speed. `readPixels` waits for the card
+      only once the render target is back to the canvas.
+    - A skeleton no frame has posed yet is all zeros: a light read from it is
+      NaN, and the pet stands still for good (`lightPet` poses it).
+  - After a change to a builder, a part's `hair` or `bareness` in
+    `skin/index.ts`, write the skins again. A change to the hairs, the light or
+    the floor needs none, but new pictures.
+- **The studio's light is lost with the WebGL context** and was not painted
+  again: she came back black (2026-12-27). Hang it with `hangStudioLight`
+  (`scene.ts`), never with a bare `makeStudioEnvironment`, wherever a canvas
+  stays.
+- **A copy of a shape is `again(shape)`** (`shapes.ts`), not `shape.clone()`:
+  three.js works out that class's default shape first each time and throws it
+  away, which was half of what the baby fawn cost to put on.
 - **A form close up** (Chi, 2026-12-12: 點到寵物時應該要 zoom in; 2026-12-13:
   the guardian over her shoulder, and a tap on a pet before a capsule).
   `formLife` marks the form's head with its skull's radius
@@ -682,6 +738,8 @@ Every piece Yumi can wear is built in code. There are no model files.
     2026-12-27; `tests/routeImportWeight.test.ts` holds it out). Bump
     `THUMBNAIL_VERSION` (`lib/shop/pictures.ts`) whenever a builder or the thumbnail pose changes
     (not for new ids alone: the Living Specimens left it where it was).
+  - They are drawn at three times their size and brought down (`OVER` in
+    `thumbnails.ts`): at their own size a coat's hairs came out as thorns.
   - The Living Specimens and the companions are rendered at 384, the rest at
     256: `--collection living`, `--collection companions`. `--ids a,b,c`
     redoes only those.

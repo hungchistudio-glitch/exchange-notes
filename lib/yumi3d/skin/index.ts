@@ -6,7 +6,7 @@ import { bakedSkin, type BakedSkin } from "./baked";
 import { faceMarksIn, markSkin } from "../realism/faceMarks";
 import { colourAt, field, isCoat, joinSweeps, Kind, neckBetween, shapeOf, sweepOf, whole, type Shape, type SweepRing } from "./field";
 import type { Simplify } from "./simplify";
-import { righted, unfold } from "./unfold";
+import { combed, righted, unfold } from "./unfold";
 import { countAt, surface } from "./mesher";
 import { tendrilOf } from "./tendrils";
 
@@ -242,7 +242,7 @@ export function fuse(root: THREE.Object3D, outside = 0): THREE.SkinnedMesh | nul
   // The count was a guess at a coarser grid: one more try if it came out over.
   if (made.indices.length / 3 > drawnTo * 1.06) made = make(fine, bounds, (h *= Math.sqrt(made.indices.length / 3 / drawnTo) * 1.02));
   if (!made.indices.length) return null;
-  if (thin) made = thinned(made, thin, target, furry);
+  if (thin) made = thinned(made, thin, target, furry, bones);
   else if (finer) made = opened(made);
 
   const skin = dress(root, { ...made, sources: [...sources], coat: coat as THREE.MeshStandardMaterial, bones });
@@ -278,12 +278,39 @@ function opened(drawnOut: Made): Made {
   return made;
 }
 
+/**
+ * How much more the turning of a coat matters at each point: where its fur is
+ * short (a paw, a muzzle, an ear) its outline is what is seen, and elsewhere
+ * the ends of its hairs are (realism/hairs.ts; a paw of fifty points was a
+ * black pebble with corners, 2026-12-27). And where a round tail ends
+ * (`blunt`): out past it there is only hair, and it was cut flat.
+ */
+function bareness(made: Made, bones: readonly THREE.Object3D[]): Float32Array {
+  const blunt = bones.map(bone => {
+    const part = ((bone as THREE.Mesh).isMesh ? bone : bone.parent) as THREE.Mesh | null;
+    return !!((part?.material as THREE.Material | undefined)?.userData.real as { fur?: { blunt?: boolean } } | undefined)?.fur?.blunt;
+  });
+  const { positions, normals, flows, sizes, skinIndex, skinWeight } = made, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < positions.length; i += 1) { const k = i % 3; lo[k] = Math.min(lo[k], positions[i]); hi[k] = Math.max(hi[k], positions[i]); }
+  const whole = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2;
+  return sizes.map((size, i) => {
+    const t = Math.min(1, Math.max(0, (size / whole - 0.006) / 0.03)), bare = 1 + 6 * (1 - t * t * (3 - 2 * t));
+    let most = i * 4;
+    for (let k = i * 4 + 1; k < i * 4 + 4; k += 1) if (skinWeight[k] > skinWeight[most]) most = k;
+    if (!blunt[skinIndex[most]]) return bare;
+    const x = flows[i * 3], y = flows[i * 3 + 1], z = flows[i * 3 + 2];
+    return Math.max(bare, 1 + 6 * Math.max(0, (x * normals[i * 3] + y * normals[i * 3 + 1] + z * normals[i * 3 + 2]) / (Math.hypot(x, y, z) || 1)));
+  });
+}
+
 /** The same skin in `target` triangles: fewest where it is plain, and the points that are left exactly where they were. */
-function thinned(drawnOut: Made, thin: Simplify, target: number, furry: boolean): Made {
+function thinned(drawnOut: Made, thin: Simplify, target: number, furry: boolean, bones: readonly THREE.Object3D[]): Made {
   const made = opened(drawnOut);
-  const few = (corners: Uint32Array, most: number) => thin(corners, made.positions, made.normals, made.colours, Math.floor(most));
+  const matters = furry ? bareness(made, bones) : undefined;
+  const few = (corners: Uint32Array, most: number) => thin(corners, made.positions, made.normals, made.colours, Math.floor(most), matters);
   const kept = few(made.indices, target);
   unfold(kept, made.positions, made.normals);
+  if (furry) combed(kept, made.positions, made.normals, made.colours);
   // Only the points still used, in the order they are first used.
   const at = new Map<number, number>(), from: number[] = [];
   const renumbered = (corners: Uint32Array) => Uint32Array.from(corners, old => {
@@ -317,8 +344,8 @@ function dress(root: THREE.Object3D, made: Dressed): THREE.SkinnedMesh {
   geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(made.skinIndex.slice(), 4));
   geometry.setAttribute("skinWeight", new THREE.BufferAttribute(made.skinWeight.slice(), 4));
   geometry.setIndex(new THREE.BufferAttribute(made.indices.slice(), 1));
-  // What is drawn of it once its fur is on (realism/fur.ts, furPart).
-  if (made.under) geometry.userData = { whole: geometry.index, under: new THREE.BufferAttribute(made.under.slice(), 1) };
+  // What is drawn of it once its fur is on (realism/fur.ts, furPart); and `from`, the same for all who wear this skin: its hairs are worked out once (realism/hairs.ts).
+  geometry.userData = { from: made.positions, ...(made.under ? { whole: geometry.index, under: new THREE.BufferAttribute(made.under.slice(), 1) } : {}) };
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
 

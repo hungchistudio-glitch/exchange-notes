@@ -15,7 +15,9 @@ import { soulWorld } from "./souls/world";
 import { drawnTogether, drawTogether } from "./drawTogether";
 import { gather } from "./gather";
 import { growUp } from "./keepsakes";
-import { realise } from "./realism";
+import { realise, realising } from "./realism";
+import { floorShade } from "./realism/floorShade";
+import { lightPet } from "./realism/light";
 import { formFor } from "./forms";
 import { standAlone } from "./forms/stand";
 import type { FormPiece } from "./forms/crystal";
@@ -2936,7 +2938,8 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
            five (33 and 99 words, now its third and fourth). */
         if (!built.formed) growUp(objects, grown >= 3 ? 2 : grown === 2 ? 1 : 0);
         // Whole now: its fur and skin made real, before the scan's planes are given out (realism/).
-        realise(objects, id);
+        const making = realising(objects, id);
+        while (!making.next().done) if (little) yield* pause(objects);
         if (little) yield* pause(objects);
         whole = true;
       } finally {
@@ -2953,6 +2956,10 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       worn.set(slot, { id, objects, motion: hasSoul(id) ? [] : collectCollection03Motion(objects), life: bringPieceToLife(id, objects), scanSide: 0, near: false, rouseAt: 0, end, grown, seat });
       // Alive as it is built (companions.ts), its soul already has its parts: drawn as a dozen meshes, not two hundred.
       if (objects.some(isAlive)) drawTogether(objects);
+      // Whole, and drawn by the meshes it will be drawn by: lit as itself (realism/light.ts).
+      const lit = lightPet(objects);
+      // One with a place of its own beside or behind her has its shade on her floor there (realism/floorShade.ts).
+      if (lit && seat) objects[0].add(floorShade(lit, () => seat.stands(model)));
       // In its own place before it is seen, the others making room for it.
       if (seat) arrangeCrowd();
       // Brought over from home by the paw key: it walks in from there, or hops on where it is worn (walks.ts).
@@ -3093,6 +3100,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
         built.userData.standing = true;
         holder.add(built);
         beside = { id: id!, objects: [built], motion: [], life: bringPieceToLife(id!, [built]), scanSide: 0, near: false, rouseAt: 0, end: null, grown: 0 };
+        lightPet(built);
       }
       this.setVisible(shownNow);
       return built ? [built] : [];
@@ -3357,6 +3365,7 @@ export function buildCreature(id: string, stage: number): THREE.Object3D | null 
   standAlone(creature);
   const root = group(creature);
   realise(root, id);
+  lightPet(root);
   return root;
 }
 
@@ -3368,7 +3377,7 @@ export function buildCreature(id: string, stage: number): THREE.Object3D | null 
 export function buildThumbnailObject(id: string): THREE.Object3D | null {
   const object = buildThumbnailPiece(id);
   // A little one's picture shows its fur as she wears it (realism/).
-  if (object) realise(object, id);
+  if (object) { realise(object, id); lightPet(object); }
   return object;
 }
 

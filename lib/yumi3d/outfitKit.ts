@@ -3,7 +3,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 
 import { EYE_RADIUS, TUBE_FRONT, TUBE_RADIUS, tubeCentre } from "./anatomy";
 import { seeded, type Rand } from "./seeded";
-import { shapes } from "./shapes";
+import { again, shapes } from "./shapes";
 
 export { seeded, type Rand };
 
@@ -438,7 +438,7 @@ export function bake<T extends THREE.Object3D>(root: T): T {
   const spent: THREE.BufferGeometry[] = [];
   root.traverse(child => {
     if (!(child instanceof THREE.Mesh) || Array.isArray(child.material)) return;
-    const geometry = (child.geometry as THREE.BufferGeometry).clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(home, child.matrixWorld));
+    const geometry = again(child.geometry as THREE.BufferGeometry).applyMatrix4(new THREE.Matrix4().multiplyMatrices(home, child.matrixWorld));
     if (!geometry.index) geometry.setIndex(new THREE.BufferAttribute(counting(geometry.attributes.position.count), 1));
     byMaterial.set(child.material, [...(byMaterial.get(child.material) ?? []), geometry]);
     spent.push(child.geometry);

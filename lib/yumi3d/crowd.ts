@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { SHELL_RADIUS, TUBE_RADIUS } from "./anatomy";
+import type { Stand } from "./realism/floorShade";
 
 /* =========================================================
    A crowd on her (Chi, 2026-12-13: 所有寵物都攜帶在身上時，應該要有互動是
@@ -308,6 +309,22 @@ export class Seat {
     const [a, b] = [this.now.at.x, this.to.at.x].sort((x, y) => x - y);
     this.crossing = !this.dropping && a < 1.6 && b > -1.6;
   }
+
+  /** Where on her floor it stands, for its shade there (which stays there as it hops); null for one on her ring or on another's back. */
+  stands(frame: THREE.Object3D): Stand | null {
+    if (this.host || this.dropping || (this.kind === "ring" && !this.walking)) return null;
+    const { min, max } = this.place, { scale } = this.now;
+    this.standing.frame = frame;
+    // One getting down from her ring to go home has its shade where it will come down.
+    const y = this.kind === "ring" ? this.to.at.y : this.now.at.y;
+    this.standing.at.set(this.now.at.x + ((min[0] + max[0]) / 2) * scale, y + min[1] * scale, this.now.at.z + this.bow);
+    this.standing.tall = (max[1] - min[1]) * scale;
+    this.standing.wide = (max[0] - min[0]) * scale;
+    // A guardian keeps watch from above it.
+    this.standing.level = this.kind !== "behind";
+    return this.standing;
+  }
+  private readonly standing: Stand = { frame: this.group, at: new THREE.Vector3(), tall: 1, wide: 1, level: true };
 
   /** Its back, where a rider sits, in her frame as it is this frame. */
   back(out: THREE.Vector3): THREE.Vector3 {

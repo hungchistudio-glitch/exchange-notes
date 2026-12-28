@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { afterEach, describe, expect, it } from "vitest";
-import { forgetShapes, keptShapes, shapes } from "@/lib/yumi3d/shapes";
+import { again, forgetShapes, keptShapes, shapes } from "@/lib/yumi3d/shapes";
 
 /*
   lib/yumi3d/shapes.ts works out each of three.js's shapes once per size and
@@ -9,6 +9,28 @@ import { forgetShapes, keptShapes, shapes } from "@/lib/yumi3d/shapes";
 */
 
 afterEach(() => forgetShapes());
+
+describe("a shape once more", () => {
+  it("is what clone() gives, without its class working out a shape of its own first", () => {
+    const bent = new THREE.TorusGeometry(1, 0.2, 8, 24);
+    bent.translate(1, 2, 3);
+    bent.setAttribute("extra", new THREE.BufferAttribute(new Float32Array(bent.attributes.position.count), 1));
+    bent.computeBoundingSphere();
+    bent.userData.mark = 7;
+    const copy = again(bent), theirs = bent.clone();
+    expect(copy).toBeInstanceOf(THREE.TorusGeometry);
+    expect(copy.type).toBe(theirs.type);
+    expect(copy.userData).toEqual(theirs.userData);
+    expect(copy.boundingSphere).toEqual(theirs.boundingSphere);
+    expect(Object.keys(copy.attributes)).toEqual(Object.keys(theirs.attributes));
+    for (const [name, attribute] of Object.entries(theirs.attributes)) {
+      expect(Array.from(copy.attributes[name].array)).toEqual(Array.from(attribute.array));
+      expect(copy.attributes[name].array).not.toBe(bent.attributes[name].array);
+    }
+    expect(Array.from(copy.index!.array)).toEqual(Array.from(theirs.index!.array));
+    expect(copy.uuid).not.toBe(bent.uuid);
+  });
+});
 
 describe("kept shapes", () => {
   it("are the class they were asked for, with its type and parameters", () => {
@@ -68,5 +90,6 @@ describe("kept shapes", () => {
     const before = keptShapes().count;
     shapes.sphere(1.39, 256, 128);
     expect(keptShapes().count).toBe(before);
-  });
+    // (Forty big ones: half of the usual five seconds by itself, all of them on a busy machine.)
+  }, 20_000);
 });
