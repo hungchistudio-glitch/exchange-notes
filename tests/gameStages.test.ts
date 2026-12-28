@@ -96,12 +96,23 @@ const seen = () => card.drawn.filter(one => one.canvas);
 const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 const finishCompiles = async () => { for (const done of card.compiling.splice(0)) done(); await pass(0); };
 
-/** The clock goes on until it has settled: a soul's code is really fetched, whatever the clock says. */
+/**
+ * The clock goes on until it is there. A soul's code is really fetched,
+ * whatever the clock says: a busy machine is a second about it, and two
+ * thousand turns of this were over in a fifth of one (2026-12-28). So it is
+ * given up by a clock that nobody has stopped.
+ */
+const until = async (there: () => boolean) => {
+  for (const from = process.uptime(); !there();) {
+    if (process.uptime() - from > 15) throw new Error("it never came");
+    await pass(20);
+    await new Promise(resolve => setImmediate(resolve));
+  }
+};
 const settled = async <T>(going: Promise<T>): Promise<T> => {
   let done = false;
   void going.finally(() => { done = true; });
-  for (let i = 0; i < 2000 && !done; i += 1) { await pass(20); await new Promise(resolve => setImmediate(resolve)); }
-  if (!done) throw new Error("it never settled");
+  await until(() => done);
   return going;
 };
 
@@ -339,7 +350,7 @@ describe("a piece shown whole", () => {
   it("leaves off when the page has closed it, and takes nothing apart under a compile", async () => {
     card.quick = false;
     const one = show("hatch-dragon", hatch), gone = vi.spyOn(THREE.Material.prototype, "dispose");
-    for (let i = 0; i < 400 && !card.compiling.length; i += 1) { await pass(20); await new Promise(resolve => setImmediate(resolve)); }
+    await until(() => card.compiling.length > 0);
     expect(card.compiling).toHaveLength(1);
     gone.mockClear();
     one.dispose();
