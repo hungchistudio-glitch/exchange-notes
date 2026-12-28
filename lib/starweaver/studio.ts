@@ -4,7 +4,9 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { YumiOutfit } from "@/lib/shop/catalog";
 import { buildYumiActor, ARM_ROOT, EYE_REST } from "@/lib/yumi3d/actor";
 import { SHELL_RADIUS, TUBE_RADIUS } from "@/lib/yumi3d/anatomy";
-import { buildThumbnailObject, createOutfitRig, disposeObject } from "@/lib/yumi3d/outfit";
+import { drawnAhead, madeReady, pieceAlone, throwShadows, wardrobe } from "@/lib/yumi3d/dressing";
+import { createOutfitRig, disposeObject } from "@/lib/yumi3d/outfit";
+import { picturesFor } from "@/lib/yumi3d/realism/woollens";
 import { makeStudioEnvironment } from "@/lib/yumi3d/scene";
 
 import type { WeaveBeat } from "./presentation";
@@ -737,6 +739,13 @@ export function createStarweaverStudio(canvas: HTMLCanvasElement, options: Studi
     model, eyeGroup, lookGroup, pupil, shellMaterial,
     settling: () => (compiles.size ? Promise.allSettled([...compiles]) : undefined),
   });
+  const clothes = wardrobe(rig);
+  const stage = { renderer, scene, camera, place: "starweaver", compiling };
+  /** What is laid out behind her, before she changes. */
+  const clothesReady = () => {
+    throwShadows([model]);
+    return madeReady(stage, model, () => disposed);
+  };
 
   // ------------------------------------------------- the energy copies
   /* Her U, I and O in ice light: low-detail copies, never her own parts. */
@@ -806,9 +815,10 @@ export function createStarweaverStudio(canvas: HTMLCanvasElement, options: Studi
 
   /*
    * The relic itself, built from the same code as the shop's pictures
-   * (buildThumbnailObject) as soon as the round says which one it is: the
-   * guess's answer comes a couple of seconds before the reveal, and its
-   * shaders compile in that time rather than on the frame it appears.
+   * (makeThumbnailObject) as soon as the round says which one it is: the
+   * guess's answer comes a couple of seconds before the reveal, and it is
+   * made and its shaders compiled in that time, a slice at a time, rather
+   * than on the frame it appears. The glowing body stands in until then.
    */
   let relicId: string | null = null;
   let relicPiece: THREE.Object3D | null = null;
@@ -823,27 +833,20 @@ export function createStarweaverStudio(canvas: HTMLCanvasElement, options: Studi
     }
     placeholder.visible = true;
     if (!id) return;
-    let piece: THREE.Object3D | null = null;
-    try {
-      piece = buildThumbnailObject(id);
-    } catch {
-      piece = null;
-    }
-    if (!piece) return;
+    void picturesFor([id]);
     /* About the size of the glowing body it replaces, centred on it. */
-    const sphere = new THREE.Box3().setFromObject(piece).getBoundingSphere(new THREE.Sphere());
-    const holder = new THREE.Group();
-    piece.position.sub(sphere.center);
-    holder.add(piece);
-    holder.scale.setScalar(0.5 / Math.max(0.05, sphere.radius));
-    holder.traverse(object => { if ((object as THREE.Mesh).isMesh) object.castShadow = true; });
-    relic.add(holder);
-    relicPiece = holder;
-    placeholder.visible = false;
-    const shown = relic.visible;
-    relic.visible = true;
-    void compiling(renderer.compileAsync(relic, camera, scene)).catch(() => undefined);
-    relic.visible = shown;
+    void pieceAlone(id, 0.5, () => relicId === id && !disposed).then(async holder => {
+      if (!holder) return;
+      holder.visible = false;
+      relic.add(holder);
+      relicPiece = holder;
+      await madeReady(stage, relic, () => relicPiece !== holder || disposed);
+      if (relicPiece !== holder || disposed) return;
+      placeholder.visible = false;
+      holder.visible = true;
+      render();
+      wake();
+    });
   }
 
   // ------------------------------------------------------------ state
@@ -1136,9 +1139,13 @@ export function createStarweaverStudio(canvas: HTMLCanvasElement, options: Studi
   let frame = 0;
   let disposed = false;
   let lastSeen = performance.now();
+  /* Its programs are compiled and each drawn once unseen (`ready`). Nothing is
+     drawn before: that frame waited for every program in turn with the page
+     held, three to four seconds the first time a device came here. */
+  let warm = false;
 
   function render() {
-    if (disposed) return;
+    if (disposed || !warm) return;
     placeCamera();
     rig.sync(0, reduced);
     renderer.shadowMap.needsUpdate = true;
@@ -1250,7 +1257,7 @@ export function createStarweaverStudio(canvas: HTMLCanvasElement, options: Studi
   }
 
   function wake() {
-    if (disposed || document.hidden) return;
+    if (disposed || !warm || document.hidden) return;
     if (restTimer) {
       window.clearTimeout(restTimer);
       restTimer = 0;
@@ -1336,25 +1343,26 @@ export function createStarweaverStudio(canvas: HTMLCanvasElement, options: Studi
     ready() {
       readyPromise ??= compiling(showingAll(() => renderer.compileAsync(scene, camera)))
         .catch(() => undefined)
+        .then(() => drawnAhead(stage, scene, () => disposed))
         .then(() => {
           if (disposed) return;
+          warm = true;
           renderer.shadowMap.needsUpdate = true;
           showingAll(() => renderer.render(scene, camera));
           render();
           readyAt = performance.now();
+          wake();
         });
       return readyPromise;
     },
     arrive(outfit, { instant = false } = {}) {
       if (arriving || disposed) return;
       arriving = true;
-      for (const piece of rig.apply(outfit ?? {})) {
-        piece.traverse(object => { if ((object as THREE.Mesh).isMesh) object.castShadow = true; });
-      }
-      model.visible = true;
-      const compiled = compiling(renderer.compileAsync(model, camera, scene)).catch(() => undefined);
-      model.visible = false;
-      void compiled.then(() => {
+      void clothes.lay(outfit, clothesReady).then(() => {
+        if (disposed) return;
+        clothes.change();
+        return compiling(renderer.compileAsync(model, camera, scene)).catch(() => undefined);
+      }).then(() => {
         if (disposed) return;
         arrived = true;
         if (reduced || instant || live || reset) {
@@ -1426,14 +1434,16 @@ export function createStarweaverStudio(canvas: HTMLCanvasElement, options: Studi
       if (live || queue.length || reset || entry) finish();
     },
     wear(outfit) {
-      for (const piece of rig.apply(outfit ?? {})) {
-        piece.traverse(object => { if ((object as THREE.Mesh).isMesh) object.castShadow = true; });
-      }
-      render();
-      stir();
+      void clothes.lay(outfit, clothesReady).then(() => {
+        if (disposed) return;
+        clothes.change();
+        render();
+        stir();
+      });
     },
     dispose() {
       disposed = true;
+      clothes.clear();
       if (frame) cancelAnimationFrame(frame);
       if (restTimer) window.clearTimeout(restTimer);
       canvas.removeEventListener("pointerdown", stir);

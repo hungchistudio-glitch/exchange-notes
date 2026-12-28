@@ -40,18 +40,19 @@ export type Stops = ReadonlyArray<readonly [at: number, colour: THREE.ColorRepre
  * comes up between them, `scale` how big they are beside the whole of it.
  * The skin is one material, its biggest part's: give every part the same.
  */
-export function plumage(colour: THREE.ColorRepresentation, o: { edge?: THREE.ColorRepresentation; glow?: THREE.ColorRepresentation; lit?: number; scale?: number; flow?: V3; /** How far they throw colours back as they turn, 0..1: a hummingbird's. */ shine?: number; /** How plainly each is edged where the coat is dark, 0..1: a budgerigar's. */ barred?: number } = {}) {
+export function plumage(colour: THREE.ColorRepresentation, o: { edge?: THREE.ColorRepresentation; glow?: THREE.ColorRepresentation; lit?: number; scale?: number; flow?: V3; /** How far they throw colours back as they turn, 0..1: a hummingbird's. */ shine?: number; /** How plainly each is edged where the coat is dark, 0..1: a budgerigar's. */ barred?: number; /** Each drawn out to a point. */ pointed?: boolean } = {}) {
   return real(phys(colour, {
     roughness: 0.74, sheen: 0.14, sheenRoughness: 0.5, sheenColor: new THREE.Color(colour).lerp(new THREE.Color(0xffffff), 0.2), envMapIntensity: 0.65,
     emissive: 0xffffff, emissiveIntensity: o.lit ?? 0.5,
-  }), { skin: { kind: "plumage", scale: o.scale, tint: o.edge, glow: o.glow, flow: o.flow ?? [0, -1, -0.3], ...(o.shine || o.barred ? { pupil: [o.shine ?? 0, o.barred ?? 0] as const } : {}) } });
+  }), { skin: { kind: "plumage", scale: o.scale, tint: o.edge, glow: o.glow, flow: o.flow ?? [0, -1, -0.3], pointed: o.pointed, ...(o.shine || o.barred ? { pupil: [o.shine ?? 0, o.barred ?? 0] as const } : {}) } });
 }
 
 /** What every feather of a bird is drawn with: its colours are in its points, `glow` is the light along its shaft and edges. */
 export function featherMaterial(o: { glow?: THREE.ColorRepresentation; lit?: number; deep?: THREE.ColorRepresentation; /** As `plumage`'s. */ shine?: number; /** Seen through, as a wing is where it has just been. */ clear?: number } = {}) {
   return real(phys(0xffffff, {
     roughness: 0.52, sheen: 0.12, sheenRoughness: 0.4, sheenColor: o.shine ? 0xd0fff0 : 0xffc890, envMapIntensity: 0.8, side: THREE.DoubleSide, vertexColors: true,
-    ...(o.clear ? { transparent: true, opacity: o.clear, depthWrite: false } : {}),
+    // Its edge is where its barbs end, by how much of each pixel they cover: drawn as any solid thing, with no need to be sorted.
+    ...(o.clear ? { transparent: true, opacity: o.clear, depthWrite: false } : { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }),
     emissive: 0xffffff, emissiveIntensity: o.lit ?? 0.5,
   }), { skin: { kind: "vane", tint: o.deep, glow: o.glow, ...(o.shine ? { pupil: [2, o.shine] as const } : {}) } });
 }
@@ -93,7 +94,8 @@ export function featherGeometry(o: Feather): THREE.BufferGeometry {
   const sweep = o.sweep ?? 0.08, droop = o.droop ?? 0.06;
   const points: number[] = [], rest: number[] = [], colours: number[] = [], index: number[] = [];
   for (let i = 0; i <= rows; i += 1) {
-    const t = i / rows, w = wide(t) * o.width * 0.5;
+    // Closer together toward its tip, where its outline turns.
+    const t = 1 - (1 - i / rows) ** 1.45, w = wide(t) * o.width * 0.5;
     // Which way its shaft runs there, to lay its width square to it.
     const dx = 1, dy = -sweep * 2 * t, n = Math.hypot(dx, dy);
     const x = t * o.length, y = -sweep * t * t * o.length, z = -droop * t * t * o.length;

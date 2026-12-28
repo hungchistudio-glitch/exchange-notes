@@ -1,7 +1,8 @@
 import * as THREE from "three";
 
-import { glaze, group, mesh, phys, std } from "../outfitKit";
+import { bake, glaze, group, mesh, phys, std } from "../outfitKit";
 import { shapes } from "../shapes";
+import { lying } from "../skin/field";
 import { animal, bird, furred, insect, MiniEye, Tendril, toward } from "./creatures";
 import { Glow, Motes, Puffs, Ripple } from "./props";
 import { bump, clamp01, hash, hold, mix, smooth, Spring, TAU, wander, type Piece, type SoulBuilder, type SoulFrame } from "./soul";
@@ -318,6 +319,7 @@ export const SCARF_SOULS: Record<string, SoulBuilder> = {
     // The head is black, and the tail is the point of it.
     (one.group.children[2].children[0] as THREE.Mesh).material = furred(0x14171d);
     const plume = new Tendril(furred(0x2a73d6), 0.85, t => 0.05 * (1 - t * 0.45), 14, 7);
+    lying(plume.mesh, { long: 3 });
     plume.mesh.position.set(0, 0.32, -0.4);
     plume.mesh.rotation.x = -1.9;
     plume.mesh.scale.z = 0.5;
@@ -664,25 +666,29 @@ export const SCARF_SOULS: Record<string, SoulBuilder> = {
     const hands = new Hands(piece, 15, 0);
     const steps = piece.all("step");
     const front = piece.part("front");
-    const wool = phys(0xfffaf0, { roughness: 0.95, sheen: 1 });
+    const wool = furred(0xfffaf0);
     const fawn = furred(0xf1dcc0);
     const body = group();
-    for (const [x, y, r] of [[-0.05, 0, 0.056], [0.01, 0.008, 0.062], [0.06, -0.002, 0.05], [0.0, 0.032, 0.048]] as const) body.add(mesh(shapes.sphere(r, 14, 12), wool, x, y, 0));
-    const neck = mesh(shapes.capsule(0.029, 0.085, 6, 12), wool, 0.083, 0.07, 0);
+    for (const [x, y, r] of [[-0.05, 0, 0.056], [0.01, 0.008, 0.062], [0.06, -0.002, 0.05], [0.0, 0.032, 0.048]] as const) body.add(lying(mesh(shapes.sphere(r, 14, 12), wool, x, y, 0), { way: [-0.5, -1, 0], long: 1.5 }));
+    const neck = lying(mesh(shapes.capsule(0.029, 0.085, 6, 12), wool, 0.083, 0.07, 0), { way: [0, -1, 0], long: 1.5 });
     neck.rotation.z = -0.22;
     const look = animal({ fur: 0xf6e7cf, pale: 0xfffaf0, ears: "point", inner: 0xeab9a6, muzzle: 0.2 });
     for (const ear of look.ears) ear.scale.set(0.5, 1.15, 0.6);
-    const mop = mesh(shapes.sphere(0.3, 16, 12), wool, 0, 0.36, 0.02);
+    const mop = lying(mesh(shapes.sphere(0.3, 16, 12), wool, 0, 0.36, 0.02), { from: [0, 0.2, -0.1], long: 1.6 });
     look.head.add(mop);
     look.group.scale.setScalar(0.078);
     look.group.position.set(0.102, 0.148, 0.012);
     const legs = [-0.052, -0.024, 0.034, 0.062].map((x, i) => {
-      const leg = group(mesh(shapes.capsule(0.0125, 0.045, 4, 8), fawn, 0, -0.03, 0));
+      const leg = group(lying(mesh(shapes.capsule(0.0125, 0.045, 4, 8), fawn, 0, -0.03, 0), { way: [0, -1, 0], long: 0.8 }));
       leg.position.set(x, -0.04, i % 2 ? 0.022 : -0.022);
       return leg;
     });
-    const blanket = mesh(shapes.sphere(0.068, 20, 14, 0, TAU, 0, 1.2), glaze(0xd13c3c, 0.6), 0.004, 0.013, 0);
-    blanket.scale.set(0.72, 1, 1.04);
+    // A blanket of the scarf's own weave, over its back and down its sides (a cap of a ball was a red egg sunk in its wool).
+    const blanket = bake(group(...([[0xd13c3c, 0.066, 0, 0], [0xf2b843, 0.007, -0.026, 0.0007], [0x2f9c95, 0.009, -0.002, 0.0007], [0xf2b843, 0.007, 0.022, 0.0007]] as const).map(([colour, wide, at, out]) => {
+      const band = mesh(shapes.cylinder(0.0765 + out, 0.0765 + out, wide, 28, 1, true, Math.PI / 2 - 1.62, 3.24), glaze(colour, 0.75), at, 0.012, 0);
+      band.rotation.z = Math.PI / 2;
+      return band;
+    })));
     const alpaca = piece.bring(front, group(body, neck, look.group, blanket, ...legs));
     let x = 0, goal = 0.15, wait = 2, face = 1, hop = 1;
     let level = 1, from = 1;

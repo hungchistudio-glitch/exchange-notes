@@ -3,6 +3,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 
 import { GAP_HALF, SHELL_DEPTH, SHELL_RADIUS, TUBE_RADIUS } from "./anatomy";
 import { seeded, type Rand } from "./outfitKit";
+import { BODY_ORDER, solidThatFades } from "./realism/layers";
 import { shapes } from "./shapes";
 import { paintVeins, VEIN_HEIGHT, VEIN_WIDTH, type VeinPalette } from "./veinPainting";
 import type { VeinReply, VeinRequest } from "./veinWorker";
@@ -193,8 +194,21 @@ function placedOnTheGpu(geometry: THREE.BufferGeometry) {
   geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
 }
 
+/**
+ * Which of its layers is drawn when: what is solid of it where her own body
+ * is, what can be seen through after. three.js goes by the order of the group
+ * a thing is in before its own, so a solid body's group has none: it had, and
+ * was drawn after every coat, and over the marks that track it (2026-12-28).
+ */
 function ordered<T extends THREE.Object3D>(object: T, order: number): T {
-  object.traverse(child => { child.renderOrder = order; });
+  let clear = false;
+  object.traverse(child => {
+    if (!(child instanceof THREE.Mesh)) return;
+    const { transparent } = child.material as THREE.Material;
+    child.renderOrder = transparent ? order : BODY_ORDER + order / 100;
+    clear ||= transparent;
+  });
+  if (!(object instanceof THREE.Mesh)) object.renderOrder = clear ? order : 0;
   return object;
 }
 
@@ -208,7 +222,7 @@ function fader() {
     keep<M extends THREE.Material>(material: M, opacity = 1): M {
       base.set(material, opacity);
       material.opacity = opacity;
-      return material;
+      return opacity === 1 && material.depthWrite && material.blending === THREE.NormalBlending ? solidThatFades(material) : material;
     },
     fade(fade: number) {
       for (const [material, opacity] of base) material.opacity = opacity * fade;
@@ -685,13 +699,13 @@ float lvFigure(vec2 p, int figure, float w, float aa) {
    four figures that tick, over a dashed rule. Each follows a point that
    slides back and forth along her; now and then it locks on again (a flash,
    its brackets closing in). Drawn over her as a screen's overlay is, and
-   only while the point it follows faces the eye. */
+   only while the point it follows faces the eye. It lies on her front, all of
+   it: she never hides it, and what stands before her does. */
 function trackingMaterial(ink: string, plate: string, time: { value: number }) {
   return new THREE.ShaderMaterial({
     uniforms: { uTime: time, uInk: colour(ink), uPlate: colour(plate), uOpacity: { value: 1 } },
     transparent: true,
     depthWrite: false,
-    depthTest: false,
     /* The shop's scan cuts it with the rest of her (dressScan.ts). */
     clipping: true,
     vertexShader: /* glsl */ `
@@ -711,6 +725,11 @@ function trackingMaterial(ink: string, plate: string, time: { value: number }) {
         float unit = length(modelViewMatrix[0].xyz);
         mv.xy += (position.xy + vec2(1.0 / 3.0, 0.0)) * vec2(0.96, 0.32) * unit;
         gl_Position = projectionMatrix * mv;
+        // As deep as the flat of her front is there, seen from the eye through this corner.
+        vec3 front = normalize(normalMatrix * vec3(0.0, 0.0, 1.0));
+        float past = dot(front, mv.xyz);
+        vec4 on = projectionMatrix * vec4(mv.xyz * (past < -0.3 * length(mv.xyz) ? dot(front, (modelViewMatrix * vec4(0.0, 0.0, LV_TUBE * LV_DEPTH * 1.16, 1.0)).xyz) / past : 0.94), 1.0);
+        gl_Position.z = on.z / on.w * gl_Position.w;
         vec4 mvPosition = mv;
         #include <clipping_planes_vertex>
         vUv = uv;
@@ -926,7 +945,8 @@ function buildScan(p: ScanPalette, seed: number): LivingSkin {
   const marksMaterial = trackingMaterial(p.hot, p.ground, time);
   const marks = new THREE.Mesh(marksGeometry, marksMaterial);
   marks.frustumCulled = false;
-  root.add(ordered(marks, 6));
+  // (In a group, or the lattice, which is in one, would be laid over them.)
+  root.add(ordered(new THREE.Group().add(marks), 6));
 
   const matrix = new THREE.Matrix4();
   const position = new THREE.Vector3();

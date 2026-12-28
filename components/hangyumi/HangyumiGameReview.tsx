@@ -1,15 +1,16 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { createPreviewHangyumi, createPreviewSaveWord } from "@/lib/hangyumi/service";
 import type { LanguageCode } from "@/lib/languages";
 import { shopItem, type YumiOutfit } from "@/lib/shop/catalog";
+import { tellSouls } from "@/lib/yumi3d/souls/world";
 
 import HangyumiGame, { type GameKind } from "./HangyumiGame";
 
 /** The game against the in-memory service and its practice words. */
-export default function HangyumiGameReview({ learningLanguage, earnedToday, game = "hangyumi", streak = 0, voyages = 0, wins = 0, walletDelayMs = 0 }: {
+export default function HangyumiGameReview({ learningLanguage, earnedToday, game = "hangyumi", streak = 0, voyages = 0, wins = 0, walletDelayMs = 0, wear = "beret", grown = 0 }: {
   learningLanguage: LanguageCode;
   earnedToday: number;
   game?: GameKind;
@@ -21,10 +22,18 @@ export default function HangyumiGameReview({ learningLanguage, earnedToday, game
   wins?: number;
   /** How late the wallet answers, as a slow network would. */
   walletDelayMs?: number;
+  /** What she has on, by its ids, and how far whoever lives with her has grown. */
+  wear?: string;
+  grown?: number;
 }) {
   const service = useMemo(() => createPreviewHangyumi({ earnedToday, streak, voyages, wins }), [earnedToday, streak, voyages, wins]);
   /* The preview's wardrobe, in memory: what she wears, and what a relic changes. */
-  const worn = useRef<YumiOutfit>({ head: "beret" });
+  const [first] = useState(() => {
+    const ids = wear.split(",").filter(id => shopItem(id));
+    tellSouls({ grown: Object.fromEntries(ids.map(id => [id, grown])) });
+    return Object.fromEntries(ids.map(id => [shopItem(id)!.slot, id])) as YumiOutfit;
+  });
+  const worn = useRef(first);
   const loadWallet = useMemo(() => async () => {
     if (walletDelayMs) await new Promise(resolve => setTimeout(resolve, walletDelayMs));
     return { outfit: worn.current, balance: 240 };

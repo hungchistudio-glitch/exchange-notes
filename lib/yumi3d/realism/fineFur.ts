@@ -280,7 +280,8 @@ const FRAGMENT_BODY = /* glsl */ `
       tone *= 1.0 + hair * 0.62 * shortly;
     }
   }
-  if (cover < 0.02) discard;
+  // (What is mostly not there hides nothing: a line of the page showed along an outline, in front of the hairs behind it.)
+  if (cover < 0.5) discard;
 
   // Light carried through pale hair fills its roots: white fur is not grey at the skin.
   float pale = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
@@ -351,6 +352,6 @@ gl_Position.z = furIn.z / furIn.w * gl_Position.w;`);
       .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal = normalize(normal + furTilt * 0.55);\n// Never turned away from the reader: past the edge, sheen has no end and comes out white.\nnormal = normalize(normal + normalize(vViewPosition) * max(0.0, 0.16 - dot(normal, normalize(vViewPosition))));")
       .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.specularF90 = min(material.specularF90, 0.22);\n#ifdef USE_SHEEN\nmaterial.sheenColor = mix(diffuseColor.rgb, vec3(1.0), 0.18) * max(material.sheenColor.r, max(material.sheenColor.g, material.sheenColor.b));\n#endif");
   };
-  material.customProgramCacheKey = () => (marks ? "yumi-fur-fine-22-marked-1" : "yumi-fur-fine-22");
+  material.customProgramCacheKey = () => (marks ? "yumi-fur-fine-23-marked-1" : "yumi-fur-fine-23");
   return material;
 }

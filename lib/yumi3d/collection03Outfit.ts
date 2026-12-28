@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { EYE_RADIUS, TUBE_FRONT, TUBE_RADIUS } from "./anatomy";
 import { life } from "./livingPieces";
 import { bake, brass, chrome, ellipseRing, extrude, glaze, group, irisCap, irisTexture, lathe, mesh, named, phys, roundedRect, std, type NeckPiece } from "./outfitKit";
+import { yarn } from "./realism/yarn";
 import { shapes } from "./shapes";
 
 /** Collection 03. Its small parts and attachment frames (block … collar)
@@ -295,7 +296,7 @@ export const COLLECTION03_NECK: Record<string,()=>NeckPiece> = {
     const slash=block(.075,.37,.018,ivory(),.10,0,.06);slash.rotation.z=-.5;g.add(named("slash",slash));return collar(g,m);
   },
   "s33v3-woven-cape":()=>{
-    const m=std(0x67465a,0,.92), gold=brass(),g=group();
+    const m=yarn(std(0x67465a,0,.92),{ kind: "weave" }), gold=brass(),g=group();
     for(let i=-1;i<=1;i++){const fold=polygon([[-.15,.17],[.15,.17],[.20,-.28],[-.20,-.28]],.04,m);fold.position.set(i*.20,0,Math.abs(i)*-.08);fold.rotation.y=i*-.2;g.add(named(`fold${i+1}`,fold));}
     g.add(named("hem",wire([[-.39,-.28,-.08],[0,-.28,.04],[.39,-.28,-.08]],.015,gold)));return collar(g,m);
   },

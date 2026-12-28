@@ -1,8 +1,11 @@
 import * as THREE from "three";
 
+import { elsewhere } from "./elsewhere";
 import { FACE_MARKS, faceUniforms, type FaceMarks } from "./faceMarks";
 import { IN_MIRROR } from "./layers";
+import { DEEPEST, HAIR_LOTS, numbersOf, rootsOf, type Groom, type Roots } from "./laying";
 import { HAIRS, PET_LIGHT, petLight, pixelsAt, roomOf } from "./light";
+import type { Making } from "./making";
 
 /* =========================================================
    Hairs, each one there (Chi, 2026-12-27: 所有毛髮應該可以做的更細節更質感 ·
@@ -36,8 +39,7 @@ import { HAIRS, PET_LIGHT, petLight, pixelsAt, roomOf } from "./light";
    mirror of her floor.
    ========================================================= */
 
-/** The most ribbons one skin has. (Their triangles are counted apart from a piece's 20,000: close to there is one pet, and on a home a thousand are drawn, of four triangles.) */
-export const MOST_HAIRS = 7000;
+/** The fewest of them there are drawn, however far off. */
 const FEWEST = 220;
 /** Points along a ribbon, in pairs; every other one of them for a hair of this many pixels or less, whose bend is not seen. */
 const ROWS = 5;
@@ -45,23 +47,7 @@ const SHORT_HAIR = 15;
 /** Half of how wide one is at the least, in pixels; wider from afar, and then no more of them than this share (at a home's size a thousand looked as seven thousand do). */
 const THIN = 0.55;
 const FROM_AFAR = { thin: 1.15, share: 0.114 };
-/** How many are drawn together, at each size: the fewest of these that are enough. (Dealt so that each of them is a whole coat.) */
-const ENDS = [1 / 32, 1 / 14, 1 / 7, 2 / 7, 1 / 2, 1].map(share => Math.round(MOST_HAIRS * share));
-
-/** How far across a lock is, as a share of how long the longest down is. */
-const LOCK = 0.62;
-/** How much closer together they are on its head, which is what is looked at. */
-const ON_HEAD = 3;
-/** And where they are let grow (a tail, a mane, a scut), whose outline is nothing but them: no closer than the rest, a tail ended in a few spikes. */
-const LET_GROW = 2.6;
-
-/** The longest down anywhere, of what a coat calls its longest (fineFur.ts lets a part have that much more). */
-const DEEPEST = 2.2;
-
 const smooth = (from: number, to: number, x: number) => { const t = Math.min(1, Math.max(0, (x - from) / (to - from))); return t * t * (3 - 2 * t); };
-/** How long the hairs are where the down is this long (both of the longest down): close on a face or a paw, long over a ruff. */
-export const groomed = (down: number) => (0.16 + down * (1.7 + 0.9 * smooth(0.35, 1, down))) * smooth(0.02, 0.12, down);
-
 const VERTEX = /* glsl */ `
 #include <common>
 #include <skinning_pars_vertex>
@@ -229,244 +215,18 @@ function strip() {
   return { points: new Float32Array(points), faces: new Uint16Array(faces), whole: (ROWS - 1) * 6, short: ((ROWS - 1) / 2) * 6 };
 }
 
-type Roots = {
-  count: number; at: Int16Array; out: Int8Array; way: Int8Array; lock: Int8Array; colour: Uint8Array; bones: Uint16Array | null; weights: Uint8Array | null;
-  mid: [number, number, number]; half: [number, number, number]; longest: number; lockWide: number; area: number; mean: number;
-  /** Of the skin's own points, how much each is the end of something thin (a lock, an ear), 0..255. */
-  ends: Uint8Array;
-};
 /** Where each hair grows, how long, which way and in which lock: worked out once for a skin's points, whoever wears it. */
 const grown = new WeakMap<object, Roots>();
-
-/**
- * How far down the way the coat lies each point is, as near as its neighbours
- * can tell: what lies over what. And how much more skin there is beyond it
- * that way, 0 (the end of a lock, a tail, an ear) to 1.
- */
-function* downstream(P: Float32Array, F: Float32Array, index: ArrayLike<number>) {
-  const n = P.length / 3, ends = index.length, step = new Float32Array(ends), far = new Float32Array(n), sum = new Float32Array(n), times = new Float32Array(n), beyond = new Float32Array(n);
-  const unit = new Float32Array(F.length);
-  for (let i = 0; i < n * 3; i += 3) { const l = Math.hypot(F[i], F[i + 1], F[i + 2]) || 1; unit[i] = F[i] / l; unit[i + 1] = F[i + 1] / l; unit[i + 2] = F[i + 2] / l; }
-  const other = (i: number) => (i % 3 === 2 ? i - 2 : i + 1);
-  for (let i = 0; i < ends; i += 1) {
-    const a = index[i] * 3, b = index[other(i)] * 3;
-    const x = P[b] - P[a], y = P[b + 1] - P[a + 1], z = P[b + 2] - P[a + 2], one = x * unit[a] + y * unit[a + 1] + z * unit[a + 2], two = x * unit[b] + y * unit[b + 1] + z * unit[b + 2], l = Math.hypot(x, y, z) || 1;
-    step[i] = (one + two) / 2;
-    beyond[a / 3] = Math.max(beyond[a / 3], one / l); beyond[b / 3] = Math.max(beyond[b / 3], -two / l);
-    times[index[i]] += 1; times[index[other(i)]] += 1;
-  }
-  for (let round = 0; round < 26; round += 1) {
-    if (round % 9 === 8) yield;
-    sum.fill(0);
-    for (let i = 0; i < ends; i += 1) { const a = index[i], b = index[other(i)]; sum[b] += far[a] + step[i]; sum[a] += far[b] - step[i]; }
-    for (let i = 0; i < n; i += 1) if (times[i]) far[i] = sum[i] / times[i];
-  }
-  return { far, beyond };
-}
-
-/** What each of its bones, a part it was made of, asks for: how long the hairs are on it (of the longest down; by the down there where it does not say), and, if it is its head's, which way that faces. */
-type Groom = { hair?: number; front: THREE.Vector3 | null };
-
-/* Laid out a little at a time, a millisecond or two between one `yield` and the next: 15 to 25 ms for a pet met for the first time, and the page has its frames in between (dress, outfit.ts). */
-const AT_A_TIME = 1500;
-
-function* rootsOf(g: THREE.BufferGeometry, down0: number, share: number, least: number, grooms: readonly Groom[]): Generator<undefined, Roots | null, void> {
-  const read = (name: string) => (g.getAttribute(name) as THREE.BufferAttribute | undefined)?.array as Float32Array | undefined;
-  const P = read("position")!, N = read("normal")!, C = read("color"), F = read("furFlow")!, S = read("furSize")!, K = read("furKeep");
-  const bone = read("skinIndex"), weight = read("skinWeight");
-  const index = ((g.userData.whole as THREE.BufferAttribute | undefined) ?? g.index!).array, tris = index.length / 3;
-  const { far: lies, beyond } = yield* downstream(P, F, index);
-  yield;
-  // How far each point is out at the tip of something (a lock of its ruff, its tail, an ear): where its hair goes on past the end of it.
-  const tip = new Float32Array(S.length);
-  for (let i = 0; i < S.length; i += 1) { const x = F[i * 3], y = F[i * 3 + 1], z = F[i * 3 + 2]; tip[i] = Math.max(0, (x * N[i * 3] + y * N[i * 3 + 1] + z * N[i * 3 + 2]) / (Math.hypot(x, y, z) || 1), 1 - smooth(0.1, 0.5, beyond[i])); }
-  // How long the down is at each point, of the longest; and how deep it is, which on a paw is less.
-  const down = new Float32Array(S.length), deepest = new Float32Array(S.length);
-  for (let i = 0; i < S.length; i += 1) {
-    const own = (S[i] * share) / down0, keep = K ? K[i] : 1;
-    down[i] = Math.min(DEEPEST, Math.max(0.12, own)) * keep;
-    deepest[i] = Math.min(DEEPEST, Math.max(least, own)) * keep;
-  }
-
-  // How long its hairs are there, and how close together.
-  const hair = new Float32Array(S.length), close = new Float32Array(S.length).fill(1), ends = new Uint8Array(S.length);
-  for (let i = 0; i < S.length; i += 1) {
-    const own = groomed(down[i]), fades = smooth(0.1, 0.6, K ? K[i] : 1);
-    if (!bone || !weight || !grooms.length) { hair[i] = own; continue; }
-    close[i] = 0;
-    for (let k = 0; k < 4; k += 1) {
-      const w = weight[i * 4 + k], one = grooms[bone[i * 4 + k]];
-      if (!(w > 0) || !one) continue;
-      // Its face is trimmed, from its brow down; the back of its head is not.
-      const trim = one.front ? 1 - 0.45 * smooth(0, 0.75, one.front.x * N[i * 3] + one.front.y * N[i * 3 + 1] + one.front.z * N[i * 3 + 2]) : 1;
-      hair[i] += w * (one.hair === undefined ? own * trim : one.hair * fades);
-      close[i] += w * (one.front ? ON_HEAD : (one.hair ?? 0) > 1 ? LET_GROW : 1);
-    }
-    // A paw's is trimmed all round: it does not go on past the end of its toes.
-    tip[i] *= smooth(0.35, 0.8, hair[i]);
-    ends[i] = Math.round(255 * (1 - smooth(0.1, 0.5, beyond[i])) * smooth(0.35, 0.8, hair[i]) * (1 - smooth(0.2, 0.3, (S[i] * share) / down0)));
-  }
-
-  const sums = new Float64Array(tris);
-  let total = 0, area = 0;
-  for (let i = 0; i < tris; i += 1) {
-    const a = index[i * 3] * 3, b = index[i * 3 + 1] * 3, c = index[i * 3 + 2] * 3;
-    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
-    const one = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2, d = (down[a / 3] + down[b / 3] + down[c / 3]) / 3;
-    const l = (hair[a / 3] + hair[b / 3] + hair[c / 3]) / 3, end = (tip[a / 3] + tip[b / 3] + tip[c / 3]) / 3;
-    // Closer together where they are short, where the down is short beneath long ones (a ruff is all hair) and at the end of a lock; none at all under what sits on it, or where a part says so (a paw is its down).
-    if (d > 0.05 && l > 0.03) { total += one * close[a / 3] * Math.min(2.8, 0.8 / Math.sqrt(Math.max(0.05, l))) * Math.min(3, Math.max(1, l / (3 * d))) * (1 + 1.5 * end + 6 * end * end); area += one; }
-    sums[i] = total;
-  }
-  if (!(total > 0)) return null;
-  yield;
-
-  let seed = 7919;
-  const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const count = MOST_HAIRS;
-  const at = new Float32Array(count * 3), out = new Float32Array(count * 3), way = new Float32Array(count * 3), colour = new Float32Array(count * 3), long = new Float32Array(count), from = new Uint32Array(count), over = new Float32Array(count), deep = new Float32Array(count), turns = new Float32Array(count), clear = new Float32Array(count).fill(1);
-  let longest = 0, sum = 0;
-  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-  for (let i = 0, t = 0; i < count; i += 1) {
-    if (i % AT_A_TIME === AT_A_TIME - 1) yield;
-    const want = ((i + random()) / count) * total;
-    while (t < tris - 1 && sums[t] < want) t += 1;
-    let u = random(), v = random();
-    if (u + v > 1) { u = 1 - u; v = 1 - v; }
-    const w = 1 - u - v, a = index[t * 3], b = index[t * 3 + 1], c = index[t * 3 + 2];
-    const mix = (list: Float32Array, k: number) => list[a * 3 + k] * w + list[b * 3 + k] * u + list[c * 3 + k] * v;
-    let nx = mix(N, 0), ny = mix(N, 1), nz = mix(N, 2);
-    const nl = Math.hypot(nx, ny, nz) || 1;
-    nx /= nl; ny /= nl; nz /= nl;
-    let fx = mix(F, 0), fy = mix(F, 1), fz = mix(F, 2);
-    const along = fx * nx + fy * ny + fz * nz;
-    const out0 = tip[a] * w + tip[b] * u + tip[c] * v, keep = along - Math.max(0, Math.min(along, out0)) * 0.9;
-    fx -= keep * nx; fy -= keep * ny; fz -= keep * nz;
-    let fl = Math.hypot(fx, fy, fz);
-    if (fl < 1e-3) { fx = -nz; fy = 0; fz = nx; fl = Math.hypot(fx, fz); if (fl < 1e-3) { fx = 1; fl = 1; } }
-    const l = down0 * (hair[a] * w + hair[b] * u + hair[c] * v) * (0.8 + 0.34 * random() + (random() < 0.04 ? 0.22 : 0));
-    deep[i] = deepest[a] * w + deepest[b] * u + deepest[c] * v;
-    at[i * 3] = mix(P, 0); at[i * 3 + 1] = mix(P, 1); at[i * 3 + 2] = mix(P, 2);
-    out[i * 3] = nx; out[i * 3 + 1] = ny; out[i * 3 + 2] = nz;
-    way[i * 3] = fx / fl; way[i * 3 + 1] = fy / fl; way[i * 3 + 2] = fz / fl;
-    for (let k = 0; k < 3; k += 1) {
-      colour[i * 3 + k] = C ? mix(C, k) : 0.8;
-      lo[k] = Math.min(lo[k], at[i * 3 + k]); hi[k] = Math.max(hi[k], at[i * 3 + k]);
-    }
-    long[i] = l;
-    // How much a hair this long goes round with it: all the way where it is trimmed, hardly where it is let grow.
-    turns[i] = Math.min(0.7, l / (2 * Math.max(1e-4, S[a] * w + S[b] * u + S[c] * v))) * (1 - smooth(0.25, 0.7, l / down0));
-    longest = Math.max(longest, l); sum += l;
-    from[i] = w >= u && w >= v ? a : u >= v ? b : c;
-    over[i] = lies[a] * w + lies[b] * u + lies[c] * v;
-  }
-
-  /* None lies over an eye, a mouth or a stone: where its way leads onto what is
-     bare (under something that sits on it), it is cut short before it. */
-  if (K) {
-    yield;
-    const size = down0 * 0.45, wide = [0, 1, 2].map(k => Math.floor((hi[k] - lo[k]) / size) + 7), bare = new Uint8Array(wide[0] * wide[1] * wide[2]);
-    const cell = (x: number, y: number, z: number) => { const i = Math.floor((x - lo[0]) / size) + 3, j = Math.floor((y - lo[1]) / size) + 3, k = Math.floor((z - lo[2]) / size) + 3; return i < 1 || j < 1 || k < 1 || i > wide[0] - 2 || j > wide[1] - 2 || k > wide[2] - 2 ? -1 : (k * wide[1] + j) * wide[0] + i; };
-    // 4 where it is bare, 3 beside that, and 2 and 1 further out.
-    let edge: number[] = [];
-    for (let i = 0; i < K.length; i += 1) if (K[i] < 0.25) { const c = cell(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); if (c >= 0 && !bare[c]) { bare[c] = 4; edge.push(c); } }
-    for (let far = 3; far; far -= 1) {
-      const next: number[] = [];
-      for (const c of edge) for (const step of [1, -1, wide[0], -wide[0], wide[0] * wide[1], -wide[0] * wide[1]]) if (bare[c + step] === 0) { bare[c + step] = far; next.push(c + step); }
-      edge = next;
-    }
-    for (let i = 0; i < count; i += 1) {
-      const start = cell(at[i * 3], at[i * 3 + 1], at[i * 3 + 2]);
-      if (start >= 0 && bare[start]) clear[i] = 0;
-      for (let s = 1; s <= 4; s += 1) {
-        const far = long[i] * s * 0.25, c = cell(at[i * 3] + way[i * 3] * far, at[i * 3 + 1] + way[i * 3 + 1] * far, at[i * 3 + 2] + way[i * 3 + 2] * far);
-        if (c >= 0 && bare[c] > 2 && c !== start) { long[i] *= Math.max(0.15, (s - 1) * 0.25); break; }
-      }
-    }
-  }
-
-  yield;
-  // Dealt out of order, so that the first few hundred are spread over all of it.
-  const order = new Uint32Array(count);
-  for (let i = 0; i < count; i += 1) order[i] = i;
-  for (let i = count - 1; i > 0; i -= 1) { const j = Math.floor(random() * (i + 1)), x = order[i]; order[i] = order[j]; order[j] = x; }
-
-  // Its locks: some of the hairs are the middle of one, and every hair goes to the nearest that faces its way.
-  const lockWide = down0 * LOCK, locks = Math.max(40, Math.min(Math.floor(count / 5), Math.round(area / (lockWide * lockWide * 1.9))));
-  const across = (k: number) => Math.max(1, Math.floor((hi[k] - lo[k]) / lockWide) + 1), nxs = across(0), nys = across(1), nzs = across(2);
-  const first = new Int32Array(nxs * nys * nzs).fill(-1), next = new Int32Array(locks);
-  const cellOf = (h: number, k: number) => Math.floor((at[h * 3 + k] - lo[k]) / lockWide);
-  const middles = order.slice(0, locks), rank = new Uint16Array(count);
-  for (let m = 0; m < locks; m += 1) { const h = middles[m], c = (cellOf(h, 2) * nys + cellOf(h, 1)) * nxs + cellOf(h, 0); next[m] = first[c]; first[c] = m; }
-
-  // In each lot, the ones furthest down the coat first: what lies on them is drawn over them.
-  for (let i = 0; i < count; i += 1) rank[order[i]] = i;
-  ENDS.forEach((end, i) => order.subarray(i ? ENDS[i - 1] : 0, end).sort((a, b) => over[b] - over[a]));
-
-  const mid = lo.map((v, k) => (v + hi[k]) / 2) as Roots["mid"], half = lo.map((v, k) => Math.max(1e-5, (hi[k] - v) / 2)) as Roots["half"];
-  const made: Roots = {
-    count, at: new Int16Array(count * 4), out: new Int8Array(count * 4), way: new Int8Array(count * 4), lock: new Int8Array(count * 4), colour: new Uint8Array(count * 4),
-    bones: bone && weight ? new Uint16Array(count * 4) : null, weights: bone && weight ? new Uint8Array(count * 4) : null,
-    mid, half, longest, lockWide, area, mean: sum / count, ends,
-  };
-  const signed = (v: number) => Math.round(Math.max(-1, Math.min(1, v)) * 127);
-  for (let i = 0; i < count; i += 1) {
-    if (i % AT_A_TIME === 0) yield;
-    const h = order[i], x = at[h * 3], y = at[h * 3 + 1], z = at[h * 3 + 2], cx = cellOf(h, 0), cy = cellOf(h, 1), cz = cellOf(h, 2);
-    const nx = out[h * 3], ny = out[h * 3 + 1], nz = out[h * 3 + 2], fx = way[h * 3], fy = way[h * 3 + 1], fz = way[h * 3 + 2];
-    let best = -1, near = lockWide * lockWide * 1.4;
-    for (let k = Math.max(0, cz - 1); k <= Math.min(nzs - 1, cz + 1); k += 1) for (let j = Math.max(0, cy - 1); j <= Math.min(nys - 1, cy + 1); j += 1) for (let e = Math.max(0, cx - 1); e <= Math.min(nxs - 1, cx + 1); e += 1) {
-      for (let m = first[(k * nys + j) * nxs + e]; m >= 0; m = next[m]) {
-        const o = middles[m] * 3, dx = at[o] - x, dy = at[o + 1] - y, dz = at[o + 2] - z, far = dx * dx + dy * dy + dz * dz;
-        if (far >= near || out[o] * nx + out[o + 1] * ny + out[o + 2] * nz < 0.45) continue;
-        near = far;
-        best = m;
-      }
-    }
-    let toF = 0, toB = 0;
-    if (best >= 0) {
-      const o = middles[best] * 3, dx = (at[o] - x) / lockWide, dy = (at[o + 1] - y) / lockWide, dz = (at[o + 2] - z) / lockWide;
-      toF = dx * fx + dy * fy + dz * fz;
-      toB = dx * (ny * fz - nz * fy) + dy * (nz * fx - nx * fz) + dz * (nx * fy - ny * fx);
-    }
-    const j = i * 4;
-    for (let k = 0; k < 3; k += 1) {
-      made.at[j + k] = Math.round(((at[h * 3 + k] - mid[k]) / half[k]) * 32767);
-      made.out[j + k] = signed(out[h * 3 + k]);
-      made.way[j + k] = signed(way[h * 3 + k]);
-      made.colour[j + k] = Math.round(Math.sqrt(Math.min(1, Math.max(0, colour[h * 3 + k]))) * 255);
-    }
-    made.at[j + 3] = Math.round((long[h] / longest) * 32767);
-    made.out[j + 3] = signed(clear[h]);
-    made.way[j + 3] = signed(turns[h]);
-    made.lock[j] = signed(toF);
-    made.lock[j + 1] = signed(toB);
-    // The same number for all of a lock.
-    made.lock[j + 2] = signed((((best + 2) * 0.61803) % 1) * 2 - 1);
-    made.lock[j + 3] = signed(deep[h] / DEEPEST);
-    // When it is drawn, of all of them (its square root: finest where few are).
-    made.colour[j + 3] = Math.round(Math.sqrt(rank[h] / count) * 255);
-    if (bone && weight && made.bones && made.weights) {
-      const p = from[h] * 4;
-      let most = 0, all = 0;
-      for (let k = 0; k < 4; k += 1) {
-        made.bones[j + k] = bone[p + k];
-        made.weights[j + k] = Math.round(weight[p + k] * 255);
-        all += made.weights[j + k];
-        if (made.weights[j + k] > made.weights[j + most]) most = k;
-      }
-      made.weights[j + most] += 255 - all;
-    }
-  }
-  return made;
-}
 
 function groomOf(bone: THREE.Object3D, skin: THREE.SkinnedMesh): Groom {
   // A tail's bones are its rings', each a child of its mesh.
   const part = (bone as THREE.Mesh).isMesh ? bone : bone.parent;
   const fur = ((part as THREE.Mesh | null)?.material as THREE.Material | undefined)?.userData.real as { fur?: { hair?: number } } | undefined;
-  let front: THREE.Vector3 | null = null;
-  for (let o: THREE.Object3D | null = bone; o && !front; o = o.parent) if (o.userData.closeLook) front = new THREE.Vector3(0, 0, 1).transformDirection(o.matrixWorld).transformDirection(skin.matrixWorld.clone().invert());
+  let front: Groom["front"] = null;
+  for (let o: THREE.Object3D | null = bone; o && !front; o = o.parent) if (o.userData.closeLook) {
+    const { x, y, z } = new THREE.Vector3(0, 0, 1).transformDirection(o.matrixWorld).transformDirection(skin.matrixWorld.clone().invert());
+    front = { x, y, z };
+  }
   return { hair: fur?.fur?.hair, front };
 }
 
@@ -475,14 +235,19 @@ function groomOf(bone: THREE.Object3D, skin: THREE.SkinnedMesh): Groom {
  * how long its longest down is, `share` how much of a part's own size that may
  * be and `least` how much of the longest it is at least (fineFur.ts). They are
  * its child, and go when its fur does. It `yield`s as it goes: whoever has a
- * page to draw stops there for a frame, whoever has not runs it to its end.
+ * page to draw stops there for a frame, or for as long as where they grow is
+ * being worked out elsewhere (elsewhere.ts), whoever has not runs it to its end.
  */
-export function* growHairs(skin: THREE.Mesh, down: number, share: number, least: number, order: number, marks?: FaceMarks): Generator<undefined, THREE.Mesh | null, void> {
+export function* growHairs(skin: THREE.Mesh, down: number, share: number, least: number, order: number, marks?: FaceMarks): Making<THREE.Mesh | null> {
   const g = skin.geometry as THREE.BufferGeometry;
   if (!g.getAttribute("furFlow") || !g.getAttribute("furSize") || !g.index) return null;
   // Worked out by its points: the same skin again, on another of the same pet, has them already.
   const key = (g.userData.from as object | undefined) ?? g.getAttribute("position").array;
-  const roots = grown.get(key) ?? (yield* rootsOf(g, down, share, least, skin instanceof THREE.SkinnedMesh ? skin.skeleton.bones.map(bone => groomOf(bone, skin)) : []));
+  let roots = grown.get(key) ?? null;
+  if (!roots) {
+    const ask = [numbersOf(g), down, share, least, skin instanceof THREE.SkinnedMesh ? skin.skeleton.bones.map(bone => groomOf(bone, skin)) : []] as const;
+    roots = yield* elsewhere("hairs", ask, () => rootsOf(...ask), key);
+  }
   if (!roots) return null;
   grown.set(key, roots);
   // Skin and down draw in to a point there (fineFur.ts).
@@ -540,7 +305,7 @@ export function* growHairs(skin: THREE.Mesh, down: number, share: number, least:
     if (long > SHORT_HAIR) one.setDrawRange(0, whole);
     else one.setDrawRange(whole, short);
     own.uMany.value = Math.max(FEWEST, Math.min(roots.count * (1 + (FROM_AFAR.share - 1) * far), many)) * 1.25;
-    one.instanceCount = ENDS.find(end => end >= own.uMany.value) ?? roots.count;
+    one.instanceCount = HAIR_LOTS.find(end => end >= own.uMany.value) ?? roots.count;
     own.uTime.value = roomOf(scene).time ?? 0;
     material.uniformsNeedUpdate = true;
   };

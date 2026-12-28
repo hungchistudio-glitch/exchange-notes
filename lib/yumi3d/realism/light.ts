@@ -1,6 +1,10 @@
 import * as THREE from "three";
 
-import { IN_MIRROR } from "./layers";
+import { surfacesOf } from "../drawTogether";
+import { elsewhere } from "./elsewhere";
+import { IN_MIRROR, wholeEdges } from "./layers";
+import { BALLS, ballsIn, numbersOf } from "./laying";
+import { runOut, type Making } from "./making";
 
 /* =========================================================
    How light falls on a little one (Chi, 2026-12-27: 影子、暗處、金屬反光，
@@ -12,7 +16,7 @@ import { IN_MIRROR } from "./layers";
    was lit as by day.
 
    What shades what is worked out from the animal itself. Its skin is filled
-   with a few balls, each carried by the bone it is in (`ballsOf`), and at
+   with a few balls, each carried by the bone it is in (`ballsIn`), and at
    each point of whatever is drawn of it:
      - how much of a lamp is hidden behind them, softer the further off they
        are, as it is from a big window (`petShade`);
@@ -53,7 +57,7 @@ export type Room = {
 export const roomOf = (scene: THREE.Object3D | null | undefined): Room => (scene?.userData.room as Room | undefined) ?? NO_ROOM;
 const NO_ROOM: Room = {};
 
-const BALLS = 12, STONES = 4, LAMPS = 4;
+const STONES = 4, LAMPS = 4;
 /** How many of the balls, the biggest, are worked out however far it is. */
 const AFAR = 8;
 /** Wherever a pet is drawn there are three lamps: the strong one, a weak one, and the one behind it. What stands before the weak one is not worked out. */
@@ -222,6 +226,11 @@ varying vec4 vPetMirror;
 #endif
 `;
 
+/* What is flesh takes the light in and gives it back in its own colour: at
+   the edge of its shade, and in it. (Without it a pink one was violet by
+   night, which is what blue light on pink is.) */
+const FLESH: ReadonlySet<string> = new Set(["slick", "hide", "wet", "skin", "koi"]);
+
 const FROM_LAMP = (i: number, seen: string) => /* glsl */ `
 	directLight.direction = PET_LAMP_WAY(${i});
 	directLight.color = PET_LAMP(${i}) * ${seen};
@@ -231,6 +240,10 @@ const FROM_LAMP = (i: number, seen: string) => /* glsl */ `
 export const LIGHT_SWAPS = {
   lamps: ["#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )", /* glsl */ `#if NUM_DIR_LIGHTS > 0
 	directLight.visible = true;${FROM_LAMP(0, "vPetLit.x")}
+	#ifdef PET_FLESH
+	{ float petNL = dot( geometryNormal, PET_LAMP_WAY(0) );
+	reflectedLight.directDiffuse += PET_LAMP(0) * vPetLit.x * ( saturate( petNL * 0.7 + 0.3 ) - saturate( petNL ) ) * 0.4 * mix( vec3( 1.0 ), material.diffuseContribution, 0.4 ) * BRDF_Lambert( material.diffuseContribution ); }
+	#endif
 	#if NUM_DIR_LIGHTS > ${WEAK}
 	reflectedLight.directDiffuse += saturate( dot( geometryNormal, PET_LAMP_WAY(${WEAK}) ) ) * vPetOpen.a * PET_LAMP(${WEAK}) * BRDF_Lambert( material.diffuseContribution );
 	#endif
@@ -310,10 +323,13 @@ const ROOM = /* glsl */ `
 #include <aomap_fragment>
 {
   float petOpenly = clamp(vPetOpen.a, 0.0, 1.0);
-  vec3 petOwn = material.diffuseContribution, petRoom = PET_SKY;
+  vec3 petOwn = material.diffuseContribution, petRoom = PET_SKY, petIn = petRoom;
+  #ifdef PET_FLESH
+  petIn = mix(petIn, mix(vec3(1.0), petOwn / max(max3(petOwn), 1e-3), 0.15) * dot(petRoom, vec3(0.2126, 0.7152, 0.0722)) * 1.2, 0.85 * PET_NIGHT);
+  #endif
   // Shade between coloured things is coloured: what is lost once comes back off its neighbour.
   vec3 petKept = max(vec3(petOpenly), ((petOpenly * (2.0404 * petOwn - 0.3324) + (-4.7951 * petOwn + 0.6417)) * petOpenly + (2.7552 * petOwn + 0.6903)) * petOpenly);
-  reflectedLight.indirectDiffuse *= petKept * petRoom;
+  reflectedLight.indirectDiffuse *= petKept * petIn;
   reflectedLight.indirectDiffuse += vPetOpen.rgb * petOwn;
   // (A lamp mirrored in metal is as bright at night: it is what lights it.)
   vec3 petSheen = mix(petRoom, vec3(mix(0.95, 0.62, PET_NIGHT)), material.metalness);
@@ -334,7 +350,8 @@ function wear(material: THREE.MeshStandardMaterial, light: PetLight, coat: boole
   if (lit.has(material)) return;
   lit.add(material);
   const before = material.onBeforeCompile, key = material.customProgramCacheKey();
-  material.defines = { ...material.defines, ...(coat ? {} : { PET_METAL: "" }) };
+  const flesh = !coat && FLESH.has((material.userData.real as { skin?: { kind?: string } } | undefined)?.skin?.kind ?? "");
+  material.defines = { ...material.defines, ...(coat ? {} : { PET_METAL: "" }), ...(flesh ? { PET_FLESH: "" } : {}) };
   material.onBeforeCompile = (shader, renderer) => {
     before.call(material, shader, renderer);
     Object.assign(shader.uniforms, light);
@@ -344,71 +361,48 @@ function wear(material: THREE.MeshStandardMaterial, light: PetLight, coat: boole
       ? shader.fragmentShader.replace("#include <lights_fragment_begin>", COAT).replace("#include <lights_fragment_maps>", "").replace("#include <lights_fragment_end>", "").replace("#include <aomap_fragment>", "")
       : shader.fragmentShader.replace("#include <lights_fragment_begin>", THREE.ShaderChunk.lights_fragment_begin.replace(from, to)).replace("#include <lights_fragment_maps>", MAPS).replace("#include <aomap_fragment>", ROOM));
   };
-  material.customProgramCacheKey = () => `${key}-lit-11${coat ? "c" : ""}`;
+  material.customProgramCacheKey = () => `${key}-lit-13${coat ? "c" : flesh ? "f" : ""}`;
   material.needsUpdate = true;
 }
 
-/** One of the balls a skin is filled with, as it was built: which bone it goes with, where it is and how big, and what colour is over it. */
+/** One of the balls a skin is filled with (laying.ts), as it was built. */
 type Ball = { bone: number; at: THREE.Vector3; r: number; colour: THREE.Vector3 };
 const filled = new WeakMap<object, Ball[]>();
 
-/**
- * Fills a skin with balls: at some of its points, the biggest that touches it
- * there from inside and has nothing of it within; the biggest of those first,
- * none in the middle of another.
- */
-export function ballsOf(skin: THREE.SkinnedMesh): Ball[] {
+/** The balls of a skin: worked out once for its points, whoever wears it, elsewhere where that can be waited for. */
+function* filling(skin: THREE.SkinnedMesh): Making<Ball[]> {
   const g = skin.geometry as THREE.BufferGeometry, key = (g.userData.from as object | undefined) ?? g.getAttribute("position").array;
   const known = filled.get(key);
   if (known) return known;
-  const read = (name: string) => (g.getAttribute(name) as THREE.BufferAttribute | undefined)?.array as Float32Array | undefined;
-  const P = read("position")!, N = read("normal")!, C = read("color"), B = read("skinIndex")!, W = read("skinWeight")!, D = read("furSize");
-  const n = P.length / 3;
   if (!g.boundingSphere) g.computeBoundingSphere();
-  const whole = g.boundingSphere!.radius, far = Math.max(1, Math.floor(n / 1400)), step = Math.max(1, Math.floor(n / 260));
-  const found: Array<Ball & { from: number }> = [];
-  for (let i = 0; i < n; i += step) {
-    const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], l = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1, nx = N[i * 3] / l, ny = N[i * 3 + 1] / l, nz = N[i * 3 + 2] / l;
-    let r = whole;
-    for (let j = 0; j < n; j += far) {
-      const dx = x - P[j * 3], dy = y - P[j * 3 + 1], dz = z - P[j * 3 + 2], in1 = dx * nx + dy * ny + dz * nz;
-      if (in1 <= 0) continue;
-      const d2 = dx * dx + dy * dy + dz * dz;
-      // (A neighbour's own small unevenness is no other side.)
-      if (in1 * in1 < 0.09 * d2) continue;
-      r = Math.min(r, d2 / (2 * in1));
-    }
-    if (r < whole * 0.05 || r >= whole) continue;
-    let bone = 0;
-    for (let k = 1; k < 4; k += 1) if (W[i * 4 + k] > W[i * 4 + bone]) bone = k;
-    found.push({ bone: B[i * 4 + bone], at: new THREE.Vector3(x - nx * r, y - ny * r, z - nz * r), r, colour: new THREE.Vector3(C ? C[i * 3] : 0.6, C ? C[i * 3 + 1] : 0.6, C ? C[i * 3 + 2] : 0.6), from: i });
-  }
-  const balls: Ball[] = [];
-  for (const one of found.sort((a, b) => b.r - a.r)) {
-    if (balls.length >= BALLS) break;
-    if (balls.some(b => b.at.distanceTo(one.at) < b.r * 0.62 + one.r * 0.38)) continue;
-    // Out to about where its coat is.
-    balls.push({ bone: one.bone, at: one.at, r: one.r + (D ? D[one.from] * 0.06 : 0), colour: one.colour });
-  }
+  const ask = [numbersOf(g), g.boundingSphere!.radius] as const;
+  const found = yield* elsewhere("balls", ask, function* () { return ballsIn(...ask); }, key);
+  const balls = found.map(({ bone, at, r, colour }) => ({ bone, at: new THREE.Vector3(...at), r, colour: new THREE.Vector3(...colour) }));
   filled.set(key, balls);
   return balls;
 }
+const ballsOf = (skin: THREE.SkinnedMesh) => runOut(filling(skin));
 
-/** The stones that shine, the biggest first and none beside another: each lights the fur round it. */
+/** The stones that shine, the biggest first and none beside another: each lights the fur round it. All those of one colour that are drawn as one (drawTogether.ts) are a light too, a soft one from the middle of them. */
 function stonesOf(roots: readonly THREE.Object3D[], size: number) {
   const found: Array<{ mesh: THREE.Mesh; at: THREE.Vector3; r: number; colour: THREE.Vector3; world: THREE.Vector3 }> = [];
   const box = new THREE.Vector3(), scale = new THREE.Vector3();
   for (const root of roots) root.traverse(child => {
     if (!(child instanceof THREE.Mesh) || child instanceof THREE.InstancedMesh || Array.isArray(child.material)) return;
-    const material = child.material as THREE.MeshStandardMaterial, skin = (material.userData?.real as { skin?: { kind?: string; tint?: THREE.ColorRepresentation; glow?: THREE.ColorRepresentation } } | undefined)?.skin;
-    if (skin?.kind !== "gem" && !(skin?.kind === "geode" && skin.glow)) return;
-    const g = child.geometry as THREE.BufferGeometry;
+    const mesh: THREE.Mesh = child, g = mesh.geometry as THREE.BufferGeometry;
     if (!g.boundingBox) g.computeBoundingBox();
-    if (!g.boundingBox || g.boundingBox.isEmpty()) return;
-    const half = g.boundingBox.getSize(box).multiply(child.getWorldScale(scale)).toArray().map(v => Math.abs(v) / 2).sort((a, b) => a - b);
-    const colour = skin.kind === "gem" ? material.color.clone().lerp(new THREE.Color(skin.tint ?? 0xffffff), 0.35) : new THREE.Color(skin.glow);
-    const at = g.boundingBox.getCenter(new THREE.Vector3());
-    found.push({ mesh: child, at, r: Math.sqrt(half[1] * half[2]), colour: new THREE.Vector3(colour.r, colour.g, colour.b), world: child.localToWorld(at.clone()) });
+    const shines = (material: THREE.Material, where: THREE.Box3 | null) => {
+      const skin = (material.userData?.real as { skin?: { kind?: string; tint?: THREE.ColorRepresentation; glow?: THREE.ColorRepresentation } } | undefined)?.skin;
+      if ((skin?.kind !== "gem" && !(skin?.kind === "geode" && skin.glow)) || !where || where.isEmpty()) return;
+      const half = where.getSize(box).multiply(mesh.getWorldScale(scale)).toArray().map(v => Math.abs(v) / 2).sort((a, b) => a - b);
+      const colour = skin.kind === "gem" ? (material as THREE.MeshStandardMaterial).color.clone().lerp(new THREE.Color(skin.tint ?? 0xffffff), 0.35) : new THREE.Color(skin.glow);
+      const at = where.getCenter(new THREE.Vector3());
+      found.push({ mesh, at, r: Math.sqrt(half[1] * half[2]), colour: new THREE.Vector3(colour.r, colour.g, colour.b), world: mesh.localToWorld(at.clone()) });
+    };
+    const colours = surfacesOf(g);
+    // (One by itself is counted where it is.)
+    if (colours) for (const { material, parts, box: where } of colours) { if (parts > 1) shines(material, where); }
+    else shines(mesh.material as THREE.Material, g.boundingBox);
   });
   const stones: typeof found = [];
   for (const one of found.sort((a, b) => b.r - a.r)) {
@@ -462,19 +456,51 @@ function lampsFor(is: Float32Array, scene: THREE.Object3D, night: number) {
   }
 }
 
+/** Wool with no animal in it (yarn.ts, a golden fleece): under the same lamps and in the same night as an animal's, with nothing standing in its light. `big`: how big it is, in the world. */
+export function lightWool(wool: THREE.Mesh, big: number) {
+  const light = petLight(), where = light.uPetIn.value, own = wool.onBeforeRender;
+  Object.assign((wool.material as THREE.ShaderMaterial).uniforms, light);
+  wool.onBeforeRender = (renderer, scene, camera, geometry, material, group) => {
+    const night = roomOf(scene).night ?? 0;
+    toView.copy(camera.matrixWorldInverse);
+    where.set([night, big, 0, 0, 0, 0], ROOM_IS * 4);
+    lampsFor(where, scene, night);
+    own.call(wool, renderer, scene, camera, geometry, material, group);
+  };
+}
+
 /** A pet that is lit by itself: what its materials read, the skins it has, and what brings that up to date for a picture about to be drawn. */
 export type Lit = { light: PetLight; skins: readonly THREE.SkinnedMesh[]; set(renderer: THREE.WebGLRenderer, scene: THREE.Object3D, camera: THREE.Camera): void };
 
+const isSkin = (object: THREE.Object3D): object is THREE.SkinnedMesh => object instanceof THREE.SkinnedMesh && object.name === "skin";
+/** A pet's one skin (skin/): what it is filled with balls by, and how big it is. (What of it is wound round her is neither: `wound`, realism/.) */
+const isBody = (object: THREE.Object3D): object is THREE.SkinnedMesh => isSkin(object) && !object.parent?.userData.wound;
+const isCoat = (skin: THREE.Object3D) => skin.children.some(child => child.name === HAIRS);
+
+/** Works out the balls of whatever skins there are, one at a time (a few milliseconds each, the first time one is met). */
+export function* balling(roots: readonly THREE.Object3D[]): Making<void> {
+  const skins: THREE.SkinnedMesh[] = [];
+  for (const root of roots) root.traverse(child => { if (isBody(child)) skins.push(child); });
+  for (const skin of skins) { yield; yield* filling(skin); }
+}
+
+/** Goes through one that is lit by itself (a small animal a soul brought: `coating`) only when it is the one asked about. */
+function walk(roots: readonly THREE.Object3D[], visit: (child: THREE.Object3D) => void) {
+  const into = (object: THREE.Object3D) => { visit(object); for (const child of object.children) if (!child.userData.lit) into(child); };
+  for (const root of roots) into(root);
+}
+
 /**
  * Lights a pet by itself: the whole of a piece, once, when it is dressed,
- * made real and drawn together. A piece with no coat of hairs (hairs.ts) is
- * left as it is: null.
+ * made real and drawn together. A piece with no skin of its own is left as
+ * it is: null.
  */
 export function lightPet(roots: THREE.Object3D | readonly THREE.Object3D[]): Lit | null {
   const list: readonly THREE.Object3D[] = roots instanceof THREE.Object3D ? [roots] : roots;
   const skins: THREE.SkinnedMesh[] = [];
-  for (const root of list) root.traverse(child => { if (child instanceof THREE.SkinnedMesh && child.name === "skin" && child.children.some(c => c.name === HAIRS)) skins.push(child); });
+  walk(list, child => { if (isBody(child)) skins.push(child); });
   if (!skins.length) return null;
+  for (const root of list) root.userData.lit = true;
   for (const root of list) root.updateWorldMatrix(true, true);
 
   const light = petLight();
@@ -519,16 +545,25 @@ export function lightPet(roots: THREE.Object3D | readonly THREE.Object3D[]): Lit
     lampsFor(where, scene, night);
   };
 
-  for (const root of list) root.traverse(child => {
+  // How far out from the middle of its skin anything reaches that ends softly.
+  const { center } = skins[0].geometry.boundingSphere!, middle = center.clone().applyMatrix4(skins[0].matrixWorld), reach = new THREE.Sphere();
+  let soft = 0;
+  walk(list, child => {
     if (!(child instanceof THREE.Mesh) || child instanceof THREE.InstancedMesh || child.layers.mask === 0 || Array.isArray(child.material)) return;
     const material = child.material as THREE.Material;
+    if (material.alphaToCoverage) {
+      if (!child.geometry.boundingSphere) child.geometry.computeBoundingSphere();
+      reach.copy(child.geometry.boundingSphere!).applyMatrix4(child.matrixWorld);
+      soft = Math.max(soft, reach.center.distanceTo(middle) + reach.radius);
+    }
     if (child.name === HAIRS) Object.assign((material as THREE.ShaderMaterial).uniforms, light);
-    else if ((material as THREE.MeshStandardMaterial).isMeshStandardMaterial && (material.userData.real as { skin?: { kind?: string } } | undefined)?.skin?.kind !== "glass-eye") wear(material as THREE.MeshStandardMaterial, light, child.name === "fur" || skins.includes(child as THREE.SkinnedMesh));
+    else if ((material as THREE.MeshStandardMaterial).isMeshStandardMaterial && (material.userData.real as { skin?: { kind?: string } } | undefined)?.skin?.kind !== "glass-eye") wear(material as THREE.MeshStandardMaterial, light, child.name === "fur" || (isSkin(child) && isCoat(child)));
     else return;
     const own = Object.hasOwn(child, "onBeforeRender") ? child.onBeforeRender : null;
     child.onBeforeRender = own
       ? (renderer, scene, camera, geometry, drawnWith, group) => { set(renderer, scene, camera); own.call(child, renderer, scene, camera, geometry, drawnWith, group); }
       : (renderer, scene, camera) => set(renderer, scene, camera);
   });
+  if (soft) skins[0].parent!.add(wholeEdges(center, soft / grown.setFromMatrixScale(skins[0].matrixWorld).x));
   return { light, skins, set };
 }

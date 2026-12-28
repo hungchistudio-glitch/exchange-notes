@@ -2,9 +2,10 @@ import * as THREE from "three";
 
 import { ELEMENT_ACCENT, elementOf, type PetElement } from "@/lib/shop/elements";
 
-import { buildCreature } from "../outfit";
+import { makeCreature } from "../outfit";
 import { nextTask } from "../prepareWhenIdle";
 import type { Room } from "../realism/light";
+import { unhurried } from "../realism/making";
 import { makeStudioEnvironment } from "../scene";
 import { cloneWithSkin } from "../skin";
 import { loadSkin, soon } from "../skin/baked";
@@ -29,7 +30,7 @@ import { changeSeconds, grainCount, grandeur, momentAt, PHASES, playRate, skipTo
 
    Its own WebGL context, for the few seconds it plays, closed when it is
    done: the home's scene keeps hers. Both forms are built fresh here from
-   their builders (outfit.ts `buildCreature`) and never changed: the old
+   their builders (outfit.ts `makeCreature`) and never changed: the old
    form is hidden once its grains cover it, the new one shown before its
    grains leave it, so no material a builder may share is touched. Nothing
    a builder made is disposed here either; the context's loss frees it on
@@ -156,10 +157,10 @@ export async function openEvolution(options: EvolutionOptions): Promise<Evolutio
   await nextTask();
 
   // Made while the home was idle (prepare.ts), or here when the tap came first.
-  const made = takePrepared(id, from, to);
+  const made = await takePrepared(id, from, to);
   if (!made) await soon([loadSkin(id, from), loadSkin(id, to)]);
-  const oldForm = made?.from ?? buildCreature(id, from);
-  const newForm = made?.to ?? buildCreature(id, to);
+  const oldForm = made?.from ?? (await unhurried(makeCreature(id, from), nextTask));
+  const newForm = made?.to ?? (await unhurried(makeCreature(id, to), nextTask));
   if (!oldForm || !newForm) {
     environment.dispose();
     renderer.dispose();

@@ -4,9 +4,10 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 
 import { glaze, group, heartPath, mesh, phys, shareMaterials, std, taperedTube } from "../outfitKit";
 import { shapes } from "../shapes";
+import { lying, stained } from "../skin/field";
 import { visitingBat } from "./batShape";
 import { visitingCrab } from "./crabShape";
-import { animal, bird, furred, insect, Tendril } from "./creatures";
+import { animal, bird, furred, insect, naked, Tendril } from "./creatures";
 import type { Friendship, Token, Traveller } from "./friends";
 import { Glow, Motes, Puffs, Ripple } from "./props";
 import { ambient, bump, clamp01, hash, hold, mix, Piece, smooth, TAU, type SoulFrame } from "./soul";
@@ -72,8 +73,8 @@ const TRAVELLERS: Record<Traveller, (colour?: THREE.ColorRepresentation) => Body
     const pet = animal({ fur: 0xa8a3a0, pale: 0xd9d2cc, ears: "round", inner: 0xeeb0a6, nose: 0xe98f8c, muzzle: 0.18, wide: 1 });
     pet.group.scale.setScalar(0.62);
     pet.group.position.set(0, 0.46, 0.18);
-    const fur = furred(0xa8a3a0), pink = furred(0xe8a59c, true);
-    const body = mesh(shapes.sphere(0.3, 20, 14), fur, 0, 0.26, -0.12); body.scale.set(0.9, 0.95, 1.2);
+    const fur = furred(0xa8a3a0), pink = naked(0xe8a59c);
+    const body = lying(mesh(shapes.sphere(0.3, 20, 14), fur, 0, 0.26, -0.12), { way: [0, -0.4, -1] }); body.scale.set(0.9, 0.95, 1.2);
     const feet = [-1, 1].map(side => { const foot = mesh(shapes.sphere(0.075, 12, 8), pink, side * 0.16, 0.04, 0.06); foot.scale.set(0.8, 0.5, 1.5); return foot; });
     const tail = new Tendril(pink, 0.6, t => 0.03 * (1 - t * 0.7), 14, 6);
     tail.mesh.position.set(0, 0.16, -0.42); tail.mesh.rotation.x = -1.2;
@@ -149,10 +150,10 @@ const TRAVELLERS: Record<Traveller, (colour?: THREE.ColorRepresentation) => Body
   paw() {
     // Only as much of the cat as there is to see.
     const fur = furred(0xe79a4b), pale = furred(0xfff1df), pads = std(0xf0a0a0, 0, 0.6);
-    const foot = mesh(shapes.sphere(0.24, 20, 14), pale, 0.04, 0, 0); foot.scale.set(1.05, 0.85, 0.95);
-    const toes = [-1, 0, 1].map(i => mesh(shapes.sphere(0.1, 12, 10), pale, 0.2, 0.05 - Math.abs(i) * 0.03, i * 0.13));
+    const foot = lying(mesh(shapes.sphere(0.24, 20, 14), pale, 0.04, 0, 0), { way: [1, 0, 0] }); foot.scale.set(1.05, 0.85, 0.95);
+    const toes = [-1, 0, 1].map(i => lying(mesh(shapes.sphere(0.1, 12, 10), pale, 0.2, 0.05 - Math.abs(i) * 0.03, i * 0.13), { way: [1, 0, 0], long: 0.8 }));
     const under = [mesh(shapes.sphere(0.09, 12, 8), pads, 0.07, -0.16, 0), ...[-1, 0, 1].map(i => mesh(shapes.sphere(0.045, 10, 8), pads, 0.23, -0.05, i * 0.12))];
-    const cuff = mesh(shapes.sphere(0.2, 16, 12), fur, -0.16, 0.0, 0);
+    const cuff = lying(mesh(shapes.sphere(0.2, 16, 12), fur, -0.16, 0.0, 0), { way: [1, 0, 0] });
     return { object: group(foot, ...toes, ...under, cuff), size: 0.6, side: true, gait: "drift" };
   },
   dumpling() {
@@ -455,7 +456,6 @@ class Goer {
 const scratch = new THREE.Vector3();
 const scratch2 = new THREE.Vector3();
 const here = new THREE.Vector3();
-const face = new THREE.Vector3();
 
 /** Thrown: along the straight line and over it. */
 function thrown(from: THREE.Vector3, to: THREE.Vector3, u: number, high: number, out: THREE.Vector3) {
@@ -823,9 +823,13 @@ export class Bond {
   private paw(way: Way): Act {
     const { piece, root, cues } = this;
     const goer = new Goer(piece, root, "paw");
-    const fur = furred(0xe79a4b);
-    const arm = piece.bring(root, mesh(shapes.cylinder(0.75, 1, 1, 18).translate(0, 0.5, 0), fur));
-    const stripes = [0.2, 0.36, 0.52, 0.68].map(() => piece.bring(root, mesh(shapes.torus(1, 0.16, 8, 22), furred(0xb96a24))));
+    // Its arm, its stripes in its hair: as long as it reaches, and about as thick as it was built.
+    const THICK = 0.085, dark = furred(0xb96a24);
+    const arm = piece.bring(root, group(lying(mesh(shapes.cylinder(THICK * 0.75, THICK, 1, 18), furred(0xe79a4b), 0, 0.5, 0), { way: [0, 1, 0] }), ...[0.28, 0.44, 0.6, 0.76].map(u => {
+      const stripe = stained(mesh(shapes.torus(THICK * (1 - u * 0.25), 0.022, 8, 22), dark, 0, u, 0));
+      stripe.rotation.x = Math.PI / 2;
+      return stripe;
+    })));
     const splash = new Motes(piece, root, 10, shapes.sphere(1, 10, 8), phys(0xc9efff, { roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.75 }));
     const tip = new THREE.Vector3(), along = new THREE.Vector3();
     return { seconds: 7.5, play: (k, f, ends) => {
@@ -845,22 +849,18 @@ export class Bond {
       goer.holder.position.copy(tip);
       goer.holder.scale.setScalar(goer.body.size * mix(0.35, 1, smooth(reach * 1.6)));
       goer.holder.rotation.set(0.25, along.x < 0 ? Math.PI : 0, 0);
-      goer.holder.children[0].rotation.z = -0.35 - pat * 0.5;
+      // It hangs from its wrist, which is where the arm ends (it stuck out beside it: a ball of its own).
+      const hand = goer.holder.children[0], bent = -0.8 - pat * 0.45;
+      hand.rotation.z = bent;
+      hand.position.set(Math.cos(bent) * 0.16, Math.sin(bent) * 0.16, 0);
       arm.visible = out;
       if (out) {
         along.divideScalar(length);
         arm.position.copy(ends.a);
         arm.quaternion.setFromUnitVectors(up, along);
-        const r = 0.085 * mix(0.4, 1, reach);
-        arm.scale.set(r, length * 0.97, r);
+        const thick = mix(0.4, 1, reach);
+        arm.scale.set(thick, length * 0.97, thick);
       }
-      stripes.forEach((stripe, i) => {
-        stripe.visible = out && reach > 0.25;
-        const u = 0.28 + i * 0.16;
-        stripe.position.copy(ends.a).addScaledVector(along, length * u);
-        stripe.quaternion.setFromUnitVectors(face.set(0, 0, 1), along);
-        stripe.scale.setScalar(0.085 * (1 - u * 0.25) * mix(0.4, 1, reach) * 0.97);
-      });
       const wet = k - 0.385;
       splash.show(wet > 0 && k < 0.85);
       for (let i = 0; i < 10; i += 1) {

@@ -4,7 +4,12 @@ import { shopItem } from "@/lib/shop/catalog";
 
 import { EYE_REST, buildYumiActor } from "../actor";
 import { createOutfitRig } from "../outfit";
+import { coating } from "../realism";
+import { programByProgram } from "../realism/layers";
+import type { Room } from "../realism/light";
 import { makeStudioEnvironment } from "../scene";
+import { loadSkin, soon } from "../skin/baked";
+import { FRIENDSHIPS } from "./friends";
 import { loadSouls, loadTogether } from "./registry";
 import { soulWorld, tellSouls } from "./world";
 
@@ -105,6 +110,7 @@ function makeCell(id: string, also: readonly string[], environment: THREE.Textur
 function step(cell: Cell, dt: number, night: number, look: THREE.Vector3 | null, at: number) {
   cell.her.position.y = Math.sin(at * 1.3) * 0.02;
   cell.her.updateMatrixWorld(true);
+  cell.scene.userData.room = { night, time: at } satisfies Room;
   cell.rig.setNight(night);
   cell.rig.setLook(look);
   cell.rig.sync(dt, false, 240);
@@ -115,12 +121,26 @@ function poke(cell: Cell) {
   cell.rig.touch(new THREE.Ray(from, cell.target.clone().sub(from).normalize()));
 }
 
+/** Goes up to the small animal its soul has brought (realism/, `coating`), if one is out. */
+function goUp({ scene, camera, target }: Cell) {
+  const skins: THREE.SkinnedMesh[] = [];
+  scene.traverseVisible(child => { if (child instanceof THREE.SkinnedMesh && child.name === "skin") skins.push(child); });
+  if (!skins.length) return;
+  const { center, radius } = skins[0].geometry.boundingSphere!.clone().applyMatrix4(skins[0].matrixWorld);
+  const way = camera.position.clone().sub(target).normalize();
+  camera.position.copy(center).addScaledVector(way, (radius * 1.12) / Math.sin(THREE.MathUtils.degToRad(12)));
+  camera.lookAt(center);
+  target.copy(center);
+}
+
 export type Gallery = { dispose(): void };
 
 export async function openGallery(canvas: HTMLCanvasElement, options: {
   ids: readonly string[]; also?: readonly string[]; columns: number; cell: number; cosmic?: boolean; zoom?: number;
   /** Moments, in seconds, instead of a live picture: one row to a piece. A finger touches it at `pokeAt`; it greets the reader at `greetAt`. */
   strip?: readonly number[]; pokeAt?: number; greetAt?: number;
+  /** The small animal its soul brought, close to. */
+  near?: boolean;
   /** Told each moment of a strip before it is drawn: what the world does meanwhile. */
   onMoment?: (seconds: number) => void;
   onReady?: () => void;
@@ -128,8 +148,14 @@ export async function openGallery(canvas: HTMLCanvasElement, options: {
   cancelled?: () => boolean;
 }): Promise<Gallery | null> {
   const { ids, also = [], cell: px, cosmic = false, strip, zoom = 1 } = options;
-  await loadSouls([...ids.flatMap(id => id.split("@")[0].split("+")), ...also]);
-  const together = ids.some(id => id.includes("+")) ? await loadTogether() : null;
+  // Its little ones' skins too, made ahead, as the app puts them on (skin/baked.ts).
+  await Promise.all([
+    loadSouls([...ids.flatMap(id => id.split("@")[0].split("+")), ...also]),
+    soon([...ids.flatMap(id => id.split("+")), ...also].map(one => one.split("@")).map(([id, stage]) => loadSkin(id, Number(stage ?? soulWorld().grown[id]) || 0))),
+  ]);
+  const together = ids.some(id => id.includes("+"))
+    ? await loadTogether(FRIENDSHIPS.flatMap(pair => (ids.includes(pair.id) && "who" in pair && pair.who ? [pair.who] : [])))
+    : null;
   if (options.cancelled?.()) return null;
   const columns = strip ? strip.length : options.columns;
   const rows = strip ? ids.length : Math.ceil(ids.length / columns);
@@ -139,15 +165,17 @@ export async function openGallery(canvas: HTMLCanvasElement, options: {
   renderer.setSize(columns * px, rows * px, true);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
+  programByProgram(renderer);
   renderer.setClearColor(cosmic ? 0x0b1219 : 0xe9eef4, 1);
   renderer.setScissorTest(true);
   const environment = makeStudioEnvironment(renderer, { softboxes: true });
   const cells = ids.map(id => (id.includes("+") ? makePair(id, environment, zoom) : makeCell(id, also, environment, zoom))).filter((cell): cell is Cell => !!cell);
-  if (together) for (const cell of cells) for (const friends of cell.rig.takeFriends(together)) friends.begin();
+  if (together) for (const cell of cells) for (const friends of cell.rig.takeFriends(together)) { for (const _ of coating(friends.brought)) void _; friends.begin(); }
   const draw = (cell: Cell, column: number, row: number) => {
     const y = (rows - 1 - row) * px;
     renderer.setViewport(column * px, y, px, px);
     renderer.setScissor(column * px, y, px, px);
+    if (options.near) goUp(cell);
     renderer.render(cell.scene, cell.camera);
   };
   let stopped = false;

@@ -3,10 +3,10 @@ import type { MouthShape } from "@/lib/shop/petMouth";
 
 import { TUBE_FRONT, TUBE_RADIUS } from "./anatomy";
 import { bake, brass, clothBand, glaze, group, mesh, named, phys, shareMaterials, std, type NeckPiece } from "./outfitKit";
-import { real, realisable, realNow } from "./realism";
+import { real, realisable, realNow, wound } from "./realism";
 import { shapes } from "./shapes";
 import { finerSkin } from "./skin";
-import { coatMaterial } from "./skin/field";
+import { coatMaterial, lying } from "./skin/field";
 import { bell, bow, chimney, flower, grows, ladybird, leaf as leafOf, moonAndStar, pearls, pennant, porthole, put, sailorCap, sprout, tinyJelly, toadstool, twigNest, wreath } from "./keepsakes";
 import { collar as setCollar } from "./forms/jewels";
 import { jumpRing, tubeClamp } from "./station33Outfit";
@@ -18,7 +18,7 @@ import { CORAL, cupGeometry, dressOf as octoDress, octoHead, thickness } from ".
 import type { Tail } from "./forms/kit";
 import { feathers, openWing } from "./souls/birdShape";
 import { batHead, dressOf as batDress, hangingFoot, NIGHT as BAT_NIGHT, wingPair as wingsOf } from "./souls/batShape";
-import { ball, fox, foxFoot, foxHeadShape, HAIR, lock, tube, type V3 } from "./souls/foxShape";
+import { ball, FLANK, FLANK_COLOURS, fox, foxFoot, foxHeadShape, HAIR, lock, tube, type V3 } from "./souls/foxShape";
 import { dressOf as grubDress, grubHead, ring, wingPair } from "./souls/butterflyShape";
 import { COAT as HUMMER, COVERT as COVERT_GREEN, CREAM, dressOf as hummerDress, FLIGHT, hummerHead, sweptBy, TAIL, trumpet } from "./souls/hummingbirdLook";
 import { BACK, bands, chamHead, changing, coiledTail, dressOf as chamDress, GREEN, LIME, mitten, MOSS, spines, watching } from "./souls/chameleonShape";
@@ -447,9 +447,9 @@ export function buildHermitCrab(): THREE.Object3D {
 function buildFoxScarf(): NeckPiece {
   const RUST = 0xdb6a28;
   const sock = fox(0x2d1b16, 0.45, HAIR.paw);
-  const wrap = clothBand(fox(RUST), 0.34, 0.1);
+  const wrap = lying(clothBand(fox(FLANK_COLOURS[0], 1, HAIR.brush), 0.34, 0.1), FLANK);
   wrap.rotation.z = 0.5;
-  const back = clothBand(fox(0xc4581f), 0.17, 0.2);
+  const back = lying(clothBand(fox(FLANK_COLOURS[1], 1, HAIR.brush), 0.17, 0.2), FLANK);
   back.position.z = -0.06;
   // Sculpted, all forehead and eyes (souls/foxShape.ts): the same fox its later forms are (forms/fox.ts).
   const { look, mouth: lips } = foxHeadShape({
@@ -522,7 +522,7 @@ function buildFoxScarf(): NeckPiece {
       });
     },
   });
-  return { band: group(wrap, back), front, alive: true };
+  return { band: wound(group(wrap, back), 3200), front, alive: true };
 }
 
 // --------------------------------------------------------------- necklaces

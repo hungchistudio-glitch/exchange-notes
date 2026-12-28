@@ -317,6 +317,8 @@ function buildStormRam(): FormPiece {
     [[0.21, -0.02], [0.12, 0.1], [0.04, 0.05], [-0.08, 0.16]],
     [[0.2, -0.42], [0.12, -0.3], [0.04, -0.34], [-0.06, -0.26]],
   ] as const).map(line => sparks(line.map(([y, z1]) => onIt(y, z1, 0.034)), 0.019, d.light));
+  // (Drawn after its locks: realism/tufts.ts.)
+  for (const strike of strikes) strike.traverse(one => { one.renderOrder = 2; });
   const trunkAt = group(
     ...trunk,
     ...side1,

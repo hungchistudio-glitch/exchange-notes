@@ -10,21 +10,26 @@ import * as THREE from "three";
    draw and costs nothing; the number of samples follows the speed, two to
    five.
 
-   The samples go into a half-float target (4× multisampled), are summed
-   into a second one, and the sum is written to the canvas once. Each sample
-   is drawn exactly as the screen draws (2026-12-20): the sample target is
-   marked as WebXR's, as the floor's reflection is (ground.ts), so three.js
-   tone-maps into it and writes sRGB, premultiplied as the canvas holds it,
-   with the screen's own programs. Drawn in linear light instead, as it was,
-   every one of her materials needed a second program, and the first flick
-   of a visit linked them all in the middle of the gesture (24 with three
-   little ones: 0.7 to 3 seconds frozen at a phone's speed, Chi 2026-12-20:
-   目前很卡). Averaged in display values rather than in light, the smear is
-   a shade darker where it is thin; nobody sees that in a spin.
+   The samples go into a target of their own, are summed into a finer one,
+   and the sum is written to the canvas once. Each sample is drawn exactly as
+   the screen draws (2026-12-20): the sample target is marked as WebXR's, as
+   the floor's reflection is (ground.ts), so three.js tone-maps into it and
+   writes sRGB, premultiplied as the canvas holds it, with the screen's own
+   programs. Drawn in linear light instead, as it was, every one of her
+   materials needed a second program, and the first flick of a visit linked
+   them all in the middle of the gesture (24 with three little ones: 0.7 to 3
+   seconds frozen at a phone's speed, Chi 2026-12-20: 目前很卡). Averaged in
+   display values rather than in light, the smear is a shade darker where it
+   is thin; nobody sees that in a spin.
 
-   Where the GPU cannot draw into half floats it uses 8-bit targets in
-   linear light, as before (a highlight clips a little, only while it
-   spins): an sRGB 8-bit texture would be written twice over.
+   It is also made of what the canvas is made of, to the bit
+   (`likeTheCanvas`; 2026-12-28). It had been half floats: for those the
+   graphics driver makes a pipeline of its own for every look she has, at the
+   first draw, and the first flick on a device held the page for one and a
+   half to three seconds. Now they are the ones she stands there with; and the
+   two little programs that add up and write out are made ahead (`ready`),
+   once nothing she puts on is waiting for the driver. A turn faster than that
+   is drawn once, as it is.
    ========================================================= */
 
 /** Radians a frame below which a turn is drawn once. */
@@ -41,11 +46,25 @@ const VERTEX = /* glsl */ `
   }
 `;
 
+/**
+ * A target the graphics driver cannot tell from the canvas: four samples, a
+ * stencil beside the depth, as a browser makes a canvas's own buffers whether
+ * they were asked for or not, eight bits a colour that nothing reads as light
+ * (`RGBA8`, though its colours are sRGB), and three.js draws into it with the
+ * screen's programs (`isXRRenderTarget`). So whatever has been drawn into the
+ * one is no news to the driver in the other.
+ */
+export function likeTheCanvas(width: number, height: number): THREE.WebGLRenderTarget {
+  const target = new THREE.WebGLRenderTarget(width, height, { samples: 4, stencilBuffer: true, colorSpace: THREE.SRGBColorSpace, internalFormat: "RGBA8" });
+  (target as THREE.WebGLRenderTarget & { isXRRenderTarget: boolean }).isXRRenderTarget = true;
+  return target;
+}
+
 export function createSpinBlur(renderer: THREE.WebGLRenderer) {
   const floats = renderer.extensions.has("EXT_color_buffer_float") || renderer.extensions.has("EXT_color_buffer_half_float");
-  const type = floats ? THREE.HalfFloatType : THREE.UnsignedByteType;
-  /** Whether the samples are drawn as the screen draws, with its programs. */
-  const asScreen = floats;
+  /** What the samples are added up in: finer than the screen where it can be, or a thin smear would show its steps. */
+  const summing = (width: number, height: number) =>
+    new THREE.WebGLRenderTarget(width, height, { type: floats ? THREE.HalfFloatType : THREE.UnsignedByteType, colorSpace: THREE.LinearSRGBColorSpace, depthBuffer: false });
   let sample: THREE.WebGLRenderTarget | null = null;
   let sum: THREE.WebGLRenderTarget | null = null;
   const size = new THREE.Vector2();
@@ -69,47 +88,35 @@ export function createSpinBlur(renderer: THREE.WebGLRenderer) {
     depthWrite: false,
     toneMapped: false,
   });
+  /** The sum, already as the canvas holds it: tone mapped, sRGB, premultiplied. */
   const out = new THREE.ShaderMaterial({
     uniforms: { map: { value: null } },
-    defines: { AS_SCREEN: asScreen ? 1 : 0 },
     vertexShader: VERTEX,
     fragmentShader: /* glsl */ `
       uniform sampler2D map;
       varying vec2 vUv;
-      void main() {
-        #if AS_SCREEN == 1
-          // Already as the canvas holds it: tone mapped, sRGB, premultiplied.
-          gl_FragColor = texture2D(map, vUv);
-        #else
-          vec4 lit = texture2D(map, vUv);
-          float alpha = clamp(lit.a, 0.0, 1.0);
-          gl_FragColor = vec4(alpha > 0.0001 ? lit.rgb / alpha : vec3(0.0), alpha);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-          gl_FragColor.rgb *= gl_FragColor.a;
-        #endif
-      }
+      void main() { gl_FragColor = texture2D(map, vUv); }
     `,
     blending: THREE.NoBlending,
     depthTest: false,
     depthWrite: false,
-    toneMapped: !asScreen,
+    toneMapped: false,
   });
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), add);
   quad.frustumCulled = false;
   quadScene.add(quad);
+  /** The first of its own compiles, while it runs, and once it has. */
+  let making: Promise<unknown> | null = null;
+  let made = false;
+  let disposed = false;
 
   function targets() {
     renderer.getDrawingBufferSize(size);
     if (sample && sample.width === size.x && sample.height === size.y) return;
     sample?.dispose();
     sum?.dispose();
-    sample = new THREE.WebGLRenderTarget(size.x, size.y, { type, samples: 4, colorSpace: asScreen ? THREE.SRGBColorSpace : THREE.LinearSRGBColorSpace });
-    /* Drawn as the screen is (see the head of this file): three.js reads
-       the mark for the programs' tone mapping and output colour space, and
-       keeps the multisampled buffer's own transfer linear. */
-    if (asScreen) (sample as THREE.WebGLRenderTarget & { isXRRenderTarget: boolean }).isXRRenderTarget = true;
-    sum = new THREE.WebGLRenderTarget(size.x, size.y, { type, colorSpace: THREE.LinearSRGBColorSpace });
+    sample = likeTheCanvas(size.x, size.y);
+    sum = summing(size.x, size.y);
   }
 
   const clear = new THREE.Color();
@@ -117,17 +124,42 @@ export function createSpinBlur(renderer: THREE.WebGLRenderer) {
   const open = new THREE.Quaternion();
 
   return {
+    /** Its own two programs, made and drawn once out of sight, so that the first fast turn finds them there. */
+    ready(): Promise<unknown> {
+      making ??= (async () => {
+        const small = summing(8, 8), canvas = likeTheCanvas(8, 8), each = [[add, small], [out, canvas]] as const;
+        /** Each as it will be drawn: three.js makes a program for what it is drawn into. */
+        const into = <T>([material, target]: (typeof each)[number], work: () => T): T => {
+          const before = renderer.getRenderTarget();
+          quad.material = material;
+          renderer.setRenderTarget(target);
+          try { return work(); } finally { renderer.setRenderTarget(before); }
+        };
+        try {
+          await Promise.all(each.map(one => into(one, () => renderer.compileAsync(quadScene, quadCamera))));
+          if (!disposed) for (const one of each) into(one, () => renderer.render(quadScene, quadCamera));
+        } catch {
+          // Made at the first fast turn instead.
+        } finally {
+          made = true;
+          small.dispose();
+          canvas.dispose();
+        }
+      })();
+      return making;
+    },
+
     /**
      * Draws `scene` with `turning` blurred along the rotation it made since
      * `from` (its orientation last frame), about whatever axis. False when
      * the turn is slow enough for one ordinary draw, which the caller then
-     * makes.
+     * makes, or its own programs are still to come (`ready`).
      */
     render(scene: THREE.Scene, camera: THREE.Camera, turning: THREE.Object3D, from: THREE.Quaternion) {
       const speed = turning.quaternion.angleTo(from);
       /* Slow, or a jump (a pose set, a scene woken from parking): a cut,
          not a turn to smear. */
-      if (speed < STILL || speed > JUMP || !Number.isFinite(speed)) return false;
+      if (!made || speed < STILL || speed > JUMP || !Number.isFinite(speed)) return false;
       const count = Math.min(MOST, 1 + Math.ceil(speed / STILL));
       targets();
       if (!sample || !sum) return false;
@@ -171,11 +203,15 @@ export function createSpinBlur(renderer: THREE.WebGLRenderer) {
     },
 
     dispose() {
+      disposed = true;
       sample?.dispose();
       sum?.dispose();
-      add.dispose();
-      out.dispose();
-      quad.geometry.dispose();
+      // Not under a compile that is still being asked for (AGENTS.md).
+      void Promise.resolve(making).then(() => {
+        add.dispose();
+        out.dispose();
+        quad.geometry.dispose();
+      });
     },
   };
 }

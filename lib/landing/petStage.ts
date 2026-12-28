@@ -2,9 +2,10 @@ import * as THREE from "three";
 
 import { EGG_CLUES } from "@/lib/shop/companionCollection";
 import type { OnSyllable } from "@/lib/shop/petSpeech";
-import { buildHatchling, buildShell, createHatching, type Hatching } from "@/lib/starweaver/hatching";
+import { createHatching, makeHatchling, makeShell, type Hatching } from "@/lib/starweaver/hatching";
 import { drawOnceEach, inTurn, neverDrawn, oneOfEach, rememberDrawn } from "@/lib/yumi3d/evolution/warm";
 import { disposeObject } from "@/lib/yumi3d/outfit";
+import { unhurried } from "@/lib/yumi3d/realism/making";
 import { hangStudioLight } from "@/lib/yumi3d/scene";
 import { loadSkin } from "@/lib/yumi3d/skin/baked";
 import { tellSouls } from "@/lib/yumi3d/souls/world";
@@ -126,10 +127,10 @@ export function createPetStage(canvas: HTMLCanvasElement, id: string, { hatched,
     await loadSkin(id, 0);
     await breathe();
     if (disposed) return false;
-    const young = buildHatchling(id);
+    const young = (await unhurried(makeHatchling(id), breathe, () => !disposed)) ?? null;
     await breathe();
-    const egg = hatched || disposed ? null : buildShell(false);
-    if (disposed) { if (young) disposeObject(young); return false; }
+    const egg = hatched || disposed ? null : (await unhurried(makeShell(), breathe, () => !disposed)) ?? null;
+    if (disposed) { for (const one of [young, egg]) if (one) disposeObject(one); return false; }
     await breathe();
     hatching = createHatching(id, false, { young, egg });
     if (!hatching) return false;

@@ -6,6 +6,7 @@ import { COMPANION_ITEMS, HATCHLING_ITEMS, isLittleOne } from "@/lib/shop/compan
 import { hasForm } from "@/lib/yumi3d/forms";
 import { createOutfitRig } from "@/lib/yumi3d/outfit";
 import { bringPieceToLife } from "@/lib/yumi3d/livingPieces";
+import { HAIRS } from "@/lib/yumi3d/realism/light";
 import { hasSoul, loadAllSouls, SOUL_GROUPS, soulFor, type SoulGroup } from "@/lib/yumi3d/souls/registry";
 import { moonLit, moonPhase, pretendSkies, tellSouls } from "@/lib/yumi3d/souls/world";
 
@@ -91,6 +92,10 @@ function triangles(her: THREE.Object3D) {
   her.traverse(child => {
     // A part taken into a pet's one skin is its bone now, drawn by no camera (skin/).
     if (!(child instanceof THREE.Mesh) || child.layers.mask === 0) return;
+    // Nor its shade on her floor: one patch, by day, drawn once and never in the mirror (realism/floorShade.ts; its own size is held in petLight.test.ts).
+    if (child.name === "life-floor-shade") return;
+    // Nor its coat, fewer cards the further off and none in the mirror (its own size is held in petCoats.test.ts and smallCoats.test.ts).
+    if (child.name === HAIRS) return;
     const { index, attributes } = child.geometry;
     count += ((index ? index.count : attributes.position.count) / 3) * (child instanceof THREE.InstancedMesh ? child.count : 1);
   });

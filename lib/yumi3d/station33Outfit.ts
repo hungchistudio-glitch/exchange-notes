@@ -2,10 +2,11 @@ import * as THREE from "three";
 
 import { EYE_RADIUS, TUBE_FRONT, TUBE_RADIUS } from "./anatomy";
 import { life } from "./livingPieces";
+import { yarn } from "./realism/yarn";
 import { shapes } from "./shapes";
 import {
   SHELL_REPEAT, bake, bendToEye, brass, chain, clothBand, ellipseRing, extrude, glaze, group, irisCap, lathe,
-  mesh, named, paint, phys, radialShape, roundedRect, std, stripes, tail, taperedTube, tintedLens,
+  mesh, named, paint, phys, radialShape, roundedRect, std, tail, taperedTube, tintedLens,
   type NeckPiece, type ShellFinish,
 } from "./outfitKit";
 
@@ -647,9 +648,9 @@ function buildPleatedRibbon(): NeckPiece {
 }
 
 function buildRibbedLoop(): NeckPiece {
-  const knit = std(0xffffff, 0, 0.9, { map: stripes(3331, "#b1ba91", "#97a175", 10, 4, 0) });
+  const knit = yarn(std(0xa9b288, 0, 0.9), { kind: "rib" });
   const band = clothBand(knit, 0.32, 0.065);
-  const drop = tail(0.36, 0.2, std(0xffffff, 0, 0.9, { map: stripes(3332, "#b1ba91", "#97a175", 12, 4, 0.0) }));
+  const drop = tail(0.36, 0.2, knit);
   drop.rotation.set(-0.15, 0, 0.12);
   const button = mesh(shapes.sphere(0.055, 16, 12), gold(), 0, 0, 0.04);
   button.scale.z = 0.6;
@@ -657,7 +658,7 @@ function buildRibbedLoop(): NeckPiece {
 }
 
 function buildFringedBand(): NeckPiece {
-  const clay = std(0xb36b4b, 0, 0.85);
+  const clay = yarn(std(0xb36b4b, 0, 0.85), { kind: "weave" });
   const cream = std(0xe9dcc0, 0, 0.8);
   const band = group(clothBand(clay, 0.28, 0.05));
   // The cream woven stripe round the middle of the band.

@@ -123,6 +123,8 @@ export default function RelicReveal({ item, collection, language, labels, wear, 
     /* However slow the phone, its name is never kept for long: twelve
        seconds to bring the egg in, then five for it to open. */
     let late = window.setTimeout(hatched, 12_000);
+    // The wool or the feathers of it are painted off the page meanwhile (realism/elsewhere.ts).
+    void import("@/lib/yumi3d/realism/woollens").then(({ picturesFor }) => { void picturesFor([item.id]); }, () => {});
     /* A little one's skin is read from the file made ahead, not worked out on
        the spot: that alone was a second and more of a screen standing still. */
     void Promise.all([import("@/lib/starweaver/relicShowcase"), skinsFor({ piece: item.id }, keptSizes())]).then(([{ createRelicShowcase }]) => {

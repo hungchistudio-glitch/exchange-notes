@@ -7,15 +7,18 @@ import * as THREE from "three";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { COMPANION_ITEMS, HATCHLING_ITEMS, isLittleOne } from "@/lib/shop/companionCollection";
-import { shopItem, type YumiOutfit } from "@/lib/shop/catalog";
+import { SHOP_ITEMS, shopItem, type YumiOutfit } from "@/lib/shop/catalog";
 import { hasForm } from "@/lib/yumi3d/forms";
 import { buildCreature, createOutfitRig } from "@/lib/yumi3d/outfit";
+import { coating } from "@/lib/yumi3d/realism";
 import { bake, thinWith } from "@/lib/yumi3d/skin";
-import { bakedName, keepBaked } from "@/lib/yumi3d/skin/baked";
+import { bakedName, guestOf, keepBaked } from "@/lib/yumi3d/skin/baked";
 import { pack, unpack, type BakedSkin } from "@/lib/yumi3d/skin/bakedFormat";
 import FILES from "@/lib/yumi3d/skin/baked.json";
 import { simplifier } from "@/lib/yumi3d/skin/simplify";
-import { loadAllSouls } from "@/lib/yumi3d/souls/registry";
+import { FRIENDSHIPS } from "@/lib/yumi3d/souls/friends";
+import { hasSoul, loadAllSouls } from "@/lib/yumi3d/souls/registry";
+import { Bond } from "@/lib/yumi3d/souls/together";
 import { tellSouls } from "@/lib/yumi3d/souls/world";
 
 /* =========================================================
@@ -29,18 +32,39 @@ import { tellSouls } from "@/lib/yumi3d/souls/world";
      UPDATE_SKINS=1 npx vitest run tests/yumiBakedSkins.test.ts
 
    `SKINS_OF=pal-fox` with it writes that one's only, and leaves the rest as
-   they are (quicker, while one is being worked on).
+   they are (quicker, while one is being worked on). Without `UPDATE_SKINS` it
+   holds only that one to its file: all of them take minutes, a third of them
+   each in three of these at once a third of that.
+
+   And the small animals souls bring (realism/, `coating`; `guestOf`): by the
+   piece they live in (`beret`), or by who goes between two friends
+   (`mouse`). `SKINS_OF` takes either.
    ========================================================= */
 
 const DIR = join(process.cwd(), "public/skins");
 const TABLE = join(process.cwd(), "lib/yumi3d/skin/baked.json");
 const files = FILES as Record<string, string>;
 const WRITE = process.env.UPDATE_SKINS === "1";
-const ONLY = WRITE ? process.env.SKINS_OF?.split(",") : undefined;
+const ONLY = process.env.SKINS_OF?.split(",");
 
 const FORMS = [...COMPANION_ITEMS, ...HATCHLING_ITEMS].filter(item => isLittleOne(item.id))
   .filter(item => !ONLY || ONLY.includes(item.id))
   .flatMap(item => [0, 1, 2, 3, 4].filter(stage => !stage || hasForm(item.id, stage)).map(stage => ({ id: item.id, stage, name: bakedName(item.id, stage) })));
+/** Every piece with a soul of its own, and everyone who goes between two friends: most bring nothing with a coat, and have no file. */
+const GUESTS = [
+  ...SHOP_ITEMS.filter(item => hasSoul(item.id) && !isLittleOne(item.id)).map(item => ({ who: item.id, skins: () => worn(item.id, 0) })),
+  ...[...new Map(FRIENDSHIPS.flatMap(pair => ("who" in pair && pair.who ? [[pair.who, pair] as const] : [])))].map(([who, pair]) => ({ who: who as string, skins: () => {
+    const bond = new Bond(pair, [new THREE.Color(), new THREE.Color()], { arrive() {}, hush() {} });
+    for (const _ of coating(bond.brought)) void _;
+    return { rig: { dispose() {} }, skins: skinsIn(bond.root), model: bond.root };
+  } })),
+].filter(({ who }) => !ONLY || ONLY.includes(who)).map(one => ({ ...one, name: bakedName(guestOf(one.who), 0) }));
+
+const skinsIn = (...roots: THREE.Object3D[]) => {
+  const skins: THREE.SkinnedMesh[] = [];
+  for (const root of roots) root.traverse(object => { if (object.name === "skin") skins.push(object as THREE.SkinnedMesh); });
+  return skins;
+};
 
 /** Puts a form on a bare rig, as she wears it, and hands over its skins. */
 function worn(id: string, stage: number) {
@@ -51,14 +75,17 @@ function worn(id: string, stage: number) {
   tellSouls({ grown: { [id]: stage } });
   const rig = createOutfitRig(parts);
   rig.apply({ [shopItem(id)!.slot]: id } as YumiOutfit);
-  const skins: THREE.SkinnedMesh[] = [];
-  parts.model.traverse(object => { if (object.name === "skin") skins.push(object as THREE.SkinnedMesh); });
-  return { rig, skins, model: parts.model };
+  return { rig, skins: skinsIn(parts.model, parts.eyeGroup, parts.lookGroup), model: parts.model };
 }
 
 const made = new Map<string, BakedSkin[]>();
+function keep(name: string, skins: readonly THREE.SkinnedMesh[]) {
+  const baked = skins.map(bake).filter(one => one !== null);
+  made.set(name, baked.filter((one, i) => baked.findIndex(other => other.parts === one.parts) === i).map(one => structuredClone(one)));
+}
 
-beforeAll(async () => {
+/** Painted pieces ask for a canvas (and what is mocked is put back after each test). */
+function canvases() {
   const context: unknown = new Proxy({}, {
     get: (_target, name) => name === "createRadialGradient" || name === "createLinearGradient" ? () => ({ addColorStop() {} })
       : name === "getImageData" || name === "createImageData" ? () => ({ data: new Uint8ClampedArray(4) })
@@ -66,28 +93,37 @@ beforeAll(async () => {
     set: () => true,
   });
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as CanvasRenderingContext2D);
+}
+
+beforeAll(async () => {
+  canvases();
   await loadAllSouls();
   thinWith(await simplifier());
   for (const { id, stage, name } of FORMS) {
     const { rig, skins } = worn(id, stage);
     // Standing by itself, in its evolution, it may hold itself another way (forms/stand.ts): a skin of its own.
     buildCreature(id, stage)!.traverse(object => { if (object.name === "skin") skins.push(object as THREE.SkinnedMesh); });
-    const baked = skins.map(bake).filter(one => one !== null);
-    made.set(name, baked.filter((one, i) => baked.findIndex(other => other.parts === one.parts) === i).map(one => structuredClone(one)));
+    keep(name, skins);
+    rig.dispose();
+  }
+  tellSouls({ grown: {} });
+  for (const { name, skins: build } of GUESTS) {
+    const { rig, skins } = build();
+    keep(name, skins);
     rig.dispose();
   }
   if (!WRITE) return;
   mkdirSync(DIR, { recursive: true });
-  const table: Record<string, string> = ONLY ? Object.fromEntries(Object.entries(files).filter(([name]) => !FORMS.some(form => form.name === name))) : {};
-  const keep = new Set<string>(Object.entries(table).map(([name, hash]) => `${name}.${hash}.bin`));
+  const table: Record<string, string> = ONLY ? Object.fromEntries(Object.entries(files).filter(([name]) => !made.has(name))) : {};
+  const kept = new Set<string>(Object.entries(table).map(([name, hash]) => `${name}.${hash}.bin`));
   for (const [name, skins] of [...made].sort(([a], [b]) => a.localeCompare(b))) {
     if (!skins.length) continue;
     const bytes = gzipSync(pack(skins), { level: 9 });
     table[name] = createHash("sha256").update(pack(skins)).digest("hex").slice(0, 10);
-    keep.add(`${name}.${table[name]}.bin`);
+    kept.add(`${name}.${table[name]}.bin`);
     writeFileSync(join(DIR, `${name}.${table[name]}.bin`), bytes);
   }
-  for (const file of readdirSync(DIR)) if (!keep.has(file)) rmSync(join(DIR, file));
+  for (const file of readdirSync(DIR)) if (!kept.has(file)) rmSync(join(DIR, file));
   writeFileSync(TABLE, `${JSON.stringify(Object.fromEntries(Object.entries(table).sort(([a], [b]) => a.localeCompare(b))), null, 1)}\n`);
   for (const key of Object.keys(files)) delete files[key];
   Object.assign(files, table);
@@ -146,15 +182,15 @@ const alike = (a: BakedSkin, b: BakedSkin) =>
   && Math.abs(a.indices.length - b.indices.length) < b.indices.length * 0.02 && apart(a, b) < 0.02;
 
 // With nothing at all to run, vitest would not even make them.
-it.runIf(!!ONLY)("writes the ones asked for", () => {
-  expect(FORMS.length).toBeGreaterThan(0);
-  for (const { name } of FORMS) if (made.get(name)!.length) expect(files[name], name).toBeTruthy();
+it.runIf(!!ONLY && WRITE)("writes the ones asked for", () => {
+  expect(made.size).toBeGreaterThan(0);
+  for (const [name, skins] of made) if (skins.length) expect(files[name], name).toBeTruthy();
 });
 
-describe.skipIf(!!ONLY)("skins made ahead", () => {
-  it("are there for every form that has one, and nothing else is", () => {
+describe.skipIf(!!ONLY && WRITE)("skins made ahead", () => {
+  it.skipIf(!!ONLY)("are there for every form that has one, and nothing else is", () => {
     expect(FORMS.length).toBe(95);
-    expect(Object.keys(files).sort()).toEqual(FORMS.filter(form => made.get(form.name)!.length).map(form => form.name).sort());
+    expect(Object.keys(files).sort()).toEqual([...made].filter(([, skins]) => skins.length).map(([name]) => name).sort());
     expect(readdirSync(DIR).sort()).toEqual(Object.entries(files).map(([name, hash]) => `${name}.${hash}.bin`).sort());
   });
 
@@ -162,6 +198,7 @@ describe.skipIf(!!ONLY)("skins made ahead", () => {
     const stale: string[] = [];
     for (const [name, skins] of made) {
       if (!skins.length) continue;
+      if (!files[name]) { stale.push(name); continue; }
       const kept = unpack(opened(name));
       if (kept.length === skins.length && kept.every((one, i) => exactly(one, skins[i]) || alike(one, skins[i]))) continue;
       stale.push(name);
@@ -174,8 +211,15 @@ describe.skipIf(!!ONLY)("skins made ahead", () => {
   });
 
   it("go on the parts they were made of, on her and standing by itself, and nothing is worked out again", () => {
-    for (const { name } of FORMS) if (files[name]) keepBaked(name, unpack(opened(name)));
+    canvases();
+    for (const name of Object.keys(files)) keepBaked(name, unpack(opened(name)));
     const worked: string[] = [];
+    for (const { name, skins: build } of GUESTS) {
+      if (!files[name]) continue;
+      const { rig, skins } = build();
+      if (!skins.length || skins.some(skin => bake(skin) !== null)) worked.push(name);
+      rig.dispose();
+    }
     for (const { id, stage, name } of FORMS) {
       if (!files[name]) continue;
       const { rig, skins, model } = worn(id, stage);

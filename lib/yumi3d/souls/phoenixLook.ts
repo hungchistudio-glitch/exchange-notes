@@ -21,7 +21,7 @@ export const COVERT: Stops = [[0, 0x5a0a06], [0.55, 0xb82208], [0.86, 0xea6410],
 
 /** Its small feathers. Their edges are gold; its fire shows between them. */
 export const coatOf = (o: { lit?: number; scale?: number } = {}) => (colour: THREE.ColorRepresentation) =>
-  plumage(colour, { edge: 0xff9a28, glow: 0xff4a08, lit: o.lit ?? 0.5, scale: o.scale });
+  plumage(colour, { edge: 0xff9a28, glow: 0xff4a08, lit: o.lit ?? 0.5, scale: o.scale, pointed: true });
 /** Every long feather it has. `lit` is how hot they burn. */
 export const quillsOf = (lit = 0.55) => featherMaterial({ glow: 0xff7a1c, lit, deep: 0x6a0c10 });
 

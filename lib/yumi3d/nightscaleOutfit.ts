@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { TUBE_FRONT, TUBE_RADIUS } from "./anatomy";
 import { life } from "./livingPieces";
+import { yarn } from "./realism/yarn";
 import { shapes } from "./shapes";
 import {
   SHELL_REPEAT, bendToEye, clothBand, ellipseRing, extrude, group, irisCap, lathe, mesh, paint, phys,
@@ -368,11 +369,11 @@ function buildWarmupCollar(): NeckPiece {
 }
 
 function buildCoiledScaleScarf(): NeckPiece {
-  const knit = phys(0xffffff, { roughness: 0.75, sheen: 0.8, sheenColor: 0x9aa47a, sheenRoughness: 0.5, map: scaleTexture(8131, 18, [2, 1]) });
+  const knit = yarn(phys(0xffffff, { roughness: 0.75, sheen: 0.8, sheenColor: 0x9aa47a, sheenRoughness: 0.5, map: scaleTexture(8131, 18, [2, 1]) }), { kind: "knit", size: 0.05 });
   // Wound twice, the second turn a little looser than the first.
-  const first = clothBand(knit, 0.26, 0.08);
+  const first = yarn(clothBand(knit, 0.26, 0.08), { kind: "knit", size: 0.05, turned: true });
   first.position.z = 0.05;
-  const second = clothBand(knit, 0.22, 0.13);
+  const second = yarn(clothBand(knit, 0.22, 0.13), { kind: "knit", size: 0.05, turned: true });
   second.position.z = -0.07;
   const band = group(first, second);
   const left = tail(0.42, 0.17, knit);

@@ -11,17 +11,21 @@ import { drawOnceEach, inTurn, neverDrawn, oneOfEach, rememberDrawn } from "./ev
 import { nextTask } from "./prepareWhenIdle";
 import { createDressScan, type DressScanPhase } from "./dressScan";
 import { createYumiGround, type YumiGround } from "./ground";
-import { buildEarmuffsPiece, createOutfitRig, LITTLE_ONES_NEXT } from "./outfit";
+import { ALL_AT_ONCE, buildEarmuffsPiece, createOutfitRig, LITTLE_ONES_NEXT } from "./outfit";
 import type { PieceSound } from "./livingPieces";
 import { ROTATION_CRUISE_SPEED, createYumiRotation } from "./rotation";
 import { skinsFor } from "./skin/baked";
 import { loadSouls, loadTogether } from "./souls/registry";
 import { soulWorld } from "./souls/world";
 import { createPace } from "./pace";
-import { IN_MIRROR, ON_FLOOR } from "./realism/layers";
+import { coating } from "./realism";
+import { patiently, type Making } from "./realism/making";
+import { picturesFor } from "./realism/woollens";
+import { IN_MIRROR, ON_FLOOR, programByProgram } from "./realism/layers";
 import type { Room } from "./realism/light";
+import { spinning } from "./realism/yarn";
 import type { Ripe } from "./ripe";
-import { createSpinBlur } from "./spinBlur";
+import { createSpinBlur, likeTheCanvas } from "./spinBlur";
 import { drawFormShadow } from "./formShadow";
 
 /* =========================================================
@@ -82,6 +86,8 @@ const DRESSING_SLICE_MS = 6;
 const FIRST_DRAW_REST_MS = 20;
 /* A phone slower than this at them meets the rest as it is shown. */
 const FIRST_DRAWS_MS = 6000;
+/* How long after she is there, and then how often, it is asked whether anything of hers is still being made (readyToTurn). */
+const TURN_AFTER_MS = 500;
 
 export type YumiSceneOptions = {
   /** Called once the eye has been pulled past the opening threshold. */
@@ -187,11 +193,13 @@ export type YumiSceneHandle = {
   /**
    * Whether nothing about her needs more than thirty frames a second (Chi,
    * 2026-12-20: 靜止時每秒畫 30 張): not held, flicked, reaching, flying,
-   * easing to a new place or a set view, being dressed, listening, nor a
-   * little one of hers performing. Her breath, a blink, the slow cruise and
-   * the floor's rings are all that move then. A caller that draws her less
-   * often while this is true says so to `frame` (`resting`), so that the
-   * gaps are not taken for a device that cannot keep up (pace.ts).
+   * easing to a new place or a set view, listening, nor a little one of
+   * hers performing. Her breath, a blink, the slow cruise and the floor's
+   * rings are all that move then; so they are while she is being dressed,
+   * when what is made for her needs the time those frames would take
+   * (2026-12-28). A caller that draws her less often while this is true says
+   * so to `frame` (`resting`), so that the gaps are not taken for a device
+   * that cannot keep up (pace.ts).
    */
   resting?(): boolean;
   /**
@@ -609,6 +617,7 @@ export function createYumiScene(
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
+  programByProgram(renderer);
   /* Checking each shader's compile and link status asks the GPU and waits
      for the answer: a stall on every first draw. three.js advises turning it
      off in production; development keeps it, where a shader error matters. */
@@ -658,9 +667,7 @@ export function createYumiScene(
    * time, with the page's own frames in between. A pipeline is made for what
    * is drawn into: a small copy of the screen, and one of her reflection's.
    */
-  // As browsers make a canvas's own buffers: four samples, and a stencil beside the depth whether it was asked for or not.
-  const corner = new THREE.WebGLRenderTarget(8, 8, { samples: 4, stencilBuffer: true, colorSpace: THREE.SRGBColorSpace });
-  (corner as THREE.WebGLRenderTarget & { isXRRenderTarget: boolean }).isXRRenderTarget = true;
+  const corner = likeTheCanvas(8, 8);
   // `keepUp`: a home, whose floor is laid with its first frame.
   const places = (): readonly (readonly [string, THREE.WebGLRenderTarget])[] =>
     groundNow || options.keepUp ? [["screen", corner], ["floor", ground.corner]] : [["screen", corner]];
@@ -669,8 +676,9 @@ export function createYumiScene(
   mirrored.enable(IN_MIRROR);
   const newAt = (place: string, objects: readonly THREE.Object3D[]) => neverDrawn(place === "floor" ? objects.filter(one => one.layers.test(mirrored)) : objects, place);
   const anyNew = (objects: readonly THREE.Object3D[]) => places().some(([place]) => newAt(place, objects).length > 0);
-  const drawnFirst = async (objects: readonly THREE.Object3D[], patience = FIRST_DRAWS_MS, stop = () => false) => {
+  const drawnFirst = async (objects: readonly THREE.Object3D[], patience = FIRST_DRAWS_MS, stop = () => false, only?: string) => {
     for (const [place, into] of places()) {
+      if (only && place !== only) continue;
       const drawn = await drawOnceEach({
         renderer, scene, camera, objects: newAt(place, objects), patience, rest: covered ? 0 : FIRST_DRAW_REST_MS, gone: () => disposed || stop(),
         paint: eye => {
@@ -688,19 +696,38 @@ export function createYumiScene(
    * begun; what else is waiting goes together. Whoever has been taken off
    * again by its turn is passed over, and what this device has drawn before
    * waits for nobody.
+   *
+   * Her floor's mirror is another target, so every look's pipeline is made
+   * for it all over again, which took as long as the first. A little one put
+   * on her is there without its image meanwhile, and the images come after
+   * the last of them (2026-12-28: three grown ones on a device that had never
+   * drawn them, each two to four seconds sooner).
    */
   const compiled = (piece: THREE.Object3D) => renderer.compileAsync(onlyDrawn(piece), camera, scene).catch(() => {});
   const waitingNew: Array<{ piece: THREE.Object3D; alone: boolean; done: () => void }> = [];
+  /** On her, and not in her floor's mirror yet (ground.ts, `without`). */
+  const unmirrored = new Set<THREE.Object3D>();
+  /** Still here, not taken off again meanwhile. */
+  const onHer = (piece: THREE.Object3D) => { let top = piece; while (top.parent) top = top.parent; return top === scene; };
   let making = false;
   const makeNew = async () => {
-    while (waitingNew.length) {
-      const taken = waitingNew[0].alone ? waitingNew.slice(0, 1) : waitingNew.filter(one => !one.alone);
+    while (waitingNew.length || unmirrored.size) {
+      if (!waitingNew.length) {
+        const [piece] = unmirrored;
+        const enough = () => waitingNew.length > 0 || !onHer(piece);
+        if (!disposed && !enough()) await inTurn(() => drawnFirst(oneOfEach(piece), FIRST_DRAWS_MS, enough, "floor")).catch(() => {});
+        // (Left off for something new: gone on with after it.)
+        if (!waitingNew.length) unmirrored.delete(piece);
+        continue;
+      }
+      const { alone } = waitingNew[0], taken = alone ? waitingNew.slice(0, 1) : waitingNew.filter(one => !one.alone);
       for (const one of taken) waitingNew.splice(waitingNew.indexOf(one), 1);
       await inTurn(async () => {
-        const here = taken.map(one => one.piece).filter(piece => { let top = piece; while (top.parent) top = top.parent; return top === scene; });
+        const here = taken.map(one => one.piece).filter(onHer);
         if (disposed || !here.length) return;
         await Promise.all(here.map(compiled));
-        await drawnFirst(here.flatMap(piece => oneOfEach(piece)));
+        await drawnFirst(here.flatMap(piece => oneOfEach(piece)), FIRST_DRAWS_MS, () => !here.some(onHer), alone ? "screen" : undefined);
+        if (alone) for (const piece of here) if (onHer(piece) && anyNew(oneOfEach(piece))) unmirrored.add(piece);
       }).catch(() => {});
       for (const one of taken) one.done();
     }
@@ -717,6 +744,14 @@ export function createYumiScene(
 
   /* Each piece's shader compile, while it runs (setOutfit below). */
   const compiles = new Map<THREE.Object3D, Promise<unknown>>();
+  /* What a fast turn needs of its own (spinBlur.ts), after all she is put into:
+     the driver takes one thing after another, and ahead of her little ones it
+     kept each of them a second longer off her (2026-12-28). */
+  const readyToTurn = () => {
+    if (disposed) return;
+    if (endDressing || making || compiles.size) window.setTimeout(readyToTurn, TURN_AFTER_MS);
+    else void spinBlur.ready();
+  };
   /* Only once she has been drawn: the outfit she arrives in is simply on. */
   let drawnOnce = false;
   let covered = false;
@@ -745,6 +780,7 @@ export function createYumiScene(
       for (const [object, compile] of compiles) for (let up: THREE.Object3D | null = object; up; up = up.parent) if (up === piece) { waits.push(compile); break; }
       return waits.length ? Promise.all(waits) : undefined;
     },
+    soulsAfter: true,
     leaving: scan ? object => scan.leave(object) : undefined,
     shellChanging: scan ? (shell, before) => scan.shellChanging(shell, before) : undefined,
     onPieceTouch: sound => options.onPieceTouch?.(sound),
@@ -785,6 +821,21 @@ export function createYumiScene(
     const mine = giving += 1;
     const current = () => !disposed && giving === mine;
     const compileFor = ({ brought, begin }: { brought: readonly THREE.Object3D[]; begin(): void }) => {
+      // Its small animals' coats first, a few milliseconds of each of the page's frames (realism/, `coating`).
+      const coats = coating(brought);
+      const dress = () => {
+        // (Or taken off her again meanwhile, and let go of.)
+        if (disposed || !brought.every(onHer)) return;
+        const until = performance.now() + DRESSING_SLICE_MS;
+        for (let step = patiently(() => coats.next()); !step.done; step = patiently(() => coats.next())) {
+          if (step.value) { void step.value.then(dress); return; }
+          if (performance.now() >= until) { window.setTimeout(dress, 0); return; }
+        }
+        compile(brought, begin);
+      };
+      dress();
+    };
+    const compile = (brought: readonly THREE.Object3D[], begin: () => void) => {
       void Promise.all(brought.map(object => {
         const compile = compileNew(object).finally(() => { compiles.delete(object); });
         compiles.set(object, compile);
@@ -800,7 +851,7 @@ export function createYumiScene(
     const soulless = outfit.soulless();
     if (soulless.length) void loadSouls(soulless).then(() => oneByOne(() => outfit.takeSouls(1)));
     /* And what two of them do together, after that. */
-    if (outfit.friendless()) void loadTogether().then(made => { if (made) oneByOne(() => outfit.takeFriends(made, 1)); });
+    if (outfit.friendless()) void loadTogether(outfit.travellers()).then(made => { if (made) oneByOne(() => outfit.takeFriends(made, 1)); });
   }
 
   /* The reader's pointer in the world, a little in front of her: the eyes
@@ -817,11 +868,23 @@ export function createYumiScene(
   let dilationNow = 1;
   let earmuffsWanted = false;
   let earmuffs: THREE.Object3D | null = null;
+  /** The pair being made: their fluff takes some tens of milliseconds, so a few of them each frame, and then they go on. */
+  let earmuffsMaking: { piece: THREE.Object3D; work: Making<void>; waits: boolean } | null = null;
   let earmuffsScale = 0;
   let earmuffsVelocity = 0;
   function stepEarmuffs(dt: number, shown: boolean) {
-    if (earmuffsWanted && !earmuffs) {
-      earmuffs = buildEarmuffsPiece();
+    if (earmuffsWanted && !earmuffs && !earmuffsMaking) {
+      const piece = buildEarmuffsPiece();
+      earmuffsMaking = { piece, work: spinning([piece]), waits: false };
+    }
+    for (const until = performance.now() + 4; earmuffsMaking && !earmuffsMaking.waits && !earmuffs && performance.now() < until;) {
+      const mine: NonNullable<typeof earmuffsMaking> = earmuffsMaking, step = patiently(() => mine.work.next());
+      if (!step.done) {
+        if (step.value) { mine.waits = true; void step.value.then(() => { mine.waits = false; }); }
+        continue;
+      }
+      earmuffs = mine.piece;
+      earmuffsMaking = null;
       earmuffs.scale.setScalar(0);
       model.add(earmuffs);
       const piece = earmuffs;
@@ -1516,7 +1579,7 @@ export function createYumiScene(
           width: size.width, height: size.height, anchor: anchorNow, unitsPerPixel: unitsPerPixel(), view: onScreen(size),
           // Its mirror too, fading out a little past its far side.
           reachRight: besideNow ? ((besideNow.cx + besideNow.w / 2 - anchorNow.x) / anchorNow.r) * 1.33 : undefined,
-        }, 1 - closeNow * 2);
+        }, 1 - closeNow * 2, unmirrored);
       }
 
       const blurred = !options.reducedMotion && !film && !closeTo && spinBlur.render(scene, camera, model, lastTurn);
@@ -1556,6 +1619,7 @@ export function createYumiScene(
           });
           renderer.render(scene, camera);
           for (const object of culled) object.frustumCulled = true;
+          if (!options.reducedMotion) window.setTimeout(readyToTurn, TURN_AFTER_MS);
         });
       return readyPromise;
     },
@@ -1622,12 +1686,15 @@ export function createYumiScene(
       /* The shop's try-on ring, which shows what comes at once behind it.
          Her first dress is never one: it is put on as on the homes. */
       const ringing = !!scan && drawnOnce;
-      scan?.begin(ringing);
+      // (Under the ring what she has on stays, a ring still going over it too, until the new is made.)
+      if (!ringing) scan?.begin(false);
       // Her little ones' skins, made ahead: sent for before anything is put on (skin/baked.ts).
       const skins = skinsFor(next, soulWorld().grown);
       let skinsIn = !skins;
       void skins?.then(() => { skinsIn = true; });
-      const steps = outfit.dress(next);
+      // And the pictures of wool, felt and feathers they are covered with, painted off the page meanwhile.
+      void picturesFor(Object.values(next));
+      const steps = outfit.dress(next, ringing);
       const pieces: THREE.Object3D[] = [];
       const waits: Promise<unknown>[] = [];
       let over = () => {};
@@ -1653,11 +1720,12 @@ export function createYumiScene(
           // her reflection draws it with the same programs (ground.ts).
           const slot = piece.userData.shopSlot as ShopSlot | undefined;
           const littleOne = !!slot && slot !== "material" && isLittleOne(next[slot] ?? "");
-          const made = compileNew(piece, littleOne);
+          // (Behind the shop's ring all of it is waited for, its image in the plinth too: they are shown together.)
+          const alone = !ringing && littleOne;
+          const made = compileNew(piece, alone);
           waits.push(made);
           // A piece still painting a texture elsewhere (an X-ray skin's veins,
           // livingSkins.ts) says so in userData.ready, and is waited for too.
-          const alone = !ringing && littleOne;
           const compile = Promise.all([made, alone ? null : shown, (piece.userData.ready as Promise<unknown> | undefined)?.catch(() => {})])
             .finally(() => { compiling.delete(piece); compiles.delete(piece); });
           compiles.set(piece, compile);
@@ -1678,7 +1746,8 @@ export function createYumiScene(
            on a slowed phone, waiting behind her little ones' programs. */
         scan?.arm(Promise.all(ready), overlays => Promise.all(overlays.map(overlay => renderer.compileAsync(overlay, camera, scene).catch(() => {}))));
         over();
-        giveSouls();
+        // What their souls bring is out of sight: it comes once all of these are seen, and holds none of them up.
+        void Promise.all(ready).then(() => { if (!disposed) giveSouls(); });
       };
       /* Changed while she is being dressed, or gone: what is on already is shown. */
       endDressing = () => { endDressing = null; steps.return(); together(); over(); };
@@ -1688,30 +1757,33 @@ export function createYumiScene(
        * 2026-12-11: 打開 App 不再定格). Ten pieces made in one go, before her
        * first frame, stopped the whole screen for a second on a phone; now
        * she is there at once and is dressed over the next few frames. The
-       * shop's scan needs what comes and what goes in one piece of work, so
-       * there it is still done at once: it is one piece, and behind a ring.
+       * shop's scan needs what comes and what goes in one piece of work: there
+       * all of it is made first, behind what she has on, and only the change
+       * itself is done at once (ALL_AT_ONCE).
        */
-      const work = (atOnce: boolean) => {
+      let atOnce = false, begun = false;
+      const work = () => {
         if (disposed || endDressing !== own) return;
         const until = performance.now() + DRESSING_SLICE_MS;
         do {
-          const step = steps.next();
+          const step = patiently(() => steps.next());
           if (step.done) { finish(); return; }
+          // Something is being worked out elsewhere: the page has all of its time meanwhile.
+          if (step.value instanceof Promise) { void step.value.then(() => window.setTimeout(work, 0)); return; }
+          if (step.value === ALL_AT_ONCE) { atOnce = true; scan?.begin(true); }
           if (step.value === LITTLE_ONES_NEXT) {
             // Her own pieces are all put on: they are seen together once they are compiled, not after the last of her little ones.
             if (!ringing) void Promise.all(waits).then(together, together);
             // Her little ones wait for their skins, which may still be coming.
-            if (!skinsIn) { void skins!.then(() => window.setTimeout(work, 0, atOnce)); return; }
+            if (!skinsIn) { void skins!.then(() => window.setTimeout(work, 0)); return; }
           }
           if (step.value.length) put(step.value);
-          else if (!atOnce && !pieces.length) break;
+          // (She is drawn as she is before any of it.)
+          else if (!begun && !atOnce) { begun = true; break; }
         } while (atOnce || performance.now() < until);
-        window.setTimeout(work, 0, false);
+        window.setTimeout(work, 0);
       };
-      const atOnce = ringing;
-      // The shop's scan needs the whole of it in one piece of work: there the skins come first.
-      if (skins && atOnce) void skins.then(() => work(atOnce));
-      else work(atOnce);
+      work();
     },
     outfitReady() {
       return Promise.resolve(dressing).then(() => Promise.all([...compiles.values()])).then(() => undefined);
@@ -2139,7 +2211,7 @@ export function createYumiScene(
     },
 
     resting() {
-      if (film || parts || compiling.size || endDressing || scan?.busy) return false;
+      if (film || parts || scan?.busy) return false;
       if (dragging || orbiting || lungePhase || flying || viewTarget || restFrom || closeTo) return false;
       if (rotation && !rotation.isCalm()) return false;
       if (listenLevel !== null || !settled(dilationNow, 1, 0.01)) return false;

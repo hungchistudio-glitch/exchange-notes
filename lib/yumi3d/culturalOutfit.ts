@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { CULTURAL_ITEMS } from "@/lib/shop/culturalCollection";
 import { life } from "./livingPieces";
-import { bake, named } from "./outfitKit";
+import { bake, lathe, named } from "./outfitKit";
+import { yarn, type YarnOptions } from "./realism/yarn";
 import { shapes } from "./shapes";
 
 /** Small, solid, inspectable souvenirs: shared geometries per piece, no frame loop. */
@@ -112,11 +113,16 @@ export function buildCulturalPiece(id: string): THREE.Group | null {
     pendant.position.set(0,-.39,.1);g.add(named('pendant',pendant),hoop(.045,.012,gold,0,-.27,.1));
   } else if(item.slot==='head') {
     g.name='hat';
-    const fabric=new THREE.MeshStandardMaterial({color:item.tone,roughness:.83});
+    const cloth=(wool?:YarnOptions)=>{const m=new THREE.MeshStandardMaterial({color:item.tone,roughness:.83});return wool?yarn(m,wool):m;};
     if(country==='us') {
-      const dome=mesh(shapes.sphere(.48,32,16,0,Math.PI*2,0,Math.PI/2),fabric);dome.scale.y=1.08;
-      g.add(dome,mesh(shapes.cylinder(.49,.49,.16,32),fabric,0,.04),named('pompom',orb(.11,fabric,0,.56)));
+      // Knitted plain, its cuff in ribs, and a pompom of the same wool.
+      const dome=mesh(shapes.sphere(.48,32,16,0,Math.PI*2,0,Math.PI/2),cloth({kind:'knit'}));dome.scale.y=1.08;
+      // Turned up, so its edges are round.
+      const cuff=mesh(lathe([[.445,-.04],[.478,-.052],[.502,-.03],[.511,.012],[.511,.056],[.503,.098],[.483,.122],[.45,.118]],48),cloth({kind:'rib'}));
+      g.add(dome,cuff,named('pompom',orb(.11,cloth({kind:'pile'}),0,.56)));
     } else {
+      // The fedora and the flat hat are felt.
+      const fabric=cloth(country==='it'||country==='es'?{kind:'felt'}:undefined);
       const brim=mesh(shapes.cylinder(country==='tw'?.62:.73,country==='tw'?.67:.73,.07,40),fabric);brim.scale.z=.8;g.add(brim);
       const crown=mesh(shapes.cylinder(country==='tw'?.35:.43,country==='tw'?.49:.44,country==='it'?.42:.3,32),fabric,0,.19);crown.scale.z=.78;g.add(crown);
       const band=mesh(shapes.cylinder(.45,.455,.055,32),enamel(colors[0]),0,.09);band.scale.z=.8;g.add(band);
@@ -139,10 +145,13 @@ export function buildCulturalScarf(id: string) {
   const colors=CULTURAL_PALETTES[item.country];
   const canvas=document.createElement('canvas');canvas.width=96;canvas.height=96;const ctx=canvas.getContext('2d')!;
   colors.forEach((color,i)=>{ctx.fillStyle=color;ctx.fillRect(i*32,0,32,96);});
-  ctx.globalAlpha=.15;ctx.fillStyle='#fff';for(let y=0;y<96;y+=4)ctx.fillRect(0,y,96,1);
+  if(item.country==='fr'){ctx.globalAlpha=.15;ctx.fillStyle='#fff';for(let y=0;y<96;y+=4)ctx.fillRect(0,y,96,1);}
   const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
   const mat=new THREE.MeshPhysicalMaterial({map,roughness:.67,sheen:.6,side:THREE.DoubleSide});
+  // Italy's is knitted, France's a ribbon, the others woven.
+  if(item.country!=='fr')yarn(mat,item.country==='it'?{kind:'knit',size:.046}:{kind:'weave'});
   const band=mesh(shapes.cylinder(.51,.51,.28,40,1,true),mat);band.rotation.x=Math.PI/2;band.scale.y=.72;
+  if(item.country==='it')yarn(band,{kind:'knit',size:.046,turned:true});
   const front=new THREE.Group();front.add(orb(.12,mat));
   for(const side of [-1,1]) {const t=box(.18,side<0?.56:.42,.04,mat,side*.09,-.21,.015);t.rotation.z=side*.26;front.add(t);}
   return {band,front};

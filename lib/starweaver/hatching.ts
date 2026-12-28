@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { EGG_CLUES, EGG_ID } from "@/lib/shop/companionCollection";
 import { TUBE_RADIUS } from "@/lib/yumi3d/anatomy";
 import { bringPieceToLife, type PieceLife } from "@/lib/yumi3d/livingPieces";
-import { buildThumbnailObject, disposeObject } from "@/lib/yumi3d/outfit";
+import { buildThumbnailObject, disposeObject, makeThumbnailObject } from "@/lib/yumi3d/outfit";
 import { Spring, TAU, bump, clamp01, hash, smooth } from "@/lib/yumi3d/souls/soul";
 import { tellSouls } from "@/lib/yumi3d/souls/world";
 
@@ -82,14 +82,14 @@ function framed(piece: THREE.Object3D, focus?: readonly [number, number, number,
   return holder;
 }
 
-/** Who hatched and the shell, each built in its own task by the showcase (relicShowcase.ts). */
-export function buildHatchling(itemId: string) { return buildThumbnailObject(itemId); }
-export function buildShell(reducedMotion: boolean) { return reducedMotion ? null : buildThumbnailObject(EGG_ID); }
+/** Who hatched and the shell, made a slice at a time by whoever shows them (relicShowcase.ts, petStage.ts; `unhurried`, realism/making.ts). */
+export const makeHatchling = (itemId: string) => makeThumbnailObject(itemId);
+export const makeShell = () => makeThumbnailObject(EGG_ID);
 
 export function createHatching(
   itemId: string,
   reducedMotion: boolean,
-  built: { young: THREE.Object3D | null; egg: THREE.Object3D | null } = { young: buildHatchling(itemId), egg: buildShell(reducedMotion) },
+  built: { young: THREE.Object3D | null; egg: THREE.Object3D | null } = { young: buildThumbnailObject(itemId), egg: reducedMotion ? null : buildThumbnailObject(EGG_ID) },
 ): Hatching | null {
   const tone = EGG_CLUES[itemId]?.tone ?? "#dcecf8";
   const { young, egg } = built;

@@ -2,8 +2,10 @@ import * as THREE from "three";
 
 import { TUBE_FRONT } from "./anatomy";
 import { life } from "./livingPieces";
+import { yarn } from "./realism/yarn";
 import { shapes } from "./shapes";
 import {
+  bake,
   SHELL_REPEAT, bendToEye, clothBand, extrude, group, irisCap, lathe, mesh, paint, phys,
   radialShape, roundedRect, std, tail, taperedTube, tintedLens,
   type NeckPiece, type ShellFinish,
@@ -497,46 +499,51 @@ export const MYTHIC_HEAD: Record<string, () => THREE.Object3D> = {
 
 // -------------------------------------------------------------------- neck
 
-const fleece = () => std(0xffffff, 0.55, 0.45, {
-  emissive: 0x3a2604, emissiveIntensity: 0.3,
-  map: paint(256, 128, 7121, (ctx, rand, w, h) => {
-    ctx.fillStyle = "#c9932f";
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 240; i += 1) {
-      const x = rand() * w;
-      const y = rand() * h;
-      ctx.strokeStyle = rand() > 0.5 ? "#f7d27a" : "#a8701c";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(x, y, 3 + rand() * 4, rand() * 6, rand() * 6 + 4);
-      ctx.stroke();
-    }
-  }),
-});
+/** Locks of gold wool (realism/yarn.ts). */
+const fleece = () => yarn(std(0xe0a83c, 0.55, 0.45, { emissive: 0x3a2604, emissiveIntensity: 0.3 }), { kind: "fleece" });
+
+/**
+ * A ram's head in old gold, for a clasp: a long face, a horn curled round each
+ * ear and ringed as a horn is. It stands out of the wool; the disc that was
+ * here until 2026-12-28 lay buried in it.
+ */
+function ramClasp() {
+  const gold = std(0xc98a2c, 0.95, 0.25, { envMapIntensity: 1.3 }), dark = std(0x1c1206, 0.25, 0.2), v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  const face = new THREE.CatmullRomCurve3([v(0, 0.052, 0.018), v(0, 0.034, 0.052), v(0, -0.016, 0.076), v(0, -0.062, 0.08), v(0, -0.074, 0.068)]);
+  const wide = (t: number) => 0.0355 * Math.sqrt(Math.min(1, t / 0.2)) * (1 - 0.42 * THREE.MathUtils.smoothstep(t, 0.35, 0.8)) * Math.sqrt(Math.min(1, (1 - t) / 0.14));
+  const parts: THREE.Object3D[] = [mesh(taperedTube(face, t => Math.max(1e-4, wide(t)), 30, 18), gold)];
+  for (const side of [-1, 1]) {
+    // From the crown out over the ear, down, in under it and up again, coming forward as it goes.
+    const curl = new THREE.CatmullRomCurve3(Array.from({ length: 27 }, (_, i) => {
+      const t = i / 26, turn = 2.55 - t * 7.7, r = 0.058 * (1 - 0.68 * t);
+      return v(side * (0.07 + Math.cos(turn) * r), 0.012 + Math.sin(turn) * r, 0.036 + t * 0.05);
+    }));
+    parts.push(
+      mesh(taperedTube(curl, t => Math.max(1e-4, 0.0185 * (1 - 0.74 * t) * (1 + 0.1 * Math.sin(t * 125)) * Math.sqrt(Math.min(1, (1 - t) / 0.04))), 110, 10), gold),
+      mesh(shapes.sphere(0.0056, 10, 8), dark, side * 0.0245, 0.014, 0.084),
+      mesh(shapes.sphere(0.003, 8, 6), dark, side * 0.0075, -0.062, 0.1),
+    );
+    const ear = mesh(shapes.sphere(0.02, 12, 8), gold, side * 0.048, 0.004, 0.066);
+    ear.scale.set(1, 0.42, 0.3);
+    ear.rotation.z = side * -0.35;
+    parts.push(ear);
+  }
+  return bake(group(...parts));
+}
 
 function buildGoldenFleece(): NeckPiece {
   const wool = fleece();
   const band = clothBand(wool, 0.3, 0.07);
-  const left = tail(0.36, 0.18, wool);
-  left.position.x = -0.07;
-  left.rotation.z = 0.12;
-  const right = tail(0.3, 0.16, wool);
-  right.position.x = 0.08;
-  right.rotation.z = -0.1;
-  // A ram's-head clasp: a disc with two curled horns.
-  const metal = divineGold(0.3);
-  const disc = mesh(shapes.cylinder(0.07, 0.07, 0.04, 24), metal, 0, 0, 0.05);
-  disc.rotation.x = Math.PI / 2;
-  const horns = [-1, 1].map(side => {
-    const pts: Array<[number, number, number]> = [];
-    for (let i = 0; i <= 14; i += 1) {
-      const a = (i / 14) * Math.PI * 1.5;
-      const r = 0.06 * (1 - i / 22);
-      pts.push([side * (0.06 + Math.cos(a) * r), 0.02 - Math.sin(a) * r, 0.06]);
-    }
-    return rod(pts, 0.014, metal);
-  });
-  return { band, front: group(left, right, disc, ...horns) };
+  const left = tail(0.42, 0.17, wool);
+  left.position.x = -0.085;
+  left.rotation.z = -0.16;
+  const right = tail(0.36, 0.16, wool);
+  right.position.x = 0.095;
+  right.rotation.z = 0.18;
+  const clasp = ramClasp();
+  clasp.position.z = 0.09;
+  clasp.scale.setScalar(1.15);
+  return { band, front: group(left, right, clasp), heavy: true };
 }
 
 function buildSelkieShawl(): NeckPiece {

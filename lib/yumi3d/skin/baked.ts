@@ -1,5 +1,7 @@
+import type { Shelf } from "../realism/kept";
 import FILES from "./baked.json";
 import type { BakedSkin } from "./bakedFormat";
+import type { BakedReply, BakedRequest } from "./bakedWorker";
 
 export type { BakedSkin } from "./bakedFormat";
 
@@ -35,11 +37,17 @@ export type { BakedSkin } from "./bakedFormat";
 
 const files = FILES as Record<string, string>;
 export const bakedName = (id: string, stage: number) => `${id}-${stage}`;
+/** A small animal a piece's soul brings (a beret's mouse), by the piece's id, or one that goes between two friends, by its own name (souls/together.ts). It comes with its soul, never before the piece itself. */
+export const guestOf = (who: string) => `guest-${who}`;
 export const bakedUrl = (name: string) => (files[name] ? `/skins/${name}.${files[name]}.bin` : null);
 
 const skins = new Map<number, BakedSkin>();
 const asked = new Map<string, Promise<void>>();
 const here = new Set<string>();
+
+/** For the points of a skin that came from a file: what is kept for it by, and what had been, if that was looked for (realism/kept.ts). */
+const kept = new WeakMap<object, { of: string; shelf?: Shelf }>();
+export const keptWith = (points: object) => kept.get(points);
 
 /** The skin made ahead for an animal with these parts, if its file is here. */
 export const bakedSkin = (parts: number) => skins.get(parts);
@@ -49,8 +57,13 @@ export function keepBaked(name: string, list: readonly BakedSkin[]) {
   keepSkins(name, list);
 }
 
-function keepSkins(name: string, list: readonly BakedSkin[]) {
-  for (const one of list) skins.set(one.parts, one);
+const fileOf = (name: string) => `${name}.${files[name]}`;
+
+function keepSkins(name: string, list: readonly BakedSkin[], shelf?: Shelf) {
+  for (const one of list) {
+    skins.set(one.parts, one);
+    kept.set(one.positions, { of: fileOf(name), shelf });
+  }
   here.add(name);
 }
 
@@ -64,7 +77,7 @@ export function loadSkin(id: string, stage: number): Promise<void> {
   if (!url || here.has(name)) return Promise.resolve();
   let going = asked.get(name);
   if (!going) {
-    going = readSkins(url).then(list => { if (list) keepSkins(name, list); else asked.delete(name); }, () => { asked.delete(name); });
+    going = readSkins(url, fileOf(name)).then(came => { if (came) keepSkins(name, came.skins, came.shelf); else asked.delete(name); }, () => { asked.delete(name); });
     asked.set(name, going);
   }
   return going;
@@ -82,6 +95,9 @@ export function skinsFor(worn: Readonly<Record<string, string | null | undefined
   if (!missing.length) return null;
   return soon(missing.map(id => loadSkin(id, grown[id] ?? 0)));
 }
+
+/** The small animals of these (`guestOf`), or as many as came in time. */
+export const guestsFor = (who: Iterable<string>) => soon(Array.from(who, one => loadSkin(guestOf(one), 0)));
 
 /** All of these, or as many as came in time. */
 export function soon(loads: ReadonlyArray<Promise<void>>): Promise<void> {
@@ -101,7 +117,8 @@ async function read(url: string) {
 
 /* ------------------------------------------------------------ the reader */
 
-const replies = new Map<number, (skins: BakedSkin[] | null) => void>();
+type Came = { skins: BakedSkin[]; shelf?: Shelf };
+const replies = new Map<number, (came: Came | null) => void>();
 let reader: Worker | null | undefined;
 let readerAsked = 0;
 
@@ -111,9 +128,9 @@ function skinReader(): Worker | null {
   if (typeof Worker === "undefined" || typeof DecompressionStream === "undefined") return null;
   try {
     const worker = new Worker(new URL("./bakedWorker.ts", import.meta.url), { type: "module" });
-    worker.onmessage = (event: MessageEvent<{ id: number; skins: BakedSkin[] | null }>) => {
-      replies.get(event.data.id)?.(event.data.skins);
-      replies.delete(event.data.id);
+    worker.onmessage = ({ data: { id, skins, shelf } }: MessageEvent<BakedReply>) => {
+      replies.get(id)?.(skins && { skins, shelf });
+      replies.delete(id);
     };
     // A worker that fails answers nothing more: what it owes is read here.
     worker.onerror = () => {
@@ -129,18 +146,18 @@ function skinReader(): Worker | null {
 }
 
 /** A file's skins, unpacked off the page where it can be, else here. */
-async function readSkins(url: string): Promise<BakedSkin[] | null> {
+async function readSkins(url: string, of: string): Promise<Came | null> {
   const worker = skinReader();
   if (worker) {
     const id = (readerAsked += 1);
-    const skins = await new Promise<BakedSkin[] | null>(resolve => {
+    const came = await new Promise<Came | null>(resolve => {
       replies.set(id, resolve);
-      worker.postMessage({ id, url: new URL(url, location.href).href });
+      worker.postMessage({ id, url: new URL(url, location.href).href, of } satisfies BakedRequest);
     });
-    if (skins) return skins;
+    if (came) return came;
   }
   const bytes = await read(url);
   if (!bytes) return null;
   const { unpack } = await import("./bakedFormat");
-  return unpack(bytes);
+  return { skins: unpack(bytes) };
 }

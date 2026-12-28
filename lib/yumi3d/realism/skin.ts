@@ -37,6 +37,8 @@ export type SkinOptions = {
   glow?: THREE.ColorRepresentation;
   /** A koi's head: the same skin with no scales on it. Its part of the one skin carries it, by how long its flow is (skin/index.ts). */
   bare?: boolean;
+  /** Of plumage: its feathers drawn out to a point, as a flame is, not round (tufts.ts). */
+  pointed?: boolean;
 };
 
 const KIND_NUMBER: Record<SkinKind, number> = { scales: 1, wet: 2, skin: 3, nose: 4, eye: 5, iris: 6, feather: 7, chitin: 8, shell: 9, gem: 10, "glass-eye": 11, down: 12, plumage: 13, vane: 14, lacquer: 15, gauze: 16, lamp: 17, koi: 18, ice: 19, fin: 20, jelly: 21, slick: 22, leaf: 23, pane: 24, chroma: 25, wood: 26, geode: 27, whorl: 28, hide: 29, silver: 30, night: 31, dragon: 32, fleece: 33 };
@@ -113,6 +115,10 @@ attribute vec3 furFlow;
 varying vec3 vSkinFlow;
 varying vec3 vSkinOut;
 #endif
+#if SKIN_KIND == 13
+attribute float furKeep;
+varying float vSkinKeep;
+#endif
 `;
 
 const VERTEX_BODY = /* glsl */ `
@@ -121,6 +127,9 @@ vSkinPos = realRest;
 #if SKIN_KIND == 13 || SKIN_KIND == 18 || SKIN_KIND == 22 || SKIN_KIND == 29 || SKIN_KIND == 31 || SKIN_KIND == 32 || SKIN_KIND == 33
 vSkinFlow = furFlow;
 vSkinOut = normal;
+#endif
+#if SKIN_KIND == 13
+vSkinKeep = furKeep;
 #endif
 `;
 
@@ -136,6 +145,9 @@ varying vec3 vSkinPos;
 #if SKIN_KIND == 13 || SKIN_KIND == 18 || SKIN_KIND == 22 || SKIN_KIND == 29 || SKIN_KIND == 31 || SKIN_KIND == 32 || SKIN_KIND == 33
 varying vec3 vSkinFlow;
 varying vec3 vSkinOut;
+#endif
+#if SKIN_KIND == 13
+varying float vSkinKeep;
 #endif
 vec3 skinLit = vec3(0.0);
 float skinH = 0.0;
@@ -409,6 +421,14 @@ const COLOUR = /* glsl */ `
   vec3 flow = dot(vSkinFlow, vSkinFlow) > 1e-4 ? vSkinFlow : uSkinFlow;
   flow = normalize(flow - out1 * dot(flow, out1) + 1e-5);
   vec3 side = cross(out1, flow);
+  if (uSkinDepth < 0.01) {
+    // Its feathers lie on it (tufts.ts): what is seen between them is down, in their shade, and its own light.
+    // Right by an eye or its beak there are none, and it is as bright as they are, its down as short as velvet.
+    float open1 = 1.0 - smoothstep(0.0, 0.12, vSkinKeep), tuft = skinNoise(vec3(dot(p, side) * 9.0, dot(p, flow) * 2.6, dot(p, out1) * 4.0)), nap = skinNoise(vec3(dot(p, side) * 26.0, dot(p, flow) * 8.0, dot(p, out1) * 12.0));
+    diffuseColor.rgb *= mix(0.44 + mix(0.5, tuft, keep) * 0.3, 0.72 + mix(0.5, nap, keep) * 0.4, open1);
+    skinRough += 0.2;
+    skinLit = uSkinGlow * mix(0.5, 0.14, open1);
+  } else {
   vec3 home = floor(p);
   float px = max(length(fwidth(p)) * 0.6, 0.012);
   // The one on top and the one under it: how far along, how far across, which, how much of the pixel.
@@ -469,23 +489,34 @@ const COLOUR = /* glsl */ `
   diffuseColor.rgb = mix(diffuseColor.rgb, uSkinTint, edging * 0.34 * keep * step(0.001, dot(uSkinTint, uSkinTint)));
   skinRough += root * 0.2 * keep;
   skinLit = uSkinGlow * mix(0.14, root * root + edging * 0.1, keep);
+  }
 #elif SKIN_KIND == 14
   /* One feather, a part of its own: its points say how far along it they are
      (x, root to tip), how far across (y, edge to edge) and which it is (z; from
      one up, it has an eye near its tip). Its shaft, thick at the root; barbs
-     that slant out to the edge and part here and there; light along the shaft. */
+     that slant out to the edge, hold together in strands and part here and
+     there; light along the shaft. Its edge is where its barbs end (its alpha, by
+     how much of a pixel they cover: souls/birdShape.ts), never a line cut with
+     scissors. */
   float t = clamp(vSkinPos.x, 0.0, 1.0), v = vSkinPos.y, id = fract(vSkinPos.z);
-  float out1 = abs(v);
-  float comb = (t * 1.35 - out1 * 0.2) * 130.0;
+  float out1 = abs(v), barb = t * 1.35 - out1 * (0.13 + out1 * 0.09);
+  float comb = barb * 340.0;
   float thin = smoothstep(0.7, 1.7, fwidth(comb));
   float barbs = mix(0.5 + 0.5 * sin(comb), 0.5, thin);
-  float locks = skinNoise(vec3((t * 1.35 - out1 * 0.2) * 17.0, sign(v) * 3.0 + id * 40.0, 0.0));
+  float locks = skinNoise(vec3(barb * 17.0, sign(v) * 3.0 + id * 40.0, 0.0)), strands = skinNoise(vec3(barb * 58.0, sign(v) * 5.0 + id * 23.0, out1 * 1.7));
   float parted = smoothstep(0.62, 0.8, locks) * smoothstep(0.35, 0.95, out1) * smoothstep(0.12, 0.3, t);
+  {
+    float wide1 = max(fwidth(out1), 1e-4), near1 = clamp(1.4 - wide1 * 5.0, 0.0, 1.0), q = barb * 6.5 + id * 9.0, at1 = floor(q);
+    vec3 r = skinHash3(vec3(at1, sign(v) * 2.0 + 3.0, id * 71.0));
+    float deep = 0.3 + r.y * 0.6, open1 = (out1 - deep) / (1.0 - deep) * (0.03 + r.z * 0.1) * step(0.42, fract(r.z * 7.3)) * smoothstep(0.1, 0.2, t);
+    float ends = (1.0 - (strands * 0.09 + locks * 0.05) * near1 - out1) / wide1, split = open1 * near1 > 0.0 ? (abs(q - at1 - 0.25 - r.x * 0.5) - open1 * near1) / max(fwidth(q), 1e-4) : 1.0;
+    diffuseColor.a *= clamp(min(ends, split) + 0.5, 0.0, 1.0);
+  }
   float stem = 1.0 - smoothstep(0.05 * (1.2 - t), 0.1 * (1.25 - t) + fwidth(v), out1);
   skinH = locks * 0.22 * out1 - parted * 0.3;
   // Its barbs and its shaft by what they are, not by the difference from one pixel to the next, which breaks up.
   skinGrad = vec3(cos(comb) * 7.0 * (1.0 - thin), -sign(v) * (0.4 + 2.4 * stem * (1.0 - stem)), 0.0);
-  float tone = (0.9 + id * 0.16) * (0.86 + barbs * 0.16 + locks * 0.14) * (1.0 - parted * 0.38) * mix(0.62, 1.0, smoothstep(0.0, 0.2, t));
+  float tone = (0.9 + id * 0.16) * (0.76 + barbs * 0.14 + locks * 0.12 + strands * 0.26) * (1.0 - parted * 0.24) * mix(0.62, 1.0, smoothstep(0.0, 0.2, t));
   diffuseColor.rgb *= tone;
   // Of a hummingbird's, which throw one colour back and another as they turn, its shaft is its own colour, paler.
   float shines = step(1.5, uSkinPupil.x);
@@ -513,6 +544,7 @@ const COLOUR = /* glsl */ `
   }
   skinRough += (1.0 - barbs) * 0.08;
   skinLit = uSkinGlow * mix(vec3(1.0), diffuseColor.rgb * 1.6, 0.6) * ember;
+  if (diffuseColor.a < 0.02) discard;
 #elif SKIN_KIND == 11
   /* An eye of glass: the iris lies a little way in, under a clear cornea that
      bends the look, so it moves behind it as the head turns; its fibres run
@@ -1482,6 +1514,15 @@ const COLOUR = /* glsl */ `
   float bald = 1.0 - smoothstep(0.36, 0.82, length(flow));
   flow = normalize(flow - out1 * dot(flow, out1) + 1e-5);
   vec3 side = cross(out1, flow), i = floor(p), f = p - i, to = vec3(0.0), best = vec3(0.0);
+  float facing = abs(dot(normalize(vNormal), normalize(vViewPosition))), skim = pow(1.0 - facing, 2.0);
+  vec3 own = diffuseColor.rgb, wool;
+  float shade1;
+  if (uSkinPupil.x < 0.01) {
+    // Locks lie on it (tufts.ts): what is seen between them is wool too, soft and in their shade.
+    float way1 = skinNoise(p * 2.1) * 9.0, fibre = skinNoise(vec3((dot(p, side) * cos(way1) + dot(p, flow) * sin(way1)) * 16.0, way1, dot(p, out1) * 5.0));
+    shade1 = (0.78 - skinNoise(p * 3.3 + 7.0) * 0.3) * (1.0 - bald);
+    wool = mix(own, own * uSkinTint * 1.2, shade1) * (0.84 + mix(0.5, fibre, clamp(1.4 - length(fwidth(p)) * 5.0, 0.0, 1.0)) * 0.3);
+  } else {
   float d1 = 8.0, d2 = 8.0;
   for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
     vec3 o = vec3(float(x), float(y), float(z)), r = skinHash3(i + o), d = o + 0.5 + (r - 0.5) * 0.62 - f;
@@ -1490,7 +1531,6 @@ const COLOUR = /* glsl */ `
     float l = dot(d, d);
     if (l < d1) { d2 = d1; d1 = l; best = r; to = d; } else if (l < d2) d2 = l;
   }
-  float facing = abs(dot(normalize(vNormal), normalize(vViewPosition))), skim = pow(1.0 - facing, 2.0);
   vec2 at = vec2(dot(to, flow), dot(to, side));
   float far = length(at), edge = sqrt(d2) - sqrt(d1), hand = best.y > 0.5 ? 1.0 : -1.0;
   float a = atan(at.y, at.x) * hand / 6.2832 + best.x, wind = far * uSkinPupil.x * 1.9 - a, turn1 = fract(wind);
@@ -1501,9 +1541,10 @@ const COLOUR = /* glsl */ `
   float strand = wind * 5.0 + skinNoise(vec3(at * 5.0, best.z * 9.0)) * 1.6, fineSeen = clamp(1.2 - fwidth(strand) * 2.0, 0.0, 1.0) * calm, hair = mix(0.5, 0.5 + 0.5 * sin(strand * 6.2832), fineSeen);
   skinGrad = ((flow * out2.x + side * out2.y) * (-bank * 0.95 + (hair - 0.5) * 0.2) + to * 1.1 * (1.0 - smoothstep(0.1, 0.6, edge) * 0.6)) * calm;
   float cloud = skinNoise(p * 0.18 + 3.0);
-  vec3 own = diffuseColor.rgb, wool = own * (0.9 + cloud * 0.16 + (best.z - 0.5) * 0.08) * (0.94 + hair * 0.1);
-  float shade1 = clamp(valley * 0.5 + gap * 0.75, 0.0, 1.0) * calm;
+  wool = own * (0.9 + cloud * 0.16 + (best.z - 0.5) * 0.08) * (0.94 + hair * 0.1);
+  shade1 = clamp(valley * 0.5 + gap * 0.75, 0.0, 1.0) * calm;
   wool = mix(wool, wool * uSkinTint * 1.2, shade1 * 0.78);
+  }
   // The sky under it: a fleece is blue where it turns to the ground, or on a pale page there is no telling where it ends.
   wool *= mix(vec3(1.0), vec3(0.72, 0.8, 0.98), smoothstep(0.35, -0.85, normalize(vNormal).y) * 0.8 + skim * 0.22);
   // Short hair: fine strokes along its flow, a bloom where the look skims it.

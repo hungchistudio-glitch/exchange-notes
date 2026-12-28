@@ -700,6 +700,11 @@ export function createYumiGround(
     });
   }
 
+  /** What is not to be drawn in it yet. */
+  function leaveOut(objects: Iterable<THREE.Object3D>) {
+    for (const object of objects) if (object.visible) { object.visible = false; hidden.push(object); }
+  }
+
   function restore() {
     for (const object of hidden) object.visible = true;
     hidden.length = 0;
@@ -789,8 +794,12 @@ export function createYumiGround(
       return floorLineWave(floorView, alive, x);
     },
 
-    /** Call after she is posed for the frame and before the main render. `shown`: 0..1, fading it out as the reader comes close to a piece. */
-    render(frame: GroundFrame, shown = 1) {
+    /**
+     * Call after she is posed for the frame and before the main render.
+     * `shown`: 0..1, fading it out as the reader comes close to a piece.
+     * `without`: those on her that are not in it yet (scene.ts, `unmirrored`).
+     */
+    render(frame: GroundFrame, shown = 1, without: Iterable<THREE.Object3D> = []) {
       quad.visible = false;
       waterQuad.visible = false;
       floorQuad.visible = false;
@@ -931,6 +940,7 @@ export function createYumiGround(
         passCamera.matrixWorldInverse.multiplyMatrices(camera.matrixWorldInverse, projection);
         passCamera.matrixWorld.copy(passCamera.matrixWorldInverse).invert();
         hideGlows();
+        leaveOut(without);
         renderPass(frame, region, SHADOW_SCALE);
         restore();
         uniforms.uKind.value = 0;
@@ -974,7 +984,9 @@ export function createYumiGround(
           const mirrored = plinth
             ? { x: region.x, y: frame.height - (mirrorY + herSpan), w: region.w, h: herSpan }
             : { x: region.x, y: frame.height - (region.y + region.h), w: region.w, h: region.h };
+          leaveOut(without);
           renderPass(frame, mirrored, REFLECTION_SCALE);
+          restore();
         }
       }
 

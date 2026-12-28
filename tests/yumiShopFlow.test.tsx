@@ -405,6 +405,33 @@ describe("an egg (Chi, 2026-12-10)", () => {
     expect(within(eggShelf()).getByRole("button", { name: /^Get an egg/ })).toBeInTheDocument();
     vi.restoreAllMocks();
   }, 45_000);
+
+  /* The key is there a moment before the page has taken in that it is hers: pressed then, she kept what she had on, and it said she wore it (2026-12-28). */
+  it("is worn even when its key is pressed the moment it is there", async () => {
+    reader.language = "english";
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const wallet = createPreviewWallet(50, [EGG_ID], 3);
+    const wear = vi.spyOn(wallet, "wear");
+    render(<YumiShop wallet={wallet} isCosmic={false} onToggleMode={() => {}} preview />);
+    await waitFor(() => expect(eggShelf().querySelector('[data-state="ready"]')).not.toBeNull(), { timeout: 10_000 });
+    let pressed = 0;
+    const press = () => {
+      const key = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"]:not([data-waiting]) button')].find(button => button.textContent?.startsWith("Wear it"));
+      if (key && !pressed) { pressed += 1; key.click(); }
+    };
+    const watch = new MutationObserver(press);
+    watch.observe(document.body, { subtree: true, childList: true, attributes: true });
+    try {
+      fireEvent.click(within(eggShelf()).getByRole("button", { name: "Hatch it" }));
+      await waitFor(() => expect(pressed).toBe(1), { timeout: 20_000 });
+    } finally {
+      watch.disconnect();
+    }
+    await waitFor(() => expect(wear).toHaveBeenCalled());
+    expect(wear.mock.calls).toEqual([[{ charm: "hatch-dragon" }]]);
+    await waitFor(() => expect(stand()).toEqual({ charm: "hatch-dragon" }));
+    vi.restoreAllMocks();
+  }, 45_000);
 });
 
 it("says no piece matches only when a choice was made", async () => {

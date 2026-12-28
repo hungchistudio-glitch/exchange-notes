@@ -17,7 +17,7 @@ const GROWS_FROM = STAGES.map(stage => stageFrom(stage));
 
 /* The workshop's window onto the living pieces (app/yumi-souls-review). */
 export default function SoulsReview(props: {
-  group: string; ids: string[]; also: string[]; cosmic: boolean; strip: number[]; pokeAt?: number; greetAt?: number; cell: number; zoom: number;
+  group: string; ids: string[]; also: string[]; cosmic: boolean; strip: number[]; pokeAt?: number; greetAt?: number; near: boolean; cell: number; zoom: number;
   words?: number; moon?: number; hour?: number; rain: number; snow: number; word?: string; kept: string[]; egg: number; pairs?: number[]; grown: number;
   forms: string[];
 }) {
@@ -48,7 +48,7 @@ export default function SoulsReview(props: {
     let gone = false;
     void import("@/lib/yumi3d/souls/gallery").then(({ openGallery }) => openGallery(canvas, {
       ids, also: props.also, columns: fit, cell: props.cell, cosmic: props.cosmic, zoom: props.zoom,
-      strip: props.strip.length ? props.strip : undefined, pokeAt: props.pokeAt, greetAt: props.greetAt, onMoment: keep, cancelled: () => gone,
+      strip: props.strip.length ? props.strip : undefined, pokeAt: props.pokeAt, greetAt: props.greetAt, near: props.near, onMoment: keep, cancelled: () => gone,
       onReady: () => { if (!gone) { setColumns(props.strip.length || fit); setReady(true); } },
     })).then(opened => { if (gone) opened?.dispose(); else gallery = opened; });
     return () => { gone = true; gallery?.dispose(); pretendSkies(null); };

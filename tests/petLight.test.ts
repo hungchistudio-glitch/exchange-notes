@@ -216,6 +216,38 @@ function worn(id: string, stage: number) {
   return { rig, model: parts.model as THREE.Object3D };
 }
 
+/* Its flank was smooth plastic beside its own tail; now that is its body too
+   (realism/, `wound`; Chi, 2026-12-27: 所有毛髮應該可以做的更細節更質感). */
+describe.each([0, 1])("the fox wound round her, in form %i", stage => {
+  const inBand = (mesh: THREE.Object3D) => { for (let up: THREE.Object3D | null = mesh; up; up = up.parent) if (up.userData.wound) return true; return false; };
+
+  it("has a skin and a fur of its own there, no hairs lost inside her, and is lit by the light of its animal", () => {
+    const { rig, model } = worn("pal-fox", stage), parts = meshes(model).filter(mesh => mesh.layers.mask !== 0), band = parts.filter(inBand);
+    expect(band.filter(mesh => mesh.name === "skin")).toHaveLength(1);
+    expect(band.filter(mesh => mesh.name === "fur")).toHaveLength(1);
+    const light = lightOf(model), of = (mesh: THREE.Mesh) => (one(mesh).userData.petLight ?? null) as PetLight | null;
+    for (const mesh of band) if (one(mesh).isMeshStandardMaterial) { expect(isLit(mesh), mesh.name).toBe(true); if (of(mesh)) expect(of(mesh)!.uPetOf).toBe(light.uPetOf); }
+    // What lies on her grows nothing: bare all along where the band turns to her, coated where it turns away.
+    const skin = band.find(mesh => mesh.name === "skin")!, { position, furKeep } = skin.geometry.attributes, at = new THREE.Vector3(), centre = new THREE.Vector3(), radii: Array<readonly [number, number]> = [];
+    new THREE.Box3().setFromBufferAttribute(position as THREE.BufferAttribute).getCenter(centre);
+    for (let i = 0; i < position.count; i += 1) { at.fromBufferAttribute(position, i).sub(centre); at.z = 0; radii.push([at.length(), furKeep.getX(i)]); }
+    radii.sort((a, b) => a[0] - b[0]);
+    const mean = (list: typeof radii) => list.reduce((sum, [, keep]) => sum + keep, 0) / list.length, tenth = Math.ceil(radii.length / 10);
+    expect(mean(radii.slice(0, tenth))).toBeLessThan(0.35);
+    expect(mean(radii.slice(-tenth))).toBeGreaterThan(0.8);
+    rig.dispose();
+  }, 30_000);
+
+  it("fits what a piece may weigh", () => {
+    const { rig, model } = worn("pal-fox", stage);
+    // (What is drawn: a part that is drawn with others of its kind is on no layer itself.)
+    const triangles = meshes(model).filter(mesh => mesh.layers.mask !== 0 && !(mesh.geometry as THREE.InstancedBufferGeometry).isInstancedBufferGeometry)
+      .reduce((sum, mesh) => sum + (mesh.geometry.index?.count ?? mesh.geometry.getAttribute("position").count) / 3 * (mesh instanceof THREE.InstancedMesh ? mesh.count : 1), 0);
+    expect(triangles).toBeLessThan(20_000);
+    rig.dispose();
+  }, 30_000);
+});
+
 describe("taken off her", () => {
   it.each(FURRY.map(id => [id, 3] as const))("%s in form %i leaves nothing in the graphics card's memory", (id, stage) => {
     const { rig, model } = worn(id, stage), kept = new Set<string>();
@@ -241,6 +273,8 @@ describe("its shade on her floor", () => {
     expect(shade).toBeTruthy();
     // (Every other camera is on the first layer only: the mirror's, the picture's, a finger's ray.)
     expect(shade.layers.mask).toBe(1 << ON_FLOOR);
+    // (Not counted with what the piece may weigh, so it has a limit of its own.)
+    expect(shade.geometry.index!.count / 3).toBeLessThan(1_000);
     expect(new THREE.Layers().test(shade.layers)).toBe(false);
     rig.dispose();
     expect(shades(model)).toHaveLength(0);
@@ -259,11 +293,19 @@ describe("its shade on her floor", () => {
     rig.dispose();
   }, 30_000);
 
-  it("is not there for a piece that hangs on her, nor for an animal without a coat of hairs", () => {
-    for (const id of ["pal-fox", "pal-goldfish"]) {
-      const stage = id === "pal-fox" ? 0 : 3, { rig, model } = worn(id, stage);
+  it("is not there for a piece that hangs on her, nor for one with no skin to work it out from", () => {
+    for (const id of ["pal-fox", "pal-firefly-jar"]) {
+      const { rig, model } = worn(id, 0);
       expect(shades(model), id).toHaveLength(0);
       rig.dispose();
     }
   }, 30_000);
+
+  it("is there for one whose coat is scales, or slime, or feathers", () => {
+    for (const id of ["pal-goldfish", "pal-snail", "hatch-dragon", "hatch-parrot"]) {
+      const { rig, model } = worn(id, 3);
+      expect(shades(model), id).toHaveLength(1);
+      rig.dispose();
+    }
+  }, 60_000);
 });

@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import { bake, glaze, group, mesh, phys, std } from "../outfitKit";
 import { shapes } from "../shapes";
+import { lying } from "../skin/field";
 import { animal, bird, blink, furred, MiniEye, Tendril } from "./creatures";
 import { Glow, Motes, Puffs, Ripple } from "./props";
 import { bump, clamp01, hash, hold, mix, smooth, Spring, TAU, wander, type Piece, type SoulBuilder, type SoulFrame } from "./soul";
@@ -816,7 +817,7 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
   /* A shoe left out on a step in spring. Somebody has moved in. */
   "espadrille": piece => {
     const shoe = piece.part("shoe"), ribbon = piece.part("ribbon");
-    const chick = bird({ back: 0xf2b31f, breast: 0xfbd34f, beak: 0xe8651c });
+    const chick = bird({ back: 0xf2b31f, breast: 0xfbd34f, beak: 0xe8651c, down: true });
     const nest = piece.bring(shoe, group());
     const straw = std(0xd9b56a, 0, 0.9);
     for (let i = 0; i < 12; i += 1) { const twig = mesh(shapes.torus(0.06 + hash(i) * 0.018, 0.0035, 5, 20), straw, 0, hash(i + 3) * 0.02, 0); twig.rotation.set(Math.PI / 2 + (hash(i + 5) - 0.5) * 0.5, (hash(i + 7) - 0.5) * 0.4, 0); nest.add(twig); }
@@ -1091,11 +1092,12 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
     });
     const words = new Motes(piece, stall, 14, shapes.box(0.016, 0.005, 0.003), std(0x3a3f4a, 0, 0.7));
     const cat = animal({ fur: 0x39414c, pale: 0xf2f0ea, ears: "point", inner: 0xc98f8f });
-    const loaf = mesh(shapes.sphere(0.5, 20, 14), furred(0x39414c), 0.62, -0.18, -0.3);
+    const slate = furred(0x39414c), loaf = lying(mesh(shapes.sphere(0.5, 20, 14), slate, 0.62, -0.18, -0.3), { way: [1, -0.3, 0], long: 1.2 });
     loaf.scale.set(1.35, 0.85, 0.85);
-    const tom = piece.bring(stall, group(cat.group, loaf));
-    const tail = new Tendril(std(0x39414c, 0, 0.8), 0.17, t => 0.013 * (1 - t * 0.3), 14, 7);
-    const tip = piece.bring(stall, group(tail.mesh));
+    const tail = new Tendril(slate, 1.7, t => 0.13 * (1 - t * 0.3), 14, 7);
+    tail.mesh.position.set(1.12, -0.34, -0.1);
+    tail.mesh.rotation.set(0.15, 0, -2.5);
+    const tom = piece.bring(stall, group(cat.group, loaf, tail.mesh));
     const lift = new Spring(0, 1.2, 0.45);
     let which = 0, was = false;
     return f => {
@@ -1125,14 +1127,12 @@ export const SCENE_SOULS: Record<string, SoulBuilder> = {
         words.set(i, flyer.position.x + (hash(i + 2) - 0.5) * 0.14, flyer.position.y - 0.02 - u * 0.22, flyer.position.z + 0.02, bump(u) * out, 0, 0, Math.sin(u * 8 + i) * 0.7, bump(u) * out, 1);
       }
       // The shop's cat, asleep on the lid, mostly.
-      tom.visible = tip.visible = true;
+      tom.visible = true;
       tom.position.set(0.06, 0.2, 0.0);
       loaf.scale.y = 0.85 + Math.sin(f.t * 1.7) * 0.03;
       tom.scale.setScalar(0.1);
       tom.rotation.set(0.1, -0.2, 0.08 - out * 0.2);
       cat.live(f, 7, f.awake * (out > 0.2 || f.joy > 0.1 || f.look ? 1 : 0.12));
-      tip.position.set(0.17, 0.17, 0.0);
-      tip.rotation.set(0.25, 0, -2.5);
       tail.pose(-0.9 + Math.sin(f.c * 0.9) * 0.4, 0.25, f.c * 2.2, 0.1, 1, Math.sin(f.c * 1.3) * 0.8);
     };
   },
