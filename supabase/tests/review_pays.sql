@@ -154,7 +154,9 @@ begin
  perform pg_temp.check(not has_table_privilege('authenticated', 'public.yumi_energy_ledger', 'insert'), 'nor write the ledger');
 end $$;
 
--- A review is never lost for what it pays.
+-- A review is never lost for what it pays. (Last on purpose: paying stays
+-- broken until the rollback, so nothing that pays can be tested after this in
+-- the same transaction.)
 create or replace function private.credit_review_answer(p_user_id uuid, p_item_id uuid) returns integer
  language plpgsql volatile security definer set search_path = '' as $$ begin raise exception 'broken'; end $$;
 do $$
