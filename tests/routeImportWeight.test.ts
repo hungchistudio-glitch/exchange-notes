@@ -371,10 +371,16 @@ describe("what the heaviest tabs drag in with them", () => {
    * which imports nothing. The first word a new library offers was written
    * out in FirstWordCard; it is in one table now with the cards the tour
    * hands a new reader.
+   *
+   * Raised vocabulary 204 → 205 and home 225 → 226 (2026-12-29):
+   * lib/review/schedule.ts, sums that import nothing (Chi: 沒訊號也能複習).
+   * An answer waiting to be sent gives the library's row on this phone its
+   * new place, and both tabs read the library with what is waiting laid
+   * over it (applyPending).
    */
   it.each([
-    ["vocabulary", TABS.vocabulary, 204],
-    ["home", TABS.home, 225],
+    ["vocabulary", TABS.vocabulary, 205],
+    ["home", TABS.home, 226],
   ] as const)(
     "keeps %s's static graph inside its ceiling",
     (_tab, entry, ceiling) => {

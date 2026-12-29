@@ -8,6 +8,7 @@ import useTranslation from "@/hooks/i18n/useTranslation";
 import type { HangyumiReview } from "@/lib/hangyumi/rules";
 import { createSupabaseHangyumi, type SaveWord } from "@/lib/hangyumi/service";
 import { INTERFACE_LANGUAGE_CODE, resolveSupportLanguage, type LanguageCode } from "@/lib/languages";
+import { mirrorReview } from "@/lib/offline/vocabulary";
 import { noteFirstAnswer } from "@/lib/review/today";
 import { shopItem } from "@/lib/shop/catalog";
 import { createSupabaseWallet } from "@/lib/shop/wallet";
@@ -103,6 +104,7 @@ export default function HangyumiPage({ game = "hangyumi" }: { game?: GameKind })
     if (schedule.review_count === 1) noteFirstAnswer(itemId);
     const known = vocabulary?.items.find(item => item.id === itemId);
     if (known) vocabulary?.updateItem({ ...known, ...schedule });
+    void mirrorReview(itemId, schedule).catch(() => undefined);
   }, [vocabulary]);
 
   return (

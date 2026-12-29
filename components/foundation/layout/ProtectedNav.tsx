@@ -20,6 +20,7 @@ import {
   subscribeToYumiRing,
 } from "@/lib/home/yumiRing";
 import { useLexiconSearchSheet } from "@/contexts/LexiconSearchContext";
+import { getInRound, getServerInRound, subscribeToRound } from "@/lib/review/inRound";
 import useIncomingFriendRequestCount from "@/hooks/friends/useIncomingFriendRequestCount";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import useUnreadMessageCount from "@/hooks/messages/useUnreadMessageCount";
@@ -109,6 +110,8 @@ export default function ProtectedNav() {
     getYumiRingState,
     getServerYumiRingState,
   );
+
+  const reviewing = useSyncExternalStore(subscribeToRound, getInRound, getServerInRound);
 
   const [featuresOpen, setFeaturesOpen] = useState(false);
 
@@ -278,6 +281,10 @@ export default function ProtectedNav() {
   // Yumi Pocket Lookup is one task on its own screen, opened from the
   // iPhone widget: no dock (Chi, 2026-11-12).
   if (pathname === "/lookup") return null;
+
+  // A review card's keys stand where the dock does, on every width; the
+  // page's own back key leaves the round (Chi, 2026-12-29).
+  if (reviewing) return null;
 
   if (!isCosmic && pathname === "/home" && ringState !== "failed") {
     return null;

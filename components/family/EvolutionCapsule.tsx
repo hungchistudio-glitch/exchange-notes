@@ -10,6 +10,7 @@ import useTranslation from "@/hooks/i18n/useTranslation";
 import { doneSpeaking, mayISpeak, onSpeaking, screenIsFree, SEEN_AFTER_MS, speakingNow, startSpeaking, stopWanting, want } from "@/lib/home/speaking";
 import { COACH_FINISHED, getCoachStep, getServerCoachStep, getShownTip, subscribeToCoach } from "@/lib/home/tutorialCoach";
 import { fill } from "@/lib/i18n/format";
+import { getInRound, getServerInRound, subscribeToRound } from "@/lib/review/inRound";
 import { shopItem } from "@/lib/shop/catalog";
 import { littleName, sentence } from "@/lib/shop/companionCollection";
 import { ELEMENT_ACCENT, ELEMENT_DAY, elementOf } from "@/lib/shop/elements";
@@ -123,7 +124,7 @@ function SealRing({ half, seed }: { half: "back" | "front"; seed: number }) {
   );
 }
 const TOLD = "exchange-notes:evolution-told";
-/** Where the whole screen is one thing: the capsule waits for the next page. */
+/** Where the whole screen is one thing: the capsule waits for the next page. A review round is one too (inRound.ts). */
 const ELSEWHERE = ["/capture", "/scanner", "/hangyumi", "/wordvault", "/starweaver", "/lookup", "/messages/"];
 
 const keyOf = (one: Grew) => `${one.id}@${one.stage}`;
@@ -153,7 +154,8 @@ export default function EvolutionCapsule() {
   const speaking = useSyncExternalStore(onSpeaking, speakingNow, nobodySpeaking);
   const waiting = useMemo(() => ripePets(family, worn).filter(one => one.id !== evolving), [family, worn, evolving]);
   const home = pathname === "/home" || pathname.endsWith("/standard-home-review");
-  const away = ELSEWHERE.some(path => pathname === path || pathname.startsWith(path.endsWith("/") ? path : `${path}/`));
+  const reviewing = useSyncExternalStore(subscribeToRound, getInRound, getServerInRound);
+  const away = reviewing || ELSEWHERE.some(path => pathname === path || pathname.startsWith(path.endsWith("/") ? path : `${path}/`));
   const first = waiting[0] ?? null;
   const key = first ? keyOf(first) : null;
 

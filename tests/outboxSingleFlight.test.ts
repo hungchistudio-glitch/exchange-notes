@@ -44,7 +44,7 @@ vi.mock("@/lib/supabase/client", () => ({
       delete: () => ({ eq: () => result() }),
     };
 
-    return { from: () => chain };
+    return { auth: { getSession: async () => ({ data: { session: { user: { id: "user-1" } } } }) }, from: () => chain };
   },
 }));
 

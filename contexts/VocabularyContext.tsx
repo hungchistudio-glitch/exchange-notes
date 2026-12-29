@@ -16,8 +16,11 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { readLanguageCode, type LanguageCode } from "@/lib/languages";
 import {
+  isOnline,
+  isWeakSignal,
   reportNetworkFailure,
   reportNetworkSuccess,
+  subscribeNetwork,
 } from "@/hooks/useOnline";
 import {
   applyPending,
@@ -256,13 +259,27 @@ export function VocabularyProvider({ children }: { children: ReactNode }) {
 
     void loadOnMount();
 
-    function handleOnline() {
-      void flushOutbox().then((result) => {
-        if (active && result.sent > 0) void refresh();
-      });
+    /*
+     * What is waiting goes as soon as there is a signal to send it on: the
+     * browser saying so, any request getting through after one that did not,
+     * or a weak signal having been good again for a while. Only the first
+     * used to count, and a phone that never lost its bars never says it, so
+     * what was kept on a weak signal stayed until the app was next opened.
+     */
+    let sending = false;
+    function sendWaiting() {
+      if (sending || !isOnline() || isWeakSignal()) return;
+      sending = true;
+      void flushOutbox()
+        .then((result) => {
+          if (active && result.sent > 0) void refresh();
+        })
+        .finally(() => {
+          sending = false;
+        });
     }
 
-    window.addEventListener("online", handleOnline);
+    const stopWatching = subscribeNetwork(sendWaiting);
 
     /*
      * Back to the front after a while: read the server again. An iPhone keeps
@@ -342,7 +359,7 @@ export function VocabularyProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
       ++epochRef.current;
-      window.removeEventListener("online", handleOnline);
+      stopWatching();
       document.removeEventListener("visibilitychange", handleVisible);
       subscription.unsubscribe();
     };

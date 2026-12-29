@@ -3,9 +3,10 @@ import type { ByLanguage, LanguageCode } from "@/lib/languages";
 import { refreshEnergyRewards } from "@/lib/shop/energy";
 import {
   draftVocabularyItem,
+  isUnreachable,
   queueMutation,
   readOutbox,
-  type PendingMutation,
+  wordOf,
   type VocabularyLanguageFields,
 } from "@/lib/offline/vocabulary";
 import { readAllRows } from "@/lib/supabase/allRows";
@@ -36,29 +37,11 @@ import type { VocabularyEditFields } from "@/lib/vocabulary/editFields";
    trying is a queue that never drains.
    ========================================================= */
 
-/**
- * Whether this failure means "nobody heard you" rather than "no".
- *
- * A Supabase error object carries a code and came from the server; a
- * thrown TypeError from fetch did not reach one. The second is the only
- * kind worth keeping for later.
- */
-function isUnreachable(error: unknown): boolean {
-  if (error && typeof error === "object" && "code" in error) {
-    const code = (error as { code?: unknown }).code;
-    // PostgREST surfaces its own transport failures under this code.
-    return code === undefined || code === null || code === "";
-  }
-
-  return true;
-}
-
 /** Keep edits to an offline word behind the insert/edits it already owes. */
 async function queueBehindPending(mutation: Parameters<typeof queueMutation>[0]): Promise<boolean> {
   if (mutation.kind === "insert") return false;
-  const belongsToWord = (pending: PendingMutation) =>
-    (pending.kind === "insert" ? pending.item.id : pending.itemId) === mutation.itemId;
-  if (!(await readOutbox()).some(belongsToWord)) return false;
+  const word = wordOf(mutation);
+  if (!(await readOutbox()).some((pending) => wordOf(pending) === word)) return false;
   await queueMutation(mutation);
   void import("@/lib/offline/sync").then(({ flushOutbox }) => flushOutbox()).catch(() => undefined);
   return true;

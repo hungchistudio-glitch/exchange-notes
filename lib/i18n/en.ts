@@ -2666,6 +2666,19 @@ const english: TranslationDictionary = {
       gone: "This group is gone — it may have been deleted.",
       empty: "Nothing in this group to review right now.",
     },
+    keptOnPhone: "Kept on this phone, and sent when there is a signal",
+    keptUntilSignalOne: "1 answer is on this phone until there is a signal. It is sent by itself, and its energy comes in then.",
+    keptUntilSignal: "{count} answers are on this phone until there is a signal. They are sent by themselves, and their energy comes in then.",
+    gradesLabel: "How well did you remember it?",
+    comesBack: {
+      minutes: "in {count} min",
+      day: "in {count} day",
+      days: "in {count} days",
+      month: "in {count} month",
+      months: "in {count} months",
+      year: "in {count} year",
+      years: "in {count} years",
+    },
     grades: {
       again: {
         label: "Again",

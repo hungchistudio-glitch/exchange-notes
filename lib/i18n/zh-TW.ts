@@ -2638,6 +2638,19 @@ const traditionalChinese: TranslationDictionary = {
       gone: "找不到這個分類，可能已經刪除。",
       empty: "這個分類目前沒有可複習的字。",
     },
+    keptOnPhone: "先存在這支手機，有訊號就送出",
+    keptUntilSignalOne: "有 1 個答案先存在這支手機裡，有訊號時會自動送出，能量那時就會入帳。",
+    keptUntilSignal: "有 {count} 個答案先存在這支手機裡，有訊號時會自動送出，能量那時就會入帳。",
+    gradesLabel: "你記得多少？",
+    comesBack: {
+      minutes: "{count} 分鐘後",
+      day: "{count} 天後",
+      days: "{count} 天後",
+      month: "{count} 個月後",
+      months: "{count} 個月後",
+      year: "{count} 年後",
+      years: "{count} 年後",
+    },
     grades: {
       again: {
         label: "再一次",

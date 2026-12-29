@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import ReviewKeys from "@/components/review/ReviewKeys";
 import ReviewOpening from "@/components/review/ReviewOpening";
 import MissionLaunchStage from "@/components/cosmic/MissionLaunchStage";
 import { InterfaceModeProvider } from "@/contexts/InterfaceModeContext";
@@ -13,30 +14,27 @@ import { InterfaceModeProvider } from "@/contexts/InterfaceModeContext";
    Any key but Tab starts the session again; ?mode=cosmic.
    ========================================================= */
 
-const GRADES = [
-  ["Again", "Forgot it", "border-red-100 bg-red-50 text-red-600"],
-  ["Hard", "Took a while", "border-orange-100 bg-orange-50 text-orange-600"],
-  ["Good", "Remembered", "border-emerald-100 bg-emerald-50 text-emerald-700"],
-  ["Easy", "Instant", "border-blue-100 bg-blue-50 text-blue-700"],
-] as const;
+/* A word on its way: three answers in, six days apart. */
+const WORD = { review_ease: 2.5, review_repetitions: 2, review_interval: 6, review_count: 3, correct_count: 3, review_lapses: 0 };
 
 function Session({ cosmic }: { cosmic: boolean }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [token, setToken] = useState(1);
-  const [revealed, setRevealed] = useState(false);
+  const [revealedAt, setRevealedAt] = useState<number | null>(null);
   useEffect(() => {
     const again = (event: KeyboardEvent) => {
       if (event.key === "Tab") return;
-      setRevealed(false);
+      setRevealedAt(null);
       setToken((n) => n + 1);
     };
     window.addEventListener("keyup", again);
     return () => window.removeEventListener("keyup", again);
   }, []);
   return (
-    <main className="px-4" style={{ paddingTop: 24, minHeight: "100svh" }}>
+    <main className="flex flex-col" style={{ minHeight: "100svh" }}>
       {cosmic && <MissionLaunchStage key={`m${token}`} />}
       <ReviewOpening key={token} cardRef={cardRef} total={12} cosmic={cosmic} />
+      <div className="px-4 pb-4" style={{ paddingTop: 24 }}>
       <div className="mt-3 flex items-start justify-between gap-3">
         <div>
           <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.2em] text-ink-faint">Review</p>
@@ -59,37 +57,20 @@ function Session({ cosmic }: { cosmic: boolean }) {
           蝴蝶
         </p>
         <p className="mt-2 text-sm text-ink-soft">ㄏㄨˊ ㄉㄧㄝˊ · hú dié</p>
-        {revealed ? (
-          <>
-            <div className="mt-5 border-t border-line pt-5">
-              <p className="text-2xl font-bold">mariposa</p>
-            </div>
-            <div className="mt-6 grid grid-cols-2 gap-3" data-review-grades="">
-              {GRADES.map(([label, description, className], at) => (
-                <button
-                  key={label}
-                  type="button"
-                  data-review-grade=""
-                  style={{ "--key": at } as CSSProperties}
-                  className={`rounded-2xl border px-4 py-4 text-left transition active:scale-[0.98] ${className}`}
-                >
-                  <p className="text-base font-bold">{label}</p>
-                  <p className="mt-0.5 text-xs opacity-70">{description}</p>
-                </button>
-              ))}
-            </div>
-          </>
-        ) : (
-          <button
-            type="button"
-            data-review-reveal=""
-            onClick={() => setRevealed(true)}
-            className="mt-6 flex h-14 w-full items-center justify-center rounded-2xl bg-black text-base font-semibold text-white"
-          >
-            Show answer
-          </button>
+        {revealedAt !== null && (
+          <div className="mt-5 border-t border-line pt-5">
+            <p className="text-2xl font-bold">mariposa</p>
+          </div>
         )}
       </div>
+      </div>
+      <ReviewKeys
+        word={WORD}
+        revealedAt={revealedAt}
+        busy={false}
+        onReveal={() => setRevealedAt(Date.now())}
+        onGrade={() => setRevealedAt(null)}
+      />
     </main>
   );
 }

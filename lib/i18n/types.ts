@@ -2562,6 +2562,23 @@ export type TranslationDictionary = {
       gone: string;
       empty: string;
     };
+    /** Over a round's keys while there is no signal. */
+    keptOnPhone: string;
+    /** On its last screen, while answers wait to be sent. */
+    keptUntilSignalOne: string;
+    keptUntilSignal: string;
+    /** The question the four grades answer, for a screen reader. */
+    gradesLabel: string;
+    /** On each grade's key: how soon the word comes back, "{count}" (lib/review/schedule.ts). */
+    comesBack: {
+      minutes: string;
+      day: string;
+      days: string;
+      month: string;
+      months: string;
+      year: string;
+      years: string;
+    };
     grades: {
       again: {
         label: string;

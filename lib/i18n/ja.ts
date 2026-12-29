@@ -2489,6 +2489,19 @@ const japanese: TranslationDictionary = {
       gone: "このグループは見つかりません。削除された可能性があります。",
       empty: "このグループには今、復習できる単語がありません。",
     },
+    keptOnPhone: "この端末に保存し、電波が戻ったら送ります",
+    keptUntilSignalOne: "1件の答えをこの端末に保存しています。電波が戻ると自動で送られ、エネルギーもそのとき入ります。",
+    keptUntilSignal: "{count}件の答えをこの端末に保存しています。電波が戻ると自動で送られ、エネルギーもそのとき入ります。",
+    gradesLabel: "どのくらい覚えていましたか？",
+    comesBack: {
+      minutes: "{count}分後",
+      day: "{count}日後",
+      days: "{count}日後",
+      month: "{count}か月後",
+      months: "{count}か月後",
+      year: "{count}年後",
+      years: "{count}年後",
+    },
     grades: {
       again: {
         label: "もう一度",

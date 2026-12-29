@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({ pending: vi.fn(), queue: vi.fn(), from: vi.fn(), flush: vi.fn() }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ from: m.from }) }));
-vi.mock("@/lib/offline/vocabulary", () => ({ readOutbox: m.pending, queueMutation: m.queue, draftVocabularyItem: vi.fn() }));
+vi.mock("@/lib/offline/vocabulary", async (original) => ({ ...(await original<object>()), readOutbox: m.pending, queueMutation: m.queue, draftVocabularyItem: vi.fn() }));
 vi.mock("@/lib/offline/sync", () => ({ flushOutbox: m.flush }));
 import { fetchVocabulary, updateVocabularyFields, deleteVocabulary } from "@/lib/vocabulary/repository";
 beforeEach(() => { vi.clearAllMocks(); m.pending.mockResolvedValue([]); m.queue.mockResolvedValue(undefined); });

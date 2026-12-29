@@ -2489,6 +2489,19 @@ const korean: TranslationDictionary = {
       gone: "이 그룹을 찾을 수 없어요. 삭제되었을 수 있어요.",
       empty: "지금은 이 그룹에 복습할 단어가 없어요.",
     },
+    keptOnPhone: "이 휴대폰에 저장했다가 신호가 잡히면 보내요",
+    keptUntilSignalOne: "답 1개가 이 휴대폰에 저장되어 있어요. 신호가 잡히면 저절로 보내지고, 에너지도 그때 들어와요.",
+    keptUntilSignal: "답 {count}개가 이 휴대폰에 저장되어 있어요. 신호가 잡히면 저절로 보내지고, 에너지도 그때 들어와요.",
+    gradesLabel: "얼마나 기억했나요?",
+    comesBack: {
+      minutes: "{count}분 뒤",
+      day: "{count}일 뒤",
+      days: "{count}일 뒤",
+      month: "{count}개월 뒤",
+      months: "{count}개월 뒤",
+      year: "{count}년 뒤",
+      years: "{count}년 뒤",
+    },
     grades: {
       again: {
         label: "다시",

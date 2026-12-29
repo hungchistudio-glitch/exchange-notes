@@ -1153,7 +1153,7 @@ export default function WordCardBook({
     const item = current;
     setGrade({ id: item.id, state: "saving", grade: value });
     try {
-      const update = await saveReviewResult(item.id, value);
+      const update = await saveReviewResult(item, value);
       const next = { ...item, ...update } as VocabularyItem;
       onItemUpdate?.(next);
       vocabulary?.updateItem(next);

@@ -204,7 +204,7 @@ export default function CompanionWord({ pet, stage = 0, name, growth, onSay, onS
     setState("saving");
     try {
       if (!previewWords()) {
-        const update = await saveReviewResult(word.item.id, remembered ? "good" : "again");
+        const update = await saveReviewResult(word.item, remembered ? "good" : "again");
         vocabulary?.updateItem({ ...word.item, ...update } as VocabularyItem);
       }
       const { primary, secondary } = word.sides;

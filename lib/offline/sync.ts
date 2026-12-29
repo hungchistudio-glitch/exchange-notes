@@ -2,10 +2,13 @@
 
 import {
   forgetMutation,
+  isUnreachable,
+  mirrorReview,
   readOutbox,
   type PendingMutation,
 } from "@/lib/offline/vocabulary";
 import { reportNetworkFailure, reportNetworkSuccess } from "@/hooks/useOnline";
+import { isReviewUpdate, scheduleIn } from "@/lib/review/sm2";
 import { refreshEnergyRewards } from "@/lib/shop/energy";
 import { createClient } from "@/lib/supabase/client";
 
@@ -38,12 +41,27 @@ const TERMINAL_CODES = new Set([
   "23503", // foreign key violation — the thing it referenced is gone
   "22P02", // invalid text representation
   "42501", // insufficient privilege
+  "22023", // invalid parameter value — a round whose cards are not the same
+  "P0002", // no data found — the word was deleted meanwhile
 ]);
 
 type SupabaseError = { code?: string; message?: string } | null;
 
-function isTerminal(error: SupabaseError): boolean {
+export function isTerminal(error: SupabaseError): boolean {
   return Boolean(error?.code && TERMINAL_CODES.has(error.code));
+}
+
+/**
+ * Whether there is anyone to send as.
+ *
+ * On a signal that comes and goes the token can fail to refresh and the very
+ * next request get through; the client then asks as nobody, and the database
+ * refuses each change with 42501, which above is a "no" for good. A reader's
+ * offline work was thrown away because of a refresh.
+ */
+export async function hasSession(supabase: ReturnType<typeof createClient>): Promise<boolean> {
+  const { data } = await supabase.auth.getSession();
+  return Boolean(data.session);
 }
 
 async function send(
@@ -144,6 +162,30 @@ async function send(
 
       return error;
     }
+
+    case "round": {
+      const { error } = await supabase.rpc("begin_yumi_review_round", {
+        p_round_id: mutation.roundId,
+        p_item_ids: mutation.itemIds,
+      });
+
+      return error;
+    }
+
+    case "review": {
+      const { data, error } = await supabase.rpc("save_review_answer", {
+        p_item_id: mutation.itemId,
+        p_grade: mutation.grade,
+        p_answer_id: mutation.answerId,
+        // Scheduled from when it was given, not from when it got through.
+        p_answered_at: mutation.at,
+        p_round_id: mutation.roundId ?? null,
+      });
+      // Before it leaves the queue, which until now has been saying so for it.
+      if (isReviewUpdate(data)) await mirrorReview(mutation.itemId, scheduleIn(data));
+
+      return error;
+    }
   }
 }
 
@@ -181,11 +223,29 @@ export type FlushResult = {
  */
 let inFlight: Promise<FlushResult> | null = null;
 
+/*
+ * What did not go is tried again in a while, for as long as something is
+ * waiting and the browser says there is a network. With none at all it says
+ * when it is back (VocabularyContext); a network that is there and does not
+ * answer never says anything.
+ */
+export const TRY_AGAIN_MS = 30_000;
+let again: ReturnType<typeof setTimeout> | null = null;
+
+function tryAgainLater() {
+  if (again) return;
+  again = setTimeout(() => {
+    again = null;
+    if (navigator.onLine !== false) void flushOutbox().catch(() => undefined);
+  }, TRY_AGAIN_MS);
+}
+
 export function flushOutbox(): Promise<FlushResult> {
   inFlight ??= drainOutbox()
     .then(result => {
-      // Words saved offline earn their cookies as they reach the server.
+      // Words saved and cards answered offline earn their cookies as they reach the server.
       if (result.sent > 0) refreshEnergyRewards();
+      if (result.remaining > 0) tryAgainLater();
       return result;
     })
     .finally(() => {
@@ -243,10 +303,19 @@ async function runFlush(): Promise<FlushResult> {
     let error: SupabaseError;
 
     try {
+      if (!(await hasSession(supabase))) {
+        return { sent, dropped, remaining: pending.length - index };
+      }
       error = await send(supabase, mutation);
     } catch {
-      // Never reached anyone. Leave it, and let the reader know why the
-      // screen still says there is something waiting.
+      error = {};
+    }
+
+    /* Never reached anyone. Leave it, and let the reader know why the screen
+       still says there is something waiting. supabase-js does not throw for
+       this: it answers with an error that has no code, which was taken for
+       the server's until 2026-12-29 and counted as the network being back. */
+    if (error && isUnreachable(error)) {
       reportNetworkFailure();
       return { sent, dropped, remaining: pending.length - index };
     }

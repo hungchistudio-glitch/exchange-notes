@@ -2545,6 +2545,19 @@ const french: TranslationDictionary = {
       gone: "Ce groupe n’existe plus ; il a peut-être été supprimé.",
       empty: "Rien à réviser dans ce groupe pour l’instant.",
     },
+    keptOnPhone: "Gardé sur ce téléphone, envoyé dès qu’il y a du réseau",
+    keptUntilSignalOne: "1 réponse attend le réseau sur ce téléphone. Elle partira toute seule, et son énergie arrivera à ce moment-là.",
+    keptUntilSignal: "{count} réponses attendent le réseau sur ce téléphone. Elles partiront toutes seules, et leur énergie arrivera à ce moment-là.",
+    gradesLabel: "L’aviez-vous bien retenu ?",
+    comesBack: {
+      minutes: "dans {count} min",
+      day: "dans {count} jour",
+      days: "dans {count} jours",
+      month: "dans {count} mois",
+      months: "dans {count} mois",
+      year: "dans {count} an",
+      years: "dans {count} ans",
+    },
     grades: {
       again: {
         label: "Encore",

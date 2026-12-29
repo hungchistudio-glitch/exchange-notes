@@ -11,9 +11,11 @@ import {
   writeRecord,
 } from "@/lib/offline/db";
 import type { ByLanguage, LanguageCode } from "@/lib/languages";
+import { nextReview } from "@/lib/review/schedule";
 import type { VocabularyItem } from "@/lib/types/app";
 import type { LanguageMetadataSource } from "@/lib/vocabulary/languageIdentity";
 import type { VocabularyEditFields } from "@/lib/vocabulary/editFields";
+import type { ReviewGrade, ReviewUpdate } from "@/lib/review/sm2";
 
 /* =========================================================
    The reader's words, on the device
@@ -91,6 +93,19 @@ export function writeMirror(
 }
 
 /**
+ * Where the server has just said a word stands, in the copy as well.
+ *
+ * The copy is otherwise written only when the library is read, as the app
+ * opens: a round done on the platform was dealt again in the tunnel.
+ */
+export function mirrorReview(id: string, update: ReviewUpdate): Promise<void> {
+  return serializeMirror(async () => {
+    const record = await readRecord<MirrorRecord>(STORES.vocabulary, id);
+    if (record?.item) await writeRecord(STORES.vocabulary, { ...record, item: { ...record.item, ...update } });
+  });
+}
+
+/**
  * Removes every trace of this device's copy.
  *
  * Called on sign-out. The outbox goes too: a change made by someone who
@@ -156,7 +171,35 @@ export type PendingMutation =
       itemId: string;
       fields: VocabularyEditFields;
     }
-  | { id?: number; kind: "delete"; at: string; itemId: string };
+  | { id?: number; kind: "delete"; at: string; itemId: string }
+  /**
+   * A card answered with nobody to tell (Chi, 2026-12-29: 沒訊號也能複習).
+   * `at` is when it was answered, and the word is scheduled from then however
+   * late it is sent; `answerId` makes it one answer however often it is.
+   */
+  | {
+      id?: number;
+      kind: "review";
+      at: string;
+      itemId: string;
+      grade: ReviewGrade;
+      answerId: string;
+      roundId?: string;
+    }
+  /** The round those answers belong to, opened on the server before them. */
+  | { id?: number; kind: "round"; at: string; roundId: string; itemIds: string[] };
+
+/** The word a change is about. A round is about several, and none of them changes. */
+export function wordOf(mutation: NewMutation): string | null {
+  switch (mutation.kind) {
+    case "insert":
+      return mutation.item.id;
+    case "round":
+      return null;
+    default:
+      return mutation.itemId;
+  }
+}
 
 /*
  * Distributive, unlike a bare Omit.
@@ -193,11 +236,11 @@ function announceOutboxChange() {
   for (const listener of outboxListeners) listener();
 }
 
-export async function queueMutation(mutation: NewMutation): Promise<void> {
-  await appendRecord(STORES.outbox, {
-    ...mutation,
-    at: new Date().toISOString(),
-  });
+export async function queueMutation(
+  mutation: NewMutation,
+  at: string = new Date().toISOString(),
+): Promise<void> {
+  await appendRecord(STORES.outbox, { ...mutation, at });
 
   announceOutboxChange();
 }
@@ -213,6 +256,23 @@ export async function readOutbox(): Promise<PendingMutation[]> {
 export async function forgetMutation(id: number): Promise<void> {
   await deleteRecord(STORES.outbox, id);
   announceOutboxChange();
+}
+
+/**
+ * Whether this failure means "nobody heard you" rather than "no".
+ *
+ * A Supabase error object carries a code and came from the server; a
+ * thrown TypeError from fetch did not reach one. The second is the only
+ * kind worth keeping for later.
+ */
+export function isUnreachable(error: unknown): boolean {
+  if (error && typeof error === "object" && "code" in error) {
+    const code = (error as { code?: unknown }).code;
+    // PostgREST surfaces its own transport failures under this code.
+    return code === undefined || code === null || code === "";
+  }
+
+  return true;
 }
 
 /**
@@ -255,6 +315,19 @@ export function applyPending(
 
       case "delete":
         byId.delete(mutation.itemId);
+        break;
+
+      case "review": {
+        const item = byId.get(mutation.itemId);
+        const at = Date.parse(mutation.at);
+        // A row read while the answer was on its way has it already.
+        if (item && !(Date.parse(item.last_reviewed_at ?? "") >= at)) {
+          byId.set(item.id, { ...item, ...nextReview(item, mutation.grade, at) });
+        }
+        break;
+      }
+
+      case "round":
         break;
     }
   }

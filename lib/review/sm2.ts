@@ -53,6 +53,12 @@ export function isReviewUpdate(value: unknown): value is ReviewUpdate {
   );
 }
 
+/** The schedule in what the database answered, without what the answer paid: this alone goes into a row. */
+export function scheduleIn(answered: ReviewUpdate): ReviewUpdate {
+  const { status, next_review_at, last_reviewed_at, review_interval, review_ease, review_count, correct_count, review_repetitions, review_lapses, retention_score } = answered;
+  return { status, next_review_at, last_reviewed_at, review_interval, review_ease, review_count, correct_count, review_repetitions, review_lapses, retention_score };
+}
+
 const DAY_MS = 86_400_000;
 
 function clamp(value: number, min: number, max: number) {

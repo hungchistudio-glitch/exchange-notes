@@ -1,12 +1,13 @@
 "use client";
 
 import { CloudOff, SignalLow } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
 import { useNetworkQuality } from "@/hooks/useOnline";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { readOutbox, subscribeToOutbox } from "@/lib/offline/vocabulary";
+import { getInRound, getServerInRound, subscribeToRound } from "@/lib/review/inRound";
 import { insertValues } from "@/lib/utils";
 
 /* How long the weak-signal label stays before it fades, and the fade. */
@@ -75,6 +76,8 @@ export default function OfflineBanner() {
    */
   const quality = useNetworkQuality();
   const online = quality !== "offline";
+  /* A review says it itself, in one line over its keys, and keeps the room for the card. */
+  const reviewing = useSyncExternalStore(subscribeToRound, getInRound, getServerInRound);
   const { t } = useTranslation();
   const copy = t.offline;
 
@@ -98,7 +101,8 @@ export default function OfflineBanner() {
 
     function count() {
       void readOutbox().then((queued) => {
-        if (active) setPending(queued.length);
+        // A review's round is opened with its answers, and is not a change of the reader's.
+        if (active) setPending(queued.filter(({ kind }) => kind !== "round").length);
       });
     }
 
@@ -121,6 +125,7 @@ export default function OfflineBanner() {
 
   if (quality === "good") return null;
   if (quality === "weak") return <WeakSignalLabel text={copy.weakLabel} />;
+  if (reviewing) return null;
 
   const waiting =
     pending === 0

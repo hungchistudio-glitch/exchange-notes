@@ -2662,6 +2662,19 @@ const spanish: TranslationDictionary = {
       gone: "Este grupo ya no existe; puede que se haya eliminado.",
       empty: "Ahora no hay nada que repasar en este grupo.",
     },
+    keptOnPhone: "Guardado en este teléfono; se enviará cuando haya señal",
+    keptUntilSignalOne: "1 respuesta espera en este teléfono hasta que haya señal. Se enviará sola y entonces llegará su energía.",
+    keptUntilSignal: "{count} respuestas esperan en este teléfono hasta que haya señal. Se enviarán solas y entonces llegará su energía.",
+    gradesLabel: "¿Cuánto recordabas?",
+    comesBack: {
+      minutes: "en {count} min",
+      day: "en {count} día",
+      days: "en {count} días",
+      month: "en {count} mes",
+      months: "en {count} meses",
+      year: "en {count} año",
+      years: "en {count} años",
+    },
     grades: {
       again: {
         label: "Otra vez",

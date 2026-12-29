@@ -2545,6 +2545,19 @@ const italian: TranslationDictionary = {
       gone: "Questo gruppo non c’è più: forse è stato eliminato.",
       empty: "Per ora non c’è niente da ripassare in questo gruppo.",
     },
+    keptOnPhone: "Salvato su questo telefono, inviato appena c’è segnale",
+    keptUntilSignalOne: "1 risposta aspetta il segnale su questo telefono. Partirà da sola e la sua energia arriverà in quel momento.",
+    keptUntilSignal: "{count} risposte aspettano il segnale su questo telefono. Partiranno da sole e la loro energia arriverà in quel momento.",
+    gradesLabel: "Quanto te la ricordavi?",
+    comesBack: {
+      minutes: "tra {count} min",
+      day: "tra {count} giorno",
+      days: "tra {count} giorni",
+      month: "tra {count} mese",
+      months: "tra {count} mesi",
+      year: "tra {count} anno",
+      years: "tra {count} anni",
+    },
     grades: {
       again: {
         label: "Di nuovo",
