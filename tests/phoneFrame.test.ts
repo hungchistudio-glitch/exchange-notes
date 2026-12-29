@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { GET } from "@/app/phone-frame/route";
-import { FRAME_PATH, frameSource, shouldFrame } from "@/lib/frame/phoneFrame";
+import { FRAME_ASKED_HEADER, FRAME_PATH, frameSource, shouldFrame } from "@/lib/frame/phoneFrame";
 import { proxy } from "@/proxy";
 
 vi.mock("@supabase/ssr", () => ({
@@ -84,6 +84,19 @@ describe("every page in a phone's proportions", () => {
     expect(html).toContain('src="/home"');
     expect(html).toContain('data-look="cosmic"');
     expect(html).not.toContain('class="device"');
+  });
+
+  it("shows the page that was asked for, told of the rewritten address or only of the first one", async () => {
+    const answer = await proxy(new NextRequest("http://localhost/vocabulary?tab=due", {
+      headers: { "user-agent": MAC, accept: "text/html", "sec-fetch-dest": "document", cookie: "exchange-notes-interface-mode=yumi-cosmic" },
+    }));
+    const asked = answer.headers.get(`x-middleware-request-${FRAME_ASKED_HEADER}`)!;
+    // On Vercel, and by `next start`.
+    for (const request of [new Request(answer.headers.get("x-middleware-rewrite")!), new Request("http://localhost/vocabulary?tab=due", { headers: { [FRAME_ASKED_HEADER]: asked } })]) {
+      const html = await GET(request).text();
+      expect(html).toContain('src="/vocabulary?tab=due"');
+      expect(html).toContain('data-look="cosmic"');
+    }
   });
 
   it("escapes what it is given", async () => {

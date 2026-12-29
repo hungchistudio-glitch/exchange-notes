@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
 import { canonicalPageUrl } from "@/lib/auth/canonicalOrigin";
-import { FRAME_PATH, shouldFrame } from "@/lib/frame/phoneFrame";
+import { FRAME_ASKED_HEADER, FRAME_PATH, shouldFrame } from "@/lib/frame/phoneFrame";
 import {
   INTERFACE_LANGUAGE_COOKIE,
   INTERFACE_MODE_COOKIE,
@@ -41,7 +41,9 @@ export async function proxy(request: NextRequest) {
     const frame = new URL(FRAME_PATH, request.url);
     frame.searchParams.set("src", `${request.nextUrl.pathname}${request.nextUrl.search}`);
     if (request.cookies.get(INTERFACE_MODE_COOKIE)?.value === "yumi-cosmic") frame.searchParams.set("look", "cosmic");
-    const response = NextResponse.rewrite(frame);
+    const headers = new Headers(request.headers);
+    headers.set(FRAME_ASKED_HEADER, frame.search);
+    const response = NextResponse.rewrite(frame, { request: { headers } });
     /* The shell may never be framed, not even by the app (app/phone-frame).
        next.config.ts's headers, matched on the page's own path, would answer
        it with the pages' "framed by the app only"; said again here, the

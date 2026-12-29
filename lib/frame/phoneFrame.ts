@@ -60,6 +60,13 @@ export function shouldFrame({ method, path, dest, userAgent, accept }: {
   return true;
 }
 
+/**
+ * What the proxy asks of the frame ("?src=…&look=…"), said in a header too.
+ * A route is told of a rewritten address on Vercel; `next start` gives it the
+ * one first asked for, and every page in the column was Home (2026-12-29).
+ */
+export const FRAME_ASKED_HEADER = "x-exchange-notes-frame-asked";
+
 /** Where the frame may point: a page of this site, nothing else. */
 export function frameSource(raw: string | null): string {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return "/";
