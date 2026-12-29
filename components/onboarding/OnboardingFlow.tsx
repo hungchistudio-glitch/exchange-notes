@@ -122,6 +122,8 @@ export default function OnboardingFlow({
   async function handleStart() {
     setCompleting(true);
     setNameError("");
+    /* Home's first card, the words that hatch the first egg: ahead of time. */
+    void import("@/components/tutorial/CoachWords").catch(() => undefined);
 
     const supabase = createClient();
     const { error } = await supabase

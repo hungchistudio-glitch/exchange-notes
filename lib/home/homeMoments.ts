@@ -43,7 +43,11 @@ export type HomeMoment =
   /** A word was said into a search field's microphone and heard. */
   | "word-spoken"
   /** A card was graded in a review (Again, Hard, Good or Easy). */
-  | "review-graded";
+  | "review-graded"
+  /** An egg hatched beside her, and the reader has seen who it was. */
+  | "egg-hatched"
+  /** The tour's three words are kept, and there was no first egg to hatch. */
+  | "words-kept";
 
 type Listener = (moment: HomeMoment) => void;
 

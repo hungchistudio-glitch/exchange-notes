@@ -50,9 +50,13 @@ const CoachLight = lazy(() => import("./CoachLight"));
    static graph, fetched the first time the coach has nothing else to say. */
 const PageTip = lazy(() => import("./PageTip"));
 
+/* The first step's word cards and egg, for whoever is at that step. The
+   onboarding's last page fetches them ahead (OnboardingFlow.tsx). */
+const CoachWords = lazy(() => import("./CoachWords"));
+
 /* =========================================================
-   The tour you do — three steps and a choice (sixth edition, Chi,
-   2026-12-09: 三步核心)
+   The tour you do — three steps and a choice (Chi, 2026-12-09: 三步核心;
+   seventh edition, 2026-12-28: 導覽第一步直接給字卡)
 
    Chi asked how much each step of the fifth edition really mattered. Of its
    twelve, three are the app: look a word up, keep it, and review it — the
@@ -61,8 +65,13 @@ const PageTip = lazy(() => import("./PageTip"));
    a walk of nine more cards and two rests between chapters, and each is
    now said once, where it is first met (PageTip.tsx: 碰到時才提示).
 
-     1. ask     — on Home, in the search field already there.
-     2. keep    — Save on the answer; the sheet goes away on the beat.
+     1. words   — six word cards, kept with a tap each; the third hatches
+                  the reader's first egg, a gift (CoachWords.tsx). Before
+                  this the tour opened by asking for a word to be thought of
+                  and typed, and eight of the first twenty-one accounts
+                  never kept one.
+     2. ask     — a word of their own, in the search field on Home,
+        keep    — and Save on the answer; the sheet goes away on the beat.
      3. review  — one card turned over and graded, on the review page.
      ✓ choose   — two pictures, Standard and Cosmic: a tap starts in that
                   look (結尾讓人自己選). Nobody is switched to Cosmic and
@@ -91,10 +100,12 @@ const PageTip = lazy(() => import("./PageTip"));
    mode-switch animation itself.
    ========================================================= */
 
-type StepKey = "ask" | "keep" | "review" | "choose";
+type StepKey = "words" | "ask" | "keep" | "review" | "choose";
 
 type Step = {
   key: StepKey;
+  /** Which of the three it is, in the label: looking a word up and keeping it are one. */
+  part?: 1 | 2 | 3;
   /** The screen this step happens on. Absent: it can be said anywhere. */
   route?: string;
   /** The look this step is about. The reader is offered the switch if not. */
@@ -121,6 +132,8 @@ type Step = {
  * key on the screen and the same key's place in the dialog over it.
  */
 const POINT = {
+  /* The egg beside Yumi, once it has its words (family/EggAtHome.tsx). */
+  egg: ['[data-coach-target="egg"]'],
   /* The dial's Search key while it is out; the search field when it is not;
      the search sheet's field once it is open. */
   search: [
@@ -147,6 +160,15 @@ const STANDARD: InterfaceMode = "standard";
 const COSMIC: InterfaceMode = "yumi-cosmic";
 
 export const COACH_STEPS: readonly Step[] = [
+  /* In either look: the egg stands beside her in both. With no first egg to
+     hatch (a tour seen again), three words kept are the step. */
+  {
+    key: "words",
+    part: 1,
+    route: "/home",
+    awaits: ["egg-hatched", "words-kept"],
+    point: POINT.egg,
+  },
   /*
    * A lookup that came back empty still counts as having asked. Waiting here
    * for a real answer would hold the whole tour hostage to Gemini being up;
@@ -154,6 +176,7 @@ export const COACH_STEPS: readonly Step[] = [
    */
   {
     key: "ask",
+    part: 2,
     route: "/home",
     mode: STANDARD,
     awaits: ["word-answered", "word-unavailable"],
@@ -161,6 +184,7 @@ export const COACH_STEPS: readonly Step[] = [
   },
   {
     key: "keep",
+    part: 2,
     route: "/home",
     mode: STANDARD,
     awaits: ["word-saved"],
@@ -170,6 +194,7 @@ export const COACH_STEPS: readonly Step[] = [
   /* One card reviewed, in either look: the loop that makes a kept word stay. */
   {
     key: "review",
+    part: 3,
     route: "/review",
     awaits: ["review-graded"],
     since: 5,
@@ -377,13 +402,16 @@ export default function TutorialCoach({
   const stepCopy = copy.steps[current.key];
   const choosing = current.key === "choose";
 
-  /* The choice is the end of the tour, not a step of it. */
+  /* The choice is the end of the tour, not a step of it. What's new is
+     counted card by card; the tour in its three parts. */
   const counted = steps.filter((step) => step.key !== "choose");
   const label = choosing
     ? copy.allDone
-    : (refreshing ? copy.whatsNew : copy.label)
-        .replace("{current}", String(counted.indexOf(current) + 1))
-        .replace("{total}", String(counted.length));
+    : refreshing
+      ? copy.whatsNew
+          .replace("{current}", String(counted.indexOf(current) + 1))
+          .replace("{total}", String(counted.length))
+      : copy.label.replace("{current}", String(current.part ?? 1)).replace("{total}", "3");
 
   /*
    * The keep step, when there is nothing to keep.
@@ -407,7 +435,10 @@ export default function TutorialCoach({
       ? copy.needsStandard
       : keepBlocked
         ? copy.unavailable
-        : stepCopy.body;
+        : stepCopy.body.replace("{count}", "3");
+
+  /* The word cards, where they are the step: the card's own lines are theirs. */
+  const cards = current.key === "words" && !done && onRoute;
 
   const door =
     !wrongMode && !onRoute && current.route
@@ -421,12 +452,15 @@ export default function TutorialCoach({
      2026-11-13: a card that moves reads as a fault); the ask step also
      stays readable with the dial out. Everywhere else it sits above the
      dock, clear of each screen's own header and back button. Cosmic's Home
-     keeps it at the top: its foot is the core. So does the review step on
+     keeps it at the top: its foot is the core. Not the word cards, which
+     covered Yumi there, whose egg they are about, nor the card after them,
+     which only asks for Standard, where it goes on at the foot. On top is
+     also the review step on
      the review page: the key that starts a review is the page's middle,
      and on a short phone the card above the dock covered its foot and put
      its light out (2026-12-09); the header has nothing the step needs. */
   const placement =
-    (pathname === "/home" && interfaceMode === COSMIC) ||
+    (pathname === "/home" && interfaceMode === COSMIC && current.key !== "words" && !wrongMode) ||
     (pathname === "/review" && current.key === "review")
       ? ""
       : pathname !== "/home"
@@ -472,11 +506,13 @@ export default function TutorialCoach({
      */
     keys = (
       <>
-        <span className={styles.waiting} aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
+        {cards ? null : (
+          <span className={styles.waiting} aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+        )}
         <button type="button" className={styles.skipStep} onClick={advance}>
           {copy.skipStep}
         </button>
@@ -527,9 +563,25 @@ export default function TutorialCoach({
           data-coach-done={done ? "" : undefined}
           data-yumi-protected=""
         >
-          <p className={styles.label}>{label}</p>
+          {cards ? (
+            /* What it will say, at about its size, while it is fetched. */
+            <Suspense
+              fallback={
+                <div className={styles.wordsRoom}>
+                  <p className={styles.label}>{label}</p>
+                  <p className={styles.body}>{body}</p>
+                </div>
+              }
+            >
+              <CoachWords label={label} />
+            </Suspense>
+          ) : (
+            <>
+              <p className={styles.label}>{label}</p>
 
-          <p className={styles.body}>{fill(body, t)}</p>
+              <p className={styles.body}>{fill(body, t)}</p>
+            </>
+          )}
 
           {choosing && !wrongMode && !door ? (
             <div className={styles.looks}>

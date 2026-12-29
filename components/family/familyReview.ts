@@ -64,7 +64,6 @@ export function familyFromAddress() {
   const kept = Number(params.get("egg")) || 0, needed = Number(params.get("needed")) || 27;
   wearForPreview(outfit as YumiOutfit);
   wordsForPreview(reviewWords);
-  broughtForPreview(reviewBrought());
   if (params.get("diary") === "1") {
     petWordsForPreview(Object.fromEntries(Object.keys(companions).map(id => [id, { diary: reviewDiary(), held: [{ id: reviewWords[1].id, at: 0 }] }])));
   }
@@ -83,5 +82,6 @@ export function familyFromAddress() {
     familyForPreview({ companions, seen, friends, egg: eggAt(eggWords) });
   };
   (window as unknown as { __eggWord?: () => void }).__eggWord = keepOne;
+  broughtForPreview(reviewBrought(), keepOne);
   if (params.get("next") === "1") window.setTimeout(keepOne, 2_600);
 }

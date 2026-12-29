@@ -164,7 +164,7 @@ describe("when the tour shows it", () => {
   it("names a target for every step that asks the reader to press or drag", () => {
     const pointing = COACH_STEPS.filter((step) => step.point).map((step) => step.key);
 
-    expect(pointing).toEqual(["ask", "keep", "review"]);
+    expect(pointing).toEqual(["words", "ask", "keep", "review"]);
   });
 
   /* A review card's grades stand where the card would; the page tucks the

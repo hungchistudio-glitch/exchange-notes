@@ -534,8 +534,22 @@ const spanish: TranslationDictionary = {
             enter: "Gira hasta «Buscar» y tócalo para entrar",
           },
         },
+        words: {
+          body: "Este huevo es mi regalo. Elige {count} palabras y eclosionará.",
+          leftOne: "{count} palabra más y eclosiona.",
+          leftOther: "{count} palabras más y eclosiona.",
+          metOne: "{name} está en este huevo. Elige {count} palabra más y volverán a encontrarse.",
+          metOther: "{name} está en este huevo. Elige {count} palabras más y volverán a encontrarse.",
+          ready: "¡Ya está listo! Toca el huevo que tengo al lado.",
+          plain: "Empieza con {count}: toca las que quieras guardar en tu Vocabulario.",
+          keep: "Guardar «{word}»",
+          kept: "«{word}» ya está guardada",
+          harder: "Más difíciles",
+          failed: "Esa no se ha guardado. Tócala otra vez.",
+          later: "Más tarde",
+        },
         ask: {
-          body: "Empieza aquí: escribe en el buscador una palabra que quieras aprender y búscala.",
+          body: "Ahora una tuya: escribe en el buscador una palabra que quieras aprender y búscala.",
         },
         keep: {
           body: "Guárdala: la palabra entra en tu Vocabulario y te la traeré de vuelta justo antes de que la olvides.",
@@ -3567,7 +3581,7 @@ const spanish: TranslationDictionary = {
 },
     egg: {
       title: "Compañeros en el huevo",
-      note: "Lleva un huevo contigo: eclosiona con las palabras que guardas. 3 para el primero, 9 para el segundo, 27 para el tercero y 81 para cada uno de los siguientes. El cascarón va revelando poco a poco quién hay dentro. Nunca se venden por separado.",
+      note: "Tu primer huevo es un regalo de Yumi. Lleva un huevo contigo: eclosiona con las palabras que guardas. 3 para el primero, 9 para el segundo, 27 para el tercero y 81 para cada uno de los siguientes. El cascarón va revelando poco a poco quién hay dentro. Nunca se venden por separado.",
       collected: "{count} / {total} nacidos",
       locked: "Aún en el huevo",
       hint: "Guarda {needed} palabras y del huevo saldrá un compañero que aún no conoces.",

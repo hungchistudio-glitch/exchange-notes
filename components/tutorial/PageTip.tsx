@@ -12,6 +12,7 @@ import {
 
 import useTranslation from "@/hooks/i18n/useTranslation";
 import type { InterfaceMode } from "@/lib/appPreferences";
+import { subscribeToHomeMoments } from "@/lib/home/homeMoments";
 import {
   getCoachArmedEdition,
   getServerCoachArmedEdition,
@@ -20,11 +21,14 @@ import {
 } from "@/lib/home/tutorialCoach";
 import type { TranslationDictionary } from "@/lib/i18n/types";
 import { insideIphoneApp } from "@/lib/pocket/device";
+import { eggNeeds } from "@/lib/shop/companionCollection";
+import { useFamily } from "@/lib/shop/family";
 
 import type { CoachTarget } from "./CoachLight";
 import styles from "./TutorialCoach.module.css";
 
 const CoachLight = lazy(() => import("./CoachLight"));
+const CoachWords = lazy(() => import("./CoachWords"));
 
 /* =========================================================
    A one-time tip, said where a thing is first met
@@ -42,6 +46,12 @@ const CoachLight = lazy(() => import("./CoachLight"));
    already. A tip can wait for its thing to be on the screen (`present`:
    the feed tip, for a capsule to feed) and light it (`point`).
 
+   Chi, 2026-12-28 (18 個沒拿過蛋的舊帳號也補送): a reader whose tour was
+   over before first eggs were given finds theirs on Home (`egg`), with the
+   tour's own word cards to hatch it. It comes before everything else, stays
+   until the egg is opened or put off, and is the one tip that is not only a
+   line and a key.
+
    One small card, one key to put it away, nothing waited for. One tip a
    visit: a page with two says the second the next time it is opened (Chi:
    一次只出現一個).
@@ -49,7 +59,7 @@ const CoachLight = lazy(() => import("./CoachLight"));
    Per device, like the tour (lib/home/tutorialCoach.ts).
    ========================================================= */
 
-type TipKey = keyof Pick<
+type LineKey = keyof Pick<
   TranslationDictionary["tutorial"]["coach"]["steps"],
   | "meet"
   | "feed"
@@ -66,6 +76,7 @@ type TipKey = keyof Pick<
   | "readings"
   | "pocket"
 >;
+type TipKey = "egg" | LineKey;
 
 type Tip = {
   key: TipKey;
@@ -76,6 +87,8 @@ type Tip = {
   iphoneApp?: boolean;
   /** Only for a reader who started the tour at the sixth edition or later. */
   newcomer?: boolean;
+  /** Only while the reader's first egg waits for its words, or to be opened. */
+  firstEgg?: boolean;
   /** Said only once something matching this is on the page. */
   present?: string;
   /** What it names, lit while it is up (CoachLight). */
@@ -87,6 +100,7 @@ const NEWCOMER_EDITION = 6;
 
 /** In order: on a page with two, the second waits for the next visit. */
 export const PAGE_TIPS: readonly Tip[] = [
+  { key: "egg", route: "/home", firstEgg: true, point: ['[data-coach-target="egg"]'] },
   { key: "meet", route: "/home", mode: "standard" },
   {
     key: "feed",
@@ -207,21 +221,38 @@ export default function PageTip({
     getServerCoachArmedEdition,
   );
   const cardRef = useRef<HTMLDivElement>(null);
+  /* Only once the account has answered: none known of is not none. */
+  const { egg, told } = useFamily();
+  const firstEgg = told && egg?.needed === eggNeeds(0);
 
   /* A tip put away on this visit: the page is left alone until the next. */
   const [quietOn, setQuietOn] = useState<string | null>(null);
+  /* The egg is enough for one visit: nothing comes up after it, not even
+     under the reveal of who was in it, when it is gone and not yet seen. */
+  const [eggOn, setEggOn] = useState<string | null>(null);
   const [visit, setVisit] = useState(pathname);
   if (visit !== pathname) {
     setVisit(pathname);
     setQuietOn(null);
+    setEggOn(null);
   }
 
+  /* Opened: what the tip was for. */
+  useEffect(
+    () =>
+      subscribeToHomeMoments((moment) => {
+        if (moment === "egg-hatched") markTipSeen("egg");
+      }),
+    [],
+  );
   const candidates = PAGE_TIPS.filter(
     (candidate) =>
       candidate.route === pathname &&
       (!candidate.mode || candidate.mode === interfaceMode) &&
       (!candidate.iphoneApp || iphoneApp) &&
       (!candidate.newcomer || armed >= NEWCOMER_EDITION) &&
+      (!candidate.firstEgg || firstEgg) &&
+      (candidate.firstEgg || eggOn !== pathname) &&
       !seen.includes(candidate.key),
   );
   /* The one tip on this page that waits for something, watched while it is
@@ -233,6 +264,8 @@ export default function PageTip({
       ? undefined
       : candidates.find((candidate) => !candidate.present || present);
 
+  if (tip?.firstEgg && eggOn !== pathname) setEggOn(pathname);
+
   const shown = tip?.key ?? null;
   useEffect(() => {
     setShownTip(shown);
@@ -241,13 +274,18 @@ export default function PageTip({
 
   if (!tip) return null;
 
-  const stepCopy = copy.steps[tip.key];
-  const tasks = "tasks" in stepCopy ? Object.values(stepCopy.tasks) : null;
+  const putAway = () => {
+    markTipSeen(tip.key);
+    setQuietOn(pathname);
+  };
+  const stepCopy = tip.key === "egg" ? null : copy.steps[tip.key];
+  const tasks = tip.key === "meet" ? Object.values(copy.steps.meet.tasks) : null;
   /* Where the tour's own card stands on each page: the foot of Home, the
-     top of Cosmic's Home (whose foot is the core) and of the shop (whose
-     own bar is where the dock would be), above the dock elsewhere. */
+     top of Cosmic's Home (whose foot is the core; the egg's word cards
+     leave Yumi in view) and of the shop (whose own bar is where the dock
+     would be), above the dock elsewhere. */
   const placement =
-    pathname === "/shop" || (pathname === "/home" && interfaceMode === "yumi-cosmic")
+    pathname === "/shop" || (pathname === "/home" && interfaceMode === "yumi-cosmic" && tip.key !== "egg")
       ? ""
       : pathname === "/home"
         ? ` ${styles.foot}`
@@ -263,7 +301,19 @@ export default function PageTip({
           data-page-tip={tip.key}
           data-yumi-protected=""
         >
-          <p className={styles.body}>{stepCopy.body}</p>
+          {stepCopy ? (
+            <p className={styles.body}>{stepCopy.body}</p>
+          ) : (
+            <Suspense fallback={<div className={styles.wordsRoom} />}>
+              <CoachWords
+                keys={
+                  <button type="button" className={styles.skipStep} onClick={putAway}>
+                    {copy.steps.words.later}
+                  </button>
+                }
+              />
+            </Suspense>
+          )}
           {tasks ? (
             <ol className={styles.tasks}>
               {tasks.map((task, at) => (
@@ -276,18 +326,13 @@ export default function PageTip({
               ))}
             </ol>
           ) : null}
-          <div className={styles.keys}>
-            <button
-              type="button"
-              className={styles.next}
-              onClick={() => {
-                markTipSeen(tip.key);
-                setQuietOn(pathname);
-              }}
-            >
-              {copy.tipDismiss}
-            </button>
-          </div>
+          {stepCopy ? (
+            <div className={styles.keys}>
+              <button type="button" className={styles.next} onClick={putAway}>
+                {copy.tipDismiss}
+              </button>
+            </div>
+          ) : null}
         </div>
       </aside>
 

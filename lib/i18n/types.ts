@@ -608,6 +608,28 @@ export type TranslationDictionary = {
          * checklist ticked as each happens. `tasks` are its three lines.
          */
         meet: { body: string; tasks: { open: string; turn: string; enter: string } };
+        /**
+         * The first step (seventh edition, Chi, 2026-12-28: 導覽第一步直接給
+         * 字卡): words kept with a tap each, and the reader's first egg
+         * hatches. Home's tip for a first egg still waiting says the same.
+         * `body`, `left` and `met` take {count}, the words still to go;
+         * `met` {name}, who came home from the landing page; `plain` is for
+         * a reader with no first egg; `keep` and `kept` name a card, {word}.
+         */
+        words: {
+          body: string;
+          leftOne: string;
+          leftOther: string;
+          metOne: string;
+          metOther: string;
+          ready: string;
+          plain: string;
+          keep: string;
+          kept: string;
+          harder: string;
+          failed: string;
+          later: string;
+        };
         ask: { body: string };
         /** tag: the few words on the light over the search sheet's Save. */
         keep: { body: string; tag: string };

@@ -534,8 +534,22 @@ const english: TranslationDictionary = {
             enter: "Turn to Search and tap it to go in",
           },
         },
+        words: {
+          body: "This egg is my gift. Pick {count} words to remember, and it hatches.",
+          leftOne: "{count} more word, and it hatches.",
+          leftOther: "{count} more words, and it hatches.",
+          metOne: "{name} is inside this egg. Pick {count} more word, and you meet again.",
+          metOther: "{name} is inside this egg. Pick {count} more words, and you meet again.",
+          ready: "It’s ready! Tap the egg beside me.",
+          plain: "Start with {count}: tap words to keep in your Vocabulary.",
+          keep: "Keep “{word}”",
+          kept: "“{word}” is kept",
+          harder: "Harder words",
+          failed: "That one wasn’t saved. Tap it again.",
+          later: "Maybe later",
+        },
         ask: {
-          body: "Start here: type a word you want to learn into the search field and look it up.",
+          body: "Now one of your own: type a word you want to learn into the search field and look it up.",
         },
         keep: {
           body: "Save it: the word goes into your Vocabulary, and I’ll bring it back just before you’d forget it.",
@@ -3571,7 +3585,7 @@ const english: TranslationDictionary = {
 },
     egg: {
       title: "Companions in an egg",
-      note: "Keep an egg with you and it hatches with the words you keep: 3 for your first, 9 for the second, 27 for the third, 81 for every one after. Who is inside, the shell lets out little by little. Never sold on their own.",
+      note: "Your first egg is a gift from Yumi. Keep an egg with you and it hatches with the words you keep: 3 for your first, 9 for the second, 27 for the third, 81 for every one after. Who is inside, the shell lets out little by little. Never sold on their own.",
       collected: "{count} / {total} hatched",
       locked: "Still in the egg",
       hint: "Keep {needed} words, and an egg hatches a companion you have not met.",

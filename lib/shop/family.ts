@@ -44,9 +44,11 @@ type Family = {
   egg: EggState | null;
   /** What has been said about each already: the size it had, and the day last kept. */
   seen: Readonly<Record<string, Seen>>;
+  /** Whether the account has answered since the page opened: until then no egg only means none heard of. */
+  told: boolean;
 };
 
-const NONE: Family = { companions: {}, friends: [], unsent: [], unsentForms: {}, egg: null, seen: {} };
+const NONE: Family = { companions: {}, friends: [], unsent: [], unsentForms: {}, egg: null, seen: {}, told: false };
 let family: Family = NONE;
 let hydrated = false;
 let keeping = true;
@@ -102,7 +104,7 @@ function hydrate() {
     for (const [id, stage] of Object.entries(isRecord(kept.unsentForms) ? kept.unsentForms : {})) {
       if (Number.isInteger(stage) && (stage as number) >= 0 && (stage as number) <= LAST_STAGE) unsentForms[id] = stage as GrowthStage;
     }
-    family = { companions, friends: pairs(kept.friends), unsent: pairs(kept.unsent), unsentForms, egg: null, seen };
+    family = { companions, friends: pairs(kept.friends), unsent: pairs(kept.unsent), unsentForms, egg: null, seen, told: false };
     tellPieces();
   } catch {
     // Nothing kept, or something else's: the account will say.
@@ -144,12 +146,19 @@ export function tellFamily(state: Pick<WardrobeState, "companions" | "friends" |
     else seen[id] = here ?? { stage: stageOf(one.words), day, assumed: true };
   }
   const before = family.egg;
-  become({ companions: state.companions, friends, unsent, unsentForms, egg: state.egg, seen });
+  become({ companions: state.companions, friends, unsent, unsentForms, egg: state.egg, seen, told: true });
   tellPieces();
   tellEgg(state.egg);
   noteEgg(before, state.egg);
   if (unsent.length) sendFriends();
   if (Object.keys(unsentForms).length) sendForms();
+}
+
+/** Asks the account who lives with her now and how far the egg has come. Without a signal, nothing changes. */
+export async function askFamily(): Promise<void> {
+  if (!keeping) return;
+  const [{ createSupabaseWallet }, { createClient }] = await Promise.all([import("./wallet"), import("@/lib/supabase/client")]);
+  tellFamily(await createSupabaseWallet(createClient()).load());
 }
 
 let sendingForms = 0;
@@ -180,7 +189,7 @@ export function familyForPreview(next: Partial<Pick<Family, "companions" | "frie
   hydrated = true;
   keeping = false;
   const before = family.egg;
-  become({ ...NONE, ...next });
+  become({ ...NONE, ...next, told: true });
   tellPieces();
   tellEgg(family.egg);
   noteEgg(before, family.egg);

@@ -54,9 +54,19 @@
     `private.yumi_egg_needs`: how many have hatched says which it is). The
     database counts them from the energy ledger's `save` entries and decides
     (`private.hatch_yumi_egg`); the page only asks. One egg at a time; it
-    leaves the wardrobe when it hatches, until all seven have come. A reader
-    who hatched one on the landing page is given their first egg with that one
-    inside (`public.claim_landing_egg`, 2026-12-25): never a second gift.
+    leaves the wardrobe when it hatches, until all seven have come.
+  - **The first egg is a gift, to everyone** (Chi, 2026-12-28: 每個新帳號都
+    送第一顆蛋 · 沒拿過蛋的舊帳號也補送): the database lays it as onboarding
+    is finished (`private.give_first_egg`, a trigger on `profiles`), never
+    twice, charging nothing; `yumi_eggs.gift` says how an egg came. Whoever
+    was hatched on the landing page moves into it while it waits
+    (`public.claim_landing_egg`, 2026-12-25). The tour's first step fills it
+    (`components/tutorial/CoachWords.tsx`: six words, a tap keeps one, the
+    third opens it); a reader whose tour is long over is shown the same cards
+    once on Home (the `egg` tip in `PageTip.tsx`). The egg on the shelf, at
+    its price, is the second. `*_first_egg_for_everyone.sql` goes in
+    **before** the merge; `supabase/tests/first_egg.sql` checks it and rolls
+    back.
   - **Who is inside is drawn when it is laid, and let out by thirds** (維持
     隨機，加上線索): after a third of its words the shell begins to take their
     colour (`egg.tone`), after two their voice can be heard (`egg.voice`,

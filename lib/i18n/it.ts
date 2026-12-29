@@ -533,8 +533,22 @@ const italian: TranslationDictionary = {
             enter: "Gira fino a «Cerca» e toccalo per entrare",
           },
         },
+        words: {
+          body: "Quest’uovo è un mio regalo. Scegli {count} parole e si schiude.",
+          leftOne: "Ancora {count} parola e si schiude.",
+          leftOther: "Ancora {count} parole e si schiude.",
+          metOne: "{name} è in quest’uovo. Ancora {count} parola e vi ritroverete.",
+          metOther: "{name} è in quest’uovo. Ancora {count} parole e vi ritroverete.",
+          ready: "È pronto! Tocca l’uovo accanto a me.",
+          plain: "Comincia con {count}: tocca le parole da tenere nel Vocabolario.",
+          keep: "Conserva «{word}»",
+          kept: "«{word}» è conservata",
+          harder: "Più difficili",
+          failed: "Quella non è stata salvata. Toccala di nuovo.",
+          later: "Più tardi",
+        },
         ask: {
-          body: "Inizia da qui: scrivi nella barra di ricerca una parola che vuoi imparare e cercala.",
+          body: "Ora una tua: scrivi nella barra di ricerca una parola che vuoi imparare e cercala.",
         },
         keep: {
           body: "Salvala: la parola entra nel tuo Vocabolario e te la riporterò poco prima che tu la dimentichi.",
@@ -3362,7 +3376,7 @@ const italian: TranslationDictionary = {
 },
     egg: {
       title: "Compagni nell’uovo",
-      note: "Tieni un uovo con te: si schiude con le parole che conservi. 3 per il primo, 9 per il secondo, 27 per il terzo, poi 81 ogni volta. Chi c’è dentro, il guscio lo svela a poco a poco. Mai venduti da soli.",
+      note: "Il tuo primo uovo è un regalo di Yumi. Tieni un uovo con te: si schiude con le parole che conservi. 3 per il primo, 9 per il secondo, 27 per il terzo, poi 81 ogni volta. Chi c’è dentro, il guscio lo svela a poco a poco. Mai venduti da soli.",
       collected: "{count} / {total} nati",
       locked: "Ancora nell’uovo",
       hint: "Conserva {needed} parole e dall’uovo esce un compagno che non conosci ancora.",

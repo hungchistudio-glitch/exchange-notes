@@ -531,8 +531,22 @@ const traditionalChinese: TranslationDictionary = {
             enter: "轉到「搜尋」，點一下進去",
           },
         },
+        words: {
+          body: "第一顆蛋是我送你的。點 {count} 個想記住的字，牠就會孵出來。",
+          leftOne: "再 {count} 個字，牠就孵出來了。",
+          leftOther: "再 {count} 個字，牠就孵出來了。",
+          metOne: "{name}就在這顆蛋裡。再點 {count} 個想記住的字，就能重逢。",
+          metOther: "{name}就在這顆蛋裡。再點 {count} 個想記住的字，就能重逢。",
+          ready: "可以孵化了！點一下我身旁的蛋。",
+          plain: "先收 {count} 個字：點你想記住的，就會進你的單字庫。",
+          keep: "收藏「{word}」",
+          kept: "「{word}」已收藏",
+          harder: "換難一點的",
+          failed: "剛才那個字沒存起來，再點一次。",
+          later: "晚點再說",
+        },
         ask: {
-          body: "從這裡開始：在搜尋列打一個你想學的字，查查看。",
+          body: "換你自己的字：在搜尋列打一個想學的字，查查看。",
         },
         keep: {
           body: "存起來：這個字會進你的單字庫，快忘的時候我會帶它回來給你複習。",
@@ -3529,7 +3543,7 @@ const traditionalChinese: TranslationDictionary = {
 },
     egg: {
       title: "蛋裡的夥伴",
-      note: "買一顆蛋帶在身邊，收藏單字就會孵化：第一顆 3 個字，第二顆 9 個，第三顆 27 個，之後每顆 81 個。是誰在裡面，蛋殼會慢慢透露；不另外販售。",
+      note: "第一顆蛋是 Yumi 送你的。蛋帶在身邊，收藏單字就會孵化：第一顆 3 個字，第二顆 9 個，第三顆 27 個，之後每顆 81 個。是誰在裡面，蛋殼會慢慢透露；不另外販售。",
       collected: "已孵出 {count} / {total}",
       locked: "還在蛋裡",
       hint: "收藏 {needed} 個字，就能孵出一隻還沒見過的夥伴。",

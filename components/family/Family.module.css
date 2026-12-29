@@ -9,6 +9,7 @@
 .album,
 .egg,
 .eggStanding,
+.momentEgg,
 .lookKey,
 .petKey,
 .fan {
@@ -26,7 +27,7 @@
   --f-veil: #f7f9fc;
 }
 
-:global(html[data-interface-mode="yumi-cosmic"]) :is(.closeUp, .note, .album, .egg, .eggStanding, .lookKey, .petKey, .fan) {
+:global(html[data-interface-mode="yumi-cosmic"]) :is(.closeUp, .note, .album, .egg, .eggStanding, .momentEgg, .lookKey, .petKey, .fan) {
   --f-ink: var(--cosmic-ink, #e4ecee);
   --f-muted: var(--cosmic-muted, #a9b7bd);
   --f-card: #101820;
@@ -763,8 +764,8 @@
   opacity: 0;
   pointer-events: none;
 }
-.note[data-landed] .momentGlow { animation: egg-moment-flash 900ms ease-out both; }
-.note[data-moment="ready"][data-landed] .momentGlow {
+.momentEgg[data-landed] .momentGlow { animation: egg-moment-flash 900ms ease-out both; }
+.momentEgg[data-full][data-landed] .momentGlow {
   animation:
     egg-moment-flash-stay 900ms ease-out both,
     egg-moment-breathe 2.4s ease-in-out 900ms infinite;
@@ -797,9 +798,9 @@
   stroke-width: 8;
   opacity: 0;
 }
-.note[data-landed] .momentCrackLight { opacity: 0.4; }
-.note[data-moment="ready"][data-landed] .momentCrackLine { stroke: #f7fbff; }
-.note[data-moment="ready"][data-landed] .momentCrackLight { opacity: 0.95; }
+.momentEgg[data-landed] .momentCrackLight { opacity: 0.4; }
+.momentEgg[data-full][data-landed] .momentCrackLine { stroke: #f7fbff; }
+.momentEgg[data-full][data-landed] .momentCrackLight { opacity: 0.95; }
 
 /* A full egg says so only after its knocks (the last word till then); its keys come with the words. */
 .note[data-moment] .noteText,
@@ -878,7 +879,7 @@
   .momentGlow,
   .note[data-moment] :is(.noteText, .noteGo, .noteClose),
   :is(.egg, .eggStanding)[data-pointed]::after { animation: none !important; }
-  .note[data-moment="ready"][data-landed] .momentGlow { opacity: 0.5; }
+  .momentEgg[data-full][data-landed] .momentGlow { opacity: 0.5; }
   .momentCrack path { transition: none; }
 }
 

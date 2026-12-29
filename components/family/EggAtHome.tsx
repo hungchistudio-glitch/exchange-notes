@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import useTranslation from "@/hooks/i18n/useTranslation";
+import { announceHomeMoment } from "@/lib/home/homeMoments";
 import { fill } from "@/lib/i18n/format";
 import { seat, seatInTurn, seatsFor, type Seat } from "@/lib/shop/besideHer";
 import { EGG_ID, HATCHLING_ITEMS, hatchlingItem } from "@/lib/shop/companionCollection";
@@ -245,6 +246,13 @@ export default function EggAtHome({ egg, shown, scene, outfit, hatchlings }: {
     }
   }
 
+  /** Seen: the tour's first step was waiting for this (tutorial/CoachWords.tsx). */
+  function letGo() {
+    tell();
+    setHatched(null);
+    announceHomeMoment("egg-hatched");
+  }
+
   const item = hatchlingItem(hatched?.id);
   const label = phase === "failed" ? copy.eggFailed : phase === "opening" ? shop.egg.hatching : copy.eggOpen;
   return (
@@ -259,6 +267,7 @@ export default function EggAtHome({ egg, shown, scene, outfit, hatchlings }: {
           data-shown={shown ? "true" : "false"}
           data-opening={phase === "opening" ? "true" : undefined}
           data-pointed={pointed || undefined}
+          data-coach-target="egg"
           tabIndex={shown ? 0 : -1}
           aria-hidden={!shown}
           aria-busy={phase === "opening"}
@@ -282,6 +291,7 @@ export default function EggAtHome({ egg, shown, scene, outfit, hatchlings }: {
           data-shown={shown ? "true" : "false"}
           data-opening={phase === "opening" ? "true" : undefined}
           data-pointed={pointed || undefined}
+          data-coach-target="egg"
           tabIndex={shown ? 0 : -1}
           aria-hidden={!shown}
           aria-busy={phase === "opening"}
@@ -320,8 +330,8 @@ export default function EggAtHome({ egg, shown, scene, outfit, hatchlings }: {
               />
             )}
             onHatched={tell}
-            onCarryOn={() => { tell(); setHatched(null); }}
-            onClose={() => { tell(); setHatched(null); }}
+            onCarryOn={letGo}
+            onClose={letGo}
           />
         </Suspense>
       )}

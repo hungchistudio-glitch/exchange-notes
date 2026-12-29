@@ -533,8 +533,22 @@ const french: TranslationDictionary = {
             enter: "Tourne jusqu’à « Rechercher » et touche-le pour entrer",
           },
         },
+        words: {
+          body: "Cet œuf est mon cadeau. Choisis {count} mots à garder, et il éclot.",
+          leftOne: "Encore {count} mot, et il éclot.",
+          leftOther: "Encore {count} mots, et il éclot.",
+          metOne: "{name} est dans cet œuf. Encore {count} mot, et vous vous retrouvez.",
+          metOther: "{name} est dans cet œuf. Encore {count} mots, et vous vous retrouvez.",
+          ready: "Il est prêt ! Touche l’œuf à côté de moi.",
+          plain: "Commence par {count} : touche les mots à garder dans ton Vocabulaire.",
+          keep: "Garder « {word} »",
+          kept: "« {word} » est gardé",
+          harder: "Plus difficiles",
+          failed: "Celui-là n’est pas enregistré. Touche-le encore une fois.",
+          later: "Plus tard",
+        },
         ask: {
-          body: "Commence ici : tape dans la barre de recherche un mot que tu veux apprendre, et cherche-le.",
+          body: "Maintenant, un mot à toi : tape dans la barre de recherche un mot que tu veux apprendre, et cherche-le.",
         },
         keep: {
           body: "Garde-le : le mot entre dans ton Vocabulaire, et je te le ramènerai juste avant que tu l’oublies.",
@@ -3362,7 +3376,7 @@ const french: TranslationDictionary = {
 },
     egg: {
       title: "Compagnons dans l’œuf",
-      note: "Gardez un œuf avec vous : il éclot avec les mots que vous gardez. 3 pour le premier, 9 pour le deuxième, 27 pour le troisième, puis 81 à chaque fois. La coquille laisse deviner peu à peu qui s’y cache. Jamais vendus seuls.",
+      note: "Votre premier œuf est un cadeau de Yumi. Gardez un œuf avec vous : il éclot avec les mots que vous gardez. 3 pour le premier, 9 pour le deuxième, 27 pour le troisième, puis 81 à chaque fois. La coquille laisse deviner peu à peu qui s’y cache. Jamais vendus seuls.",
       collected: "{count} / {total} éclos",
       locked: "Encore dans l’œuf",
       hint: "Gardez {needed} mots, et un œuf libère un compagnon que vous ne connaissez pas.",
