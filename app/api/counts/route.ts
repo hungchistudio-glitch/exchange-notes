@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { FUNNEL_EVENTS, isFunnelEvent, type FunnelEvent, type FunnelNumbers } from "@/lib/analytics/funnel";
-import { isSameOrigin, readSmallJson } from "@/lib/http/sameOrigin";
+import { isLiveSite, isSameOrigin, readSmallJson } from "@/lib/http/sameOrigin";
 import { isLanguageCode } from "@/lib/languages";
 import { isAppOwner } from "@/lib/reports";
 import { createClient } from "@/lib/supabase/server";
@@ -12,7 +12,8 @@ import { createServiceClient } from "@/lib/supabase/service";
 
    POST  adds one to a step before sign-up. Open to anyone, because the
          people it counts have no account. The request's address, browser
-         and cookies are not read, let alone stored.
+         and cookies are not read, let alone stored. Only the live site's
+         count: a build being tried out answers the same and adds nothing.
    GET   the owner reads the last days' totals; anyone else is told no.
    ========================================================= */
 
@@ -22,6 +23,8 @@ export async function POST(request: Request) {
   if (!isSameOrigin(request)) return new NextResponse(null, { status: 403 });
   const body = await readSmallJson(request, 200);
   if (!body || !isFunnelEvent(body.event)) return new NextResponse(null, { status: 400 });
+
+  if (!isLiveSite(request)) return new NextResponse(null, { status: 204, headers: NO_STORE });
 
   const { error } = await createServiceClient().rpc("count_funnel_event", {
     p_event: body.event,

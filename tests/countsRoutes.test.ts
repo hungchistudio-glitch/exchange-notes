@@ -32,6 +32,16 @@ describe("the counting and crash routes", () => {
     expect(rpc).toHaveBeenCalledTimes(1);
   });
 
+  it("counts nothing from a build being tried out, on a computer or a preview", async () => {
+    for (const origin of ["http://127.0.0.1:3421", "http://localhost:3000", "https://exchange-notes-app-git-branch.vercel.app"]) {
+      const headers = { "Content-Type": "application/json", host: new URL(origin).host, origin };
+      const tried = (path: string, body: unknown) => new Request(`${origin}${path}`, { method: "POST", headers, body: JSON.stringify(body) });
+      expect((await counts.POST(tried("/api/counts", { event: "landing_view", language: "ja" }))).status).toBe(204);
+      expect((await crashes.POST(tried("/api/crashes", { kind: "error", message: "TypeError", page: "/", browser: "Safari", stack: "", version: "" }))).status).toBe(204);
+    }
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it("gives the same crash of another build the same fingerprint", async () => {
     const body = { kind: "error", message: "TypeError: x is not a function", page: "/", browser: "Safari · iOS" };
     await crashes.POST(post("/api/crashes", { ...body, stack: "at draw (/_next/a1.js:12:34)", version: "aa" }));

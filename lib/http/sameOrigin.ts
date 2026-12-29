@@ -1,3 +1,5 @@
+import { SITE_ORIGIN } from "@/lib/site";
+
 /**
  * Whether a request came from this site's own pages.
  *
@@ -16,6 +18,18 @@ export function isSameOrigin(request: Request): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Whether the live site itself was asked, and not a build on somebody's own
+ * computer or a preview. Those write to the same database, and until
+ * 2026-12-28 every landing page opened to test one was counted as a visitor.
+ *
+ * Told by the address asked for, not by VERCEL_ENV: that does not reach the
+ * runtime unless a project setting exposes it (lib/reviewRoutes.ts).
+ */
+export function isLiveSite(request: Request): boolean {
+  return (request.headers.get("host") ?? new URL(request.url).host) === new URL(SITE_ORIGIN).host;
 }
 
 /** A small JSON body, or null when it is too long or is not JSON. */

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 
 import { parseCrash } from "@/lib/crash/report";
-import { isSameOrigin, readSmallJson } from "@/lib/http/sameOrigin";
+import { isLiveSite, isSameOrigin, readSmallJson } from "@/lib/http/sameOrigin";
 import { isAppOwner, type ClientCrash } from "@/lib/reports";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -12,7 +12,7 @@ import { createServiceClient } from "@/lib/supabase/service";
    Crashes on readers' screens (lib/crash/report.ts)
 
    POST   any page of the site sends one, signed in or not. No account is
-          looked up and none is stored.
+          looked up and none is stored, and only the live site's are kept.
    GET    the owner reads the open ones, latest first.
    PATCH  the owner marks one done. It opens again by itself if it turns up
           in a newer build.
@@ -35,6 +35,7 @@ export async function POST(request: Request) {
   const body = await readSmallJson(request, 8_000);
   const crash = body && parseCrash(body);
   if (!crash) return new NextResponse(null, { status: 400 });
+  if (!isLiveSite(request)) return new NextResponse(null, { status: 204, headers: NO_STORE });
 
   /* The same crash in the next build has other line numbers, so it is told
      by its message and the shape of its stack, not by where exactly. */
