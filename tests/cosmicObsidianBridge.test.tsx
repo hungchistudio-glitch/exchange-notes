@@ -19,6 +19,7 @@ const state = vi.hoisted(() => ({
   modeTransition: null as string | null,
   loading: false,
   unread: 4,
+  due: 12,
 }));
 
 vi.mock("@/hooks/preferences/useInterfaceLanguage", () => ({ default: () => "english" }));
@@ -32,7 +33,7 @@ vi.mock("@/contexts/LearningLanguageContext", () => ({
 vi.mock("@/contexts/VocabularyContext", () => ({
   useVocabulary: () => ({ items: Array.from({ length: 1234 }, (_, i) => ({ id: String(i) })), loading: state.loading }),
 }));
-vi.mock("@/hooks/useVocabularyStats", () => ({ default: () => ({ reviewStats: { due: 12 } }) }));
+vi.mock("@/hooks/useVocabularyStats", () => ({ default: () => ({ reviewStats: { due: state.due } }) }));
 vi.mock("@/hooks/messages/useUnreadMessageCount", () => ({ default: () => ({ unreadCount: state.unread }) }));
 vi.mock("@/components/cosmic/CosmicHomeYumi", () => ({
   default: ({ shrink, fit }: { shrink?: boolean; fit?: string }) => (
@@ -65,6 +66,7 @@ beforeEach(() => {
   state.modeTransition = null;
   state.loading = false;
   state.unread = 4;
+  state.due = 12;
   try {
     window.localStorage.clear();
   } catch {
@@ -74,6 +76,42 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe("today's cards, one tap away (Chi, 2026-12-28)", () => {
+  const reviewKey = () => screen.queryByRole("link", { name: /Review today's/, hidden: true });
+
+  it("is one lit key with how many and what each pays, and is not there with none due", () => {
+    const first = deck();
+    expect(reviewKey()).toHaveAttribute("href", "/review");
+    expect(reviewKey()).toHaveTextContent("Review today's 12 words+3 a word");
+    first.unmount();
+
+    state.due = 1;
+    const one = deck();
+    expect(reviewKey()).toHaveTextContent("Review today's 1 word+3 a word");
+    one.unmount();
+
+    state.due = 0;
+    const none = deck();
+    expect(reviewKey()).toBeNull();
+    none.unmount();
+
+    // Nothing is said of a library that is still loading.
+    state.due = 12;
+    state.loading = true;
+    deck();
+    expect(reviewKey()).toBeNull();
+  });
+
+  it("steps aside while the six are out round her", () => {
+    const { key } = deck();
+    expect(reviewKey()).not.toHaveAttribute("inert");
+    fireEvent.click(key);
+    expect(reviewKey()).toHaveAttribute("inert");
+    fireEvent.click(key);
+    expect(reviewKey()).not.toHaveAttribute("inert");
+  });
 });
 
 describe("the home's arrival, one owner", () => {

@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 
-import { createPreviewHangyumi, createPreviewSaveWord } from "@/lib/hangyumi/service";
+import { OWN_PRACTICE_WORDS, createPreviewHangyumi, createPreviewSaveWord } from "@/lib/hangyumi/service";
 import type { LanguageCode } from "@/lib/languages";
 import { shopItem, type YumiOutfit } from "@/lib/shop/catalog";
 import { tellSouls } from "@/lib/yumi3d/souls/world";
@@ -10,7 +10,7 @@ import { tellSouls } from "@/lib/yumi3d/souls/world";
 import HangyumiGame, { type GameKind } from "./HangyumiGame";
 
 /** The game against the in-memory service and its practice words. */
-export default function HangyumiGameReview({ learningLanguage, earnedToday, game = "hangyumi", streak = 0, voyages = 0, wins = 0, walletDelayMs = 0, wear = "beret", grown = 0 }: {
+export default function HangyumiGameReview({ learningLanguage, earnedToday, game = "hangyumi", streak = 0, voyages = 0, wins = 0, walletDelayMs = 0, wear = "beret", grown = 0, own = false }: {
   learningLanguage: LanguageCode;
   earnedToday: number;
   game?: GameKind;
@@ -25,8 +25,13 @@ export default function HangyumiGameReview({ learningLanguage, earnedToday, game
   /** What she has on, by its ids, and how far whoever lives with her has grown. */
   wear?: string;
   grown?: number;
+  /** With a few words of the reader's own due today, which come first. */
+  own?: boolean;
 }) {
-  const service = useMemo(() => createPreviewHangyumi({ earnedToday, streak, voyages, wins }), [earnedToday, streak, voyages, wins]);
+  const service = useMemo(
+    () => createPreviewHangyumi({ earnedToday, streak, voyages, wins, own: own ? OWN_PRACTICE_WORDS : [] }),
+    [earnedToday, streak, voyages, wins, own],
+  );
   /* The preview's wardrobe, in memory: what she wears, and what a relic changes. */
   const [first] = useState(() => {
     const ids = wear.split(",").filter(id => shopItem(id));

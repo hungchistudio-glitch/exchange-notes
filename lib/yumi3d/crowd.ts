@@ -21,6 +21,8 @@ import type { Stand } from "./realism/floorShade";
      stood, the others to either side, smaller and further back.
    - Only when there is no room left does a small one climb onto a bigger
      one, a rider on its back.
+   - All of it as she is seen at rest, and small enough for her stage
+     (Chi, 2026-12-28: 三隻寵物一起縮小一點，像一般模式那樣並排).
 
    `arrange` is the arithmetic, and the tests read it. `Seat` puts a form
    there: a group the form's own group is put in, so the soul (souls/soul.ts),
@@ -59,6 +61,24 @@ export type Spot = {
   /** A rider's host. */
   host?: string;
 };
+
+/**
+ * How she is seen as she rests. Yumi Cosmic's home shows her from three
+ * quarters, and everyone beside her turned with her: the one in the back row
+ * on the left was swept in behind the one in front of it, and a guardian on
+ * the right out past the edge.
+ */
+export type Stage = {
+  /** How far round she is turned, about Y. */
+  turn: number;
+  /** How much of the picture there is to either side of her, in her frame. */
+  room: number;
+};
+const OPEN: Stage = { turn: 0, room: Infinity };
+/** How far off the camera is, in her frame (scene.ts): what stands further back is seen nearer the middle. */
+const CAMERA_AWAY = 18;
+/** Never smaller than this, however little room there is. */
+const SMALLEST = 0.6;
 
 const OUTSIDE = SHELL_RADIUS + TUBE_RADIUS;
 /** Where a form lying on her ring has its origin, out from her middle. */
@@ -117,10 +137,38 @@ export function freeOnRing(wanted: number, half: number, taken: readonly Taken[]
 }
 
 /**
- * Where each of them goes. `wants` in the order they have their pick (the
- * order she puts things on); `taken`, the ring's places already worn.
+ * The places on the ground, turned back by as much as she is turned, so they
+ * are seen where they were meant to be, everyone facing out; and all of them
+ * smaller and closer in by the same amount when the picture is too narrow.
  */
-export function arrange(wants: readonly Want[], taken: readonly Taken[] = []): Spot[] {
+function onStage(spots: Spot[], places: ReadonlyMap<string, Place>, { turn, room }: Stage): Spot[] {
+  if (!turn && room === Infinity) return spots;
+  let needed = 0;
+  for (const { key, kind, at, scale } of spots) {
+    if (kind !== "ground" && kind !== "behind") continue;
+    const { min, max } = places.get(key)!;
+    const near = CAMERA_AWAY / (CAMERA_AWAY - at[2]);
+    needed = Math.max(needed, (at[0] + max[0] * scale) * near, -(at[0] + min[0] * scale) * near);
+  }
+  const k = needed > room ? Math.max(SMALLEST, room / needed) : 1;
+  const c = Math.cos(turn), s = Math.sin(turn);
+  return spots.map(spot => {
+    if (spot.kind === "ring") return spot;
+    if (spot.kind === "rider") return { ...spot, scale: spot.scale * k };
+    const [x, y, z] = spot.at;
+    // Smaller about its feet, which stay on the floor.
+    const foot = places.get(spot.key)!.min[1] * spot.scale;
+    return { ...spot, at: [x * k * c - z * s, y + foot * (1 - k), x * k * s + z * c] as const, turnY: spot.turnY - turn, scale: spot.scale * k };
+  });
+}
+
+/**
+ * Where each of them goes. `wants` in the order they have their pick (the
+ * order she puts things on); `taken`, the ring's places already worn;
+ * `stage`, how she is seen as she rests (from the front, with all the room
+ * there is, if not said).
+ */
+export function arrange(wants: readonly Want[], taken: readonly Taken[] = [], stage: Stage = OPEN): Spot[] {
   const spots: Spot[] = [];
   const ring = [...taken];
   const lanes = LANES.map(lane => ({ ...lane, edge: lane.from as number, count: 0 }));
@@ -180,7 +228,7 @@ export function arrange(wants: readonly Want[], taken: readonly Taken[] = []): S
     }
     spots.push({ key: want.key, kind: "rider", at: [0, 0, 0], turnZ: 0, turnY: 0, scale: RIDER_SCALE, host: host.key });
   }
-  return spots;
+  return onStage(spots, new Map(wants.map(want => [want.key, want.place])), stage);
 }
 
 /** Where on a form's back a rider sits, from its origin as worn: the middle of its top. */
@@ -325,6 +373,16 @@ export class Seat {
     return this.standing;
   }
   private readonly standing: Stand = { frame: this.group, at: new THREE.Vector3(), tall: 1, wide: 1, level: true };
+
+  /** Its middle, in her frame as it is this frame, and half of what it takes up there, across and up. */
+  extent(middle: THREE.Vector3): { x: number; y: number } {
+    const { min, max } = this.place, { scale, turnY, turnZ } = this.now;
+    middle.set(min[0] + max[0], min[1] + max[1], min[2] + max[2]).multiplyScalar(scale / 2)
+      .applyEuler(scratch.e.set(0, turnY, turnZ, "YZX")).add(this.now.at).add(this.offset);
+    const x = ((max[0] - min[0]) / 2) * scale, y = ((max[1] - min[1]) / 2) * scale;
+    const c = Math.abs(Math.cos(turnZ)), s = Math.abs(Math.sin(turnZ));
+    return { x: x * c + y * s, y: x * s + y * c };
+  }
 
   /** Its back, where a rider sits, in her frame as it is this frame. */
   back(out: THREE.Vector3): THREE.Vector3 {

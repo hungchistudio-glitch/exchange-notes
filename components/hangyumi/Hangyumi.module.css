@@ -505,14 +505,56 @@
 
 /* ---------------------------------------------------------- the studio */
 
-/* One height per screen, set by the screen alone: nothing below it, no
-   state of the game and no animation can make Yumi grow or shrink (Chi,
-   2026-10-26). svh, not dvh, so a phone's toolbar sliding away on scroll
-   does not resize her either. */
+/* One height for a screen and a language: nothing below it, no state of the
+   game and no animation can make Yumi grow or shrink (Chi, 2026-10-26). svh,
+   not dvh, so a phone's toolbar sliding away on scroll does not resize her
+   either.
+
+   A language, since 2026-12-28, because of its keys. It was 36svh whatever
+   they took, and on an iPhone in Safari (390 x 664) French's five rows, or
+   the sixteen tiles, lay over every place of the word being guessed. Now the
+   word is always in view with a clue of two lines: 14.75rem is that and the
+   bar, and what the keys and the word leave of the screen is the studio's.
+   Tiles are four rows where a phone has the room (the app on a Home Screen),
+   and two rows of eight where it has not (Safari, its bars out), each still
+   wider than a letter's key. */
+.page[data-rows] {
+  --hy-key-height: clamp(2.6rem, 6.2svh, 3.1rem);
+  --hy-keys: calc(3 * var(--hy-key-height) + 12px);
+  --hy-places: 3rem;
+}
+
+.page[data-rows="4"] {
+  --hy-keys: calc(4 * var(--hy-key-height) + 20px);
+}
+
+.page[data-rows="5"] {
+  --hy-keys: calc(5 * var(--hy-key-height) + 26px);
+}
+
+.page[data-rows="tiles"] {
+  --hy-key-height: clamp(2.75rem, 6svh, 3.5rem);
+  --hy-keys: calc(4 * var(--hy-key-height) + 24px);
+  --hy-places: calc(1.2 * var(--hy-key-height));
+}
+
+@media (max-height: 759px) {
+  .page[data-rows="tiles"] {
+    --hy-key-height: clamp(2.75rem, 7svh, 3.5rem);
+    --hy-keys: calc(2 * var(--hy-key-height) + 6px);
+  }
+}
+
+@media (max-height: 600px) {
+  .page:is([data-rows="4"], [data-rows="5"]) {
+    --hy-key-height: 2.4rem;
+  }
+}
+
 .stageWrap {
   position: relative;
   flex: none;
-  height: clamp(13rem, 36svh, 22rem);
+  height: clamp(8rem, min(36svh, 100svh - var(--hy-keys) - var(--hy-places) - 14.75rem), 22rem);
   overflow: hidden;
   border-radius: 28px;
   background: #f7f6f2;
@@ -736,10 +778,6 @@
 
 :global(html[data-interface-mode="yumi-cosmic"]) .voyage b {
   color: #e7e9ee;
-}
-
-.stageWrap:has(.stage[data-game="starweaver"]) .notices {
-  top: 5rem;
 }
 
 /* Hangyumi's corner (Nightscale, 2026-11-11): this win's place in its
@@ -1091,8 +1129,11 @@
 }
 
 .info {
+  position: relative;
   display: grid;
   flex-shrink: 0;
+  /* Where it was when the corner beside it grows a second row. */
+  align-self: flex-start;
   place-items: center;
   width: 2.25rem;
   height: 2.25rem;
@@ -1142,6 +1183,30 @@
 
 .missesText:empty {
   display: none;
+}
+
+/* A low studio, its floor under these words: the three pieces beside them
+   say the same, and the words are still read out. */
+@media (max-height: 600px) {
+  .missesText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-height: 759px) {
+  .page[data-rows="5"] .missesText {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
 /* In Yumi Cosmic every game's studio is at night (Chi, 2026-11-12:
@@ -1201,11 +1266,12 @@
   color: #6fd3ad;
 }
 
-/* What comes next and what was paid, over the studio rather than in rows. */
+/* What comes next and what was paid, over the studio rather than in rows:
+   under the corner's two, the game's pips and what the round has paid. */
 .notices {
   position: absolute;
   z-index: 2;
-  top: 3.25rem;
+  top: 5rem;
   left: 12px;
   right: 12px;
   display: flex;
@@ -1213,12 +1279,6 @@
   align-items: center;
   gap: 6px;
   pointer-events: none;
-}
-
-/* Wordvault's corner holds two rows, the streak and then what the round
-   has paid, and a notice at Hangyumi's height sat over the second. */
-.stageWrap:has(.stage[data-game="wordvault"]) .notices {
-  top: 5rem;
 }
 
 .queued {
@@ -1315,6 +1375,47 @@
   font-weight: 700;
 }
 
+/* A word the reader saved says so first, then its kind. Where the row has no
+   room for both, the kind wraps out of sight (it is still read out), and
+   where it has none for the reward either, that takes a line of its own. */
+.clueHead:has(> .kinds) {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+.kinds {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 1rem 8px;
+  min-width: min-content;
+  max-height: calc(1.125rem + 4px);
+  overflow: hidden;
+}
+
+.kinds .pos {
+  white-space: nowrap;
+}
+
+.own {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--hy-accent) 16%, transparent);
+  color: var(--hy-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.own svg {
+  color: var(--hy-accent);
+}
+
 /* What this level pays, beside a cookie: a letter, and the word. */
 .rewardChip {
   display: inline-flex;
@@ -1357,7 +1458,7 @@
 }
 
 .word[data-chinese="true"] {
-  --slot: min(3.5rem, calc((min(100vw, 35rem) - 66px - (var(--letters) - 1) * 8px) / var(--letters)));
+  --slot: min(var(--hy-key-height), calc((min(100vw, 35rem) - 66px - (var(--letters) - 1) * 8px) / var(--letters)));
   gap: 8px;
 }
 
@@ -1372,9 +1473,11 @@
   line-height: 1;
 }
 
+/* Square at the top, where it has no line: rounded, Safari drew a faint arc
+   over each corner there. */
 .slot {
   border-bottom: 3px solid var(--hy-ink);
-  border-radius: 4px;
+  border-radius: 0 0 4px 4px;
 }
 
 .word[data-chinese="true"] .slot {
@@ -1439,7 +1542,7 @@
   flex: 1 1 0;
   min-width: 0;
   max-width: 2.6rem;
-  min-height: clamp(2.6rem, 6.2dvh, 3.1rem);
+  min-height: var(--hy-key-height);
   padding: 0;
   border: 1px solid var(--hy-line);
   border-radius: 10px;
@@ -1466,9 +1569,16 @@
   gap: 8px;
 }
 
+/* As --hy-keys above counts them. */
+@media (max-height: 759px) {
+  .keyboard[data-chinese="true"] .keyRow {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 6px 5px;
+  }
+}
+
 .keyboard[data-chinese="true"] .key {
   max-width: none;
-  min-height: clamp(3rem, 7dvh, 3.5rem);
   font-size: 1.5rem;
   font-weight: 500;
 }
@@ -1582,7 +1692,10 @@
   text-decoration: line-through;
 }
 
+/* A column, not a grid: the key that goes on sticks inside it. */
 .result {
+  display: flex;
+  flex-direction: column;
   gap: 6px;
   padding: 16px 18px;
   animation: result-pop 480ms cubic-bezier(.3, 1.5, .5, 1) backwards;
@@ -1788,6 +1901,39 @@
   cursor: pointer;
 }
 
+/* The review a word of the reader's own was, and what it paid. */
+.reviewed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0 0;
+  padding: 9px 12px 9px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--hy-accent) 12%, transparent);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.reviewed > span {
+  display: grid;
+  gap: 1px;
+  text-wrap: balance;
+}
+
+.reviewed b {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.reviewedCookie {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
 /* Keeping the word: a quiet outline until it is kept, then filled. */
 .saveWord {
   display: inline-flex;
@@ -1847,6 +1993,73 @@
   color: var(--hy-on-accent);
 }
 
+/* The next word is one tap away whatever the result has to say (a chest, a
+   piece, a word with its readings): the key was under the screen's edge on
+   every phone, and it is the one pressed most (2026-12-28). */
+.result > .primary {
+  position: sticky;
+  z-index: 1;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+}
+
+/* And on a phone the card says it in less room, to end with that key, with
+   nothing under it. What the studio and the title say already is still read
+   out; a reading stands beside its language's name (a long one takes a line
+   of its own); and the card may lie over the last of the studio's floor.
+   Both sides of every word a reader plays have a reading. The review page's
+   had none, so with one the line about the review was half under the key
+   (2026-12-29). */
+@media (max-height: 859px) {
+  .dock:has(> .result) {
+    padding-top: 0;
+  }
+
+  .result {
+    gap: 5px;
+    margin-top: -1.5rem;
+    padding: 12px 16px;
+  }
+
+  .result > .spare {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .result .wordSideText {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+  }
+
+  .result .wordSideWord,
+  .result .wordSideGloss {
+    flex: 1 0 100%;
+    order: 1;
+  }
+
+  .result .answerLabel {
+    margin-top: 2px;
+  }
+
+  .result .wordSide {
+    padding-block: 7px;
+  }
+
+  .result .reviewed {
+    margin-top: 3px;
+    padding-block: 7px;
+  }
+
+  .result .saveWord,
+  .result > .primary {
+    margin-top: 4px;
+  }
+}
+
 .secondary {
   justify-self: start;
   border: 1px solid var(--hy-line);
@@ -1887,6 +2100,19 @@
 
 :global(html[data-interface-mode="yumi-cosmic"]) .soundSwitch {
   --switch-on: var(--cosmic-amber, #a3daf4);
+}
+
+.switchWords {
+  display: grid;
+  gap: 1px;
+  padding: 8px 0;
+  text-align: start;
+}
+
+.switchWords small {
+  opacity: 0.72;
+  font-size: 0.8125rem;
+  font-weight: 500;
 }
 
 .soundSwitch:focus-visible {

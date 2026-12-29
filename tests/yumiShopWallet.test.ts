@@ -64,6 +64,19 @@ describe("the database wallet", () => {
     await expect(createSupabaseWallet(client(rpc)).load()).rejects.toBeInstanceOf(ShopClosedError);
   });
 
+  /* Chi, 2026-12-28: 複習也讓寵物長大. A database from before it says nothing of reviews. */
+  it("reads how many words a little one was there for, kept and reviewed", async () => {
+    const since = "2026-12-01T08:00:00Z";
+    const rpc = vi.fn().mockResolvedValue({
+      data: { balance: 0, companions: { "pal-fox": { since, words: 12, reviewed: "7" }, "pal-red-panda": { since, words: 3 }, beret: { since, words: 9 } } },
+      error: null,
+    });
+    expect((await createSupabaseWallet(client(rpc)).load()).companions).toEqual({
+      "pal-fox": { since: Date.parse(since), words: 12, reviewed: 7 },
+      "pal-red-panda": { since: Date.parse(since), words: 3, reviewed: 0 },
+    });
+  });
+
   it("reads only real pieces and whole cookies from the answer", async () => {
     const rpc = vi.fn().mockResolvedValue({
       data: {

@@ -27,6 +27,8 @@ import { useInterfaceMode } from "@/contexts/InterfaceModeContext";
 import { useLearningLanguageContext } from "@/contexts/LearningLanguageContext";
 import { getLanguage, getLanguageName } from "@/lib/languages";
 import useTranslation from "@/hooks/i18n/useTranslation";
+import { fill, plural } from "@/lib/i18n/format";
+import { ENERGY_PER_REVIEWED_WORD } from "@/lib/shop/energy";
 import useUnreadMessageCount from "@/hooks/messages/useUnreadMessageCount";
 import useVocabularyStats from "@/hooks/useVocabularyStats";
 import type { TranslationDictionary } from "@/lib/i18n/types";
@@ -130,13 +132,17 @@ function OrbitGlyph() {
  * set on the root rather than React state, so it never re-renders the deck
  * and a hydrated page keeps what the server painted.
  */
-export default function CommandDeck() {
+export default function CommandDeck({ reviewDue }: {
+  /** The review screen's own count of cards due; the app's comes from the library. */
+  reviewDue?: number;
+} = {}) {
   // Which language is being learned, not which one the interface is in.
   const { learningLanguage } = useLearningLanguageContext();
 
   /* The app-wide library, not a second fetch of it. */
   const { items, loading: itemsLoading } = useVocabulary();
   const { reviewStats } = useVocabularyStats(items);
+  const due = reviewDue ?? reviewStats.due;
   const { unreadCount } = useUnreadMessageCount();
   const { modeTransition } = useInterfaceMode();
   const launching = useSyncExternalStore(subscribeToLaunching, isLaunching, () => true);
@@ -366,12 +372,12 @@ export default function CommandDeck() {
             <dt>
               <span
                 className={`hud-led ${styles.led}`}
-                data-state={itemsLoading ? "off" : reviewStats.due > 0 ? "alert" : undefined}
+                data-state={itemsLoading ? "off" : due > 0 ? "alert" : undefined}
                 aria-hidden="true"
               />
               {copy.deck.readoutDue}
             </dt>
-            <dd className="hud-figure" data-home-count="">{count(reviewStats.due)}</dd>
+            <dd className="hud-figure" data-home-count="">{count(due)}</dd>
           </div>
         </dl>
 
@@ -466,6 +472,19 @@ export default function CommandDeck() {
             <p className={styles.hint} role="status">
               {copy.deck.orbitHint}
             </p>
+          ) : null}
+
+          {/* Today's cards, one tap away and the one lit key here (Chi,
+              2026-12-28: 首頁放明顯的複習鍵). While the six are out round
+              her it steps aside: two of them stand where it is. */}
+          {!itemsLoading && due > 0 ? (
+            <Link href="/review" className={styles.reviewKey} data-arrive="text" data-home-review="" inert={open}>
+              <i className={styles.reviewCapsule} aria-hidden="true" />
+              <span>
+                <strong>{plural(due, locale, t.home.reviewKeyOne, t.home.reviewKeyOther, { count: due.toLocaleString(locale) })}</strong>
+                <small>{fill(t.home.reviewPays, { amount: ENERGY_PER_REVIEWED_WORD })}</small>
+              </span>
+            </Link>
           ) : null}
         </section>
 

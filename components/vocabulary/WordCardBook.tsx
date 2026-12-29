@@ -1280,14 +1280,14 @@ export default function WordCardBook({
       <style>{KEYFRAMES}</style>
 
       <div className={styles.toolbar}>
-        <button type="button" className={styles.tool} aria-haspopup="menu" aria-expanded={menu} onClick={() => void openMenu()}>
+        <button type="button" className={`${styles.tool} hit-44`} aria-haspopup="menu" aria-expanded={menu} onClick={() => void openMenu()}>
           <ListFilter size={14} aria-hidden="true" />
           <span>{collection ? `${collection.emoji} ${collection.name}` : orderLabels[order]}</span>
         </button>
         <span className={styles.toolSpacer} />
         <button
           type="button"
-          className={styles.toolRound}
+          className={`${styles.toolRound} hit-44`}
           aria-pressed={speakOn}
           aria-label={copy.autoSpeak}
           title={copy.autoSpeak}
@@ -1295,7 +1295,7 @@ export default function WordCardBook({
         >
           {speakOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
         </button>
-        <button type="button" className={styles.toolRound} aria-pressed={wheel} aria-label={wheel ? copy.wheelClose : copy.wheelOpen} title={copy.wheelOpen} onClick={() => setWheel((value) => !value)}>
+        <button type="button" className={`${styles.toolRound} hit-44`} aria-pressed={wheel} aria-label={wheel ? copy.wheelClose : copy.wheelOpen} title={copy.wheelOpen} onClick={() => setWheel((value) => !value)}>
           <Orbit size={15} />
         </button>
         {menu ? (

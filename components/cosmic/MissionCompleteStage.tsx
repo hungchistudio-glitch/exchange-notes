@@ -27,8 +27,9 @@ const SPARKS: Array<[left: string, top: string, delay: string]> = [
  * settling onto one axis, a single energy wave, a few sparks, and Yumi
  * noticing and hopping.
  *
- * There is no score here, and nothing is awarded. The result underneath is
- * the same one Standard Mode shows.
+ * There is no score here. The result underneath, and what the round earned
+ * (RoundEarned, only what the server paid), are the same ones Standard Mode
+ * shows.
  */
 export default function MissionCompleteStage({
   children,

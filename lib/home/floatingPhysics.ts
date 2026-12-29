@@ -48,6 +48,78 @@ export function avoid(body: Body, rect: Rect, width?: number, height?: number) {
   if (edge === 2) { body.y = rect.top - r; body.vy = -Math.abs(body.vy) * 0.6; }
   if (edge === 3) { body.y = rect.bottom + r; body.vy = Math.abs(body.vy) * 0.6; }
 }
+const covers = (rect: Rect, x: number, y: number, r: number) =>
+  x > rect.left - r && x < rect.right + r && y > rect.top - r && y < rect.bottom + r;
+/** The nearest place clear of all of them and inside the field, or null with none. */
+export function roomFor(body: Body, rects: readonly Rect[], width: number, height: number): { x: number; y: number } | null {
+  const r = body.radius + 9, room = body.radius + 8;
+  const xs = [body.x, ...rects.flatMap(rect => [rect.left - r, rect.right + r])].filter(x => x >= room && x <= width - room);
+  const ys = [body.y, ...rects.flatMap(rect => [rect.top - r, rect.bottom + r])].filter(y => y >= room + 45 && y <= height - room - 28);
+  let best: { x: number; y: number } | null = null, least = Infinity;
+  for (const x of xs) for (const y of ys) {
+    const far = Math.hypot(x - body.x, y - body.y);
+    if (far < least && !rects.some(rect => covers(rect, x, y, r))) { best = { x, y }; least = far; }
+  }
+  return best;
+}
+/** A capsule that may be on its way somewhere: to where there is room, or home from there. */
+export type Drifter = Body & { flight?: { x: number; y: number }; displaced?: boolean };
+/**
+ * One step of keeping off things: out the nearest way, as ever. Where that
+ * leaves it on another of them, with no room for it between the two, it flies
+ * to the nearest place clear of them all, and home again once home is clear.
+ * True while it flies; `reach` is how much of the way it covers this step, and
+ * 0 while something else has hold of it (the star, a tilt, a shake).
+ *
+ * (2026-12-28: the tip's card stands on the review key. Pushed down out of the
+ * key a capsule was in the card, pushed up out of the card it was in the key
+ * again, and it lay on the key's words for as long as the card was up.)
+ */
+export function keepOff(body: Drifter, rects: readonly Rect[], width: number, height: number, home: { x: number; y: number }, reach: number) {
+  if (!reach) body.flight = undefined;
+  if (!body.flight) {
+    const from = { ...body }, r = body.radius + 9;
+    for (const rect of rects) avoid(body, rect, width, height);
+    bound(body, width, height);
+    if (!reach) return false;
+    if (rects.some(rect => covers(rect, body.x, body.y, r))) {
+      const place = roomFor(from, rects, width, height);
+      if (place) { body.x = from.x; body.y = from.y; body.flight = place; body.displaced = true; }
+    } else if (body.displaced && !rects.some(rect => covers(rect, home.x, home.y, r))) {
+      body.flight = home; body.displaced = false;
+    }
+  }
+  if (!body.flight) return false;
+  body.x += (body.flight.x - body.x) * reach; body.y += (body.flight.y - body.y) * reach;
+  body.vx = 0; body.vy = 0;
+  if (Math.hypot(body.flight.x - body.x, body.flight.y - body.y) < 1) {
+    body.x = body.flight.x; body.y = body.flight.y; body.flight = undefined;
+  }
+  return true;
+}
+/** How fast a capsule leaves a little one, px a second: at its edge, and more the deeper in front of it. */
+const EASE_PACE = 14, EASE_DEEP = 42;
+/**
+ * Eases the disc off an ellipse, a little one's body: out the nearest way at
+ * a drift, never at a jump, and up or down where there is no room to the
+ * side. True while it is on it.
+ */
+export function easeOff(body: Body, at: { x: number; y: number; halfWidth: number; halfHeight: number }, dt: number, width: number) {
+  const rx = at.halfWidth + body.radius * 0.8, ry = at.halfHeight + body.radius * 0.8;
+  const dx = (body.x - at.x) / rx, dy = (body.y - at.y) / ry;
+  const deep = 1 - Math.hypot(dx, dy);
+  if (deep <= 0) return false;
+  const room = body.radius * 2 + 8;
+  let nx = dx / rx, ny = dy / ry;
+  if ((nx < 0 && at.x - at.halfWidth < room) || (nx > 0 && at.x + at.halfWidth > width - room)) nx = 0;
+  const length = Math.hypot(nx, ny);
+  // Right in front of its middle: up.
+  if (length < 1e-4) { nx = 0; ny = -1; } else { nx /= length; ny /= length; }
+  const pace = EASE_PACE + EASE_DEEP * deep, k = 1 - Math.exp(-dt * 3);
+  body.vx += (nx * pace - body.vx) * k;
+  body.vy += (ny * pace - body.vy) * k;
+  return true;
+}
 export function scatter(body: Body, x: number, y: number, fallbackAngle: number) {
   const dx = body.x - x, dy = body.y - y, d = Math.hypot(dx, dy);
   const nx = d > 1 ? dx / d : Math.cos(fallbackAngle);

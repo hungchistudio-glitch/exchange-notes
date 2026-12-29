@@ -17,7 +17,7 @@ vi.mock("@/components/pronunciation/PronunciationBlock", () => ({ default: () =>
 vi.mock("@/lib/speech", async (original) => ({ ...(await original<typeof import("@/lib/speech")>()), speak: vi.fn() }));
 const words = vi.hoisted(() => ({ due: [] as unknown[], all: [] as unknown[], met: 0 }));
 vi.mock("@/lib/review/getTodaysReview", () => ({ getReviewWords: vi.fn(async () => words) }));
-const saving = vi.hoisted(() => ({ saveReviewResult: vi.fn(async () => ({})), beginReviewRound: vi.fn(async (ids: string[]) => { void ids; }) }));
+const saving = vi.hoisted(() => ({ gradeCard: vi.fn(async () => ({ update: {} })), beginReviewRound: vi.fn(async (ids: string[]) => { void ids; }) }));
 vi.mock("@/lib/review/saveReviewResult", () => saving);
 
 import ReviewPage from "@/app/(protected)/review/page";
@@ -34,7 +34,7 @@ async function finishRound(cards: number) {
   }
 }
 
-beforeEach(() => { saving.beginReviewRound.mockClear(); saving.saveReviewResult.mockClear(); words.met = 0; });
+beforeEach(() => { saving.beginReviewRound.mockClear(); saving.gradeCard.mockClear(); words.met = 0; });
 
 describe("a day with hundreds of words due", () => {
   it("is what is to review and ten new ones, dealt twenty at a time", async () => {
@@ -64,7 +64,10 @@ describe("a day with hundreds of words due", () => {
     words.due = [];
     words.all = [word("today", false, 9_000), ...many(30, "old", false), word("never", true)];
     render(<ReviewPage />);
-    fireEvent.click(await screen.findByRole("button", { name: /Practice all words/ }));
+    // The key is there before the words are, and cannot be pressed until they are.
+    const practise = await screen.findByRole("button", { name: /Practice all words/ });
+    await waitFor(() => expect(practise).toBeEnabled());
+    fireEvent.click(practise);
     await waitFor(() => expect(saving.beginReviewRound).toHaveBeenCalledTimes(1));
     expect(dealt(0)).toHaveLength(20);
     expect(dealt(0).slice(0, 2)).toEqual(["never", "old0"]);

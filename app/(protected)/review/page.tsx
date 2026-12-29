@@ -10,6 +10,7 @@ import MissionLaunchStage from "@/components/cosmic/MissionLaunchStage";
 import PageTitle, { PAGE_TITLE_CLASS, TitleText } from "@/components/foundation/layout/PageTitle";
 import Screen from "@/components/foundation/layout/Screen";
 import ReviewCelebration, { riseClassName } from "@/components/review/ReviewCelebration";
+import { EarnedCount, flyCapsule, NOTHING_EARNED, RoundEarned, withAnswer, type Earned } from "@/components/review/ReviewEarned";
 import useCardMotion, { NEXT_CARD, TURN_OVER } from "@/components/review/useCardMotion";
 import { useInterfaceMode } from "@/contexts/InterfaceModeContext";
 import { useOptionalVocabulary } from "@/contexts/VocabularyContext";
@@ -18,7 +19,7 @@ import {
   getReviewWords,
   type ReviewWord,
 } from "@/lib/review/getTodaysReview";
-import { beginReviewRound, saveReviewResult } from "@/lib/review/saveReviewResult";
+import { beginReviewRound, gradeCard } from "@/lib/review/saveReviewResult";
 import { NEW_A_DAY, planToday, ROUND_CARDS } from "@/lib/review/today";
 import type { ReviewGrade } from "@/types/vocabulary";
 import { SpeakKey, SpokenText } from "@/components/speech/Spoken";
@@ -38,10 +39,18 @@ import FeatureMark from "@/components/features/FeatureMark";
 import { insertValues } from "@/lib/utils";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { announceHomeMoment } from "@/lib/home/homeMoments";
+import EnergyCookie from "@/components/shop/EnergyCookie";
+import { tellReviewEnergyHere } from "@/lib/shop/energy";
+import { getFamily } from "@/lib/shop/family";
+import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 import { plural } from "@/lib/i18n/format";
 
 /* The deck dealt under a lamp as a review begins; loaded with the session. */
 const ReviewOpening = lazy(() => import("@/components/review/ReviewOpening"));
+
+/* Who the round fed: with the shop's names, for readers who have someone. */
+const loadRoundPet = () => import("@/components/review/RoundPet");
+const RoundPet = lazy(loadRoundPet);
 
 type Phase = "landing" | "session" | "complete";
 
@@ -229,6 +238,24 @@ export default function ReviewPage() {
   const [starting, setStarting] = useState(false);
   const [grading, setGrading] = useState(false);
 
+  /* What the round has paid so far (Chi, 2026-12-28: 每答一個字都有能量，忘記
+     也有), said here beside the cards: the reward card waits meanwhile, and
+     leaves out what was shown. */
+  const [earned, setEarned] = useState<Earned>(NOTHING_EARNED);
+  const earnedRef = useRef<HTMLSpanElement>(null);
+  /* The same, read as the round ends: the last answer's part arrives in the
+     very render that ends it. */
+  const tally = useRef<Earned>(NOTHING_EARNED);
+  const count = (next: Earned) => { tally.current = next; setEarned(next); };
+  const inSession = phase === "session";
+  useEffect(() => {
+    if (!inSession) return;
+    const over = tellReviewEnergyHere();
+    return () => over(tally.current.capsules + tally.current.bonus);
+  }, [inSession, launchToken]);
+  /* Yumi's little ones as the round ended, before it was counted into them. */
+  const [companions, setCompanions] = useState(getFamily().companions);
+
   useEffect(() => {
     let active = true;
 
@@ -381,8 +408,8 @@ export default function ReviewPage() {
         return;
       }
 
-      /* The round is opened on the server before the first card, so a
-         round that passes every card can pay its cookies. If it cannot be
+      /* The round is opened on the server before the first card, so that one
+         finished can add its own to what each answer paid. If it cannot be
          opened, the review still goes ahead, just without the round. */
       startingRef.current = true;
       setStarting(true);
@@ -399,6 +426,9 @@ export default function ReviewPage() {
         setStarting(false);
       }
       setMode(selectedMode);
+      tally.current = NOTHING_EARNED;
+      setEarned(NOTHING_EARNED);
+      if (Object.keys(getFamily().companions).length > 0) void loadRoundPet().catch(() => undefined);
       setQueue(round);
       setLater(source.slice(ROUND_CARDS));
       setIndex(0);
@@ -438,7 +468,7 @@ export default function ReviewPage() {
           }
         : { mode, words: [] };
 
-  async function handleGrade(grade: ReviewGrade) {
+  async function handleGrade(grade: ReviewGrade, key: HTMLElement) {
     const currentWord = queue[index];
 
     if (!currentWord || grading) {
@@ -449,7 +479,12 @@ export default function ReviewPage() {
     setErrorMessage("");
 
     try {
-      const update = await saveReviewResult(currentWord.id, grade, roundRef.current);
+      const { update, ...paid } = await gradeCard(currentWord.id, grade, roundRef.current);
+      count(withAnswer(tally.current, paid));
+      if (paid.energy) {
+        flyCapsule(key.getBoundingClientRect(), earnedRef.current?.getBoundingClientRect());
+        interfaceSounds.capsule();
+      }
       /*
        * The app-wide library learns the new schedule at once, as the card
        * book's grades do: Home's due count, the Daily Focus card and the
@@ -473,6 +508,7 @@ export default function ReviewPage() {
       setGrading(false);
       // The few cards after days away are done: nothing more is said about it.
       forgetAway();
+      setCompanions(getFamily().companions);
       setPhase("complete");
       return;
     }
@@ -520,7 +556,7 @@ export default function ReviewPage() {
               setPhase("landing");
             }}
             aria-label={t.common.back}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-soft transition hover:bg-black/[0.04]"
+            className="hit-44 relative inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-soft transition hover:bg-black/[0.04]"
           >
             <BackIcon />
           </button>
@@ -545,7 +581,7 @@ export default function ReviewPage() {
 
           <div className="mt-4 flex items-center justify-between text-sm text-ink-soft">
             <span>{copy.remaining.replace("{count}", String(remaining))}</span>
-            <span>{progress}%</span>
+            <EarnedCount ref={earnedRef} earned={earned} />
           </div>
 
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-black/[0.06]" data-review-bar="">
@@ -574,7 +610,7 @@ export default function ReviewPage() {
                     { text: currentWord.translation },
                   )}
                   iconSize={13}
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-line"
+                  className="hit-44 relative flex h-9 w-9 items-center justify-center rounded-full border border-line"
                 />
               </div>
             </div>
@@ -648,7 +684,7 @@ export default function ReviewPage() {
                         { text: currentWord.term },
                       )}
                       iconSize={13}
-                      className="flex h-9 w-9 items-center justify-center rounded-full border border-line"
+                      className="hit-44 relative flex h-9 w-9 items-center justify-center rounded-full border border-line"
                     />
                   </div>
                 </div>
@@ -710,7 +746,7 @@ export default function ReviewPage() {
                     data-review-grade=""
                     style={{ "--key": at } as CSSProperties}
                     disabled={grading}
-                    onClick={() => handleGrade(option.value)}
+                    onClick={(event) => void handleGrade(option.value, event.currentTarget)}
                     className={`rounded-2xl border px-4 py-4 text-left transition active:scale-[0.98] disabled:opacity-50 ${option.className}`}
                   >
                     <p className="text-base font-bold">
@@ -739,8 +775,8 @@ export default function ReviewPage() {
     /*
      * The same result in both modes. Cosmic Mode reframes it as a mission and
      * gives it a moment of orbital alignment around it, but the count is the
-     * count — no score, no bonus, nothing added that the session did not
-     * actually do.
+     * count: no score, and the capsules under it are the ones the database
+     * answered with, card by card.
      */
     /* In Standard, the lines rise in one after another under Yumi. */
     const rise = (order: number, className: string) => ({
@@ -780,9 +816,17 @@ export default function ReviewPage() {
           {itself?.kind === "easy" ? t.stay.enough : copy.completeDescription}
         </p>
 
+        {/* What it paid, and who it fed (Chi, 2026-12-28). */}
+        <RoundEarned earned={earned} round={launchToken} {...rise(3, "")} />
+        {earned.counted > 0 && Object.keys(companions).length > 0 ? (
+          <Suspense fallback={null}>
+            <RoundPet companions={companions} counted={earned.counted} {...rise(4, "")} />
+          </Suspense>
+        ) : null}
+
         <Link
           href={exitHref}
-          {...rise(3, "mt-6 flex h-12 items-center justify-center gap-2 rounded-full bg-black px-6 text-sm font-semibold text-white")}
+          {...rise(5, "mt-6 flex h-12 items-center justify-center gap-2 rounded-full bg-black px-6 text-sm font-semibold text-white")}
         >
           {exitLabel}
         </Link>
@@ -796,13 +840,13 @@ export default function ReviewPage() {
             disabled={starting}
             onClick={() => void startSession(next.mode, next.words.map((word) => word.id))}
             data-review-rest=""
-            {...rise(4, "mt-3 flex min-h-12 items-center justify-center rounded-full border border-line px-6 py-2 text-sm font-semibold disabled:opacity-50")}
+            {...rise(6, "mt-3 flex min-h-12 items-center justify-center rounded-full border border-line px-6 py-2 text-sm font-semibold disabled:opacity-50")}
           >
             {plural(nextRound, locale, t.stay.restOne, t.stay.restOther, { count: nextRound.toLocaleString(locale) })}
           </button>
         ) : null}
         {next.words.length > nextRound ? (
-          <p {...rise(5, "mt-2 text-xs text-ink-soft")} data-review-later="">
+          <p {...rise(7, "mt-2 text-xs text-ink-soft")} data-review-later="">
             {insertValues(copy.remaining, { count: next.words.length.toLocaleString(locale) })}
           </p>
         ) : null}
@@ -1138,6 +1182,14 @@ export default function ReviewPage() {
                     </span>
                   ) : null}
                 </span>
+              ) : null}
+
+              {/* What answering pays, before the first card. */}
+              {!loading && dueInLanguage.length > 0 ? (
+                <p className="mt-4 flex items-start gap-2 text-[0.8125rem] leading-5 text-ink-invert-faint" data-review-pays="">
+                  <EnergyCookie className="mt-0.5 h-4 w-4 shrink-0" />
+                  {copy.pays}
+                </p>
               ) : null}
 
               <div className="mt-5 flex items-center justify-between gap-3 border-t border-white/10 pt-4 text-sm font-semibold">

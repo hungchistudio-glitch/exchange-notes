@@ -119,13 +119,13 @@ describe("the round's rules", () => {
     expect(vaultProgress(round as HangyumiRound)).toEqual(revealProgress(round));
   });
 
-  it("asks the server for the game by name, and never for Hangyumi", async () => {
+  it("asks the server for the game by name, Hangyumi unless told", async () => {
     const rpc = vi.fn(async () => ({ data: { status: "missing", language: "en", level: "B1" }, error: null }));
     const live = createSupabaseHangyumi({ rpc } as never);
     await live.start({ roundId: "a", language: "en", level: "B1", hintLanguage: "en", game: "starweaver" });
     await live.start({ roundId: "b", language: "en", level: "B1", hintLanguage: "en" });
     expect(rpc).toHaveBeenNthCalledWith(1, "hangyumi_start", expect.objectContaining({ p_game: "starweaver" }));
-    expect(rpc.mock.calls[1]).toEqual(["hangyumi_start", expect.not.objectContaining({ p_game: expect.anything() })]);
+    expect(rpc).toHaveBeenNthCalledWith(2, "hangyumi_start", expect.objectContaining({ p_game: "hangyumi" }));
   });
 });
 
@@ -355,7 +355,7 @@ describe("the show, planned from the round before and after", () => {
   });
 
   it("plays nothing for a guess sent again", () => {
-    expect(plan(before(), { ...word(["a", null, null, null, null], ["a"]), hit: false, repeat: true, paid: { letter: 0, word: 0, already: false, capped: false }, balance: null })).toEqual([]);
+    expect(plan(before(), { ...word(["a", null, null, null, null], ["a"]), hit: false, repeat: true, paid: { letter: 0, word: 0, already: false, capped: false, review: 0 }, balance: null })).toEqual([]);
   });
 });
 

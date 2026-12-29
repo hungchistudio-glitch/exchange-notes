@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from "react";
+
 import { isHatchling } from "@/lib/shop/companionCollection";
 
 /* =========================================================
@@ -10,10 +12,30 @@ import { isHatchling } from "@/lib/shop/companionCollection";
 
    Only who it was, and when, is remembered, on the device and for a week,
    as the word kept there is (trialCarry.ts).
+
+   Once it is in the egg, who it is is known for as long as the page is open
+   (`cameHome`): the tour's first step says so over the egg (CoachWords.tsx).
    ========================================================= */
 
 const KEY = "exchange-notes:landing:met-pet";
 const LIFE_MS = 7 * 24 * 60 * 60 * 1000;
+
+let home: string | null = null;
+let said = false;
+const listeners = new Set<() => void>();
+
+/** It is in the reader's first egg now. (Null: tests only.) */
+export function cameHome(id: string | null) {
+  if (home === id) return;
+  home = id;
+  said = false;
+  for (const listener of listeners) listener();
+}
+/** The reader has been told so, over the egg: the note that would say it (stay/LandingPetNote.tsx) need not. */
+export const saidWhoCameHome = () => { said = true; };
+export const whoCameHomeWasSaid = () => said;
+const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
+export const useCameHome = () => useSyncExternalStore(subscribe, () => home, () => null);
 
 export function rememberMetPet(id: string, now = Date.now()) {
   try {

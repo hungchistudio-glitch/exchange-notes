@@ -3,7 +3,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import useDisplayLanguages from "@/hooks/useDisplayLanguages";
-import { forgetMetPet, metPet } from "@/lib/landing/metPet";
+import { cameHome, forgetMetPet, metPet } from "@/lib/landing/metPet";
 import { rememberTrialWord, trialWordIn, trialWordWaiting } from "@/lib/landing/trialCarry";
 
 const LandingPetNote = lazy(() => import("@/components/stay/LandingPetNote"));
@@ -22,7 +22,8 @@ const FIRST_EGG = 3;
  * other save, so it is checked for a duplicate, earns what a first word
  * earns, and shows up in the list that is already open.
  *
- * It draws nothing itself but the note that says who came home.
+ * It draws nothing itself but the note that says who came home, for a reader
+ * the tour's first step has not told (tutorial/CoachWords.tsx).
  */
 export default function TrialWordCarry({ userId }: { userId: string }) {
   const { learningLanguage, supportLanguage } = useDisplayLanguages();
@@ -44,6 +45,7 @@ export default function TrialWordCarry({ userId }: { userId: string }) {
       const { given, state } = await claimLandingEgg(createClient(), pet);
       tellFamily(state);
       forgetMetPet();
+      if (given) cameHome(pet);
       return given ? { id: pet, needed: state.egg?.needed ?? FIRST_EGG } : null;
     };
 

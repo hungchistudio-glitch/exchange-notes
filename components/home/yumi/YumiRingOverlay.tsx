@@ -13,8 +13,10 @@ import {
 } from "react";
 
 import useTranslation from "@/hooks/i18n/useTranslation";
+import { fill, plural } from "@/lib/i18n/format";
 import { callEvolution } from "@/components/family/evolveCall";
-import { metFriends } from "@/lib/shop/family";
+import { ENERGY_PER_REVIEWED_WORD } from "@/lib/shop/energy";
+import { familyIsGrowing, metFriends, useFamily } from "@/lib/shop/family";
 import { useBesideHer } from "@/lib/shop/besideHer";
 import { useLexiconSearchSheet } from "@/contexts/LexiconSearchContext";
 import { useOptionalInterfaceMode } from "@/contexts/InterfaceModeContext";
@@ -33,7 +35,7 @@ import { setYumiRingState } from "@/lib/home/yumiRing";
 import { openMicGuide, voiceSignal, voiceStage } from "@/lib/voice/signal";
 import { coveredWhole, makeYumiScene, onRestingBeat, RESTLESS_EVENTS, RESTLESS_FOR_MS, sendAheadFor } from "@/lib/yumi3d/prepareWhenIdle";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
-import { createFloorFloat, rippleFloorUnder, type FloorRippleDetail } from "@/lib/home/floorRipple";
+import { createFloorFloat, rippleFloorUnder, tellLittleOnes, type FloorRippleDetail } from "@/lib/home/floorRipple";
 import type { YumiFeeling } from "@/lib/home/yumiFeel";
 
 type FeelModule = typeof import("@/lib/home/yumiFeel");
@@ -555,6 +557,46 @@ export type YumiRingOverlayProps = {
 
 /* The review count's odometer, loaded after the home (tests/routeImportWeight). */
 const RollingNumber = lazy(() => import("@/components/foundation/motion/RollingNumber"));
+
+/**
+ * Today's cards, one tap away (Chi, 2026-12-28: 首頁放明顯的複習鍵).
+ *
+ * It was a chip the size of the messages' one, "Review 12", and most of the
+ * words kept were never asked. It is the width of the search now, the one dark
+ * thing under her, and it says what answering pays and, while one of Yumi's
+ * little ones is still growing, that it feeds them.
+ */
+function ReviewKey({ due }: { due: number }) {
+  const { t, locale } = useTranslation();
+  const growing = familyIsGrowing(useFamily());
+  /* The sentence with its place for the number left open, for the wheels. */
+  const [before, after = ""] = plural(due, locale, t.home.reviewKeyOne, t.home.reviewKeyOther, { count: "{count}" }).split("{count}");
+  const pays = fill(t.home.reviewPays, { amount: ENERGY_PER_REVIEWED_WORD });
+  return (
+    <Link href="/review" className={styles.reviewKey} data-home-notice="" data-home-review="">
+      <span className={styles.reviewWords}>
+        <strong>
+          {before}
+          {/* Counts up on its wheels the first time this tab shows it, and
+              rolls when it changes; loaded after the home, so until then it
+              is the number itself. */}
+          <Suspense fallback={due.toLocaleString(locale)}>
+            <RollingNumber value={due} locale={locale} remember="home-review-due" fromZero />
+          </Suspense>
+          {after}
+        </strong>
+        <small>
+          <i className={styles.reviewCapsule} aria-hidden="true" />
+          {pays}
+          {growing ? <span>{t.home.reviewFeeds}</span> : null}
+        </small>
+      </span>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+        <path d="m9 5 7 7-7 7" />
+      </svg>
+    </Link>
+  );
+}
 
 /** Stable text nodes: the minute clock can update without restarting the reveal. */
 function greetingGlyphs(text: string) {
@@ -1212,6 +1254,7 @@ export default function YumiRingOverlay({
         let groundFloor: number | null | undefined;
         let groundHorizon: number | null = null;
         const floorFloat = createFloorFloat();
+        let littleOnesToldAt = 0;
         /*
          * Where things are on the page, read just after a frame is drawn
          * (Chi, 2026-12-04: 首頁 卡卡的, every look kept).
@@ -1488,6 +1531,11 @@ export default function YumiRingOverlay({
              周圍按鍵跟著浮起), only while the dial is out. */
           if (openRef.current && !reduced) floorFloat.step(ringRef.current, handle.floorWaveAt, rect.left);
           else floorFloat.settle();
+          // Where her little ones are, for the letter capsules to keep off.
+          if (now > littleOnesToldAt + 400) {
+            littleOnesToldAt = now;
+            tellLittleOnes((handle.littleOnesAt?.() ?? []).map(one => ({ ...one, x: one.x + rect.left, y: one.y + rect.top })));
+          }
 
           // --- the ring rides on the eye
           if (ringRef.current) {
@@ -1686,6 +1734,7 @@ export default function YumiRingOverlay({
          rather than building her again. */
       handle?.setGround?.(null);
       handle?.setEmbedded?.(false);
+      tellLittleOnes([]);
       if (handle) parkYumiScene({ canvas, handle, relay });
       canvas.remove();
       canvasRef.current = null;
@@ -2203,24 +2252,10 @@ export default function YumiRingOverlay({
               </div>
             ) : null}
 
-            {notices ? (
-              <div className={styles.notices}>
-                {notices.reviewDue > 0 ? (
-                  <Link href="/review" className={styles.notice} data-home-notice="">
-                    {/* Words wait: a status light, blinking (app/hud.css). */}
-                    <span className="hud-led" data-state="alert" aria-hidden="true" />
-                    <span>{t.navigation.review}</span>
-                    {/* Counts up on its wheels the first time this tab shows it,
-                        and rolls when it changes; loaded after the home, so
-                        until then it is the number itself. */}
-                    <i className="hud-figure">
-                      <Suspense fallback={notices.reviewDue}>
-                        <RollingNumber value={notices.reviewDue} remember="home-review-due" fromZero />
-                      </Suspense>
-                    </i>
-                  </Link>
-                ) : null}
+            {notices && notices.reviewDue > 0 ? <ReviewKey due={notices.reviewDue} /> : null}
 
+            {notices && (notices.unread > 0 || notices.friendRequests > 0) ? (
+              <div className={styles.notices}>
                 {notices.unread > 0 ? (
                   <Link href="/messages" className={styles.notice} data-home-notice="">
                     <span>{t.navigation.messages}</span>

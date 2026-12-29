@@ -21,6 +21,7 @@ import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 import { stopSpoken } from "@/lib/spokenWords";
 import type { VocabularyItem } from "@/lib/types/app";
 import { getVocabularyCardSides, type VocabularyCardSides } from "@/lib/vocabulary/cardSides";
+import { keepBrought } from "@/lib/vocabulary/keepBrought";
 
 import styles from "./Family.module.css";
 import LevelLabel from "./LevelLabel";
@@ -284,37 +285,4 @@ export default function CompanionWord({ pet, stage = 0, name, growth, onSay, onS
       </div>
     </div>
   );
-}
-
-/**
- * A word it brought, into the library through the one door every save uses
- * (lib/vocabulary/createEntry.ts): the same duplicate check, the same cookies
- * for a first save, and a `save` in the ledger, so it counts toward its
- * growing up. Already there is as good as kept.
- */
-export async function keepBrought(word: BroughtWord, knownItems?: readonly VocabularyItem[]): Promise<void> {
-  const [{ createVocabularyEntry, DuplicateVocabularyError }, { createClient }] = await Promise.all([
-    import("@/lib/vocabulary/createEntry"),
-    import("@/lib/supabase/client"),
-  ]);
-  const { data: { user } } = await createClient().auth.getUser();
-  if (!user) throw new Error("Not signed in.");
-  try {
-    await createVocabularyEntry({
-      userId: user.id,
-      term: word.term,
-      translation: word.translation,
-      partOfSpeech: word.partOfSpeech,
-      confidence: "medium",
-      category: word.category,
-      status: "new",
-      language: {
-        pair: [word.termLanguage, word.translationLanguage],
-        stated: { term: word.termLanguage, translation: word.translationLanguage },
-      },
-      knownItems,
-    });
-  } catch (error) {
-    if (!(error instanceof DuplicateVocabularyError)) throw error;
-  }
 }

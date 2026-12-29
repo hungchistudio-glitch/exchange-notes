@@ -25,6 +25,21 @@ export function rippleFloorUnder(element: Element | null, strength = 0.9) {
 }
 
 /* =========================================================
+   Where her little ones are (Chi, 2026-12-28: 字母膠囊擋在寵物前面)
+
+   The capsules' canvas is in front of Yumi's, so one floating by was in
+   front of a face. The home says here, a few times a second, where they
+   stand, and the capsules ease off them (easeOff, lib/home/floatingPhysics.ts).
+   ========================================================= */
+
+/** Its middle and half its size, in viewport CSS px. */
+export type LittleOneAt = { x: number; y: number; halfWidth: number; halfHeight: number };
+
+let littleOnes: readonly LittleOneAt[] = [];
+export const tellLittleOnes = (at: readonly LittleOneAt[]) => { littleOnes = at; };
+export const littleOnesNow = () => littleOnes;
+
+/* =========================================================
    Keys that float on the endless floor (Chi, 2026-12-07: 周圍按鍵跟著浮起)
 
    The keys round Yumi stand on the line she stands on. As a ring passes

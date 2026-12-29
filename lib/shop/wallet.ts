@@ -93,9 +93,10 @@ const readFriends = (value: unknown) => (Array.isArray(value) ? value.filter((id
 function readCompanions(value: unknown): Record<string, Companionship> {
   const companions: Record<string, Companionship> = {};
   if (!value || typeof value !== "object" || Array.isArray(value)) return companions;
-  for (const [id, one] of Object.entries(value as Record<string, { since?: unknown; words?: unknown } | null>)) {
+  const count = (given: unknown) => Math.max(0, Math.floor(Number(given)) || 0);
+  for (const [id, one] of Object.entries(value as Record<string, { since?: unknown; words?: unknown; reviewed?: unknown } | null>)) {
     const since = Date.parse(String(one?.since ?? ""));
-    if (isLittleOne(id) && Number.isFinite(since)) companions[id] = { since, words: Math.max(0, Math.floor(Number(one?.words)) || 0) };
+    if (isLittleOne(id) && Number.isFinite(since)) companions[id] = { since, words: count(one?.words), reviewed: count(one?.reviewed) };
   }
   return companions;
 }

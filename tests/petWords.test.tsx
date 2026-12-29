@@ -240,7 +240,7 @@ describe("on its close-up", () => {
     fireEvent.click(screen.getByRole("button", { name: "Not yet" }));
     await waitFor(() => expect(kind).toHaveBeenCalledWith(expect.objectContaining({ text: "parola-a", lang: "it" })));
     expect(kind.mock.lastCall![0].from).toBeDefined();
-    expect(attend).toHaveBeenLastCalledWith(false);
+    await waitFor(() => expect(attend).toHaveBeenLastCalledWith(false));
   });
 
   it("asks the word it kept first, the next time", async () => {

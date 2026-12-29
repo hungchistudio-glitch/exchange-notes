@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useOptionalVocabulary } from "@/contexts/VocabularyContext";
 import useDisplayLanguages from "@/hooks/useDisplayLanguages";
 import { ENERGY_LANDED_EVENT } from "@/lib/shop/energy";
-import { familyIsGrowing, tellFamily } from "@/lib/shop/family";
+import { askFamily, familyIsGrowing } from "@/lib/shop/family";
 import { eggIsWaiting, tellWeather } from "@/lib/shop/soulSigns";
 import { readShopWeather } from "@/lib/shop/useShopWeather";
 import { useKeptOutfit } from "@/lib/shop/wornOutfit";
@@ -66,21 +66,14 @@ export default function SoulWorldSync() {
 
   useEffect(() => {
     let timer = 0;
-    let cancelled = false;
     const landed = () => {
       if (!eggIsWaiting() && !familyIsGrowing()) return;
       window.clearTimeout(timer);
       // Several words close together are asked about once.
-      timer = window.setTimeout(() => {
-        void Promise.all([import("@/lib/shop/wallet"), import("@/lib/supabase/client")])
-          .then(([{ createSupabaseWallet }, { createClient }]) => createSupabaseWallet(createClient()).load())
-          .then(state => { if (!cancelled) tellFamily(state); })
-          .catch(() => undefined);
-      }, 1_500);
+      timer = window.setTimeout(() => { void askFamily().catch(() => undefined); }, 1_500);
     };
     window.addEventListener(ENERGY_LANDED_EVENT, landed);
     return () => {
-      cancelled = true;
       window.clearTimeout(timer);
       window.removeEventListener(ENERGY_LANDED_EVENT, landed);
     };

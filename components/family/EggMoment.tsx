@@ -2,21 +2,19 @@
 
 import { X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { plural } from "@/lib/i18n/format";
 import { COACH_FINISHED, getCoachStep, getShownTip } from "@/lib/home/tutorialCoach";
 import { doneSpeaking, mayISpeak, screenIsFree, speakingNow, startSpeaking, stopWanting, want } from "@/lib/home/speaking";
-import { EGG_ID } from "@/lib/shop/companionCollection";
 import { eggMomentHeard, pointAtEgg, useEggMoment, whereTheCardStood, type EggMoment as Moment } from "@/lib/shop/eggMoment";
 import { getFamily, useFamily } from "@/lib/shop/family";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 import { soulWorld } from "@/lib/yumi3d/souls/world";
 
-import EggShade from "./EggShade";
-import PiecePicture from "./PiecePicture";
+import CrackedEgg, { flightKeyframes, knockOn } from "./CrackedEgg";
 import styles from "./Family.module.css";
 
 /* 達到可以打開時的提示 (Chi, 2026-12-20; she chose 最後一個字飛進蛋裡 and
@@ -49,46 +47,6 @@ const READY_STAYS_MS = 9_000;
 const NEAR_STAYS_MS = 1_900;
 const NEAR_WAITS_MS = 6_000;
 const LEAVES_MS = 260;
-
-/* Across the shell in the egg's own picture (public/shop-thumbs/egg-yumi.webp),
-   in the picture's own box: drawn as far as the egg has come. */
-const CRACK = "M37 56 L42 51 L46 57 L51 50 L55 56 L60 51 L63 55";
-
-type Point = { x: number; y: number };
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-
-/**
- * A light's way from one point to another along a curve, as keyframes: it
- * swings out on the side lower on the screen (from the cookie card at the
- * top, it dips and rises into the egg) and is drawn in as it arrives.
- */
-export function flightKeyframes(from: Point, to: Point, size: { width: number; height: number }, steps = 12): Keyframe[] {
-  const dx = to.x - from.x, dy = to.y - from.y;
-  const length = Math.hypot(dx, dy) || 1;
-  const bend = Math.max(56, length * 0.32);
-  const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
-  const one = { x: mid.x - (dy / length) * bend, y: mid.y + (dx / length) * bend };
-  const other = { x: mid.x + (dy / length) * bend, y: mid.y - (dx / length) * bend };
-  const control = other.y > one.y + 1 ? other : one;
-  return Array.from({ length: steps + 1 }, (_, i) => {
-    const t = easeInOut(i / steps), u = 1 - t;
-    const x = u * u * from.x + 2 * u * t * control.x + t * t * to.x;
-    const y = u * u * from.y + 2 * u * t * control.y + t * t * to.y;
-    const scale = i / steps < 0.7 ? 1 : 1 - ((i / steps - 0.7) / 0.3) * 0.75;
-    return {
-      transform: `translate3d(${(x - size.width / 2).toFixed(1)}px, ${(y - size.height / 2).toFixed(1)}px, 0) scale(${scale.toFixed(3)})`,
-      opacity: i === 0 ? 0 : i === steps ? 0 : 1,
-    };
-  });
-}
-
-const KNOCK: Keyframe[] = [
-  { transform: "rotate(0deg)" },
-  { transform: "rotate(-11deg) translateY(-2px)", offset: 0.22 },
-  { transform: "rotate(8deg)", offset: 0.5 },
-  { transform: "rotate(-4deg)", offset: 0.76 },
-  { transform: "rotate(0deg)" },
-];
 
 function MomentNote({ moment, home, onGo, onGone }: {
   moment: Moment;
@@ -131,7 +89,7 @@ function MomentNote({ moment, home, onGo, onGone }: {
     at(LANDS_MS + FLIGHT_MS, () => setLanded(true));
     const knocks = ready ? KNOCKS_AFTER : KNOCKS_AFTER.slice(0, 1);
     knocks.forEach((after, i) => at(LANDS_MS + FLIGHT_MS + after, () => {
-      eggRef.current?.animate?.(KNOCK, { duration: 300, easing: "cubic-bezier(0.3, 0.7, 0.4, 1)" });
+      knockOn(eggRef.current);
       interfaceSounds.knock(ready ? 0.5 + 0.25 * i : 0.4);
     }));
     if (ready) at(LANDS_MS + FLIGHT_MS + SAID_AFTER, () => { setSaid(true); interfaceSounds.egg(soulWorld().eggVoice); });
@@ -156,7 +114,6 @@ function MomentNote({ moment, home, onGo, onGone }: {
   }, [going, onGone]);
 
   const shown = { ...moment.egg, words: landed ? moment.egg.words : moment.from };
-  const crack = Math.max(0, Math.min(1, shown.words / moment.egg.needed));
   const title = ready ? copy.eggMoment : plural(left, locale, copy.eggLeftOne, copy.eggLeftOther, { count: left.toLocaleString(locale) });
   const line = ready ? (home ? copy.eggMomentHere : copy.eggCallLine) : copy.eggLeftLine;
 
@@ -172,18 +129,7 @@ function MomentNote({ moment, home, onGo, onGone }: {
         data-over-sheets={ready ? undefined : ""}
       >
         <span className={styles.notePictures} aria-hidden="true">
-          <span ref={eggRef} className={`${styles.noteEgg} ${styles.momentEgg}`}>
-            <span className={styles.momentGlow} />
-            {/* The picture drawn larger round the egg in it, its wire and nest cut off. */}
-            <span className={styles.momentShell}><span className={styles.momentZoom}>
-              <PiecePicture id={EGG_ID} />
-              <EggShade egg={shown} />
-              <svg className={styles.momentCrack} viewBox="0 0 100 100" style={{ "--crack": crack } as CSSProperties}>
-                <path className={styles.momentCrackLight} d={CRACK} pathLength={1} />
-                <path className={styles.momentCrackLine} d={CRACK} pathLength={1} />
-              </svg>
-            </span></span>
-          </span>
+          <CrackedEgg ref={eggRef} egg={shown} landed={landed} full={ready} />
         </span>
         <span key={said ? "said" : "flying"} className={styles.noteText} aria-hidden="true">
           <strong>{said ? title : copy.eggLastWord}</strong>
@@ -234,7 +180,8 @@ export default function EggMoment({ home: overHome = false }: { home?: boolean }
       // Opened meanwhile (another device), or moved on: nothing to say.
       const egg = getFamily().egg;
       if (!egg || egg.id !== moment.egg.id || egg.words < moment.egg.words) { letGo(); return; }
-      const coaching = getCoachStep() < COACH_FINISHED;
+      // The first egg's own card counts its words itself (tutorial/CoachWords.tsx), on the tour and in Home's tip.
+      const coaching = getCoachStep() < COACH_FINISHED || getShownTip() === "egg";
       // A countdown has nothing to press, so it may come over a sheet or beside a page's tip; a full egg's note waits.
       const free = near ? !coaching && !document.hidden : screenIsFree({ coaching, tip: !!getShownTip() });
       if (!free || !mayISpeak("egg-note")) {

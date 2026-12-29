@@ -7,14 +7,15 @@ begin if ok is not true then raise exception 'FAILED: %', what; end if; end $$;
 create function pg_temp.as_reader(who uuid) returns void language sql as $$
  select set_config('request.jwt.claims', jsonb_build_object('sub', who, 'role', 'authenticated')::text, true); $$;
 
+-- Ids that differ from the start: an Exchange ID nobody chose is an id's first letters.
 insert into auth.users (id, email, created_at) values
  ('bbbbbbbb-0000-4000-8000-000000000001', 'new@x.test', '2026-12-20'),
- ('bbbbbbbb-0000-4000-8000-000000000002', 'old@x.test', '2026-09-01');
+ ('cccccccc-0000-4000-8000-000000000002', 'old@x.test', '2026-09-01');
 
 do $$
 declare
  a uuid := 'bbbbbbbb-0000-4000-8000-000000000001';
- old uuid := 'bbbbbbbb-0000-4000-8000-000000000002';
+ old uuid := 'cccccccc-0000-4000-8000-000000000002';
  out jsonb;
  v_item uuid;
  v_refused boolean := false;

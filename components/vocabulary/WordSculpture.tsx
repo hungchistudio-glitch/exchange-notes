@@ -21,6 +21,7 @@ import { scopeParam, scopedReviewCount, type ReviewScope } from "@/lib/review/sc
 import { decodeElement, decodeElements } from "@/lib/motion/pageArrival";
 import { mapReviewWord } from "@/lib/review/getTodaysReview";
 import { beginReviewRound, saveReviewResult } from "@/lib/review/saveReviewResult";
+import { tellReviewEnergyHere } from "@/lib/shop/energy";
 import type { ReviewUpdate } from "@/lib/review/sm2";
 import { ROUND_CARDS, todaysCards } from "@/lib/review/today";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
@@ -889,6 +890,14 @@ export default function WordSculpture({
     const placed = new Set((sculpture?.tiles ?? []).map((tile) => tile.id));
     return dueToday.filter((id) => placed.has(id)).slice(0, ROUND_CARDS);
   }, [sculpture, dueToday]);
+  /* What the answers pay is said once, when the quiz is over, rather than in
+     a card over every answer (lib/shop/energy.ts). */
+  const quizOpen = quiz !== null && !quiz.done;
+  useEffect(() => {
+    if (!quizOpen) return;
+    const over = tellReviewEnergyHere();
+    return () => over(0);
+  }, [quizOpen]);
   const startQuiz = async (ids: string[]) => {
     const queue = ids.filter((id) => {
       const item = byId.get(id);

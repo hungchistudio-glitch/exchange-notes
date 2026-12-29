@@ -143,7 +143,7 @@ export default function SignalControlSheet({
             type="button"
             onClick={motion.requestClose}
             aria-label={copy.signalControlsClose}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+            className="hit-44 relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
             style={{
               border: `1px solid ${DISCOVER_COLORS.divider}`,
               color: DISCOVER_COLORS.textSecondary,

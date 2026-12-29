@@ -1,20 +1,29 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /* =========================================================
-   A tour that waits for the reader — three steps and a choice (sixth
-   edition, Chi, 2026-12-09: 三步核心 · 碰到時才提示 · 結尾讓人自己選)
+   A tour that waits for the reader — three steps and a choice (Chi,
+   2026-12-09: 三步核心 · 碰到時才提示 · 結尾讓人自己選; 2026-12-28:
+   導覽第一步直接給字卡 · 存滿 3 個字當場孵化)
 
    The old one advanced when a button was pressed, which meant it could be
    finished without touching the app; the fifth walked twelve steps in three
    chapters. These are about what makes this one what it is: three steps,
-   each satisfied by the thing actually happening (look a word up, keep it,
-   review it); the choice of look at the end, from two pictures; and the
+   each satisfied by the thing actually happening (three words kept and
+   the first egg opened; a word of their own looked up and kept; one
+   reviewed); the choice of look at the end, from two pictures; and the
    rest said once, where it is first met.
    ========================================================= */
 
 vi.mock("@/hooks/preferences/useInterfaceLanguage", () => ({
   default: () => "english",
+}));
+/* The word cards have tests of their own (coachWords.test.tsx). */
+vi.mock("@/components/tutorial/CoachWords", () => ({
+  default: ({ label, keys }: { label?: string; keys?: ReactNode }) => (
+    <div data-test-words="">{label ? <p>{label}</p> : null}{keys}</div>
+  ),
 }));
 
 const { announceHomeMoment } = await import("@/lib/home/homeMoments");
@@ -33,6 +42,7 @@ const { default: TutorialCoach, COACH_STEPS, REFRESH_STEPS } = await import(
   "@/components/tutorial/TutorialCoach"
 );
 const { resetTipsForTests } = await import("@/components/tutorial/PageTip");
+const { familyForPreview } = await import("@/lib/shop/family");
 
 /* By name, so a step added to the tour does not silently retarget these. */
 const stepOf = (key: string) => COACH_STEPS.findIndex((step) => step.key === key);
@@ -91,23 +101,62 @@ describe("three steps, done on real screens", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("is three steps and a choice, and counts only the three", () => {
-    expect(COACH_STEPS.map((step) => step.key)).toEqual(["ask", "keep", "review", "choose"]);
+  it("is three steps and a choice: the first words, one of the reader's own, one reviewed", async () => {
+    expect(COACH_STEPS.map((step) => step.key)).toEqual(["words", "ask", "keep", "review", "choose"]);
 
     coach();
 
-    expect(screen.getByText("Getting started · 1/3")).toBeInTheDocument();
+    expect(await screen.findByText("Getting started · 1/3")).toBeInTheDocument();
+    /* Looking a word up and keeping it are one step of the three. */
+    act(() => setCoachStep(stepOf("ask")));
+    expect(screen.getByText("Getting started · 2/3")).toBeInTheDocument();
+    act(() => setCoachStep(stepOf("keep")));
+    expect(screen.getByText("Getting started · 2/3")).toBeInTheDocument();
   });
 
-  it("starts straight from the search field, with no dial first (Chi, 2026-12-01)", () => {
-    const { container } = coach();
+  it("starts with the word cards, in either look, and nothing to type (Chi, 2026-12-28)", async () => {
+    for (const look of ["standard", "yumi-cosmic"] as const) {
+      const { container, unmount } = coach("/home", look);
 
-    expect(container.querySelector("[data-coach-card]")).toHaveAttribute("data-coach-step", "ask");
-    expect(screen.getByText(/Start here: type a word you want to learn/)).toBeInTheDocument();
-    expect(screen.queryByText("Tap me to open the dial")).toBeNull();
+      expect(container.querySelector("[data-coach-card]")).toHaveAttribute("data-coach-step", "words");
+      await waitFor(() => expect(container.querySelector("[data-test-words]")).not.toBeNull());
+      expect(screen.queryByRole("button", { name: /Switch to/ })).toBeNull();
+      expect(screen.getByRole("button", { name: "Skip this step" })).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it.each(["egg-hatched", "words-kept"] as const)("goes on to the reader's own word once %s", async (moment) => {
+    coach();
+
+    vi.useFakeTimers();
+    await act(async () => {
+      announceHomeMoment(moment);
+    });
+    expect(screen.getByText("Good.")).toBeInTheDocument();
+    await act(async () => {
+      vi.advanceTimersByTime(1_000);
+    });
+    vi.useRealTimers();
+
+    expect(getCoachStep()).toBe(stepOf("ask"));
+    expect(screen.getByText(/Now one of your own: type a word you want to learn/)).toBeInTheDocument();
+  });
+
+  it("does not take a word kept, or looked up, for the egg being opened", async () => {
+    coach();
+
+    await act(async () => {
+      announceWordSaved({ term: "lamp", duplicate: false });
+      announceHomeMoment("word-answered");
+    });
+
+    expect(screen.queryByText("Good.")).toBeNull();
+    expect(getCoachStep()).toBe(stepOf("words"));
   });
 
   it("offers no Next on a step that is waiting, only a way past that one step", async () => {
+    setCoachStep(stepOf("ask"));
     coach();
 
     /* "Next" would read as the way on and make every instruction optional.
@@ -168,7 +217,8 @@ describe("three steps, done on real screens", () => {
     expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
   });
 
-  it("starts in Standard Mode, and offers the switch to a reader in Cosmic", () => {
+  it("looks a word up in Standard Mode, and offers the switch to a reader in Cosmic", () => {
+    setCoachStep(stepOf("ask"));
     const { onSetMode } = coach("/home", "yumi-cosmic");
 
     expect(screen.getByText(/This part of the tour happens in Standard Mode/)).toBeInTheDocument();
@@ -377,6 +427,64 @@ describe("first-visit tips, once the tour is over (Chi, 2026-12-01)", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  /* 沒拿過蛋的舊帳號也補送 (Chi, 2026-12-28): how a reader whose tour is
+     long over finds the first egg they were given. */
+  describe("a first egg still waiting", () => {
+    const waits = (words = 0, needed = 3) =>
+      act(() => familyForPreview({ companions: {}, egg: { id: "e", words, needed } }));
+    afterEach(() => act(() => familyForPreview({ companions: {}, egg: null })));
+
+    it("comes before every other tip on Home, in either look", async () => {
+      setCoachStep(COACH_FINISHED);
+      waits();
+      for (const look of ["standard", "yumi-cosmic"] as const) {
+        const { container, unmount } = coach("/home", look);
+        await waitFor(() => expect(container.querySelector("[data-page-tip]")).toHaveAttribute("data-page-tip", "egg"));
+        await waitFor(() => expect(container.querySelector("[data-test-words]")).not.toBeNull());
+        expect(getShownTip()).toBe("egg");
+        unmount();
+      }
+    });
+
+    it("can be put off, and does not ask again", async () => {
+      setCoachStep(COACH_FINISHED);
+      waits();
+      const { container, unmount } = coach("/home");
+      fireEvent.click(await screen.findByRole("button", { name: "Maybe later" }));
+      expect(container).toBeEmptyDOMElement();
+      unmount();
+
+      resetTipsForTests();
+      const next = coach("/home");
+      await waitFor(() => expect(next.container.querySelector("[data-page-tip]")).toHaveAttribute("data-page-tip", "meet"));
+    });
+
+    it("is enough for one visit: nothing comes up as the egg opens, or after", async () => {
+      setCoachStep(COACH_FINISHED);
+      waits(3);
+      const { container, again } = coach("/home");
+      await waitFor(() => expect(container.querySelector("[data-page-tip]")).toHaveAttribute("data-page-tip", "egg"));
+
+      /* Open: the account has no egg any more, and its reveal is still up. */
+      act(() => familyForPreview({ companions: { "hatch-parrot": { since: 0, words: 0 } }, egg: null }));
+      expect(container).toBeEmptyDOMElement();
+      act(() => announceHomeMoment("egg-hatched"));
+      expect(container).toBeEmptyDOMElement();
+      expect(window.localStorage.getItem("yumi-tips-seen")).toContain("egg");
+
+      again("/review");
+      again("/home");
+      expect(container.querySelector("[data-page-tip]")).toHaveAttribute("data-page-tip", "meet");
+    });
+
+    it("is not said of a later egg", () => {
+      setCoachStep(COACH_FINISHED);
+      waits(0, 9);
+      const { container } = coach("/home");
+      expect(container.querySelector("[data-page-tip]")).toHaveAttribute("data-page-tip", "meet");
+    });
+  });
+
   it("waits for a capsule to say how to feed Yumi, and lets the nudge show it", async () => {
     newcomer(["meet"]);
     const { again } = coach("/home");
@@ -425,10 +533,10 @@ describe("what's new, for a reader who had finished the tour", () => {
     resetCoachCacheForTests();
   }
 
-  it("is nothing for a reader of the fifth edition: the sixth only took steps away", () => {
+  it.each([5, 6])("is nothing for a reader of edition %i: the first words are for a new one", (edition) => {
     expect(REFRESH_STEPS).toEqual([]);
 
-    finishedEdition(5);
+    finishedEdition(edition);
     const { container } = coach("/home");
 
     expect(getCoachTrack()).toBe("full");
@@ -490,7 +598,7 @@ describe("what's new, for a reader who had finished the tour", () => {
     expect(screen.getByText("What’s new · 1/1")).toBeInTheDocument();
   });
 
-  it("starts a tour left mid-way under an earlier edition again from the top", () => {
+  it("starts a tour left mid-way under an earlier edition again from the top", async () => {
     window.localStorage.clear();
     window.localStorage.setItem("yumi-coach-step", "7");
     window.localStorage.setItem("yumi-coach-edition", "4");
@@ -501,13 +609,24 @@ describe("what's new, for a reader who had finished the tour", () => {
 
     expect(getCoachStep()).toBe(0);
     expect(getCoachTrack()).toBe("full");
-    expect(screen.getByText("Getting started · 1/3")).toBeInTheDocument();
+    expect(await screen.findByText("Getting started · 1/3")).toBeInTheDocument();
     expect(window.localStorage.getItem("yumi-coach-edition")).toBe(String(COACH_EDITION));
     /* The fifth edition's rest between chapters is gone. */
     expect(window.localStorage.getItem("yumi-coach-break")).toBeNull();
   });
 
-  it("carries a fifth-edition tour on from the same point in the sixth", () => {
+  it("carries a sixth-edition tour on: from its first step to the words, from the others where it was", () => {
+    for (const [left, at] of [["0", "words"], ["1", "keep"], ["2", "review"], ["3", "choose"]]) {
+      window.localStorage.clear();
+      window.localStorage.setItem("yumi-coach-step", left);
+      window.localStorage.setItem("yumi-coach-edition", "6");
+      resetCoachCacheForTests();
+      expect(getCoachStep()).toBe(stepOf(at));
+      expect(window.localStorage.getItem("yumi-coach-edition")).toBe(String(COACH_EDITION));
+    }
+  });
+
+  it("carries a fifth-edition tour on from the same point", () => {
     window.localStorage.clear();
     /* The fifth edition's review (its sixth step), and its shop after it. */
     window.localStorage.setItem("yumi-coach-step", "5");
@@ -556,7 +675,7 @@ describe("what's new, for a reader who had finished the tour", () => {
     expect(container.querySelector("[data-coach-step]")).toBeNull();
   });
 
-  it("gives a reader who starts the tour now the whole of it", () => {
+  it("gives a reader who starts the tour now the whole of it", async () => {
     finishedLastEdition();
     expect(getCoachTrack()).toBe("refresh");
 
@@ -564,6 +683,6 @@ describe("what's new, for a reader who had finished the tour", () => {
     coach("/home");
 
     expect(getCoachTrack()).toBe("full");
-    expect(screen.getByText("Getting started · 1/3")).toBeInTheDocument();
+    expect(await screen.findByText("Getting started · 1/3")).toBeInTheDocument();
   });
 });

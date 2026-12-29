@@ -914,6 +914,7 @@
 }
 
 .tool {
+  position: relative;
   display: inline-flex;
   max-width: 62%;
   height: 32px;
@@ -937,6 +938,7 @@
 }
 
 .toolRound {
+  position: relative;
   display: grid;
   width: 34px;
   height: 34px;

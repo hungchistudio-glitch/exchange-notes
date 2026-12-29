@@ -7,8 +7,8 @@ import { useLexiconSearchSheet } from "@/contexts/LexiconSearchContext";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import useDisplayLanguages from "@/hooks/useDisplayLanguages";
 import { warmTargetCamera } from "@/components/lexicon/LexiconImageMenu";
-import type { LanguageCode } from "@/lib/languages";
 import { insertValues } from "@/lib/utils";
+import { starterWords } from "@/lib/vocabulary/starterWords";
 
 import styles from "./FirstWordCard.module.css";
 
@@ -34,26 +34,6 @@ import styles from "./FirstWordCard.module.css";
    in its own words (`eyebrow`, `title`, `description`).
    ========================================================= */
 
-/**
- * Six everyday words to try, in the language a reader is learning (Chi,
- * 2026-12-05: 起步卡放 6 個生活常用字，點一下就查).
- *
- * Things in reach of anyone holding a phone — a drink, the weather, a room,
- * a meal, a person, a day — so the first word is one tap rather than a word
- * the reader has to think of. Each opens the ordinary lookup, which saves it
- * like any other. Kept in this file because the library's graph is counted
- * (tests/routeImportWeight.test.ts) and nothing else reads it.
- */
-export const STARTER_WORDS: Record<LanguageCode, readonly string[]> = {
-  en: ["coffee", "umbrella", "window", "breakfast", "friend", "weekend"],
-  "zh-TW": ["咖啡", "雨傘", "窗戶", "早餐", "朋友", "週末"],
-  es: ["café", "paraguas", "ventana", "desayuno", "amigo", "fin de semana"],
-  fr: ["café", "parapluie", "fenêtre", "petit-déjeuner", "ami", "week-end"],
-  it: ["caffè", "ombrello", "finestra", "colazione", "amico", "fine settimana"],
-  ja: ["コーヒー", "傘", "窓", "朝ごはん", "友だち", "週末"],
-  ko: ["커피", "우산", "창문", "아침", "친구", "주말"],
-};
-
 type FirstWordCardProps = {
   eyebrow?: string;
   title?: string;
@@ -71,7 +51,7 @@ export default function FirstWordCard({
   const copy = t.vocabulary.search;
   const { openSearch } = useLexiconSearchSheet();
   const { learningLanguage } = useDisplayLanguages();
-  const starters = STARTER_WORDS[learningLanguage] ?? STARTER_WORDS.en;
+  const starters = starterWords(learningLanguage);
   const titleId = useId();
   const tryId = useId();
 

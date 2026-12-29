@@ -596,7 +596,7 @@ export function WordByWordSwitch({ tone, className = "" }: { tone?: "warm" | "co
         stopSpoken();
         setWordByWord(!on);
       }}
-      className={`flex h-8 shrink-0 items-center gap-2 rounded-full border px-3 text-[0.6875rem] font-semibold transition-colors ${
+      className={`hit-44 relative flex h-8 shrink-0 items-center gap-2 rounded-full border px-3 text-[0.6875rem] font-semibold transition-colors ${
         on
           ? cosmic
             ? "border-[var(--cosmic-cyan)] text-[var(--cosmic-cyan)]"

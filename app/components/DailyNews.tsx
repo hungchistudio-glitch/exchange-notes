@@ -898,7 +898,7 @@ export default function DailyNews() {
               }}
               aria-label={copy.starMap.open}
               title={copy.starMap.open}
-              className="flex h-9 w-9 items-center justify-center rounded-full"
+              className="hit-44 relative flex h-9 w-9 items-center justify-center rounded-full"
               style={{ color: DISCOVER_COLORS.textSecondary }}
             >
               <Orbit size={15} strokeWidth={1.9} aria-hidden="true" />
@@ -909,7 +909,7 @@ export default function DailyNews() {
               href="/listen?from=news"
               aria-label={t.listen.title}
               title={t.listen.title}
-              className="flex h-9 w-9 items-center justify-center rounded-full"
+              className="hit-44 relative flex h-9 w-9 items-center justify-center rounded-full"
               style={{ color: DISCOVER_COLORS.textSecondary }}
             >
               <Headphones size={15} strokeWidth={1.9} aria-hidden="true" />
@@ -930,7 +930,7 @@ export default function DailyNews() {
               }}
               aria-label={copy.signalControlsOpen}
               title={copy.signalControlsOpen}
-              className="flex h-9 w-9 items-center justify-center rounded-full transition-opacity"
+              className="hit-44 relative flex h-9 w-9 items-center justify-center rounded-full transition-opacity"
               style={{ color: DISCOVER_COLORS.textSecondary }}
             >
               <SlidersHorizontal size={15} strokeWidth={1.9} />

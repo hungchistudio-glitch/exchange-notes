@@ -1,4 +1,5 @@
 import { isLanguageCode, type LanguageCode } from "@/lib/languages";
+import { isNonNegativeInteger, isReviewUpdate, type ReviewUpdate } from "@/lib/review/sm2";
 
 /* =========================================================
    Hangyumi: Hangman with Yumi (Chi, 2026-10-25)
@@ -14,6 +15,12 @@ import { isLanguageCode, type LanguageCode } from "@/lib/languages";
 
    Three wrong guesses hang her eye (O), then her arm (I), then her body
    (U), and the round is over; what was won before that is kept.
+
+   Since 2026-12-28 the reader's own words are dealt first, the ones due
+   today (Chi: 遊戲先出自己存的字，不夠再用內建字): the words may be any the
+   letters below can spell, up to fourteen places (eight with tiles), and
+   one played is one reviewed, remembered if it was guessed, forgotten if
+   not (*_games_deal_own_words.sql).
    ========================================================= */
 
 export const LEVELS = ["B1", "B2", "C1", "C2"] as const;
@@ -33,7 +40,8 @@ export const MAX_MISSES = 3;
 export const PIECES = ["eye", "arm", "body"] as const;
 export type HangyumiPiece = (typeof PIECES)[number];
 
-export const PARTS_OF_SPEECH = ["noun", "verb", "adj", "adv", "idiom"] as const;
+/** The bank's, and a phrase, which only a word of the reader's own can be. */
+export const PARTS_OF_SPEECH = ["noun", "verb", "adj", "adv", "idiom", "phrase"] as const;
 export type PartOfSpeech = (typeof PARTS_OF_SPEECH)[number];
 
 export function isLevel(value: unknown): value is HangyumiLevel {
@@ -42,7 +50,9 @@ export function isLevel(value: unknown): value is HangyumiLevel {
 
 /**
  * The letters each language is guessed with. Accents are letters of their
- * own (é is not e), so each has its own key; case is not (É is é).
+ * own (é is not e), so each has its own key; case is not (É is é). The
+ * database holds the same ones (private.hangyumi_own_word), to know which
+ * saved words can be spelt.
  */
 const LATIN = [..."abcdefghijklmnopqrstuvwxyz"];
 
@@ -138,12 +148,23 @@ export type NightscaleState = Omit<StarweaverState, "award"> & {
   award: NightscaleAward | null;
 };
 
+/** What a word of the reader's own did for their review, played to its end. */
+export type HangyumiReview = {
+  /** The saved word it is. */
+  itemId: string;
+  /** Three, or fewer; 0 once the day's 333 from reviewing are full; null for a word answered already today. */
+  energy: number | null;
+  /** Its new place in the schedule, as the library's row holds it. */
+  schedule: ReviewUpdate;
+};
+
 export type HangyumiRound = {
   id: string;
   status: HangyumiStatus;
   language: LanguageCode;
   level: HangyumiLevel;
-  partOfSpeech: PartOfSpeech;
+  /** Null for a saved word whose kind is not known. */
+  partOfSpeech: PartOfSpeech | null;
   hint: string;
   hintLanguage: LanguageCode;
   slots: HangyumiSlot[];
@@ -170,9 +191,14 @@ export type HangyumiRound = {
   starweaver: StarweaverState | null;
   /** Hangyumi: words won and Nightscale pieces. */
   nightscale: NightscaleState | null;
+  /** A word the reader saved, rather than one of the bank's. */
+  own: boolean;
+  /** Such a word, once the round is over: the review it was. Null if it was deleted meanwhile. */
+  review: HangyumiReview | null;
 };
 
-export type HangyumiPaid = { letter: number; word: number; already: boolean; capped: boolean };
+/** `review` is what the word paid as a review, outside the games' 333. */
+export type HangyumiPaid = { letter: number; word: number; already: boolean; capped: boolean; review: number };
 
 export type HangyumiGuessResult = HangyumiRound & {
   hit: boolean;
@@ -257,6 +283,12 @@ function readCollection(value: unknown, status: HangyumiStatus, cycle: number): 
   };
 }
 
+function readReview(value: unknown): HangyumiReview | null {
+  const row = (value ?? {}) as Record<string, unknown>;
+  if (typeof row.itemId !== "string" || !isReviewUpdate(row.schedule)) return null;
+  return { itemId: row.itemId, energy: isNonNegativeInteger(row.energy) ? row.energy : null, schedule: row.schedule };
+}
+
 export function readRound(value: unknown): HangyumiRound {
   const row = (value ?? {}) as Record<string, unknown>;
   if (typeof row.id !== "string" || !isLanguage(row.language) || !isLevel(row.level)) {
@@ -277,7 +309,7 @@ export function readRound(value: unknown): HangyumiRound {
     level: row.level,
     partOfSpeech: (PARTS_OF_SPEECH as readonly string[]).includes(row.partOfSpeech as string)
       ? (row.partOfSpeech as PartOfSpeech)
-      : "noun",
+      : row.own === true ? null : "noun",
     hint: typeof row.hint === "string" ? row.hint : "",
     hintLanguage: isLanguage(row.hintLanguage) ? row.hintLanguage : "en",
     slots,
@@ -296,6 +328,8 @@ export function readRound(value: unknown): HangyumiRound {
     chestReward: status !== "playing" ? readChestReward(row.chestReward) : null,
     starweaver: row.game === "starweaver" ? readCollection(row.starweaver, status, 7) : null,
     nightscale: isGame(row.game) && row.game !== "hangyumi" ? null : readCollection(row.nightscale, status, 3),
+    own: row.own === true,
+    review: status !== "playing" ? readReview(row.review) : null,
   };
 }
 
@@ -329,7 +363,7 @@ export function readGuess(value: unknown): HangyumiGuessResult {
     ...readRound(value),
     hit: row.hit === true,
     repeat: row.repeat === true,
-    paid: { letter: count(paid.letter), word: count(paid.word), already: paid.already === true, capped: paid.capped === true },
+    paid: { letter: count(paid.letter), word: count(paid.word), already: paid.already === true, capped: paid.capped === true, review: count(paid.review) },
     balance: row.balance === undefined || row.balance === null ? null : count(row.balance),
   };
 }

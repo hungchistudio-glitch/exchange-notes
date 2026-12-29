@@ -608,6 +608,28 @@ export type TranslationDictionary = {
          * checklist ticked as each happens. `tasks` are its three lines.
          */
         meet: { body: string; tasks: { open: string; turn: string; enter: string } };
+        /**
+         * The first step (seventh edition, Chi, 2026-12-28: 導覽第一步直接給
+         * 字卡): words kept with a tap each, and the reader's first egg
+         * hatches. Home's tip for a first egg still waiting says the same.
+         * `body`, `left` and `met` take {count}, the words still to go;
+         * `met` {name}, who came home from the landing page; `plain` is for
+         * a reader with no first egg; `keep` and `kept` name a card, {word}.
+         */
+        words: {
+          body: string;
+          leftOne: string;
+          leftOther: string;
+          metOne: string;
+          metOther: string;
+          ready: string;
+          plain: string;
+          keep: string;
+          kept: string;
+          harder: string;
+          failed: string;
+          later: string;
+        };
         ask: { body: string };
         /** tag: the few words on the light over the search sheet's Save. */
         keep: { body: string; tag: string };
@@ -1187,6 +1209,12 @@ export type TranslationDictionary = {
     panelPeople: string;
     panelMine: string;
     toolMenu: string;
+    /* The key to today's cards on both homes (Chi, 2026-12-28: 首頁放明顯的複習鍵): {count} is what is due, {amount} what one word pays. */
+    reviewKeyOne: string;
+    reviewKeyOther: string;
+    reviewPays: string;
+    /** Said after it while one of Yumi's little ones is still growing. */
+    reviewFeeds: string;
 
     hero: {
       title: string;
@@ -2512,6 +2540,15 @@ export type TranslationDictionary = {
     completeDescription: string;
     completedReviews: string;
     completedReviewsOne: string;
+    /* What reviewing pays (Chi, 2026-12-28: 每答一個字都有能量，忘記也有 · 做完整輪再加碼). */
+    pays: string;
+    earnedWordsOne: string;
+    earnedWordsOther: string;
+    earnedRound: string;
+    earnedFull: string;
+    earnedAlready: string;
+    petGrewOne: string;
+    petGrewOther: string;
     backToVocabulary: string;
     backToHome: string;
     backToSettings: string;
@@ -2937,6 +2974,9 @@ export type TranslationDictionary = {
        */
       pushTitle: string;
       pushBody: string;
+      /** The last one to someone who has stayed away (lib/push/reminderRhythm.ts): it says it is. */
+      lastPushTitle: string;
+      lastPushBody: string;
     };
 
     interfaceMode: {
@@ -3421,6 +3461,10 @@ export type TranslationDictionary = {
     wordsOther: string;
     growOne: string;
     growOther: string;
+    reviewedOne: string;
+    reviewedOther: string;
+    /** Under how far the next form is: {count} words reviewed are one more. */
+    growsByReview: string;
     grown: string;
     /** The five forms, in order (Chi, 2026-12-12: 寶寶 → 少年 → 成年 → 完全體 → 究極體). */
     stages: [string, string, string, string, string];
@@ -3548,6 +3592,9 @@ export type TranslationDictionary = {
     back: string;
     /** The rules sheet's switch for the game's sound effects. */
     sound: string;
+    /** Its switch for dealing the reader's own words first (Chi, 2026-12-28), and when that takes effect. */
+    ownFirst: string;
+    ownFirstNote: string;
     /** The game's own learning-language key: {language} is the language's name. */
     language: string;
     languageTitle: string;
@@ -3565,7 +3612,9 @@ export type TranslationDictionary = {
     nextLevel: string;
     nextLanguage: string;
     clue: string;
-    partsOfSpeech: { noun: string; verb: string; adj: string; adv: string; idiom: string };
+    partsOfSpeech: { noun: string; verb: string; adj: string; adv: string; idiom: string; phrase: string };
+    /** Over the clue of a word the reader saved. */
+    ownWord: string;
     word: string;
     hidden: string;
     lettersLabel: string;
@@ -3583,6 +3632,8 @@ export type TranslationDictionary = {
     todayLabel: string;
     roundEarned: string;
     wordPaid: string;
+    /** What a saved word paid as a review, beside the game's own. */
+    reviewPaid: string;
     alreadyPaid: string;
     capped: string;
     capReached: string;
@@ -3592,6 +3643,10 @@ export type TranslationDictionary = {
     lostBodyOne: string;
     lostBodyOther: string;
     lostBodyNone: string;
+    /** A saved word, played: the review it was, and under it {when} it comes back ("in 6 days", "tomorrow"). */
+    reviewedWon: string;
+    reviewedLost: string;
+    reviewedNext: string;
     answer: string;
     listen: string;
     /** Saving the round's word into the reader's vocabulary. */
@@ -3611,7 +3666,9 @@ export type TranslationDictionary = {
     closed: string;
     rulesTitle: string;
     rules: {
-      letters: string; misses: string; cap: string; learning: string; accents: string;
+      letters: string; misses: string; cap: string; accents: string;
+      /** Whose words come, and what playing one does; the same in all three games. */
+      learning: string;
       /** How Nightscale pieces are unlocked (2026-11-11). */
       nightscale: string;
     };
@@ -3682,7 +3739,7 @@ export type TranslationDictionary = {
     offline: string;
     closed: string;
     rulesTitle: string;
-    rules: { letters: string; misses: string; cap: string; learning: string; chests: string };
+    rules: { letters: string; misses: string; cap: string; chests: string };
     /** The streak over the stage: {count} words won in a row. */
     streak: string;
     /** What the streak track says to a screen reader. */
@@ -3729,7 +3786,7 @@ export type TranslationDictionary = {
     offline: string;
     closed: string;
     rulesTitle: string;
-    rules: { letters: string; misses: string; cap: string; learning: string; relics: string };
+    rules: { letters: string; misses: string; cap: string; relics: string };
     /** Over the stage: this voyage's place in its seven, {count} of {total}. */
     voyage: string;
     /** Over the stage: relics held, {count} of {total}. */
@@ -3757,6 +3814,8 @@ export type TranslationDictionary = {
     open: string;
     back: string;
     choose: string;
+    /** Under it: whose words come first (Chi, 2026-12-28). */
+    ownFirst: string;
     /** Today's cookies from either game: {earned} of {cap}. */
     today: string;
     shared: string;

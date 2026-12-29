@@ -4,14 +4,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TranslationLanguage } from "@/lib/i18n/types";
 import type { Scene } from "@/lib/shop/atmosphere";
 import { QUIET_SCENE, sceneFor } from "@/lib/shop/atmosphere";
-import { ENERGY_LANDED_EVENT, ENERGY_REFRESH_EVENT, refreshEnergyRewards } from "@/lib/shop/energy";
+import { ENERGY_LANDED_EVENT, ENERGY_REFRESH_EVENT, refreshEnergyRewards, tellReviewEnergyHere } from "@/lib/shop/energy";
 import { orbitView } from "@/components/shop/OrbitalBackdrop";
 
 /* =========================================================
    Station 33's energy: cookies land only once, and only when credited
 
-   Chi (2026-10-13): saving a word for the first time earns 1, a review
-   round passed in full earns 3, and each earning plays a happy landing.
+   Chi (2026-10-13): each earning plays a happy landing. What pays, and how
+   much, is lib/shop/energy.ts; since 2026-12-28 every word answered in
+   review does, and a review says so itself while it is open.
    The ledger itself is tested against Postgres by
    scripts/test-yumi-energy-ledger.mjs; this is the browser's half.
    ========================================================= */
@@ -92,7 +93,31 @@ describe("the cookie-landing card", () => {
     reader.language = "traditional-chinese";
     db.rows = [{ id: "d", amount: 3, kind: "review" }];
     render(<EnergyRewardObserver userId="reader" />);
-    expect(await screen.findByText("整輪複習獎勵")).toBeInTheDocument();
+    expect(await screen.findByText("複習獎勵")).toBeInTheDocument();
+  });
+
+  it("waits while a review says itself what it pays, and leaves out what was shown there", async () => {
+    const landed = vi.fn();
+    window.addEventListener(ENERGY_LANDED_EVENT, landed);
+    render(<EnergyRewardObserver userId="reader" />);
+    const over = tellReviewEnergyHere();
+    db.rows = [{ id: "e", amount: 3, kind: "review" }, { id: "f", amount: 3, kind: "review" }];
+    await act(async () => { refreshEnergyRewards(); });
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(db.acked).toHaveLength(0);
+
+    // All of it was shown on the page: the balance moves, and no card comes.
+    await act(async () => { over(6); over(6); });
+    await waitFor(() => expect(db.acked).toEqual([["e", "f"]]));
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(landed.mock.calls.map(([event]) => (event as CustomEvent).detail)).toEqual([{ amount: 6 }]);
+
+    // Shown nowhere (Word Yumi's quiz), it is one card with the total, and a word kept meanwhile is in it.
+    const quiz = tellReviewEnergyHere();
+    db.rows = [{ id: "g", amount: 3, kind: "review" }, { id: "h", amount: 3, kind: "review" }, { id: "i", amount: 3, kind: "save" }];
+    await act(async () => { quiz(0); });
+    expect(await screen.findByText("+9")).toBeInTheDocument();
+    window.removeEventListener(ENERGY_LANDED_EVENT, landed);
   });
 
   it("shows nothing when nothing was credited", async () => {

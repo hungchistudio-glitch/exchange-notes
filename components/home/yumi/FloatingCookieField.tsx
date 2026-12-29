@@ -10,10 +10,10 @@ import { THROW_LAPSE_MS, takeCapsuleThrow } from "@/lib/home/capsuleThrow";
 import { onCookieGatherRequest } from "@/lib/home/cookieGather";
 import { floatingCopy } from "@/lib/home/floatingCopy";
 import { returnHomeFromSearch } from "@/lib/home/homeMoments";
-import { avoid, bound, clamp, collide, scatter, type Body, type Rect } from "@/lib/home/floatingPhysics";
+import { clamp, collide, easeOff, keepOff, scatter, type Drifter, type Rect } from "@/lib/home/floatingPhysics";
 import { getServerShownTip, getShownTip, subscribeToCoach } from "@/lib/home/tutorialCoach";
 import { deviceTilt, shakeReader, watchDeviceMotion } from "@/lib/home/deviceMotion";
-import { YUMI_FLOOR_RIPPLE } from "@/lib/home/floorRipple";
+import { littleOnesNow, YUMI_FLOOR_RIPPLE } from "@/lib/home/floorRipple";
 import { onRestingBeat } from "@/lib/yumi3d/prepareWhenIdle";
 import { isDue } from "@/lib/review/analytics";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
@@ -27,7 +27,7 @@ import styles from "./FloatingCookies.module.css";
 
 /* `homing`: knocked about by a tilt or a shake, and drifting back to its
    own place around her once the phone is still again. */
-type Particle = Body & { index: number; homing?: boolean };
+type Particle = Drifter & { index: number; homing?: boolean };
 type Drag = { id: number; cookie: Cookie; startX: number; startY: number; x: number; y: number; time: number; moved: boolean };
 const PLACES = [[.19,.315],[.82,.32],[.16,.53],[.82,.55],[.68,.23],[.14,.83],[.87,.85],[.45,.29],[.9,.66],[.08,.665],[.8,.435],[.33,.92]];
 const SIZES = [55,45,53,47,35,34,38,30,33,31,40,28];
@@ -42,6 +42,8 @@ const NUDGE = 12;
 const TILT_PULL = 640;
 const WATER = 1.3;
 const SHAKE_PUSH = 950;
+/** How fast one flies out from between two things (keepOff): most of the way in a quarter of a second. */
+const FLIGHT_PACE = 7;
 /** After the last tilt or shake, how long before they start home. */
 const CALM_MS = 1300;
 /* The field's pace (Chi, 2026-11-22: 自動省電). Touched, tilted or shaken in
@@ -456,12 +458,17 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
                 body.vx *= Math.exp(-dt * 1.6); body.vy *= Math.exp(-dt * 1.6);
                 if (Math.hypot(homeX - body.x, homeY - body.y) < 36) body.homing = false;
               }
+              /* Off her little ones' faces (Chi, 2026-12-28); one whose own
+                 place is behind them stays beside them instead. */
+              for (const one of littleOnesNow()) if (easeOff(body, one, dt, width) && now > calmAt) body.homing = false;
             }
             body.x += body.vx * dt; body.y += body.vy * dt;
           }
           if (!held && idle) {
-            for (const obstacle of obstacles) avoid(body, obstacle, width, height);
-            bound(body, width, height);
+            const home = { x: PLACES[index][0] * width, y: PLACES[index][1] * height };
+            const reach = gather.current || now < calmAt ? 0 : state.paused || reduced.matches ? 1 : 1 - Math.exp(-dt * FLIGHT_PACE);
+            const flying = keepOff(body, obstacles, width, height, home, reach);
+            if (flying) activeAt = now;
           }
         });
         const particles = Array.from(bodies.current.entries());

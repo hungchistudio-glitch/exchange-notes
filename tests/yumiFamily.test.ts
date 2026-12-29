@@ -38,6 +38,17 @@ describe("growing up", () => {
     expect([1, 7, 33, 100, 365, 730, 731].filter(isAnniversary)).toEqual([7, 33, 100, 365, 730]);
   });
 
+  it("is fed by reviewing too: three words answered are one more (Chi, 2026-12-28)", async () => {
+    const { growthOf } = await import("@/lib/shop/growth");
+    expect([growthOf({ words: 8 }), growthOf({ words: 8, reviewed: 2 }), growthOf({ words: 8, reviewed: 3 }), growthOf({ words: 0, reviewed: 100 })]).toEqual([8, 8, 9, 33]);
+    const { tellFamily, ripePets, formOf } = await fresh();
+    const since = Date.now() - DAY;
+    tellFamily(told({ companions: { "pal-fox": { since, words: 8, reviewed: 2 } } }));
+    expect(formOf("pal-fox")).toBe(0);
+    tellFamily(told({ companions: { "pal-fox": { since, words: 8, reviewed: 3 } } }));
+    expect(ripePets().map(one => [one.id, one.stage])).toEqual([["pal-fox", 1]]);
+  });
+
   it("is told to her pieces, and kept for the first frame of the next visit", async () => {
     const first = await fresh();
     first.tellFamily(told({ companions: { "pal-fox": { since: Date.now() - 3 * DAY, words: 40 } } }));

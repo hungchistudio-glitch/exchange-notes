@@ -17,7 +17,7 @@ vi.mock("@/components/cosmic/MissionCompleteStage", () => ({ default: ({ childre
 vi.mock("@/lib/speech", async (original) => ({ ...(await original<typeof import("@/lib/speech")>()), speak: vi.fn() }));
 const words = vi.hoisted(() => ({ due: [] as unknown[], all: [] as unknown[] }));
 vi.mock("@/lib/review/getTodaysReview", () => ({ getReviewWords: vi.fn(async () => ({ due: words.due, all: words.all })) }));
-const saving = vi.hoisted(() => ({ saveReviewResult: vi.fn(async () => ({})), beginReviewRound: vi.fn(async (ids: string[]) => { void ids; }) }));
+const saving = vi.hoisted(() => ({ gradeCard: vi.fn(async () => ({ update: {} })), beginReviewRound: vi.fn(async (ids: string[]) => { void ids; }) }));
 vi.mock("@/lib/review/saveReviewResult", () => saving);
 
 import ReviewPage from "@/app/(protected)/review/page";
@@ -28,7 +28,7 @@ const others = ["window", "friend", "coffee", "weekend"].map((term, at) => word(
 
 const dealt = () => waitFor(() => expect(saving.beginReviewRound).toHaveBeenCalled());
 
-beforeEach(() => { saving.beginReviewRound.mockClear(); saving.saveReviewResult.mockClear(); });
+beforeEach(() => { saving.beginReviewRound.mockClear(); saving.gradeCard.mockClear(); });
 
 describe("a review that begins by itself", () => {
   it("deals only the reminder's word, then offers the rest", async () => {

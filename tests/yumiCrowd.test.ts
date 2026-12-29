@@ -91,6 +91,53 @@ describe("guardians", () => {
   });
 });
 
+/* Chi, 2026-12-28: 三隻寵物一起縮小一點，像一般模式那樣並排. Yumi Cosmic's home
+   shows her from three quarters, and the crowd turned with her. */
+describe("seen from three quarters", () => {
+  const turn = -0.42, room = 4.38;
+  const places = new Map([["a", standing], ["b", standing], ["c", standing]]);
+  const three = [...places].map(([key, place]) => want(key, place));
+  /** Where a place in her frame is seen: her turn, and what is further off nearer the middle. */
+  const seen = (spot: Spot, by = turn) => {
+    const [x, , z] = spot.at, c = Math.cos(by), s = Math.sin(by), depth = -x * s + z * c;
+    return { x: (x * c + z * s) * 18 / (18 - depth), z: depth };
+  };
+
+  it("nobody beside her is behind another, as from the front", () => {
+    const before = arrange(three).map(spot => seen(spot).x).sort((a, b) => a - b);
+    expect(before[1] - before[0]).toBeLessThan(0.5);
+    const after = arrange(three, [], { turn, room }).map(spot => seen(spot).x).sort((a, b) => a - b);
+    const front = arrange(three).map(spot => seen(spot, 0).x).sort((a, b) => a - b);
+    expect(after[1] - after[0]).toBeGreaterThan((front[1] - front[0]) * 0.8);
+  });
+
+  it("everyone fits, smaller by the same, with their feet on the floor", () => {
+    for (const crowd of [three, ["a", "b", "c"].map(key => want(key, guardian))]) {
+      const open = byKey(arrange(crowd)), spots = arrange(crowd, [], { turn, room });
+      const shrunk = spots.map(spot => spot.scale / open.get(spot.key)!.scale);
+      for (const k of shrunk) expect(k).toBeCloseTo(shrunk[0]);
+      expect(shrunk[0]).toBeLessThanOrEqual(1);
+      for (const spot of spots) {
+        const { min, max } = crowd.find(one => one.key === spot.key)!.place, before = open.get(spot.key)!;
+        expect(seen(spot).x + max[0] * spot.scale * 18 / (18 - seen(spot).z)).toBeLessThanOrEqual(room + 0.05);
+        expect(seen(spot).x + min[0] * spot.scale * 18 / (18 - seen(spot).z)).toBeGreaterThanOrEqual(-room - 0.05);
+        expect(spot.at[1] + min[1] * spot.scale).toBeCloseTo(before.at[1] + min[1] * before.scale);
+      }
+    }
+  });
+
+  it("faces everyone out to the reader, not round with her", () => {
+    for (const spot of arrange(three, [], { turn, room })) expect(spot.turnY + turn).toBeCloseTo(0);
+  });
+
+  it("leaves one with room enough its own size, and those on her ring where they are", () => {
+    const [one] = arrange([want("a", standing)], [], { turn, room });
+    expect(one.scale).toBe(1);
+    const fox = want("fox", lying(122));
+    expect(arrange([fox], [], { turn, room })).toEqual(arrange([fox]));
+  });
+});
+
 describe("a seat", () => {
   it("takes a form from where it was built to where it is wanted", () => {
     const wrapper = new THREE.Group();

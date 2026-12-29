@@ -30,8 +30,12 @@ import { useEffect, type RefObject } from "react";
 /** Air between the field and the card. */
 const GAP = 12;
 
-/** How far below the corner keys her figure must stay. */
-const TOP_AIR = 12;
+/**
+ * How much taller her ring is drawn than the box that says where she stands
+ * (measured 2026-12-28: 145px over a 96px box). By the box alone she stood in
+ * the games' key under a card as tall as the first words' on a short phone.
+ */
+const DRAWN = 1.5;
 
 /** Long enough for the padding's 480ms glide and her frame loop to follow. */
 const SETTLE_MS = 650;
@@ -67,8 +71,10 @@ export default function useRiseClearOfCoach(
       /* Where she stands now: the padding as it is, glide finished. */
       const rise = parseFloat(getComputedStyle(surface).paddingBottom) || 0;
 
-      /* A card that is not at the foot leaves the field alone. */
-      if (card.top < window.innerHeight / 2) {
+      /* A card that is not at the foot leaves the field alone. Told by its
+         middle: the word cards (tutorial/CoachWords.tsx) stand at the foot
+         and reach over half way up a short phone. */
+      if ((card.top + card.bottom) / 2 < window.innerHeight / 2) {
         if (rise !== 0) apply(0);
         return;
       }
@@ -77,11 +83,13 @@ export default function useRiseClearOfCoach(
         document.querySelectorAll("[data-home-shop-key], [data-home-hangyumi-key], [data-home-mode-portal]"),
         (key) => key.getBoundingClientRect().bottom,
       );
-      const ceiling = Math.max(0, ...keys) + TOP_AIR;
+      /* The foot of what a finger can press: the drawings end 12px above it. */
+      const ceiling = Math.max(0, ...keys);
 
       /* Positive: she has to go up this far. Negative: she may come down. */
       let shift = field.bottom + GAP - card.top;
-      shift = Math.min(shift, figure.top - ceiling);
+      const head = (figure.top + figure.bottom) / 2 - (figure.height * DRAWN) / 2;
+      shift = Math.min(shift, head - ceiling);
       shift = Math.max(shift, -rise / 2);
 
       if (Math.abs(shift) < 2) return;

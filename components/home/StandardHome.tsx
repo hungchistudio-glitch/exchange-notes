@@ -30,6 +30,8 @@ import {
   COACH_FINISHED,
   getCoachStep,
   getServerCoachStep,
+  getServerShownTip,
+  getShownTip,
   subscribeToCoach,
 } from "@/lib/home/tutorialCoach";
 import { INTERFACE_LANGUAGE_CODE } from "@/lib/languages";
@@ -110,13 +112,21 @@ export default function StandardHome() {
    * does while she is answering. A date and a hello are what the screen says
    * when nobody has asked it for anything; a tour asking you to photograph
    * something is not that.
+   *
+   * The first egg's word cards count as one, tour or no tour: they are the
+   * tour's own (tutorial/PageTip.tsx, `egg`), and as tall.
    */
-  const coaching =
-    useSyncExternalStore(
-      subscribeToCoach,
-      getCoachStep,
-      getServerCoachStep,
-    ) !== COACH_FINISHED;
+  const step = useSyncExternalStore(
+    subscribeToCoach,
+    getCoachStep,
+    getServerCoachStep,
+  );
+  const tip = useSyncExternalStore(
+    subscribeToCoach,
+    getShownTip,
+    getServerShownTip,
+  );
+  const coaching = step !== COACH_FINISHED || tip === "egg";
 
   /* She rises clear of the tour's card at the foot. */
   useRiseClearOfCoach(stageRef, coaching);

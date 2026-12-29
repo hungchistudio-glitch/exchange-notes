@@ -263,7 +263,8 @@ export const CARD_FRAGMENT = /* glsl */ `
       float dash = vPending > 0.5 ? step(0.5, fract((vUv.x + vUv.y) * 7.0)) : 1.0;
       color = mix(color, ink * 0.7, edgeLine * 0.5 * dash);
       color *= 0.62 + 0.38 * lit;
-      color += uLightColor * gloss * (s == 2 ? 1.5 : 0.8);
+      // In the dark a white card needs little shine, and none of it on its word: it burnt to a blank (2026-12-28).
+      color += uLightColor * gloss * (s == 2 ? mix(1.5, 0.45, uCosmic) : 0.8) * (1.0 - 0.7 * text * uCosmic);
       float frame = smoothstep(-0.11 * size.y, -0.07 * size.y, d);
       // Due today: a frame in the due colour. Chosen, linked or drawn round: the mode's light.
       color = mix(color, uDue, frame * vDue * (1.0 - vSelect));

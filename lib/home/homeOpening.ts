@@ -152,11 +152,13 @@ export function playHomeOpening({ word, afterRelay = false }: Options): () => vo
   /* The counts under her, once the console is up. */
   const noticesAt = afterRelay ? shift + 500 : 60 + keys.length * KEY_GAP + 260;
   document.querySelectorAll<HTMLElement>("[data-home-notice]").forEach((el, i) => {
+    /* A chip pops up; the review key, as wide as the column, only settles. */
+    const [small, over] = el.hasAttribute("data-home-review") ? ["0.92", "1.015"] : ["0.6", "1.12"];
     play(
       el,
       [
-        { opacity: 0, scale: "0.6" },
-        { opacity: 1, scale: "1.12", offset: 0.6 },
+        { opacity: 0, scale: small },
+        { opacity: 1, scale: over, offset: 0.6 },
         { opacity: 1, scale: "1" },
       ],
       { duration: 420, delay: noticesAt + i * 90, easing: "cubic-bezier(0.3, 1.4, 0.5, 1)", fill: "backwards" },

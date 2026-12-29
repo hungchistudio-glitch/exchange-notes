@@ -55,6 +55,29 @@ function dictionaryFor(code: LanguageCode): TranslationLanguage {
   return DICTIONARY_FOR[code] ?? "english";
 }
 
+/** The dictionaries of the two languages the reader has, the interface's first. */
+function dictionariesFor(
+  interfaceLanguage: InterfaceLanguage,
+  learningLanguage: LanguageCode | null | undefined,
+) {
+  const interfaceCode = INTERFACE_LANGUAGE_CODE[interfaceLanguage] ?? "en";
+
+  /* An account with no learning language yet reads in one language. */
+  const codes: LanguageCode[] =
+    learningLanguage && learningLanguage !== interfaceCode
+      ? [interfaceCode, learningLanguage]
+      : [interfaceCode];
+
+  return Promise.all(codes.map((code) => loadTranslations(dictionaryFor(code))));
+}
+
+/*
+ * Two dictionaries can still say the same thing if their translated copy
+ * happens to match. Comparing what came out is what catches that, rather than
+ * trusting that two different codes mean two different sentences.
+ */
+const inBoth = (sentences: readonly string[]) => [...new Set(sentences)].join(SEPARATOR);
+
 /**
  * The reminder, written in the reader's interface language and the one they
  * are learning.
@@ -69,40 +92,33 @@ export async function yumiReminderCopy(
   learningLanguage: LanguageCode | null | undefined,
   word?: string | null,
 ): Promise<YumiReminderCopy> {
-  const interfaceCode = INTERFACE_LANGUAGE_CODE[interfaceLanguage] ?? "en";
-
-  /* An account with no learning language yet reads in one language. */
-  const codes: LanguageCode[] =
-    learningLanguage && learningLanguage !== interfaceCode
-      ? [interfaceCode, learningLanguage]
-      : [interfaceCode];
-
-  const dictionaries = await Promise.all(
-    codes.map((code) => loadTranslations(dictionaryFor(code))),
-  );
+  const dictionaries = await dictionariesFor(interfaceLanguage, learningLanguage);
 
   if (word) {
     return {
       title: insertValues(dictionaries[0].stay.pushWordTitle, { word }),
-      body: [...new Set(dictionaries.map((dictionary) => dictionary.stay.pushWordBody))].join(SEPARATOR),
+      body: inBoth(dictionaries.map((dictionary) => dictionary.stay.pushWordBody)),
     };
   }
 
-  const halves = dictionaries.map((dictionary) => ({
-    title: dictionary.settings.yumiReminders.pushTitle,
-    body: dictionary.settings.yumiReminders.pushBody,
-  }));
+  return {
+    title: inBoth(dictionaries.map((dictionary) => dictionary.settings.yumiReminders.pushTitle)),
+    body: inBoth(dictionaries.map((dictionary) => dictionary.settings.yumiReminders.pushBody)),
+  };
+}
 
-  /*
-   * Two dictionaries can still say the same thing if their translated copy
-   * happens to match. Comparing what came out is what catches that, rather than
-   * trusting that two different codes mean two different sentences.
-   */
-  const titles = [...new Set(halves.map((half) => half.title))];
-  const bodies = [...new Set(halves.map((half) => half.body))];
+/**
+ * The last one to someone who has stayed away (lib/push/reminderRhythm.ts;
+ * Chi, 2026-12-28): it says so, and asks for nothing.
+ */
+export async function yumiLastReminderCopy(
+  interfaceLanguage: InterfaceLanguage,
+  learningLanguage: LanguageCode | null | undefined,
+): Promise<YumiReminderCopy> {
+  const dictionaries = await dictionariesFor(interfaceLanguage, learningLanguage);
 
   return {
-    title: titles.join(SEPARATOR),
-    body: bodies.join(SEPARATOR),
+    title: inBoth(dictionaries.map((dictionary) => dictionary.settings.yumiReminders.lastPushTitle)),
+    body: inBoth(dictionaries.map((dictionary) => dictionary.settings.yumiReminders.lastPushBody)),
   };
 }

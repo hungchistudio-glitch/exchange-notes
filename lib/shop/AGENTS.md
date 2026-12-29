@@ -54,9 +54,19 @@
     `private.yumi_egg_needs`: how many have hatched says which it is). The
     database counts them from the energy ledger's `save` entries and decides
     (`private.hatch_yumi_egg`); the page only asks. One egg at a time; it
-    leaves the wardrobe when it hatches, until all seven have come. A reader
-    who hatched one on the landing page is given their first egg with that one
-    inside (`public.claim_landing_egg`, 2026-12-25): never a second gift.
+    leaves the wardrobe when it hatches, until all seven have come.
+  - **The first egg is a gift, to everyone** (Chi, 2026-12-28: 每個新帳號都
+    送第一顆蛋 · 沒拿過蛋的舊帳號也補送): the database lays it as onboarding
+    is finished (`private.give_first_egg`, a trigger on `profiles`), never
+    twice, charging nothing; `yumi_eggs.gift` says how an egg came. Whoever
+    was hatched on the landing page moves into it while it waits
+    (`public.claim_landing_egg`, 2026-12-25). The tour's first step fills it
+    (`components/tutorial/CoachWords.tsx`: six words, a tap keeps one, the
+    third opens it); a reader whose tour is long over is shown the same cards
+    once on Home (the `egg` tip in `PageTip.tsx`). The egg on the shelf, at
+    its price, is the second. `*_first_egg_for_everyone.sql` goes in
+    **before** the merge; `supabase/tests/first_egg.sql` checks it and rolls
+    back.
   - **Who is inside is drawn when it is laid, and let out by thirds** (維持
     隨機，加上線索): after a third of its words the shell begins to take their
     colour (`egg.tone`), after two their voice can be heard (`egg.voice`,
@@ -107,7 +117,12 @@
     each a new look like a Digimon's, one path each), counted by the
     database from the ledger's `save` entries since each came: deleting a
     word makes nobody smaller, and a day away costs nothing. The stages are
-    the page's arithmetic; the database only counts words. What each form
+    the page's arithmetic; the database only counts words. **Reviewing feeds
+    them too** (Chi, 2026-12-28: 複習也讓寵物長大): the database also counts
+    the words answered in review since each came (`reviewed`), and three of
+    those are one word more (`growthOf`, `REVIEWS_A_WORD`). A size is always
+    counted from `growthOf`, never from `words` alone. An egg still counts
+    kept words only. What each form
     looks like is `lib/yumi3d/forms/`. What each form is called is
     `formNames.ts` (the preview sheet's names, in seven languages; the first
     form is the shop's piece): the close-up is titled by it, shows the five
@@ -175,6 +190,22 @@
     `supabase/tests/growing_companions.sql` checks it and rolls back.
   - `family.ts`, `growth.ts` and `pictures.ts` are on the homes' first
     render: no three.js and no database client in them.
+- **What reviewing pays** (Chi, 2026-12-28: 每答一個字都有能量，忘記也有 ·
+  做完整輪再加碼; `*_review_pays.sql`, `supabase/tests/review_pays.sql`).
+  Three capsules for every word answered, remembered or not, once a day a
+  word (`word:<day>:<item>` in the ledger); a finished round adds three for
+  every three words it paid for; at most 333 a day from reviewing. The grade
+  itself never depends on it: what the credit could not write is not a
+  failed review. The page is told what each answer paid (`gradeCard`:
+  `energy` 3, 0 once the day is full, null for a word answered already
+  today; `bonus` on a round's last card) and **never works it out**. The
+  review page says it itself (`components/review/ReviewEarned.tsx`), so the
+  reward card waits: `tellReviewEnergyHere()` in `energy.ts` holds it, and
+  what was shown is left out of it. Both homes carry the key to today's cards
+  (`ReviewKey` in `YumiRingOverlay.tsx`, `reviewKey` in `CommandDeck.tsx`).
+  A saved word played in a game is a word reviewed and pays the same three
+  (`paid.review`, `*_games_deal_own_words.sql`), beside what the game pays and
+  outside its 333; the game shows it, so its ledger row is written as told.
 - **Ids are permanent.** Ownership, the worn outfit and the database's price
   list are all stored by id. Names are display text, never keys.
 - **The database charges, not the client.** Prices live in

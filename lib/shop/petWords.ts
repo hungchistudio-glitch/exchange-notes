@@ -167,8 +167,11 @@ export function petWordsForPreview(next: Record<string, Partial<PetMemory>>) {
 // ------------------------------------------------------------ the words it brings
 
 let previewBrought: readonly BroughtWord[] | null = null;
-/** A review screen's dictionary: no server is asked. */
-export const broughtForPreview = (words: readonly BroughtWord[] | null) => { previewBrought = words; };
+let previewKept: (() => void) | undefined;
+/** A review screen's dictionary: no server is asked. `kept`: what its egg does when one of them is. */
+export const broughtForPreview = (words: readonly BroughtWord[] | null, kept?: () => void) => { previewBrought = words; previewKept = kept; };
+/** A word was kept on a review screen, where nothing is saved. */
+export const keptInPreview = () => previewKept?.();
 
 /** A handful of words of its size from the built-in dictionary; none without a signal. */
 export async function fetchBrought({ learning, support, stage, count = 12, seed }: {

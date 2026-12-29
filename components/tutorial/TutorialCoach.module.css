@@ -155,6 +155,11 @@
   color: #171717;
 }
 
+/* The first step's cards, before they have come (CoachWords.tsx). */
+.wordsRoom {
+  min-height: 15.5rem;
+}
+
 /*
   A step of several small moves, as a checklist (Chi, 2026-11-13). The line
   to do now is the dark one; a done line keeps its tick and fades, so the
@@ -461,9 +466,9 @@
 
 /*
   One voice at a time. The home field's own first-use line ("Seen a word you
-  don't know? Look it up here") says what the tour's first step says, and
-  stood half under its card.
+  don't know? Look it up here") says what the tour's lookup step says, and
+  stood half under its card; the first egg's word cards are as tall.
 */
-:global(body:has([data-coach-step])) :global([data-field-hint]) {
+:global(body:has(:is([data-coach-step], [data-page-tip="egg"]))) :global([data-field-hint]) {
   display: none;
 }

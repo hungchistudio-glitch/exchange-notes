@@ -17,8 +17,8 @@ import type { GrowthStage } from "@/lib/shop/growth";
 import { petSpoken, type OnSyllable } from "@/lib/shop/petSpeech";
 import { dayOf, fetchBrought, makeWish, usePetMemory, wishCameTrue, writeDiary, type DiaryKind, type DiaryLine } from "@/lib/shop/petWords";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
+import { keepBrought } from "@/lib/vocabulary/keepBrought";
 
-import { keepBrought } from "./CompanionWord";
 import styles from "./Family.module.css";
 import LevelLabel from "./LevelLabel";
 

@@ -11,9 +11,9 @@ import styles from "./ReviewCelebration.module.css";
  * side; then she settles into the app's shared idle (breathing, blinking,
  * glancing; app/yumi-motion.css).
  *
- * The cookies a passed round earns are not drawn here. They land through
- * EnergyRewardObserver, which only plays for credits the server has
- * committed, so a round that did not pay never pretends it did.
+ * What the round earned is not drawn here. RoundEarned says it below, from
+ * what the server answered with each card, so a round that did not pay never
+ * pretends it did.
  *
  * Cosmic Mode has its own (MissionCompleteStage). Under reduced motion
  * everything is simply in place.

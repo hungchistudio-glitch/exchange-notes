@@ -80,10 +80,16 @@ const BREAK = "yumi-coach-break";
  * where each is first met; the switch to Cosmic is no longer made for the
  * reader. Nothing in it is new to a reader of 5.
  *
+ * 7 (2026-12-28, Chi: 導覽第一步直接給字卡 · 存滿 3 個字當場孵化): the tour
+ * opens with six words to keep with a tap, and the reader's first egg, a
+ * gift now, hatches on the third. A reader who had finished is not walked
+ * back through it: one whose first egg still waits is told on Home
+ * (PageTip.tsx, `egg`).
+ *
  * Bump it when steps are marked `since` the new number, and readers who
  * finished an earlier edition are shown the steps newer than theirs.
  */
-export const COACH_EDITION = 6;
+export const COACH_EDITION = 7;
 
 /**
  * The newest edition any step is marked `since`. A reader who finished it,
@@ -93,12 +99,16 @@ export const COACH_EDITION = 6;
 export const COACH_NEWS_EDITION = 5;
 
 /*
- * Where a tour left mid-way under the fifth edition goes on in the sixth:
- * its twelve steps, by index, onto ask, keep, review and the choice. Ask
- * and keep are the same steps; feed, voice, the library and review all lead
- * to review; the extras to the closing choice.
+ * Where a tour left mid-way under an earlier edition goes on in this one, by
+ * the index of the step it was at. The sixth's were ask, keep, review and the
+ * choice: one still at its first step starts with the words, and the rest go
+ * on where they were. The fifth's twelve: keep is the same step; feed, voice,
+ * the library and review all lead to review; the extras to the choice.
  */
-const FIFTH_TO_SIXTH = [0, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3];
+const GOES_ON: Readonly<Record<number, readonly number[]>> = {
+  5: [0, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4],
+  6: [0, 2, 3, 4],
+};
 
 /** Past the last step. Stored as the number so one key carries both. */
 export const COACH_FINISHED = 99;
@@ -163,9 +173,9 @@ function read() {
       write(EDITION, String(COACH_EDITION));
     } else if (stored !== null && step !== COACH_FINISHED && edition < COACH_EDITION) {
       /* Mid-way through an earlier edition's list: its step number means
-         something else now. The fifth edition's whole tour goes on at the
-         same point in the sixth; anything else starts again from its top. */
-      step = edition === 5 && cachedTrack === "full" ? (FIFTH_TO_SIXTH[step] ?? 0) : 0;
+         something else now. A whole tour of the last two editions goes on
+         at the same point; anything else starts again from its top. */
+      step = cachedTrack === "full" ? (GOES_ON[edition]?.[step] ?? 0) : 0;
       if (cachedTrack === "refresh") {
         const seen = window.localStorage.getItem(SEEN);
         cachedSeen = seen === null ? edition - 1 : Number(seen) || 0;

@@ -80,6 +80,12 @@ const REFLECTION_ROOM = 1.6;
  * (CommandDeck.module.css) and fade out into the night above it.
  */
 const SKY_ROOM = 1.5;
+/*
+ * And to either side, over the page's own margin to the screen's edge, as
+ * the horizon and the sheen reach (1rem, CommandDeck.module.css): a grown
+ * one's tail or wing was cut along a line just short of it.
+ */
+const sideRoom = () => Math.round(parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
 /** How much of that room, from its top, the fade takes. */
 const SKY_FADE = 0.5;
 
@@ -227,6 +233,7 @@ export default function CosmicHomeYumi({
       handle.setScreenAnchor(corner.x + anchor.x, corner.y + anchor.y + floatY, anchor.r * scale);
     };
     let floorTold: number | null = null;
+    let roomTold = 0;
     const resize = () => {
       if (!handle) return;
       /* The stage's own size, before any arrival transform on it. */
@@ -239,13 +246,22 @@ export default function CosmicHomeYumi({
         const floor = Math.round(cosmicFloorFor(width, height) * 2) / 2;
         const below = Math.max(0, Math.ceil(floor + anchor.r * REFLECTION_ROOM - height));
         const above = lent ? 0 : Math.ceil(anchor.r * SKY_ROOM);
+        const aside = sideRoom();
+        canvas.style.width = lent ? "" : `${width + aside * 2}px`;
+        canvas.style.marginLeft = lent ? "" : `${-aside}px`;
         canvas.style.height = (below || above) && !lent ? `${height + below + above}px` : "";
         canvas.style.marginTop = above ? `${-above}px` : "";
         const fade = above ? `linear-gradient(to bottom, transparent, #000 ${Math.round(above * SKY_FADE)}px)` : "";
         canvas.style.maskImage = fade;
         canvas.style.setProperty("-webkit-mask-image", fade);
-        // The stage's corner, in her canvas: as far down it as the canvas reaches above.
-        if (!lent) corner = { x: 0, y: above };
+        // The stage's corner, in her canvas: as far into it as the canvas reaches past the stage.
+        if (!lent) corner = { x: aside, y: above };
+        // Those beside her are arranged for how she rests here, and to fit.
+        const room = Math.round(((width / 2 + aside) / anchor.r) * 20) / 20;
+        if (room !== roomTold) {
+          roomTold = room;
+          handle.setRest?.({ ...REST, room });
+        }
         stateRef.current.glowRef?.current?.style.setProperty("--yumi-floor", `${floor}px`);
         const figure = host.parentElement;
         figure?.style.setProperty("--her-floor", `${floor}px`);
@@ -487,7 +503,9 @@ export default function CosmicHomeYumi({
       stateRef.current.glowRef?.current?.style.setProperty("--voice-level", "0");
       /* The scene is shared: no reflection, and its own height, for the next. */
       canvas.style.height = "";
+      canvas.style.width = "";
       canvas.style.marginTop = "";
+      canvas.style.marginLeft = "";
       canvas.style.maskImage = "";
       canvas.style.removeProperty("-webkit-mask-image");
       if (handle) {

@@ -151,7 +151,7 @@ export default function PronunciationBlock({
                 }}
                 aria-label={ipaShown ? t.settings.readingDisplay.swapToRomanization : t.settings.readingDisplay.swapToIpa}
                 title={ipaShown ? t.settings.readingDisplay.swapToRomanization : t.settings.readingDisplay.swapToIpa}
-                className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-[0.75rem] text-ink-faint transition-colors hover:text-ink-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-amber)]/30"
+                className="hit-44 relative grid h-6 w-6 shrink-0 place-items-center rounded-full text-[0.75rem] text-ink-faint transition-colors hover:text-ink-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-amber)]/30"
               >
                 ⇄
               </button>

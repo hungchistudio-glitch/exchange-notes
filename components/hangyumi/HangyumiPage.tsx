@@ -3,9 +3,12 @@
 import { useCallback, useMemo } from "react";
 
 import { useLearningLanguageContext } from "@/contexts/LearningLanguageContext";
+import { useOptionalVocabulary } from "@/contexts/VocabularyContext";
 import useTranslation from "@/hooks/i18n/useTranslation";
+import type { HangyumiReview } from "@/lib/hangyumi/rules";
 import { createSupabaseHangyumi, type SaveWord } from "@/lib/hangyumi/service";
 import { INTERFACE_LANGUAGE_CODE, resolveSupportLanguage, type LanguageCode } from "@/lib/languages";
+import { noteFirstAnswer } from "@/lib/review/today";
 import { shopItem } from "@/lib/shop/catalog";
 import { createSupabaseWallet } from "@/lib/shop/wallet";
 import { setWornOutfit } from "@/lib/shop/wornOutfit";
@@ -92,6 +95,16 @@ export default function HangyumiPage({ game = "hangyumi" }: { game?: GameKind })
     }
   }, [supabase, interfaceLanguage, nativeLanguage, translate]);
 
+  /* A word of theirs played is a word reviewed (Chi, 2026-12-28): the
+     library, and every count of what is due, know it at once, as they do
+     after a card on the review page. */
+  const vocabulary = useOptionalVocabulary();
+  const onReviewed = useCallback(({ itemId, schedule }: HangyumiReview) => {
+    if (schedule.review_count === 1) noteFirstAnswer(itemId);
+    const known = vocabulary?.items.find(item => item.id === itemId);
+    if (known) vocabulary?.updateItem({ ...known, ...schedule });
+  }, [vocabulary]);
+
   return (
     <HangyumiGame
       service={service}
@@ -100,6 +113,7 @@ export default function HangyumiPage({ game = "hangyumi" }: { game?: GameKind })
       translate={translate}
       nativeLanguage={nativeLanguage}
       saveWord={saveWord}
+      onReviewed={onReviewed}
       game={game}
       wearPiece={wearPiece}
       backHref="/games"

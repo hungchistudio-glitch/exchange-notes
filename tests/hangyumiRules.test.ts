@@ -88,7 +88,7 @@ describe("reading the server", () => {
 
   it("reads what a guess paid", () => {
     const result = readGuess({ ...playing, hit: true, paid: { letter: 9, word: 0, already: false, capped: false }, balance: 120 });
-    expect(result.paid).toEqual({ letter: 9, word: 0, already: false, capped: false });
+    expect(result.paid).toEqual({ letter: 9, word: 0, already: false, capped: false, review: 0 });
     expect(result.balance).toBe(120);
     expect(result.slots[1]).toEqual({ letter: false, char: "-" });
   });

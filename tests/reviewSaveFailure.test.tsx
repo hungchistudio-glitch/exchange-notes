@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  saveReviewResult: vi.fn(),
+  gradeCard: vi.fn(),
   beginReviewRound: vi.fn(),
 }));
 
@@ -60,7 +60,7 @@ vi.mock("@/lib/review/getTodaysReview", () => {
 });
 
 vi.mock("@/lib/review/saveReviewResult", () => ({
-  saveReviewResult: mocks.saveReviewResult,
+  gradeCard: mocks.gradeCard,
   beginReviewRound: mocks.beginReviewRound,
 }));
 
@@ -79,14 +79,14 @@ async function startReview() {
 
 describe("review persistence failures", () => {
   beforeEach(() => {
-    mocks.saveReviewResult.mockReset();
+    mocks.gradeCard.mockReset();
     mocks.beginReviewRound.mockReset().mockResolvedValue(undefined);
   });
 
   it("keeps the current card until its grade is actually saved", async () => {
-    mocks.saveReviewResult
+    mocks.gradeCard
       .mockRejectedValueOnce(new Error("network"))
-      .mockResolvedValueOnce(undefined);
+      .mockResolvedValueOnce({ update: {} });
 
     render(<ReviewPage />);
 
@@ -106,7 +106,7 @@ describe("review persistence failures", () => {
   });
 
   it("grades every card against the review round it opened, for the round's cookies", async () => {
-    mocks.saveReviewResult.mockResolvedValue(undefined);
+    mocks.gradeCard.mockResolvedValue({ update: {} });
 
     render(<ReviewPage />);
 
@@ -119,12 +119,12 @@ describe("review persistence failures", () => {
     expect(roundId).toMatch(/^[0-9a-f-]{36}$/);
 
     fireEvent.click(screen.getByRole("button", { name: /Good Remembered/i }));
-    await waitFor(() => expect(mocks.saveReviewResult).toHaveBeenCalledWith("first", "good", roundId));
+    await waitFor(() => expect(mocks.gradeCard).toHaveBeenCalledWith("first", "good", roundId));
   });
 
   it("still reviews when the round cannot be opened, just without its cookies", async () => {
     mocks.beginReviewRound.mockRejectedValueOnce(new Error("offline"));
-    mocks.saveReviewResult.mockResolvedValue(undefined);
+    mocks.gradeCard.mockResolvedValue({ update: {} });
     const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
 
     render(<ReviewPage />);
@@ -133,7 +133,7 @@ describe("review persistence failures", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Reveal answer/i }));
     fireEvent.click(screen.getByRole("button", { name: /Good Remembered/i }));
 
-    await waitFor(() => expect(mocks.saveReviewResult).toHaveBeenCalledWith("first", "good", undefined));
+    await waitFor(() => expect(mocks.gradeCard).toHaveBeenCalledWith("first", "good", undefined));
     quiet.mockRestore();
   });
 });

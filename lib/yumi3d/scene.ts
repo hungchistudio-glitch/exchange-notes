@@ -306,8 +306,12 @@ export type YumiSceneHandle = {
    * turns the shortest way back to `view` over `seconds`. A touch cancels a
    * return under way. null gives the cruise back, for the Standard home
    * that shares this scene.
+   *
+   * Those beside her are arranged for that view, not for the front; `room`,
+   * how much of the canvas there is to either side of her in her shell's
+   * radii, makes a crowd too wide for it smaller (crowd.ts).
    */
-  setRest?(rest: { view: YumiView; afterMs: number; seconds: number } | null): void;
+  setRest?(rest: { view: YumiView; afterMs: number; seconds: number; room?: number } | null): void;
   /** While held, no return starts and one under way stops where it is
       (the orbit of six is open, the search has the focus). */
   holdRest?(held: boolean): void;
@@ -435,6 +439,8 @@ export type YumiSceneHandle = {
    * layers keep a fixed key from lining up); null while it is not drawn.
    */
   besideBox?(): { canvas: HTMLCanvasElement; left: number; top: number; width: number; height: number } | null;
+  /** Where her little ones are this frame, in canvas CSS px: the letter capsules keep off them (lib/home/floorRipple.ts). */
+  littleOnesAt?(): Array<{ x: number; y: number; halfWidth: number; halfHeight: number }>;
 
   getState(): {
     blink: number;
@@ -1789,6 +1795,7 @@ export function createYumiScene(
       return Promise.resolve(dressing).then(() => Promise.all([...compiles.values()])).then(() => undefined);
     },
     setRest(next) {
+      outfit.setStage(next ? { turn: VIEW_EULER[next.view].y, room: next.room ? next.room * SHELL_OUTER : Infinity } : null);
       restFrom = null;
       lastTouchedAt = performance.now();
       rotation?.setCruise(next ? 0 : ROTATION_CRUISE_SPEED);
@@ -2082,6 +2089,18 @@ export function createYumiScene(
     besideBox() {
       if (!besideNow) return null;
       return { canvas, left: besideNow.cx - besideNow.w / 2, top: besideNow.floor - besideNow.h, width: besideNow.w, height: besideNow.h };
+    },
+
+    littleOnesAt() {
+      const { width } = canvasSize();
+      if (!width) return [];
+      const size = model.getWorldScale(shellScale).x / unitsPerPixel();
+      return outfit.littleOnes().map(({ middle, half }) => {
+        const { x, y } = project(middle);
+        // Nearer the camera, bigger.
+        const near = size * (camera.position.z / Math.max(1, camera.position.z - model.localToWorld(middle).z));
+        return { x, y, halfWidth: half.x * near, halfHeight: half.y * near };
+      });
     },
 
     pieceUnder(clientX, clientY) {

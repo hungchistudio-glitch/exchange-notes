@@ -51,7 +51,7 @@ function layout(cardHeight: number, keysBottom = 62) {
     rect(HEIGHT - 20 - cardHeight, cardHeight);
   document.querySelector("[data-home-shop-key]")!.getBoundingClientRect = () => rect(keysBottom - 40, 40);
 
-  return { padding, fieldBottom: () => centre() + 160, cardTop: () => HEIGHT - 20 - cardHeight, figureTop: () => centre() - 72 };
+  return { padding, fieldBottom: () => centre() + 160, cardTop: () => HEIGHT - 20 - cardHeight, head: () => centre() - 108 };
 }
 
 function stage() {
@@ -84,6 +84,21 @@ describe("useRiseClearOfCoach", () => {
     expect(screen.cardTop() - screen.fieldBottom()).toBeLessThanOrEqual(14);
   });
 
+  it("knows the word cards for a card at the foot, though they reach over half way up a short phone", () => {
+    vi.useFakeTimers();
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: HEIGHT });
+    stage();
+    render(<Harness coaching />);
+    /* The first step in French, measured (tutorial/CoachWords.tsx). */
+    const screen = layout(331, 40);
+    expect(screen.cardTop()).toBeLessThan(HEIGHT / 2);
+
+    act(() => vi.advanceTimersByTime(5_000));
+
+    expect(screen.fieldBottom()).toBeLessThan(screen.cardTop());
+    expect(screen.head()).toBeGreaterThanOrEqual(40 - 1);
+  });
+
   it("never lifts her into the corner keys, even when that leaves the field covered", () => {
     vi.useFakeTimers();
     Object.defineProperty(window, "innerHeight", { configurable: true, value: HEIGHT });
@@ -93,7 +108,8 @@ describe("useRiseClearOfCoach", () => {
 
     act(() => vi.advanceTimersByTime(3_000));
 
-    expect(screen.figureTop()).toBeGreaterThanOrEqual(200 + 12 - 1);
+    /* Her ring as it is drawn: half as tall again as the box that says where she stands. */
+    expect(screen.head()).toBeGreaterThanOrEqual(200 - 1);
   });
 
   it("writes nothing when no tour is on", () => {
