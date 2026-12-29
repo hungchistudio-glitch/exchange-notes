@@ -8,7 +8,7 @@ import { STARWEAVER_ITEMS, VOYAGES_PER_RELIC } from "@/lib/shop/starweaverCollec
 
 import {
   DAILY_CAP, MAX_MISSES, REWARDS, isTileLanguage, readGuess, readStart, readTodayState,
-  type ChestReward, type ChestTier, type HangyumiCard, type HangyumiGame, type HangyumiGuessResult, type HangyumiLevel, type HangyumiRound, type HangyumiStart, type PartOfSpeech,
+  type ChestReward, type ChestTier, type HangyumiCard, type HangyumiGame, type HangyumiGuessResult, type HangyumiLevel, type HangyumiReading, type HangyumiRound, type HangyumiStart, type PartOfSpeech,
   type HangyumiReview, type NightscaleAward, type StarweaverAward,
 } from "./rules";
 
@@ -120,14 +120,46 @@ export const PRACTICE_WORDS: PracticeWord[] = [
 ];
 
 /** A saved word as the preview has it: in the languages it is known in, met in review before or not. */
-export type OwnPracticeWord = { id: string; texts: Partial<Record<LanguageCode, string>>; partOfSpeech: PartOfSpeech | null; met?: boolean };
+export type OwnPracticeWord = {
+  id: string; texts: Partial<Record<LanguageCode, string>>; partOfSpeech: PartOfSpeech | null; met?: boolean;
+  /** As the phonetics service answers for a real one: the finished card has a line for each. */
+  readings?: Partial<Record<LanguageCode, HangyumiReading>>;
+};
 
 /** Saved words due today, for the review screens (?own=1). */
 export const OWN_PRACTICE_WORDS: OwnPracticeWord[] = [
-  { id: "own-umbrella", met: true, partOfSpeech: "noun", texts: { en: "umbrella", "zh-TW": "雨傘", es: "paraguas", fr: "parapluie", it: "ombrello", ja: "傘", ko: "우산" } },
-  { id: "own-get-along", met: true, partOfSpeech: "phrase", texts: { en: "get along", "zh-TW": "相處融洽", es: "llevarse bien", fr: "s'entendre", ja: "仲良くする", ko: "잘 지내다" } },
-  { id: "own-breakfast", partOfSpeech: "noun", texts: { en: "breakfast", "zh-TW": "早餐", es: "desayuno", fr: "petit-déjeuner", it: "colazione", ja: "朝ごはん", ko: "아침 식사" } },
-  { id: "own-window", partOfSpeech: null, texts: { en: "window", "zh-TW": "窗戶", es: "ventana", fr: "fenêtre", it: "finestra", ja: "窓", ko: "창문" } },
+  {
+    id: "own-umbrella", met: true, partOfSpeech: "noun",
+    texts: { en: "umbrella", "zh-TW": "雨傘", es: "paraguas", fr: "parapluie", it: "ombrello", ja: "傘", ko: "우산" },
+    readings: {
+      en: { ipa: "/ʌmˈbrɛlə/" }, "zh-TW": { pinyin: "yǔ sǎn", zhuyin: "ㄩˇ ㄙㄢˇ" }, es: { ipa: "/paˈɾaɣwas/" }, fr: { ipa: "/paʁaplɥi/" },
+      it: { ipa: "/omˈbrɛllo/" }, ja: { kana: "かさ", romaji: "kasa" }, ko: { rr: "usan", ipa: "/u.san/" },
+    },
+  },
+  {
+    id: "own-get-along", met: true, partOfSpeech: "phrase",
+    texts: { en: "get along", "zh-TW": "相處融洽", es: "llevarse bien", fr: "s'entendre", ja: "仲良くする", ko: "잘 지내다" },
+    readings: {
+      en: { ipa: "/ɡɛt əˈlɔŋ/" }, "zh-TW": { pinyin: "xiāng chǔ róng qià", zhuyin: "ㄒㄧㄤ ㄔㄨˇ ㄖㄨㄥˊ ㄑㄧㄚˋ" }, es: { ipa: "/ʝeˈβaɾse ˈβjen/" },
+      fr: { ipa: "/sɑ̃tɑ̃dʁ/" }, ja: { kana: "なかよくする", romaji: "nakayokusuru" }, ko: { rr: "jal jinaeda", ipa: "/tɕal tɕi.nɛ.da/" },
+    },
+  },
+  {
+    id: "own-breakfast", partOfSpeech: "noun",
+    texts: { en: "breakfast", "zh-TW": "早餐", es: "desayuno", fr: "petit-déjeuner", it: "colazione", ja: "朝ごはん", ko: "아침 식사" },
+    readings: {
+      en: { ipa: "/ˈbrɛkfəst/" }, "zh-TW": { pinyin: "zǎo cān", zhuyin: "ㄗㄠˇ ㄘㄢ" }, es: { ipa: "/desaˈʝuno/" }, fr: { ipa: "/pəti deʒœne/" },
+      it: { ipa: "/kolatˈtsjone/" }, ja: { kana: "あさごはん", romaji: "asagohan" }, ko: { rr: "achim siksa", ipa: "/a.tɕʰim ɕik.sa/" },
+    },
+  },
+  {
+    id: "own-window", partOfSpeech: null,
+    texts: { en: "window", "zh-TW": "窗戶", es: "ventana", fr: "fenêtre", it: "finestra", ja: "窓", ko: "창문" },
+    readings: {
+      en: { ipa: "/ˈwɪndoʊ/" }, "zh-TW": { pinyin: "chuāng hù", zhuyin: "ㄔㄨㄤ ㄏㄨˋ" }, es: { ipa: "/benˈtana/" }, fr: { ipa: "/fənɛtʁ/" },
+      it: { ipa: "/fiˈnɛstra/" }, ja: { kana: "まど", romaji: "mado" }, ko: { rr: "changmun", ipa: "/tɕʰaŋ.mun/" },
+    },
+  },
 ];
 
 const isLetter = (char: string) => /\p{L}/u.test(char);
@@ -187,7 +219,10 @@ export function createPreviewHangyumi(options: {
       word: {
         language, level, answer: own.texts[language]!, partOfSpeech: own.partOfSpeech,
         clues: Object.fromEntries(others),
-        card: { reading: {}, translations: Object.fromEntries(others.map(([code, text]) => [code, { text, reading: {} }])) },
+        card: {
+          reading: own.readings?.[language] ?? {},
+          translations: Object.fromEntries(others.map(([code, text]) => [code, { text, reading: own.readings?.[code] ?? {} }])),
+        },
       },
     };
   }

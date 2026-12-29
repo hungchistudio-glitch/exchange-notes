@@ -1473,9 +1473,11 @@
   line-height: 1;
 }
 
+/* Square at the top, where it has no line: rounded, Safari drew a faint arc
+   over each corner there. */
 .slot {
   border-bottom: 3px solid var(--hy-ink);
-  border-radius: 4px;
+  border-radius: 0 0 4px 4px;
 }
 
 .word[data-chinese="true"] .slot {
@@ -2000,11 +2002,43 @@
   bottom: calc(12px + env(safe-area-inset-bottom));
 }
 
-/* And on a phone the card says it in less room, to end with that key. */
+/* And on a phone the card says it in less room, to end with that key, with
+   nothing under it. What the studio and the title say already is still read
+   out; a reading stands beside its language's name (a long one takes a line
+   of its own); and the card may lie over the last of the studio's floor.
+   Both sides of every word a reader plays have a reading. The review page's
+   had none, so with one the line about the review was half under the key
+   (2026-12-29). */
 @media (max-height: 859px) {
+  .dock:has(> .result) {
+    padding-top: 0;
+  }
+
   .result {
     gap: 5px;
+    margin-top: -1.5rem;
     padding: 12px 16px;
+  }
+
+  .result > .spare {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .result .wordSideText {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+  }
+
+  .result .wordSideWord,
+  .result .wordSideGloss {
+    flex: 1 0 100%;
+    order: 1;
   }
 
   .result .answerLabel {
@@ -2023,22 +2057,6 @@
   .result .saveWord,
   .result > .primary {
     margin-top: 4px;
-  }
-}
-
-/* Safari with its bars out. What the studio and the title say already is
-   still read out. */
-@media (max-height: 759px) {
-  .dock:has(> .result) {
-    padding-top: 0;
-  }
-
-  .result > .spare {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
 }
 
