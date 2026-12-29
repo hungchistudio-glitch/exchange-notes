@@ -117,7 +117,12 @@
     each a new look like a Digimon's, one path each), counted by the
     database from the ledger's `save` entries since each came: deleting a
     word makes nobody smaller, and a day away costs nothing. The stages are
-    the page's arithmetic; the database only counts words. What each form
+    the page's arithmetic; the database only counts words. **Reviewing feeds
+    them too** (Chi, 2026-12-28: 複習也讓寵物長大): the database also counts
+    the words answered in review since each came (`reviewed`), and three of
+    those are one word more (`growthOf`, `REVIEWS_A_WORD`). A size is always
+    counted from `growthOf`, never from `words` alone. An egg still counts
+    kept words only. What each form
     looks like is `lib/yumi3d/forms/`. What each form is called is
     `formNames.ts` (the preview sheet's names, in seven languages; the first
     form is the shop's piece): the close-up is titled by it, shows the five
@@ -185,6 +190,19 @@
     `supabase/tests/growing_companions.sql` checks it and rolls back.
   - `family.ts`, `growth.ts` and `pictures.ts` are on the homes' first
     render: no three.js and no database client in them.
+- **What reviewing pays** (Chi, 2026-12-28: 每答一個字都有能量，忘記也有 ·
+  做完整輪再加碼; `*_review_pays.sql`, `supabase/tests/review_pays.sql`).
+  Three capsules for every word answered, remembered or not, once a day a
+  word (`word:<day>:<item>` in the ledger); a finished round adds three for
+  every three words it paid for; at most 333 a day from reviewing. The grade
+  itself never depends on it: what the credit could not write is not a
+  failed review. The page is told what each answer paid (`gradeCard`:
+  `energy` 3, 0 once the day is full, null for a word answered already
+  today; `bonus` on a round's last card) and **never works it out**. The
+  review page says it itself (`components/review/ReviewEarned.tsx`), so the
+  reward card waits: `tellReviewEnergyHere()` in `energy.ts` holds it, and
+  what was shown is left out of it. Both homes carry the key to today's cards
+  (`ReviewKey` in `YumiRingOverlay.tsx`, `reviewKey` in `CommandDeck.tsx`).
 - **Ids are permanent.** Ownership, the worn outfit and the database's price
   list are all stored by id. Names are display text, never keys.
 - **The database charges, not the client.** Prices live in

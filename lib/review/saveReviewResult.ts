@@ -41,11 +41,28 @@ function isReviewUpdate(value: unknown): value is ReviewUpdate {
   );
 }
 
+/** A card answered: its new schedule, and what the answer paid (Chi, 2026-12-28: 每答一個字都有能量，忘記也有). */
+export type GradedCard = {
+  update: ReviewUpdate;
+  /** Three, or fewer; 0 once the day's 333 are full; null for a word answered already today. Undefined if the database did not say. */
+  energy?: number | null;
+  /** On a round's last card: what the whole of it adds. */
+  bonus?: number;
+};
+
 export async function saveReviewResult(
   id: string,
   grade: ReviewGrade,
   roundId?: string,
 ): Promise<ReviewUpdate> {
+  return (await gradeCard(id, grade, roundId)).update;
+}
+
+export async function gradeCard(
+  id: string,
+  grade: ReviewGrade,
+  roundId?: string,
+): Promise<GradedCard> {
   const supabase = createClient();
 
   /*
@@ -56,7 +73,7 @@ export async function saveReviewResult(
    */
   const { data, error } = roundId
     // Inside a review round, the same save, recorded against the round: the
-    // round pays its cookies once every card in it has passed.
+    // round adds its own once every card in it has been answered.
     ? await supabase.rpc("grade_yumi_review_round", {
       p_round_id: roundId,
       p_item_id: id,
@@ -76,14 +93,21 @@ export async function saveReviewResult(
   // A new word met: it counts towards the day's new ones (lib/review/today.ts).
   if (data.review_count === 1) noteFirstAnswer(id);
   refreshEnergyRewards();
-  return data;
+  // The schedule alone goes into the library's rows, without what it paid.
+  const { energy, bonus, ...update } = data as ReviewUpdate & { energy?: unknown; bonus?: unknown };
+  return {
+    update,
+    ...(energy === null || isNonNegativeInteger(energy) ? { energy } : {}),
+    ...(isNonNegativeInteger(bonus) ? { bonus } : {}),
+  };
 }
 
 /**
  * Opens a review round on the server: the cards it holds are fixed here,
- * and only when every one of them has been graded without "again" does the
- * round earn its three energy cookies (Chi, 2026-10-13). Retrying with the
- * same id is harmless.
+ * and once every one of them has been answered, whatever was forgotten, the
+ * round adds three energy cookies for every three words it paid for (Chi,
+ * 2026-12-28; until then it paid three, and only with no card forgotten).
+ * Retrying with the same id is harmless.
  */
 export async function beginReviewRound(ids: string[], roundId: string): Promise<void> {
   const { error } = await createClient().rpc("begin_yumi_review_round", {

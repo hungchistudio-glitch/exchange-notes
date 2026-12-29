@@ -176,6 +176,12 @@
   gap: 6px;
 }
 
+/* Under how far the next form is: what reviewing adds (Chi, 2026-12-28). */
+.growsBy {
+  font-size: 0.8125rem;
+  color: var(--f-muted);
+}
+
 /*
  * Its five forms (Chi, 2026-12-13: 五階進度): a rung each, named under it.
  * Those it has been are lit, the one it is now is bigger and ringed, the way

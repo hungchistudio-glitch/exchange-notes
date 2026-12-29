@@ -42,7 +42,7 @@ export function pawNews(resting: readonly string[], ripe: readonly string[], sin
 
 export type Growing = { kind: "words"; count: number } | { kind: "ripe" } | { kind: "grown" };
 
-/** How far one is from its next form, shown as `form` with `words` kept together. */
+/** How far one is from its next form, shown as `form` having grown by `words` (growthOf). */
 export function growing(form: GrowthStage, words: number): Growing {
   const next = GROWS_AT[form as 0 | 1 | 2 | 3];
   if (form >= LAST_STAGE || next === undefined) return { kind: "grown" };

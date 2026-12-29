@@ -48,6 +48,55 @@ export function avoid(body: Body, rect: Rect, width?: number, height?: number) {
   if (edge === 2) { body.y = rect.top - r; body.vy = -Math.abs(body.vy) * 0.6; }
   if (edge === 3) { body.y = rect.bottom + r; body.vy = Math.abs(body.vy) * 0.6; }
 }
+const covers = (rect: Rect, x: number, y: number, r: number) =>
+  x > rect.left - r && x < rect.right + r && y > rect.top - r && y < rect.bottom + r;
+/** The nearest place clear of all of them and inside the field, or null with none. */
+export function roomFor(body: Body, rects: readonly Rect[], width: number, height: number): { x: number; y: number } | null {
+  const r = body.radius + 9, room = body.radius + 8;
+  const xs = [body.x, ...rects.flatMap(rect => [rect.left - r, rect.right + r])].filter(x => x >= room && x <= width - room);
+  const ys = [body.y, ...rects.flatMap(rect => [rect.top - r, rect.bottom + r])].filter(y => y >= room + 45 && y <= height - room - 28);
+  let best: { x: number; y: number } | null = null, least = Infinity;
+  for (const x of xs) for (const y of ys) {
+    const far = Math.hypot(x - body.x, y - body.y);
+    if (far < least && !rects.some(rect => covers(rect, x, y, r))) { best = { x, y }; least = far; }
+  }
+  return best;
+}
+/** A capsule that may be on its way somewhere: to where there is room, or home from there. */
+export type Drifter = Body & { flight?: { x: number; y: number }; displaced?: boolean };
+/**
+ * One step of keeping off things: out the nearest way, as ever. Where that
+ * leaves it on another of them, with no room for it between the two, it flies
+ * to the nearest place clear of them all, and home again once home is clear.
+ * True while it flies; `reach` is how much of the way it covers this step, and
+ * 0 while something else has hold of it (the star, a tilt, a shake).
+ *
+ * (2026-12-28: the tip's card stands on the review key. Pushed down out of the
+ * key a capsule was in the card, pushed up out of the card it was in the key
+ * again, and it lay on the key's words for as long as the card was up.)
+ */
+export function keepOff(body: Drifter, rects: readonly Rect[], width: number, height: number, home: { x: number; y: number }, reach: number) {
+  if (!reach) body.flight = undefined;
+  if (!body.flight) {
+    const from = { ...body }, r = body.radius + 9;
+    for (const rect of rects) avoid(body, rect, width, height);
+    bound(body, width, height);
+    if (!reach) return false;
+    if (rects.some(rect => covers(rect, body.x, body.y, r))) {
+      const place = roomFor(from, rects, width, height);
+      if (place) { body.x = from.x; body.y = from.y; body.flight = place; body.displaced = true; }
+    } else if (body.displaced && !rects.some(rect => covers(rect, home.x, home.y, r))) {
+      body.flight = home; body.displaced = false;
+    }
+  }
+  if (!body.flight) return false;
+  body.x += (body.flight.x - body.x) * reach; body.y += (body.flight.y - body.y) * reach;
+  body.vx = 0; body.vy = 0;
+  if (Math.hypot(body.flight.x - body.x, body.flight.y - body.y) < 1) {
+    body.x = body.flight.x; body.y = body.flight.y; body.flight = undefined;
+  }
+  return true;
+}
 /** How fast a capsule leaves a little one, px a second: at its edge, and more the deeper in front of it. */
 const EASE_PACE = 14, EASE_DEEP = 42;
 /**

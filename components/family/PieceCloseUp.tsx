@@ -13,7 +13,7 @@ import { shopItem, type YumiOutfit } from "@/lib/shop/catalog";
 import { isLittleOne, littleName, sentence } from "@/lib/shop/companionCollection";
 import { formOf, useFamily } from "@/lib/shop/family";
 import { formName } from "@/lib/shop/formNames";
-import { daysTogether, GROWS_AT, LAST_STAGE, stageFrom, stageOf, wordsToGrow } from "@/lib/shop/growth";
+import { daysTogether, growthOf, GROWS_AT, LAST_STAGE, REVIEWS_A_WORD, stageFrom, stageOf, wordsToGrow } from "@/lib/shop/growth";
 import { ELEMENT_ACCENT, ELEMENT_DAY, elementOf } from "@/lib/shop/elements";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { loadSkin } from "@/lib/yumi3d/skin/baked";
@@ -291,11 +291,11 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve }: 
   const days = one ? daysTogether(one.since) : 0;
   // Its size is the database's; the count may run ahead of it by what was kept here.
   const stage = one ? formOf(item.id) : 0;
-  const words = one ? keptCount(item.id, one.words) : 0;
+  const grownBy = one ? keptCount(item.id, growthOf(one)) : 0;
   const shownStage = stage;
   // Its words are in: ready, and waiting to be asked.
-  const ready = !!one && stageOf(words) > stage;
-  const left = one && !ready ? wordsToGrow(words) : null;
+  const ready = !!one && stageOf(grownBy) > stage;
+  const left = one && !ready ? wordsToGrow(grownBy) : null;
   const element = elementOf(item.id) ?? "divine";
   const from = stageFrom(shownStage);
   const number = (value: number) => value.toLocaleString(locale);
@@ -327,7 +327,7 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve }: 
   };
   const kept = () => {
     if (!one) return;
-    setKeptHere(now => now?.id === item.id ? { ...now, count: now.count + 1 } : { id: item.id, base: one.words, count: 1 });
+    setKeptHere(now => now?.id === item.id ? { ...now, count: now.count + 1 } : { id: item.id, base: growthOf(one), count: 1 });
   };
   const closeBook = () => setBook(false);
 
@@ -363,6 +363,7 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve }: 
             <p className={styles.days}>
               <span>{days === 1 ? copy.dayOne : fill(copy.day, { count: number(days) })}</span>
               <span>{plural(one.words, locale, copy.wordsOne, copy.wordsOther, { count: number(one.words) })}</span>
+              {one.reviewed ? <span>{plural(one.reviewed, locale, copy.reviewedOne, copy.reviewedOther, { count: number(one.reviewed) })}</span> : null}
             </p>
             {/* Its five forms, the way to the next filling as it grows, and
                 the next one a shadow of what it becomes (Chi, 2026-12-13). */}
@@ -370,7 +371,7 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve }: 
               <ol className={styles.ladder} aria-label={copy.formsLabel}>
                 {copy.stages.map((label, i) => {
                   const step = i < shownStage ? "past" : i === shownStage ? "now" : i === shownStage + 1 ? "next" : "later";
-                  const reach = i <= shownStage ? 1 : step === "next" ? Math.min(1, (words - from) / (GROWS_AT[shownStage as 0 | 1 | 2 | 3] - from)) : 0;
+                  const reach = i <= shownStage ? 1 : step === "next" ? Math.min(1, (grownBy - from) / (GROWS_AT[shownStage as 0 | 1 | 2 | 3] - from)) : 0;
                   return (
                     <li key={label} data-step={step} aria-current={step === "now" ? "step" : undefined} style={{ "--reach": reach } as CSSProperties}>
                       <span className={styles.rung} aria-hidden="true">
@@ -383,8 +384,10 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve }: 
                 })}
               </ol>
               <span>{growLine ?? copy.grown}</span>
+              {/* Reviewing feeds it too (Chi, 2026-12-28). */}
+              {left !== null && <small className={styles.growsBy}>{fill(copy.growsByReview, { count: number(REVIEWS_A_WORD) })}</small>}
               {/* The database has counted them too: it may evolve now. */}
-              {ready && onEvolve && stageOf(one.words) > stage && (
+              {ready && onEvolve && stageOf(growthOf(one)) > stage && (
                 <button type="button" className={styles.evolveKey} style={{ "--element": ELEMENT_ACCENT[element], "--element-day": ELEMENT_DAY[element] } as CSSProperties} onClick={() => onEvolve(item.id)}>{copy.evolveKey}</button>
               )}
             </div>

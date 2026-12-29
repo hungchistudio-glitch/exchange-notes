@@ -75,7 +75,7 @@ import {
 import { keepShopView, readShopView } from "@/lib/shop/rememberedView";
 import {
   ENERGY_LANDED_EVENT,
-  ENERGY_PER_REVIEW_ROUND,
+  ENERGY_PER_REVIEWED_WORD,
   ENERGY_PER_SAVED_WORD,
   ENERGY_PER_USD,
   SUPPLY_PACKS_USD,
@@ -1571,7 +1571,7 @@ export default function YumiShop({
               <li>
                 <Layers size={18} strokeWidth={1.8} aria-hidden="true" />
                 <span>{copy.energy.ruleReview}</span>
-                <strong><EnergyCookie className={styles.priceCookie} />+{ENERGY_PER_REVIEW_ROUND}</strong>
+                <strong><EnergyCookie className={styles.priceCookie} />+{ENERGY_PER_REVIEWED_WORD}</strong>
               </li>
               <li>
                 <HangyumiGlyph className={styles.ruleGlyph} />

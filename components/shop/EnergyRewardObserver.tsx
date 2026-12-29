@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import useTranslation from "@/hooks/i18n/useTranslation";
-import { ENERGY_REFRESH_EVENT, announceEnergyLanded } from "@/lib/shop/energy";
+import { ENERGY_REFRESH_EVENT, announceEnergyLanded, energyIsToldElsewhere, takeTold } from "@/lib/shop/energy";
 import { createClient } from "@/lib/supabase/client";
 
 import EnergyReward from "./EnergyReward";
@@ -19,7 +19,9 @@ type Credit = { id: string; amount: number; kind: Kind };
  * never celebrates. It looks when something says cookies may have been
  * earned (a word saved, a review graded, the offline outbox sent), when the
  * app comes back into view, and when the network returns; it does not poll.
- * Several credits close together land as one card with their total.
+ * Several credits close together land as one card with their total. A review
+ * session says itself what each answer pays (tellReviewEnergyHere): this
+ * waits until it is over, and leaves out what was told there.
  */
 export default function EnergyRewardObserver({ userId }: { userId: string }) {
   const { t } = useTranslation();
@@ -34,7 +36,7 @@ export default function EnergyRewardObserver({ userId }: { userId: string }) {
     const shown = new Set<string>();
 
     async function check() {
-      if (cancelled || document.hidden || !navigator.onLine) return;
+      if (cancelled || document.hidden || !navigator.onLine || energyIsToldElsewhere()) return;
       if (busy) { again = true; return; }
       busy = true;
       try {
@@ -52,12 +54,17 @@ export default function EnergyRewardObserver({ userId }: { userId: string }) {
         const fresh = unread.filter(credit => !shown.has(credit.id));
         if (fresh.length > 0) {
           for (const credit of fresh) shown.add(credit.id);
-          const kinds = new Set(fresh.map(credit => credit.kind));
-          const amount = fresh.reduce((sum, credit) => sum + credit.amount, 0);
-          setReward({ amount, kind: kinds.size === 1 ? fresh[0].kind : "mixed", key: fresh[0].id });
-          announceEnergyLanded(amount);
-          clearTimeout(hide);
-          hide = setTimeout(() => { if (!cancelled) setReward(null); }, 2600);
+          const sum = (credits: Credit[]) => credits.reduce((total, credit) => total + credit.amount, 0);
+          const reviews = sum(fresh.filter(credit => credit.kind === "review"));
+          const news = reviews > 0 ? reviews - takeTold(reviews) : 0;
+          const kinds = new Set(fresh.filter(credit => credit.kind !== "review" || news > 0).map(credit => credit.kind));
+          const amount = sum(fresh) - reviews + news;
+          if (amount > 0) {
+            setReward({ amount, kind: kinds.size === 1 ? [...kinds][0] : "mixed", key: fresh[0].id });
+            clearTimeout(hide);
+            hide = setTimeout(() => { if (!cancelled) setReward(null); }, 2600);
+          }
+          announceEnergyLanded(sum(fresh));
         }
         // A failed acknowledgement is tried again next time; `shown` keeps
         // this visit from playing the same credit twice meanwhile.

@@ -1209,6 +1209,12 @@ export type TranslationDictionary = {
     panelPeople: string;
     panelMine: string;
     toolMenu: string;
+    /* The key to today's cards on both homes (Chi, 2026-12-28: 首頁放明顯的複習鍵): {count} is what is due, {amount} what one word pays. */
+    reviewKeyOne: string;
+    reviewKeyOther: string;
+    reviewPays: string;
+    /** Said after it while one of Yumi's little ones is still growing. */
+    reviewFeeds: string;
 
     hero: {
       title: string;
@@ -2534,6 +2540,15 @@ export type TranslationDictionary = {
     completeDescription: string;
     completedReviews: string;
     completedReviewsOne: string;
+    /* What reviewing pays (Chi, 2026-12-28: 每答一個字都有能量，忘記也有 · 做完整輪再加碼). */
+    pays: string;
+    earnedWordsOne: string;
+    earnedWordsOther: string;
+    earnedRound: string;
+    earnedFull: string;
+    earnedAlready: string;
+    petGrewOne: string;
+    petGrewOther: string;
     backToVocabulary: string;
     backToHome: string;
     backToSettings: string;
@@ -3446,6 +3461,10 @@ export type TranslationDictionary = {
     wordsOther: string;
     growOne: string;
     growOther: string;
+    reviewedOne: string;
+    reviewedOther: string;
+    /** Under how far the next form is: {count} words reviewed are one more. */
+    growsByReview: string;
     grown: string;
     /** The five forms, in order (Chi, 2026-12-12: 寶寶 → 少年 → 成年 → 完全體 → 究極體). */
     stages: [string, string, string, string, string];

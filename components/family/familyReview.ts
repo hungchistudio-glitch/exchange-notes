@@ -5,7 +5,7 @@ import { wordsForPreview } from "@/lib/shop/companionWords";
 import { cardStoodAt } from "@/lib/shop/eggMoment";
 import { familyForPreview } from "@/lib/shop/family";
 import { tellSouls } from "@/lib/yumi3d/souls/world";
-import { stageOf, type Companionship, type GrowthStage } from "@/lib/shop/growth";
+import { growthOf, stageOf, type Companionship, type GrowthStage } from "@/lib/shop/growth";
 import { broughtForPreview, petWordsForPreview, type DiaryLine } from "@/lib/shop/petWords";
 import type { BroughtWord, WordLevel } from "@/lib/shop/petWordLevels";
 import { wearForPreview } from "@/lib/shop/wornOutfit";
@@ -49,7 +49,7 @@ export function familyFromAddress() {
   if (typeof window === "undefined") return;
   const params = new URLSearchParams(window.location.search);
   if (!params.has("wear") && !params.has("egg")) return;
-  const words = Number(params.get("words")) || 0, days = Math.max(1, Number(params.get("days")) || 1);
+  const words = Number(params.get("words")) || 0, reviewed = Number(params.get("reviewed")) || 0, days = Math.max(1, Number(params.get("days")) || 1);
   const outfit: Record<string, string> = {};
   const companions: Record<string, Companionship> = {};
   const seen: Record<string, { stage: GrowthStage; day: number }> = {};
@@ -58,8 +58,8 @@ export function familyFromAddress() {
     if (!item) continue;
     outfit[item.slot] = id;
     if (!isLittleOne(id)) continue;
-    companions[id] = { since: Date.now() - (days - 1) * 86_400_000, words };
-    seen[id] = { stage: params.get("grew") === "1" ? Math.min(stageOf(words), Number(params.get("from")) || 0) as GrowthStage : stageOf(words), day: 0 };
+    const one = companions[id] = { since: Date.now() - (days - 1) * 86_400_000, words, reviewed }, stage = stageOf(growthOf(one));
+    seen[id] = { stage: params.get("grew") === "1" ? Math.min(stage, Number(params.get("from")) || 0) as GrowthStage : stage, day: 0 };
   }
   const kept = Number(params.get("egg")) || 0, needed = Number(params.get("needed")) || 27;
   wearForPreview(outfit as YumiOutfit);

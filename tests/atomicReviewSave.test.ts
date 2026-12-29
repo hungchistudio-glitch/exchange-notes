@@ -10,7 +10,7 @@ vi.mock("@/lib/supabase/client", () => ({
   createClient: mocks.createClient,
 }));
 
-import { saveReviewResult } from "@/lib/review/saveReviewResult";
+import { gradeCard, saveReviewResult } from "@/lib/review/saveReviewResult";
 
 const savedReview = {
   status: "learning",
@@ -48,6 +48,21 @@ describe("atomic review client", () => {
       p_vocabulary_item_id: "word-1",
       p_grade: "good",
     });
+  });
+
+  it("keeps what an answer paid apart from the word's schedule", async () => {
+    const answered = async (paid: Record<string, unknown>) => {
+      mocks.createClient.mockReturnValue(rpcClient({ ...savedReview, ...paid }).client);
+      return gradeCard("word-1", "again", "round-1");
+    };
+    await expect(answered({ energy: 3 })).resolves.toEqual({ update: savedReview, energy: 3 });
+    await expect(answered({ energy: 3, bonus: 6 })).resolves.toEqual({ update: savedReview, energy: 3, bonus: 6 });
+    // The day's 333 are full; answered already today; a database that does not say.
+    await expect(answered({ energy: 0, bonus: 0 })).resolves.toEqual({ update: savedReview, energy: 0, bonus: 0 });
+    await expect(answered({ energy: null })).resolves.toEqual({ update: savedReview, energy: null });
+    await expect(answered({})).resolves.toEqual({ update: savedReview });
+    mocks.createClient.mockReturnValue(rpcClient({ ...savedReview, energy: 3 }).client);
+    await expect(saveReviewResult("word-1", "good")).resolves.toEqual(savedReview);
   });
 
   it("keeps concurrent requests inside independently atomic RPC calls", async () => {

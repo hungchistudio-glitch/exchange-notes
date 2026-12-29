@@ -112,7 +112,11 @@ export default function FamilyNotes({ news = null, onHeard, onSee, canSee, onAlb
     const name = littleName(item, language);
     if (note.kind === "grew") {
       title = sentence(fill(copy.grew, { name }));
-      line = plural(note.words, locale, copy.grewOne, copy.grewOther, { count: number(note.words) });
+      // Fed by reviewing alone, there are no words kept to speak of.
+      const reviewed = getFamily().companions[note.id]?.reviewed ?? 0;
+      line = note.words === 0 && reviewed > 0
+        ? plural(reviewed, locale, copy.reviewedOne, copy.reviewedOther, { count: number(reviewed) })
+        : plural(note.words, locale, copy.grewOne, copy.grewOther, { count: number(note.words) });
     } else {
       title = sentence(fill(copy.anniversary, { name, count: number(note.day) }));
       line = copy.anniversaryLine;

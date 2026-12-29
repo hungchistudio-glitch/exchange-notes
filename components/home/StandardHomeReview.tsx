@@ -93,7 +93,7 @@ function PreviewShell({ opening }: { opening: boolean }) {
   const { isCosmic, interfaceMode, setInterfaceMode, modeTransition } = useInterfaceMode();
   const { open: searchOpen, closeSearch } = useLexiconSearchSheet();
   return <>
-    <HomeHangyumiKey /><HomeShopKey /><HomeModePortal /><HomeWordYumiKey />{opening ? <HomeOpening review /> : null}{isCosmic ? <CommandDeck /> : <StandardPreview />}<ModeTransitionStage />
+    <HomeHangyumiKey /><HomeShopKey /><HomeModePortal /><HomeWordYumiKey />{opening ? <HomeOpening review /> : null}{isCosmic ? <CommandDeck reviewDue={12} /> : <StandardPreview />}<ModeTransitionStage />
     {/* The tour's card over this home, as if on /home. Draws nothing unless
         this browser is mid-tour, so set `yumi-coach-step` (and
         `yumi-coach-track`) in localStorage to review a step. */}

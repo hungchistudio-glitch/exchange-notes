@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avoid, bound, collide, easeOff, scatter, type Body } from "@/lib/home/floatingPhysics";
+import { avoid, bound, collide, easeOff, keepOff, roomFor, scatter, type Body, type Drifter } from "@/lib/home/floatingPhysics";
 const body = (x: number, y: number): Body => ({ x, y, vx: 20, vy: 10, radius: 22 });
 describe("floating cookie boundaries", () => {
   it("keeps cookies inside a narrow phone after a fast flick", () => {
@@ -60,5 +60,54 @@ describe("floating cookie boundaries", () => {
     const cookie = body(200, 100);
     expect(easeOff(cookie, { x: 45, y: 310, halfWidth: 42, halfHeight: 84 }, 1 / 60, 390)).toBe(false);
     expect(cookie).toEqual(body(200, 100));
+  });
+
+  /* 2026-12-28, 390×844: the search field and the review key end at 619, and
+     the tip's card begins at 617. */
+  const yumi = { left: 123, right: 267, top: 283, bottom: 427 };
+  const below = { left: 20, right: 370, top: 448, bottom: 619 };
+  const tip = { left: 20, right: 370, top: 617, bottom: 824 };
+  const on = (cookie: Body, rect: typeof tip) => cookie.x + 22 > rect.left && cookie.x - 22 < rect.right
+    && cookie.y + 22 > rect.top && cookie.y - 22 < rect.bottom;
+  const live = (cookie: Drifter, rects: typeof tip[], home: { x: number; y: number }, frames: number, reach = 1 - Math.exp(-7 / 60)) => {
+    let furthest = 0;
+    for (let frame = 0; frame < frames; frame++) {
+      const before = { ...cookie };
+      keepOff(cookie, rects, 390, 844, home, reach);
+      furthest = Math.max(furthest, Math.hypot(cookie.x - before.x, cookie.y - before.y));
+    }
+    return furthest;
+  };
+  it("flies out from between two things that stand one on the other, and home once it can", () => {
+    /* Pushed out of each in turn, it used to lie on the key for good. */
+    const stuck = body(60, 700);
+    for (let frame = 0; frame < 60; frame++) for (const rect of [below, tip, yumi]) avoid(stuck, rect, 390, 844);
+    expect(on(stuck, below)).toBe(true);
+    for (const y of [560, 600, 640, 700, 800]) for (const x of [40, 195, 350]) {
+      const cookie: Drifter = { ...body(x, y), vx: 0, vy: 0 };
+      const furthest = live(cookie, [below, tip, yumi], { x, y: 700 }, 90);
+      for (const rect of [below, tip, yumi]) expect(on(cookie, rect), `${x},${y}`).toBe(false);
+      /* A flight, not a jump. */
+      expect(furthest).toBeLessThan(60);
+      /* The card is put away. */
+      live(cookie, [below, yumi], { x, y: 700 }, 90);
+      expect(cookie).toMatchObject({ x, y: 700, displaced: false });
+    }
+  });
+  it("stays where it is sent by a hand, and goes at once where nothing may move", () => {
+    const sent: Drifter = { ...body(60, 700), flight: { x: 60, y: 417 } };
+    expect(keepOff(sent, [below, tip, yumi], 390, 844, { x: 60, y: 700 }, 0)).toBe(false);
+    expect(sent.flight).toBeUndefined();
+    const still: Drifter = { ...body(60, 700), vx: 0, vy: 0 };
+    keepOff(still, [below, tip, yumi], 390, 844, { x: 60, y: 700 }, 1);
+    expect(still.flight).toBeUndefined();
+    expect([below, tip, yumi].some(rect => on(still, rect))).toBe(false);
+  });
+  it("leaves one with nowhere to go to the push it always had", () => {
+    const everywhere = { left: 0, right: 390, top: 0, bottom: 844 };
+    expect(roomFor(body(60, 700), [everywhere], 390, 844)).toBeNull();
+    const cookie: Drifter = body(60, 700);
+    expect(keepOff(cookie, [everywhere], 390, 844, { x: 60, y: 700 }, 0.1)).toBe(false);
+    expect(cookie.displaced).toBeUndefined();
   });
 });

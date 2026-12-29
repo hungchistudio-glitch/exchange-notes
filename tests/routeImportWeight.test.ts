@@ -366,9 +366,14 @@ describe("what the heaviest tabs drag in with them", () => {
    * out as soon as the page knows what she wears; asked only once her scene's
    * code was here, it answered after the whole home had opened, and her pets
    * were seen that much later.
+   *
+   * Raised vocabulary 203 → 204 (2026-12-28): lib/vocabulary/starterWords.ts,
+   * which imports nothing. The first word a new library offers was written
+   * out in FirstWordCard; it is in one table now with the cards the tour
+   * hands a new reader.
    */
   it.each([
-    ["vocabulary", TABS.vocabulary, 203],
+    ["vocabulary", TABS.vocabulary, 204],
     ["home", TABS.home, 225],
   ] as const)(
     "keeps %s's static graph inside its ceiling",

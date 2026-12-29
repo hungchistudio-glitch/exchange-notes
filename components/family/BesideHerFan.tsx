@@ -10,6 +10,7 @@ import { fill } from "@/lib/i18n/format";
 import { BESIDE_HER, bringBeside, sendHome } from "@/lib/shop/besideHer";
 import { formOf, useFamily } from "@/lib/shop/family";
 import { formName } from "@/lib/shop/formNames";
+import { growthOf } from "@/lib/shop/growth";
 import { growing, lookedAtHome, NEW_FOR_MS, useLookedAtHome, type Growing } from "@/lib/shop/pawNews";
 import { sendWalking } from "@/lib/shop/walks";
 
@@ -111,7 +112,7 @@ export default function BesideHerFan({ beside, resting, ripe, ready, origin, onC
   ];
 
   const name = (id: string) => formName(id, formOf(id), language);
-  const growingOf = (id: string): Growing => growing(formOf(id), family.companions[id]?.words ?? 0);
+  const growingOf = (id: string): Growing => growing(formOf(id), family.companions[id] ? growthOf(family.companions[id]) : 0);
   const chip = (state: Growing) => (state.kind === "words" ? fill(copy.besideWords, { count: state.count.toLocaleString(locale) })
     : state.kind === "ripe" ? copy.besideRipe : copy.stages[4]);
   const growingLine = (state: Growing) => (state.kind === "words"

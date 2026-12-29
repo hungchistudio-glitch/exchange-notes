@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 import { soulWorld, tellSouls } from "@/lib/yumi3d/souls/world";
 
-import { daysTogether, isAnniversary, LAST_STAGE, stageOf, type Companionship, type GrowthStage } from "./growth";
+import { daysTogether, growthOf, isAnniversary, LAST_STAGE, stageOf, type Companionship, type GrowthStage } from "./growth";
 import { noteEgg } from "./eggMoment";
 import { tellEgg } from "./soulSigns";
 import type { EggState, WardrobeState } from "./wallet";
@@ -74,7 +74,7 @@ export function formOf(id: string): GrowthStage {
 function formIn(of: Family, id: string): GrowthStage {
   const one = of.companions[id];
   if (!one) return 0;
-  const stage = stageOf(one.words);
+  const stage = stageOf(growthOf(one));
   return Math.min(stage, covered[id] ?? of.seen[id]?.stage ?? stage) as GrowthStage;
 }
 
@@ -92,7 +92,7 @@ function hydrate() {
     if (!isRecord(kept)) return;
     const companions: Record<string, Companionship> = {};
     for (const [id, one] of Object.entries(isRecord(kept.companions) ? kept.companions : {})) {
-      if (isRecord(one) && Number.isFinite(one.since) && Number.isFinite(one.words)) companions[id] = { since: one.since as number, words: one.words as number };
+      if (isRecord(one) && Number.isFinite(one.since) && Number.isFinite(one.words)) companions[id] = { since: one.since as number, words: one.words as number, ...(Number.isFinite(one.reviewed) ? { reviewed: one.reviewed as number } : {}) };
     }
     const seen: Record<string, Seen> = {};
     for (const [id, one] of Object.entries(isRecord(kept.seen) ? kept.seen : {})) {
@@ -143,7 +143,7 @@ export function tellFamily(state: Pick<WardrobeState, "companions" | "friends" |
      */
     const watched = Math.max(kept[id] ?? -1, here && !here.assumed ? here.stage : -1, unsentForms[id] ?? -1);
     if (watched >= 0) seen[id] = { stage: watched as GrowthStage, day };
-    else seen[id] = here ?? { stage: stageOf(one.words), day, assumed: true };
+    else seen[id] = here ?? { stage: stageOf(growthOf(one)), day, assumed: true };
   }
   const before = family.egg;
   become({ companions: state.companions, friends, unsent, unsentForms, egg: state.egg, seen, told: true });
@@ -248,7 +248,7 @@ const wornFirst = (ids: string[], worn: readonly string[]) => ids.sort((a, b) =>
  */
 export function ripePets(of: Family = read(), worn: readonly string[] = []): Grew[] {
   return wornFirst(Object.keys(of.companions), worn).flatMap((id): Grew[] => {
-    const { words } = of.companions[id], stage = stageOf(words), from = of.seen[id]?.stage ?? stage;
+    const { words } = of.companions[id], stage = stageOf(growthOf(of.companions[id])), from = of.seen[id]?.stage ?? stage;
     return stage > from ? [{ kind: "grew", id, stage: stage as Grew["stage"], words, from }] : [];
   });
 }
@@ -282,7 +282,7 @@ export function heardNews(news: FamilyNews, now = Date.now()) {
   if (watched && before && !before.assumed && before.stage >= news.stage) return;
   become({
     seen: { ...family.seen, [news.id]: {
-      stage: watched ? news.stage : before?.stage ?? stageOf(one.words),
+      stage: watched ? news.stage : before?.stage ?? stageOf(growthOf(one)),
       day: news.kind === "day" ? daysTogether(one.since, now) : before?.day ?? 0,
       ...(!watched && before?.assumed ? { assumed: true as const } : {}),
     } },
@@ -294,8 +294,8 @@ export function heardNews(news: FamilyNews, now = Date.now()) {
   }
 }
 
-/** Whether another word kept would bring someone on. */
-export const familyIsGrowing = () => Object.values(family.companions).some(one => stageOf(one.words) < LAST_STAGE);
+/** Whether another word would bring someone on. */
+export const familyIsGrowing = () => Object.values(family.companions).some(one => stageOf(growthOf(one)) < LAST_STAGE);
 
 // ------------------------------------------------------------ for React
 

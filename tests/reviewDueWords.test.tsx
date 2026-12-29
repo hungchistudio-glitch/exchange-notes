@@ -45,7 +45,7 @@ vi.mock("@/lib/review/getTodaysReview", () => ({
   getReviewWords: vi.fn(async () => ({ due: words.due, all: words.due })),
 }));
 vi.mock("@/lib/review/saveReviewResult", () => ({
-  saveReviewResult: vi.fn(),
+  gradeCard: vi.fn(),
   beginReviewRound: vi.fn(),
 }));
 
