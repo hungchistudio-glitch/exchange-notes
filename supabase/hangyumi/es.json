@@ -169,7 +169,7 @@
     ["C1", "entereza", "noun", "strength of character in hard times", "困境中的堅強意志", "fortaleza de carácter en los momentos duros", "force de caractère dans les moments durs", "forza di carattere nei momenti duri", "つらいときの、心の強さ", "힘들 때의 꿋꿋한 성품"],
     ["C1", "escarmiento", "noun", "a lesson learned from a bad experience", "從不好經歷中學到的教訓", "lección aprendida de una mala experiencia", "leçon tirée d'une mauvaise expérience", "lezione tratta da una brutta esperienza", "いやな経験から学んだ教訓", "나쁜 경험에서 얻은 교훈"],
     ["C1", "estrépito", "noun", "a loud, crashing noise", "轟然巨響", "ruido fuerte y estruendoso", "grand bruit fracassant", "rumore forte e fragoroso", "大きく、ぶつかるような音", "크고 요란하게 부딪치는 소리"],
-    ["C1", "fugaz", "adj", "lasting a very short time", "轉瞬即逝的", "que dura muy poco", "qui dure très peu", "che dura pochissimo", "ほんの短い間しか続かないようす", "아주 잠깐만 이어지는"],
+    ["C1", "fugaz", "adj", "gone almost as soon as it appears", "轉瞬即逝的", "que pasa y desaparece enseguida", "qui passe et disparaît aussitôt", "che passa e svanisce subito", "現れたと思うと、すぐに消えてしまうようす", "나타났다가 금세 사라지는"],
     ["C1", "hastío", "noun", "boredom and weariness", "厭倦與乏味", "aburrimiento y cansancio", "ennui et lassitude", "noia e stanchezza", "退屈と、うんざりした気持ち", "지루함과 싫증"],
     ["C1", "holgazán", "adj", "lazy, avoiding work", "懶惰、逃避工作的", "perezoso, que evita trabajar", "paresseux, qui évite de travailler", "pigro, che evita di lavorare", "なまけて、仕事をさけるようす", "게을러서 일을 피하는"],
     ["C1", "ineludible", "adj", "impossible to avoid", "無法避免的", "imposible de evitar", "impossible à éviter", "impossibile da evitare", "さけることができないようす", "피할 수 없는"],
@@ -187,7 +187,7 @@
     ["C1", "zarandear", "verb", "to shake someone or something roughly", "粗暴地搖晃", "sacudir con fuerza a alguien o algo", "secouer violemment quelqu'un ou quelque chose", "scuotere con forza qualcuno o qualcosa", "人やものを、乱暴にゆさぶる", "사람이나 물건을 거칠게 흔들다"],
 
     ["C2", "inefable", "adj", "too great or intense to be put into words", "強烈或美好得無法用言語表達", "tan grande o intenso que no puede decirse con palabras", "trop grand ou intense pour être dit avec des mots", "così grande o intenso da non potersi dire a parole", "大きすぎたり強すぎたりして、言葉にできないようす", "너무 크거나 강렬해 말로 할 수 없는"],
-    ["C2", "efímero", "adj", "lasting a very short time", "只存在很短暫的時間", "que dura muy poco", "qui ne dure que très peu", "che dura pochissimo", "ほんの短い間しか続かないようす", "아주 잠깐만 이어지는"],
+    ["C2", "efímero", "adj", "not made to last; over in a day or so", "只存在很短暫的時間", "que vive o dura apenas un día", "qui ne vit ou ne dure qu'un jour", "che vive o dura appena un giorno", "長くは続かず、はかないようす", "오래가지 못하고 덧없는"],
     ["C2", "sempiterno", "adj", "lasting forever, never ending", "永遠持續、沒有盡頭的", "que dura siempre, sin fin", "qui dure toujours, sans fin", "che dura per sempre, senza fine", "永遠に続いて、終わることがないようす", "영원히 이어져 끝나지 않는"],
     ["C2", "inextricable", "adj", "so tangled that it cannot be undone", "糾纏得無法解開的", "tan enredado que no se puede deshacer", "si emmêlé qu'on ne peut le défaire", "così aggrovigliato da non potersi sciogliere", "からまりすぎて、ほどけないようす", "너무 얽혀서 풀 수 없는"],
     ["C2", "abigarrado", "adj", "crowded with many clashing colours or elements", "色彩或元素混雜堆疊的", "lleno de muchos colores o elementos mal combinados", "chargé de nombreuses couleurs ou éléments disparates", "carico di molti colori o elementi mal assortiti", "ちぐはぐな色や要素がたくさん入りまじったようす", "어울리지 않는 색이나 요소가 잔뜩 뒤섞인"],

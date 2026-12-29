@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { KEYBOARDS, LEVELS, PARTS_OF_SPEECH, isTileLanguage } from "@/lib/hangyumi/rules";
+import { toTraditionalForms } from "@/lib/japanese/traditional";
 import { LANGUAGE_CODES, type LanguageCode } from "@/lib/languages";
 
 /* =========================================================
@@ -107,6 +108,45 @@ describe("the drafted bank", () => {
       // reason; its kana are too common to keep out of a sentence.
       if (language === "ja") {
         for (const char of answer) if (/\p{Script=Han}/u.test(char)) expect(clues[5], answer).not.toContain(char);
+      }
+    }
+  });
+
+  /*
+   * Japanese and Chinese write with the same characters, so a clue in the
+   * other of the two hands tiles over as surely as one in its own: 一網打尽
+   * was asked for with 「一網打盡」 (Chi, 2026-12-29).
+   */
+  it.each([["ja", "zh-TW"], ["zh-TW", "ja"]] as const)("%s's %s clues hand over one tile at most", (language, other) => {
+    const at = bank[language].columns.indexOf(other);
+    const forms = (value: string) => [...toTraditionalForms(value.replaceAll("晩", "晚"))].filter(char => /\p{Script=Han}/u.test(char));
+    const given = bank[language].words.flatMap(row => {
+      const clue = new Set(forms(row[at]));
+      const tiles = forms(row[1]).filter(char => clue.has(char)).length;
+      return tiles > 1 ? [`${row[1]}: ${row[at]}`] : [];
+    });
+    expect(given).toEqual([]);
+  });
+
+  it.each(BANKED)("%s asks for no two words with one clue", language => {
+    const { columns, words } = bank[language];
+    const shared = columns.slice(3).flatMap((clueLanguage, index) => {
+      const answers = new Map<string, string[]>();
+      for (const row of words) answers.set(row[3 + index], [...(answers.get(row[3 + index]) ?? []), row[1]]);
+      return [...answers].filter(([, same]) => same.length > 1).map(([clue, same]) => `${clueLanguage} "${clue}": ${same.join(", ")}`);
+    });
+    expect(shared).toEqual([]);
+  });
+
+  it("says in the database what the files say, where a reviewed clue was rewritten", () => {
+    const sql = readFileSync(join(root, "supabase/migrations/20261229190000_clues_that_give_nothing_away.sql"), "utf8");
+    const rows = [...sql.matchAll(/^ {2}\('([^']+)', '((?:[^']|'')+)', '((?:[^']|'')+)'\),?$/gm)];
+    expect(rows).toHaveLength(39);
+    for (const [, language, answer, clues] of rows) {
+      const { columns, words } = bank[language as LanguageCode];
+      const row = words.find(([, word]) => word === answer.replaceAll("''", "'"))!;
+      for (const [clueLanguage, clue] of Object.entries(JSON.parse(clues.replaceAll("''", "'")) as Record<string, string>)) {
+        expect(row[columns.indexOf(clueLanguage)], `${answer} (${clueLanguage})`).toBe(clue);
       }
     }
   });
