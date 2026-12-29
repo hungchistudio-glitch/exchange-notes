@@ -37,6 +37,7 @@ describe("the numbers", () => {
     steps: Object.fromEntries(FUNNEL_EVENTS.map((event, at) => [event, 100 - at])),
     accounts: { created: 9, onboarded: 8, keptWord: 6, cameBack: 4, stayedWeek: 2, oldEnoughForWeek: 5 },
     languages: [{ language: "ja", count: 7 }],
+    sources: [{ source: "instagram", visits: 31, signIns: 4 }, { source: "direct", visits: 12, signIns: 1 }],
   };
 
   it("shows every step, and asks again for another stretch of days", async () => {
@@ -44,6 +45,9 @@ describe("the numbers", () => {
     render(<FunnelView />);
     for (const event of FUNNEL_EVENTS) await screen.findByText(copy.reports.steps[event]);
     expect(screen.getByText("Japanese")).toBeInTheDocument();
+    expect(screen.getByText("Instagram")).toBeInTheDocument();
+    expect(screen.getByText("31 · 4 pressed sign-in")).toBeInTheDocument();
+    expect(screen.getByText(copy.reports.sources.direct)).toBeInTheDocument();
     expect(fetchMock.mock.calls[0][0]).toBe("/api/counts?days=30");
     fireEvent.click(screen.getByRole("radio", { name: copy.reports.numbersDays.replace("{count}", "7") }));
     await waitFor(() => expect(fetchMock.mock.calls.at(-1)![0]).toBe("/api/counts?days=7"));

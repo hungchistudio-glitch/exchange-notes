@@ -8,6 +8,9 @@
    page rather than people. That is the trade: enough to see where newcomers
    stop, not enough to follow one.
 
+   Where a visit came from is one of a dozen names, counted the same way
+   (lib/analytics/source.ts; Chi, 2026-12-29).
+
    What happens after signing up is read from the tables that already hold
    it, as totals (public.funnel_accounts).
    ========================================================= */
@@ -36,6 +39,8 @@ export type FunnelNumbers = {
   steps: Record<FunnelEvent, number>;
   /** Landing openings by interface language code, most first. */
   languages: Array<{ language: string; count: number }>;
+  /** Visits by the place they came from, and how many of them pressed Google's key; most first. */
+  sources: Array<{ source: string; visits: number; signIns: number }>;
   accounts: {
     created: number;
     onboarded: number;

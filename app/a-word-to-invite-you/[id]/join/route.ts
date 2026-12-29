@@ -29,7 +29,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   if (user) return NextResponse.redirect(new URL(helloPath(id), request.url));
 
-  const response = NextResponse.redirect(new URL("/login", request.url));
+  const response = NextResponse.redirect(new URL("/login?from=friend", request.url));
   response.cookies.set(PENDING_HELLO_COOKIE, id, {
     httpOnly: true,
     sameSite: "lax",

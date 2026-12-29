@@ -2744,6 +2744,11 @@ export type TranslationDictionary = {
     numbersLanguages: string;
     numbersNote: string;
     numbersOutOf: string;
+    /** Visits by the place they came from (lib/analytics/source.ts; Chi, 2026-12-29). numbersSource: {visits} and {signIns}. Names not here are the same in every language. */
+    numbersSources: string;
+    numbersSource: string;
+    numbersSourcesNote: string;
+    sources: { search: string; ai: string; friend: string; other: string; direct: string };
     steps: { landing_view: string; trial_kept: string; egg_opened: string; pet_fed: string; pet_evolved: string; start_pressed: string; login_view: string; google_pressed: string };
     accounts: { created: string; onboarded: string; keptWord: string; cameBack: string; stayedWeek: string };
     backupSubtitle: string;

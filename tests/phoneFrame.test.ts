@@ -25,6 +25,17 @@ describe("every page in a phone's proportions", () => {
     expect(shouldFrame({ ...page, userAgent: ANDROID })).toBe(false);
   });
 
+  it("never frames a search engine, which the shell would tell to stay away", () => {
+    for (const userAgent of [
+      "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Googlebot/2.1; +http://www.google.com/bot.html) Chrome/140.0 Safari/537.36",
+      "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/140.0 Safari/537.36",
+      "Mozilla/5.0 (compatible; Google-InspectionTool/1.0;)",
+      "Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)",
+    ]) {
+      expect(shouldFrame({ ...page, path: "/", userAgent })).toBe(false);
+    }
+  });
+
   it("serves the column's own request, and anything not a page load, as it is", () => {
     expect(shouldFrame({ ...page, dest: "iframe" })).toBe(false);
     expect(shouldFrame({ ...page, dest: "empty" })).toBe(false);

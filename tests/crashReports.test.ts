@@ -64,12 +64,13 @@ describe("what is sent", () => {
     expect(send.mock.calls[0][1].credentials).toBe("omit");
   });
 
-  it("counts only the five steps, once an opening, and never their properties", () => {
+  it("counts only the steps on the list, once an opening, and never their properties", () => {
     track("landing_view", { source: "hero" });
     track("landing_view");
     track("notes.created", { noteId: "n1" });
     expect(send).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(String(send.mock.calls[0][1].body))).toEqual({ event: "landing_view", language: "en" });
+    // The place is the visit's own (lib/analytics/source.ts, since 2026-12-29), not the "hero" it was handed.
+    expect(JSON.parse(String(send.mock.calls[0][1].body))).toEqual({ event: "landing_view", language: "en", source: "direct", arrived: true });
     expect(isFunnelEvent("notes.created")).toBe(false);
   });
 });

@@ -18,8 +18,11 @@
    (Sec-Fetch-Dest), so it is served as usual and never framed twice.
 
    Not framed: anything that is not a top-level page load, the app's own
-   frame route, the review screens (development tools), and a phone.
+   frame route, the review screens (development tools), a phone, and a search
+   engine, which the shell tells not to index what it finds.
    ========================================================= */
+
+import { isCrawler } from "@/lib/http/crawler";
 
 export const FRAME_PATH = "/phone-frame";
 
@@ -50,7 +53,7 @@ export function shouldFrame({ method, path, dest, userAgent, accept }: {
   // a script or an image is served as it is.
   if (dest !== "document") return false;
   if (accept && !accept.includes("text/html")) return false;
-  if (!userAgent || isPhone(userAgent)) return false;
+  if (!userAgent || isPhone(userAgent) || isCrawler(userAgent)) return false;
   if (path === FRAME_PATH || path.startsWith(`${FRAME_PATH}/`)) return false;
   // Development's review screens (they 404 in production anyway).
   if (/-review(?:\/|$)/.test(path)) return false;

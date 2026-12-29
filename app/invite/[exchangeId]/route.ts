@@ -46,7 +46,8 @@ export async function GET(
     );
   }
 
-  const response = NextResponse.redirect(new URL("/login", request.url));
+  // Said in the address, because the app the code was opened from is not where they came from.
+  const response = NextResponse.redirect(new URL("/login?from=friend", request.url));
 
   response.cookies.set(PENDING_FRIEND_INVITE_COOKIE, clean, {
     httpOnly: true,
