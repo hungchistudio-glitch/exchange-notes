@@ -6,12 +6,21 @@ import type {
   SupabaseClient,
 } from "@supabase/supabase-js";
 
+import { watchForOwner } from "@/lib/owner/watch";
 import {
   sendWebPushToUser,
 } from "@/lib/push/sendToUser";
 import { DEFAULT_INTERFACE_LANGUAGE } from "@/lib/appPreferences";
 import { readerLanguages } from "@/lib/push/readerLanguages";
 import { dueWordFor, reminderUrl } from "@/lib/push/dueWord";
+import {
+  getLocalSnapshot,
+  isQuietTime,
+  localDateForTimestamp,
+  validTimeZone,
+  type LocalSnapshot,
+  type QuietHours,
+} from "@/lib/push/localClock";
 import { daysAway, lastActedAt, latestOf, reminderRhythm } from "@/lib/push/reminderRhythm";
 import { yumiLastReminderCopy, yumiReminderCopy } from "@/lib/push/yumiReminderCopy";
 import {
@@ -21,9 +30,6 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
-
-const DEFAULT_TIME_ZONE =
-  "America/New_York";
 
 /*
  * The earliest local hour a reminder may be sent.
@@ -73,13 +79,10 @@ const RECENT_OPEN_WINDOW_MS =
 
 const MAX_USERS_PER_RUN = 500;
 
-type PreferenceRow = {
+type PreferenceRow = QuietHours & {
   user_id: string;
   notification_level: string;
   sound_enabled: boolean;
-  quiet_hours_enabled: boolean;
-  quiet_hours_start: string | null;
-  quiet_hours_end: string | null;
   time_zone: string;
   updated_at: string | null;
 };
@@ -88,169 +91,6 @@ type PetStateRow = {
   last_fed_at: string | null;
   last_opened_at: string | null;
 };
-
-type LocalSnapshot = {
-  date: string;
-  minutes: number;
-};
-
-function validTimeZone(
-  value: string | null | undefined,
-): string {
-  if (!value) {
-    return DEFAULT_TIME_ZONE;
-  }
-
-  try {
-    new Intl.DateTimeFormat(
-      "en-US",
-      {
-        timeZone: value,
-      },
-    ).format(new Date());
-
-    return value;
-  } catch {
-    return DEFAULT_TIME_ZONE;
-  }
-}
-
-function getLocalSnapshot(
-  date: Date,
-  timeZone: string,
-): LocalSnapshot {
-  const parts =
-    new Intl.DateTimeFormat(
-      "en-CA",
-      {
-        timeZone,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23",
-      },
-    ).formatToParts(date);
-
-  const values = new Map(
-    parts.map((part) => [
-      part.type,
-      part.value,
-    ]),
-  );
-
-  const year =
-    values.get("year") ?? "1970";
-
-  const month =
-    values.get("month") ?? "01";
-
-  const day =
-    values.get("day") ?? "01";
-
-  const hour = Number(
-    values.get("hour") ?? "0",
-  );
-
-  const minute = Number(
-    values.get("minute") ?? "0",
-  );
-
-  return {
-    date: `${year}-${month}-${day}`,
-    minutes: hour * 60 + minute,
-  };
-}
-
-function localDateForTimestamp(
-  value: string | null,
-  timeZone: string,
-): string | null {
-  if (!value) {
-    return null;
-  }
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return null;
-  }
-
-  return getLocalSnapshot(
-    date,
-    timeZone,
-  ).date;
-}
-
-function parseClockMinutes(
-  value: string | null,
-): number | null {
-  if (!value) {
-    return null;
-  }
-
-  const match = value.match(
-    /^(\d{1,2}):(\d{2})/,
-  );
-
-  if (!match) {
-    return null;
-  }
-
-  const hour = Number(match[1]);
-  const minute = Number(match[2]);
-
-  if (
-    !Number.isInteger(hour) ||
-    !Number.isInteger(minute) ||
-    hour < 0 ||
-    hour > 23 ||
-    minute < 0 ||
-    minute > 59
-  ) {
-    return null;
-  }
-
-  return hour * 60 + minute;
-}
-
-function isQuietTime(
-  preferences: PreferenceRow,
-  localMinutes: number,
-): boolean {
-  if (!preferences.quiet_hours_enabled) {
-    return false;
-  }
-
-  const start = parseClockMinutes(
-    preferences.quiet_hours_start,
-  );
-
-  const end = parseClockMinutes(
-    preferences.quiet_hours_end,
-  );
-
-  if (
-    start === null ||
-    end === null ||
-    start === end
-  ) {
-    return false;
-  }
-
-  if (start < end) {
-    return (
-      localMinutes >= start &&
-      localMinutes < end
-    );
-  }
-
-  return (
-    localMinutes >= start ||
-    localMinutes < end
-  );
-}
 
 /*
  * Claims today's reminder for a reader, or finds it already claimed.
@@ -336,6 +176,10 @@ async function markDelivered(
   }
 }
 
+/**
+ * The hour's reminders, and then a look round for whatever the owner should
+ * know of (lib/owner/watch.ts; Chi, 2026-12-29). Neither stops the other.
+ */
 export async function GET(
   request: NextRequest,
 ) {
@@ -366,6 +210,38 @@ export async function GET(
 
   const now = new Date();
 
+  const reminders =
+    await remind(supabase, now);
+
+  const owner = await watchForOwner(
+    supabase,
+    now.getTime(),
+    reminders.ok,
+  ).catch((error) => {
+    console.error(
+      "The owner's watch failed:",
+      error,
+    );
+    return "failed";
+  });
+
+  return NextResponse.json(
+    {
+      ...reminders,
+      owner,
+      generatedAt:
+        now.toISOString(),
+    },
+    {
+      status: reminders.ok ? 200 : 500,
+    },
+  );
+}
+
+async function remind(
+  supabase: SupabaseClient,
+  now: Date,
+) {
   const summary = {
     candidates: 0,
     due: 0,
@@ -672,27 +548,20 @@ export async function GET(
       }
     }
 
-    return NextResponse.json({
+    return {
       ok: true,
       ...summary,
-      generatedAt:
-        now.toISOString(),
-    });
+    };
   } catch (error) {
     console.error(
       "Yumi reminder cron failed:",
       error,
     );
 
-    return NextResponse.json(
-      {
-        ok: false,
-        error:
-          "Yumi reminders could not be processed.",
-      },
-      {
-        status: 500,
-      },
-    );
+    return {
+      ok: false,
+      error:
+        "Yumi reminders could not be processed.",
+    };
   }
 }

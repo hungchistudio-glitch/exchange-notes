@@ -3,6 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { runBackup } from "@/lib/backup/nightly";
 import { supabaseSource } from "@/lib/backup/source";
 import { connectedStore } from "@/lib/backup/store";
+import { noteRun } from "@/lib/owner/watch";
+import { createServiceClient } from "@/lib/supabase/service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,6 +41,7 @@ export async function GET(request: NextRequest) {
     const { rows, files, lost, bytes, fell } = done.about;
     const summary = { outcome: done.outcome, night: done.night, seconds: done.seconds, rows, files, lost, bytes, fell };
     if (fell) console.error("Backup: far fewer rows than the night before; older copies are kept.", summary);
+    await noteRun(createServiceClient(), "backup", Date.now(), fell);
     return NextResponse.json({ ok: true, ...summary });
   } catch (error) {
     console.error("Backup failed:", error);

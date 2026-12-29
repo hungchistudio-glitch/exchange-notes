@@ -2695,6 +2695,21 @@ const french: TranslationDictionary = {
 
   reports: {
     tabs: { label: "Que consulter", reports: "Signalements", crashes: "Pannes", numbers: "Chiffres", backup: "Copies" },
+    watch: {
+      title: "Quelque chose demande votre attention",
+      fine: "Tout fonctionne.",
+      backup: "Aucune copie n’a été faite la nuit dernière",
+      fell: "La copie de la nuit dernière contient bien moins que la précédente",
+      reminders: "Les rappels ne partent pas à l’heure",
+      news: "Actualités de la nuit dernière : seulement {count}",
+      reportOne: "{count} signalement de lecteur",
+      reportOther: "{count} signalements de lecteurs",
+      crashOne: "{count} panne sur l’écran d’un lecteur",
+      crashOther: "{count} pannes sur les écrans des lecteurs",
+      devicesOne: "En cas de problème, un message arrive sur {count} appareil, une fois par jour au plus.",
+      devicesOther: "En cas de problème, un message arrive sur {count} appareils, une fois par jour au plus.",
+      noDevice: "Aucun de vos appareils ne peut encore recevoir ce message. Activez les notifications dans {settings}.",
+    },
     crashesSubtitle: "Ce qui a échoué sur l’écran des lecteurs, le plus récent d’abord. Aucun mot ni message n’est conservé.",
     crashesEmpty: "Aucune panne.",
     crashTimes: "{count} fois",

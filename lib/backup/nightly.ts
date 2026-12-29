@@ -30,7 +30,7 @@ export const KEPT_DAYS_AFTER_A_FALL = 28;
 /** Less than this much of the night before is a fall, not a quiet day. */
 const A_FALL = 0.5;
 /** A night's own knocks, and a run started by hand the evening before, are one night. */
-const MADE_HOURS = 20;
+export const MADE_HOURS = 20;
 const DAY = 86_400_000;
 const FILES_AT_ONCE = 4;
 /** What the route leaves for writing the night down once the files stop. */

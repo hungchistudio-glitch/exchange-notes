@@ -11,6 +11,7 @@ import type { BackupStore } from "@/lib/backup/store";
 import en from "@/lib/i18n/en";
 
 import { heldStore } from "./helpers/heldStore";
+import { heldTables } from "./helpers/heldTables";
 
 /* =========================================================
    The owner's side of the backups, and who may knock (Chi, 2026-12-29)
@@ -26,7 +27,9 @@ const mocks = vi.hoisted(() => ({
   user: null as { id: string } | null,
   store: null as BackupStore | null,
   run: vi.fn(),
+  db: null as unknown,
 }));
+vi.mock("@/lib/supabase/service", () => ({ createServiceClient: () => mocks.db }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { getUser: async () => ({ data: { user: mocks.user } }) } }),
 }));
@@ -46,6 +49,8 @@ const about: NightAbout = {
   bytes: 2_300_000, sha256: "", fell: false, holds: [],
 };
 let held = heldStore();
+/** What the owner's watch keeps (lib/owner/watch.ts). */
+let watched: Record<string, unknown>[] = [];
 const post = (body: object) => POST(new Request("https://app.test/api/backup", { method: "POST", body: JSON.stringify(body) }));
 const get = (query = "") => GET(new Request(`https://app.test/api/backup${query}`));
 
@@ -58,6 +63,9 @@ beforeEach(() => {
   held = heldStore();
   mocks.store = held.store;
   mocks.run.mockReset();
+  const tables = { owner_watch: [] as Record<string, unknown>[] };
+  watched = tables.owner_watch;
+  mocks.db = heldTables(tables, { owner_watch: "name" });
   asked.length = 0;
   vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
     asked.push(String(init.body ?? ""));
@@ -89,6 +97,8 @@ describe("the nightly knock", () => {
     mocks.run.mockResolvedValueOnce({ outcome: "copied", night: NIGHT, about, seconds: 12 });
     const said = await (await from("knock-knock")).json();
     expect(said).toMatchObject({ ok: true, outcome: "copied", rows: 1200, files: 2, fell: false });
+    // So that a night without one is noticed (lib/owner/watch.ts).
+    expect(watched.map((row) => row.name)).toEqual(["done:backup"]);
     expect(said).not.toHaveProperty("about");
 
     mocks.run.mockResolvedValueOnce({ outcome: "unfinished", filesLeft: 4 });

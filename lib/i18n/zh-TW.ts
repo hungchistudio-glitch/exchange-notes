@@ -2797,6 +2797,21 @@ const traditionalChinese: TranslationDictionary = {
 
   reports: {
     tabs: { label: "要看哪一項", reports: "回報", crashes: "當機", numbers: "數字", backup: "備份" },
+    watch: {
+      title: "有事需要你看一下",
+      fine: "一切正常。",
+      backup: "昨晚沒有備份",
+      fell: "昨晚的備份比前一晚少很多",
+      reminders: "讀者的提醒沒有準時送出",
+      news: "昨晚的新聞只有 {count} 則",
+      reportOne: "{count} 則讀者回報",
+      reportOther: "{count} 則讀者回報",
+      crashOne: "{count} 個當機",
+      crashOther: "{count} 個當機",
+      devicesOne: "有事時會通知你的 {count} 台裝置，一天最多一則。",
+      devicesOther: "有事時會通知你的 {count} 台裝置，一天最多一則。",
+      noDevice: "還沒有裝置收得到通知，請到「{settings}」打開通知。",
+    },
     crashesSubtitle: "讀者畫面上發生的錯誤，最新的在最上面。不含任何單字或訊息。",
     crashesEmpty: "目前沒有當機紀錄。",
     crashTimes: "{count} 次",

@@ -2632,6 +2632,21 @@ const korean: TranslationDictionary = {
 
   reports: {
     tabs: { label: "볼 내용", reports: "신고", crashes: "오류", numbers: "숫자", backup: "백업" },
+    watch: {
+      title: "확인이 필요한 일이 있어요",
+      fine: "모두 정상이에요.",
+      backup: "어젯밤 백업이 만들어지지 않았어요",
+      fell: "어젯밤 백업이 그 전날보다 훨씬 적어요",
+      reminders: "독자 알림이 제시간에 나가지 않아요",
+      news: "어젯밤 뉴스가 {count}개뿐이에요",
+      reportOne: "독자 신고 {count}건",
+      reportOther: "독자 신고 {count}건",
+      crashOne: "독자 화면 오류 {count}건",
+      crashOther: "독자 화면 오류 {count}건",
+      devicesOne: "문제가 생기면 내 기기 {count}대로 알려 드려요. 하루에 한 번까지만 보내요.",
+      devicesOther: "문제가 생기면 내 기기 {count}대로 알려 드려요. 하루에 한 번까지만 보내요.",
+      noDevice: "알림을 받을 수 있는 기기가 아직 없어요. ‘{settings}’에서 알림을 켜 주세요.",
+    },
     crashesSubtitle: "독자의 화면에서 생긴 오류를 최신순으로 보여 줘요. 단어나 메시지는 저장하지 않아요.",
     crashesEmpty: "기록된 오류가 없어요.",
     crashTimes: "{count}번",

@@ -2733,6 +2733,22 @@ export type TranslationDictionary = {
   reports: {
     /** The owner's pages of /reports (Chi, 2026-12-21; backups 2026-12-29). crashTimes, numbersDays: {count}. crashFirstSeen: {date}. numbersOutOf: {count} and {total}. */
     tabs: { label: string; reports: string; crashes: string; numbers: string; backup: string };
+    /** What the owner is told when something is wrong, on the notice and above the tabs (lib/owner/matters.ts; Chi, 2026-12-29). news, report, crash, devices: {count}. noDevice: {settings}. */
+    watch: {
+      title: string;
+      fine: string;
+      backup: string;
+      fell: string;
+      reminders: string;
+      news: string;
+      reportOne: string;
+      reportOther: string;
+      crashOne: string;
+      crashOther: string;
+      devicesOne: string;
+      devicesOther: string;
+      noDevice: string;
+    };
     crashesSubtitle: string;
     crashesEmpty: string;
     crashTimes: string;

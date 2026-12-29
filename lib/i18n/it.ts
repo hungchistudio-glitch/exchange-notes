@@ -2694,6 +2694,21 @@ const italian: TranslationDictionary = {
 
   reports: {
     tabs: { label: "Cosa vedere", reports: "Segnalazioni", crashes: "Errori", numbers: "Numeri", backup: "Copie" },
+    watch: {
+      title: "C’è qualcosa da controllare",
+      fine: "Tutto funziona.",
+      backup: "La scorsa notte non è stata fatta nessuna copia",
+      fell: "La copia della scorsa notte contiene molto meno della precedente",
+      reminders: "I promemoria non partono in orario",
+      news: "Notizie della scorsa notte: solo {count}",
+      reportOne: "{count} segnalazione di un lettore",
+      reportOther: "{count} segnalazioni dei lettori",
+      crashOne: "{count} errore sullo schermo di un lettore",
+      crashOther: "{count} errori sugli schermi dei lettori",
+      devicesOne: "Se qualcosa non va, ti avvisiamo su {count} dispositivo, al massimo una volta al giorno.",
+      devicesOther: "Se qualcosa non va, ti avvisiamo su {count} dispositivi, al massimo una volta al giorno.",
+      noDevice: "Nessuno dei tuoi dispositivi può ancora avvisarti. Attiva le notifiche in {settings}.",
+    },
     crashesSubtitle: "Ciò che si è rotto sugli schermi dei lettori, dal più recente. Non si conservano parole né messaggi.",
     crashesEmpty: "Non si è rotto nulla.",
     crashTimes: "{count} volte",

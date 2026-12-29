@@ -4,9 +4,11 @@ import { nightsIn, PUBLIC_KEY, runBackup } from "@/lib/backup/nightly";
 import { isRecipient } from "@/lib/backup/seal";
 import { supabaseSource } from "@/lib/backup/source";
 import { connectedStore } from "@/lib/backup/store";
+import { noteRun } from "@/lib/owner/watch";
 import type { BackupState } from "@/lib/backup/state";
 import { isAppOwner } from "@/lib/reports";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 
 /* =========================================================
    The owner's side of the backups (components/reports/BackupPanel.tsx)
@@ -94,6 +96,7 @@ export async function POST(request: Request) {
     }
     if (body.now === true) {
       const done = await runBackup({ store, source: supabaseSource(), app: process.env.VERCEL_GIT_COMMIT_SHA, again: true });
+      if (done.outcome === "copied") await noteRun(createServiceClient(), "backup", Date.now(), done.about.fell);
       return answer({ ok: done.outcome === "copied", outcome: done.outcome }, done.outcome === "copied" ? 200 : 503);
     }
   } catch (error) {

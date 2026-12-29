@@ -2632,6 +2632,21 @@ const japanese: TranslationDictionary = {
 
   reports: {
     tabs: { label: "表示する内容", reports: "報告", crashes: "クラッシュ", numbers: "数字", backup: "控え" },
+    watch: {
+      title: "確認が必要なことがあります",
+      fine: "すべて正常です。",
+      backup: "昨夜の控えが作られていません",
+      fell: "昨夜の控えは、その前の夜よりずっと少なくなっています",
+      reminders: "リマインダーが時間どおりに届いていません",
+      news: "昨夜のニュースは {count} 件だけです",
+      reportOne: "読者からの報告 {count} 件",
+      reportOther: "読者からの報告 {count} 件",
+      crashOne: "読者の画面でのクラッシュ {count} 件",
+      crashOther: "読者の画面でのクラッシュ {count} 件",
+      devicesOne: "何かあったときは {count} 台の端末にお知らせします。多くても 1 日 1 回です。",
+      devicesOther: "何かあったときは {count} 台の端末にお知らせします。多くても 1 日 1 回です。",
+      noDevice: "お知らせを受け取れる端末がまだありません。「{settings}」で通知をオンにしてください。",
+    },
     crashesSubtitle: "読者の画面で起きたエラー（新しい順）。単語やメッセージは保存しません。",
     crashesEmpty: "クラッシュはありません。",
     crashTimes: "{count} 回",

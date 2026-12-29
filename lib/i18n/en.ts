@@ -2833,6 +2833,21 @@ const english: TranslationDictionary = {
 
   reports: {
     tabs: { label: "What to read", reports: "Reports", crashes: "Crashes", numbers: "Numbers", backup: "Backups" },
+    watch: {
+      title: "Something needs a look",
+      fine: "Everything is running.",
+      backup: "No copy was made last night",
+      fell: "Last night’s copy holds far less than the one before",
+      reminders: "Readers’ reminders are not going out on time",
+      news: "News stories last night: only {count}",
+      reportOne: "{count} report from a reader",
+      reportOther: "{count} reports from readers",
+      crashOne: "{count} crash on readers’ screens",
+      crashOther: "{count} crashes on readers’ screens",
+      devicesOne: "When something is wrong you are told on {count} device, once a day at most.",
+      devicesOther: "When something is wrong you are told on {count} devices, once a day at most.",
+      noDevice: "None of your devices can be told yet. Turn notifications on in {settings}.",
+    },
     crashesSubtitle: "What broke on readers’ screens, latest first. No words or messages are kept.",
     crashesEmpty: "Nothing has broken.",
     crashTimes: "{count} times",

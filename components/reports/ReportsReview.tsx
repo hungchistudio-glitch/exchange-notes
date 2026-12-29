@@ -9,6 +9,9 @@ import StatusMessage from "@/components/foundation/feedback/StatusMessage";
 import SegmentedControl from "@/components/foundation/forms/SegmentedControl";
 import PageTitle from "@/components/foundation/layout/PageTitle";
 import useTranslation from "@/hooks/i18n/useTranslation";
+import { fill, plural } from "@/lib/i18n/format";
+import { INTERFACE_LANGUAGE_CODE } from "@/lib/languages";
+import { matterLines, type OwnerWatch } from "@/lib/owner/matters";
 import type { ContentReport } from "@/lib/reports";
 
 /* =========================================================
@@ -17,17 +20,18 @@ import type { ContentReport } from "@/lib/reports";
 
    Four things only the owner reads: every open report from a reader, what
    broke on readers' screens, the app's own daily totals, and the nightly
-   copies. Only the owner gets here (app/(protected)/reports/page.tsx), and
-   each route checks again.
+   copies. Above them, whether anything is wrong now, in the words of the
+   notice that says so (lib/owner/watch.ts). Only the owner gets here
+   (app/(protected)/reports/page.tsx), and each route checks again.
    ========================================================= */
 
 const TABS = ["reports", "crashes", "numbers", "backup"] as const;
 type Tab = (typeof TABS)[number];
 
-export default function ReportsReview() {
+export default function ReportsReview({ start, watch }: { start?: unknown; watch: OwnerWatch | null }) {
   const { t } = useTranslation();
   const copy = t.reports;
-  const [tab, setTab] = useState<Tab>("reports");
+  const [tab, setTab] = useState<Tab>(TABS.find((value) => value === start) ?? "reports");
   const subtitle = {
     reports: copy.reviewSubtitle,
     crashes: copy.crashesSubtitle,
@@ -39,6 +43,7 @@ export default function ReportsReview() {
     <main className="mx-auto w-full max-w-xl pb-28">
       <PageTitle title={copy.reviewTitle} subtitle={subtitle} back={{ href: "/profile", label: t.settings.title }} />
       <div className="mt-6 space-y-3 px-4 sm:px-6">
+        {watch ? <HowThingsStand {...watch} /> : null}
         <SegmentedControl<Tab>
           fill
           groupLabel={copy.tabs.label}
@@ -56,6 +61,22 @@ export default function ReportsReview() {
         {tab === "backup" ? <BackupPanel /> : null}
       </div>
     </main>
+  );
+}
+
+function HowThingsStand({ matters, devices }: OwnerWatch) {
+  const { t, language } = useTranslation();
+  const copy = t.reports.watch;
+  const locale = INTERFACE_LANGUAGE_CODE[language];
+  const lines = matterLines(matters, copy, locale);
+
+  return (
+    <StatusMessage tone={lines.length ? "danger" : "info"}>
+      {lines.length ? lines.map((line) => <p key={line}>{line}</p>) : <p>{copy.fine}</p>}
+      <p className="mt-1 text-[0.8125rem] font-normal">
+        {devices ? plural(devices, locale, copy.devicesOne, copy.devicesOther) : fill(copy.noDevice, { settings: t.settings.title })}
+      </p>
+    </StatusMessage>
   );
 }
 
@@ -94,7 +115,7 @@ function ReportList() {
     if (!response?.ok) read();
   }
 
-  const when = new Intl.DateTimeFormat(language === "traditional-chinese" ? "zh-TW" : undefined, {
+  const when = new Intl.DateTimeFormat(INTERFACE_LANGUAGE_CODE[language], {
     month: "short",
     day: "numeric",
     hour: "2-digit",

@@ -2829,6 +2829,21 @@ const spanish: TranslationDictionary = {
 
   reports: {
     tabs: { label: "Qué ver", reports: "Avisos", crashes: "Fallos", numbers: "Cifras", backup: "Copias" },
+    watch: {
+      title: "Hay algo que revisar",
+      fine: "Todo funciona.",
+      backup: "Anoche no se hizo la copia",
+      fell: "La copia de anoche tiene mucho menos que la anterior",
+      reminders: "Los recordatorios no salen a su hora",
+      news: "Noticias de anoche: solo {count}",
+      reportOne: "{count} aviso de un lector",
+      reportOther: "{count} avisos de lectores",
+      crashOne: "{count} fallo en la pantalla de un lector",
+      crashOther: "{count} fallos en pantallas de lectores",
+      devicesOne: "Si algo va mal, te avisamos en {count} dispositivo, como mucho una vez al día.",
+      devicesOther: "Si algo va mal, te avisamos en {count} dispositivos, como mucho una vez al día.",
+      noDevice: "Todavía no hay ningún dispositivo donde avisarte. Activa las notificaciones en {settings}.",
+    },
     crashesSubtitle: "Lo que ha fallado en las pantallas de los lectores, lo más reciente primero. No se guardan palabras ni mensajes.",
     crashesEmpty: "No ha fallado nada.",
     crashTimes: "{count} veces",

@@ -3,7 +3,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { textQuotaResetAt } from "@/lib/ai/askText";
 import { buildLearningCards, selectTodaysArticles } from "@/lib/dailyNews";
 import { getDailyNewsLanguages } from "@/lib/news/languagesInUse";
+import { DAILY_TARGET, NIGHT_STARTS_UTC_HOUR, nightStart, THIN_DAY } from "@/lib/news/night";
 import { createServiceClient } from "@/lib/supabase/service";
+
+export { DAILY_TARGET, nightStart, THIN_DAY };
 
 /*
  * How long a card stays in the pool.
@@ -154,22 +157,6 @@ export async function refillDailyNewsPool(
    per reader.
    ========================================================= */
 
-/*
- * Fewer than this is a night that lost a batch.
- *
- * It was four, which caught a night that lost everything but not one that
- * lost half: 5 cards on 2026-11-10 and 6 on the 12th, each batch the first
- * model refusing 503 and the second hanging to its 504. The fortnight to
- * 2026-11-13 shows what a whole night makes: 8 to 11 cards, never fewer
- * when no batch failed. So eight (Chi, 2026-11-13: 不到 8 張就白天補做).
- *
- * A refill takes only articles the pool does not hold, so the lost batch's
- * articles come back first, and a night that was short only because the
- * feeds were quiet costs nothing more than the feed reads: with no new
- * article there is nothing to ask a model.
- */
-export const THIN_DAY = 8;
-
 /** At most one refill attempt across all instances in this window. */
 export const REFILL_EVERY_MS = 3 * 60 * 60 * 1000;
 
@@ -245,24 +232,10 @@ export async function refillPoolIfThin(
    morning, 07:30 there.
    ========================================================= */
 
-/** Twelve slots, so twelve cards make a full night. */
-export const DAILY_TARGET = 12;
-
-/** When the night's runs begin; its cards are counted from here. */
-export const NIGHT_STARTS_UTC_HOUR = 18;
-
 /** Two knocks closer than this are one run: the second is turned away. */
 export const CATCH_UP_EVERY_MS = 10 * 60 * 1000;
 
 const CATCH_UP_LOCK_ID = "catch-up";
-
-/** The most recent NIGHT_STARTS_UTC_HOUR:00 UTC at or before `now`. */
-export function nightStart(now: number): number {
-  const start = new Date(now);
-  start.setUTCHours(NIGHT_STARTS_UTC_HOUR, 0, 0, 0);
-  if (start.getTime() > now) start.setUTCDate(start.getUTCDate() - 1);
-  return start.getTime();
-}
 
 // The scheduler's last knock of the night is 23:30 UTC (every half hour,
 // 20:00 to 23:30, in *_daily_news_catch_up.sql), counted here from
