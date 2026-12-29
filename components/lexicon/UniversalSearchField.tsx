@@ -28,6 +28,7 @@ import useVoiceInput, { type VoiceAudioOutcome } from "@/hooks/useVoiceInput";
 import { onHomeSearchDismiss } from "@/lib/home/homeMoments";
 import { getLanguage, getLanguageName } from "@/lib/languages";
 import { announceHomeMoment } from "@/lib/home/homeMoments";
+import { awaitsKeeping } from "@/lib/lexicon/awaitsKeeping";
 import { hearText, transcribeSpeech, warmVoiceLookup } from "@/lib/lexicon/voiceLookup";
 import type { VocabularyItem } from "@/lib/types/app";
 import { stopSpeech } from "@/lib/speech";
@@ -174,13 +175,7 @@ export default function UniversalSearchField({
      card: kept, or kept before, it wants nothing and the card is back with
      what comes next. */
   const shortScreen = useShortScreen();
-  const answer = search.status === "ready" ? search.result : null;
-  const tucksCoach =
-    shortScreen &&
-    !!answer?.entry &&
-    answer.kind !== "sentence" &&
-    !answer.entry.translationUnavailable &&
-    ["idle", "saving", "error"].includes(save.stateFor("entry"));
+  const tucksCoach = shortScreen && awaitsKeeping(search, save.stateFor);
 
   useEffect(() => {
     onAnswerChange?.(hasAnswer);

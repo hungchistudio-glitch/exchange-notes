@@ -25,6 +25,7 @@ import useLexiconShare from "@/hooks/lexicon/useLexiconShare";
 import useDisplayLanguages from "@/hooks/useDisplayLanguages";
 import useVocabularyFriendPicker from "@/hooks/useVocabularyFriendPicker";
 import useVoiceInput, { type VoiceAudioOutcome } from "@/hooks/useVoiceInput";
+import { awaitsKeeping } from "@/lib/lexicon/awaitsKeeping";
 import { hearText, transcribeSpeech, warmVoiceLookup } from "@/lib/lexicon/voiceLookup";
 import {
   getLanguage,
@@ -368,7 +369,11 @@ export default function OmniLexiconConsole({
       ) : null}
 
       {hasAnswer && (
-        <div className={styles.result} data-home-search-results="">
+        /* The tour's card stands where the key that keeps the word does, on a
+           screen of any height: a newcomer who had chosen Cosmic could not
+           keep anything until they had left it (2026-12-29). It steps aside
+           for the answer, as on Standard's home. */
+        <div className={styles.result} data-home-search-results="" data-coach-tuck={awaitsKeeping(search, save.stateFor) ? "" : undefined}>
           <LexiconResults
             tone="cosmic"
             search={search}
