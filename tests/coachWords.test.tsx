@@ -90,6 +90,31 @@ describe("the word cards", () => {
     expect(card("receta")).toBeInTheDocument();
   });
 
+  it("change those the library turns out to have where they lie, once it has come, but for one tapped here", async () => {
+    const own = (word: string) => ({ id: word, word, word_language: "es" }) as unknown as VocabularyItem;
+    const word = (term: string) => ({ term, translation: `${term}-en`, termLanguage: "es", translationLanguage: "en", partOfSpeech: "noun", category: "objects", level: "A2" });
+    const onTable = () => cards().map(one => one.querySelector("[lang=es]")!.textContent);
+    const first = ["café", "paraguas", "ventana", "desayuno", "amigo", "fin de semana"];
+    const { rerender } = show();
+    const again = () => rerender(<div data-test-card=""><CoachWords label="Getting started · 1/3" keys={<button type="button">Later</button>} /></div>);
+    expect(onTable()).toEqual(first);
+    await tap("paraguas");
+
+    // Without a signal they stay.
+    door.items = ["café", "paraguas"].map(own);
+    await act(async () => { again(); });
+    await waitFor(() => expect(door.fetch).toHaveBeenCalledTimes(1));
+    expect(onTable()).toEqual(first);
+
+    door.fetch.mockResolvedValue(["amigo", "receta", "abrigo", "puerta"].map(word));
+    door.items = ["café", "paraguas", "amigo"].map(own);
+    await act(async () => { again(); });
+    await waitFor(() => expect(onTable()).toEqual(["receta", "paraguas", "ventana", "desayuno", "abrigo", "fin de semana"]));
+    expect(card("paraguas")).toHaveAttribute("data-state", "kept");
+    expect(screen.getByText("2 more words, and it hatches.")).toBeInTheDocument();
+    expect(door.fetch).toHaveBeenCalledTimes(2);
+  });
+
   it("keep a word with one tap, and count it before the account has", async () => {
     show();
     await tap("café");

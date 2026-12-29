@@ -568,8 +568,7 @@ const RollingNumber = lazy(() => import("@/components/foundation/motion/RollingN
  */
 function ReviewKey({ due }: { due: number }) {
   const { t, locale } = useTranslation();
-  /* Read so the key is drawn again when somebody comes to live with her. */
-  useFamily();
+  const growing = familyIsGrowing(useFamily());
   /* The sentence with its place for the number left open, for the wheels. */
   const [before, after = ""] = plural(due, locale, t.home.reviewKeyOne, t.home.reviewKeyOther, { count: "{count}" }).split("{count}");
   const pays = fill(t.home.reviewPays, { amount: ENERGY_PER_REVIEWED_WORD });
@@ -589,7 +588,7 @@ function ReviewKey({ due }: { due: number }) {
         <small>
           <i className={styles.reviewCapsule} aria-hidden="true" />
           {pays}
-          {familyIsGrowing() ? <span>{t.home.reviewFeeds}</span> : null}
+          {growing ? <span>{t.home.reviewFeeds}</span> : null}
         </small>
       </span>
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">

@@ -295,7 +295,7 @@ export function heardNews(news: FamilyNews, now = Date.now()) {
 }
 
 /** Whether another word would bring someone on. */
-export const familyIsGrowing = () => Object.values(family.companions).some(one => stageOf(growthOf(one)) < LAST_STAGE);
+export const familyIsGrowing = ({ companions } = family) => Object.values(companions).some(one => stageOf(growthOf(one)) < LAST_STAGE);
 
 // ------------------------------------------------------------ for React
 

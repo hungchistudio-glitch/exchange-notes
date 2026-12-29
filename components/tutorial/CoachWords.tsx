@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import CrackedEgg, { flightKeyframes, knockOn } from "@/components/family/CrackedEgg";
 import family from "@/components/family/Family.module.css";
@@ -70,9 +70,8 @@ const ASKS = 3;
 
 type Mark = "saving" | "kept" | "failed";
 
-/** What goes on the cards: none the library has already. */
-const dealFrom = (words: readonly BroughtWord[], library: readonly VocabularyItem[] | undefined, but: ReadonlySet<string> = new Set()) =>
-  words.filter(word => !but.has(word.term) && !inLibrary(library ?? [], word.term, word.termLanguage));
+/** Kept already: not for a card. */
+const has = (library: readonly VocabularyItem[] | undefined, word: BroughtWord) => inLibrary(library ?? [], word.term, word.termLanguage);
 
 /** The word leaves its card as a light and goes into the egg. Over once it is in. */
 async function sendInto(word: string, from: DOMRect, egg: HTMLElement | null) {
@@ -165,33 +164,42 @@ export default function CoachWords({ label, keys }: {
 
   // ------------------------------------------------------------ the cards
 
-  const [dealt, setDealt] = useState<readonly BroughtWord[]>(() => dealFrom(starterCards(learning, support), library).slice(0, STARTERS));
+  const [dealt, setDealt] = useState<readonly BroughtWord[]>(() => starterCards(learning, support).filter(word => !has(library, word)).slice(0, STARTERS));
   const [marks, setMarks] = useState<Readonly<Record<string, Mark>>>({});
   const [level, setLevel] = useState<GrowthStage | null>(null);
   const [looking, setLooking] = useState(false);
-  const latest = useRef({ library, dealt, marks });
-  useEffect(() => { latest.current = { library, dealt, marks }; });
+  const latest = useRef({ library, dealt, marks, level });
+  useEffect(() => { latest.current = { library, dealt, marks, level }; });
 
-  const deal = useCallback(async (stage: GrowthStage, keep: readonly BroughtWord[]) => {
+  /** The dictionary's own: for all six, or for the places of those the library has. */
+  const deal = useCallback(async (stage: GrowthStage, all = false) => {
     setLooking(true);
     const more = await fetchBrought({ learning, support, stage, count: 12 });
-    const known = new Set([...latest.current.dealt.map(word => word.term), ...Object.keys(latest.current.marks)]);
-    const next = [...keep, ...dealFrom(more, latest.current.library, known)].slice(0, STARTERS);
-    // No signal: the ones on the table stay.
-    if (next.length > keep.length) setDealt(next);
     setLooking(false);
-    return next.length > keep.length;
+    const now = latest.current;
+    const known = new Set([...now.dealt.map(word => word.term), ...Object.keys(now.marks)]);
+    const fresh = more.filter(word => !known.has(word.term) && !has(now.library, word));
+    // No signal: the ones on the table stay.
+    if (fresh.length === 0) return false;
+    const stay = all ? [] : now.dealt.map(word => (now.marks[word.term] || !has(now.library, word) ? word : fresh.shift() ?? word));
+    setDealt([...stay, ...fresh].slice(0, STARTERS));
+    return true;
   }, [learning, support]);
 
-  /* Six words this library has already, most of them: the dictionary's own. */
-  const [short] = useState(() => dealt.length < STARTERS);
+  /* Fewer than six are new to this library: at first, or once it has come
+     (Home's tip can be up before it, and a word already kept fills no egg).
+     One tapped here stays as it is. */
+  const missing = useMemo(
+    () => STARTERS - dealt.filter(word => marks[word.term] || !has(library, word)).length,
+    [dealt, library, marks],
+  );
   useEffect(() => {
-    if (short) queueMicrotask(() => { void deal(0, latest.current.dealt); });
-  }, [short, deal]);
+    if (missing > 0) queueMicrotask(() => { void deal(latest.current.level ?? 0); });
+  }, [missing, deal]);
 
   const harder = async () => {
     const stage = (level === null ? 0 : Math.min(4, level + 1)) as GrowthStage;
-    if (await deal(stage, [])) setLevel(stage);
+    if (await deal(stage, true)) setLevel(stage);
   };
 
   const mark = (word: BroughtWord, as: Mark) => setMarks(now => ({ ...now, [word.term]: as }));
