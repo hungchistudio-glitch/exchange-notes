@@ -636,8 +636,11 @@ export default function TargetCamera({
        *
        * Being over the lookup sheet that may own it, it is marked so that
        * sheet never makes it inert (useSheetMotion, applyInertness).
+       *
+       * `over-lens`: its keys lie on a picture, so Cosmic does not turn them
+       * dark (cosmic.css).
        */
-    <section data-over-sheets="" className="fixed inset-0 z-[150] overflow-hidden overscroll-none bg-black">
+    <section data-over-sheets="" className="over-lens fixed inset-0 z-[150] overflow-hidden overscroll-none bg-black">
       <div
         ref={frameRef}
         className="absolute inset-0 touch-none"

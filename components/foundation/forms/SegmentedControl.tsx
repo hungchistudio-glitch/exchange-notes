@@ -20,6 +20,10 @@ type SegmentedControlProps<Value extends string> = {
   // Stretches the segments to share the full width. For a control that sits
   // under its label rather than beside it.
   fill?: boolean;
+  // Lying on the camera's own picture rather than on a page: white on a dark
+  // scrim, the chosen one white with black letters, in both interface modes.
+  // A page's soft ink on that scrim was as good as invisible (Chi, 2026-12-29).
+  overPhoto?: boolean;
   className?: string;
 };
 
@@ -38,6 +42,7 @@ export default function SegmentedControl<Value extends string>({
   onChange,
   groupLabel,
   fill = false,
+  overPhoto = false,
   className = "",
 }: SegmentedControlProps<Value>) {
   return (
@@ -45,7 +50,8 @@ export default function SegmentedControl<Value extends string>({
       role="radiogroup"
       aria-label={groupLabel}
       className={[
-        "flex items-center gap-0.5 rounded-full bg-black/[0.05] p-[3px]",
+        "flex items-center gap-0.5 rounded-full p-[3px]",
+        overPhoto ? "bg-[#000000]/45 backdrop-blur-md" : "bg-black/[0.05]",
         fill ? "w-full" : "w-fit shrink-0",
         className,
       ]
@@ -71,9 +77,9 @@ export default function SegmentedControl<Value extends string>({
               "text-[0.8125rem] font-semibold tracking-[-0.01em]",
               "transition-[background-color,color] duration-200 ease-out",
               "motion-reduce:transition-none",
-              selected
-                ? "bg-black text-white"
-                : "text-ink-soft hover:text-black",
+              overPhoto
+                ? selected ? "bg-[#ffffff] text-[#000000]" : "text-[#ffffff]"
+                : selected ? "bg-black text-white" : "text-ink-soft hover:text-black",
             ].join(" ")}
           >
             {option.content}

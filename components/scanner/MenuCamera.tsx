@@ -484,7 +484,7 @@ export default function MenuCamera({
             groupLabel={copy.targetLanguage}
             value={targetLanguage}
             onChange={onTargetLanguageChange}
-            className="!bg-[#000000]/45 backdrop-blur-md"
+            overPhoto
             options={TARGET_LANGUAGE_OPTIONS}
           />
 

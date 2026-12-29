@@ -667,6 +667,17 @@ html[data-interface-mode="yumi-cosmic"] .cosmic-sheet-scrim {
    ========================================================= */
 
 /*
+ * What lies on the camera's own picture, not on a page: the same in both
+ * modes (Chi, 2026-12-29). The swapped tokens above had made the photo
+ * camera's shutter a black disc, its keys dark on whatever was behind them.
+ * These are Standard's paper and ink (tactile.css).
+ */
+html[data-interface-mode="yumi-cosmic"] .over-lens {
+  --color-white: #f7f9fc;
+  --color-black: #0d1b2e;
+}
+
+/*
  * A Standard slab in obsidian (Chi, 2026-11-13: 介面一致性). A card drawn
  * `bg-black text-white` in Standard (Review's "Today", say) is turned pale
  * by the swapped tokens above: a cream slab on the dark page, the thing the
