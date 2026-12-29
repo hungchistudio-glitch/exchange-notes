@@ -64,7 +64,10 @@ describe("a day with hundreds of words due", () => {
     words.due = [];
     words.all = [word("today", false, 9_000), ...many(30, "old", false), word("never", true)];
     render(<ReviewPage />);
-    fireEvent.click(await screen.findByRole("button", { name: /Practice all words/ }));
+    // The key is there before the words are, and cannot be pressed until they are.
+    const practise = await screen.findByRole("button", { name: /Practice all words/ });
+    await waitFor(() => expect(practise).toBeEnabled());
+    fireEvent.click(practise);
     await waitFor(() => expect(saving.beginReviewRound).toHaveBeenCalledTimes(1));
     expect(dealt(0)).toHaveLength(20);
     expect(dealt(0).slice(0, 2)).toEqual(["never", "old0"]);
