@@ -250,7 +250,7 @@ export default function ListenMode() {
               aria-checked={on}
               data-wind-part="light"
               onClick={() => toggle(which)}
-              className={`listen-source flex h-9 items-center gap-2 rounded-full border px-3.5 text-[0.8125rem] font-semibold transition-colors ${
+              className={`listen-source hit-44 relative flex h-9 items-center gap-2 rounded-full border px-3.5 text-[0.8125rem] font-semibold transition-colors ${
                 on ? "border-black bg-black text-white" : "border-black/15 bg-white text-ink-soft"
               }`}
               data-on={on ? "" : undefined}

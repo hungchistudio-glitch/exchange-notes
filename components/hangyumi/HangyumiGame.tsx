@@ -876,7 +876,7 @@ export default function HangyumiGame({
               ? <span key={`${round.id}:${round.earned}`} className={styles.roundEarned}>{fill(copy.roundEarned, { count: round.earned })}</span>
               : <span />}
           </span>
-          <button type="button" className={styles.info} onClick={() => setRulesOpen(true)} aria-label={copy.rulesTitle} title={copy.rulesTitle}>
+          <button type="button" className={`${styles.info} hit-44`} onClick={() => setRulesOpen(true)} aria-label={copy.rulesTitle} title={copy.rulesTitle}>
             <Info size={18} strokeWidth={1.9} aria-hidden="true" />
           </button>
         </div>

@@ -715,8 +715,10 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 36px;
+  /* A finger's width; the × stays where it was. */
+  width: 44px;
   height: 44px;
+  margin-inline: -4px;
   border: 0;
   background: none;
   color: var(--f-muted);

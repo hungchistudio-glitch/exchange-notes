@@ -1425,6 +1425,29 @@
   transform: scale(0.97);
 }
 
+/* The strip's keys take a finger over its whole height (Chi, 2026-12-28:
+   有些按鍵偏小), in the room its own padding leaves; they look as they did. */
+.quickChip,
+.quickDot {
+  position: relative;
+}
+
+.quickChip::after,
+.quickDot::after,
+.wardrobeSwitch button::after {
+  content: "";
+  position: absolute;
+  inset: -5px -3px;
+}
+
+.quickDot::after {
+  inset: -9px -4px;
+}
+
+.wardrobeSwitch button::after {
+  inset: -6px 0;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .quickChip:hover:not([aria-pressed="true"]) {
     border-color: color-mix(in srgb, var(--shop-ink) 28%, var(--shop-line));

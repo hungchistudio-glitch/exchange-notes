@@ -317,8 +317,10 @@ const PALETTES: Record<"standard" | "cosmic", Palette> = {
   },
   cosmic: {
     due: "#ffb35c",
-    /* New ice, learning gold, mastered white (as in Standard). */
-    paper: ["#0e2533", "#2b2312", "#e9f4f5"],
+    /* New ice, learning gold, mastered white (as in Standard): a white under
+       the bloom's threshold, or the light burnt the words off them
+       (2026-12-28). Only their edges glow. */
+    paper: ["#0e2533", "#2b2312", "#becdd2"],
     ink: ["#8fdcff", "#f3cf86", "#0b1218"],
     edge: ["#3fb7ff", "#d9a441", "#ffffff"],
     ground: "#0b1218",

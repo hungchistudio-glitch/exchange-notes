@@ -97,7 +97,7 @@ export default function StoryDetailSheet({
 
   const primarySpeech = getLanguage(primaryLanguage).speechTag;
   const secondarySpeech = getLanguage(secondaryLanguage).speechTag;
-  const titleKey = "flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-ink-soft transition-transform active:scale-90";
+  const titleKey = "hit-44 relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-ink-soft transition-transform active:scale-90";
   const summaryKey = "hit-44 relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-ink-soft transition-transform active:scale-90";
 
   return (

@@ -428,7 +428,7 @@ export default function WordCardMessage({
           aria-expanded={expanded}
           aria-controls={wordsId}
           onClick={toggleFullText}
-          className="mt-2 inline-flex min-h-9 items-center gap-1 rounded-full px-1 text-xs font-semibold"
+          className="hit-44 relative mt-2 inline-flex min-h-9 items-center gap-1 rounded-full px-1 text-xs font-semibold"
           style={{ color: "var(--msg-ink-soft)" }}
         >
           {expanded ? t.common.showLess : t.common.showFullText}

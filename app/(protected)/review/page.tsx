@@ -520,7 +520,7 @@ export default function ReviewPage() {
               setPhase("landing");
             }}
             aria-label={t.common.back}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-soft transition hover:bg-black/[0.04]"
+            className="hit-44 relative inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-soft transition hover:bg-black/[0.04]"
           >
             <BackIcon />
           </button>
@@ -574,7 +574,7 @@ export default function ReviewPage() {
                     { text: currentWord.translation },
                   )}
                   iconSize={13}
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-line"
+                  className="hit-44 relative flex h-9 w-9 items-center justify-center rounded-full border border-line"
                 />
               </div>
             </div>
@@ -648,7 +648,7 @@ export default function ReviewPage() {
                         { text: currentWord.term },
                       )}
                       iconSize={13}
-                      className="flex h-9 w-9 items-center justify-center rounded-full border border-line"
+                      className="hit-44 relative flex h-9 w-9 items-center justify-center rounded-full border border-line"
                     />
                   </div>
                 </div>

@@ -47,7 +47,7 @@ export default function AudioRail({
         type="button"
         onClick={onTogglePlay}
         aria-label={isPlaying ? copy.stopStory : copy.playFullStoryAriaLabel}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white transition-transform active:scale-95"
+        className="hit-44 relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white transition-transform active:scale-95"
         style={{ backgroundColor: DISCOVER_COLORS.accent }}
       >
         {isPlaying ? (

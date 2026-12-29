@@ -40,7 +40,7 @@ export default function ReportProblem({ surface, itemKey, quoted, language = nul
           event.stopPropagation();
           setOpen(true);
         }}
-        className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-2 text-[0.75rem] font-medium text-ink-faint transition-colors hover:text-ink-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${className}`}
+        className={`hit-44 relative inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-2 text-[0.75rem] font-medium text-ink-faint transition-colors hover:text-ink-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${className}`}
         data-report-surface={surface}
       >
         <Flag size={13} strokeWidth={1.8} aria-hidden="true" />
