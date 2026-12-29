@@ -25,10 +25,15 @@ concurrency:
   group: checks-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# Three jobs at once since 2026-12-28: as one job the tests had come to 12.5 of
+# the 15 minutes allowed. Vitest deals its files into three parts, and
+# `checks` is the one name `main` asks for (branch protection): green only
+# when everything before it is.
 jobs:
-  checks:
+  static:
+    name: types and lint
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@v4
@@ -49,7 +54,37 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      # Last, because it is the slowest and the one whose failures take the
-      # most reading. The others fail in seconds and say exactly what is wrong.
+  test:
+    name: tests, part ${{ matrix.part }} of 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      # The other parts still say what else is wrong.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
       - name: Test
-        run: npm test
+        run: npx vitest run --shard=${{ matrix.part }}/3
+
+  checks:
+    needs: [static, test]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Everything before this is green
+        run: |
+          test "${{ needs.static.result }}" = "success"
+          test "${{ needs.test.result }}" = "success"
