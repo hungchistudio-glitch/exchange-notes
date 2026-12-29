@@ -1,6 +1,5 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 
-import { WORD_CARD_MARKER } from "@/lib/messages/wordCard";
 import { notifyConversationRead } from "@/lib/messages/unreadSignal";
 import { notifyPushEvent } from "@/lib/push/eventsClient";
 import { normalizeExchangeId } from "@/lib/utils";
@@ -366,298 +365,88 @@ export async function listFriends(
     .filter((profile): profile is FriendProfile => Boolean(profile));
 }
 
+/* As public.list_conversations and public.messages_home hand them over. */
+type ConversationRow = ProfileRow & {
+  is_friend: boolean;
+  conversation_id: string | null;
+  last_read_at: string | null;
+  muted_at: string | null;
+  last_message: {
+    body: string;
+    created_at: string;
+    sender_id: string;
+    attachment_type: string | null;
+  } | null;
+  unread_count: number;
+  word_cards: number;
+};
+
+type RequestRow = { id: string; created_at: string; sender: ProfileRow };
+
+function toConversationSummary(row: ConversationRow): ConversationSummary {
+  return {
+    friend: toFriendProfile(row),
+    isFriend: row.is_friend,
+    conversationId: row.conversation_id,
+    lastReadAt: row.last_read_at,
+    unreadCount: row.unread_count,
+    lastMessage: row.last_message && {
+      body: row.last_message.body,
+      createdAt: row.last_message.created_at,
+      senderId: row.last_message.sender_id,
+      attachmentType: row.last_message.attachment_type,
+    },
+    mutedAt: row.muted_at,
+    learningSignalCount: row.word_cards,
+  };
+}
+
+/** What /messages opens with. */
+export type MessagesHome = {
+  rows: ConversationSummary[];
+  incoming: IncomingRequest[];
+  archived: number;
+};
+
 /**
- * Which shelf of the message list to build.
+ * The conversations, who is asking to be a friend and how many conversations
+ * are put away, as one moment of the database has them.
  *
- * "active" is the Recent list on /messages; "archived" is the separate
- * /messages/archived screen. They are the same query against opposite sides
- * of `hidden_at`, so they share one implementation rather than drifting into
- * two subtly different definitions of what a conversation is.
+ * This was put together here from six questions, each waiting for the one
+ * before, and the list took about three seconds to come (Chi, 2026-12-29).
+ * Who is in the list and in what order is the database's now
+ * (*_messages_in_one_answer.sql); RLS decides what it may read, as before.
+ *
+ * A GET: it only reads, so a weak signal gives it up after five seconds like
+ * every other read (lib/supabase/client.ts).
  */
-export type ConversationScope = "active" | "archived";
+export async function readMessagesHome(supabase: SupabaseClient): Promise<MessagesHome> {
+  const { data, error } = await supabase.rpc("messages_home", {}, { get: true });
+  if (error) throw error;
 
-export async function listConversationSummaries(
-  supabase: SupabaseClient,
-  currentUserId: string,
-  scope: ConversationScope = "active"
-): Promise<ConversationSummary[]> {
-  const friends = await listFriends(supabase, currentUserId);
+  const home = data as { conversations: ConversationRow[]; requests: RequestRow[]; archived: number };
+  return {
+    rows: home.conversations.map(toConversationSummary),
+    incoming: home.requests.map((request) => ({
+      requestId: request.id,
+      createdAt: request.created_at,
+      sender: toFriendProfile(request.sender),
+    })),
+    archived: home.archived,
+  };
+}
 
-  const membershipQuery = supabase
-    .from("conversation_members")
-    .select("conversation_id, last_read_at, hidden_at, muted_at")
-    .eq("user_id", currentUserId);
-
-  const { data: myMemberships, error: membershipsError } =
-    scope === "archived"
-      ? await membershipQuery.not("hidden_at", "is", null)
-      : await membershipQuery.is("hidden_at", null);
-
-  if (membershipsError) throw membershipsError;
-
-  if (!myMemberships || myMemberships.length === 0) {
-    /*
-     * An archived list with no archived memberships is empty, full stop.
-     * The active list still has something to say: every friend you have not
-     * written to yet is someone you could write to, which is what makes the
-     * Friends tab and the empty-state list useful on a new account.
-     */
-    if (scope === "archived") return [];
-
-    return friends.map((friend) => ({
-      friend,
-      isFriend: true,
-      conversationId: null,
-      lastReadAt: null,
-      unreadCount: 0,
-      lastMessage: null,
-      mutedAt: null,
-      learningSignalCount: 0,
-    }));
-  }
-
-  const conversationIds = myMemberships.map(
-    (membership) => membership.conversation_id
-  );
-
-  const friendIds = new Set(friends.map((friend) => friend.id));
-
-  const { data: otherMemberships, error: otherMembershipsError } =
-    await supabase
-      .from("conversation_members")
-      .select("conversation_id, user_id")
-      .in("conversation_id", conversationIds)
-      .neq("user_id", currentUserId);
-
-  if (otherMembershipsError) throw otherMembershipsError;
-
-  const conversationByFriendId = new Map<string, string>();
-  /*
-   * Conversations whose other member is not a friend any more. They used to
-   * be dropped here, which took the whole history out of the app the moment
-   * a friendship ended (2026-10-24: a reader with one conversation saw
-   * "Start your first conversation").
-   */
-  const conversationByFormerFriendId = new Map<string, string>();
-
-  for (const membership of otherMemberships ?? []) {
-    const byPartner = friendIds.has(membership.user_id)
-      ? conversationByFriendId
-      : conversationByFormerFriendId;
-    if (!byPartner.has(membership.user_id)) {
-      byPartner.set(membership.user_id, membership.conversation_id);
-    }
-  }
-
-  let formerFriends: FriendProfile[] = [];
-  if (conversationByFormerFriendId.size > 0) {
-    const { data: formerProfiles, error: formerProfilesError } = await supabase
-      .from(PUBLIC_PROFILES)
-      .select(PUBLIC_PROFILE_COLUMNS)
-      .in("id", [...conversationByFormerFriendId.keys()]);
-
-    if (formerProfilesError) throw formerProfilesError;
-    formerFriends = (formerProfiles ?? []).map((row) => toFriendProfile(row as ProfileRow));
-  }
-
-  const lastReadByConversationId = new Map<string, string | null>(
-    myMemberships.map((membership) => [
-      membership.conversation_id,
-      membership.last_read_at,
-    ])
-  );
-
-  const mutedAtByConversationId = new Map<string, string | null>(
-    myMemberships.map((membership) => [
-      membership.conversation_id,
-      membership.muted_at,
-    ])
-  );
-
-  const relevantConversationIds = Array.from(
-    new Set([...conversationByFriendId.values(), ...conversationByFormerFriendId.values()])
-  );
-
-  // One most-recent-message-per-conversation preview, for the "116 saved..."
-  // style dashboard-y list to instead read like an actual conversation
-  // list. Fetches a bounded window of the newest messages across all
-  // relevant conversations (newest-first) and keeps just the first one seen
-  // per conversation — cheaper than a per-conversation query, and 500 rows
-  // comfortably covers "at least the latest message" for any conversation
-  // count a friends-based 1:1 messaging app is likely to have.
-  const lastMessageByConversationId = new Map<string, LastMessagePreview>();
-
-  /*
-   * Shared word cards per conversation, from their own query rather than from
-   * the preview window above.
-   *
-   * Counting them inside that window looked free and was wrong: the window is
-   * the newest 500 messages across *all* of the user's conversations, which is
-   * enough to guarantee a latest message for each one but says nothing about
-   * how many cards each holds. Past 500 messages in total, a quiet
-   * conversation's count silently fell to zero, and any conversation's count
-   * changed when an unrelated one got busy.
-   *
-   * This query is bounded by the number of cards rather than the number of
-   * messages — a far smaller and slower-growing quantity — and runs alongside
-   * the preview fetch so it costs no extra latency.
-   */
-  const learningSignalByConversationId = new Map<string, number>();
-
-  if (relevantConversationIds.length > 0) {
-    const [
-      { data: recentMessages, error: recentMessagesError },
-      { data: wordCardRows, error: wordCardError },
-    ] = await Promise.all([
-      supabase
-        .from("messages")
-        .select("conversation_id, sender_id, body, created_at, attachment_type")
-        .in("conversation_id", relevantConversationIds)
-        .order("created_at", { ascending: false })
-        .limit(500),
-      supabase
-        .from("messages")
-        .select("conversation_id")
-        .in("conversation_id", relevantConversationIds)
-        .like("body", `${WORD_CARD_MARKER}%`)
-        .limit(2000),
-    ]);
-
-    if (recentMessagesError) throw recentMessagesError;
-
-    /*
-     * Tolerated rather than thrown. The count drives one decorative chip; the
-     * conversation list is the page. A chip that fails to appear is a smaller
-     * problem than a Messages screen that will not load.
-     */
-    if (wordCardError) {
-      console.warn("Could not count shared phrases:", wordCardError);
-    } else {
-      for (const row of wordCardRows ?? []) {
-        learningSignalByConversationId.set(
-          row.conversation_id,
-          (learningSignalByConversationId.get(row.conversation_id) ?? 0) + 1
-        );
-      }
-    }
-
-    for (const message of recentMessages ?? []) {
-      if (lastMessageByConversationId.has(message.conversation_id)) continue;
-
-      lastMessageByConversationId.set(message.conversation_id, {
-        body: message.body,
-        createdAt: message.created_at,
-        senderId: message.sender_id,
-        attachmentType: message.attachment_type,
-      });
-    }
-  }
-
-  const unreadCountByConversationId = new Map<string, number>();
-
-  if (relevantConversationIds.length > 0) {
-    const lastReadTimes = relevantConversationIds
-      .map((conversationId) =>
-        lastReadByConversationId.get(conversationId)
-      )
-      .filter((value): value is string => Boolean(value));
-
-    const earliestLastReadAt =
-      lastReadTimes.length > 0
-        ? lastReadTimes.reduce((earliest, current) =>
-            current < earliest ? current : earliest
-          )
-        : new Date(0).toISOString();
-
-    const { data: unreadMessages, error: unreadMessagesError } =
-      await supabase
-        .from("messages")
-        .select("conversation_id, sender_id, created_at")
-        .in("conversation_id", relevantConversationIds)
-        .neq("sender_id", currentUserId)
-        .gt("created_at", earliestLastReadAt);
-
-    if (unreadMessagesError) throw unreadMessagesError;
-
-    for (const message of unreadMessages ?? []) {
-      const lastReadAt =
-        lastReadByConversationId.get(message.conversation_id) ??
-        new Date(0).toISOString();
-
-      if (message.created_at <= lastReadAt) continue;
-
-      unreadCountByConversationId.set(
-        message.conversation_id,
-        (unreadCountByConversationId.get(message.conversation_id) ?? 0) + 1
-      );
-    }
-  }
-
-  const partners = [
-    ...friends
-      // An archived conversation is a conversation. A friend you have simply
-      // never written to has nothing to un-archive, so they do not belong here.
-      .filter((friend) => scope === "active" || conversationByFriendId.has(friend.id))
-      .map((friend) => ({ friend, isFriend: true, conversationId: conversationByFriendId.get(friend.id) ?? null })),
-    // A former friend is listed only for a history there is to read.
-    ...formerFriends
-      .map((friend) => ({ friend, isFriend: false, conversationId: conversationByFormerFriendId.get(friend.id) ?? null }))
-      .filter(({ conversationId }) => conversationId && lastMessageByConversationId.has(conversationId)),
-  ];
-
-  const summaries = partners
-    .map(({ friend, isFriend, conversationId }) => {
-      return {
-        friend,
-        isFriend,
-        conversationId,
-        lastReadAt: conversationId
-          ? lastReadByConversationId.get(conversationId) ?? null
-          : null,
-        unreadCount: conversationId
-          ? unreadCountByConversationId.get(conversationId) ?? 0
-          : 0,
-        lastMessage: conversationId
-          ? lastMessageByConversationId.get(conversationId) ?? null
-          : null,
-        mutedAt: conversationId
-          ? mutedAtByConversationId.get(conversationId) ?? null
-          : null,
-        learningSignalCount: conversationId
-          ? learningSignalByConversationId.get(conversationId) ?? 0
-          : 0,
-      };
-    });
-
-  /*
-   * Most recent conversation first.
-   *
-   * These used to come back in friend order, which is the order friendships
-   * were accepted in — so a friend who had never sent a message sat above a
-   * thread with something unread in it, and a new message never moved its
-   * conversation anywhere. The list is sorted by activity now, which is what
-   * a messages list is for.
-   *
-   * Friends with no messages yet keep their relative order at the bottom:
-   * they are people you could write to, not conversations you are having.
-   */
-  return summaries.sort((a, b) => {
-    const aAt = a.lastMessage?.createdAt ?? null;
-    const bAt = b.lastMessage?.createdAt ?? null;
-
-    if (aAt && bAt) return bAt.localeCompare(aAt);
-    if (aAt) return -1;
-    if (bAt) return 1;
-    return 0;
-  });
+/** The conversations the reader put away, for /messages/archived. */
+export async function listArchivedConversations(supabase: SupabaseClient): Promise<ConversationSummary[]> {
+  const { data, error } = await supabase.rpc("list_conversations", { p_archived: true }, { get: true });
+  if (error) throw error;
+  return ((data ?? []) as ConversationRow[]).map(toConversationSummary);
 }
 
 /**
  * Total unread message count across every conversation, for the nav bar's
- * badge. Uses a single-round-trip Postgres function (get_total_unread_count)
- * that mirrors listConversationSummaries's per-conversation unread logic,
- * rather than re-fetching every friend/membership/message client-side just
- * to sum a number.
+ * badge. A Postgres function (get_total_unread_count) that counts as
+ * list_conversations does for each conversation.
  */
 export async function getTotalUnreadCount(
   supabase: SupabaseClient
@@ -811,27 +600,6 @@ export async function areFriends(
 
   if (error) throw error;
   return Boolean(data);
-}
-
-/**
- * How many conversations the current user has archived.
- *
- * The Archived entry on /messages needs a number, not a list — building the
- * full archived list just to call `.length` on it would pull every friend
- * profile and a window of messages for a count shown in an 11px chip.
- */
-export async function getArchivedConversationCount(
-  supabase: SupabaseClient,
-  currentUserId: string
-): Promise<number> {
-  const { count, error } = await supabase
-    .from("conversation_members")
-    .select("conversation_id", { count: "exact", head: true })
-    .eq("user_id", currentUserId)
-    .not("hidden_at", "is", null);
-
-  if (error) throw error;
-  return count ?? 0;
 }
 
 /**

@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import MessagesHub from "@/components/messages/MessagesHub";
@@ -14,9 +14,7 @@ import { keepConversation, keptWhen, readConversation, readConversationList } fr
 const state = vi.hoisted(() => ({ requests: vi.fn(), rows: vi.fn(), auth: vi.fn() }));
 vi.mock("@/contexts/InterfaceModeContext", () => ({ useInterfaceMode: () => ({ isCosmic: false }) }));
 vi.mock("@/lib/friends", () => ({
-  listIncomingRequests: state.requests,
-  listConversationSummaries: state.rows,
-  getArchivedConversationCount: vi.fn().mockResolvedValue(0),
+  readMessagesHome: async () => ({ incoming: await state.requests(), rows: await state.rows(), archived: 0 }),
   respondToRequest: vi.fn(),
   hideConversationForUser: vi.fn(),
   setConversationMuted: vi.fn(),
@@ -121,6 +119,25 @@ describe("Messages without a network", () => {
     await settle();
 
     expect(screen.getByText("Couldn't load your conversations.")).toBeInTheDocument();
+    log.mockRestore();
+  });
+
+  /* It said both: that the list could not be read, and "start your first
+     conversation" under it (Chi, 2026-12-29). */
+  it.each(["recent", "friends", "requests"])("does not call a list it could not read empty (%s), and asks again when told to", async (tab) => {
+    sessionStorage.setItem("exchange-notes-messages-hub", JSON.stringify({ tab, query: "", scrollTop: 0 }));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    state.rows.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    render(<MessagesHub />);
+    await settle();
+    const empty = /Start your first conversation|No learning partners yet|No incoming requests/;
+    expect(screen.queryByText(empty)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Find friends" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await settle();
+    expect(screen.queryByText("Couldn't load your conversations.")).toBeNull();
+    expect(screen.getByText(empty)).toBeInTheDocument();
     log.mockRestore();
   });
 
