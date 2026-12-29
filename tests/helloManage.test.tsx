@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const { default: HelloManage } = await import("@/components/hello/HelloManage");
 const { default: HelloFriendsCard } = await import("@/components/hello/HelloFriendsCard");
 const { rememberRecentHello, forgetRecentHello } = await import("@/lib/hello/recent");
+const { setInterfaceLanguage } = await import("@/lib/appPreferences");
 
 const ROW = {
   id: "AbCdEfGhIjKl",
@@ -56,6 +57,19 @@ describe("my Yumi invitations", () => {
     await waitFor(() => expect(screen.getByText("Turned off")).toBeTruthy());
     expect(fetchMock).toHaveBeenCalledWith("/api/hello/AbCdEfGhIjKl", { method: "DELETE" });
     expect(screen.queryByRole("button", { name: "Turn off" })).toBeNull();
+  });
+
+  /* An English date in five languages of the seven: the language's name was
+     handed over where Intl wants its code (Chi, 2026-12-29). */
+  it("writes the day the way the reader's language does", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ hellos: [ROW] }), { status: 200 }));
+    setInterfaceLanguage("japanese");
+    try {
+      render(<HelloManage />);
+      expect(await screen.findByText(new RegExp("2026/10/19"))).toBeTruthy();
+    } finally {
+      setInterfaceLanguage("english");
+    }
   });
 
   it("can change its mind", async () => {

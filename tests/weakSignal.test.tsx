@@ -2,6 +2,7 @@ import { act, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import OfflineBanner from "@/components/foundation/OfflineBanner";
+import { setLaunching } from "@/lib/launchState";
 import useOnline, {
   WEAK_SIGNAL_HOLD_MS,
   reportNetworkFailure,
@@ -17,8 +18,10 @@ import { SLOW_NETWORK_MS, SlowNetworkError, withFirstByteTimeout } from "@/lib/s
  * signal is weak rather than that it is offline.
  */
 
+const page = vi.hoisted(() => ({ path: "/vocabulary", waiting: [] as { kind: string }[] }));
+vi.mock("next/navigation", () => ({ usePathname: () => page.path }));
 vi.mock("@/lib/offline/vocabulary", () => ({
-  readOutbox: async () => [],
+  readOutbox: async () => page.waiting,
   subscribeToOutbox: () => () => {},
 }));
 
@@ -157,6 +160,44 @@ describe("what the app says about it", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(4_400);
     });
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+});
+
+/* Home's four keys are fixed over the top of the page, and lay across the
+   card that says there is no signal. There it is the same small label a weak
+   signal has (Chi, 2026-12-29). */
+describe("no signal at all", () => {
+  beforeEach(() => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    page.path = "/vocabulary";
+    page.waiting = [];
+    act(() => setLaunching(true));
+  });
+
+  it("is a card in the page, wherever there is room for one", () => {
+    const { container } = render(<OfflineBanner />);
+    expect(container.contains(screen.getByRole("status"))).toBe(true);
+  });
+
+  it("is a small label on Home, over no key, once the opening has gone, and it fades", async () => {
+    page.path = "/home";
+    page.waiting = [{ kind: "capture" }, { kind: "capture" }, { kind: "round" }];
+    const { container } = render(<OfflineBanner />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(6_000); });
+    // Said under the opening it would have faded before anyone saw it.
+    expect(screen.queryByRole("status")).toBeNull();
+
+    act(() => setLaunching(false));
+    const label = screen.getByRole("status");
+    expect(container).toBeEmptyDOMElement();
+    expect(label).toHaveClass("fixed", "pointer-events-none");
+    expect(label.textContent).toContain("2");
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(4_400); });
     expect(screen.queryByRole("status")).toBeNull();
   });
 });

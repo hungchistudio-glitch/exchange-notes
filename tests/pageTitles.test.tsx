@@ -24,6 +24,18 @@ describe("one title for every page", () => {
   });
 });
 
+/* "Mis invitaciones de Yumi" ran into its own key at 360 px wide: the title
+   could be squeezed narrower than its longest word (Chi, 2026-12-29). */
+describe("a key beside the title", () => {
+  it("goes under it when the title's longest word leaves no room", () => {
+    render(<PageTitle title="Mis invitaciones" action={<button type="button">Nueva</button>} />);
+    const block = screen.getByRole("heading", { level: 1 }).parentElement!;
+    expect(block).toHaveClass("min-w-min", "flex-1", "basis-0");
+    expect(block.parentElement).toHaveClass("flex", "flex-wrap");
+    expect(block.parentElement).toContainElement(screen.getByRole("button", { name: "Nueva" }));
+  });
+});
+
 describe("letters running into place", () => {
   it("runs as the title mounts, with no page change needed", () => {
     const { container } = render(<PageTitle title="Library" />);
