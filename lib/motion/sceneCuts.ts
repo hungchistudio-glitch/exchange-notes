@@ -173,7 +173,8 @@ export function playRingThrough(from: HTMLElement, navigate: () => void) {
   const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
   const frame = (now: number) => {
     if (gone) return;
-    const t = Math.min(1, (now - start) / FLIGHT_MS);
+    // The first frame can have begun before the press was handled: a moment ago, not NaN.
+    const t = Math.min(1, Math.max(0, (now - start) / FLIGHT_MS));
     const p = easeInOut(t);
     /* Out of the key to the middle of the screen as it comes at the reader. */
     const glide = Math.min(1, p * 1.6);

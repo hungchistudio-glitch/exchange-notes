@@ -27,11 +27,14 @@ export async function proxy(request: NextRequest) {
 
   /* A computer or a tablet sees every page in a phone's proportions: the
      page is answered with the frame, which loads it again as an iframe
-     (lib/frame/phoneFrame.ts). The address stays the page's own. */
+     (lib/frame/phoneFrame.ts). The address stays the page's own. A page the
+     service worker asks for is "empty" to the browser, and the worker says
+     what it is for (askForPage in public/sw.js). */
+  const dest = request.headers.get("sec-fetch-dest");
   if (shouldFrame({
     method: request.method,
     path: request.nextUrl.pathname,
-    dest: request.headers.get("sec-fetch-dest"),
+    dest: dest === "empty" ? request.headers.get("x-exchange-notes-for") : dest,
     userAgent: request.headers.get("user-agent"),
     accept: request.headers.get("accept"),
   })) {
