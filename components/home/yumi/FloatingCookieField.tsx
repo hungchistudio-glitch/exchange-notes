@@ -10,10 +10,10 @@ import { THROW_LAPSE_MS, takeCapsuleThrow } from "@/lib/home/capsuleThrow";
 import { onCookieGatherRequest } from "@/lib/home/cookieGather";
 import { floatingCopy } from "@/lib/home/floatingCopy";
 import { returnHomeFromSearch } from "@/lib/home/homeMoments";
-import { avoid, bound, clamp, collide, scatter, type Body, type Rect } from "@/lib/home/floatingPhysics";
+import { avoid, bound, clamp, collide, easeOff, scatter, type Body, type Rect } from "@/lib/home/floatingPhysics";
 import { getServerShownTip, getShownTip, subscribeToCoach } from "@/lib/home/tutorialCoach";
 import { deviceTilt, shakeReader, watchDeviceMotion } from "@/lib/home/deviceMotion";
-import { YUMI_FLOOR_RIPPLE } from "@/lib/home/floorRipple";
+import { littleOnesNow, YUMI_FLOOR_RIPPLE } from "@/lib/home/floorRipple";
 import { onRestingBeat } from "@/lib/yumi3d/prepareWhenIdle";
 import { isDue } from "@/lib/review/analytics";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
@@ -456,6 +456,9 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
                 body.vx *= Math.exp(-dt * 1.6); body.vy *= Math.exp(-dt * 1.6);
                 if (Math.hypot(homeX - body.x, homeY - body.y) < 36) body.homing = false;
               }
+              /* Off her little ones' faces (Chi, 2026-12-28); one whose own
+                 place is behind them stays beside them instead. */
+              for (const one of littleOnesNow()) if (easeOff(body, one, dt, width) && now > calmAt) body.homing = false;
             }
             body.x += body.vx * dt; body.y += body.vy * dt;
           }

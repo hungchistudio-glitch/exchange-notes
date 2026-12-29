@@ -33,7 +33,7 @@ import { setYumiRingState } from "@/lib/home/yumiRing";
 import { openMicGuide, voiceSignal, voiceStage } from "@/lib/voice/signal";
 import { coveredWhole, makeYumiScene, onRestingBeat, RESTLESS_EVENTS, RESTLESS_FOR_MS, sendAheadFor } from "@/lib/yumi3d/prepareWhenIdle";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
-import { createFloorFloat, rippleFloorUnder, type FloorRippleDetail } from "@/lib/home/floorRipple";
+import { createFloorFloat, rippleFloorUnder, tellLittleOnes, type FloorRippleDetail } from "@/lib/home/floorRipple";
 import type { YumiFeeling } from "@/lib/home/yumiFeel";
 
 type FeelModule = typeof import("@/lib/home/yumiFeel");
@@ -1212,6 +1212,7 @@ export default function YumiRingOverlay({
         let groundFloor: number | null | undefined;
         let groundHorizon: number | null = null;
         const floorFloat = createFloorFloat();
+        let littleOnesToldAt = 0;
         /*
          * Where things are on the page, read just after a frame is drawn
          * (Chi, 2026-12-04: 首頁 卡卡的, every look kept).
@@ -1488,6 +1489,11 @@ export default function YumiRingOverlay({
              周圍按鍵跟著浮起), only while the dial is out. */
           if (openRef.current && !reduced) floorFloat.step(ringRef.current, handle.floorWaveAt, rect.left);
           else floorFloat.settle();
+          // Where her little ones are, for the letter capsules to keep off.
+          if (now > littleOnesToldAt + 400) {
+            littleOnesToldAt = now;
+            tellLittleOnes((handle.littleOnesAt?.() ?? []).map(one => ({ ...one, x: one.x + rect.left, y: one.y + rect.top })));
+          }
 
           // --- the ring rides on the eye
           if (ringRef.current) {
@@ -1686,6 +1692,7 @@ export default function YumiRingOverlay({
          rather than building her again. */
       handle?.setGround?.(null);
       handle?.setEmbedded?.(false);
+      tellLittleOnes([]);
       if (handle) parkYumiScene({ canvas, handle, relay });
       canvas.remove();
       canvasRef.current = null;

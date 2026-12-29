@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avoid, bound, collide, scatter, type Body } from "@/lib/home/floatingPhysics";
+import { avoid, bound, collide, easeOff, scatter, type Body } from "@/lib/home/floatingPhysics";
 const body = (x: number, y: number): Body => ({ x, y, vx: 20, vy: 10, radius: 22 });
 describe("floating cookie boundaries", () => {
   it("keeps cookies inside a narrow phone after a fast flick", () => {
@@ -37,5 +37,28 @@ describe("floating cookie boundaries", () => {
     const old = body(343, 384);
     avoid(old, egg);
     expect(old.x).toBeGreaterThan(egg.right);
+  });
+
+  /* Chi, 2026-12-28: 字母膠囊擋在寵物前面. */
+  it("eases off a little one's face without a jump, and up or down by the screen's side", () => {
+    const fawn = { x: 45, y: 310, halfWidth: 42, halfHeight: 84 };
+    for (const from of [body(50, 290), body(45, 310), body(30, 350)]) {
+      const cookie = { ...from, vx: 0, vy: 0 };
+      let fastest = 0, frames = 0;
+      while (easeOff(cookie, fawn, 1 / 60, 390) && frames < 60 * 12) {
+        cookie.x += cookie.vx / 60; cookie.y += cookie.vy / 60;
+        bound(cookie, 390, 844);
+        fastest = Math.max(fastest, Math.hypot(cookie.vx, cookie.vy));
+        frames += 1;
+      }
+      expect(frames).toBeLessThan(60 * 8);
+      expect(fastest).toBeLessThan(60);
+      expect(easeOff(cookie, fawn, 1 / 60, 390)).toBe(false);
+    }
+  });
+  it("leaves a capsule that is clear of them alone", () => {
+    const cookie = body(200, 100);
+    expect(easeOff(cookie, { x: 45, y: 310, halfWidth: 42, halfHeight: 84 }, 1 / 60, 390)).toBe(false);
+    expect(cookie).toEqual(body(200, 100));
   });
 });

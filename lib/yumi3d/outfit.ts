@@ -24,7 +24,7 @@ import { formFor } from "./forms";
 import { standAlone } from "./forms/stand";
 import type { FormPiece } from "./forms/crystal";
 import { bringPieceToLife, life, type HangSpec, type LifeMark, type PieceLife, type PieceSound } from "./livingPieces";
-import { arrange, Seat, type Place, type Taken } from "./crowd";
+import { arrange, Seat, type Place, type Stage, type Taken } from "./crowd";
 import { Gathering, shake, tremor, type Ripe } from "./ripe";
 import { End } from "./souls/ends";
 import { friendsAmong, hasFriend, type Friendship } from "./souls/friends";
@@ -2208,6 +2208,10 @@ export type OutfitRig = {
    * its middle and half its size. -1 if she is not wearing it.
    */
   mouthOf(id: string, mouth: THREE.Vector3, head: THREE.Vector3): number;
+  /** Those with a place of their own by her (crowd.ts), as they are this frame: each one's middle in her frame, and half its size there. */
+  littleOnes(): Array<{ middle: THREE.Vector3; half: { x: number; y: number } }>;
+  /** How she is seen as she rests: those beside her are arranged for it (crowd.ts); null from the front, with all the room there is. */
+  setStage(stage: Stage | null): void;
   /** How far into Yumi Cosmic the scene is, 0..1: a piece's lights glow at night. */
   setNight(level: number): void;
   /** True while she wears a pupil or an iris: her gaze may follow the pointer (scene.ts, lookAt). */
@@ -2670,6 +2674,8 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
     return front && place ? new Seat(id, front, place) : null;
   };
 
+  /** How she is seen as she rests, for those beside her (setStage). */
+  let stage: Stage | undefined;
   const arrangeCrowd = () => {
     const placed = CROWD_SLOTS.map(slot => worn.get(slot)).filter((piece): piece is Worn => !!piece?.seat);
     // What she wears on the top of her ring in its own slot is in the way there.
@@ -2678,7 +2684,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
     if (head && !head.seat) taken.push({ degrees: 100, half: 15 });
     if (brow && !brow.seat) taken.push({ degrees: 68, half: 10 });
     const byId = new Map(placed.map(piece => [piece.id, piece.seat!]));
-    for (const spot of arrange(placed.map(piece => ({ key: piece.id, place: piece.seat!.place })), taken)) {
+    for (const spot of arrange(placed.map(piece => ({ key: piece.id, place: piece.seat!.place })), taken, stage)) {
       byId.get(spot.key)?.want(spot, spot.host ? byId.get(spot.host) ?? null : null);
     }
     // Hosts before their riders, each frame.
@@ -3362,6 +3368,20 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       if (ray) touchRay.copy(ray);
     },
 
+    littleOnes() {
+      const all = [];
+      for (const piece of worn.values()) {
+        if (!piece.seat || !piece.objects[0]?.visible) continue;
+        const middle = new THREE.Vector3();
+        all.push({ middle, half: piece.seat.extent(middle) });
+      }
+      return all;
+    },
+    setStage(next) {
+      if ((next?.turn ?? 0) === (stage?.turn ?? 0) && (next?.room ?? Infinity) === (stage?.room ?? Infinity)) return;
+      stage = next ?? undefined;
+      arrangeCrowd();
+    },
     setNight(level) {
       night = level;
     },

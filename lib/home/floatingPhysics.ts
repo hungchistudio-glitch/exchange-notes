@@ -48,6 +48,29 @@ export function avoid(body: Body, rect: Rect, width?: number, height?: number) {
   if (edge === 2) { body.y = rect.top - r; body.vy = -Math.abs(body.vy) * 0.6; }
   if (edge === 3) { body.y = rect.bottom + r; body.vy = Math.abs(body.vy) * 0.6; }
 }
+/** How fast a capsule leaves a little one, px a second: at its edge, and more the deeper in front of it. */
+const EASE_PACE = 14, EASE_DEEP = 42;
+/**
+ * Eases the disc off an ellipse, a little one's body: out the nearest way at
+ * a drift, never at a jump, and up or down where there is no room to the
+ * side. True while it is on it.
+ */
+export function easeOff(body: Body, at: { x: number; y: number; halfWidth: number; halfHeight: number }, dt: number, width: number) {
+  const rx = at.halfWidth + body.radius * 0.8, ry = at.halfHeight + body.radius * 0.8;
+  const dx = (body.x - at.x) / rx, dy = (body.y - at.y) / ry;
+  const deep = 1 - Math.hypot(dx, dy);
+  if (deep <= 0) return false;
+  const room = body.radius * 2 + 8;
+  let nx = dx / rx, ny = dy / ry;
+  if ((nx < 0 && at.x - at.halfWidth < room) || (nx > 0 && at.x + at.halfWidth > width - room)) nx = 0;
+  const length = Math.hypot(nx, ny);
+  // Right in front of its middle: up.
+  if (length < 1e-4) { nx = 0; ny = -1; } else { nx /= length; ny /= length; }
+  const pace = EASE_PACE + EASE_DEEP * deep, k = 1 - Math.exp(-dt * 3);
+  body.vx += (nx * pace - body.vx) * k;
+  body.vy += (ny * pace - body.vy) * k;
+  return true;
+}
 export function scatter(body: Body, x: number, y: number, fallbackAngle: number) {
   const dx = body.x - x, dy = body.y - y, d = Math.hypot(dx, dy);
   const nx = d > 1 ? dx / d : Math.cos(fallbackAngle);
