@@ -2008,10 +2008,20 @@ const french: TranslationDictionary = {
     decode: {
       label: "Décodé par Yumi",
       whyThis: "Pourquoi celles-ci ?",
-      whyThisBody: "Yumi repère les expressions sur lesquelles un apprenant bute, et laisse de côté ce que vous avez déjà enregistré.",
+      whyThisBody: "Yumi repère les expressions sur lesquelles un apprenant bute. Celles qui sont déjà dans votre Vocabulaire sont marquées.",
       close: "Fermer",
       open: "Qu’est-ce que ça voulait dire ?",
       reading: "Yumi lit ce message…",
+      meaning: "Ce que ça dit",
+      failed: "Yumi n’a pas pu le lire pour le moment.",
+      resting: "Yumi a lu tout ce qu’elle pouvait pour l’instant. Elle pourra reprendre à partir de : {time}.",
+      askFirst: {
+        title: "Avant que Yumi le lise",
+        body: "Ce message et les quelques précédents partent de notre serveur vers Gemini, de Google, qui en trouve le sens. Le Coach de réponse envoie la même chose.",
+        caution: "C’est l’offre gratuite de Gemini : Google peut utiliser ce qu’il reçoit pour améliorer ses produits, et des personnes peuvent le voir. S’il y a là quelque chose de privé, ne demandez pas. L’autre personne n’est prévenue dans aucun cas.",
+        agree: "D’accord, lis-le",
+        notNow: "Pas maintenant",
+      },
       tone: "Ton",
       toneUncertain: "Yumi n’est pas sûre du ton ici.",
       tones: {
@@ -2551,8 +2561,9 @@ const french: TranslationDictionary = {
     gradesLabel: "L’aviez-vous bien retenu ?",
     comesBack: {
       minutes: "dans {count} min",
-      day: "dans {count} jour",
-      days: "dans {count} jours",
+      /* "j", as French writes it on a timetable: "jours" broke onto a second line on the key. */
+      day: "dans {count} j",
+      days: "dans {count} j",
       month: "dans {count} mois",
       months: "dans {count} mois",
       year: "dans {count} an",

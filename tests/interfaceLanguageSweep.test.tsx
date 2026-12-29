@@ -99,13 +99,15 @@ describe("Yumi's read of a conversation's tone", () => {
         analysis={{
           messageId: 1,
           status: "ready",
+          meaning: null,
           tone: "casual,friendly",
           toneConfidence: "high",
           phrases: [],
         }}
         conversationId="c1"
+        userId="reader"
         speechLanguage="en-US"
-        savedPhraseIds={new Set()}
+        isSaved={() => false}
         savingPhraseId={null}
         onSavePhrase={() => undefined}
         onInsertReply={() => undefined}

@@ -2008,10 +2008,20 @@ const italian: TranslationDictionary = {
     decode: {
       label: "Decodificato da Yumi",
       whyThis: "Perché queste?",
-      whyThisBody: "Yumi individua le espressioni su cui chi impara inciampa, e salta quelle che hai già salvato.",
+      whyThisBody: "Yumi individua le espressioni su cui chi impara inciampa. Quelle già nel tuo Vocabolario sono segnate.",
       close: "Chiudi",
       open: "Che cosa voleva dire?",
       reading: "Yumi sta leggendo…",
+      meaning: "Che cosa dice",
+      failed: "Yumi non è riuscita a leggerlo adesso.",
+      resting: "Per ora Yumi ha letto tutto quello che poteva. Potrà leggere di nuovo da: {time}.",
+      askFirst: {
+        title: "Prima che Yumi lo legga",
+        body: "Questo messaggio e i pochi precedenti vanno dal nostro server a Gemini, di Google, che ne ricava il senso. Il Coach di risposta invia le stesse cose.",
+        caution: "È il piano gratuito di Gemini: Google può usare quello che riceve per migliorare i suoi prodotti, e qualcuno può vederlo. Se c’è qualcosa di privato, non chiedere. In nessun caso l’altra persona viene avvisata.",
+        agree: "Va bene, leggilo",
+        notNow: "Non ora",
+      },
       tone: "Tono",
       toneUncertain: "Yumi non è sicura del tono qui.",
       tones: {

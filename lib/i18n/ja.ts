@@ -1955,10 +1955,20 @@ const japanese: TranslationDictionary = {
     decode: {
       label: "Yumi が読み解きました",
       whyThis: "なぜこれ？",
-      whyThisBody: "Yumi は学習者がつまずきやすい表現を選び、すでに保存したものは飛ばします。",
+      whyThisBody: "Yumi が学習者のつまずきやすい表現を選びます。もう単語帳にあるものには印が付きます。",
       close: "閉じる",
       open: "これはどういう意味？",
       reading: "Yumi が読んでいます…",
+      meaning: "全体の意味",
+      failed: "今は読めませんでした。",
+      resting: "今読める分を使い切りました。{time} からまた読めます。",
+      askFirst: {
+        title: "Yumi が読む前に",
+        body: "このメッセージと直前の数件が、アプリのサーバーから Google の Gemini に送られ、意味が読み取られます。「返信コーチ」でも同じものが送られます。",
+        caution: "Gemini の無料プランを使っています。Google は受け取った内容を製品の改善に使うことがあり、人が目にすることもあります。個人的なことが含まれるときは、聞かないでください。どちらの場合も、相手に通知は届きません。",
+        agree: "わかった、読んで",
+        notNow: "今はやめる",
+      },
       tone: "語調",
       toneUncertain: "ここでの語調は Yumi にもはっきりわかりません。",
       tones: {

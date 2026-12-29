@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { consumeDailyQuota, nextQuotaDayStart, refundDailyQuota } from "@/lib/ai/dailyQuota";
 import {
   readToneKeys,
+  saysSomething,
   TONE_KEYS,
   type MessageAnalysis,
   type PhraseType,
@@ -29,16 +30,21 @@ export const runtime = "nodejs";
  */
 export const maxDuration = 60;
 /*
- * Read one message on behalf of one reader.
+ * Read one message on behalf of one reader, because they asked what it means
+ * (Chi, 2026-12-29: 聊天的 AI 分析改成按了才做). Until then the conversation
+ * screen asked about every message it showed.
  *
  * Enrichment, never a dependency. The message it describes was delivered and
  * rendered before this route was called and is unaffected by anything that
- * happens here — a refusal, a timeout, an exhausted quota and a model outage
- * all end the same way, with a conversation that has no card attached to it.
+ * happens here.
  *
- * Idempotent by design: the client asks for every unanalysed message it can
- * see, including on every remount, so a request for a message that already has
- * a row returns that row instead of spending another call.
+ * What leaves for the model is this message and the few before it, and that
+ * is what the reader was told on their first press (lib/messages/askFirst.ts):
+ * a change here is a change to that text and to the privacy page. The words
+ * the reader has saved used to go too, so that Yumi would not explain them;
+ * the page marks those itself now.
+ *
+ * Asked twice, it answers with the row it kept the first time.
  */
 
 const MAX_ANALYSES_PER_DAY = readBoundedInteger(
@@ -50,28 +56,17 @@ const MAX_ANALYSES_PER_DAY = readBoundedInteger(
 
 const MAX_PHRASES = 4;
 
-/*
- * Every candidate, hedged, inside this. A card that arrives after twenty
- * seconds is still a card — nobody is waiting on it — but the route's own
- * ceiling is sixty, and the budget leaves room for the writes afterwards.
- */
-const MODEL_BUDGET_MS = 25_000;
+/** Every candidate, hedged, inside this: someone is waiting now, as they are for a reply. */
+const MODEL_BUDGET_MS = 20_000;
 
-/** How long to hold off after a failure that is not the daily quota. */
-const TRANSIENT_PAUSE_MS = 2 * 60 * 1000;
+/** The longest message there is, and the longest meaning there is a column for:
+    a message in Chinese comes out three times as long in English. */
+const MAX_MESSAGE = 2000;
+const MAX_MEANING = 4000;
 
-
-/*
- * "Stop asking until then."
- *
- * The client used to hear the same 500 for a quota that is gone for the day
- * and for a model that hiccupped, so it treated both as "try the next
- * message" — which is how eleven requests went out in four seconds on
- * 2026-09-25, every one of them refused. A pause carries the time it ends,
- * and the conversation screen holds off until then.
- */
-function pausedResponse(error: string, pauseUntil: number) {
-  return NextResponse.json({ error, pauseUntil }, { status: 503 });
+/** `until`: the allowance is spent, the models' or the reader's, and when there is more. */
+function refused(error: string, until: number | null) {
+  return NextResponse.json({ error, until }, { status: 503 });
 }
 
 const OPERATION = "message_decode" as const;
@@ -80,7 +75,7 @@ const ANALYSIS_SCHEMA = {
   type: "object",
   additionalProperties: false,
   properties: {
-    worthExplaining: { type: "boolean" },
+    meaning: { type: "string", minLength: 1, maxLength: MAX_MEANING },
     tone: {
       type: "array",
       maxItems: 2,
@@ -109,7 +104,7 @@ const ANALYSIS_SCHEMA = {
       },
     },
   },
-  required: ["worthExplaining", "tone", "toneConfidence", "phrases"],
+  required: ["meaning", "tone", "toneConfidence", "phrases"],
 };
 
 type ModelPhrase = {
@@ -120,7 +115,7 @@ type ModelPhrase = {
 };
 
 type ModelResult = {
-  worthExplaining: boolean;
+  meaning: string;
   tone: string[];
   toneConfidence: ToneConfidence | "unknown";
   phrases: ModelPhrase[];
@@ -182,12 +177,9 @@ export async function POST(request: Request) {
       );
     }
 
-    // Your own words are not study material.
+    // Your own words are not study material, and have no key to ask with.
     if (message.sender_id === user.id) {
-      return NextResponse.json(
-        { analysis: skippedAnalysis(messageId) },
-        { status: 200 },
-      );
+      return NextResponse.json({ error: "Only a friend's message is read." }, { status: 400 });
     }
 
     const { data: profile } = await supabase
@@ -211,7 +203,8 @@ export async function POST(request: Request) {
       learningCode,
       nativeCode,
     );
-    if (existing && existing.status !== "failed") {
+    // Read unasked and found plain ("skipped"), it has no answer to give.
+    if (saysSomething(existing)) {
       return NextResponse.json({ analysis: existing }, { status: 200 });
     }
 
@@ -235,7 +228,7 @@ export async function POST(request: Request) {
      */
     const outUntil = await textQuotaResetAt();
     if (outUntil) {
-      return pausedResponse("Language help is resting until the quota resets.", outUntil);
+      return refused("Language help is resting until the quota resets.", outUntil);
     }
 
     if (
@@ -251,35 +244,23 @@ export async function POST(request: Request) {
         .select("time_zone")
         .eq("user_id", user.id)
         .maybeSingle();
-      return pausedResponse("Daily language-help limit reached.", nextQuotaDayStart(zone?.time_zone));
+      return refused("Daily language-help limit reached.", nextQuotaDayStart(zone?.time_zone));
     }
 
     // Spent; handed back below if the model never answers.
     charged = user.id;
 
     /*
-     * Two pieces of context, both required by the brief.
-     *
-     * The surrounding messages are what §22 means by reading tone from the
+     * The messages around it are what §22 means by reading tone from the
      * conversation rather than the sentence — "fine" alone has no tone.
-     * The known words are §46: Yumi is supposed to get quieter as it learns
-     * what this person already has, not explain "hello" every week.
      */
-    const [{ data: recentMessages }, { data: knownWords }] = await Promise.all([
-      supabase
-        .from("messages")
-        .select("sender_id, body, created_at")
-        .eq("conversation_id", message.conversation_id)
-        .lte("created_at", message.created_at)
-        .order("created_at", { ascending: false })
-        .limit(6),
-      supabase
-        .from("vocabulary_items")
-        .select("word")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(120),
-    ]);
+    const { data: recentMessages } = await supabase
+      .from("messages")
+      .select("sender_id, body, created_at")
+      .eq("conversation_id", message.conversation_id)
+      .lte("created_at", message.created_at)
+      .order("created_at", { ascending: false })
+      .limit(6);
 
     const context = (recentMessages ?? [])
       .slice()
@@ -290,43 +271,38 @@ export async function POST(request: Request) {
       })
       .join("\n");
 
-    const known = (knownWords ?? [])
-      .map((row) => String(row.word))
-      .filter(Boolean)
-      .join(", ");
-
     const client = new GoogleGenAI({ apiKey });
 
     const answer = await askText(client, {
       purpose: "message-analyze",
       budgetMs: MODEL_BUDGET_MS,
       input: `
-You help someone learning ${learningLanguage} understand a message a friend
-just sent them. Explain in ${nativeLanguage}.
+Someone learning ${learningLanguage} has asked what a message from a friend
+means. Explain in ${nativeLanguage}.
 
 The message to read:
-"${String(message.body).slice(0, 1200)}"
+"${String(message.body).slice(0, MAX_MESSAGE)}"
 
 The conversation it arrived in, oldest first:
 ${context || "(no earlier messages)"}
 
-Words this person has already saved and does not need explained again:
-${known || "(none yet)"}
+First, "meaning": what the whole message says, in ${nativeLanguage}, put as a
+friend would put it rather than word for word. Keep names, links and emoji as
+they are, and do not add anything the message does not say. If part of it is
+already in ${nativeLanguage}, keep that part as it is.
 
-Return at most ${MAX_PHRASES} items, and usually fewer. Rules:
+Then at most ${MAX_PHRASES} phrases from it, and usually fewer. Rules:
 
 - Pick only expressions a ${learningLanguage} learner would genuinely stumble
   on: idioms, slang, abbreviations, phrasal verbs, set phrases. Ordinary words
   they can look up are not worth a card.
 - "phrase" MUST be copied exactly from the message, character for character,
   so it can be found in the original text. Never paraphrase it.
-- "meaning" is written in ${nativeLanguage}.
+- A phrase's "meaning" is written in ${nativeLanguage}.
 - "expanded" is only for abbreviations — "lmk" -> "let me know". Use an empty
   string for everything else.
-- Skip anything in the already-saved list above.
-- If the message is plain and has nothing worth explaining, set
-  worthExplaining to false and return an empty phrases array. Most ordinary
-  messages are like this. Do not invent a lesson.
+- If nothing in it is worth explaining beyond its meaning, return an empty
+  phrases array. Most ordinary messages are like this. Do not invent a lesson.
 - "tone" is one or two words from this list, read from the whole
   conversation, not the one sentence: ${TONE_KEYS.join(", ")}. For example
   ["casual", "friendly"]. If you cannot tell, return an empty array and set
@@ -340,23 +316,12 @@ ${scriptRule}
       await refundDailyQuota(user.id, OPERATION);
       charged = null;
 
-      /*
-       * Out for the day: pause until the reset. Anything else — a busy
-       * model, a hang — pauses for a couple of minutes, so the next message
-       * to arrive does not send the whole backlog straight back out.
-       */
-      return pausedResponse(
-        "Couldn't read this message right now.",
-        answer.quotaResetsAt ?? Date.now() + TRANSIENT_PAUSE_MS,
-      );
+      return refused("Couldn't read this message right now.", answer.quotaResetsAt);
     }
 
     const outputText = answer.text;
 
     const result = JSON.parse(stripJsonCodeFence(outputText)) as ModelResult;
-
-    // The model answered. Everything after this is the app's own storage.
-    charged = null;
 
     /*
      * Only phrases that are actually in the message survive.
@@ -371,8 +336,11 @@ ${scriptRule}
       .filter((phrase) => haystack.includes(phrase.phrase.trim().toLowerCase()))
       .slice(0, MAX_PHRASES);
 
-    const status: MessageAnalysis["status"] =
-      result.worthExplaining && phrases.length > 0 ? "ready" : "skipped";
+    const meaning = result.meaning?.trim().slice(0, MAX_MEANING) || null;
+    if (!meaning && phrases.length === 0) throw new Error("The model said nothing about the message.");
+
+    // The model answered. Everything after this is the app's own storage.
+    charged = null;
 
     const toneConfidence =
       result.toneConfidence === "unknown" ? null : result.toneConfidence ?? null;
@@ -391,9 +359,10 @@ ${scriptRule}
           conversation_id: message.conversation_id,
           learning_language: learningCode,
           native_language: nativeCode,
-          status,
-          tone: status === "ready" ? tone : null,
-          tone_confidence: status === "ready" ? toneConfidence : null,
+          status: "ready",
+          meaning,
+          tone,
+          tone_confidence: toneConfidence,
           model: answer.model,
           updated_at: new Date().toISOString(),
         },
@@ -416,7 +385,7 @@ ${scriptRule}
       .eq("learning_language", learningCode)
       .eq("native_language", nativeCode);
 
-    if (status === "ready") {
+    if (phrases.length > 0) {
       const { error: phraseError } = await supabase
         .from("detected_phrases")
         .insert(
@@ -460,37 +429,28 @@ ${scriptRule}
   }
 }
 
-function skippedAnalysis(messageId: number): MessageAnalysis {
-  return {
-    messageId,
-    status: "skipped",
-    tone: null,
-    toneConfidence: null,
-    phrases: [],
-  };
-}
-
 async function readStoredAnalysis(
   supabase: Awaited<ReturnType<typeof createClient>>,
   userId: string,
   messageId: number,
   learningLanguage: string,
   nativeLanguage: string,
-): Promise<MessageAnalysis | null> {
+): Promise<MessageAnalysis | undefined> {
   const { data: row } = await supabase
     .from("message_language_analysis")
-    .select("message_id, status, tone, tone_confidence")
+    .select("message_id, status, meaning, tone, tone_confidence")
     .eq("user_id", userId)
     .eq("message_id", messageId)
     .eq("learning_language", learningLanguage)
     .eq("native_language", nativeLanguage)
     .maybeSingle();
 
-  if (!row) return null;
+  if (!row) return undefined;
 
   const analysis: MessageAnalysis = {
     messageId: row.message_id,
     status: row.status,
+    meaning: row.meaning,
     tone: row.tone,
     toneConfidence: row.tone_confidence,
     phrases: [],

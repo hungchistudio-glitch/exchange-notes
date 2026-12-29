@@ -1969,6 +1969,19 @@ export type TranslationDictionary = {
       close: string;
       open: string;
       reading: string;
+      /** Over the whole message in the reader's language. */
+      meaning: string;
+      failed: string;
+      /** The allowance is spent; {time} is a weekday and a time ("Wed 3:00 PM"). */
+      resting: string;
+      /** Said once, before the first message is read (lib/messages/askFirst.ts). */
+      askFirst: {
+        title: string;
+        body: string;
+        caution: string;
+        agree: string;
+        notNow: string;
+      };
       tone: string;
       toneUncertain: string;
       tones: {

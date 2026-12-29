@@ -2059,11 +2059,20 @@ const traditionalChinese: TranslationDictionary = {
     decode: {
       label: "Yumi 解析",
       whyThis: "為什麼提示這個？",
-      whyThisBody:
-        "Yumi 會挑出學習者容易卡住的說法，已經存過的字就不再重複解釋。",
+      whyThisBody: "Yumi 會挑出學習者容易卡住的說法，已經在你單字庫裡的會標出來。",
       close: "關閉",
       open: "這句是什麼意思？",
       reading: "Yumi 正在讀這句…",
+      meaning: "整句的意思",
+      failed: "現在沒辦法讀這句。",
+      resting: "目前能讀的份量用完了，{time} 起可以再讀。",
+      askFirst: {
+        title: "Yumi 讀之前，先說一聲",
+        body: "這則訊息和它前面幾則，會從我們的伺服器送到 Google 的 Gemini，由它讀出意思。「回覆教練」送出的也一樣。",
+        caution: "用的是 Gemini 的免費方案：Google 可能拿收到的內容改進產品，也可能有人工查看。裡面有私密的事，就先不要問。不管問不問，對方都不會收到通知。",
+        agree: "知道了，幫我讀",
+        notNow: "先不要",
+      },
       tone: "語氣",
       toneUncertain: "Yumi 不太確定這裡的語氣。",
       tones: {

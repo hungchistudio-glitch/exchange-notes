@@ -2075,11 +2075,20 @@ const english: TranslationDictionary = {
     decode: {
       label: "Decoded by Yumi",
       whyThis: "Why this?",
-      whyThisBody:
-        "Yumi picks out expressions a learner tends to trip on, and skips anything you have already saved.",
+      whyThisBody: "Yumi picks out expressions a learner tends to trip on. The ones already in your Vocabulary are marked.",
       close: "Close",
       open: "What did this mean?",
       reading: "Yumi is reading this…",
+      meaning: "What it says",
+      failed: "Yumi couldn’t read this just now.",
+      resting: "Yumi has read all she can for now. She can read again from {time}.",
+      askFirst: {
+        title: "Before Yumi reads this",
+        body: "This message and the few before it go from our server to Google’s Gemini, which works out what they mean. Reply Coach sends the same.",
+        caution: "It’s Gemini’s free plan: Google may use what it receives to improve its products, and people may look at it. If something here is private, don’t ask about it. Your friend isn’t told either way.",
+        agree: "OK, read it",
+        notNow: "Not now",
+      },
       tone: "Tone",
       toneUncertain: "Yumi isn't sure of the tone here.",
       tones: {

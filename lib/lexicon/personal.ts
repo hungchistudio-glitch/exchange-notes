@@ -82,6 +82,26 @@ export function searchPersonal(
 }
 
 /**
+ * Whether the library holds a word, as findDuplicate would find it, for a
+ * screen that asks about many at once: the cards and phrases of a
+ * conversation, on every keystroke of the reply being written under them.
+ */
+export function keptWords(items: readonly VocabularyItem[]) {
+  const keys = new Set<string>();
+
+  for (const item of items) {
+    if (!isLanguageCode(item.word_language)) continue;
+    keys.add(identityKey(item.word ?? "", item.word_language));
+    for (const [code, text] of Object.entries(item.texts ?? {})) {
+      if (text && isLanguageCode(code)) keys.add(identityKey(text, code));
+    }
+  }
+
+  return (term: string, language: LanguageCode) =>
+    normalizeQuery(term) !== "" && keys.has(identityKey(term, language));
+}
+
+/**
  * The row that is already this word, or null.
  *
  * Strict where searchPersonal is generous, and deliberately so — see the

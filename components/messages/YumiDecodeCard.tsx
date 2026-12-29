@@ -29,9 +29,11 @@ import { SpeakKey, SpokenText } from "@/components/speech/Spoken";
 type YumiDecodeCardProps = {
   analysis: MessageAnalysis;
   conversationId: string;
+  userId: string;
   /** The language the phrases are in — what the reader is here to learn. */
   speechLanguage: SpeechLanguage;
-  savedPhraseIds: Set<string>;
+  /** Kept from this card, or already in the library when it opened. */
+  isSaved: (phrase: DetectedPhrase) => boolean;
   savingPhraseId: string | null;
   onSavePhrase: (phrase: DetectedPhrase) => void;
   onInsertReply: (text: string) => void;
@@ -41,8 +43,9 @@ type YumiDecodeCardProps = {
 export default function YumiDecodeCard({
   analysis,
   conversationId,
+  userId,
   speechLanguage,
-  savedPhraseIds,
+  isSaved,
   savingPhraseId,
   onSavePhrase,
   onInsertReply,
@@ -93,24 +96,25 @@ export default function YumiDecodeCard({
         </h3>
 
         {/*
-          §20's optional second action. It answers a question the card raises
-          just by existing — why these words and not others — and the answer is
-          the honest one: a learner-trouble heuristic, minus what you have
-          already saved.
+          §20's optional second action. It answers a question the phrases
+          raise just by being there — why these words and not others — and the
+          answer is the honest one: a learner-trouble heuristic.
         */}
-        <button
-          type="button"
-          onClick={() => setShowWhy((open) => !open)}
-          aria-expanded={showWhy}
-          className="flex items-center gap-1 rounded-full border px-2.5 py-1 text-[0.6875rem] font-medium"
-          style={{
-            borderColor: "var(--msg-line)",
-            color: "var(--msg-ink-soft)",
-          }}
-        >
-          <HelpCircle size={13} strokeWidth={1.9} />
-          {copy.whyThis}
-        </button>
+        {analysis.phrases.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowWhy((open) => !open)}
+            aria-expanded={showWhy}
+            className="flex items-center gap-1 rounded-full border px-2.5 py-1 text-[0.6875rem] font-medium"
+            style={{
+              borderColor: "var(--msg-line)",
+              color: "var(--msg-ink-soft)",
+            }}
+          >
+            <HelpCircle size={13} strokeWidth={1.9} />
+            {copy.whyThis}
+          </button>
+        )}
 
         <button
           type="button"
@@ -135,9 +139,28 @@ export default function YumiDecodeCard({
         </p>
       )}
 
-      <div className="mt-3.5 space-y-3.5">
+      {/* What was asked, answered first. A reading from before 2026-12-29 has
+          only the phrases. */}
+      {analysis.meaning && (
+        <div className="mt-3.5" data-decode-meaning="">
+          <p
+            className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em]"
+            style={{ color: "var(--msg-ink-faint)" }}
+          >
+            {copy.meaning}
+          </p>
+          <p className="mt-1 whitespace-pre-wrap break-words text-[0.9375rem] leading-[1.6]">
+            {analysis.meaning}
+          </p>
+        </div>
+      )}
+
+      <div
+        className={`mt-3.5 space-y-3.5 ${analysis.meaning && analysis.phrases.length > 0 ? "border-t pt-3.5" : ""}`}
+        style={{ borderColor: "var(--msg-line)" }}
+      >
         {analysis.phrases.map((phrase) => {
-          const saved = savedPhraseIds.has(phrase.id);
+          const saved = isSaved(phrase);
 
           return (
             <div key={phrase.id}>
@@ -271,6 +294,7 @@ export default function YumiDecodeCard({
 
       {coachOpen && (
         <ReplyCoachPanel
+          userId={userId}
           conversationId={conversationId}
           messageId={analysis.messageId}
           onInsert={onInsertReply}

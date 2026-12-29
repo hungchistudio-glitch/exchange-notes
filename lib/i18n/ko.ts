@@ -1955,10 +1955,20 @@ const korean: TranslationDictionary = {
     decode: {
       label: "Yumi의 풀이",
       whyThis: "왜 이걸?",
-      whyThisBody: "Yumi는 학습자가 걸려 넘어지기 쉬운 표현을 골라내고, 이미 저장한 것은 건너뛰어요.",
+      whyThisBody: "Yumi가 학습자가 걸려 넘어지기 쉬운 표현을 골라내요. 이미 단어장에 있는 표현에는 표시가 돼요.",
       close: "닫기",
       open: "이게 무슨 뜻이었을까?",
       reading: "Yumi가 읽는 중…",
+      meaning: "전체 뜻",
+      failed: "지금은 읽지 못했어요.",
+      resting: "지금 읽을 수 있는 만큼 다 읽었어요. {time}부터 다시 읽을 수 있어요.",
+      askFirst: {
+        title: "Yumi가 읽기 전에",
+        body: "이 메시지와 바로 앞의 몇 개가 앱 서버에서 Google의 Gemini로 보내져 뜻을 알아내요. ‘답장 코치’도 같은 내용을 보내요.",
+        caution: "Gemini 무료 요금제예요. Google이 받은 내용을 제품 개선에 쓸 수 있고, 사람이 볼 수도 있어요. 사적인 내용이 있으면 묻지 마세요. 묻든 안 묻든 상대방에게 알림은 가지 않아요.",
+        agree: "알겠어, 읽어 줘",
+        notNow: "지금은 말고",
+      },
       tone: "말투",
       toneUncertain: "여기서는 Yumi도 말투를 확신하지 못해요.",
       tones: {
