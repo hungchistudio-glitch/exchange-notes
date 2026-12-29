@@ -12,6 +12,8 @@
   background:
     radial-gradient(ellipse at 100% 0%, rgba(184, 232, 229, 0.06), transparent 60%),
     var(--omni-panel, var(--ob-panel, #101820));
+  /* Where the page stops when it comes up to an answer. */
+  scroll-margin-top: calc(env(safe-area-inset-top) + 0.75rem);
   overflow: hidden;
   /* Clipped where that is known: "hidden" makes the console a scroller, and
      the answer's keep key could not stand at the foot of the page from in it. */

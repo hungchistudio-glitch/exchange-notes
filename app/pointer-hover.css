@@ -258,6 +258,22 @@ html[data-interface-mode="yumi-cosmic"] .lookup-bar > span {
   z-index: 4;
 }
 
+/* On a screen as short as an iPhone's in Safari, the word's own facts share a
+   line, so that its meaning is above the key as the answer arrives. */
+@media (max-height: 760px) {
+  [data-lookup-part="reading"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.125rem 0.875rem;
+    padding-block: 0.25rem;
+  }
+
+  [data-lookup-part="reading"] > * {
+    margin-top: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lookup-yumi {
     animation: none;

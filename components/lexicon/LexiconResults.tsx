@@ -604,7 +604,7 @@ export default function LexiconResults({
 
                   <Suspense fallback={null}>
                     <OtherReadings
-                      className="mt-2.5"
+                      className="mt-2.5 basis-full"
                       text={entry.term}
                       language={languages.sourceLanguage}
                       partOfSpeech={entry.partOfSpeech}
