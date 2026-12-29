@@ -128,7 +128,7 @@ function MessageStatusIcon({
 }) {
   if (status === "sent") {
     return (
-      <span title={label} aria-label={label} className="inline-flex">
+      <span role="img" title={label} aria-label={label} className="inline-flex">
         <svg
           viewBox="0 0 24 24"
           fill="none"
@@ -151,6 +151,7 @@ function MessageStatusIcon({
 
   return (
     <span
+      role="img"
       title={label}
       aria-label={label}
       className="inline-flex"

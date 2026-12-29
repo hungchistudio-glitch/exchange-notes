@@ -743,18 +743,18 @@
   border-radius: 22px;
 }
 
-/* Just under the loader's ring, which is centred and min(42%, 136px) wide:
-   a margin percentage is of the width, so this follows the ring's radius.
-   On a pill of the night sky, because that is where it lands — across the
-   plinth's pale stone, which white text alone does not read on. */
+/* Under the loader's ring, and measured from the stage's foot: hung from the
+   ring, its second line fell below the edge on a phone. On a pill of the
+   night sky, because that is where it lands — across the plinth's pale
+   stone, which white text alone does not read on. */
 .stageNote {
   position: absolute;
-  top: 50%;
+  bottom: 10px;
   left: 16px;
   right: 16px;
   width: fit-content;
   max-width: min(20rem, calc(100% - 32px));
-  margin: calc(min(21%, 68px) + 12px) auto 0;
+  margin: 0 auto;
   padding: 8px 14px;
   border-radius: 14px;
   background: #070d17c7;

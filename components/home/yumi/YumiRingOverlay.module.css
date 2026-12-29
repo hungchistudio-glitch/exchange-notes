@@ -371,6 +371,12 @@
   outline-offset: -4px;
 }
 
+/* Over the corner's keys (z 46) while it is out: the games key and the shop's
+   were drawn across it. */
+.root:has(.ringKey:focus-visible) {
+  z-index: 47;
+}
+
 /*
   Today's cards (Chi, 2026-12-28: 首頁放明顯的複習鍵): as wide as the search
   above it and the one dark thing under her, so it is what a glance lands
