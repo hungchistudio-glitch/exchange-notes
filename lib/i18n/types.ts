@@ -2731,8 +2731,8 @@ export type TranslationDictionary = {
   };
 
   reports: {
-    /** The owner's three pages of /reports (Chi, 2026-12-21). crashTimes, numbersDays: {count}. crashFirstSeen: {date}. numbersOutOf: {count} and {total}. */
-    tabs: { label: string; reports: string; crashes: string; numbers: string };
+    /** The owner's pages of /reports (Chi, 2026-12-21; backups 2026-12-29). crashTimes, numbersDays: {count}. crashFirstSeen: {date}. numbersOutOf: {count} and {total}. */
+    tabs: { label: string; reports: string; crashes: string; numbers: string; backup: string };
     crashesSubtitle: string;
     crashesEmpty: string;
     crashTimes: string;
@@ -2746,6 +2746,49 @@ export type TranslationDictionary = {
     numbersOutOf: string;
     steps: { landing_view: string; trial_kept: string; egg_opened: string; pet_fed: string; pet_evolved: string; start_pressed: string; login_view: string; google_pressed: string };
     accounts: { created: string; onboarded: string; keptWord: string; cameBack: string; stayedWeek: string };
+    backupSubtitle: string;
+    /** components/reports/BackupPanel.tsx. storeSays: {reason}. fileText: {date} and {key}. last: {date}. night: {rows}, {files} and {size}. lost: {count}. tryGood: {date}, {tables} and {rows}. */
+    backup: {
+      storeTitle: string;
+      storeSteps: string[];
+      storeAgain: string;
+      storeSays: string;
+      keyTitle: string;
+      keyBody: string;
+      renewBody: string;
+      keyMake: string;
+      keyShown: string;
+      keySave: string;
+      keyCopy: string;
+      keyCopied: string;
+      keyKept: string;
+      keyUse: string;
+      keyDone: string;
+      fileText: string;
+      nightsTitle: string;
+      last: string;
+      none: string;
+      night: string;
+      fell: string;
+      lost: string;
+      now: string;
+      working: string;
+      nowDone: string;
+      nowMore: string;
+      renew: string;
+      renewStop: string;
+      tryTitle: string;
+      tryBody: string;
+      tryField: string;
+      tryFile: string;
+      tryKey: string;
+      trying: string;
+      tryNoKey: string;
+      tryWrong: string;
+      tryBroken: string;
+      tryGood: string;
+      failed: string;
+    };
     button: string;
     title: string;
     description: string;

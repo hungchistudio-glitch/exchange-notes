@@ -25,6 +25,9 @@ vi.mock("@/lib/supabase/service", () => ({
   }),
 }));
 
+const backups = vi.hoisted(() => ({ store: null as null | { put: ReturnType<typeof vi.fn> } }));
+vi.mock("@/lib/backup/store", () => ({ connectedStore: () => backups.store }));
+
 import { DELETE } from "@/app/api/account/route";
 
 function request(body: unknown = { confirm: ACCOUNT_DELETE_CONFIRMATION }, json = true) {
@@ -38,6 +41,7 @@ function request(body: unknown = { confirm: ACCOUNT_DELETE_CONFIRMATION }, json 
 beforeEach(() => {
   vi.clearAllMocks();
   admin.calls = [];
+  backups.store = null;
   session.getUser.mockResolvedValue({ data: { user: { id: "user-1" } }, error: null });
   session.signOut.mockResolvedValue({ error: null });
   admin.rpc.mockImplementation(async () => {
@@ -121,6 +125,21 @@ describe("DELETE /api/account", () => {
   it("refuses anything but JSON, which no cross-site form can send", async () => {
     expect((await DELETE(request(undefined, false))).status).toBe(415);
     expect(admin.deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("leaves a note beside the backups, which still hold the account for a while", async () => {
+    backups.store = { put: vi.fn(async () => {}) };
+    admin.deleteUser.mockResolvedValueOnce({ data: null, error: { message: "nope" } });
+    await DELETE(request());
+    expect(backups.store.put).not.toHaveBeenCalled();
+
+    expect((await DELETE(request())).status).toBe(200);
+    expect(backups.store.put).toHaveBeenCalledWith(expect.stringMatching(/^forgotten\/[0-9a-f]{64}$/), expect.any(String));
+
+    // The account is gone whether or not the note could be left.
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    backups.store.put.mockRejectedValueOnce(new Error("no store today"));
+    expect((await DELETE(request())).status).toBe(200);
   });
 
   it("reports a failed account delete instead of claiming success", async () => {

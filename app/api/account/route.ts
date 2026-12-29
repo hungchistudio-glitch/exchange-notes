@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 
 import { ACCOUNT_DELETE_CONFIRMATION } from "@/lib/account/deletion";
+import { noteForgotten } from "@/lib/backup/forgotten";
+import { connectedStore } from "@/lib/backup/store";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 
@@ -115,6 +117,15 @@ export async function DELETE(request: Request) {
   if (deleteError) {
     console.error("Could not delete the account.", deleteError);
     return json({ error: "account_not_deleted" }, 500);
+  }
+
+  // A copy made before now still holds the account, for a while: a restore
+  // from it has to know. The deletion itself is done, whatever comes of this.
+  const store = connectedStore();
+  if (store) {
+    await noteForgotten(store, user.id).catch((error) => {
+      console.error("Could not note the deletion beside the backups.", error);
+    });
   }
 
   // The refresh token died with the user, so the server may refuse this;

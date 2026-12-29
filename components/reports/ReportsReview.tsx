@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import BackupPanel from "@/components/reports/BackupPanel";
 import CrashList from "@/components/reports/CrashList";
 import FunnelView from "@/components/reports/FunnelView";
 import StatusMessage from "@/components/foundation/feedback/StatusMessage";
@@ -12,20 +13,27 @@ import type { ContentReport } from "@/lib/reports";
 
 /* =========================================================
    The owner's page (Chi, 2026-11-16: 回報問題; 2026-12-21: 匿名漏斗數字,
-   當機自動回報)
+   當機自動回報; 2026-12-29: 每晚自動加密備份)
 
-   Three things only the owner reads: every open report from a reader, what
-   broke on readers' screens, and the app's own daily totals. Only the owner
-   gets here (app/(protected)/reports/page.tsx), and each route checks again.
+   Four things only the owner reads: every open report from a reader, what
+   broke on readers' screens, the app's own daily totals, and the nightly
+   copies. Only the owner gets here (app/(protected)/reports/page.tsx), and
+   each route checks again.
    ========================================================= */
 
-type Tab = "reports" | "crashes" | "numbers";
+const TABS = ["reports", "crashes", "numbers", "backup"] as const;
+type Tab = (typeof TABS)[number];
 
 export default function ReportsReview() {
   const { t } = useTranslation();
   const copy = t.reports;
   const [tab, setTab] = useState<Tab>("reports");
-  const subtitle = { reports: copy.reviewSubtitle, crashes: copy.crashesSubtitle, numbers: copy.numbersSubtitle }[tab];
+  const subtitle = {
+    reports: copy.reviewSubtitle,
+    crashes: copy.crashesSubtitle,
+    numbers: copy.numbersSubtitle,
+    backup: copy.backupSubtitle,
+  }[tab];
 
   return (
     <main className="mx-auto w-full max-w-xl pb-28">
@@ -36,13 +44,16 @@ export default function ReportsReview() {
           groupLabel={copy.tabs.label}
           value={tab}
           onChange={setTab}
-          options={(["reports", "crashes", "numbers"] as const).map((value) => ({
+          options={TABS.map((value) => ({
             value,
             content: copy.tabs[value],
             label: copy.tabs[value],
           }))}
         />
-        {tab === "reports" ? <ReportList /> : tab === "crashes" ? <CrashList /> : <FunnelView />}
+        {tab === "reports" ? <ReportList /> : null}
+        {tab === "crashes" ? <CrashList /> : null}
+        {tab === "numbers" ? <FunnelView /> : null}
+        {tab === "backup" ? <BackupPanel /> : null}
       </div>
     </main>
   );
