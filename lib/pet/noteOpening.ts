@@ -7,11 +7,11 @@ import { getOrCreatePetState, shouldTouchOpened, touchOpened, TOUCH_OPENED_EVERY
 /* =========================================================
    "Last opened", for the pages that do not read her row themselves
 
-   Only the Standard home and the library stamped it. A reader of Yumi
-   Cosmic, or one who came by a reminder's own link (/review), was never seen
-   to be here: on 2026-12-28 one of them had kept playing for a month after
-   "last opened". The reminders that stop for whoever stays away
-   (lib/push/reminderRhythm.ts) and the welcome back both read it.
+   Only the Standard home and the library stamped it (until 2026-12-28). A
+   reader of Yumi Cosmic, or one who came by a reminder's own link (/review),
+   was never seen to be here, however often they came. The reminders that
+   stop for whoever stays away (lib/push/reminderRhythm.ts) and the welcome
+   back both read it.
 
    Asked for by components/stay/StayMount.tsx a little after the app opens or
    is looked at again. The row's last value goes to the welcome back first,

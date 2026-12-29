@@ -68,8 +68,7 @@ const CoachWords = lazy(() => import("./CoachWords"));
      1. words   — six word cards, kept with a tap each; the third hatches
                   the reader's first egg, a gift (CoachWords.tsx). Before
                   this the tour opened by asking for a word to be thought of
-                  and typed, and eight of the first twenty-one accounts
-                  never kept one.
+                  and typed, and many readers never kept one.
      2. ask     — a word of their own, in the search field on Home,
         keep    — and Save on the answer; the sheet goes away on the beat.
      3. review  — one card turned over and graded, on the review page.

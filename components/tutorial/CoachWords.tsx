@@ -31,9 +31,9 @@ import styles from "./CoachWords.module.css";
    The first words, kept with a tap each, and the egg they hatch
 
    Chi, 2026-12-28: 每個新帳號都送第一顆蛋 · 導覽第一步直接給字卡，點一下就存，
-   存滿 3 個字當場孵化. Of the first twenty-one accounts eight never kept a
-   word, and three ever had an egg: the tour began by asking for a word to be
-   thought of, typed and looked up, and the egg was something to buy.
+   存滿 3 個字當場孵化. Many who signed up never kept a word, and few ever had
+   an egg: the tour began by asking for a word to be thought of, typed and
+   looked up, and the egg was something to buy.
 
    Now the reader's first egg is there from the start (the database gives it:
    supabase/migrations, first_egg_for_everyone), and this is the first thing

@@ -46,8 +46,8 @@ const CoachWords = lazy(() => import("./CoachWords"));
    already. A tip can wait for its thing to be on the screen (`present`:
    the feed tip, for a capsule to feed) and light it (`point`).
 
-   Chi, 2026-12-28 (18 個沒拿過蛋的舊帳號也補送): a reader whose tour was
-   over before first eggs were given finds theirs on Home (`egg`), with the
+   Chi, 2026-12-28 (沒拿過蛋的舊帳號也補送): a reader whose tour was over
+   before first eggs were given finds theirs on Home (`egg`), with the
    tour's own word cards to hatch it. It comes before everything else, stays
    until the egg is opened or put off, and is the one tip that is not only a
    line and a key.

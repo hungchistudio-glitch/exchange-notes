@@ -427,7 +427,7 @@ describe("first-visit tips, once the tour is over (Chi, 2026-12-01)", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  /* 18 個沒拿過蛋的舊帳號也補送 (Chi, 2026-12-28): how a reader whose tour is
+  /* 沒拿過蛋的舊帳號也補送 (Chi, 2026-12-28): how a reader whose tour is
      long over finds the first egg they were given. */
   describe("a first egg still waiting", () => {
     const waits = (words = 0, needed = 3) =>
