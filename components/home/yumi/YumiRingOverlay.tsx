@@ -1287,7 +1287,8 @@ export default function YumiRingOverlay({
             pad: stageRef.current?.querySelector("[data-yumi-floor]")?.getBoundingClientRect() ?? null,
             offset: fieldRef.current?.offsetTop ?? 0,
             answering,
-            coach: answering ? document.querySelector("[data-coach-card]")?.getBoundingClientRect() ?? null : null,
+            // Tucked away, it is still laid out where it stood: nothing to keep clear of.
+            coach: answering && !document.querySelector("[data-coach-tuck]") ? document.querySelector("[data-coach-card]")?.getBoundingClientRect() ?? null : null,
             moved,
           };
         };

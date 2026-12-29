@@ -61,6 +61,15 @@ describe("onboarding in two pages", () => {
     expect(screen.queryByRole("heading", { name: "Welcome to Exchange Notes" })).toBeNull();
   });
 
+  /* Chi, 2026-12-29: 「繼續」固定在看得到的地方. The page is longer than an
+     iPhone in Safari shows, so the key stands on the foot that stays. */
+  it("keeps the way on at the foot of the screen", () => {
+    const { container } = render(flow());
+    const foot = container.querySelector("[data-step-foot]")!;
+    expect(foot.className).toMatch(/\bsticky\b.*\bbottom-0\b/);
+    expect(foot).toContainElement(screen.getByRole("button", { name: "Continue" }));
+  });
+
   it("lets the app's language follow the language the reader speaks", async () => {
     render(flow());
 

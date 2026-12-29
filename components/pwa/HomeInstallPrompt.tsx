@@ -1,61 +1,49 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 
 import InstallPromptCard from "@/components/pwa/InstallPromptCard";
 import PwaInstallOverlay from "@/components/pwa/PwaInstallOverlay";
-import usePwaInstall from "@/hooks/pwa/usePwaInstall";
-import {
-  isLaunching,
-  isLaunchingOnServer,
-  subscribeToLaunching,
-} from "@/lib/launchState";
-import {
-  recordInstallPromptDismissed,
-  shouldOfferInstallPrompt,
-} from "@/lib/pwaPreferences";
+import useMoment from "@/components/stay/useMoment";
+import { recordInstallPromptDismissed } from "@/lib/pwaPreferences";
 
-// Shown once per snooze window on Home — covers both "just finished
-// onboarding, this is their first Home visit" and "back for a second or
-// third session" per the design brief, without needing to know which one
-// this actually is.
-export default function HomeInstallPrompt() {
-  const { platform, isStandalone, canPromptInstall } = usePwaInstall();
-  const [open, setOpen] = useState(false);
+/** A moment after whatever made it due: Home arriving, the tour ending, a shell opening. */
+const AFTER_MS = 1_200;
 
-  /*
-   * The wait starts when the reader arrives, not when this mounts.
-   *
-   * It mounts under the opening animation, which owns the screen for 2.8
-   * seconds — so a 1.2s timer from mount opened this behind the overlay, and
-   * the card was simply already there when the screen was handed over. The
-   * delay exists so the prompt arrives a moment after Home does; that moment
-   * is when the opening ends.
-   */
-  const launching = useSyncExternalStore(
-    subscribeToLaunching,
-    isLaunching,
-    isLaunchingOnServer,
-  );
+/**
+ * A whole sheet, unlike a note in a corner: never over a word being typed or
+ * spoken, an answer being read, or the dial while it is out.
+ */
+function homeAtRest() {
+  const on = document.activeElement;
+  if (on instanceof HTMLInputElement || on instanceof HTMLTextAreaElement) return false;
+  return !document.querySelector('[data-yumi-ring-open="true"], [data-yumi-answering="true"], [data-home-search-results]');
+}
 
+/**
+ * The offer to put the app on the Home Screen, once a week until it is taken.
+ * When it is due at all is StayMount's to say; this waits for its turn.
+ *
+ * The turn is also what keeps it from the opening: it used to count its delay
+ * from mount, under a film that owns the screen for 2.8 seconds, and was
+ * simply already there when the screen was handed over.
+ */
+export default function HomeInstallPrompt({ wanted, here }: { wanted: boolean; here: boolean }) {
+  const { up, finish } = useMoment("install", wanted, AFTER_MS, homeAtRest);
+
+  // Left by the browser's own back key: it goes with the page it was about.
   useEffect(() => {
-    if (launching) return;
-    if (isStandalone) return;
-    if (platform !== "ios" && !canPromptInstall) return;
-    if (!shouldOfferInstallPrompt()) return;
+    if (up && !here) finish();
+  }, [up, here, finish]);
 
-    const timer = setTimeout(() => setOpen(true), 1200);
-    return () => clearTimeout(timer);
-  }, [launching, isStandalone, platform, canPromptInstall]);
-
-  function handleClose() {
+  const close = () => {
     recordInstallPromptDismissed();
-    setOpen(false);
-  }
+    finish();
+  };
 
   return (
-    <PwaInstallOverlay open={open} onClose={handleClose}>
-      <InstallPromptCard onDismiss={handleClose} onInstalled={() => setOpen(false)} />
+    <PwaInstallOverlay open={up && here} onClose={close}>
+      <InstallPromptCard onDismiss={close} onInstalled={finish} />
     </PwaInstallOverlay>
   );
 }

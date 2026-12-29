@@ -22,6 +22,7 @@ import useLexiconSave from "@/hooks/lexicon/useLexiconSave";
 import useLexiconSearch from "@/hooks/lexicon/useLexiconSearch";
 import useLexiconShare from "@/hooks/lexicon/useLexiconShare";
 import useDisplayLanguages from "@/hooks/useDisplayLanguages";
+import useShortScreen from "@/hooks/useShortScreen";
 import useVocabularyFriendPicker from "@/hooks/useVocabularyFriendPicker";
 import useVoiceInput, { type VoiceAudioOutcome } from "@/hooks/useVoiceInput";
 import { onHomeSearchDismiss } from "@/lib/home/homeMoments";
@@ -168,6 +169,18 @@ export default function UniversalSearchField({
 
   const hasAnswer =
     search.status !== "idle" || search.savedMatches.length > 0;
+
+  /* An answer still to be kept, on a screen too short for it and the tour's
+     card: kept, or kept before, it wants nothing and the card is back with
+     what comes next. */
+  const shortScreen = useShortScreen();
+  const answer = search.status === "ready" ? search.result : null;
+  const tucksCoach =
+    shortScreen &&
+    !!answer?.entry &&
+    answer.kind !== "sentence" &&
+    !answer.entry.translationUnavailable &&
+    ["idle", "saving", "error"].includes(save.stateFor("entry"));
 
   useEffect(() => {
     onAnswerChange?.(hasAnswer);
@@ -362,7 +375,11 @@ export default function UniversalSearchField({
       ) : null}
 
       {hasAnswer ? (
-        <div className="mt-4" data-home-search-results="">
+        /* On a short screen the tour's card left room for the headword and the
+           keep key and nothing between them: the reader was asked to keep a word
+           whose meaning was not in view. The card steps aside, as it does for a
+           review card, and the light on the key says the step (2026-12-29). */
+        <div className="mt-4" data-home-search-results="" data-coach-tuck={tucksCoach ? "" : undefined}>
           <LexiconResults
             tone="warm"
             search={search}

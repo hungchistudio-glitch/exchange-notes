@@ -350,7 +350,7 @@ export default function OmniLexiconConsole({
       ) : null}
 
       {hasAnswer && (
-        <div className={styles.result}>
+        <div className={styles.result} data-home-search-results="">
           <LexiconResults
             tone="cosmic"
             search={search}

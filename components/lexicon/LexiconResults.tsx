@@ -517,7 +517,9 @@ export default function LexiconResults({
           )}
 
           {/* A hologram in Yumi Cosmic as it arrives (app/hud.css). */}
-          <article className={`mt-3 overflow-hidden ${cardClass(tone)}`} data-holo="">
+          {/* Clipped rather than hidden: "hidden" makes the card a scroller of its
+              own, and the keep key below would stand still inside it. */}
+          <article className={`mt-3 overflow-hidden supports-[overflow:clip]:overflow-clip ${cardClass(tone)}`} data-holo="">
             <LookupArrival term={entry.term} example={!isSentence && entry.translationExample ? entry.termExample ?? "" : ""} />
             {/*
               The photograph this word came from, above the word — the same
@@ -806,14 +808,17 @@ export default function LexiconResults({
                   save={save}
                 />
               ) : (
-                <SaveRow
-                  copy={copy}
-                  tone={tone}
-                  variant="entry"
-                  disabled={Boolean(entry.translationUnavailable)}
-                  save={save}
-                  onOpenSaved={onOpenSaved}
-                />
+                /* Always in view while the answer is (app/pointer-hover.css). */
+                <div className="lookup-keep" data-lookup-keep={tone}>
+                  <SaveRow
+                    copy={copy}
+                    tone={tone}
+                    variant="entry"
+                    disabled={Boolean(entry.translationUnavailable)}
+                    save={save}
+                    onOpenSaved={onOpenSaved}
+                  />
+                </div>
               )}
 
               {(onShare || onSend) && !entry.translationUnavailable && (

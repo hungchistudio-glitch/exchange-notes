@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import {
   useEffect,
   useRef,
+  type CSSProperties,
   type FormEvent,
 } from "react";
 import { useRouter } from "next/navigation";
@@ -452,7 +453,9 @@ export default function LexiconSearchSheet({
             // shortening it, so the last result would sit under the keys
             // with nowhere to scroll to. See useKeyboardInset.
             paddingBottom: `calc(max(env(safe-area-inset-bottom), 16px) + ${keyboardInset}px)`,
-          }}
+            // The keep key stands above the same two (.lookup-keep).
+            "--keep-foot": `calc(max(env(safe-area-inset-bottom), 16px) + ${keyboardInset}px)`,
+          } as CSSProperties}
         >
           <LexiconResults
             tone={tone}

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { InterfaceLanguage } from "@/lib/appPreferences";
 import type { LanguageCode } from "@/lib/languages";
@@ -25,6 +25,8 @@ const controls = vi.hoisted(() => ({
   reset: vi.fn(),
   voiceToggle: vi.fn(),
   dismiss: vi.fn(),
+  result: null as unknown,
+  kept: "idle",
 }));
 
 vi.mock("@/hooks/preferences/useInterfaceLanguage", () => ({
@@ -52,8 +54,8 @@ vi.mock("@/hooks/lexicon/useLexiconSearch", () => ({
     setQuery: controls.setQuery,
     submit: controls.submit,
     reset: controls.reset,
-    status: controls.query ? "typing" : "idle",
-    result: null,
+    status: controls.result ? "ready" : controls.query ? "typing" : "idle",
+    result: controls.result,
     preview: null,
     error: "",
     savedMatches: [],
@@ -65,7 +67,7 @@ vi.mock("@/hooks/lexicon/useLexiconSearch", () => ({
 }));
 
 vi.mock("@/hooks/lexicon/useLexiconSave", () => ({
-  default: () => ({}),
+  default: () => ({ stateFor: () => controls.kept }),
 }));
 
 vi.mock("@/hooks/lexicon/useLexiconShare", () => ({
@@ -112,6 +114,8 @@ const { default: UniversalSearchField } = await import(
 
 beforeEach(() => {
   controls.query = "";
+  controls.result = null;
+  controls.kept = "idle";
   controls.setQuery.mockReset();
   controls.submit.mockReset();
   controls.reset.mockReset();
@@ -203,5 +207,51 @@ describe("the home field works in place", () => {
      */
     expect(container.querySelectorAll('input[type="file"]')).toHaveLength(0);
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+});
+
+/*
+ * A new reader on an iPhone in Safari was asked to keep a word whose meaning
+ * the tour's own card had pushed out of the answer (2026-12-29).
+ */
+describe("an answer to be kept and the tour's card, on one screen", () => {
+  const RAINBOW = { kind: "word", entry: { term: "rainbow", translation: "彩虹" }, languages: { sourceLanguage: "en", glossLanguage: "zh-TW" } };
+  const tucked = () => document.querySelector("[data-home-search-results]")?.hasAttribute("data-coach-tuck");
+  const tall = (value: boolean) => vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("max-height") ? !value : false, addEventListener() {}, removeEventListener() {},
+  }));
+  const answered = (over = {}) => {
+    controls.result = { ...RAINBOW, ...over };
+    return render(<UniversalSearchField />);
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("has the card step aside where there is not room for both", () => {
+    tall(false);
+    answered();
+    expect(tucked()).toBe(true);
+  });
+
+  it("leaves it on a taller one", () => {
+    tall(true);
+    answered();
+    expect(tucked()).toBe(false);
+  });
+
+  it("brings it back once the word is kept, or was already", () => {
+    tall(false);
+    for (const state of ["saved", "duplicate"]) {
+      controls.kept = state;
+      const view = answered();
+      expect(tucked()).toBe(false);
+      view.unmount();
+    }
+  });
+
+  it("leaves it over an answer there is nothing to keep of", () => {
+    tall(false);
+    answered({ kind: "sentence" }).unmount();
+    answered({ entry: { ...RAINBOW.entry, translationUnavailable: true } });
+    expect(tucked()).toBe(false);
   });
 });

@@ -1,13 +1,16 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
+import usePwaInstall from "@/hooks/pwa/usePwaInstall";
 import { subscribeToHomeMoments } from "@/lib/home/homeMoments";
 import { askJourney, useJourney, worthAsking } from "@/lib/journey/journey";
 import { seenOn } from "@/lib/journey/steps";
 import { remindersAsked } from "@/lib/push/invited";
+import { shouldOfferInstallPrompt, subscribeToInstallOffer } from "@/lib/pwaPreferences";
 import { useAway } from "@/lib/review/away";
+import { useFamily } from "@/lib/shop/family";
 import { subscribeToSavedWords } from "@/lib/vocabulary/savedWords";
 
 /* =========================================================
@@ -19,12 +22,18 @@ import { subscribeToSavedWords } from "@/lib/vocabulary/savedWords";
    words (lib/push/dueWord.ts), seven small things over the first seven days,
    and a gentle start for whoever has been away. This only listens; each
    note's code comes when it has something to say.
+
+   The offer to put the app on the Home Screen is made from here as well
+   (2026-12-29), and it is the only one made unasked: Settings has a row,
+   but a reader who never opens Settings would never be asked.
    ========================================================= */
 
 const ReminderInvite = lazy(() => import("./ReminderInvite"));
 const WelcomeBack = lazy(() => import("./WelcomeBack"));
 const JourneyNotes = lazy(() => import("./JourneyNotes"));
+const HomeInstallPrompt = lazy(() => import("@/components/pwa/HomeInstallPrompt"));
 
+const never = () => false;
 const under = (pathname: string, ...roots: string[]) => roots.some((root) => pathname === root || pathname.startsWith(`${root}/`));
 
 /** A row is written behind the thing done; the database is asked a little after. */
@@ -97,11 +106,27 @@ export default function StayMount() {
   const journeyHasSay = journey !== null && !journey.opened && (justDone !== null || home);
   const [journeySpeaks, setJourneySpeaks] = useState(false);
   if (journeyHasSay && !journeySpeaks) setJourneySpeaks(true);
+
+  /*
+   * 等第一隻寵物孵出 (Chi, 2026-12-29). The sheet came a second after a
+   * newcomer's very first look at Home, over the tour, before the app had
+   * given them anything to come back to. Now it waits until one of Yumi's
+   * little ones lives with them, on either home; the tour, a note, a search
+   * under way all go before it (useMoment). The browser's own offer is heard
+   * from whichever page the app opened on: it is made once and never again.
+   */
+  const { platform, isStandalone, canPromptInstall } = usePwaInstall();
+  const { companions } = useFamily();
+  const offerDue = useSyncExternalStore(subscribeToInstallOffer, shouldOfferInstallPrompt, never);
+  const offersInstall = home && offerDue && !isStandalone && (platform === "ios" || canPromptInstall) && Object.keys(companions).length > 0;
+  const [installReady, setInstallReady] = useState(false);
+  if (offersInstall && !installReady) setInstallReady(true);
   return (
     <Suspense fallback={null}>
       {word ? <ReminderInvite word={word} here={quiet} onOver={over} /> : null}
       {away !== null ? <WelcomeBack here={under(pathname, "/home", "/vocabulary")} /> : null}
       {journeySpeaks ? <JourneyNotes home={home && away === null} quiet={quiet} /> : null}
+      {installReady ? <HomeInstallPrompt wanted={offersInstall} here={home} /> : null}
     </Suspense>
   );
 }

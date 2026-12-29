@@ -12,6 +12,7 @@ import { normalizeExchangeId } from "@/lib/utils";
 
 import styles from "./NameGreeting.module.css";
 import { playNameGreeting } from "./nameGreeting";
+import StepFoot from "./StepFoot";
 
 type IdStatus = "idle" | "checking" | "available" | "taken" | "error";
 
@@ -340,16 +341,18 @@ export default function NameStep({
 
       {note ? <p className="mt-6 text-center text-xs leading-5 text-ink-faint">{note}</p> : null}
 
-      <button
-        type="button"
-        onClick={onContinue}
-        disabled={!canContinue}
-        data-ng-key=""
-        className="mt-3 flex h-13 min-h-12 w-full items-center justify-center gap-2 rounded-full bg-black px-6 text-[0.9375rem] font-semibold text-white transition active:scale-[0.98] disabled:opacity-40"
-      >
-        {saving ? <LoaderCircle size={16} className="animate-spin" /> : null}
-        {ctaLabel ?? t.onboarding.continue}
-      </button>
+      <StepFoot>
+        <button
+          type="button"
+          onClick={onContinue}
+          disabled={!canContinue}
+          data-ng-key=""
+          className="flex h-13 min-h-12 w-full items-center justify-center gap-2 rounded-full bg-black px-6 text-[0.9375rem] font-semibold text-white transition active:scale-[0.98] disabled:opacity-40"
+        >
+          {saving ? <LoaderCircle size={16} className="animate-spin" /> : null}
+          {ctaLabel ?? t.onboarding.continue}
+        </button>
+      </StepFoot>
     </div>
   );
 }

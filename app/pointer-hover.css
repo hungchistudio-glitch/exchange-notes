@@ -210,6 +210,54 @@ html[data-interface-mode="yumi-cosmic"] .lookup-bar > span {
   }
 }
 
+/* =========================================================
+   The keep key, always in view (Chi, 2026-12-29: 「存進單字庫」固定在看得到的
+   地方)
+
+   It is the last thing on the card, after the reading, the meaning and the
+   examples, and on an iPhone in Safari it began seventy pixels below the
+   screen while the tour's card was asking for it. It keeps its place, and
+   until the reader has scrolled that far it stands at the foot of whatever
+   the answer scrolls in, on a strip of the card's own paper.
+
+   --keep-foot is what covers the foot of that scroller: the home indicator
+   and the keyboard in the search sheet, the core on Cosmic's home. The paper
+   goes on down through it, so no line of the answer shows under the key; the
+   rows after the key are drawn over that part, which at rest is theirs.
+   ========================================================= */
+
+.lookup-keep {
+  --keep-paper: var(--color-white);
+  position: sticky;
+  bottom: var(--keep-foot, 0px);
+  z-index: 3;
+  display: flow-root;
+  /* Out to the card's edges, and back over the gap to the next row. */
+  margin: 0 -1.25rem -0.5rem;
+  padding: 0 1.25rem 0.5rem;
+  background: linear-gradient(to top, var(--keep-paper) calc(100% - 1.25rem), transparent);
+  pointer-events: none;
+}
+
+.lookup-keep::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: var(--keep-foot, 0px);
+  background: var(--keep-paper);
+}
+
+.lookup-keep > * {
+  pointer-events: auto;
+}
+
+.lookup-keep ~ * {
+  position: relative;
+  z-index: 4;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lookup-yumi {
     animation: none;
