@@ -518,8 +518,11 @@
      matches the text being rendered. */
   --font-latin: var(--font-latin-face), Arial, Helvetica, sans-serif;
   /* Follows the text's language (see "Han characters by language" below):
-     Traditional Chinese by default, Japanese or Korean under [lang]. */
-  --font-cjk: var(--cjk-sans);
+     Traditional Chinese by default, Japanese or Korean under [lang]. The
+     Latin face still comes first, as everywhere else: a Chinese face draws ’
+     a whole character wide, and the Lab's English and French read "Let’ s"
+     (Chi, 2026-12-29). */
+  --font-cjk: var(--font-latin-face), var(--cjk-sans);
   --font-phonetic: "Noto Sans", "Noto Sans TC", "PingFang TC", sans-serif;
   --font-zhuyin:
     "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC",
