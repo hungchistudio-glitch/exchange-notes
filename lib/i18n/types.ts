@@ -2937,6 +2937,9 @@ export type TranslationDictionary = {
        */
       pushTitle: string;
       pushBody: string;
+      /** The last one to someone who has stayed away (lib/push/reminderRhythm.ts): it says it is. */
+      lastPushTitle: string;
+      lastPushBody: string;
     };
 
     interfaceMode: {

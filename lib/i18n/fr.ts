@@ -2886,7 +2886,7 @@ const french: TranslationDictionary = {
       saveError: "Impossible d’enregistrer les réglages des rappels de Yumi.",
       timezoneLabel: "Fuseau horaire de l’appareil",
       testTitle: "Rappels de Yumi",
-      testDescription: "Au plus une fois par jour. Yumi se tait après avoir été nourrie, après une visite récente, ou pendant les heures calmes.",
+      testDescription: "Au plus une fois par jour. Yumi se tait après avoir été nourrie, après une visite récente, ou pendant les heures calmes. Après une semaine d’absence, c’est une fois par semaine et, quatre semaines plus tard, plus rien jusqu’à votre retour.",
       test: "Envoyer une notification test de Yumi",
       testing: "Envoi…",
       testSent: "Notification test de Yumi envoyée.",
@@ -2894,6 +2894,8 @@ const french: TranslationDictionary = {
       pushTitle: "Vous manquez à Yumi",
       pushBody:
         "Aucune capsule-lettre aujourd’hui. Venez lui en donner une.",
+      lastPushTitle: "Yumi ne vous dérange plus",
+      lastPushBody: "C’est le dernier rappel. Revenez quand vous voulez, Yumi sera là.",
     },
     interfaceMode: {
       enterCosmic: "Entrer dans Yumi Cosmique",

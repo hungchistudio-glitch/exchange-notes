@@ -3040,7 +3040,7 @@ const english: TranslationDictionary = {
       timezoneLabel: "Device timezone",
       testTitle: "Yumi reminders",
       testDescription:
-        "At most once per day. Yumi stays quiet after being fed, after a recent app visit, or during quiet hours.",
+        "At most once per day. Yumi stays quiet after being fed, after a recent app visit, or during quiet hours. After a week away it is once a week, and four weeks later it stops until you are back.",
       test: "Send Yumi test notification",
       testing: "Sending…",
       testSent: "Yumi test notification sent.",
@@ -3048,6 +3048,8 @@ const english: TranslationDictionary = {
       pushTitle: "Yumi misses you",
       pushBody:
         "No letter capsule today yet — come and feed one.",
+      lastPushTitle: "Yumi will be quiet now",
+      lastPushBody: "This is the last reminder. Come back whenever you like, Yumi will be here.",
     },
 
     interfaceMode: {

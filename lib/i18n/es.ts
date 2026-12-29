@@ -3036,7 +3036,7 @@ const spanish: TranslationDictionary = {
       timezoneLabel: "Zona horaria del dispositivo",
       testTitle: "Recordatorios de Yumi",
       testDescription:
-        "Como mucho una vez al día. Yumi calla si ya ha comido, si has abierto la app hace poco o durante las horas de silencio.",
+        "Como mucho una vez al día. Yumi calla si ya ha comido, si has abierto la app hace poco o durante las horas de silencio. Tras una semana sin abrirla, será una vez por semana y, cuatro semanas después, parará hasta que vuelvas.",
       test: "Enviar notificación de prueba de Yumi",
       testing: "Enviando…",
       testSent: "Notificación de prueba de Yumi enviada.",
@@ -3044,6 +3044,8 @@ const spanish: TranslationDictionary = {
       pushTitle: "Yumi te echa de menos",
       pushBody:
         "Hoy todavía no hay cápsula de letra. Ven a darle una.",
+      lastPushTitle: "Yumi ya no te molesta más",
+      lastPushBody: "Este es el último recordatorio. Vuelve cuando quieras, Yumi estará aquí.",
     },
 
     interfaceMode: {

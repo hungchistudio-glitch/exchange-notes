@@ -12,7 +12,8 @@ import {
 import { DEFAULT_INTERFACE_LANGUAGE } from "@/lib/appPreferences";
 import { readerLanguages } from "@/lib/push/readerLanguages";
 import { dueWordFor, reminderUrl } from "@/lib/push/dueWord";
-import { yumiReminderCopy } from "@/lib/push/yumiReminderCopy";
+import { daysAway, lastActedAt, latestOf, reminderRhythm } from "@/lib/push/reminderRhythm";
+import { yumiLastReminderCopy, yumiReminderCopy } from "@/lib/push/yumiReminderCopy";
 import {
   createServiceClient,
 } from "@/lib/supabase/service";
@@ -80,6 +81,7 @@ type PreferenceRow = {
   quiet_hours_start: string | null;
   quiet_hours_end: string | null;
   time_zone: string;
+  updated_at: string | null;
 };
 
 type PetStateRow = {
@@ -374,6 +376,9 @@ export async function GET(
     skippedQuietHours: 0,
     skippedFedToday: 0,
     skippedRecentlyOpened: 0,
+    skippedBetweenWeeks: 0,
+    stoppedLongAway: 0,
+    lastOne: 0,
     skippedDuplicate: 0,
     noSubscription: 0,
     failed: 0,
@@ -386,7 +391,7 @@ export async function GET(
     } = await supabase
       .from("notification_preferences")
       .select(
-        "user_id, notification_level, sound_enabled, quiet_hours_enabled, quiet_hours_start, quiet_hours_end, time_zone",
+        "user_id, notification_level, sound_enabled, quiet_hours_enabled, quiet_hours_start, quiet_hours_end, time_zone, updated_at",
       )
       .eq(
         "yumi_reminders_enabled",
@@ -538,23 +543,34 @@ export async function GET(
           continue;
         }
 
-        if (pet.last_opened_at) {
-          const lastOpened =
-            new Date(
-              pet.last_opened_at,
-            );
+        /* When they were last here: the app's own stamp, or anything they
+           have done since; for someone with neither, when they turned the
+           reminders on. */
+        const lastHere = latestOf(
+          pet.last_opened_at,
+          await lastActedAt(supabase, preference.user_id),
+        ) ?? preference.updated_at;
 
-          if (
-            !Number.isNaN(
-              lastOpened.getTime(),
-            ) &&
-            now.getTime() -
-              lastOpened.getTime() <
-              RECENT_OPEN_WINDOW_MS
-          ) {
-            summary.skippedRecentlyOpened += 1;
-            continue;
-          }
+        if (
+          lastHere &&
+          now.getTime() - Date.parse(lastHere) < RECENT_OPEN_WINDOW_MS
+        ) {
+          summary.skippedRecentlyOpened += 1;
+          continue;
+        }
+
+        /* Every evening for a week, then weekly, then no more until they
+           are back (lib/push/reminderRhythm.ts). */
+        const rhythm = reminderRhythm(
+          daysAway(localDateForTimestamp(lastHere, timeZone), local.date),
+        );
+        if (rhythm === "wait") {
+          summary.skippedBetweenWeeks += 1;
+          continue;
+        }
+        if (rhythm === "stopped") {
+          summary.stoppedLongAway += 1;
+          continue;
         }
 
         const claimed =
@@ -574,15 +590,16 @@ export async function GET(
         );
 
         /* One of their own words that is due, or none and the old line. */
-        const word = await dueWordFor(
+        const word = rhythm === "last" ? null : await dueWordFor(
           supabase,
           preference.user_id,
           local.date,
           now,
         );
         if (word) summary.withWord += 1;
+        if (rhythm === "last") summary.lastOne += 1;
 
-        const copy = await yumiReminderCopy(
+        const copy = await (rhythm === "last" ? yumiLastReminderCopy : yumiReminderCopy)(
           reader?.interfaceLanguage ??
             DEFAULT_INTERFACE_LANGUAGE,
           reader?.learningLanguage ?? null,

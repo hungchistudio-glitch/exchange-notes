@@ -2886,7 +2886,7 @@ const italian: TranslationDictionary = {
       saveError: "Impossibile salvare le impostazioni dei promemoria di Yumi.",
       timezoneLabel: "Fuso orario del dispositivo",
       testTitle: "Promemoria di Yumi",
-      testDescription: "Al massimo una volta al giorno. Yumi resta in silenzio dopo essere stata nutrita, dopo una visita recente o durante le ore di quiete.",
+      testDescription: "Al massimo una volta al giorno. Yumi resta in silenzio dopo essere stata nutrita, dopo una visita recente o durante le ore di quiete. Dopo una settimana di assenza diventa una volta a settimana e, quattro settimane dopo, si ferma finché non torni.",
       test: "Invia una notifica di prova di Yumi",
       testing: "Invio…",
       testSent: "Notifica di prova di Yumi inviata.",
@@ -2894,6 +2894,8 @@ const italian: TranslationDictionary = {
       pushTitle: "Manchi a Yumi",
       pushBody:
         "Oggi ancora nessuna capsula-lettera. Vieni a dargliene una.",
+      lastPushTitle: "Yumi non ti disturba più",
+      lastPushBody: "Questo è l’ultimo promemoria. Torna quando vuoi, Yumi sarà qui.",
     },
     interfaceMode: {
       enterCosmic: "Entra in Yumi Cosmica",

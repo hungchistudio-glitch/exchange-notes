@@ -3000,7 +3000,7 @@ const traditionalChinese: TranslationDictionary = {
       timezoneLabel: "裝置時區",
       testTitle: "Yumi 呼喚",
       testDescription:
-        "每天最多一次。已餵過 Yumi、最近才打開 App，或處於安靜時段時不會呼喚。",
+        "每天最多一次。已餵過 Yumi、最近才打開 App，或處於安靜時段時不會呼喚。一週沒打開，會改成每週一次；再過四週就停，等你回來再開始。",
       test: "傳送 Yumi 測試通知",
       testing: "傳送中…",
       testSent: "Yumi 測試通知已送出。",
@@ -3008,6 +3008,8 @@ const traditionalChinese: TranslationDictionary = {
       pushTitle: "Yumi 想你了",
       pushBody:
         "今天還沒餵字母膠囊呢，快來餵一顆吧！",
+      lastPushTitle: "Yumi 先不吵你了",
+      lastPushBody: "這是最後一則提醒。想學的時候再打開，Yumi 都在。",
     },
 
     interfaceMode: {

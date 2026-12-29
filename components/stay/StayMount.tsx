@@ -31,6 +31,8 @@ const under = (pathname: string, ...roots: string[]) => roots.some((root) => pat
 const SETTLES_MS = 1_600;
 /** The opening has the first seconds to itself. */
 const FIRST_ASK_MS = 3_000;
+/** Home and the library say it themselves as they open; the other pages are asked after. */
+const NOTE_OPENING_MS = 4_500;
 
 export default function StayMount() {
   const pathname = usePathname() ?? "";
@@ -45,6 +47,24 @@ export default function StayMount() {
   useEffect(() => subscribeToSavedWords((item) => {
     if (!remindersAsked()) setWord((waiting) => waiting ?? item.word);
   }), []);
+
+  /* That they were here, whichever page they opened (lib/pet/noteOpening.ts). */
+  useEffect(() => {
+    let timer = 0;
+    const note = () => {
+      window.clearTimeout(timer);
+      if (document.hidden) return;
+      timer = window.setTimeout(() => {
+        void import("@/lib/pet/noteOpening").then(({ noteOpening }) => noteOpening()).catch(() => undefined);
+      }, NOTE_OPENING_MS);
+    };
+    note();
+    document.addEventListener("visibilitychange", note);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", note);
+    };
+  }, []);
 
   /* The journey is asked about as the app opens, on each page turned while
      today's thing is still to be done, and just after things that may be it. */
