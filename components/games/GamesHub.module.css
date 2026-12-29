@@ -30,6 +30,15 @@
   text-transform: uppercase;
 }
 
+/* What playing does for the reader, under the line above it. */
+.ownFirst {
+  margin: 2px 2px 0;
+  color: var(--hy-ink);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
 .cards {
   position: relative;
   z-index: 1;

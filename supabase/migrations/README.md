@@ -362,3 +362,21 @@ filename's. First it was run with `supabase/tests/avatars.sql` in a
 transaction that rolled back; afterwards the test passed again, a signed-out
 listing of the bucket gave nothing (it had given the folders), and the four
 pictures in it still opened by address.
+
+Three of 2026-12-28 (Chi: 照推薦做, the production database's reward rules
+named in the question) go in before the merge, one after another:
+
+- `20261228120000_first_egg_for_everyone`: everyone's first egg is a gift. The
+  page before it shows such an egg like any other that waits.
+- `20261228130000_review_pays`: a word answered pays, and feeds the little
+  ones. The answer only has two more fields, which the page before leaves
+  alone.
+- `20261228140000_games_deal_own_words`: the games deal the reader's own words
+  first, and a word played is a word reviewed. Only a page that asks for them
+  is dealt them; it uses what the one before it adds.
+
+Their functions were written from production's own (`md5(prosrc)` of each is in
+the file's header), and each file was first run on production with its test
+(`supabase/tests/first_egg.sql`, `review_pays.sql`, `games_own_words.sql`) in a
+transaction that rolled back. They are applied the way `avatars_not_listed` was:
+`supabase db query`, one transaction, their own row in `schema_migrations`.

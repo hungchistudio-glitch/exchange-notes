@@ -203,6 +203,9 @@
   reward card waits: `tellReviewEnergyHere()` in `energy.ts` holds it, and
   what was shown is left out of it. Both homes carry the key to today's cards
   (`ReviewKey` in `YumiRingOverlay.tsx`, `reviewKey` in `CommandDeck.tsx`).
+  A saved word played in a game is a word reviewed and pays the same three
+  (`paid.review`, `*_games_deal_own_words.sql`), beside what the game pays and
+  outside its 333; the game shows it, so its ledger row is written as told.
 - **Ids are permanent.** Ownership, the worn outfit and the database's price
   list are all stored by id. Names are display text, never keys.
 - **The database charges, not the client.** Prices live in

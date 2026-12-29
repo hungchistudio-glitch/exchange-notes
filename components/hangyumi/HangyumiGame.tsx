@@ -1,7 +1,7 @@
 "use client";
 
 import { TitleText } from "@/components/foundation/layout/PageTitle";
-import { ArrowLeft, BookmarkCheck, BookmarkPlus, Check, Globe, Info } from "lucide-react";
+import { ArrowLeft, Bookmark, BookmarkCheck, BookmarkPlus, Check, Globe, Info } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -11,9 +11,10 @@ import ShopThumb from "@/components/shop/ShopThumb";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import useOnline from "@/hooks/useOnline";
 import useReducedMotion from "@/hooks/useReducedMotion";
+import { comesBack, ownWordsFirst, setOwnWordsFirst } from "@/lib/hangyumi/ownWords";
 import {
   KEYBOARDS, LEVELS, MAX_MISSES, PIECES, REWARDS, isLevel, isTileLanguage, normalizeGuess,
-  type HangyumiLevel, type HangyumiReading, type HangyumiRound, type TileLanguage,
+  type HangyumiLevel, type HangyumiReading, type HangyumiReview, type HangyumiRound, type TileLanguage,
 } from "@/lib/hangyumi/rules";
 import { HangyumiClosedError, type HangyumiService, type SaveWord } from "@/lib/hangyumi/service";
 import { setSoundsOn, sounds, soundsOn, unlockSounds } from "@/lib/hangyumi/sounds";
@@ -68,6 +69,13 @@ import styles from "./Hangyumi.module.css";
    star gate. Every seventh word won brings back a relic, which the server
    decides and the round reports (round.starweaver); this screen only shows
    it, and offers to put it on.
+
+   All three deal the reader's own words first, those due today (Chi,
+   2026-12-28: 遊戲先出自己存的字，不夠再用內建字，玩遊戲就等於複習). Such a
+   word wears a mark over its clue, its card is its own other side, it has no
+   key to keep it, and what it was as a review is said with the result
+   (round.review). The rules sheet's switch turns them off, from the next
+   word on.
    ========================================================= */
 
 export type GameKind = "hangyumi" | "wordvault" | "starweaver";
@@ -84,6 +92,8 @@ type Props = {
   nativeLanguage?: LanguageCode | null;
   /** Keeps a finished round's word in the reader's vocabulary (Chi). */
   saveWord?: SaveWord;
+  /** A word of the reader's own was played to its end, and so reviewed: its row in the library has a new schedule. */
+  onReviewed?: (review: HangyumiReview) => void;
   backHref?: string;
   reviewHref?: string;
   /** Which game the screen plays; Hangyumi unless told. */
@@ -125,7 +135,7 @@ function newRoundId() {
 const QWERTY = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
 
 export default function HangyumiGame({
-  service, defaultLanguage, loadWallet, translate, nativeLanguage, saveWord, backHref = "/home", reviewHref = "/hangyumi/review",
+  service, defaultLanguage, loadWallet, translate, nativeLanguage, saveWord, onReviewed, backHref = "/home", reviewHref = "/hangyumi/review",
   game = "hangyumi", wearPiece,
 }: Props) {
   const { t, language: interfaceLanguage, locale } = useTranslation();
@@ -152,6 +162,10 @@ export default function HangyumiGame({
   const [walletRead, setWalletRead] = useState(!loadWallet);
   const [soundOn, setSoundOn] = useState(true);
   useEffect(() => { queueMicrotask(() => setSoundOn(soundsOn())); }, []);
+  /* The reader's own words first. Asked for with each deal, so a change
+     counts from the next word and never takes away the one on screen. */
+  const [ownFirst, setOwnFirst] = useState(true);
+  const ownFirstRef = useRef(true);
   const celebrateRef = useRef<HTMLDivElement>(null);
   /* The save button's state, for the round it belongs to. */
   const [saving, setSaving] = useState<{ id: string; state: "saving" | "saved" | "duplicate" | "failed" } | null>(null);
@@ -239,6 +253,7 @@ export default function HangyumiGame({
   useEffect(() => {
     const saved = readStorage(LEVEL_KEY);
     const savedLanguage = readStorage(LANGUAGE_KEY);
+    ownFirstRef.current = ownWordsFirst();
     // Chosen while the app was learning something else: the app has moved on.
     const stillCurrent = readStorage(LANGUAGE_BASE_KEY) === appLanguageRef.current;
     if (!stillCurrent) {
@@ -248,6 +263,7 @@ export default function HangyumiGame({
     queueMicrotask(() => {
       if (isLevel(saved)) setLevel(saved);
       if (stillCurrent && isLanguageCode(savedLanguage)) setChosenLanguage(savedLanguage);
+      setOwnFirst(ownFirstRef.current);
       setPrefsRead(true);
     });
   }, []);
@@ -285,7 +301,7 @@ export default function HangyumiGame({
     const id = readStorage(key) ?? newRoundId();
     writeStorage(key, id);
     queueMicrotask(() => { if (!cancelled) { setPhase("loading"); setNotice(""); } });
-    service.start({ roundId: id, language: learningLanguage, level, hintLanguage, game }).then(started => {
+    service.start({ roundId: id, language: learningLanguage, level, hintLanguage, game, own: ownFirstRef.current }).then(started => {
       if (cancelled) return;
       if (started.status === "missing") {
         showRound(null);
@@ -447,6 +463,7 @@ export default function HangyumiGame({
     sounds.tap();
     try {
       const result = await service.guess(current.id, letter);
+      if (result.review) onReviewed?.(result.review);
       /* The reader moved to another language or level while the guess was
          out: the old round's answer must not replace the new one. What it
          paid still counts. */
@@ -486,18 +503,21 @@ export default function HangyumiGame({
         }
       }
       /* A Wordvault chest's extra cookies fly with the round's, and are
-         said apart: they are outside the 333. */
+         said apart: they are outside the 333. So are those for a word of
+         the reader's own, paid as any review pays. */
       const chestCookies = result.chestReward?.cookies ?? 0;
-      const paid = result.paid.letter + result.paid.word + chestCookies;
+      const played = result.paid.letter + result.paid.word;
+      const paid = played + chestCookies + result.paid.review;
       const messages: string[] = [];
       if (paid > 0) {
         if (result.paid.word > 0) messages.push(fill(copy.wordPaid, { count: result.paid.word }));
         if (chestCookies > 0) messages.push(fill(t.wordvault.chestPaid, { count: chestCookies }));
+        if (result.paid.review > 0) messages.push(fill(copy.reviewPaid, { count: result.paid.review }));
         flyCookies(from, paid);
         announceEnergyLanded(paid);
       }
-      if (result.paid.capped && result.today.remaining === 0 && paid === 0) messages.push(copy.capReached);
-      else if (result.paid.capped && paid > 0) messages.push(fill(copy.capped, { count: paid }));
+      if (result.paid.capped && result.today.remaining === 0 && played === 0) messages.push(copy.capReached);
+      else if (result.paid.capped && played > 0) messages.push(fill(copy.capped, { count: played }));
       if (result.paid.already) messages.push(copy.alreadyPaid);
       setNotice(messages.join(" "));
       // The counts move when the last cookie lands; without a flight, now.
@@ -514,7 +534,7 @@ export default function HangyumiGame({
       pendingRef.current = false;
       setPending(false);
     }
-  }, [service, copy, t, flyCookies, reducedMotion, showRound, celebrate, setNotice, game]);
+  }, [service, copy, t, flyCookies, reducedMotion, showRound, celebrate, setNotice, game, onReviewed]);
 
   const keepWord = useCallback(async () => {
     const current = roundRef.current;
@@ -605,7 +625,8 @@ export default function HangyumiGame({
   // app's display language (Chi, 2026-10-26: "對應的是設定的系統語言翻譯，
   // 而不是單字意思"), or in the native one when the display language is
   // the word's own. Written ahead in the word's card, with its reading; a
-  // live translation only for a word that has none.
+  // live translation only for a word that has none. The reader's own word
+  // has the sides it was kept with, or else its clue, which is one of them.
   const glossLanguage = round
     ? hintLanguage !== round.language ? hintLanguage : resolveSupportLanguage(round.language, null, nativeLanguage)
     : hintLanguage;
@@ -618,7 +639,7 @@ export default function HangyumiGame({
     queueMicrotask(() => {
       if (!cancelled) setGloss(written ? { id, text: written.text, language: to, reading: written.reading } : { id, text: null, language: to });
     });
-    if (written || !translate) return () => { cancelled = true; };
+    if (written || !translate || round.own) return () => { cancelled = true; };
     void translate(answer, language, to).then(text => {
       if (!cancelled && text) setGloss({ id, text, language: to });
     }, () => {});
@@ -642,6 +663,10 @@ export default function HangyumiGame({
     return [...QWERTY.map(row => [...row]), ...(layout.accents.length ? [layout.accents] : [])];
   }, [isChinese, chineseKeys, learningLanguage]);
 
+  /* How many rows its keys take, for the studio to leave room for them:
+     French's sixteen accents are two, the other languages' one or none. */
+  const accents = isChinese ? 0 : KEYBOARDS[learningLanguage as Exclude<LanguageCode, TileLanguage>].accents.length;
+  const keyRows = isChinese ? "tiles" : 3 + Math.ceil(accents / 10);
   /* The placeholder word: as long as the last one, if it was in this language. */
   const ghostLetters = round && round.language === learningLanguage ? round.slots.length : isChinese ? 2 : 7;
   const misses = round?.misses ?? 0;
@@ -656,7 +681,7 @@ export default function HangyumiGame({
 
   return (
     /* data-no-press: the games keep their own key feel (lib/motion/pressFeedback.ts). */
-    <div className={styles.page} data-game={game} data-status={status} data-entering={entering ? "true" : "false"} data-arrival={arrival} data-own-arrival="" data-no-press="">
+    <div className={styles.page} data-game={game} data-rows={keyRows} data-status={status} data-entering={entering ? "true" : "false"} data-arrival={arrival} data-own-arrival="" data-no-press="">
       {/* The language and level keys wait for what was saved, so they never
           show B1 for a moment on the way to the level last played. */}
       <header className={styles.bar} data-prefs={prefsRead ? "read" : "pending"}>
@@ -962,7 +987,15 @@ export default function HangyumiGame({
           <>
             <section className={styles.clue} aria-label={copy.clue}>
               <div className={styles.clueHead}>
-                <span className={styles.pos}>{copy.partsOfSpeech[round.partOfSpeech]}</span>
+                {round.own ? (
+                  <span className={styles.kinds}>
+                    <span className={styles.own}>
+                      <Bookmark size={12} strokeWidth={2.4} aria-hidden="true" />
+                      {copy.ownWord}
+                    </span>
+                    {round.partOfSpeech && <span className={styles.pos}>{copy.partsOfSpeech[round.partOfSpeech]}</span>}
+                  </span>
+                ) : round.partOfSpeech && <span className={styles.pos}>{copy.partsOfSpeech[round.partOfSpeech]}</span>}
                 <span className={styles.rewardChip}>
                   <EnergyCookie className={styles.rewardCookie} />
                   {fill(isChinese ? copy.rewardChar : copy.rewardLetter, { count: round.rewards.letter })}
@@ -1041,7 +1074,7 @@ export default function HangyumiGame({
             ) : (
               <section className={styles.result} data-status={round.status} aria-live="polite">
                 <h2>{round.status === "won" ? copy.won : copy.lost}</h2>
-                <p className={styles.muted}>
+                <p className={`${styles.muted} ${styles.spare}`}>
                   {round.status === "won"
                     ? fill(copy.wonBody, { count: round.earned })
                     : round.earned > 0
@@ -1154,7 +1187,7 @@ export default function HangyumiGame({
                     </div>
                   );
                 })()}
-                <p className={styles.answerLabel}>{copy.answer}</p>
+                <p className={`${styles.answerLabel} ${styles.spare}`}>{copy.answer}</p>
                 {round.answer && (() => {
                   const mine = gloss?.id === round.id ? gloss : null;
                   /* Without a translation (offline, the day's translations
@@ -1169,7 +1202,24 @@ export default function HangyumiGame({
                     />
                   );
                 })()}
-                {saveWord && (() => {
+                {/* A word of the reader's own is in the library already: the
+                    review it was, and when it comes back, in place of the
+                    key that would keep it. */}
+                {round.review && (
+                  <p className={styles.reviewed}>
+                    <span>
+                      <strong>{round.status === "won" ? copy.reviewedWon : copy.reviewedLost}</strong>
+                      <span>{fill(copy.reviewedNext, { when: comesBack(round.review.schedule, locale) })}</span>
+                    </span>
+                    {!!round.review.energy && (
+                      <b>
+                        <EnergyCookie className={styles.reviewedCookie} />
+                        +{round.review.energy}
+                      </b>
+                    )}
+                  </p>
+                )}
+                {saveWord && !round.own && (() => {
                   const state = saving?.id === round.id ? saving.state : null;
                   const kept = state === "saved" || state === "duplicate";
                   return (
@@ -1311,15 +1361,33 @@ export default function HangyumiGame({
 
       <BottomSheet open={rulesOpen} onClose={() => setRulesOpen(false)} title={copy.rulesTitle} maxHeight="70vh">
         <ul className={styles.rules}>
+          <li>{copy.rules.learning}</li>
           <li>{fill(copy.rules.letters, { letter: REWARDS[level].letter, word: REWARDS[level].word })}</li>
           <li>{copy.rules.misses}</li>
           <li>{copy.rules.cap}</li>
           {!isChinese && <li>{copy.rules.accents}</li>}
-          <li>{copy.rules.learning}</li>
           {game === "wordvault" && <li>{t.wordvault.rules.chests}</li>}
           {game === "starweaver" && <li>{t.starweaver.rules.relics}</li>}
           {game === "hangyumi" && <li>{t.hangyumi.rules.nightscale}</li>}
         </ul>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={ownFirst}
+          className={styles.soundSwitch}
+          onClick={() => {
+            const next = !ownFirst;
+            ownFirstRef.current = next;
+            setOwnFirst(next);
+            setOwnWordsFirst(next);
+          }}
+        >
+          <span className={styles.switchWords}>
+            {copy.ownFirst}
+            <small>{copy.ownFirstNote}</small>
+          </span>
+          <span className={styles.switchTrack} aria-hidden="true"><span className={styles.switchThumb} /></span>
+        </button>
         <button
           type="button"
           role="switch"

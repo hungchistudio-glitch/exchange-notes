@@ -9,6 +9,7 @@ import HangyumiGlyph from "@/components/hangyumi/HangyumiGlyph";
 import EnergyCookie from "@/components/shop/EnergyCookie";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import hy from "@/components/hangyumi/Hangyumi.module.css";
+import { ownWordsFirst } from "@/lib/hangyumi/ownWords";
 import type { CollectionProgress, GamesProgress } from "@/lib/games/progress";
 import { WORDVAULT_CHEST_AT } from "@/lib/games/progress";
 import { fill, plural } from "@/lib/i18n/format";
@@ -89,6 +90,9 @@ export default function GamesHub({ loadToday, loadBalance, loadProgress, hrefs, 
   /* undefined while it loads (the row keeps its place), null for none. */
   const [progress, setProgress] = useState<GamesProgress | null | undefined>(loadProgress ? undefined : null);
   const [entrance, setEntrance] = useState<"wait" | "play" | "done">("wait");
+  /* The reader's own words come first (Chi, 2026-12-28), unless they turned it off in a game's rules. */
+  const [ownFirst, setOwnFirst] = useState(true);
+  useEffect(() => { queueMicrotask(() => setOwnFirst(ownWordsFirst())); }, []);
   /* The lights and the foil: once the cards are in, by either way. */
   const [lit, setLit] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -269,6 +273,7 @@ export default function GamesHub({ loadToday, loadBalance, loadProgress, hrefs, 
       </header>
 
       <p className={styles.choose}>{copy.choose}</p>
+      {ownFirst && <p className={styles.ownFirst}>{copy.ownFirst}</p>}
       <ul ref={cardsRef} className={styles.cards} data-entrance={entrance}>
         {games.map(({ id, href, name, subtitle, glyph: Glyph, howTo, reward }) => (
           <li key={id} data-game={id}>

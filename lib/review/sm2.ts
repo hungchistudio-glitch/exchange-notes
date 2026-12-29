@@ -14,6 +14,45 @@ export type ReviewUpdate = {
   retention_score: number;
 };
 
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+export function isNonNegativeInteger(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) >= 0;
+}
+
+/** Whether what the database answered is a word's new place in the schedule. */
+export function isReviewUpdate(value: unknown): value is ReviewUpdate {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return false;
+  }
+
+  const update = value as Record<string, unknown>;
+  const nextReviewAt = update.next_review_at;
+  const lastReviewedAt = update.last_reviewed_at;
+
+  return (
+    (update.status === "learning" || update.status === "mastered")
+    && typeof nextReviewAt === "string"
+    && Number.isFinite(Date.parse(nextReviewAt))
+    && typeof lastReviewedAt === "string"
+    && Number.isFinite(Date.parse(lastReviewedAt))
+    && isFiniteNumber(update.review_interval)
+    && update.review_interval >= 0
+    && isFiniteNumber(update.review_ease)
+    && update.review_ease >= 1.3
+    && update.review_ease <= 3.2
+    && isNonNegativeInteger(update.review_count)
+    && isNonNegativeInteger(update.correct_count)
+    && update.correct_count <= update.review_count
+    && isNonNegativeInteger(update.review_repetitions)
+    && isNonNegativeInteger(update.review_lapses)
+    && isNonNegativeInteger(update.retention_score)
+    && update.retention_score <= 100
+  );
+}
+
 const DAY_MS = 86_400_000;
 
 function clamp(value: number, min: number, max: number) {

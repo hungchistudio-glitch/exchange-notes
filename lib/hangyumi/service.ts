@@ -9,13 +9,15 @@ import { STARWEAVER_ITEMS, VOYAGES_PER_RELIC } from "@/lib/shop/starweaverCollec
 import {
   DAILY_CAP, MAX_MISSES, REWARDS, isTileLanguage, readGuess, readStart, readTodayState,
   type ChestReward, type ChestTier, type HangyumiCard, type HangyumiGame, type HangyumiGuessResult, type HangyumiLevel, type HangyumiRound, type HangyumiStart, type PartOfSpeech,
-  type NightscaleAward, type StarweaverAward,
+  type HangyumiReview, type NightscaleAward, type StarweaverAward,
 } from "./rules";
 
 /* =========================================================
    Talking to Hangyumi's server functions
 
-   hangyumi_start deals a word (or says the level has none approved yet),
+   hangyumi_start deals a word: one of the reader's own that is due today,
+   if they are played first (`own`), or one of the bank's (or it says the
+   level has none approved yet),
    hangyumi_guess checks one letter and pays for it, hangyumi_today says
    how much of today's 333 is spent. Every call carries the reader's own
    session; the browser never sees the word bank.
@@ -30,7 +32,7 @@ export type HangyumiToday = ReturnType<typeof readTodayState>;
 export type SavableWord = {
   answer: string;
   language: LanguageCode;
-  partOfSpeech: PartOfSpeech;
+  partOfSpeech: PartOfSpeech | null;
   /** The clue, kept as the gloss when no translation can be had. */
   hint: string;
   hintLanguage: LanguageCode;
@@ -43,7 +45,11 @@ export type SavableWord = {
 export type SaveWord = (word: SavableWord) => Promise<"saved" | "duplicate">;
 
 export type HangyumiService = {
-  start(input: { roundId: string; language: LanguageCode; level: HangyumiLevel; hintLanguage: LanguageCode; game?: HangyumiGame }): Promise<HangyumiStart>;
+  start(input: {
+    roundId: string; language: LanguageCode; level: HangyumiLevel; hintLanguage: LanguageCode; game?: HangyumiGame;
+    /** The reader's own words first, those due today; the bank's once there are none. */
+    own?: boolean;
+  }): Promise<HangyumiStart>;
   guess(roundId: string, letter: string): Promise<HangyumiGuessResult>;
   today(): Promise<HangyumiToday>;
 };
@@ -69,14 +75,12 @@ export function createSupabaseHangyumi(supabase: SupabaseClient): HangyumiServic
   }
 
   return {
-    async start({ roundId, language, level, hintLanguage, game = "hangyumi" }) {
-      /* Hangyumi through the four-argument start, which every deployed page
-         calls; Wordvault and Starweaver through the one that knows the game.
-         The server keeps the game on the round and pays by that, never by
-         what a page says later. */
+    async start({ roundId, language, level, hintLanguage, game = "hangyumi", own = false }) {
+      /* The server keeps the game, and whose word it is, on the round, and
+         pays by that, never by what a page says later. The shorter starts
+         stay for pages deployed before this one, and deal the bank's. */
       return readStart(await call("hangyumi_start", {
-        p_round_id: roundId, p_language: language, p_level: level, p_hint_language: hintLanguage,
-        ...(game !== "hangyumi" ? { p_game: game } : {}),
+        p_round_id: roundId, p_language: language, p_level: level, p_hint_language: hintLanguage, p_game: game, p_own: own,
       }));
     },
     async guess(roundId, letter) {
@@ -115,17 +119,30 @@ export const PRACTICE_WORDS: PracticeWord[] = [
   { language: "ko", level: "C2", answer: "일석이조", partOfSpeech: "idiom", clues: { en: "getting two good results from one action", "zh-TW": "做一件事得到兩種好處", ja: "ひとつのことをして、ふたつの得をすること", ko: "한 가지 일로 두 가지 이득을 보는 것" }, card: {"reading": {"rr": "ilseogijo", "ipa": "/il.sʌ.ɡi.dʑo/"}, "translations": {"en": {"text": "killing two birds with one stone", "reading": {"ipa": "/ˈkɪlɪŋ tu bɜrdz wɪð wʌn stoʊn/"}}, "ja": {"text": "一石二鳥", "reading": {"kana": "いっせきにちょう", "romaji": "issekinichou"}}}} },
 ];
 
+/** A saved word as the preview has it: in the languages it is known in, met in review before or not. */
+export type OwnPracticeWord = { id: string; texts: Partial<Record<LanguageCode, string>>; partOfSpeech: PartOfSpeech | null; met?: boolean };
+
+/** Saved words due today, for the review screens (?own=1). */
+export const OWN_PRACTICE_WORDS: OwnPracticeWord[] = [
+  { id: "own-umbrella", met: true, partOfSpeech: "noun", texts: { en: "umbrella", "zh-TW": "雨傘", es: "paraguas", fr: "parapluie", it: "ombrello", ja: "傘", ko: "우산" } },
+  { id: "own-get-along", met: true, partOfSpeech: "phrase", texts: { en: "get along", "zh-TW": "相處融洽", es: "llevarse bien", fr: "s'entendre", ja: "仲良くする", ko: "잘 지내다" } },
+  { id: "own-breakfast", partOfSpeech: "noun", texts: { en: "breakfast", "zh-TW": "早餐", es: "desayuno", fr: "petit-déjeuner", it: "colazione", ja: "朝ごはん", ko: "아침 식사" } },
+  { id: "own-window", partOfSpeech: null, texts: { en: "window", "zh-TW": "窗戶", es: "ventana", fr: "fenêtre", it: "finestra", ja: "窓", ko: "창문" } },
+];
+
 const isLetter = (char: string) => /\p{L}/u.test(char);
 const lower = (value: string) => value.normalize("NFC").toLocaleLowerCase();
 
 type PreviewRound = {
-  id: string; word: PracticeWord; hintLanguage: LanguageCode; guessed: string[]; misses: number;
+  id: string; word: Omit<PracticeWord, "partOfSpeech"> & { partOfSpeech: PartOfSpeech | null }; hintLanguage: LanguageCode; guessed: string[]; misses: number;
   status: HangyumiRound["status"]; earned: number; keyboard: string[] | null;
   game: HangyumiGame; chest: ChestTier | null; chestReward: ChestReward | null; abandoned: boolean;
   /** Starweaver, once won: the voyage it was and the relic it brought. */
   voyage: number | null; award: StarweaverAward | null;
   /** Hangyumi, once won: the win it was and the Nightscale piece it unlocked. */
   win: number | null; piece: NightscaleAward | null;
+  /** One of the reader's own, and once it is over, the review it was. */
+  own: OwnPracticeWord | null; review: HangyumiReview | null;
 };
 
 /** The same rules as the server, in memory, with nothing written anywhere. */
@@ -139,6 +156,8 @@ export function createPreviewHangyumi(options: {
   voyages?: number;
   /** Hangyumi: words already won, so the review can play the third. */
   wins?: number;
+  /** The reader's own words due today, dealt first when a start asks for them. */
+  own?: readonly OwnPracticeWord[];
 } = {}): HangyumiService {
   const words = options.words ?? PRACTICE_WORDS;
   const rounds = new Map<string, PreviewRound>();
@@ -154,6 +173,42 @@ export function createPreviewHangyumi(options: {
   const pick = options.pick ?? (ids => ids[Math.floor(Math.random() * ids.length)]);
   let voyages = options.voyages ?? 0;
   let wins = options.wins ?? 0;
+  /* Met before first, then the new ones, as private.hangyumi_start deals them. */
+  const due = [...(options.own ?? [])].sort((a, b) => Number(b.met ?? false) - Number(a.met ?? false));
+
+  /* The next one that is known in this language, as a round deals it. */
+  function dealOwn(language: LanguageCode, level: HangyumiLevel) {
+    const at = due.findIndex(word => word.texts[language] && Object.keys(word.texts).length > 1);
+    if (at < 0) return null;
+    const [own] = due.splice(at, 1);
+    const others = Object.entries(own.texts).filter(([code]) => code !== language) as [LanguageCode, string][];
+    return {
+      own,
+      word: {
+        language, level, answer: own.texts[language]!, partOfSpeech: own.partOfSpeech,
+        clues: Object.fromEntries(others),
+        card: { reading: {}, translations: Object.fromEntries(others.map(([code, text]) => [code, { text, reading: {} }])) },
+      },
+    };
+  }
+
+  /* A word of the reader's own, reviewed as it ends: remembered if it was
+     guessed, forgotten if not (private.apply_review_result_atomic). */
+  function finishReview(round: PreviewRound) {
+    if (!round.own || round.review) return 0;
+    const won = round.status === "won", now = Date.now(), met = round.own.met ? 1 : 0;
+    const days = won ? (met ? 6 : 1) : 10 / 1440;
+    round.review = {
+      itemId: round.own.id, energy: 3,
+      schedule: {
+        status: "learning", next_review_at: new Date(now + days * 86_400_000).toISOString(), last_reviewed_at: new Date(now).toISOString(),
+        review_interval: won ? days : 0, review_ease: won ? 2.5 : 2.3, review_count: met + 1, correct_count: met + (won ? 1 : 0),
+        review_repetitions: won ? met + 1 : 0, review_lapses: won ? 0 : 1, retention_score: won ? 100 : 0,
+      },
+    };
+    balance += 3;
+    return 3;
+  }
 
   /* What private.starweaver_state answers. */
   function starweaverState(round: PreviewRound) {
@@ -214,14 +269,17 @@ export function createPreviewHangyumi(options: {
   function state(round: PreviewRound): HangyumiRound {
     const chars = [...round.word.answer.normalize("NFC")];
     const letters = chars.filter(isLetter).map(lower);
+    /* A saved word's clue is its other side: in the display language, or in one it is known in. */
+    const hintLanguage = round.own && !round.word.clues[round.hintLanguage]
+      ? Object.keys(round.word.clues)[0] as LanguageCode : round.hintLanguage;
     return {
       id: round.id,
       status: round.status,
       language: round.word.language,
       level: round.word.level,
       partOfSpeech: round.word.partOfSpeech,
-      hint: round.word.clues[round.hintLanguage] ?? round.word.clues.en ?? "",
-      hintLanguage: round.hintLanguage,
+      hint: round.word.clues[hintLanguage] ?? round.word.clues.en ?? "",
+      hintLanguage,
       slots: chars.map(char => isLetter(char)
         ? { letter: true, char: round.status !== "playing" || round.guessed.includes(lower(char)) ? char : null }
         : { letter: false, char }),
@@ -240,10 +298,12 @@ export function createPreviewHangyumi(options: {
       chestReward: round.status === "playing" ? null : round.chestReward,
       starweaver: round.game === "starweaver" ? starweaverState(round) : null,
       nightscale: round.game === "hangyumi" ? nightscaleState(round) : null,
+      own: round.own !== null,
+      review: round.status === "playing" ? null : round.review,
     };
   }
 
-  function pay(word: PracticeWord, event: string, amount: number) {
+  function pay(word: Pick<PracticeWord, "language" | "answer">, event: string, amount: number) {
     const key = `${day}:${word.language}:${lower(word.answer)}:${event}`;
     const left = Math.max(0, DAILY_CAP - earnedToday);
     const paid = Math.min(amount, left);
@@ -284,7 +344,7 @@ export function createPreviewHangyumi(options: {
   }
 
   return {
-    async start({ roundId, language, level, hintLanguage, game = "hangyumi" }) {
+    async start({ roundId, language, level, hintLanguage, game = "hangyumi", own = false }) {
       await settle();
       const existing = rounds.get(roundId);
       if (existing) return state(existing);
@@ -296,9 +356,10 @@ export function createPreviewHangyumi(options: {
         inPlay.hintLanguage = hintLanguage;
         return state(inPlay);
       }
+      const mine = own ? dealOwn(language, level) : null;
       const choices = words.filter(word => word.language === language && word.level === level);
-      if (!choices.length) return { status: "missing", language, level };
-      const word = choices[turn++ % choices.length];
+      if (!mine && !choices.length) return { status: "missing", language, level };
+      const word = mine?.word ?? choices[turn++ % choices.length];
       let keyboard: string[] | null = null;
       if (isTileLanguage(language)) {
         const answerChars = [...new Set([...word.answer].filter(isLetter))];
@@ -326,6 +387,7 @@ export function createPreviewHangyumi(options: {
       const round: PreviewRound = {
         id: roundId, word, hintLanguage, guessed: [], misses: 0, status: "playing", earned: 0, keyboard,
         game, chest, chestReward: null, abandoned: false, voyage: null, award: null, win: null, piece: null,
+        own: mine?.own ?? null, review: null,
       };
       rounds.set(roundId, round);
       return state(round);
@@ -335,7 +397,7 @@ export function createPreviewHangyumi(options: {
       const round = rounds.get(roundId);
       if (!round) throw new Error("No such round.");
       const char = lower(input.trim());
-      const nothing = { letter: 0, word: 0, already: false, capped: false };
+      const nothing = { letter: 0, word: 0, already: false, capped: false, review: 0 };
       if (round.status !== "playing" || [...char].length !== 1 || !isLetter(char) || round.guessed.includes(char)
         || (round.keyboard && !round.keyboard.includes(char))) {
         return { ...state(round), hit: false, repeat: true, paid: nothing, balance };
@@ -364,6 +426,7 @@ export function createPreviewHangyumi(options: {
       if (round.game === "wordvault" && round.status !== "playing") finishChest(round);
       if (round.game === "starweaver") finishVoyage(round);
       if (round.game === "hangyumi") finishWin(round);
+      if (round.status !== "playing") paid.review = finishReview(round);
       return { ...state(round), hit, repeat: false, paid, balance };
     },
     async today() {

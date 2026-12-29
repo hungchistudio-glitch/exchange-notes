@@ -1,7 +1,9 @@
 import { act, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { HangyumiReview } from "@/lib/hangyumi/rules";
 import type { SaveWord } from "@/lib/hangyumi/service";
+import { metToday, resetFirstAnswersForTests } from "@/lib/review/today";
 
 /* =========================================================
    Keeping a Hangyumi word (components/hangyumi/HangyumiPage)
@@ -9,16 +11,22 @@ import type { SaveWord } from "@/lib/hangyumi/service";
    Through the one door every save uses, glossed in the reader's own
    language by the app's cached word translation, or by the round's clue
    when no translation can be had; a word already kept is not an error.
+
+   And the other way round (Chi, 2026-12-28): a word of the library's own,
+   played, was reviewed, and the library's row says so at once.
    ========================================================= */
 
 const calls = vi.hoisted(() => ({
   create: vi.fn(),
   saveWord: null as SaveWord | null,
+  onReviewed: null as ((review: HangyumiReview) => void) | null,
+  library: null as { items: unknown[]; updateItem: (item: unknown) => void } | null,
 }));
 
 vi.mock("@/contexts/LearningLanguageContext", () => ({
   useLearningLanguageContext: () => ({ learningLanguage: "fr", nativeLanguage: "zh-TW" }),
 }));
+vi.mock("@/contexts/VocabularyContext", () => ({ useOptionalVocabulary: () => calls.library }));
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({ auth: { getUser: async () => ({ data: { user: { id: "reader" } } }) } }),
 }));
@@ -27,8 +35,9 @@ vi.mock("@/lib/vocabulary/createEntry", async () => {
   return { DuplicateVocabularyError, createVocabularyEntry: calls.create };
 });
 vi.mock("@/components/hangyumi/HangyumiGame", () => ({
-  default: ({ saveWord }: { saveWord: SaveWord }) => {
+  default: ({ saveWord, onReviewed }: { saveWord: SaveWord; onReviewed: (review: HangyumiReview) => void }) => {
     calls.saveWord = saveWord;
+    calls.onReviewed = onReviewed;
     return null;
   },
 }));
@@ -43,6 +52,7 @@ async function mount() {
 
 afterEach(() => {
   calls.create.mockReset();
+  calls.library = null;
   vi.unstubAllGlobals();
 });
 
@@ -83,5 +93,39 @@ describe("keeping a Hangyumi word", () => {
     calls.create.mockRejectedValueOnce(new DuplicateVocabularyError({} as never));
     const save = await mount();
     await act(async () => expect(await save(word)).toBe("duplicate"));
+  });
+});
+
+describe("a word of the library's own, played", () => {
+  const now = new Date();
+  const review = (review_count: number): HangyumiReview => ({
+    itemId: "kept", energy: 3,
+    schedule: {
+      status: "learning", next_review_at: new Date(now.getTime() + 86_400_000).toISOString(), last_reviewed_at: now.toISOString(),
+      review_interval: 1, review_ease: 2.5, review_count, correct_count: 1, review_repetitions: 1, review_lapses: 0, retention_score: 100,
+    },
+  });
+
+  it("has its new place in the schedule at once, and the rest of its row as it was", async () => {
+    const updateItem = vi.fn();
+    calls.library = { items: [{ id: "other" }, { id: "kept", word: "éphémère", favorite: true, review_count: 1 }], updateItem };
+    await mount();
+    act(() => calls.onReviewed!(review(2)));
+    expect(updateItem).toHaveBeenCalledExactlyOnceWith({ id: "kept", word: "éphémère", favorite: true, ...review(2).schedule });
+  });
+
+  it("met for the first time, takes one of the day's new places, even if it is answered again today", async () => {
+    window.localStorage.clear();
+    resetFirstAnswersForTests();
+    calls.library = { items: [], updateItem: vi.fn() };
+    await mount();
+    act(() => calls.onReviewed!(review(1)));
+    expect(calls.library.updateItem).not.toHaveBeenCalled();
+    expect(metToday([{ id: "kept", ...review(2).schedule }], now.getTime())).toBe(1);
+  });
+
+  it("changes nothing where there is no library", async () => {
+    await mount();
+    expect(() => act(() => calls.onReviewed!(review(2)))).not.toThrow();
   });
 });

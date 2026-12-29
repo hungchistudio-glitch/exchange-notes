@@ -17,7 +17,8 @@ import { reviewRouteOnly } from "@/lib/reviewRoutes";
  * Hangyumi two words won, so the next one unlocks a Nightscale piece, and
  * ?voyages=6 does the same for Starweaver's seventh. ?wear=pal-fox,beret is
  * what she has on (a beret by itself otherwise), and &grown=2 how far whoever
- * lives with her has grown.
+ * lives with her has grown. ?own=1 has four of the reader's own words due
+ * today, which are dealt first and reviewed as they are played.
  */
 export const metadata = {
   title: "Hangyumi review",
@@ -28,7 +29,7 @@ const asLanguage = (value: string | undefined, fallback: LanguageCode): Language
   (LANGUAGE_CODES as readonly string[]).includes(value ?? "") ? (value as LanguageCode) : fallback;
 
 export default async function HangyumiReviewPage({ searchParams }: {
-  searchParams: Promise<{ lang?: string; today?: string; game?: string; streak?: string; voyages?: string; wins?: string; wallet?: string; wear?: string; grown?: string }>;
+  searchParams: Promise<{ lang?: string; today?: string; game?: string; streak?: string; voyages?: string; wins?: string; wallet?: string; wear?: string; grown?: string; own?: string }>;
 }) {
   reviewRouteOnly();
   const params = await searchParams;
@@ -45,6 +46,7 @@ export default async function HangyumiReviewPage({ searchParams }: {
       walletDelayMs={Math.max(0, Math.min(10000, Number(params.wallet) || 0))}
       wear={params.wear}
       grown={Math.max(0, Math.min(4, Number(params.grown) || 0))}
+      own={params.own === "1"}
     />
   );
 }
