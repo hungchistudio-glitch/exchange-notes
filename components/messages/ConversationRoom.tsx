@@ -39,6 +39,7 @@ import FriendPickerModal from "@/components/vocabulary/FriendPickerModal";
 import { useOptionalVocabulary } from "@/contexts/VocabularyContext";
 import useMessageReadings from "@/hooks/messages/useMessageReadings";
 import useDisplayLanguages from "@/hooks/useDisplayLanguages";
+import useMenuKeys from "@/hooks/useMenuKeys";
 import { aiOffHereOnDevice } from "@/lib/ai/regionClient";
 import { getLanguage } from "@/lib/languages";
 import { keptWords } from "@/lib/lexicon/personal";
@@ -281,6 +282,8 @@ export default function ConversationRoom({
   const [savingCardId, setSavingCardId] = useState<number | null>(null);
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useMenuKeys(menuRef, menuOpen, () => setMenuOpen(false));
   const [safetyOpen, setSafetyOpen] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
@@ -1435,6 +1438,7 @@ export default function ConversationRoom({
                   type="button"
                   onClick={() => setMenuOpen((open) => !open)}
                   aria-label={copy.room.options}
+                  aria-haspopup="menu"
                   aria-expanded={menuOpen}
                   className="flex h-10 w-10 items-center justify-center rounded-full"
                   style={{ color: "var(--msg-ink-soft)" }}
@@ -1452,8 +1456,11 @@ export default function ConversationRoom({
                     />
 
                     <div
+                      ref={menuRef}
                       role="menu"
-                      className="absolute right-0 top-12 z-20 w-56 overflow-hidden rounded-2xl border py-1.5"
+                      tabIndex={-1}
+                      aria-label={copy.room.options}
+                      className="absolute right-0 top-12 z-20 w-56 overflow-hidden rounded-2xl border py-1.5 outline-none"
                       style={{
                         background: "var(--msg-surface)",
                         borderColor: "var(--msg-line)",

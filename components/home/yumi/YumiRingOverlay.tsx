@@ -84,6 +84,7 @@ type Spoke = {
   /** Search is a sheet, not a route — see ProtectedNav for the same note. */
   action?: "search";
   badge?: number;
+  name?: string;
   icon: React.ReactNode;
 };
 
@@ -876,7 +877,7 @@ export default function YumiRingOverlay({
     { key: "notes", label: t.navigation.notes, href: "/notes", icon: ICON.notes },
     { key: "speech", label: t.navigation.pronunciation, href: "/pronunciation", icon: ICON.speech },
     { key: "search", label: t.navigation.search, action: "search", icon: ICON.search },
-    { key: "messages", label: t.navigation.messages, href: "/messages", badge: unreadCount, icon: ICON.messages },
+    { key: "messages", label: t.navigation.messages, href: "/messages", badge: unreadCount, name: unreadCount > 0 ? `${t.navigation.messages}, ${fill(t.messages.hub.unreadLabel, { count: unreadCount })}` : undefined, icon: ICON.messages },
     { key: "discover", label: t.navigation.discover, href: "/discover", icon: ICON.discover },
     { key: "settings", label: t.navigation.settings, href: "/profile", icon: ICON.settings },
   ];

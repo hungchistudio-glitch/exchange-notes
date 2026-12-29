@@ -21,6 +21,7 @@ import { flushSync } from "react-dom";
 import { SpokenReading, SpokenText, useSpokenRun, useSpokenSegment } from "@/components/speech/Spoken";
 import { useReadingDisplay } from "@/components/speech/Furigana";
 import { useOptionalVocabulary } from "@/contexts/VocabularyContext";
+import useMenuKeys from "@/hooks/useMenuKeys";
 import usePhonetics from "@/hooks/usePhonetics";
 import { deviceTilt, onDeviceTilt, watchDeviceMotion } from "@/lib/home/deviceMotion";
 import type { TranslationDictionary } from "@/lib/i18n/types";
@@ -713,6 +714,8 @@ export default function WordCardBook({
   const [grade, setGrade] = useState<GradeState>(null);
   const [wheel, setWheel] = useState(false);
   const [menu, setMenu] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useMenuKeys(menuRef, menu, () => setMenu(false));
   const [collections, setCollections] = useState<VocabularyCollection[] | null>(null);
   const [collection, setCollection] = useState<{ id: string; name: string; emoji: string; ids: Set<string> } | null>(null);
   const [collecting, setCollecting] = useState<VocabularyItem | null>(null);
@@ -1299,7 +1302,7 @@ export default function WordCardBook({
           <Orbit size={15} />
         </button>
         {menu ? (
-          <div className={styles.menu} role="menu">
+          <div ref={menuRef} className={styles.menu} role="menu" tabIndex={-1} aria-label={copy.orderLabel}>
             <p className={styles.menuLabel}>{copy.orderLabel}</p>
             {(["newest", "due", "oldest", "shuffle"] as const).map((value) => (
               <button key={value} type="button" role="menuitemradio" aria-checked={!collection && order === value} className={styles.menuItem} onClick={() => chooseOrder(value)}>

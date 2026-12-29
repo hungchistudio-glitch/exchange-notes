@@ -24,6 +24,7 @@ import { getInRound, getServerInRound, subscribeToRound } from "@/lib/review/inR
 import useIncomingFriendRequestCount from "@/hooks/friends/useIncomingFriendRequestCount";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import useUnreadMessageCount from "@/hooks/messages/useUnreadMessageCount";
+import { fill } from "@/lib/i18n/format";
 
 /*
  * Which key a route belongs to.
@@ -240,10 +241,16 @@ export default function ProtectedNav() {
        * and the home screen itself names the two separately.
        */
       const isHome = route.href === "/home";
+      const waiting = isMessages
+        ? unreadCount > 0 && fill(t.messages.hub.unreadLabel, { count: unreadCount })
+        : isHome
+          ? pendingFriendRequestCount > 0 && `${t.friends.incoming.title} ${pendingFriendRequestCount}`
+          : false;
 
       return {
         href: route.href,
         label: route.label,
+        name: waiting ? `${route.label}, ${waiting}` : undefined,
         active,
         icon: route.renderIcon(active, iconClassName),
         onSelect: route.onSelect,
