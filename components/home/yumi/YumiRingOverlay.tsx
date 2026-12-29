@@ -12,6 +12,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { BELOW_OFFSET } from "@/hooks/home/useRiseClearOfCoach";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { fill, plural } from "@/lib/i18n/format";
 import { callEvolution } from "@/components/family/evolveCall";
@@ -250,8 +251,8 @@ const COACH_CLEARANCE = 10;
 const RETURN_FADE_MS = 140;
 const RETURN_SETTLE_MS = 520;
 
-/** Her column's own offset below the eye, and the air under the page. */
-const BELOW_OFFSET = 94;
+/** The air under the page; her column's own offset below the eye is
+ *  BELOW_OFFSET (hooks/home/useRiseClearOfCoach.ts, which needs it too). */
 const BELOW_AIR = 24;
 
 
@@ -2256,29 +2257,40 @@ export default function YumiRingOverlay({
 
             {notices && notices.reviewDue > 0 ? <ReviewKey due={notices.reviewDue} /> : null}
 
-            {notices && (notices.unread > 0 || notices.friendRequests > 0) ? (
-              <div className={styles.notices}>
-                {notices.unread > 0 ? (
-                  <Link href="/messages" className={styles.notice} data-home-notice="">
-                    <span>{t.navigation.messages}</span>
-                    <i>{notices.unread}</i>
-                  </Link>
-                ) : null}
-
-                {notices.friendRequests > 0 ? (
-                  <Link href="/friends" className={styles.notice} data-home-notice="">
-                    <span>{t.navigation.friends}</span>
-                    <i>{notices.friendRequests}</i>
-                  </Link>
-                ) : null}
-
-              </div>
-            ) : null}
-
-            {hintRetired ? null : (
-              <p className={styles.hint}>{t.home.yumiHint}</p>
-            )}
           </div>
+        </div>
+
+        {/*
+          The foot of the screen, between the key in each of its corners (the
+          pets', components/family/HomeFamily.tsx, and the capsules' pause):
+          who else is waiting, and the one gesture that is nowhere on screen.
+          They were the end of the column under her, and with cards to review
+          that column ended below an iPhone's screen and took them with it
+          (2026-12-29). Outside the ring, whose transform would make "the
+          foot" mean hers; always there, for useRiseClearOfFoot to measure.
+        */}
+        <div className={styles.foot} data-home-foot="" inert={open || !live || returningHome}>
+          {notices && (notices.unread > 0 || notices.friendRequests > 0) ? (
+            <div className={styles.notices} data-yumi-protected="">
+              {notices.unread > 0 ? (
+                <Link href="/messages" className={styles.notice} data-home-notice="">
+                  <span>{t.navigation.messages}</span>
+                  <i>{notices.unread}</i>
+                </Link>
+              ) : null}
+
+              {notices.friendRequests > 0 ? (
+                <Link href="/friends" className={styles.notice} data-home-notice="">
+                  <span>{t.navigation.friends}</span>
+                  <i>{notices.friendRequests}</i>
+                </Link>
+              ) : null}
+            </div>
+          ) : null}
+
+          {hintRetired ? null : (
+            <p className={styles.hint} data-yumi-protected="" data-home-hint="">{t.home.yumiHint}</p>
+          )}
         </div>
       </div>
     </>

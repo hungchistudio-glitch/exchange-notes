@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type RefObject } from "react";
+import { useEffect, useLayoutEffect, type RefObject } from "react";
 
 /*
  * Yumi rises just enough for the field under her to clear the tour's card
@@ -139,4 +139,143 @@ export default function useRiseClearOfCoach(
       surface.style.removeProperty("--coach-rise");
     };
   }, [coaching, stageRef]);
+}
+
+/** From her eye to the column under her, at rest (YumiRingOverlay's `.below`). */
+export const BELOW_OFFSET = 94;
+
+/** Air between the review key and the keys in the foot's corners. */
+const FOOT_GAP = 8;
+
+/** Over her drawn ring: whichever of her little ones sits on it. */
+const ON_HER = 36;
+
+/*
+ * And with cards to review she rises clear of the foot's own keys
+ * (2026-12-29).
+ *
+ * The review key is the last thing under her, and the column ended where the
+ * foot begins or below the screen: measured at the two heights an iPhone gives
+ * this page, its two ends lay under the pets' key and the capsules' pause on
+ * the Home Screen, and in Safari a third of it was cut off by the screen's
+ * edge. So she goes up by what is missing, as far as the date over her. Where
+ * that is not enough (Safari's short screen, the largest text) today's five
+ * words step aside, as they do for the tour, until the cards are done; then
+ * she hardly has to rise. On the narrowest phone with the largest text the
+ * line at the foot that says what a tap on her does goes as well.
+ *
+ * Worked out from the page's layout and never from where she is drawn, with
+ * its own last answer taken back first, so it is right at once and nothing is
+ * seen looking for its place. She and the column glide there as they do to any
+ * new place (the frame loop in YumiRingOverlay). Written as `--foot-rise` on
+ * the stage: twice that is room under her (StandardHome.module.css).
+ *
+ * The answer is kept for the next visit, by the window's size, and put on the
+ * stage before the first paint (`KEPT_RISE_SCRIPT`): the library is not in
+ * yet then, and the ring that turns where she will be, and the floor's line
+ * under it, jumped up as it came.
+ */
+const KEPT_RISE = "yumi-foot-rise";
+const windowSize = () => `${window.innerWidth}x${window.innerHeight}`;
+
+/** Runs inside the stage as the page is parsed. */
+export const KEPT_RISE_SCRIPT = `try{var r=localStorage.getItem("${KEPT_RISE}").split(":");if(r[0]===innerWidth+"x"+innerHeight)document.currentScript.parentElement.style.setProperty("--foot-rise",r[1]+"px")}catch(e){}`;
+
+function keepRise(rise: number) {
+  try {
+    if (rise > 0) window.localStorage.setItem(KEPT_RISE, `${windowSize()}:${rise}`);
+    else window.localStorage.removeItem(KEPT_RISE);
+  } catch {
+    /* A private window: the next visit finds its place as it opens. */
+  }
+}
+
+/** The same for a page built in the browser, where a script never runs. */
+function takeKeptRise(stage: HTMLElement) {
+  try {
+    const [size, rise] = (window.localStorage.getItem(KEPT_RISE) ?? "").split(":");
+    if (size === windowSize()) stage.style.setProperty("--foot-rise", `${rise}px`);
+  } catch {
+    /* As above. */
+  }
+}
+
+export function useRiseClearOfFoot(
+  stageRef: RefObject<HTMLElement | null>,
+  /** Null until it is known: what the last visit found stands till then. */
+  reviewing: boolean | null,
+) {
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    const surface = stage?.parentElement;
+    if (!stage || !surface) return;
+    if (reviewing === null) {
+      takeKeptRise(stage);
+      return;
+    }
+
+    let frame = 0;
+
+    const giveBack = () => {
+      stage.style.removeProperty("--foot-rise");
+      delete stage.dataset.homeFull;
+    };
+
+    if (!reviewing) {
+      giveBack();
+      keepRise(0);
+      return;
+    }
+
+    const measure = () => {
+      frame = 0;
+      const key = stage.querySelector<HTMLElement>("[data-home-review]");
+      if (busy() || !key || key.offsetHeight === 0) return;
+
+      giveBack();
+      const figure = stage.querySelector("[data-yumi-figure]")?.getBoundingClientRect();
+      const foot = stage.querySelector("[data-home-foot]");
+      if (!figure || !foot || foot.getBoundingClientRect().height === 0) return;
+
+      /* A tour that has just ended is still letting go of its own rise. */
+      const letting = parseFloat(getComputedStyle(surface).paddingBottom) || 0;
+      const eye = (figure.top + figure.bottom) / 2 + letting / 2;
+      const over = stage.querySelector("[data-home-when]")?.getBoundingClientRect().bottom ?? 0;
+      const room = Math.max(0, eye - (figure.height * DRAWN) / 2 - ON_HER - over);
+      const missing = () =>
+        eye + BELOW_OFFSET + key.offsetTop + key.offsetHeight + FOOT_GAP - foot.getBoundingClientRect().top;
+
+      let rise = missing();
+      for (const aside of ["words", "hint"]) {
+        if (rise <= room) break;
+        stage.dataset.homeFull = aside;
+        rise = missing();
+      }
+      rise = Math.max(0, Math.round(Math.min(rise, room)));
+      if (rise > 0) stage.style.setProperty("--foot-rise", `${rise}px`);
+      keepRise(rise);
+    };
+
+    const schedule = () => {
+      frame ||= requestAnimationFrame(measure);
+    };
+
+    /* The column grows and shrinks with the reader's text size, the day's
+       words and a line that wraps; the foot with who is waiting in it. */
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+    const column = stage.querySelector("[data-home-review]")?.parentElement;
+    const foot = stage.querySelector("[data-home-foot]");
+    if (column) observer?.observe(column);
+    if (foot) observer?.observe(foot);
+    window.addEventListener("resize", schedule);
+    measure();
+
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("resize", schedule);
+      giveBack();
+    };
+  }, [reviewing, stageRef]);
 }
