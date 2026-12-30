@@ -307,6 +307,17 @@ export default function LexiconResults({
   const capturedImage = entry ? peekImageCapture(entry.term) : null;
   const languages = result?.languages ?? null;
   const isSentence = result?.kind === "sentence";
+  const hasExample = !isSentence && Boolean(entry?.termExample && entry.translationExample);
+
+  /*
+   * An answer that did not come from the model says so, and what it says of
+   * the example has to be true of this card: a generic one, or none yet. An
+   * everyday thing's card carries none (objectWordEntry), and still said "the
+   * example sentence is a generic one" until 2026-12-29.
+   */
+  const withoutModel = Boolean(
+    result?.degraded && !result.dailyLimitReached && !entry?.translationUnavailable,
+  );
   const helloKnown = knownFromLookup(entry);
 
   /*
@@ -708,40 +719,38 @@ export default function LexiconResults({
                 them, which made the other half of the block look like a
                 caption rather than something to listen to.
               */}
-              {!isSentence &&
-                entry.termExample &&
-                entry.translationExample && (
-                  <div className="mt-5 rounded-[18px] bg-surface p-4" data-lookup-part="example">
-                    <div className="flex items-center justify-between gap-3">
-                      <p className={eyebrow}>{copy.example}</p>
-                      <WordByWordSwitch tone={tone} />
-                    </div>
-
-                    <div className="mt-2.5 flex items-start gap-3">
-                      <p className="min-w-0 flex-1 text-[0.875rem] leading-6">
-                        <SpokenText text={entry.termExample} language={languages.sourceLanguage} />
-                      </p>
-                      <SpeakButton
-                        text={entry.termExample}
-                        language={languages.sourceLanguage}
-                        tone={tone}
-                        onSurface
-                      />
-                    </div>
-
-                    <div className="mt-2 flex items-start gap-3">
-                      <p className="min-w-0 flex-1 text-[0.8125rem] leading-6 text-ink-soft">
-                        <SpokenText text={entry.translationExample} language={languages.glossLanguage} />
-                      </p>
-                      <SpeakButton
-                        text={entry.translationExample}
-                        language={languages.glossLanguage}
-                        tone={tone}
-                        onSurface
-                      />
-                    </div>
+              {hasExample && (
+                <div className="mt-5 rounded-[18px] bg-surface p-4" data-lookup-part="example">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className={eyebrow}>{copy.example}</p>
+                    <WordByWordSwitch tone={tone} />
                   </div>
-                )}
+
+                  <div className="mt-2.5 flex items-start gap-3">
+                    <p className="min-w-0 flex-1 text-[0.875rem] leading-6">
+                      <SpokenText text={entry.termExample} language={languages.sourceLanguage} />
+                    </p>
+                    <SpeakButton
+                      text={entry.termExample}
+                      language={languages.sourceLanguage}
+                      tone={tone}
+                      onSurface
+                    />
+                  </div>
+
+                  <div className="mt-2 flex items-start gap-3">
+                    <p className="min-w-0 flex-1 text-[0.8125rem] leading-6 text-ink-soft">
+                      <SpokenText text={entry.translationExample} language={languages.glossLanguage} />
+                    </p>
+                    <SpeakButton
+                      text={entry.translationExample}
+                      language={languages.glossLanguage}
+                      tone={tone}
+                      onSurface
+                    />
+                  </div>
+                </div>
+              )}
 
               {/* ---- notices ---- */}
               {result?.early && (
@@ -754,7 +763,7 @@ export default function LexiconResults({
                 </p>
               )}
 
-              {entry.basicTranslation && !result?.early && (
+              {(entry.basicTranslation || (withoutModel && !hasExample)) && !result?.early && (
                 <p
                   role="status"
                   className="mt-4 rounded-[16px] border border-line bg-surface px-4 py-3 text-[0.75rem] leading-5 text-ink-soft"
@@ -767,9 +776,7 @@ export default function LexiconResults({
                 <p role="status" className="mt-4 rounded-[16px] border border-line bg-surface px-4 py-3 text-[0.75rem] leading-5 text-ink-soft">{limitCopy.detail}</p>
               )}
 
-              {result?.degraded && !result.dailyLimitReached &&
-                !entry.translationUnavailable &&
-                !entry.basicTranslation && (
+              {withoutModel && hasExample && !entry.basicTranslation && (
                 <p
                   role="status"
                   className="mt-4 rounded-[16px] border border-[var(--accent-amber)]/20 bg-[var(--accent-amber)]/[0.07] px-4 py-3 text-[0.75rem] leading-5 text-[var(--accent-amber-deep)]"

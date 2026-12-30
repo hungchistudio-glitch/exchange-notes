@@ -434,6 +434,36 @@ describe("when the day's AI allowance is spent", () => {
   });
 });
 
+describe("an answer from the dictionary, not the model", () => {
+  const generic = /the example sentence is a generic one/;
+  const basic = /this is a basic translation/;
+
+  it("says its example is a generic one when it shows one", () => {
+    const { search, save } = harness({ value: result({ degraded: true }) });
+
+    render(<LexiconResults search={search as never} save={save as never} />);
+
+    expect(screen.getByText(generic)).toBeInTheDocument();
+    expect(screen.queryByText(basic)).toBeNull();
+  });
+
+  /* 2026-12-29: "cat 貓" has no example (lib/vision/objectLexicon.ts), and its
+     card spoke of one. */
+  it("says there is none yet when there is none", () => {
+    const { search, save } = harness({
+      value: result({
+        degraded: true,
+        entry: { ...result().entry!, termExample: "", translationExample: "" },
+      }),
+    });
+
+    render(<LexiconResults search={search as never} save={save as never} />);
+
+    expect(screen.getByText(basic)).toBeInTheDocument();
+    expect(screen.queryByText(generic)).toBeNull();
+  });
+});
+
 describe("a lookup that failed", () => {
   /*
    * The route's own sentence is English and for the logs. The reader gets
