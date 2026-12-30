@@ -23459,8 +23459,8 @@ export const WIDER_CHINESE_SOURCE = `
 下拉式|a|drop-down
 下沉|v|sink
 下流|a|dirty
-下滑|n|decline
-下陷|t|sink
+下滑|v|decline
+下陷|v|sink
 下飛機|p|get off the plane
 不久|o|soon
 不予理會|v|ignore
@@ -23616,8 +23616,8 @@ export const WIDER_CHINESE_SOURCE = `
 主唱|h|lead singer
 主導|v|lead
 主席|h|chairperson
-主張|h|advocate
-主持|h|host
+主張|v|advocate
+主持|v|host
 主持人|h|host
 主教|h|bishop
 主旨|n|main idea
@@ -23653,7 +23653,7 @@ export const WIDER_CHINESE_SOURCE = `
 井然有序|a|neat and orderly
 亞麻籽|t|flaxseed
 交出|v|hand over
-交叉|t|cross
+交叉|v|cross
 交叉口|t|intersection
 交易|n|deal
 交流|v|exchange
@@ -23710,7 +23710,7 @@ export const WIDER_CHINESE_SOURCE = `
 令人費解地|o|puzzlingly
 以…為基礎|p|based on
 以前|o|previously
-仰慕|n|admiration
+仰慕|v|admire
 仲裁|n|arbitration
 任一|o|any
 任性|a|willful
@@ -23720,7 +23720,7 @@ export const WIDER_CHINESE_SOURCE = `
 仿製品|n|imitation
 企業|n|enterprise
 伊斯蘭|n|Islam
-伊比利半島|a|Iberian
+伊比利半島|l|Iberian Peninsula
 伐木工人|h|lumberjack
 休戰|n|truce
 休旅車|t|SUV
@@ -23774,7 +23774,7 @@ export const WIDER_CHINESE_SOURCE = `
 使驚恐|v|horrify
 使麻木|v|desensitize
 來回|n|round trip
-來臨|n|approach
+來臨|n|arrival
 侏儒|h|dwarf
 供品|n|offering
 依偎|v|nestle
@@ -23819,7 +23819,7 @@ export const WIDER_CHINESE_SOURCE = `
 修圖|p|edit a photo
 修復|v|restore
 修改|v|revise
-修正|a|correct
+修正|v|correct
 修訂|v|revise
 修辭|n|rhetoric
 俯瞰|v|look down on
@@ -23849,8 +23849,8 @@ export const WIDER_CHINESE_SOURCE = `
 偏僻|a|remote
 偏執|a|paranoid
 偏好|n|preference
-偏愛|n|favor
-偏袒|a|partial
+偏愛|v|favor
+偏袒|p|take sides
 做不到|p|can't do it
 做作|a|pretentious
 停下|v|stop
@@ -23883,7 +23883,7 @@ export const WIDER_CHINESE_SOURCE = `
 偷笑|v|snicker
 偽善|a|hypocritical
 偽科學|n|pseudoscience
-偽裝|n|disguise
+偽裝|v|disguise
 偽造|v|forge
 傑出|a|outstanding
 備案|n|backup plan
@@ -24007,7 +24007,7 @@ export const WIDER_CHINESE_SOURCE = `
 公然地|o|blatantly
 公開地|o|publicly
 六角形|n|hexagon
-共乘|n|carpool
+共乘|v|carpool
 共同|a|common
 共同創辦人|h|co-founder
 共同點|n|common ground
@@ -24018,9 +24018,9 @@ export const WIDER_CHINESE_SOURCE = `
 其次|o|secondly
 其間|o|meanwhile
 典型地|o|typically
-典當|n|pawn
+典當|v|pawn
 典範|n|paradigm
-兼顧|n|balance
+兼顧|v|balance
 再次發生|v|recur
 再生|v|regenerate
 再融資|n|refinancing
@@ -24064,7 +24064,7 @@ export const WIDER_CHINESE_SOURCE = `
 出神|p|in a trance
 出納|h|cashier
 出處|n|source
-出貨|t|ship
+出貨|v|ship
 出賣|v|betray
 出身|n|family background
 出軌|p|have an affair
@@ -24107,7 +24107,7 @@ export const WIDER_CHINESE_SOURCE = `
 刷毛|n|bristle
 刺|n|thorn
 刺激物|n|stimulus
-刺痛|a|stinging
+刺痛|v|sting
 刺眼|a|glaring
 刺眼地|o|blindingly
 刺穿|v|pierce
@@ -24115,7 +24115,7 @@ export const WIDER_CHINESE_SOURCE = `
 刺耳|a|ear-piercing
 刺鼻|a|pungent
 刻意地|o|intentionally
-刻薄|v|mean
+刻薄|a|mean
 削|v|peel
 前例|n|precedent
 前兆|n|omen
@@ -24152,7 +24152,7 @@ export const WIDER_CHINESE_SOURCE = `
 劈腿|v|two-time
 劑量|n|dosage
 功績|n|accomplishment
-加倍|o|double
+加倍|v|double
 加值|v|top up
 加劇|v|intensify
 加好友|p|add as a friend
@@ -24281,7 +24281,7 @@ export const WIDER_CHINESE_SOURCE = `
 參與|v|participate
 及時|a|timely
 反光|p|reflect light
-反叛|h|rebel
+反叛|v|rebel
 反問|v|ask back
 反壟斷|a|antitrust
 反常|a|abnormal
@@ -24312,7 +24312,7 @@ export const WIDER_CHINESE_SOURCE = `
 叛亂|n|rebellion
 叛國|n|treason
 叛徒|h|traitor
-叛逃|n|defect
+叛逃|v|defect
 口感|n|texture
 口水|n|saliva
 口碑|n|word of mouth
@@ -24411,7 +24411,7 @@ export const WIDER_CHINESE_SOURCE = `
 名譽|n|reputation
 向上|o|upward
 向下|o|down
-向前|v|forward
+向前|o|forward
 向東|o|eastwards
 向西|o|westward
 君主|h|monarch
@@ -24420,7 +24420,7 @@ export const WIDER_CHINESE_SOURCE = `
 吞食|v|devour
 吟遊詩人|h|bard
 否定|v|negate
-否決|n|veto
+否決|v|veto
 否決權|n|veto power
 含意|n|meaning
 含糊|a|ambiguous
@@ -24441,14 +24441,14 @@ export const WIDER_CHINESE_SOURCE = `
 吹毛求疵|v|nitpick
 吼叫|v|yell
 呆瓜|h|fool
-呈現|n|present
+呈現|v|present
 告別|v|say goodbye
 告密者|h|informer
 告白|p|confess one's love
-告示牌|v|notice
+告示牌|t|notice board
 告誡|v|admonish
 周圍|a|surrounding
-呱呱叫|n|quack
+呱呱叫|v|quack
 味覺|n|sense of taste
 呵護|v|take good care of
 呻吟|v|groan
@@ -24456,7 +24456,7 @@ export const WIDER_CHINESE_SOURCE = `
 呼吸器|t|ventilator
 呼籲|v|appeal
 命中注定|a|destined
-命名|n|name
+命名|v|name
 命脈|n|lifeline
 命運|n|destiny
 咄咄逼人|a|overbearing
@@ -24526,13 +24526,13 @@ export const WIDER_CHINESE_SOURCE = `
 嗚咽|v|sob
 嗡嗡作響|v|buzz
 嘈雜聲|n|noise
-嘉獎|n|award
+嘉獎|n|commendation
 嘍囉|h|underling
 嘎吱作響|v|creak
 嘮叨|v|prattle
 嘰哩咕嚕地說|v|babble
 嘲笑|v|laugh at
-噴出|t|spout
+噴出|v|spout
 噴射|t|jet
 噴霧|v|spray
 噴霧器|t|sprayer
@@ -24590,7 +24590,7 @@ export const WIDER_CHINESE_SOURCE = `
 在乎|p|care about
 在其中|o|therein
 在地化|n|localization
-在場|n|present
+在場|a|present
 在心理上|o|psychologically
 在旁邊|o|beside
 在職|a|employed
@@ -24648,7 +24648,7 @@ export const WIDER_CHINESE_SOURCE = `
 堅韌|a|tough
 堡壘|n|fort
 堤防|n|dike
-報仇|n|revenge
+報仇|p|take revenge
 報到|v|check in
 報名|v|sign up
 報導|n|report
@@ -24659,7 +24659,7 @@ export const WIDER_CHINESE_SOURCE = `
 塑化劑|n|plasticizer
 塑膠微粒|n|microplastics
 塗抹|v|apply
-塗油|n|grease
+塗油|v|grease
 塗鴉|n|graffiti
 塞滿|v|stuff
 填充物|n|filler
@@ -24828,7 +24828,7 @@ export const WIDER_CHINESE_SOURCE = `
 好評|n|good review
 好轉|v|improve
 好鬥|a|combative
-如同|v|like
+如同|p|like
 如此|p|like this
 妄想|n|delusion
 妊娠|n|pregnancy
@@ -24858,7 +24858,7 @@ export const WIDER_CHINESE_SOURCE = `
 字母|n|letter
 字面上|o|literally
 存摺|t|passbook
-存放|t|store
+存放|v|store
 存疑|a|skeptical
 季刊|n|quarterly magazine
 季後賽|n|playoffs
@@ -24969,7 +24969,7 @@ export const WIDER_CHINESE_SOURCE = `
 專業知識|n|expertise
 專橫|a|imperious
 專長|n|specialty
-尊敬|n|respect
+尊敬|v|respect
 對應|v|correspond
 對打練習|n|sparring
 對數|n|logarithm
@@ -24997,7 +24997,7 @@ export const WIDER_CHINESE_SOURCE = `
 小海灣|n|cove
 小玩意|t|gadget
 小病|n|minor illness
-小睡|n|nap
+小睡|v|nap
 小確幸|n|small pleasures in life
 小精靈|h|elf
 小腿|t|calf
@@ -25083,7 +25083,7 @@ export const WIDER_CHINESE_SOURCE = `
 布置|v|decorate
 布袋戲|n|glove puppetry
 帕尼尼|t|panini
-師傅|v|master
+師傅|h|master
 帶來|v|bring
 帶來改變|p|make a difference
 帶狀皰疹|n|shingles
@@ -25155,7 +25155,7 @@ export const WIDER_CHINESE_SOURCE = `
 引人入勝|a|captivating
 引人注目|a|striking
 引人注目地|o|remarkably
-引導|h|guide
+引導|v|guide
 引擎蓋|n|hood
 引渡|v|extradite
 引用|v|cite
@@ -25197,7 +25197,7 @@ export const WIDER_CHINESE_SOURCE = `
 形上學|n|metaphysics
 形容|v|describe
 形式|n|form
-形成|n|form
+形成|v|form
 彩帶|t|ribbon
 彩排|n|rehearsal
 彩球|n|pompom
@@ -25246,7 +25246,7 @@ export const WIDER_CHINESE_SOURCE = `
 微不足道|a|insignificant
 微妙|a|subtle
 微小|a|tiny
-微弱|v|faint
+微弱|a|faint
 微溫|a|lukewarm
 微生物|n|microorganism
 微粒|n|particle
@@ -25376,7 +25376,7 @@ export const WIDER_CHINESE_SOURCE = `
 意識|n|awareness
 意識形態|n|ideology
 愚人節|n|April Fools' Day
-愚弄|h|fool
+愚弄|v|fool
 愚笨|a|stupid
 愚蠢|a|foolish
 愚蠢地|o|foolishly
@@ -25423,7 +25423,7 @@ export const WIDER_CHINESE_SOURCE = `
 憤憤不平|a|indignant
 懇求|v|plead
 應付|p|deal with
-應允|n|consent
+應允|v|consent
 應變能力|n|adaptability
 應酬|n|business dinner
 懊悔|v|regret
@@ -25441,7 +25441,7 @@ export const WIDER_CHINESE_SOURCE = `
 懸疑|n|suspense
 懸而未決|a|unresolved
 懺悔|v|repent
-懼怕|n|fear
+懼怕|v|fear
 戀情|n|love affair
 戀物癖|n|fetish
 成分|t|ingredient
@@ -25471,7 +25471,7 @@ export const WIDER_CHINESE_SOURCE = `
 手工藝品|n|handicraft
 手巧|p|good with one's hands
 手忙腳亂|a|flustered
-手把|v|handle
+手把|t|handle
 手推車|t|cart
 手搖飲|t|hand-shaken drink
 手榴彈|t|hand grenade
@@ -25487,13 +25487,13 @@ export const WIDER_CHINESE_SOURCE = `
 才華|n|talent
 打動|v|move
 打卡|v|check in
-打嗝|n|hiccup
-打字|n|type
+打嗝|v|hiccup
+打字|v|type
 打工|p|work part-time
 打探|v|pry
 打撈|v|salvage
 打擊樂器|t|percussion instrument
-打敗|n|defeat
+打敗|v|defeat
 打斷|v|interrupt
 打盹|v|doze off
 打瞌睡|v|doze off
@@ -25508,13 +25508,13 @@ export const WIDER_CHINESE_SOURCE = `
 扣留|v|detain
 扣除|v|deduct
 扭動|v|wriggle
-扭打|n|scuffle
+扭打|v|scuffle
 扭曲|v|distort
 扭轉|v|reverse
 扯破|v|tear
 批評者|h|critic
 找錢|p|give change
-承受|t|bear
+承受|v|bear
 承諾|v|promise
 技巧高超|a|skillful
 技職|a|technical and vocational
@@ -25528,7 +25528,7 @@ export const WIDER_CHINESE_SOURCE = `
 投保|p|take out insurance
 投入|v|devote
 投宿|p|stay at
-投影|n|project
+投影|v|project
 投手|h|pitcher
 投標|v|bid
 投機|v|speculate
@@ -25536,7 +25536,7 @@ export const WIDER_CHINESE_SOURCE = `
 抖音|n|TikTok
 抗藥性|n|drug resistance
 折射|n|refraction
-折磨|n|torment
+折磨|v|torment
 折返|v|turn back
 披風|t|cloak
 抬高|v|raise
@@ -25553,7 +25553,7 @@ export const WIDER_CHINESE_SOURCE = `
 拆開|p|take apart
 拆除|v|demolish
 拉丁裔|h|Latino
-拉傷|n|strain
+拉傷|v|strain
 拉近|v|zoom in
 拉長|v|lengthen
 拋|v|toss
@@ -25573,7 +25573,7 @@ export const WIDER_CHINESE_SOURCE = `
 拘謹|a|reserved
 拚命地|o|desperately
 招呼|v|greet
-招手|t|wave
+招手|v|wave
 招搖|p|show off
 招攬|v|attract
 招牌|t|signboard
@@ -25591,7 +25591,7 @@ export const WIDER_CHINESE_SOURCE = `
 持續不斷|a|constant
 指出|v|indicate
 指定|v|designate
-指導|h|guide
+指導|v|guide
 指揮官|h|commander
 指數|n|index
 指標|n|indicator
@@ -25627,18 +25627,18 @@ export const WIDER_CHINESE_SOURCE = `
 授予|v|grant
 授權|v|authorize
 授粉|v|pollinate
-掉落|n|fall
+掉落|v|fall
 掌握|v|master
 掐|v|pinch
 排列|v|arrange
 排卵|v|ovulate
-排名|n|rank
+排名|n|ranking
 排尿|v|urinate
 排擠|v|exclude
 排斥|v|reject
 排檔桿|t|gearshift
 排毒|v|detoxify
-排水|n|drain
+排水|v|drain
 排水管|t|drainpipe
 排版|n|layout
 排除|v|exclude
@@ -25655,7 +25655,7 @@ export const WIDER_CHINESE_SOURCE = `
 接待|v|receive
 接種|v|vaccinate
 接觸|v|contact
-接近|n|approach
+接近|v|approach
 接送|p|pick up and drop off
 接駁車|n|shuttle bus
 控制論|n|cybernetics
@@ -25698,7 +25698,7 @@ export const WIDER_CHINESE_SOURCE = `
 插隊|v|cut in line
 揭穿|v|expose
 揭露|v|expose
-揮動|t|wave
+揮動|v|wave
 揮舞|v|brandish
 揮霍|v|squander
 損傷|n|damage
@@ -25728,19 +25728,19 @@ export const WIDER_CHINESE_SOURCE = `
 撕裂|v|rip
 撤回|v|retract
 撥款|p|allocate funds
-撫摸|n|stroke
+撫摸|v|stroke
 撬開|v|pry open
 播放|v|play
 撰寫|v|write
 撿拾|v|pick up
-擊敗|n|defeat
+擊敗|v|defeat
 擊落|p|shoot down
 擋開|p|ward off
 擋風玻璃|t|windshield
 操作|v|operate
 操弄|v|manipulate
 操縱桿|t|joystick
-擔憂|n|concern
+擔憂|v|worry
 據報導|p|according to reports
 據說|o|reportedly
 擠出|v|squeeze out
@@ -25801,7 +25801,7 @@ export const WIDER_CHINESE_SOURCE = `
 放映|n|screening
 放火燒|p|set on fire
 放縱|v|indulge
-放置|n|place
+放置|v|place
 放蕩|a|licentious
 放逐|v|banish
 放錯地方|v|misplace
@@ -25829,8 +25829,8 @@ export const WIDER_CHINESE_SOURCE = `
 敦促|v|urge
 敬意|n|respect
 敬畏|n|awe
-敬重|n|respect
-敲擊|n|strike
+敬重|v|respect
+敲擊|v|strike
 敲竹槓|v|rip off
 敲詐|v|blackmail
 整修|v|renovate
@@ -25873,7 +25873,7 @@ export const WIDER_CHINESE_SOURCE = `
 斷裂|v|break
 斷言|v|assert
 斷路器|t|circuit breaker
-施壓|n|pressure
+施壓|v|pressure
 旁白|n|narration
 旁觀者|h|bystander
 旅|n|trip
@@ -25924,7 +25924,7 @@ export const WIDER_CHINESE_SOURCE = `
 暈船|a|seasick
 暗中|o|secretly
 暗殺|v|assassinate
-暗示|n|hint
+暗示|v|hint
 暫停|v|pause
 暫時地|o|temporarily
 暫緩|v|postpone
@@ -25934,7 +25934,7 @@ export const WIDER_CHINESE_SOURCE = `
 暴跌|v|plummet
 暴露|v|expose
 暴風雪|n|blizzard
-暴飲暴食|n|gluttony
+暴飲暴食|v|overeat
 暴龍|n|tyrannosaurus
 曖昧|a|ambiguous
 曬乾|v|dry in the sun
@@ -25943,7 +25943,7 @@ export const WIDER_CHINESE_SOURCE = `
 曲折|a|winding
 曲線玲瓏|a|curvaceous
 曲解|v|misinterpret
-更正|a|correct
+更正|v|correct
 書包|t|schoolbag
 書呆子氣|a|nerdy
 書報攤|n|newsstand
@@ -25984,7 +25984,7 @@ export const WIDER_CHINESE_SOURCE = `
 有彈性|a|flexible
 有影響|p|have an influence
 有影響力|a|influential
-有意|a|intended
+有意|a|intentional
 有成就感|a|fulfilled
 有戒心|a|guarded
 有效|a|effective
@@ -26115,7 +26115,7 @@ export const WIDER_CHINESE_SOURCE = `
 標準化|n|standardization
 標籤|t|label
 標記|v|mark
-標誌|v|sign
+標誌|n|sign
 樞紐|n|hub
 模仿|v|imitate
 模仿者|h|imitator
@@ -26145,14 +26145,14 @@ export const WIDER_CHINESE_SOURCE = `
 橢圓|n|oval
 橫向|a|horizontal
 橫越|v|traverse
-橫跨|n|span
+橫跨|v|span
 檢查員|h|inspector
 檢索|v|retrieve
 檢驗|v|inspect
 欄杆|t|railing
 權威|n|authority
 權威性|a|authoritative
-欠缺|n|lack
+欠缺|v|lack
 次要|a|secondary
 欣喜若狂|a|ecstatic
 欺壓|v|bully
@@ -26162,7 +26162,7 @@ export const WIDER_CHINESE_SOURCE = `
 歌仔戲|n|Taiwanese opera
 歐盟|n|European Union
 歡呼|v|cheer
-歡喜|v|rejoice
+歡喜|a|joyful
 歡慶|v|celebrate
 歡樂|n|joy
 歡樂地|o|merrily
@@ -26276,7 +26276,7 @@ export const WIDER_CHINESE_SOURCE = `
 沉思地|o|pensively
 沉悶|a|oppressive
 沉悶地|o|drearily
-沉沒|t|sink
+沉沒|v|sink
 沉浸|v|immerse
 沉溺|v|indulge
 沉積|n|sediment
@@ -26336,7 +26336,7 @@ export const WIDER_CHINESE_SOURCE = `
 洩密|p|leak a secret
 洩氣|a|discouraged
 洩漏|n|leak
-洩露|n|leak
+洩露|v|leak
 洪亮|a|loud and clear
 活力|n|vitality
 活潑|a|lively
@@ -26348,8 +26348,8 @@ export const WIDER_CHINESE_SOURCE = `
 流動性|n|fluidity
 流口水|v|drool
 流氓|h|hoodlum
-流汗|t|sweat
-流浪|a|stray
+流汗|v|sweat
+流浪|v|wander
 流浪漢|h|homeless person
 流淚|p|shed tears
 流產|n|miscarriage
@@ -26463,7 +26463,7 @@ export const WIDER_CHINESE_SOURCE = `
 漁場|l|fishing ground
 漁業|n|fishing industry
 漂浮|v|float
-漆|v|paint
+漆|n|paint
 漆黑|a|pitch-black
 演繹|n|rendition
 演講者|h|speaker
@@ -26504,7 +26504,7 @@ export const WIDER_CHINESE_SOURCE = `
 濕軟|a|soggy
 濕透|a|drenched
 濫交|a|promiscuous
-濫用|n|misuse
+濫用|v|misuse
 濺灑|v|spill
 瀆職|n|misconduct
 瀰漫|v|permeate
@@ -26601,7 +26601,7 @@ export const WIDER_CHINESE_SOURCE = `
 焦點|v|focus
 然而|o|yet
 煙燻鮭魚|t|smoked salmon
-煙霧|v|smoke
+煙霧|n|smoke
 照射|v|shine on
 照明|n|lighting
 照顧者|h|carer
@@ -26692,7 +26692,7 @@ export const WIDER_CHINESE_SOURCE = `
 狂亂|a|frantic
 狂喜|n|ecstasy
 狂喜地|o|euphorically
-狂歡|n|party
+狂歡|v|party
 狂熱|n|fanaticism
 狂熱分子|h|fanatic
 狂熱者|h|fanatic
@@ -26736,7 +26736,7 @@ export const WIDER_CHINESE_SOURCE = `
 玷汙|v|taint
 玻璃|t|glass
 珍寶|n|treasure
-珍惜|n|treasure
+珍惜|v|cherish
 珍珠母|n|mother-of-pearl
 珍饈|n|delicacy
 班導|h|homeroom teacher
@@ -26775,7 +26775,7 @@ export const WIDER_CHINESE_SOURCE = `
 生理期|n|period
 生育|v|give birth
 生計|n|livelihood
-生鏽|n|rust
+生鏽|v|rust
 產前|a|prenatal
 產後|a|postpartum
 產生|v|generate
@@ -26919,7 +26919,7 @@ export const WIDER_CHINESE_SOURCE = `
 相對論|n|theory of relativity
 相異|a|different
 相當大|a|considerable
-相稱|t|match
+相稱|v|match
 相等|a|equal
 相親|n|blind date
 相貌|n|appearance
@@ -26956,7 +26956,7 @@ export const WIDER_CHINESE_SOURCE = `
 短視|a|shortsighted
 短路|n|short circuit
 矮胖|a|pudgy
-矯正|a|correct
+矯正|v|correct
 石化|v|petrify
 石匠|h|stonemason
 石板|t|slab
@@ -27023,7 +27023,7 @@ export const WIDER_CHINESE_SOURCE = `
 程序|n|procedure
 種族|n|race
 種族上|o|ethnically
-種植|t|plant
+種植|v|plant
 稱號|n|title
 稱讚|v|praise
 積怨|n|grudge
@@ -27064,7 +27064,7 @@ export const WIDER_CHINESE_SOURCE = `
 競爭|v|compete
 競爭者|h|competitor
 競賽|n|competition
-笑話|v|joke
+笑話|n|joke
 笑點|n|punchline
 符號|n|symbol
 笨手笨腳|a|clumsy
@@ -27147,7 +27147,7 @@ export const WIDER_CHINESE_SOURCE = `
 系主任|h|department chair
 系列|n|series
 系統性|a|systematic
-糾正|a|correct
+糾正|v|correct
 糾結|a|conflicted
 糾纏|v|entangle
 紀念|v|commemorate
@@ -27167,7 +27167,7 @@ export const WIDER_CHINESE_SOURCE = `
 累犯|h|repeat offender
 累積|v|accumulate
 累贅|n|burden
-細分|n|subdivision
+細分|v|subdivide
 細微|a|subtle
 細緻|a|delicate
 細繩|n|string
@@ -27180,7 +27180,7 @@ export const WIDER_CHINESE_SOURCE = `
 組成|p|make up
 組曲|n|suite
 組織|n|organization
-絆倒|n|trip
+絆倒|v|trip
 結實|a|sturdy
 結巴|v|stutter
 結晶|v|crystallize
@@ -27191,12 +27191,12 @@ export const WIDER_CHINESE_SOURCE = `
 絞|v|twist
 絨毛玩具|t|stuffed animal
 統一發票|n|uniform invoice
-統治|n|rule
+統治|v|rule
 統治權|n|sovereignty
 統治者|h|ruler
 統籌|v|coordinate
 統計數據|n|statistics
-綁|t|tie
+綁|v|tie
 經歷|n|experience
 經營|v|run
 經紀人|h|agent
@@ -27217,7 +27217,7 @@ export const WIDER_CHINESE_SOURCE = `
 緊抓|v|cling
 緊握|v|grip
 緊湊|a|compact
-緊繃|n|tense
+緊繃|a|tense
 緊身|a|skintight
 緊鄰|p|right next to
 線性|a|linear
@@ -27227,10 +27227,10 @@ export const WIDER_CHINESE_SOURCE = `
 編曲|n|arrangement
 編舞|n|choreography
 編輯|v|edit
-編辮子|n|braid
+編辮子|v|braid
 編造|p|make up
 緩刑|n|probation
-緩和|n|ease
+緩和|v|ease
 緩慢|a|slow
 緩解|v|relieve
 緬甸|l|Myanmar
@@ -27250,12 +27250,12 @@ export const WIDER_CHINESE_SOURCE = `
 總而言之|p|in short
 總體|a|overall
 繁榮|a|prosperous
-繁殖|n|breed
+繁殖|v|breed
 繁重|a|burdensome
 繁體字|n|Traditional Chinese characters
 繞口令|n|tongue twister
 繞路|p|take a detour
-繞道|n|detour
+繞道|p|take a detour
 繩結|n|knot
 繪圖|t|drawing
 繫鞋帶|p|tie one's shoelaces
@@ -27265,7 +27265,7 @@ export const WIDER_CHINESE_SOURCE = `
 續約|v|renew
 纏繞|a|entwined
 纖維|n|fiber
-缺乏|n|lack
+缺乏|v|lack
 缺乏經驗|a|inexperienced
 缺口|n|gap
 缺席|a|absent
@@ -27274,7 +27274,7 @@ export const WIDER_CHINESE_SOURCE = `
 缺陷|n|defect
 罐頭|t|canned food
 罪過|n|sin
-罰款|a|fine
+罰款|n|fine
 罰球|n|penalty kick
 罷黜|v|depose
 羅馬拼音|n|romanization
@@ -27382,7 +27382,7 @@ export const WIDER_CHINESE_SOURCE = `
 胸骨|n|sternum
 能夠|p|be able to
 能幹|a|capable
-脂肪|a|fat
+脂肪|n|fat
 脅迫|v|coerce
 脆弱|a|fragile
 脆弱地|o|vulnerably
@@ -27468,7 +27468,7 @@ export const WIDER_CHINESE_SOURCE = `
 與生俱來|a|inherent
 興旺|a|prosperous
 興盛|v|flourish
-興致勃勃|n|gusto
+興致勃勃|a|enthusiastic
 興高采烈|a|elated
 舊式|a|old-fashioned
 舒緩|v|soothe
@@ -27525,7 +27525,7 @@ export const WIDER_CHINESE_SOURCE = `
 荷蘭|l|Netherlands
 莊嚴|a|solemn
 莊重|a|solemn
-莖|v|stalk
+莖|n|stem
 菊苣|t|chicory
 菜刀|t|kitchen knife
 菜餚|t|dish
@@ -27604,20 +27604,20 @@ export const WIDER_CHINESE_SOURCE = `
 虛張聲勢|v|bluff
 虛構|a|fictional
 虛無主義|n|nihilism
-虛脫|n|collapse
+虛脫|v|collapse
 蚜蟲|t|aphid
 蛋白|n|egg white
 蛋餅|t|egg crepe roll
 蛹|n|chrysalis
 蛻變|n|transformation
-蜂擁|n|swarm
+蜂擁|v|swarm
 蜂擁而至|v|flock
 蜂窩|t|beehive
 蜂箱|t|beehive
 蜷縮|v|curl up
 蜿蜒|a|winding
 蝕刻|v|etch
-蝴蝶結|v|bow
+蝴蝶結|t|bow
 融入|v|integrate
 融雪|n|melting snow
 螢光|n|fluorescence
@@ -27668,7 +27668,7 @@ export const WIDER_CHINESE_SOURCE = `
 衰老|v|grow old
 衰退|n|decline
 被低估|a|underrated
-被指控|h|accused
+被指控|a|accused
 裁決|n|ruling
 裁縫師|h|tailor
 裂口|n|crack
@@ -27684,7 +27684,7 @@ export const WIDER_CHINESE_SOURCE = `
 裝修|v|renovate
 裝模作樣|p|put on an act
 裝病|p|pretend to be sick
-裝載|n|load
+裝載|v|load
 裝配|v|assemble
 裝飾|v|decorate
 裸露|a|naked
@@ -27760,7 +27760,7 @@ export const WIDER_CHINESE_SOURCE = `
 設想|v|imagine
 設施|n|facilities
 設法|p|manage to
-許可證|v|permit
+許可證|t|permit
 許願|p|make a wish
 訴訟程序|n|legal proceedings
 診斷|v|diagnose
@@ -27784,7 +27784,7 @@ export const WIDER_CHINESE_SOURCE = `
 話語|n|spoken words
 該死|o|damn
 詳細說明|v|elaborate
-詳述|a|elaborate
+詳述|v|elaborate
 詼諧|a|humorous
 誇大|v|exaggerate
 誇大其詞|v|exaggerate
@@ -27812,7 +27812,7 @@ export const WIDER_CHINESE_SOURCE = `
 誤解|v|misunderstand
 誤診|v|misdiagnose
 說也奇怪|p|strangely enough
-說出|a|utter
+說出|v|utter
 說教|v|preach
 說明|n|explanation
 誹謗|v|slander
@@ -27829,7 +27829,7 @@ export const WIDER_CHINESE_SOURCE = `
 調節|v|regulate
 調製|v|make
 調解|v|mediate
-諂媚|n|flattery
+諂媚|v|flatter
 談話|v|talk
 請假|p|ask for time off
 請教|p|ask for advice
@@ -27842,7 +27842,7 @@ export const WIDER_CHINESE_SOURCE = `
 諷刺|a|ironic
 諷刺地|o|sarcastically
 諾貝爾獎|n|Nobel Prize
-謊言|v|lie
+謊言|n|lie
 謎|n|riddle
 謙遜|n|humility
 講台|t|podium
@@ -27877,9 +27877,9 @@ export const WIDER_CHINESE_SOURCE = `
 讚|a|awesome
 讚不絕口|p|be full of praise
 讚揚|v|praise
-讚美|n|compliment
+讚美|v|praise
 讚賞|v|appreciate
-豁免|a|exempt
+豁免|v|exempt
 豆類|n|legumes
 豐富|a|abundant
 豐富地|o|richly
@@ -27934,7 +27934,7 @@ export const WIDER_CHINESE_SOURCE = `
 質樸|a|simple
 賭注|n|stake
 贈品|n|free gift
-贊助|h|sponsor
+贊助|v|sponsor
 贊助人|h|patron
 贊同|v|approve of
 贏得|v|win
@@ -27960,7 +27960,7 @@ export const WIDER_CHINESE_SOURCE = `
 超自然|a|supernatural
 超賣|v|overbook
 超越|v|surpass
-超載|n|overload
+超載|v|overload
 超音波|n|ultrasound
 趕忙|v|hurry
 趕緊|v|hurry
@@ -28094,7 +28094,7 @@ export const WIDER_CHINESE_SOURCE = `
 追求|v|pursue
 追求者|h|suitor
 追溯|v|trace
-追蹤|n|track
+追蹤|v|track
 退伍|p|be discharged from the military
 退位|v|abdicate
 退出|v|quit
@@ -28112,7 +28112,7 @@ export const WIDER_CHINESE_SOURCE = `
 途徑|n|way
 逗人|a|amusing
 逗弄|v|tease
-逗留|n|sojourn
+逗留|v|linger
 這是|p|this is
 通姦|n|adultery
 通用|a|universal
@@ -28205,7 +28205,7 @@ export const WIDER_CHINESE_SOURCE = `
 遺囑|n|will
 遺失|v|lose
 遺忘|v|forget
-遺憾|v|regret
+遺憾|n|regret
 遺棄|v|abandon
 遺產|n|inheritance
 遺留|v|leave behind
@@ -28331,7 +28331,7 @@ export const WIDER_CHINESE_SOURCE = `
 開場|n|opening
 開拓者|h|pioneer
 開放|v|open
-開端|v|start
+開端|n|beginning
 開箱|n|unboxing
 開胃|a|appetizing
 開胃酒|t|aperitif
@@ -28350,7 +28350,7 @@ export const WIDER_CHINESE_SOURCE = `
 闖入|v|intrude
 闖入者|h|intruder
 關切|n|concern
-關心|n|concern
+關心|p|care about
 關閉|v|close
 闡明|v|elucidate
 防水布|t|tarpaulin
@@ -28583,7 +28583,7 @@ export const WIDER_CHINESE_SOURCE = `
 頻頻|o|repeatedly
 顆粒狀|a|granulated
 額外|a|extra
-顏料|v|paint
+顏料|t|paint
 願意|p|be willing to
 顛倒|o|upside down
 顛簸|a|bumpy
@@ -28622,7 +28622,7 @@ export const WIDER_CHINESE_SOURCE = `
 飢餓|n|hunger
 飲水機|t|water dispenser
 飲食|n|diet
-飼料|v|feed
+飼料|n|feed
 飼養|v|raise
 飽和|a|saturated
 飽足感|n|fullness
@@ -28684,11 +28684,11 @@ export const WIDER_CHINESE_SOURCE = `
 髒東西|n|filth
 髒話|n|swear word
 體力|n|stamina
-體型|v|build
+體型|n|build
 體弱|p|in poor health
 體弱多病|a|sickly
 體現|v|embody
-體諒|a|considerate
+體諒|p|be understanding
 體貼地|o|thoughtfully
 體質|n|constitution
 體面|a|presentable
@@ -28761,7 +28761,7 @@ export const WIDER_CHINESE_SOURCE = `
 黃水仙|t|daffodil
 黃綠色|a|yellow-green
 黃褐色|n|tan
-黃金|a|gold
+黃金|n|gold
 黏合|v|glue together
 黏液|n|mucus
 黏糊糊|a|gooey
@@ -28789,7 +28789,7 @@ export const WIDER_CHINESE_SOURCE = `
 齒輪|n|gear
 龍貓|t|chinchilla
 龐然大物|n|behemoth
-龜裂|n|crack
+龜裂|v|crack
 `;
 
 export const SEVERAL_MEANINGS_SOURCE = `
