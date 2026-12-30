@@ -125,7 +125,8 @@ export default function DecodeSlot({
         ref={panel}
         tabIndex={-1}
         data-decode={shown.kind}
-        className={`${styles.reveal} w-full scroll-my-3 outline-none`}
+        // Clear of "Jump to latest", which floats over the conversation's foot.
+        className={`${styles.reveal} w-full scroll-mb-16 scroll-mt-3 outline-none`}
         data-visible={reveal.visible ? "true" : "false"}
       >
         {shown.kind === "explain" && (

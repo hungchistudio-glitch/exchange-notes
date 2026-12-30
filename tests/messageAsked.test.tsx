@@ -144,6 +144,24 @@ describe("the first press", () => {
     expect(await screen.findByText("See you!")).toBeInTheDocument();
     expect(agreedToAsk("reader")).toBe(true);
   });
+
+  /* It opens under the last key of a card at the foot of the screen, and its
+     replies stood behind the field one writes in (2026-12-29). */
+  it("brings each thing the Reply Coach says into view", async () => {
+    const seen: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) { seen.push(this.textContent ?? ""); };
+    try {
+      respond(200, { suggestions: [{ direction: "casual", text: "See you!", gloss: "再見！" }] });
+      render(<ReplyCoachPanel userId="reader" conversationId="c" messageId={3} onInsert={() => {}} onClose={() => {}} />);
+      fireEvent.click(screen.getByRole("button", { name: "OK, read it" }));
+      await screen.findByText("See you!");
+      // Brought there a moment after it is drawn.
+      await waitFor(() => expect(seen.at(-1)).toContain("See you!"));
+      expect(seen[0]).toContain("Before Yumi reads this");
+    } finally {
+      Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    }
+  });
 });
 
 describe("an answer", () => {

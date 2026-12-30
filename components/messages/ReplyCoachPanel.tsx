@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RotateCw, X } from "lucide-react";
 
 import AskFirst from "@/components/messages/AskFirst";
@@ -89,6 +89,18 @@ export default function ReplyCoachPanel({
   const suggestions = current?.suggestions ?? null;
   const failed = current !== null && current.suggestions === null;
 
+  /* The key that opens it is the last thing on the card, so all of this comes
+     below the fold: each thing it has to say is brought into view, as the
+     card's own are (DecodeSlot). */
+  const root = useRef<HTMLElement>(null);
+  const says = !agreed ? "explain" : suggestions ? "replies" : failed ? "failed" : "drafting";
+  useEffect(() => {
+    root.current?.scrollIntoView?.({
+      block: "nearest",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  }, [says]);
+
   const directionLabel: Record<ReplyDirection, string> = {
     friendly: copy.directions.friendly,
     casual: copy.directions.casual,
@@ -96,13 +108,13 @@ export default function ReplyCoachPanel({
   };
 
   const panel = {
-    className: "mt-3 rounded-[20px] border p-4",
+    className: "mt-3 scroll-mb-16 scroll-mt-3 rounded-[20px] border p-4",
     style: { background: "var(--msg-surface-soft)", borderColor: "var(--msg-line)" },
   };
 
   if (!agreed) {
     return (
-      <section {...panel}>
+      <section ref={root} {...panel}>
         <AskFirst
           onAgree={() => {
             agreeToAsk(userId);
@@ -115,7 +127,7 @@ export default function ReplyCoachPanel({
   }
 
   return (
-    <section {...panel}>
+    <section ref={root} {...panel}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h4 className="text-[0.8125rem] font-bold">{copy.title}</h4>

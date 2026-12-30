@@ -11,7 +11,11 @@ import { keepConversation, keptWhen, readConversation, readConversationList } fr
  * and opens on it; a failed read with a copy on screen is not an error.
  */
 
-const state = vi.hoisted(() => ({ requests: vi.fn(), rows: vi.fn(), auth: vi.fn() }));
+const state = vi.hoisted(() => ({
+  requests: vi.fn(), rows: vi.fn(), auth: vi.fn(),
+  /** The live connection, told that it has joined. */
+  join: (() => {}) as () => void,
+}));
 vi.mock("@/contexts/InterfaceModeContext", () => ({ useInterfaceMode: () => ({ isCosmic: false }) }));
 vi.mock("@/lib/friends", () => ({
   readMessagesHome: async () => ({ incoming: await state.requests(), rows: await state.rows(), archived: 0 }),
@@ -24,7 +28,13 @@ vi.mock("@/lib/supabase/client", () => ({
     auth: { getSession: state.auth },
     removeChannel: vi.fn().mockResolvedValue("ok"),
     channel: () => {
-      const api = { on: () => api, subscribe: () => api };
+      const api = {
+        on: () => api,
+        subscribe: (told: (status: string) => void) => {
+          state.join = () => told("SUBSCRIBED");
+          return api;
+        },
+      };
       return api;
     },
   }),
@@ -138,6 +148,31 @@ describe("Messages without a network", () => {
     await settle();
     expect(screen.queryByText("Couldn't load your conversations.")).toBeNull();
     expect(screen.getByText(empty)).toBeInTheDocument();
+    log.mockRestore();
+  });
+
+  /* The live connection asks again as it joins, and the page said "loading"
+     until that had failed as well: a quarter of a minute (2026-12-29). */
+  it("says so at the first failure, and shows the list when the next answer brings it", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    let fail = () => {};
+    let answer = () => {};
+    state.rows
+      .mockImplementationOnce(() => new Promise((_, no) => { fail = () => no(new TypeError("Failed to fetch")); }))
+      .mockImplementationOnce(() => new Promise((yes) => { answer = () => yes([]); }));
+    state.requests.mockResolvedValue([request("Late Friend")]);
+    render(<MessagesHub />);
+    await settle();
+    act(() => state.join());
+    fail();
+    await settle();
+    expect(screen.getByText("Couldn't load your conversations.")).toBeInTheDocument();
+    expect(state.rows).toHaveBeenCalledTimes(2);
+
+    answer();
+    await settle();
+    expect(screen.queryByText("Couldn't load your conversations.")).toBeNull();
+    expect(screen.getByText("Late Friend")).toBeInTheDocument();
     log.mockRestore();
   });
 

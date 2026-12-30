@@ -217,9 +217,13 @@ export default function MessagesHub() {
             } catch (error) {
               failedOnce = true;
               if (isMounted && showingCopy && !loaded) setCopyUnanswered(true);
-              if (isMounted && !dirty && !loaded && !showingCopy) {
+              /* Said the first time, though it may be asked again at once: a
+                 list that comes after all takes its place. */
+              if (isMounted && !loaded && !showingCopy) {
                 console.error(error);
                 setUnreadable(true);
+                setLoading(false);
+                setHasLoadedOnce(true);
               }
             }
           }
