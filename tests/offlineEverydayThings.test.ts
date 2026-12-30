@@ -28,19 +28,33 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("an everyday thing, looked up between English and Chinese with no model", () => {
+  /*
+   * Since the wider dictionary (2026-12-29) a card may say a second everyday
+   * meaning after the first (orange: 柳橙；橘色), and three Chinese words lead
+   * to the English a reader means by them and not to the camera's.
+   */
+  const LEADS_ELSEWHERE: Record<string, string> = { 餐廳: "restaurant", 手錶: "watch", 開關: "switch" };
+
   it("is called by its own name, whichever side was typed and whoever is asking", async () => {
     const wrong: string[] = [];
 
     for (const thing of OBJECT_WORDS) {
       // The built-in dictionary goes first; its card stands where it has one.
-      const chinese = findCoreWord(thing.en, "en")?.forms["zh-TW"][0] ?? thing["zh-TW"];
-      const english = findCoreWord(thing["zh-TW"], "zh-TW")?.forms.en[0] ?? thing.en;
+      const chinese = [thing["zh-TW"], findCoreWord(thing.en, "en")?.forms["zh-TW"][0]];
+      const english = [
+        LEADS_ELSEWHERE[thing["zh-TW"]] ?? thing.en,
+        findCoreWord(thing["zh-TW"], "zh-TW")?.forms.en[0],
+      ];
 
       const typedEnglish = await lookupOffline(thing.en, { source: "en", roles: taiwan }, nobody);
       const typedChinese = await lookupOffline(thing["zh-TW"], { source: "zh-TW", roles: england }, nobody);
 
-      if (typedEnglish.translation !== chinese) wrong.push(`${thing.en}: ${typedEnglish.translation}, not ${chinese}`);
-      if (typedChinese.translation !== english) wrong.push(`${thing["zh-TW"]}: ${typedChinese.translation}, not ${english}`);
+      if (!typedEnglish.translation.split("；").some((name) => chinese.includes(name))) {
+        wrong.push(`${thing.en}: ${typedEnglish.translation}, not ${chinese}`);
+      }
+      if (!english.includes(typedChinese.translation)) {
+        wrong.push(`${thing["zh-TW"]}: ${typedChinese.translation}, not ${english}`);
+      }
     }
 
     expect(wrong).toEqual([]);
@@ -78,6 +92,7 @@ describe("an everyday thing, looked up between English and Chinese with no model
   });
 
   it("still leaves the rest to the big dictionary", async () => {
-    expect((await lookupOffline("kindness", { source: "en", roles: taiwan }, nobody)).translation).toBe("仁慈");
+    // On none of the lists written by hand, and what CC-CEDICT explains 二分音符 by.
+    expect((await lookupOffline("minim", { source: "en", roles: taiwan }, nobody)).translation).toBe("二分音符");
   });
 });

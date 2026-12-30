@@ -12,13 +12,13 @@ import "server-only";
 
    So the words a reader is likely to type are written here by hand, each
    with the word a Taiwanese reader would use for it. It began as the 5,210
-   measured words the first dictionary lacks and grew to twenty thousand,
-   because lists made elsewhere (the news this app carries, a computer's own
-   list of common words, the explanations inside CC-CEDICT) kept naming
-   ordinary words that were still missing. Every line was checked a second
-   time after it was written: read again, or, where CC-CEDICT explains the
-   Chinese by the very same English, by that. None is copied from a
-   published dictionary.
+   measured words the first dictionary lacks and grew past twenty-three
+   thousand, because lists made elsewhere (the news this app carries, the
+   app's own English, a computer's list of common words, the explanations
+   inside CC-CEDICT) kept naming ordinary words that were still missing.
+   Every line was checked a second time after it was written: read again, or,
+   where CC-CEDICT explains the Chinese by the very same English, by that.
+   None is copied from a published dictionary.
 
    Four lists.
 
@@ -46,9 +46,11 @@ import "server-only";
 
    A Chinese word leads back to the English line that has it first. Where
    more than one line does, or the right English is on no line, the choice
-   is written here (暫停 is "pause", not "moratorium").
-   tests/widerWords.test.ts fails on a word that two lines claim and this
-   list does not settle.
+   is written here (暫停 is "pause", not "moratorium"), and so are the few
+   words that the seven-language dictionary or the camera has under another
+   English one (餐廳 is a "restaurant" before a "dining room"): this list is
+   asked before either. tests/widerWords.test.ts fails on a word that two
+   lines claim and this list does not settle.
 
    SEVERAL_MEANINGS_SOURCE, words that are more than one everyday word, in
    the order a card shows them, whichever dictionary has the word:
@@ -66,6 +68,8 @@ import "server-only";
    ========================================================= */
 
 export const WIDER_WORDS_SOURCE = `
+2D|a|平面的
+3D|a|立體的
 a blessing in disguise|p|因禍得福
 a piece of cake|p|小事一樁;輕而易舉
 a-list|a|一線的
@@ -104,6 +108,7 @@ ablaze|a|著火的;燈火通明的
 able|a|能夠的;有能力的
 able-bodied|a|身強體壯的
 ableism|n|身障歧視
+ableist|a|歧視身障者的
 ably|o|幹練地
 abnormal|a|不正常的;異常的
 abnormality|n|異常
@@ -117,6 +122,7 @@ abomination|n|令人憎惡的事物
 aboriginal|a|原住民的
 aborigine|h|原住民
 abort|v|中止;墮胎
+abortive|a|失敗的;中途夭折的
 abound|v|大量存在
 above-mentioned|a|上述的
 abrade|v|磨損
@@ -152,6 +158,7 @@ abstain|v|戒除;棄權
 abstention|n|棄權
 abstinence|n|禁慾;戒除
 abstract|a|抽象;摘要
+abstracted|a|心不在焉的
 abstraction|n|抽象
 abstractly|o|抽象地
 abstruse|a|深奧的;難懂的
@@ -164,10 +171,13 @@ abundant|a|豐富;充足
 abundantly|o|豐富地
 abuse|v|虐待;濫用
 abuser|h|施虐者
+abusive|a|虐待的;辱罵的
+abut|v|毗鄰;緊鄰
 abuzz|a|熱鬧的;議論紛紛的
 abysmal|a|極差的
 abysmally|o|極差地
 abyss|n|深淵
+abyssal|a|深海的
 acacia|t|相思樹;金合歡
 academia|n|學術界
 academically|o|在學業上
@@ -215,6 +225,7 @@ accumulation|n|累積
 accuracy|n|準確度;準確性
 accurately|o|準確地
 accused|h|被告;被指控的
+accuser|h|指控者
 accustomed|a|習慣的
 accustomed to|p|習慣於
 ace|n|王牌;高手
@@ -248,6 +259,7 @@ acoustical|a|聲學的
 acoustics|n|聲學;音響效果
 acquainted|a|認識的;熟悉的
 acquiesce|v|默許
+acquiescence|n|默許
 acquire|v|獲得;習得
 acquisition|n|取得;收購
 acquit|v|宣告無罪
@@ -290,6 +302,7 @@ acupuncture|n|針灸
 acupuncturist|h|針灸師
 acute|a|急性;劇烈
 acutely|o|強烈地;敏銳地
+ad|n|廣告
 adage|n|諺語
 Adam|h|亞當
 adamant|a|堅決的
@@ -305,7 +318,9 @@ add fuel to the fire|p|火上加油
 add-on|n|附加元件;附加物
 added|a|額外的;附加的
 addendum|n|附錄
+adder|t|蝰蛇
 addict|h|成癮者;上癮的人
+addicting|a|令人上癮的
 addictive|a|會上癮的
 addition|n|加法;附加
 additional|a|額外的;附加的
@@ -336,6 +351,7 @@ adjudication|n|裁決
 adjunct|n|附屬物
 adjust|v|調整;適應
 adjustable|a|可調整的
+adjuster|h|理賠員
 adjustment|n|調整
 admin|n|行政;管理員
 administer|v|管理;執行
@@ -347,6 +363,7 @@ admirable|a|令人欽佩;值得讚賞
 admirably|o|令人欽佩地
 admiral|h|海軍上將
 admiration|n|欽佩;仰慕
+admirer|h|仰慕者;愛慕者
 admissible|a|可採信的
 admission|n|入場;錄取;承認
 admittance|n|進入許可
@@ -357,6 +374,7 @@ admonition|n|告誡
 adolescence|n|青春期
 adolescent|h|青少年
 adopted|a|領養的
+adopter|h|採用者;收養人
 adoption|n|領養;採用
 adoptive|a|收養的
 adorable|a|可愛的
@@ -449,12 +467,14 @@ afforestation|n|造林
 Afghan|h|阿富汗人;阿富汗的
 Afghanistan|l|阿富汗
 aficionado|h|愛好者
+afire|a|著火的;燃燒的
 aflame|a|燃燒的
 aflatoxin|n|黃麴毒素
 afloat|a|漂浮的;浮著
 afoot|a|正在進行的
 aforementioned|a|前述的
 aforesaid|a|上述的
+afoul|o|牴觸
 afresh|o|重新
 Africa|l|非洲
 African|h|非洲人;非洲的
@@ -507,6 +527,7 @@ agitator|h|煽動者
 aglow|a|發光的
 agnostic|h|不可知論者
 agnosticism|n|不可知論
+agog|a|興奮期待的
 agonize|v|苦惱
 agonized|a|痛苦的
 agonizing|a|極度痛苦的
@@ -517,6 +538,7 @@ agraphia|n|失寫症
 agrarian|a|農業的;土地的
 agreeable|a|宜人;令人愉快的
 agreeably|o|宜人地
+agribusiness|n|農企業
 agricultural|a|農業的
 agriculture|n|農業
 agritourism|n|農業觀光
@@ -607,6 +629,7 @@ alibi|n|不在場證明
 alien|h|外星人;外來的
 alienate|v|使疏遠;疏離
 alienation|n|疏離;疏遠
+alight|v|下車;飛落
 align|v|對齊;使一致
 alignment|n|對齊;一致
 alike|a|相像;一樣
@@ -666,8 +689,10 @@ alopecia|n|脫髮;掉髮
 aloud|o|出聲地;大聲地
 alpaca|t|羊駝;草泥馬
 alpha|n|阿爾法
+alphabetic|a|字母的
 alphabetical|a|按字母順序的
 alphabetically|o|按字母順序地
+alphanumeric|a|英數混合的
 alpine|a|高山的
 Alps|l|阿爾卑斯山
 alright|o|好的;還不錯
@@ -721,6 +746,7 @@ ambitiously|o|雄心勃勃地
 ambivalent|a|矛盾的;猶豫不決的
 amblyopia|n|弱視
 ambrosia|n|珍饈;神饌
+ambulatory|a|能走動的;門診的
 ambush|n|埋伏;伏擊
 ameliorate|v|改善
 amen|o|阿門
@@ -740,6 +766,7 @@ amicable|a|友好的;和睦的
 amicably|o|友善地
 amid|o|在…之中
 amidst|o|在…之中
+amino|a|胺基的
 amino acid|n|胺基酸
 amiss|a|不對勁的;出差錯的
 amity|n|和睦
@@ -762,6 +789,7 @@ amortization|n|攤銷;分期攤還
 amortize|v|攤提;分期償還
 amoxicillin|n|安莫西林
 amp|n|擴大機;安培
+amped|a|興奮的
 amphetamine|n|安非他命
 amphibian|n|兩棲動物
 amphibious|a|兩棲的;水陸兩用的
@@ -807,14 +835,18 @@ ancestral|a|祖先的;祖傳的
 ancestry|n|血統;祖先
 anchor|t|錨;主播
 anchorage|n|停泊處
+anchorman|h|男主播
+anchorwoman|h|女主播
 anchovy|t|鯷魚
 ancillary|a|輔助的
 Andalusia|l|安達魯西亞
 Andes|l|安地斯山脈
 Andorra|l|安道爾
 androgynous|a|中性的;雌雄莫辨的
+androgyny|n|中性氣質
 android|h|仿生人;安卓
 anecdotal|a|軼事的;傳聞的
+anecdotally|o|據說;就個人經驗
 anecdote|n|軼事;趣聞
 anemia|n|貧血
 anemic|a|貧血的
@@ -963,9 +995,11 @@ anxiousness|n|焦慮
 anybody|o|任何人
 anyhow|o|無論如何;總之
 anymore|o|再也不;不再
+anyplace|o|任何地方
 anytime|o|隨時;任何時候
 aorta|n|主動脈
 aortic|a|主動脈的
+apace|o|迅速地
 apart|o|分開;相隔
 apart from|p|除了
 apartheid|n|種族隔離
@@ -994,9 +1028,11 @@ apocryphal|a|杜撰的
 apogee|n|頂點;遠地點
 apologetic|a|表示歉意的;感到抱歉的
 apologetically|o|表示歉意地
+apologist|h|辯護者
 apology|n|道歉
 apostle|h|使徒
 apostrophe|n|撇號
+appall|v|使震驚
 appalled|a|震驚;駭然
 appalling|a|駭人聽聞;糟透了
 appallingly|o|駭人聽聞地
@@ -1076,6 +1112,7 @@ arbitrator|h|仲裁人
 arbor|n|藤架;涼亭
 arboreal|a|樹棲的
 arboretum|l|樹木園
+arborist|h|樹藝師
 arc|n|弧;弧線
 arcade|n|遊樂場;騎樓
 arcane|a|晦澀難懂的
@@ -1126,6 +1163,7 @@ argyle|n|菱形格紋
 arhat|h|羅漢
 aria|n|詠嘆調
 arid|a|乾旱的
+aridity|n|乾燥;乾旱
 Aries|n|牡羊座
 arise|v|產生;出現
 aristocracy|n|貴族;貴族階級
@@ -1193,9 +1231,11 @@ as a matter of fact|p|事實上
 as a result|p|結果;因此
 as far as I know|p|據我所知
 asbestos|n|石棉
+asbestosis|n|石棉肺
 ascend|v|上升;登上
 ascendancy|n|優勢;支配地位
 ascension|n|上升;升天
+ascent|n|攀登;上升
 ascertain|v|查明;弄清楚
 ascetic|a|苦行的;禁慾的
 asceticism|n|禁慾主義;苦行
@@ -1215,13 +1255,16 @@ Asian|h|亞洲人;亞洲的
 Asian American|h|亞裔美國人
 aside|o|在旁邊;撇開
 asinine|a|愚蠢的
+asker|h|發問者
 askew|a|歪斜的
 asocial|a|不合群的
 aspartame|n|阿斯巴甜
 aspen|n|白楊
 asphalt|n|柏油;瀝青
 aspirant|h|有抱負的人
+aspirated|a|送氣的
 aspiration|n|抱負;志向
+aspirational|a|令人嚮往的
 aspire|v|渴望;立志
 aspirin|n|阿斯匹靈
 assail|v|猛烈攻擊
@@ -1257,6 +1300,7 @@ assortment|n|各式各樣
 assuage|v|緩和
 assurance|n|保證;自信
 assure|v|保證;使放心
+aster|t|紫菀
 asterisk|n|星號
 asteroid|n|小行星
 asthenosphere|n|軟流圈
@@ -1272,6 +1316,7 @@ astray|o|誤入歧途;走失
 astride|o|跨坐
 astringent|a|收斂性的;澀的
 astrologer|h|占星師
+astrological|a|占星的
 astrology|n|占星術;占星學
 astronomer|h|天文學家
 astronomical|a|天文的;極大的
@@ -1313,6 +1358,7 @@ atomizer|t|噴霧器;霧化器
 atone|v|贖罪
 atonement|n|贖罪
 atop|o|在…頂端
+atopic|a|異位性的
 atopic dermatitis|n|異位性皮膚炎
 atrial|a|心房的
 atrial fibrillation|n|心房顫動
@@ -1336,6 +1382,7 @@ attentiveness|n|專注
 attenuate|v|減弱
 attire|n|服裝;衣著
 attorney|h|律師
+attorney general|h|司法部長;檢察總長
 attraction|n|吸引力;景點
 attractively|o|吸引人地
 attractiveness|n|吸引力
@@ -1445,13 +1492,16 @@ awaken|v|喚醒;醒來
 award|n|獎;獎項
 aware|a|意識到;知道的
 awareness|n|意識;認知
+awash|a|充斥的;被淹沒的
 away|o|離開;遠離
 awe|n|敬畏;驚嘆
 awe-inspiring|a|令人敬畏的
 awesome|a|超棒;令人讚嘆
+awesomeness|n|令人讚嘆;超棒
 awestruck|a|敬畏的
 awful|a|糟糕;可怕
 awfully|o|非常;糟糕地
+awfulness|n|糟糕;可怕
 awhile|o|一會兒
 awkward|a|尷尬;笨拙
 awkwardly|o|尷尬地;笨拙地
@@ -1466,7 +1516,9 @@ axiom|n|公理
 axiomatic|a|不言自明的
 axis|n|軸;軸線
 axle|t|車軸;輪軸
+axolotl|t|六角恐龍;墨西哥鈍口螈
 axon|n|軸突
+aye|o|是;贊成
 azalea|n|杜鵑花
 Azerbaijan|l|亞塞拜然
 azimuth|n|方位角
@@ -1483,6 +1535,8 @@ babysit|v|當保姆;看小孩
 baccarat|n|百家樂
 Bach|h|巴哈
 bachelor|h|單身漢;學士
+bachelorette|h|單身女子
+bachelorette party|n|女生告別單身派對
 bacillus|n|桿菌
 back up|p|備份;支持
 back-end|n|後端
@@ -1523,6 +1577,7 @@ bacteriophage|n|噬菌體
 bacterium|n|細菌
 bad-mannered|a|沒禮貌的
 badass|a|很酷的;厲害的
+baddie|h|壞人;反派
 badger|t|獾
 badlands|l|荒原
 badmouth|v|說壞話
@@ -1531,6 +1586,7 @@ baffle|v|使困惑;難倒
 baffled|a|困惑
 bafflement|n|困惑
 baffling|a|令人費解的
+baggie|t|小塑膠袋
 baggy|a|寬鬆的
 Baghdad|l|巴格達
 bagpipe|t|風笛
@@ -1544,6 +1600,7 @@ bailout|n|紓困
 bait|t|餌;誘餌
 baked|a|烘烤的
 bakelite|n|電木
+bakeware|n|烘焙器具
 baklava|t|果仁蜜餅
 balanced|a|均衡;平衡
 bald|a|禿頭的
@@ -1560,14 +1617,17 @@ ball|t|球;舞會
 ball-shaped|a|球形的
 ballad|n|民謠;抒情歌
 ballast|n|壓艙物
+ballerina|h|芭蕾女伶
 ballistic|a|彈道的
 ballistics|n|彈道學
 ballot box|t|票箱
+ballpark|l|棒球場
 ballpoint|t|原子筆
 ballroom|n|宴會廳;舞廳
 balm|t|香膏;藥膏
 balmy|a|溫暖宜人的
-balsamic vinegar|n|巴薩米克醋
+balsamic|t|巴薩米克醋
+balsamic vinegar|t|巴薩米克醋;義大利黑醋
 Baltic|a|波羅的海的
 Baltic Sea|l|波羅的海
 balustrade|n|欄杆
@@ -1746,10 +1806,12 @@ beet|t|甜菜
 Beethoven|h|貝多芬
 beetroot|t|甜菜根
 befall|v|降臨;發生在
+befitting|a|相稱的;合適的
 beforehand|o|事先;預先
 befriend|v|和…做朋友
 befuddled|a|糊塗的
 beg|v|乞求;懇求
+beget|v|招致;產生
 beggar|h|乞丐
 beginning|n|開始;開頭
 beginnings|n|開端
@@ -1766,6 +1828,7 @@ behead|v|斬首;砍頭
 behemoth|n|龐然大物
 behest|n|要求;吩咐
 behold|v|看見
+beholden|a|受惠於;虧欠的
 beignet|n|法式甜甜圈
 Beijing|l|北京
 being|n|存在;生命
@@ -1799,6 +1862,7 @@ beloved|a|心愛的;摯愛的
 beltfish|t|白帶魚
 beluga|n|白鯨
 bemoan|v|哀嘆
+bemuse|v|使困惑
 bemused|a|困惑的
 bemusedly|o|困惑地
 bemusement|n|困惑
@@ -1820,6 +1884,7 @@ Bengali|n|孟加拉語;孟加拉人
 Benin|l|貝南
 benumb|v|使麻木
 benzene|n|苯
+benzine|t|去漬油;揮發油
 bequeath|v|遺贈;遺留
 bequest|n|遺贈;遺產
 berate|v|嚴厲斥責;痛罵
@@ -1840,6 +1905,7 @@ beset|v|困擾
 beside|o|在…旁邊
 besides|o|此外;除了
 besiege|v|圍攻;圍困
+bespectacled|a|戴眼鏡的
 bespoke|a|量身訂做的
 best|a|最好的
 best-dressed|a|最會穿的
@@ -1858,6 +1924,7 @@ betrothal|n|訂婚
 betrothed|a|已訂婚的
 better late than never|p|遲到總比不到好;晚做總比不做好
 betting|n|下注;賭博
+bevel|n|斜邊;斜面
 bevy|n|一群
 bewail|v|哀嘆
 beware|v|當心;小心
@@ -1880,11 +1947,14 @@ bibimbap|t|石鍋拌飯
 biblical|a|聖經的
 bibliographic|a|書目的
 bibliography|n|參考書目
+bibliophile|h|愛書人
 bicameral|a|兩院制的
 bicarbonate|n|碳酸氫鹽
 bicentennial|n|兩百週年
+bicep|n|二頭肌
 biceps|n|二頭肌
 bicker|v|鬥嘴;吵嘴
+bicyclist|h|自行車騎士
 bid|v|出價;投標
 bidding|n|投標;出價
 bide|v|等待
@@ -1893,6 +1963,7 @@ bidirectional|a|雙向的
 biennale|n|雙年展
 biennial|a|兩年一次的
 biennially|o|每兩年一次
+bifocal|a|雙光的
 bifocals|t|雙光眼鏡
 bifold|a|對折的
 bifurcation|n|分岔
@@ -1907,6 +1978,7 @@ bigotry|n|偏執;偏見
 bigwig|h|大人物
 bijou|a|小巧精緻的
 biker|h|機車騎士
+bikeway|l|自行車道
 biking|n|騎單車
 bilateral|a|雙邊的;雙方的
 bilaterally|o|雙邊地
@@ -1932,6 +2004,7 @@ biochemical|a|生化的
 biochemist|h|生物化學家
 biochemistry|n|生物化學
 biodegradable|a|可生物分解的
+biodegradation|n|生物分解
 biodiesel|n|生質柴油
 biodiversity|n|生物多樣性
 biofuel|n|生質燃料
@@ -1944,6 +2017,7 @@ bioluminescence|n|生物發光
 biomass|n|生質;生物質
 biomechanics|n|生物力學
 biomedical|a|生物醫學的
+biometric|a|生物辨識的
 bionic|a|仿生的
 bionics|n|仿生學
 biopsy|n|切片檢查
@@ -1953,6 +2027,7 @@ biotechnology|n|生物科技
 bipartisan|a|兩黨的
 bipartisanship|n|兩黨合作
 bipedal|a|兩足的
+bipedalism|n|雙足行走
 biplane|n|雙翼飛機
 bipolar|a|雙極的;躁鬱症的
 birch|t|樺樹;白樺
@@ -1962,6 +2037,7 @@ birdsong|n|鳥鳴
 birdwatching|n|賞鳥
 Birmingham|l|伯明罕
 birthdate|n|出生日期
+birthing|n|分娩
 birthmark|n|胎記
 birthplace|n|出生地
 birthright|n|與生俱來的權利
@@ -2074,6 +2150,7 @@ blossom|n|花;開花
 blot|n|汙漬;墨漬
 blotch|n|斑點
 blow-dry|v|吹乾
+blower|t|鼓風機;吹葉機
 blowfish|t|河豚
 blowout|n|爆胎;大勝
 blowpipe|t|吹箭筒
@@ -2086,6 +2163,7 @@ blue-green|a|藍綠色的
 bluebell|n|藍鈴花
 bluebird|n|藍鳥
 bluefin tuna|n|黑鮪魚
+bluegrass|n|藍草音樂
 blueprint|n|藍圖
 bluff|v|虛張聲勢;唬人
 bluffer|h|虛張聲勢的人
@@ -2119,17 +2197,20 @@ boba|n|粉圓;珍珠
 bobcat|n|山貓
 bobsled|t|雪車
 bobsleigh|n|雪車
+bode|v|預示;預兆
 bodhisattva|h|菩薩
 bodily|a|身體的
 body-building|n|健身
 body-hugging|a|貼身的
 bodybuilding|n|健美
 bodyguard|h|保鑣
+bodysuit|t|連身衣
 bodywork|n|車身
 Boeing|n|波音
 bog|n|沼澤
 bogey|n|柏忌
 bogeyman|h|妖怪
+boggle|v|吃驚;不知所措
 Bogotá|l|波哥大
 bogus|a|假的
 bohemian|a|波希米亞風的
@@ -2153,6 +2234,7 @@ bombast|n|誇大其詞
 bombastic|a|浮誇的
 bombastically|o|浮誇地
 bomber|t|轟炸機
+bombproof|a|防炸彈的
 bombshell|n|驚人的消息
 bonanza|n|意外之財
 bond|n|情感連結;債券
@@ -2176,6 +2258,7 @@ bookkeeping|n|簿記;記帳
 booklet|t|小冊子
 booklist|n|書單
 bookshelf|t|書架
+bookstall|l|書報攤;書攤
 bookworm|h|書蟲;書呆子
 boom|n|繁榮;爆炸聲
 boombox|t|手提音響
@@ -2318,6 +2401,7 @@ break the ice|p|打破僵局;破冰
 breakdance|n|霹靂舞
 breakdancing|n|霹靂舞
 breakdown|n|故障;崩潰
+breaker|t|斷路器;碎浪
 breakup|n|分手;解散
 breakwater|n|防波堤
 bream|t|鯛魚
@@ -2427,6 +2511,7 @@ brotherhood|n|兄弟情誼
 brotherly|a|兄弟般的
 brouhaha|n|騷動
 brow|n|眉毛;額頭
+browbeat|v|威嚇
 brownfield|n|工業廢棄地
 brownie|t|布朗尼
 brows|n|眉毛
@@ -2464,6 +2549,7 @@ bucolic|a|田園風光的
 bud|n|花苞;芽
 Budapest|l|布達佩斯
 Buddha|h|佛陀;佛
+budding|a|初露頭角的
 buddy|h|好兄弟;夥伴
 budge|v|動一下;讓步
 budgerigar|t|虎皮鸚鵡
@@ -2475,6 +2561,7 @@ buffer|n|緩衝;緩衝區
 buffoon|h|丑角;蠢蛋
 buffoonery|n|滑稽行為
 bug|n|蟲子;程式錯誤
+bugbear|n|令人頭痛的事
 buggy|t|嬰兒車;輕便馬車
 bugle|t|軍號;號角
 builder|h|建築工人;建商
@@ -2506,6 +2593,8 @@ bullshit|n|胡扯;鬼話
 bully|h|霸凌者;惡霸
 bum|h|遊手好閒的人;屁股
 bumblebee|t|熊蜂;大黃蜂
+bummed|a|失望的;沮喪的
+bummer|n|掃興的事
 bump|v|碰撞;撞到
 bumper|t|保險桿
 bumper-to-bumper|a|塞成一長排的
@@ -2516,6 +2605,7 @@ bun|t|小圓麵包;髮髻
 bunch|n|一串;一束
 bundle|n|一捆;一包
 bungalow|l|平房
+bungee|n|高空彈跳;彈力繩
 bungee jumping|n|高空彈跳
 bungle|v|搞砸
 bunion|n|拇趾外翻;拇囊炎
@@ -2550,6 +2640,7 @@ burn the midnight oil|p|挑燈夜戰;熬夜
 burned|a|燒焦的
 burner|t|爐頭;燃燒器
 burning|a|燃燒的
+burnished|a|磨亮的;光亮的
 burnout|n|倦怠;過勞
 burnt|a|燒焦的
 burp|v|打嗝
@@ -2564,6 +2655,7 @@ bushy|a|濃密的
 busily|o|忙碌地
 businesslike|a|公事公辦的
 businessperson|h|商務人士
+businesswoman|h|女商人;女企業家
 busker|h|街頭藝人
 bust|n|半身像;胸圍
 bustling|a|熱鬧;熙熙攘攘
@@ -2573,6 +2665,7 @@ butler|h|管家
 butt|n|屁股;菸蒂
 buttercup|t|毛茛
 buttermilk|t|酪乳;白脫牛奶
+butternut|t|奶油南瓜
 butternut squash|n|奶油南瓜
 buttery|a|奶油味的
 buttock|n|臀部
@@ -2615,6 +2708,7 @@ cabbie|h|計程車司機
 cable|t|電纜;纜線
 cacao|n|可可豆
 cache|n|快取;藏匿處
+cached|a|已快取的
 cachet|n|聲望
 cackle|v|咯咯笑
 cacophonous|a|刺耳的
@@ -2716,6 +2810,7 @@ canonize|v|封為聖人
 canopy|t|頂篷;樹冠層
 cant|n|空話;行話
 cantaloupe|t|哈密瓜
+cantata|n|清唱劇
 canteen|n|食堂;水壺
 canto|n|篇章
 Cantonese|n|粵語;廣東話
@@ -2911,6 +3006,7 @@ caviar|t|魚子醬
 cavity|n|蛀牙;洞
 cayenne|n|卡宴辣椒
 cayenne pepper|n|卡宴辣椒粉
+cayman|t|凱門鱷
 CE|n|西元
 cease|v|停止;終止
 ceaseless|a|不停的
@@ -2941,6 +3037,7 @@ centaur|n|半人馬
 centenarian|h|百歲人瑞
 centennial|n|百年紀念
 center|n|中心;中央
+centerpiece|n|餐桌擺飾;重點
 centigrade|n|攝氏
 central|a|中央的;核心的
 Central African Republic|l|中非共和國
@@ -2980,9 +3077,11 @@ cervix|n|子宮頸
 cesarean|n|剖腹產
 cesium|n|銫
 cessation|n|停止
+cession|n|割讓;讓與
 cesspit|n|汙水坑
 cesspool|n|化糞池;汙水坑
 cetacean|n|鯨豚類動物
+ceviche|t|檸檬汁醃生魚
 cha-cha|n|恰恰舞
 Chad|l|查德
 chafe|v|擦傷;磨破
@@ -2991,6 +3090,7 @@ chagrin|n|懊惱
 chai|n|印度奶茶
 chairman|h|主席;董事長
 chairperson|h|主席
+chaise|t|躺椅;貴妃椅
 chaise longue|t|貴妃椅;躺椅
 chakra|n|脈輪
 chalet|n|度假小屋
@@ -3049,6 +3149,7 @@ chaste|a|純潔的;貞潔的
 chastely|o|純潔地
 chastise|v|責罵;嚴懲
 chastity|n|貞潔
+chateau|l|城堡;莊園
 chatter|v|喋喋不休;嘰嘰喳喳
 chatterbox|h|話匣子;愛說話的人
 chatterer|h|話多的人
@@ -3199,6 +3300,7 @@ chunk|n|一大塊;大塊
 chunky|a|厚實的;大塊的
 churn|v|攪拌;翻攪
 churro|t|吉拿棒
+chute|n|滑道
 chutney|t|印度酸甜醬
 CIA|n|中央情報局
 ciabatta|t|巧巴達麵包
@@ -3219,6 +3321,7 @@ cinnabar|n|硃砂
 cipher|n|密碼
 circa|o|大約
 circadian rhythm|n|生理時鐘
+circuit breaker|t|斷路器
 circuitous|a|迂迴的;繞遠路的
 circuitry|n|電路
 circular|a|圓形的
@@ -3307,7 +3410,7 @@ cleave|v|劈開
 cleaver|t|剁刀;菜刀
 clef|n|譜號
 cleft|n|裂縫
-cleft lip|n|唇顎裂
+cleft lip|n|唇裂
 clench|v|握緊;咬緊
 Cleopatra|h|埃及豔后
 clergy|n|神職人員
@@ -3441,6 +3544,7 @@ coercively|o|強迫地
 coexist|v|共存;並存
 coexistence|n|共存
 coffeehouse|l|咖啡館
+coffers|n|金庫;國庫
 coffin|t|棺材
 cofounder|h|共同創辦人
 cog|n|齒輪
@@ -3797,6 +3901,7 @@ conical|a|圓錐形的
 conifer|n|針葉樹
 conjecture|n|推測;猜想
 conjoined|a|連體的
+conjoint|a|聯合的;共同的
 conjugal|a|夫妻的;婚姻的
 conjugate|v|做動詞變化
 conjunctiva|n|結膜
@@ -3986,6 +4091,7 @@ cooperatively|o|願意配合地
 coordinates|n|座標
 coordination|n|協調
 coordinator|h|協調員;統籌
+coot|t|白冠雞
 cop|h|警察;條子
 cope|v|應付;處理
 cope with|p|應付;處理
@@ -3995,9 +4101,11 @@ copilot|h|副駕駛
 copious|a|大量的;豐富的
 copiously|o|大量地
 copulate|v|交配;性交
+copycat|h|模仿者;學人精
 copyright|n|版權;著作權
 copywriter|h|文案
 copywriting|n|文案寫作
+coquette|h|賣弄風情的女子
 coquettish|a|賣弄風情的
 cord|t|細繩;電線
 cordial|a|熱誠;友好
@@ -4015,6 +4123,7 @@ cornea|n|角膜
 cornerstone|n|基石
 cornflakes|t|玉米片
 cornflour|n|玉米粉
+cornice|n|簷口;飛簷
 cornmeal|n|粗玉米粉
 cornstarch|t|玉米澱粉
 cornucopia|n|豐饒;豐富
@@ -4120,6 +4229,7 @@ covenant|n|盟約;契約
 coverage|n|報導;涵蓋範圍
 coveralls|t|連身工作服
 covered|a|有遮蔽的;被覆蓋的
+covering|n|覆蓋物
 coverlet|t|床罩
 covert|a|秘密的;暗中的
 covertly|o|秘密地
@@ -4212,6 +4322,7 @@ crematorium|n|火葬場
 crescendo|n|漸強
 crescent|n|新月
 crest|n|頂端;波峰;羽冠
+crested|a|有冠羽的
 crestfallen|a|垂頭喪氣的
 Cretaceous|n|白堊紀
 Crete|n|克里特島
@@ -4269,6 +4380,7 @@ crossbar|n|橫桿
 crossbow|t|弩;十字弓
 crossbreed|v|雜交
 crossfire|n|交叉火力
+crosshairs|n|十字準線
 crossing|n|路口;穿越道
 crossover|n|跨界;休旅車
 crossroad|n|十字路口
@@ -4333,6 +4445,7 @@ cubicle|n|隔間
 Cubism|n|立體派
 cuboid|n|長方體
 cuckoo|t|布穀鳥;杜鵑鳥
+cud|n|反芻的食物
 cuddle|v|擁抱;依偎
 cuddly|a|可愛得讓人想抱的
 cudgel|n|棍棒
@@ -4405,7 +4518,7 @@ custody|n|監護權;拘留
 custom-made|a|訂做的;客製化的
 customarily|o|習慣上
 customary|a|習慣上的;慣例的
-customizable|a|可客製化的
+customizable|a|可自訂的
 customization|n|客製化
 customize|v|客製化;訂做
 customized|a|客製化的
@@ -4435,6 +4548,7 @@ cyber-attack|n|網路攻擊
 cyberattack|n|網路攻擊
 cyberbullying|n|網路霸凌
 cybercrime|n|網路犯罪
+cybernetic|a|控制論的
 cybernetics|n|控制論
 cyberpunk|n|賽博龐克
 cybersecurity|n|網路安全;資安
@@ -4480,17 +4594,20 @@ dabbler|h|半吊子
 dachshund|t|臘腸狗
 daddy|h|爸爸;爹地
 daffodil|t|黃水仙;水仙花
+daffy|a|傻氣的
 daft|a|傻的
 dagger|t|匕首;短劍
 dahlia|t|大理花
 daikon|t|白蘿蔔
 daintily|o|秀氣地
 dainty|a|嬌小的;精緻的
+daiquiri|t|黛克瑞調酒
 dairy|n|乳製品
 dais|n|講台
 Dalai Lama|h|達賴喇嘛
 dale|l|山谷
 Dallas|l|達拉斯
+dalliance|n|調情;嬉戲
 dally|v|拖拖拉拉
 Dalmatian|t|大麥町
 damaged|a|損壞的
@@ -4536,6 +4653,7 @@ dashboard|n|儀表板
 dashcam|t|行車記錄器
 dashing|a|瀟灑的
 dashingly|o|瀟灑地
+dastardly|a|卑鄙的
 data center|l|資料中心
 datacenter|l|資料中心
 dataset|n|資料集
@@ -4551,6 +4669,7 @@ dauntless|a|無畏的
 dawdle|v|拖拖拉拉;磨蹭
 day-by-day|o|一天一天地
 day-to-day|a|日常的
+daybed|t|沙發床
 daybreak|n|黎明;破曉
 daycare|n|托兒所
 daydream|n|白日夢;做白日夢
@@ -4589,6 +4708,7 @@ deathbed|n|臨終
 deathly|a|死一般的
 debacle|n|潰敗
 debase|v|貶低
+debasement|n|貶低;貶值
 debatable|a|有爭議的
 debatably|o|有爭議地
 debater|h|辯論者
@@ -4606,6 +4726,7 @@ debug|v|除錯
 debunk|v|揭穿
 debut|n|出道;首次亮相
 debut album|n|首張專輯
+debutante|h|初入社交圈的少女
 decadence|n|頹廢
 decadent|a|頹廢的;墮落的
 decadently|o|頹廢地
@@ -4632,6 +4753,7 @@ deceptive|a|騙人的;造成假象的
 deceptively|o|騙人地
 decibel|n|分貝
 decidedly|o|明顯地;果斷地
+decider|n|決勝局;決定者
 deciduous|a|落葉的
 decimal|n|小數;十進位的
 decipher|v|破解;辨認
@@ -4683,6 +4805,7 @@ deduction|n|扣除;推論
 deductive|a|演繹的
 deed|n|行為;事蹟;契約
 deem|v|認為;視為
+deep learning|n|深度學習
 deep-fried|a|油炸的
 deep-fry|v|油炸
 deep-rooted|a|根深蒂固的
@@ -4735,7 +4858,9 @@ degeneration|n|退化
 degenerative|a|退化性的
 degradation|n|惡化;貶低
 degrade|v|貶低;使惡化
+degreaser|t|去油劑
 dehumanization|n|去人性化
+dehumanize|v|使失去人性
 dehumanizing|a|不人道的
 dehydrate|v|脫水
 dehydrated|a|脫水的
@@ -4839,6 +4964,7 @@ dentures|t|假牙
 denunciation|n|譴責
 Denver|l|丹佛
 deodorize|v|除臭
+deodorizer|t|除臭劑
 deoxygenated|a|缺氧的
 depend on|p|取決於;依靠
 dependable|a|可靠;可信賴
@@ -5010,6 +5136,7 @@ dextrose|n|葡萄糖
 dharma|n|佛法
 diabetic|h|糖尿病患者
 diabolo|t|扯鈴
+diadem|t|冠冕;頭冠
 diagnose|v|診斷
 diagnosis|n|診斷
 diagnostic|a|診斷的
@@ -5045,6 +5172,7 @@ die-hard|a|死忠的;死硬派的
 diehard|a|死忠的
 diesel|n|柴油
 dietary|a|飲食的
+dieter|h|節食的人
 dieting|n|節食
 dietitian|h|營養師
 differ|v|不同;相異
@@ -5072,12 +5200,14 @@ digitize|v|數位化
 dignified|a|有尊嚴的;莊重
 dignitary|h|顯要人物
 dignity|n|尊嚴
+digraph|n|二合字母
 digress|v|離題
 digression|n|離題;題外話
 dike|n|堤防
 dilapidated|a|破舊的;年久失修的
 dilapidation|n|破舊
 dilated|a|擴張的
+dilation|n|擴張
 dilatory|a|拖延的;慢吞吞的
 dilemma|n|兩難;進退兩難
 diligence|n|勤奮;勤勉
@@ -5105,6 +5235,7 @@ dine|v|用餐
 diner|n|小餐館;用餐的人
 dinghy|t|小艇
 dingo|n|澳洲野犬
+dingy|a|昏暗骯髒的
 dinner party|n|晚宴
 diocese|n|教區
 diode|t|二極體
@@ -5246,6 +5377,7 @@ dismal|a|慘淡;陰沉
 dismally|o|慘淡地
 dismantle|v|拆除;拆解
 dismay|n|沮喪;驚愕
+dismayed|a|驚愕的;沮喪的
 dismember|v|肢解
 dismiss|v|解僱;不予理會;解散
 dismissal|n|解僱;駁回
@@ -5408,6 +5540,9 @@ doff|v|脫下
 dog-eat-dog|a|弱肉強食的
 Dogecoin|n|狗狗幣
 dogfight|n|空中纏鬥
+dogfish|t|角鯊
+dogged|a|頑強的
+doggedly|o|頑強地
 doggie|t|狗狗
 doghouse|t|狗屋
 dogma|n|教條
@@ -5422,6 +5557,7 @@ dojo|n|道場
 dole|n|救濟金
 doleful|a|悲傷的
 dollhouse|t|娃娃屋
+dollop|n|一團;一坨
 dolly|t|手推車
 dolomite|n|白雲石
 domain|n|領域;網域
@@ -5489,6 +5625,7 @@ doubtfully|o|懷疑地
 doubtless|o|無疑地;必定
 doula|h|陪產員
 dove|t|鴿子
+dovetail|v|吻合;互相配合
 dovish|a|鴿派的
 down|o|向下;在下面
 down-to-earth|a|務實的;接地氣的
@@ -5581,7 +5718,10 @@ drop|v|掉落;下降
 drop by|p|順道拜訪
 drop off|p|放下;送到
 drop out|p|輟學;退出
+drop-down|a|下拉式的
 drop-off|n|下車處;下降
+dropdown|a|下拉式的
+dropdown menu|n|下拉式選單
 droplet|n|飛沫;小水滴
 dropout|h|中輟生
 dropper|t|滴管
@@ -5632,6 +5772,7 @@ due to|p|由於;因為
 duel|n|決鬥;對決
 dues|n|會費
 duet|n|二重唱;二重奏
+duffel|t|旅行袋
 duffel bag|t|旅行袋
 duffle bag|t|圓筒旅行袋
 dugout|n|球員休息區;獨木舟
@@ -5728,6 +5869,7 @@ earlier|o|更早;稍早
 earlobe|n|耳垂
 early riser|p|早起的人
 early stage|n|初期
+earmuff|t|耳罩
 earmuffs|t|耳罩
 earner|h|賺錢的人
 earnest|a|認真;誠摯
@@ -5767,6 +5909,7 @@ eatery|n|小餐館
 eave|n|屋簷
 eaves|n|屋簷
 eavesdrop|v|偷聽;竊聽
+eavesdropper|h|偷聽者
 ebb|v|衰退;退潮
 Ebola|n|伊波拉病毒
 ebony|n|黑檀木;烏木
@@ -5860,6 +6003,8 @@ eggshell|t|蛋殼
 ego|n|自我;自尊心
 egocentric|a|自我中心的
 egoism|n|利己主義
+egoist|h|自我中心的人
+egoistic|a|自我中心的
 egomania|n|極端自我中心
 egomaniac|h|自大狂
 egotism|n|自我中心
@@ -5872,6 +6017,7 @@ Egypt|l|埃及
 Egyptian|h|埃及人;埃及的
 Egyptology|n|埃及學
 Eid|n|開齋節
+eidetic|a|過目不忘的
 Eiffel Tower|l|艾菲爾鐵塔
 eigenvalue|n|特徵值
 eigenvector|n|特徵向量
@@ -5885,6 +6031,7 @@ ejaculate|v|射精
 ejaculation|n|射精
 eject|v|彈出;驅逐
 ejection|n|彈出;驅逐
+eke|v|勉強維持
 eke out|v|勉強維持
 El Salvador|l|薩爾瓦多
 elaborate|a|精心製作的;詳細說明
@@ -5959,6 +6106,7 @@ elucidate|v|闡明;說明
 elucidation|n|闡明
 elude|v|躲避;想不起
 elusive|a|難以捉摸;難以找到
+elven|a|精靈的
 emaciated|a|骨瘦如柴的;憔悴的
 emanate|v|散發;來自
 emanation|n|散發
@@ -5996,6 +6144,7 @@ emergence|n|出現;興起
 emergent|a|新興的
 emerging|a|新興的
 emeritus|a|榮譽退休的
+emery board|t|指甲銼刀
 emigrant|h|移居國外的人;移民
 emigrate|v|移居國外;移民
 emigration|n|移居國外
@@ -6038,6 +6187,7 @@ emulator|n|模擬器
 emulsify|v|乳化
 emulsion|n|乳液
 enable|v|使能夠;啟用
+enabler|h|縱容者;促成者
 enact|v|制定;頒布
 enactment|n|制定
 enamel|n|琺瑯;牙釉質
@@ -6066,6 +6216,7 @@ encore|n|安可
 encounter|v|遇到;遭遇
 encouraged|a|受到鼓舞的
 encouragement|n|鼓勵
+encourager|h|鼓勵者
 encouraging|a|鼓舞人心;令人振奮
 encouragingly|o|鼓舞人心地
 encroach|v|侵占;侵蝕
@@ -6144,6 +6295,7 @@ enlightenment|n|啟蒙;開悟
 enlist|v|入伍;爭取
 enlistment|n|入伍
 enliven|v|使有生氣
+enmeshed|a|糾纏的;被捲入的
 enmity|n|敵意;仇恨
 ennui|n|倦怠;厭倦
 enormity|n|巨大;嚴重性
@@ -6173,6 +6325,7 @@ entertaining|a|有娛樂性;有趣
 entertainingly|o|有娛樂性地
 entertainment|n|娛樂
 enthalpy|n|焓
+enthrall|v|迷住;使著迷
 enthralled|a|著迷的;入迷的
 enthusiasm|n|熱忱;熱情
 enthusiast|h|愛好者;狂熱者
@@ -6224,9 +6377,11 @@ envoy|h|使者;特使
 enzymatic|a|酵素的
 enzyme|n|酵素
 eon|n|漫長的時間
+eosinophil|n|嗜酸性白血球
 epaulet|n|肩章
 epaulette|n|肩章
 ephedrine|n|麻黃素
+ephemera|n|短暫的事物
 ephemeral|a|短暫的;轉瞬即逝的
 epic|a|史詩般的;史詩
 epicenter|n|震央
@@ -6283,12 +6438,14 @@ eradicate|v|根除;消滅
 eradication|n|根除
 erasable|a|可擦掉的
 erase|v|擦掉;刪除
+erasure|n|抹除;刪除
 erect|v|豎立;建造
 erection|n|勃起;建造
 ergo|o|因此
 ergonomic|a|符合人體工學的
 ergonomically|o|符合人體工學地
 ergonomics|n|人體工學
+ergot|n|麥角菌
 erhu|t|二胡
 Eritrea|l|厄利垂亞
 ermine|n|白鼬;貂皮
@@ -6305,6 +6462,7 @@ erratically|o|不規律地
 erroneous|a|錯誤的
 erroneously|o|錯誤地
 error|n|錯誤
+error-free|a|無誤的
 ersatz|a|代用的
 erstwhile|a|從前的
 erudite|a|博學的
@@ -6380,6 +6538,7 @@ ethylene|n|乙烯
 etiology|n|病因學
 etiquette|n|禮儀;禮節
 etymological|a|詞源的
+etymologist|h|詞源學家
 etymology|n|詞源;語源學
 EU|n|歐盟
 eucalyptus|t|尤加利樹
@@ -6474,6 +6633,7 @@ exceedingly|o|極其;非常
 excel|v|擅長;表現突出
 excellence|n|優秀;卓越
 excellently|o|優異地
+excepting|o|除了…之外
 exception|n|例外
 exceptional|a|卓越;非凡;例外的
 exceptionally|o|格外;異常地
@@ -6509,6 +6669,7 @@ execute|v|執行;處決
 execution|n|執行;處決
 executioner|h|劊子手
 executive|h|高階主管;行政的
+executor|h|遺囑執行人
 exemplar|n|典範
 exemplary|a|模範的;堪為楷模
 exemplify|v|是典型的例子;舉例說明
@@ -6529,6 +6690,7 @@ exhaustive|a|徹底;詳盡無遺
 exhaustively|o|徹底地
 exhibit|v|展出;展示
 exhibitionist|h|暴露狂
+exhibitor|h|參展商
 exhilarating|a|令人振奮;刺激
 exhilaratingly|o|令人振奮地
 exhort|v|勸告;敦促
@@ -6540,6 +6702,7 @@ existentialism|n|存在主義
 existing|a|現有的;現存的
 exodus|n|大批離開
 exonerate|v|證明…無罪;洗刷冤屈
+exoplanet|n|系外行星
 exorbitant|a|過高的
 exorbitantly|o|過高地
 exorcise|v|驅魔;驅除
@@ -6665,6 +6828,7 @@ exuberant|a|充滿活力的;興高采烈的
 exuberantly|o|充滿活力地
 exude|v|散發;滲出
 exult|v|狂喜
+exultant|a|歡欣鼓舞的
 exultation|n|狂喜
 exurb|n|遠郊
 eye-catching|a|引人注目的;搶眼的
@@ -6682,6 +6846,7 @@ eyewear|n|眼鏡類
 eyewitness|h|目擊者
 fab|a|極好的
 fable|n|寓言
+fabled|a|傳說中的
 fabricate|v|捏造;製造
 fabrication|n|捏造;製造
 fabulous|a|極好;美妙
@@ -6710,6 +6875,8 @@ factual|a|事實的
 faculty|n|全體教職員;學院;能力
 fad|n|一時的流行;風潮
 fade|v|褪色;逐漸消失
+fade-in|n|淡入
+fade-out|n|淡出
 faded|a|褪色的
 Fahrenheit|n|華氏
 failed|a|失敗的
@@ -6731,6 +6898,7 @@ faithless|a|不忠的
 fajita|t|墨西哥烤肉捲
 fake|a|假的;冒牌的
 faker|h|騙子;冒充者
+fakery|n|造假
 falafel|t|炸鷹嘴豆泥球
 falcon|t|獵鷹;隼
 fall apart|p|崩潰;散掉
@@ -6748,6 +6916,7 @@ falsification|n|偽造;竄改
 falsify|v|偽造
 falter|v|動搖;支支吾吾
 fame|n|名聲;名氣
+famed|a|著名的
 familial|a|家族的
 familiar|a|熟悉的
 familiar-looking|a|眼熟的
@@ -6832,6 +7001,7 @@ favorable|a|有利;贊同的
 favorably|o|有利地;讚許地
 favoritism|n|偏袒
 fawn|t|小鹿;淺黃褐色
+fawning|a|諂媚的
 fax|n|傳真
 faze|v|使慌亂
 FBI|n|聯邦調查局
@@ -6847,6 +7017,7 @@ feasible|a|可行的
 feasibly|o|可行地
 feast|n|盛宴;大餐
 feat|n|壯舉;功績
+feathered|a|有羽毛的
 feature|n|特色;功能
 featured|a|精選的;主打的
 featureless|a|毫無特色的
@@ -6860,6 +7031,7 @@ fecundity|n|繁殖力
 federal|a|聯邦的
 federalism|n|聯邦制
 federalist|h|聯邦主義者
+federally|o|由聯邦
 federated|a|聯邦的
 federation|n|聯邦;聯盟
 fedora|t|軟呢帽
@@ -6890,6 +7062,7 @@ feminist|h|女性主義者
 femme fatale|h|蛇蠍美人
 femoral|a|股骨的
 femur|n|股骨
+fencer|h|擊劍選手
 fencing|n|擊劍;圍欄
 fend off|v|擋開
 fender|t|擋泥板;葉子板
@@ -6921,6 +7094,7 @@ fester|v|化膿;惡化
 festive|a|節慶的;歡樂的
 festively|o|喜氣洋洋地
 festivities|n|慶祝活動
+festivity|n|慶祝活動
 festoon|v|用彩帶裝飾
 feta|t|菲達起司
 fetch|v|去拿來
@@ -6938,6 +7112,7 @@ feudal|a|封建的
 feudalism|n|封建制度
 feverish|a|發燒的;狂熱的
 feverishly|o|拚命地
+fez|t|土耳其氈帽
 fiasco|n|慘敗
 fiat|n|法令;命令
 fib|n|小謊
@@ -6953,6 +7128,7 @@ fickle|a|善變的;反覆無常的
 fiction|n|小說;虛構
 fictional|a|虛構的
 fictitious|a|虛構的
+ficus|t|榕樹
 fiddle|t|小提琴
 fiddler|h|小提琴手
 fiddly|a|瑣碎麻煩的
@@ -7025,6 +7201,7 @@ fine-grained|a|細緻的
 finely|o|細細地;精細地
 finesse|n|技巧;手腕
 finest|a|最好的
+fingerling|t|魚苗
 fingerprint|n|指紋
 fingertip|n|指尖
 finicky|a|挑剔的
@@ -7086,10 +7263,14 @@ fitting|a|恰當;合適;試穿
 fittingly|o|恰當地
 five-star|a|五星級的
 fivefold|a|五倍的
+fiver|n|五元鈔票
+fixable|a|可修復的
 fixated|a|執著的;沉迷的
 fixation|n|執著;固定
 fixed|a|固定的
 fixedly|o|目不轉睛地
+fixer|h|打通關節的人
+fixer-upper|l|待整修的房子
 fixings|n|配料
 fixture|n|固定裝置;固定班底
 fizz|n|氣泡;嘶嘶聲
@@ -7128,6 +7309,7 @@ flat tire|n|爆胎
 flat-chested|a|平胸的
 flatbread|t|薄餅
 flatfish|t|比目魚
+flatiron|t|熨斗
 flatly|o|斷然地
 flatmate|h|室友
 flatness|n|平坦
@@ -7233,11 +7415,13 @@ flushable|a|可沖入馬桶的
 flustered|a|慌張的;手忙腳亂的
 flutter|v|飄動;振翅
 flux|n|流動;變動;助焊劑
+flyaway|a|毛躁的
 flyby|n|飛越
 flyer|t|傳單
 flying|n|飛行
 flyover|n|高架道路
 flyswatter|t|蒼蠅拍
+flyweight|n|蠅量級
 flywheel|n|飛輪
 foal|t|小馬
 foam|n|泡沫
@@ -7251,6 +7435,7 @@ foehn|n|焚風
 foghorn|n|霧笛
 foible|n|小缺點
 foil|t|箔紙;鋁箔紙;挫敗
+foist|v|強加;硬塞
 folding|a|摺疊式的
 folding chair|p|摺疊椅
 foliage|n|樹葉;葉子
@@ -7328,6 +7513,7 @@ foreclosure|n|法拍
 forefather|h|祖先
 forefront|n|最前線
 forego|v|放棄
+foregone|a|必然的;預料中的
 foreground|n|前景
 forehand|n|正手拍
 foreleg|n|前腿
@@ -7419,7 +7605,9 @@ four-dimensional|a|四維的
 fourfold|a|四倍的
 fourteenth|a|第十四
 fowl|t|家禽
+foxglove|t|毛地黃
 foxhole|n|散兵坑
+foxtail|t|狗尾草
 foxtrot|n|狐步舞
 foxy|a|狡猾的;性感的
 foyer|n|門廳;大廳
@@ -7441,6 +7629,7 @@ framed|a|裱框的
 framework|n|架構;框架
 franc|n|法郎
 France|l|法國
+franchising|n|加盟經營
 frank|a|坦率;直率
 Frankenstein|h|科學怪人
 Frankfurt|l|法蘭克福
@@ -7566,11 +7755,14 @@ fulfill|v|履行;實現
 fulfilled|a|滿足;有成就感的
 fulfilling|a|令人滿足;有成就感的
 fulfillment|n|成就感;實現;滿足
+full screen|n|全螢幕
 full-bodied|a|濃郁的;醇厚的
 full-length|a|全長的;全身的
+full-screen|a|全螢幕的
 full-size|a|全尺寸的;原尺寸的
 fullback|h|後衛
 fullness|n|飽足感;豐滿
+fullscreen|a|全螢幕的
 fully|o|完全地;充分地
 fulsome|a|過分恭維的
 fulsomely|o|過分恭維地
@@ -7596,6 +7788,7 @@ funk|n|放克音樂
 funky|a|時髦有個性的
 funnel|t|漏斗
 funnily|o|奇怪的是
+furigana|n|振假名;漢字注音
 furiously|o|狂怒地;猛烈地
 furlough|n|無薪假;休假
 furnace|t|火爐;熔爐
@@ -7627,7 +7820,9 @@ futurist|h|未來學家
 futuristic|a|未來感的
 fuzz|n|細毛;絨毛
 fuzzily|o|模糊地
+fuzziness|n|模糊
 fuzzy|a|模糊;毛茸茸
+gab|v|閒聊;嘮叨
 gabby|a|愛說話的
 gable|n|山牆
 Gabon|l|加彭
@@ -7730,6 +7925,7 @@ gauntlet|n|長手套;嚴峻考驗
 gauze|t|紗布
 gavel|t|議事槌;法槌
 gawk|v|呆呆地看
+gawker|h|看熱鬧的人
 gawky|a|笨拙的
 gay|a|同性戀的
 Gaza|l|加薩
@@ -7849,14 +8045,17 @@ get the hang of|p|抓到訣竅;上手
 get through|p|熬過;度過
 get-together|n|聚會
 getaway|n|短期度假;逃走
+getup|n|裝扮
 geyser|n|間歇泉
 Ghana|l|迦納
 ghastly|a|可怕的
 ghee|n|酥油
 gherkin|t|醃黃瓜
 ghetto|n|貧民區
+ghosting|n|搞失蹤;已讀不回
 ghostly|a|鬼一般的
 ghostwrite|v|代筆
+ghostwriter|h|影子寫手;代筆人
 ghoul|n|食屍鬼
 ghoulish|a|陰森可怕的
 giant|h|巨人;巨大的
@@ -7947,6 +8146,7 @@ glitter|v|閃閃發光;亮粉
 glittering|a|閃閃發光的
 glitteringly|o|閃閃發光地
 glittery|a|閃亮的
+glitz|n|浮華;光鮮亮麗
 glitzy|a|華麗的
 gloat|v|幸災樂禍;洋洋得意
 globalize|v|全球化
@@ -7964,6 +8164,7 @@ glory|n|光榮;榮耀
 gloss|n|光澤;唇蜜
 glossary|n|詞彙表;術語表
 glossy|a|有光澤的;光滑的
+glottis|n|聲門
 glow|v|發光;散發光芒
 glow-worm|t|螢火蟲
 glower|v|怒視
@@ -7988,6 +8189,8 @@ glycerin|n|甘油
 glycerine|n|甘油
 glycerol|n|甘油
 glycogen|n|肝醣
+glycolysis|n|糖解作用
+glycoprotein|n|醣蛋白
 glyph|n|字形
 glyphosate|n|嘉磷塞
 gnarled|a|扭曲多節的
@@ -8017,15 +8220,18 @@ goblet|t|高腳杯
 goblin|h|哥布林;小妖精
 gobsmacked|a|目瞪口呆的
 goby|n|蝦虎魚
+godchild|h|教子女
 goddaughter|h|乾女兒;教女
 goddess|h|女神
 godfather|h|教父
 godless|a|不信神的
+godly|a|虔誠的
 godmother|h|教母
 godparent|h|教父母
 godsend|n|及時雨
 godson|h|教子
 Godzilla|h|哥吉拉
+gofer|h|跑腿的人
 goggles|t|護目鏡;蛙鏡
 going|o|正要去;進行
 going to|p|將要;打算
@@ -8066,6 +8272,7 @@ gorgeous|a|美極了;華麗
 gorgeously|o|華麗地
 gory|a|血腥的
 gosh|o|天哪
+goshawk|t|蒼鷹
 gosling|n|小鵝
 gospel|n|福音
 gospel music|n|福音音樂
@@ -8075,6 +8282,7 @@ gossipy|a|愛八卦的
 goth|n|哥德風
 Gothic|a|哥德式的
 gotta|o|必須;得
+gouache|n|水粉顏料
 gouda|t|高達起司
 gouge|v|挖;敲竹槓
 goulash|n|匈牙利燉牛肉
@@ -8087,6 +8295,7 @@ governess|h|女家庭教師
 government-run|a|政府經營的
 governmental|a|政府的
 governor|h|州長;省長
+governorship|n|州長職位
 gown|t|禮服;長袍
 GPS|n|全球定位系統
 grab|v|抓住;搶
@@ -8115,6 +8324,7 @@ Granada|l|格拉納達
 granary|n|糧倉;穀倉
 grand|a|宏偉;盛大
 Grand Canyon|l|大峽谷
+grandchild|h|孫子女
 grandchildren|h|孫子女
 granddad|h|爺爺;外公
 grandeur|n|宏偉;壯麗
@@ -8269,6 +8479,7 @@ grubby|a|髒兮兮的
 grudge|n|怨恨;積怨
 grudgingly|o|不情願地
 gruel|n|稀飯
+grueling|a|累人的;艱苦的
 gruesome|a|可怕;恐怖
 gruesomely|o|可怕地
 gruff|a|粗聲粗氣的
@@ -8287,11 +8498,13 @@ guard|h|警衛;守衛
 guarded|a|有戒心的;謹慎的
 guardedly|o|有戒心地
 guardian|h|監護人;守護者
+guardianship|n|監護權
 guardrail|n|護欄
 Guatemala|l|瓜地馬拉
 gubernatorial|a|州長的
 guerrilla|h|游擊隊;游擊隊員
 guerrilla warfare|n|游擊戰
+guesstimate|n|粗略估計
 guesswork|n|猜測
 guestbook|n|留言簿
 guffaw|v|哈哈大笑
@@ -8347,6 +8560,7 @@ guttural|a|喉音的
 guy|h|傢伙;男人
 Guyana|l|蓋亞那
 guzzle|v|大口喝
+guzzler|n|耗油的車;狂飲者
 gymnasium|n|體育館
 gymnast|h|體操選手
 gymnastic|a|體操的
@@ -8357,11 +8571,13 @@ gynecology|n|婦科
 gypsum|n|石膏
 gypsy|h|吉普賽人
 gyrate|v|旋轉;扭動
+gyration|n|旋轉;迴旋
 gyro|t|希臘旋轉烤肉捲
 gyroscope|t|陀螺儀
 H-bomb|n|氫彈
 habanero|n|哈瓦那辣椒
 habitable|a|可居住的
+habitant|h|居民
 habitat|n|棲息地
 habitation|n|居住
 habitual|a|習慣性的
@@ -8375,6 +8591,7 @@ haddock|n|黑線鱈
 Hades|n|冥府;黑帝斯
 hadn't|o|還沒;沒有
 hadrosaur|n|鴨嘴龍
+haft|t|刀柄
 hagfish|n|盲鰻
 haggard|a|憔悴的
 haggis|t|羊肉餡羊肚
@@ -8384,6 +8601,7 @@ hailstone|n|冰雹
 hailstorm|n|雹暴
 Hainan|l|海南
 hair-raising|a|令人毛骨悚然的
+hair-splitting|n|吹毛求疵;鑽牛角尖
 hairball|n|毛球
 haircare|n|護髮
 hairclip|t|髮夾
@@ -8408,6 +8626,7 @@ half-awake|a|半睡半醒的
 half-baked|a|不成熟的;考慮不周的
 half-cooked|a|半熟的
 half-hearted|a|半心半意的;敷衍的
+half-heartedly|o|敷衍地;半心半意地
 half-life|n|半衰期
 half-naked|a|半裸的
 half-price|a|半價的
@@ -8428,6 +8647,7 @@ hallucinogen|n|迷幻藥
 halo|n|光環;光暈
 halogen|n|鹵素
 halt|v|停止;停下
+halter|t|籠頭;繞頸上衣
 halterneck|n|繞頸露背
 Hamburg|l|漢堡
 hamlet|n|小村莊
@@ -8547,7 +8767,7 @@ hatch|v|孵化;孵出
 hatchback|n|掀背車
 hatchery|l|孵化場
 hatchet|t|小斧頭
-hatchling|n|剛孵化的幼獸
+hatchling|t|剛孵化的幼體
 hateful|a|可恨的
 hatefully|o|可恨地
 hater|h|酸民
@@ -8572,6 +8792,7 @@ hawkish|a|鷹派的
 hawthorn|n|山楂
 hay|n|乾草
 hayfield|l|乾草田
+hayloft|l|乾草棚
 haystack|n|乾草堆
 haywire|a|失控的
 hazard|n|危險;危害
@@ -8581,6 +8802,7 @@ haze|n|霾;薄霧
 hazel|n|榛樹;淡褐色
 hazelnut|t|榛果;榛子
 hazily|o|模糊地
+hazing|n|整新人;欺負新人
 hazmat|n|危險物質
 hazmat suit|t|防護衣
 hazy|a|霧濛濛;模糊
@@ -8677,6 +8899,7 @@ hectare|n|公頃
 hectic|a|忙亂;緊湊
 hedge|t|樹籬
 hedgehog|t|刺蝟
+hedgerow|n|樹籬
 hedonism|n|享樂主義
 hedonist|h|享樂主義者
 hedonistic|a|享樂主義的
@@ -8730,6 +8953,7 @@ hence|o|因此;所以
 henceforth|o|從此以後
 henchman|h|爪牙;親信
 henchmen|h|嘍囉;手下
+henhouse|l|雞舍
 henna|n|指甲花染料
 henpecked|a|怕老婆的
 heparin|n|肝素
@@ -8767,7 +8991,7 @@ heroine|h|女主角;女英雄
 heroism|n|英雄氣概
 heron|t|鷺鷥;蒼鷺
 herpes|n|皰疹
-herpes zoster|n|帶狀疱疹
+herpes zoster|n|帶狀皰疹
 herring|n|鯡魚
 herringbone|n|人字紋
 hers|o|她的
@@ -8784,6 +9008,7 @@ heterosexual|a|異性戀的
 heterosexuality|n|異性戀
 heuristic|a|啟發式的
 hew|v|砍劈
+hewn|a|砍劈而成的
 hex|n|詛咒
 hexadecimal|a|十六進位的
 hexagonal|a|六角形的
@@ -8899,6 +9124,7 @@ Ho Chi Minh City|l|胡志明市
 hoagie|n|潛艇堡
 hoard|v|囤積
 hoarder|h|囤積者
+hoarding|n|囤積;工地圍籬
 hoarse|a|沙啞;嘶啞
 hoarsely|o|沙啞地
 hoax|n|騙局;惡作劇
@@ -8907,11 +9133,13 @@ hobble|v|一瘸一拐地走
 hobbyist|h|業餘愛好者
 hobgoblin|h|小妖怪
 hobo|h|流浪漢
+hock|v|典當
 hockey|n|曲棍球;冰球
 hodgepodge|n|大雜燴
 hoe|t|鋤頭
-hog|t|豬;獨佔
+hog|t|豬;霸佔
 hogwash|n|胡說八道
+hoisin|t|海鮮醬
 hoisin sauce|n|海鮮醬
 hoist|v|吊起;升起
 hokey|a|老套的;做作的
@@ -8936,6 +9164,7 @@ Holocaust|n|猶太人大屠殺
 holographic|a|全息的
 holy|a|神聖
 homage|n|致敬;敬意
+home screen|n|主畫面
 home-grown|a|自家種的;本土的
 homebody|h|宅在家的人
 homecoming|n|返鄉;返校日
@@ -8984,6 +9213,7 @@ honorary|a|名譽的;榮譽的
 honorific|n|敬語
 Honshu|l|本州
 hood|n|兜帽;引擎蓋
+hooded|a|連帽的
 hoodlum|h|流氓;小混混
 hoodwink|v|欺騙
 hoof|n|蹄
@@ -8993,6 +9223,7 @@ hookup|n|一夜情;連接
 hooligan|h|流氓;足球流氓
 hooliganism|n|流氓行為
 hoop|t|籃框;箍;圈
+hoopla|n|大肆宣傳;喧鬧
 hoopoe|t|戴勝鳥
 hooray|o|萬歲;好耶
 hoot|v|鳴叫;按喇叭
@@ -9052,8 +9283,10 @@ hothouse|l|溫室
 hotkey|n|快速鍵
 hotline|n|熱線;專線
 hotly|o|激烈地
+hotness|n|熱度;辣度
 hotpot|t|火鍋
 hotspot|n|熱點
+hottie|h|辣妹;帥哥
 hound|t|獵犬
 hourly|a|每小時的
 housefly|t|家蠅;蒼蠅
@@ -9068,7 +9301,7 @@ Houston|l|休士頓
 hovel|l|破房子
 hover|v|盤旋;徘徊
 hovercraft|n|氣墊船
-how'd|p|怎麼會
+how'd|p|怎麼
 how's|o|怎麼樣
 how-to|n|教學指南
 howdy|o|你好
@@ -9083,11 +9316,13 @@ huckleberry|n|黑果
 huddle|v|擠在一起
 hue|n|色調
 huff|v|氣呼呼
+huffy|a|氣呼呼的
 hugely|o|極其
 huggable|a|讓人想抱的
 hula|n|草裙舞
 hula hoop|t|呼拉圈
 hulk|n|龐然大物
+hulking|a|龐大笨重的
 hull|n|船身;外殼
 hullabaloo|n|喧鬧;騷動
 hum|v|哼歌;嗡嗡作響
@@ -9150,6 +9385,7 @@ hutch|n|兔籠
 hyacinth|n|風信子
 hybrid|n|混合;混種
 hybridization|n|雜交
+hydra|t|九頭蛇;水螅
 hydrangea|t|繡球花
 hydrant|n|消防栓
 hydrate|v|補充水分
@@ -9178,6 +9414,7 @@ hymn|n|讚美詩;聖歌
 hymnal|t|讚美詩集
 hype|n|炒作;大肆宣傳
 hyped|a|興奮的
+hyper|a|亢奮的;過動的
 hyperactive|a|過動的
 hyperactivity|n|過動
 hyperbaric|a|高壓的
@@ -9210,6 +9447,7 @@ hypothalamus|n|下視丘
 hypothermia|n|失溫;體溫過低
 hypothetical|a|假設的;假設性的
 hypothetically|o|假設地
+hyrax|t|蹄兔
 hysterectomy|n|子宮切除術
 hysteria|n|歇斯底里
 hysterical|a|歇斯底里
@@ -9280,6 +9518,7 @@ igloo|t|冰屋
 igneous|a|火成的
 igneous rock|n|火成岩
 ignite|v|點燃;激起
+igniter|t|點火器
 ignition|n|點火;發動
 ignoble|a|卑鄙的
 ignominious|a|可恥的
@@ -9328,6 +9567,7 @@ imaginative|a|富有想像力
 imaginatively|o|富有想像力地
 imaging|n|成像
 imbalance|n|不平衡
+imbalanced|a|不平衡的
 imbecile|h|蠢蛋
 imbibe|v|喝;吸收
 imbue|v|灌輸;使充滿
@@ -9500,6 +9740,7 @@ in the nick of time|p|在最後一刻;及時
 in time|p|及時
 in turn|p|依序;輪流;進而
 in vain|p|白費力氣;徒勞無功
+in vitro|a|體外的
 in vitro fertilization|n|試管嬰兒
 in-depth|a|深入的
 in-laws|h|姻親;公婆
@@ -9533,6 +9774,7 @@ inboard|a|船內的
 inborn|a|天生的
 inbound|a|入境的;進站的
 inbreeding|n|近親繁殖;近親交配
+inbuilt|a|內建的
 Inca|h|印加人
 incalculable|a|無法估計的
 incandescence|n|白熾
@@ -9818,6 +10060,7 @@ informant|h|線民;消息提供者
 informative|a|資訊豐富;增廣見聞
 informed|a|有見識的;知情的
 informer|h|線民;告密者
+infraction|n|違規
 infrared|a|紅外線的
 infrastructure|n|基礎建設;基礎設施
 infrequent|a|不常見;罕見
@@ -9881,6 +10124,7 @@ ink|t|墨水
 inkjet|a|噴墨的
 inkjet printer|t|噴墨印表機
 inkling|n|些微察覺
+inkwell|t|墨水池
 inky|a|墨黑的
 inlaid|a|鑲嵌的
 inland|a|內陸的
@@ -9923,6 +10167,7 @@ inquisition|n|宗教裁判所;嚴厲盤問
 inquisitive|a|好問;好奇
 inquisitively|o|好問地
 inquisitiveness|n|好奇心
+inroad|n|進展;侵入
 inroads|n|進展
 insane|a|瘋狂;精神錯亂
 insanely|o|瘋狂地
@@ -9968,6 +10213,7 @@ insolently|o|傲慢無禮地
 insoluble|a|不溶的;無法解決的
 insolvency|n|破產;無力償債
 insolvent|a|破產的
+insouciance|n|漫不經心;滿不在乎
 inspect|v|檢查;視察
 inspection|n|檢查;視察
 inspector|h|檢查員;督察
@@ -9979,6 +10225,7 @@ inspiring|a|鼓舞人心;激勵人心
 inspiringly|o|鼓舞人心地
 instability|n|不穩定
 installation|n|安裝;裝置藝術
+installer|n|安裝程式;安裝人員
 instance|n|例子;實例
 instantaneous|a|瞬間的;即時的
 instantaneously|o|瞬間
@@ -9987,6 +10234,7 @@ instead|o|反而;改為
 instep|n|腳背
 instigate|v|煽動;唆使
 instigator|h|煽動者
+instill|v|灌輸;逐漸培養
 instinct|n|本能;直覺
 instinctive|a|本能的;直覺的
 instinctively|o|本能地;直覺地
@@ -10032,6 +10280,7 @@ intelligence|n|智力;情報
 intelligent|a|聰明;有智慧的
 intelligently|o|聰明地
 intelligentsia|n|知識分子
+intelligibility|n|清晰度
 intelligible|a|清楚易懂;可理解的
 intelligibly|o|清楚易懂地
 intemperate|a|過激的;無節制的
@@ -10183,8 +10432,10 @@ inversion|n|倒置;倒裝
 invert|v|顛倒;倒置
 invertebrate|t|無脊椎動物
 inverted|a|倒置的
+inverter|t|變頻器
 investigative|a|調查的
 investigator|h|調查員
+investiture|n|授職典禮;授勳儀式
 inveterate|a|積習難改的
 invigilate|v|監考
 invigilator|h|監考人員
@@ -10198,6 +10449,8 @@ invisible|a|看不見;隱形
 invisibly|o|看不見地
 invitation|n|邀請;請柬
 invited|a|受邀的
+invitee|h|受邀者
+inviter|h|邀請人
 inviting|a|誘人;吸引人
 invitingly|o|誘人地
 invoke|v|援引;喚起
@@ -10215,6 +10468,7 @@ iodine|n|碘
 ion|n|離子
 ionic|a|離子的
 ionization|n|游離;離子化
+ionize|v|離子化;電離
 ionosphere|n|電離層
 iota|n|一丁點
 IOU|n|借據
@@ -10240,6 +10494,7 @@ irksome|a|惱人的
 ironclad|a|鐵一般的
 ironic|a|諷刺;具諷刺意味
 ironically|o|諷刺的是
+ironworks|l|鋼鐵廠
 irony|n|諷刺;反諷
 irradiate|v|照射
 irradiation|n|照射
@@ -10303,6 +10558,7 @@ isotope|n|同位素
 Israel|l|以色列
 Israeli|h|以色列人;以色列的
 issuance|n|發行;核發
+issuer|h|發行者;發卡機構
 Istanbul|l|伊斯坦堡
 isthmus|l|地峽
 it|o|它
@@ -10384,6 +10640,7 @@ jet ski|n|水上摩托車
 jet-black|a|烏黑的
 jet-propelled|a|噴射推進的
 jetliner|t|噴射客機
+jettison|v|拋棄;丟棄
 jetty|n|防波堤;碼頭
 jetway|n|空橋
 Jew|h|猶太人
@@ -10419,9 +10676,12 @@ Johannesburg|l|約翰尼斯堡
 Johor|l|柔佛
 joiner|h|加入者;木工
 joint venture|n|合資企業
+jointed|a|有關節的
 jointly|o|共同地;聯合地
 jojoba|n|荷荷芭
 joker|h|愛開玩笑的人;鬼牌
+jokester|h|愛開玩笑的人
+jokey|a|愛開玩笑的
 joking|n|開玩笑
 jokingly|o|開玩笑地
 jolly|a|愉快;開朗
@@ -10435,9 +10695,11 @@ jot|v|快速記下
 jottings|n|隨筆
 joule|n|焦耳
 journal|n|期刊;日誌
+journaling|n|寫日記;寫手帳
 journalism|n|新聞業;新聞學
 journalistic|a|新聞的
 jovial|a|開朗愉快的
+joviality|n|愉快;快活
 jovially|o|開朗愉快地
 jowl|n|下頷
 joyful|a|喜悅;快樂
@@ -10514,7 +10776,9 @@ kabuki|n|歌舞伎
 Kabul|l|喀布爾
 kale|t|羽衣甘藍
 kaleidoscope|t|萬花筒
+kana|n|假名
 Kanazawa|l|金澤
+kanji|n|漢字
 Kansas|l|堪薩斯州
 Kaohsiung|l|高雄
 kapok|n|木棉
@@ -10568,10 +10832,12 @@ keystroke|n|按鍵
 keyword|n|關鍵字
 KFC|n|肯德基
 khan|h|可汗
+khanate|n|汗國
 Khmer|n|高棉語;高棉人
 kibble|n|乾飼料
 kibbutz|l|集體農場
 kickback|n|回扣
+kickball|n|足壘球
 kickboxing|n|踢拳
 kicker|h|踢球員
 kickoff|n|開球;啟動
@@ -10592,6 +10858,7 @@ kilocalorie|n|大卡
 kilohertz|n|千赫
 kilojoule|n|千焦耳
 kilowatt|n|千瓦;瓩
+kilt|t|蘇格蘭裙
 kin|n|親屬;家屬
 kind-hearted|a|好心的
 kinda|o|有點
@@ -10655,10 +10922,12 @@ knotty|a|棘手的;多結的
 know-how|n|專門知識;訣竅
 know-it-all|h|自以為無所不知的人
 knowhow|n|專業知識
+knowingly|o|明知故犯地;故意地
 knowledgeable|a|知識淵博;博學
 knowledgeably|o|內行地
 known|a|已知的
 knuckle|n|指關節
+knuckleball|n|蝴蝶球
 knucklehead|h|笨蛋
 Kobe|l|神戶
 kohl|n|眼線墨
@@ -10687,6 +10956,7 @@ Kurdish|a|庫德族的;庫德語
 Kuwait|l|科威特
 Kyiv|l|基輔
 Kyoto|l|京都
+kyphosis|n|駝背
 Kyrgyzstan|l|吉爾吉斯
 Kyushu|l|九州
 lab|l|實驗室
@@ -10763,8 +11033,10 @@ lanyard|t|掛繩
 Laos|l|寮國
 Laozi|h|老子
 lap|n|大腿;一圈
+laparoscopic|a|腹腔鏡的
 laparoscopic surgery|n|腹腔鏡手術
 lapel|n|翻領
+lapis|t|青金石
 lapis lazuli|n|青金石
 lapse|n|疏失;間隔
 larceny|n|竊盜罪
@@ -10788,6 +11060,7 @@ lass|h|姑娘;少女
 lassitude|n|倦怠
 lasso|n|套索
 last-minute|a|最後一刻的
+last-used|a|上次使用的
 lastingly|o|持久地
 lastly|o|最後
 latch|t|門閂;插銷
@@ -10844,11 +11117,13 @@ Lawrence|h|勞倫斯
 lax|a|鬆散;不嚴格
 laxative|n|瀉藥
 laxity|n|鬆懈
+laxness|n|鬆懈
 lay|v|放置;鋪;下蛋
 layer|n|層;一層
 layered|a|分層的;有層次的
 layering|n|多層次穿搭;分層
 layman|h|外行人;門外漢
+layoff|n|裁員;資遣
 layout|n|版面設計;布局
 layperson|h|一般民眾;外行人
 layup|n|上籃
@@ -10884,6 +11159,7 @@ lecherous|a|好色的
 lecithin|n|卵磷脂
 lectern|n|講台
 lecturer|h|講師
+lederhosen|t|吊帶皮褲
 ledge|n|岩架;窗台
 ledger|n|帳本;分類帳
 leech|t|水蛭
@@ -10895,6 +11171,7 @@ left-handed|a|左撇子的
 left-hander|h|左撇子
 left-leaning|a|左傾的
 leftist|a|左派的
+leftmost|a|最左邊的
 leftover|n|剩菜;剩餘的
 lefty|h|左撇子
 leg-irons|t|腳鐐
@@ -10904,6 +11181,7 @@ legalization|n|合法化
 legally|o|合法地;法律上
 legend|n|傳說;傳奇人物
 legendary|a|傳奇的;傳說中的
+legging|t|內搭褲
 leggy|a|腿長的
 legible|a|清晰可讀;字跡清楚
 legibly|o|清晰可讀地
@@ -10935,6 +11213,7 @@ leniently|o|寬容地
 lens|t|鏡頭;鏡片
 lent|v|借出;大齋期
 lentil|t|扁豆
+lento|n|緩板
 Leo|n|獅子座
 Leonardo|h|李奧納多
 leopard print|n|豹紋
@@ -10946,6 +11225,7 @@ lesbian|h|女同性戀者
 lesion|n|病變;損傷
 Lesotho|l|賴索托
 lessen|v|減少;減輕
+lesser|a|較小的;次要的
 lest|o|以免;唯恐
 let go|p|放手;放開
 let sleeping dogs lie|p|別自找麻煩;別惹是生非
@@ -10957,8 +11237,9 @@ lethally|o|致命地
 lethargic|a|無精打采;昏昏欲睡
 lethargically|o|無精打采地
 lethargy|n|無精打采
+letterhead|n|信頭
 lettering|n|字體設計
-letters|n|文學;字母
+letters|n|信件;字母
 leukemia|n|白血病;血癌
 leukocyte|n|白血球
 levee|n|堤防
@@ -11008,9 +11289,11 @@ lick|v|舔
 licking|n|舔
 licorice|t|甘草
 lidar|n|光達
+lido|l|露天泳池
 lidocaine|n|利多卡因
 Liechtenstein|l|列支敦斯登
 lien|n|留置權
+lieu|n|代替
 lieutenant|h|中尉;副手
 life cycle|n|生命週期
 life-and-death|a|生死攸關的
@@ -11042,6 +11325,7 @@ lightly|o|輕輕地
 lightness|n|輕盈;明亮度
 lightweight|a|輕量的;輕便的
 likable|a|討人喜歡;可愛
+like-minded|a|志同道合的
 likeable|a|討人喜歡的
 likelihood|n|可能性;機率
 likely|a|很可能;可能的
@@ -11095,6 +11379,7 @@ lip gloss|t|唇蜜
 lip-sync|v|對嘴;假唱
 lipgloss|t|唇蜜
 lipid|n|脂質
+lipoma|n|脂肪瘤
 liposuction|n|抽脂
 liquefaction|n|液化
 liquefied|a|液化的
@@ -11143,6 +11428,7 @@ liveliness|n|活潑
 lively|a|活潑;熱鬧
 liven up|v|使活潑
 Liverpool|l|利物浦
+livery|n|制服;塗裝
 livestock|n|牲畜;家畜
 livestream|n|直播
 livid|a|暴怒的
@@ -11155,11 +11441,13 @@ loaded|a|裝滿的;很有錢的
 loader|t|裝載機
 loading|n|載入中;裝載
 loaf|n|一條麵包
+loaner|n|代步車;借用品
 loanword|n|外來語
 loath|a|不願意的;不情願
 loathe|v|厭惡;憎恨
 loathing|n|厭惡
 loathsome|a|令人厭惡的
+lob|v|吊高球;拋
 lobbyist|h|說客
 lobe|n|耳垂;葉
 locale|l|場所
@@ -11169,6 +11457,7 @@ localize|v|在地化;使局部化
 locally|o|在當地
 locate|v|找出位置;位於
 location|n|位置;地點
+lockbox|t|保險箱
 locked|a|鎖上的
 locket|t|盒式項鍊墜
 lockout|n|封館;停工
@@ -11264,6 +11553,7 @@ Los Angeles|l|洛杉磯
 lose one's temper|p|發脾氣
 lose-lose|a|雙輸的
 lossless|a|無損的
+lossy|a|有損的
 lost-and-found|n|失物招領處
 lots|n|很多
 lotto|n|樂透
@@ -11286,6 +11576,7 @@ loveliness|n|美麗
 lovely|a|美好;可愛
 lover|h|情人;愛好者
 lovestruck|a|墜入愛河的
+lovey|h|親愛的
 lovey-dovey|a|卿卿我我的;甜蜜蜜的
 loving|a|深情的;慈愛的
 lovingly|o|充滿愛意地
@@ -11304,6 +11595,7 @@ low-pitched|a|低沉的
 low-profile|a|低調的
 low-slung|a|低腰的
 low-spirited|a|情緒低落的
+lowdown|n|內幕;真相
 lower|v|降低;放下
 lowercase|n|小寫
 lowest|a|最低的
@@ -11364,12 +11656,14 @@ luscious|a|甘美的
 lusciously|o|甘美地
 lush|a|翠綠茂盛;茂密
 lushly|o|茂盛地
+lushness|n|茂盛
 lust|n|情慾;慾望
 luster|n|光澤;光彩
 lustful|a|好色的
 lustre|n|光澤
 lustrous|a|有光澤的
 lute|t|魯特琴;琵琶
+luthier|h|製琴師
 luxe|a|奢華的
 Luxembourg|l|盧森堡
 luxuriant|a|茂盛的
@@ -11409,6 +11703,7 @@ macchiato|t|瑪奇朵
 mace|n|狼牙棒;肉豆蔻皮
 machete|t|開山刀;大砍刀
 machinations|n|陰謀詭計
+machine learning|n|機器學習
 machinery|n|機械;機器設備
 machinist|h|機械工
 macho|a|大男人的
@@ -11429,6 +11724,7 @@ madden|v|激怒
 maddening|a|氣死人的
 maddeningly|o|氣死人地
 made-to-order|a|訂做的
+made-up|a|編造的;虛構的
 madeleine|n|瑪德蓮
 madhouse|l|瘋人院
 madly|o|瘋狂地
@@ -11548,6 +11844,7 @@ maltreatment|n|虐待
 malware|n|惡意軟體
 mama|h|媽媽
 mammal|n|哺乳動物
+mammalian|a|哺乳類的
 mammogram|n|乳房攝影
 mammography|n|乳房攝影
 mammoth|t|長毛象;巨大的
@@ -11650,6 +11947,7 @@ markedly|o|顯著地;明顯地
 marketable|a|有銷路的
 marketer|h|行銷人員
 marketplace|n|市場;市集
+markings|n|斑紋;記號
 marksman|h|神射手
 marksmanship|n|射擊技術
 markup|n|加價;標記
@@ -11732,6 +12030,7 @@ materialism|n|物質主義;唯物論
 materialist|h|物質主義者;唯物論者
 materialistic|a|物質主義的;拜金的
 materialize|v|實現;成真
+materially|o|實質上
 maternal|a|母親的;母性的
 maternity|n|母性;懷孕期
 mathematical|a|數學的
@@ -11761,8 +12060,10 @@ maven|h|行家
 maverick|h|特立獨行的人
 mawkish|a|無病呻吟的
 max|n|最大值
+maxi|a|長版的;及踝的
 maxilla|n|上頜骨
 maxim|n|格言
+maximal|a|最大的
 maximize|v|最大化;充分利用
 mayday|p|求救訊號
 mayfly|t|蜉蝣
@@ -11809,6 +12110,7 @@ medallion|t|大獎章
 meddle|v|干涉;多管閒事
 meddler|h|愛管閒事的人
 meddlesome|a|愛管閒事的
+medial|a|內側的
 median|n|中位數;分隔島
 mediate|v|調解;斡旋
 mediation|n|調解;調停
@@ -11875,6 +12177,7 @@ memorial|n|紀念碑;紀念的
 memorization|n|背誦
 Memphis|l|曼非斯
 men|h|男人們
+men's|a|男子的;男用的
 menace|n|威脅;禍害
 menacing|a|來勢洶洶;威脅的
 menacingly|o|來勢洶洶地
@@ -11975,6 +12278,7 @@ mettle|n|毅力;勇氣
 Mexican|h|墨西哥人;墨西哥的
 Mexico|l|墨西哥
 Mexico City|l|墨西哥城
+mezcal|t|梅斯卡爾酒
 mezzanine|n|夾層
 Miami|l|邁阿密
 Miaoli|l|苗栗
@@ -11987,6 +12291,7 @@ Michigan|l|密西根州
 Mickey Mouse|h|米老鼠
 micro|a|微小的
 microbe|n|微生物
+microbial|a|微生物的
 microbiologist|h|微生物學家
 microbiology|n|微生物學
 microchip|n|微晶片
@@ -12123,13 +12428,14 @@ minty|a|薄荷味的
 minus|o|減;減去
 minuscule|a|極小的
 minuteness|n|細微
-minutes|n|會議記錄;分鐘
+minutes|n|分鐘;會議記錄
 minutiae|n|細枝末節
 miraculous|a|奇蹟般的;不可思議
 miraculously|o|奇蹟般地
 mirage|n|海市蜃樓;幻影
 mire|n|泥淖
 mirin|n|味醂
+mirth|n|歡笑
 mirthless|a|沒有笑意的
 misandry|n|厭男
 misappropriate|v|挪用;盜用
@@ -12168,6 +12474,7 @@ misinterpret|v|誤解;曲解
 misinterpretation|n|曲解;誤解
 misjudge|v|誤判;看錯
 mislabel|v|標錯
+mislay|v|忘了放在哪
 misleadingly|o|誤導性地
 mismanage|v|管理不善
 mismanagement|n|管理不當
@@ -12179,6 +12486,7 @@ misplace|v|放錯地方;遺失
 misplaced|a|放錯地方的
 misprint|n|印刷錯誤
 mispronounce|v|唸錯;發音錯誤
+mispronunciation|n|發音錯誤
 misread|v|看錯;誤解
 misreport|v|誤報
 misrepresent|v|歪曲
@@ -12204,6 +12512,7 @@ mistress|h|情婦;女主人
 mistrust|n|不信任;懷疑
 mistrustful|a|不信任的
 misty|a|有薄霧的;朦朧的
+mistype|v|打錯字
 misunderstand|v|誤會;誤解
 misunderstanding|n|誤會;誤解
 misunderstood|a|被誤解的
@@ -12239,6 +12548,7 @@ mock|v|嘲笑;嘲弄
 mock-up|n|實體模型
 mockery|n|嘲笑;嘲弄
 mockingbird|n|仿聲鳥
+mod|n|模組;改版
 modality|n|方式
 mode|n|模式
 modeling|n|建模;當模特兒
@@ -12271,6 +12581,7 @@ mojito|t|莫希托
 mojo|n|魅力;魔力
 molar|n|臼齒
 molasses|n|糖蜜
+molding|n|線板;成型
 Moldova|l|摩爾多瓦
 moldy|a|發霉的
 mole|n|痣;鼴鼠;內鬼
@@ -12309,12 +12620,14 @@ moniker|n|綽號
 monochrome|a|單色的;黑白的
 monocle|t|單片眼鏡
 monoclonal antibody|n|單株抗體
+monocyte|n|單核球
 monogamous|a|一夫一妻的
 monogamy|n|一夫一妻制
 monograph|n|專題論文
 monolingual|a|單語的
 monologue|n|獨白
 monomer|n|單體
+mononucleosis|n|單核球增多症
 monopolize|v|壟斷;獨占
 monorail|t|單軌電車
 monosodium glutamate|n|味精
@@ -12459,6 +12772,7 @@ moving|a|感人;動人
 movingly|o|感人地
 mow|v|割草
 mower|t|割草機
+mowing|n|割草
 moxibustion|n|艾灸
 moxie|n|膽識;勇氣
 Mozambique|l|莫三比克
@@ -12538,17 +12852,22 @@ multivitamin|t|綜合維他命
 Mumbai|l|孟買
 mumble|v|含糊地說;喃喃自語
 mumbo-jumbo|n|胡言亂語
+mummified|a|木乃伊化的
+mummify|v|製成木乃伊
 mummy|h|媽咪;木乃伊
 mumps|n|腮腺炎
 munch|v|大聲咀嚼
 munchies|n|嘴饞
+munchkin|h|小不點
 mundane|a|平凡的;世俗的
 Munich|l|慕尼黑
 municipal|a|市政的;市立的
 municipality|n|市政府;自治市
 munitions|n|軍火
 muntjac|n|山羌
+muppet|h|布偶
 mural|n|壁畫
+muralist|h|壁畫家
 murderous|a|凶殘的
 murk|n|昏暗
 murky|a|混濁的;昏暗的
@@ -12647,11 +12966,13 @@ nameless|a|無名的
 namely|o|也就是;即
 nameplate|t|名牌
 namesake|h|同名的人
+namespace|n|命名空間
 Namibia|l|納米比亞
 naming|n|命名
 nana|h|奶奶
 nanny|h|保姆
 nanometer|n|奈米
+nanoscale|a|奈米級的
 nanosecond|n|奈秒
 nanotechnology|n|奈米科技
 Nantou|l|南投
@@ -12685,6 +13006,7 @@ NASDAQ|n|那斯達克
 nasopharyngeal carcinoma|n|鼻咽癌
 nastily|o|惡劣地
 nastiness|n|惡意;惡劣
+nasturtium|t|金蓮花
 nasty|a|惡劣;噁心
 natal|a|出生的
 National Palace Museum|l|故宮博物院
@@ -12698,6 +13020,7 @@ nationally|o|在全國
 nationwide|a|全國性的;全國各地
 native|a|本地的;母語的
 Native American|h|美洲原住民
+nativity|n|耶穌誕生
 NATO|n|北約
 naturalism|n|自然主義
 naturalist|h|博物學家
@@ -12707,6 +13030,7 @@ naturally|o|自然地;當然
 naturalness|n|自然
 naught|n|零;無
 naughtily|o|調皮地
+naughtiness|n|調皮
 naughty|a|調皮;頑皮
 Nauru|l|諾魯
 nauseated|a|想吐的
@@ -12726,7 +13050,6 @@ nay|n|反對票
 naysayer|h|唱反調的人
 Nazi|h|納粹
 Nazism|n|納粹主義
-naïve|a|天真的
 near-sighted|a|近視的
 nearest|a|最近的
 nearsighted|a|近視的
@@ -12802,9 +13125,11 @@ nerves|n|神經;緊張
 nervously|o|緊張地
 nervousness|n|緊張
 nestle|v|依偎
+nestling|t|雛鳥
 net|t|網子;淨的
 netball|n|無板籃球
 netbook|t|小筆電
+nether|a|下面的
 Netherlands|l|荷蘭
 netherworld|n|陰間;冥界
 netizen|h|網友;鄉民
@@ -12832,6 +13157,7 @@ neutralize|v|中和;使無效
 neutrally|o|中立地
 neutrino|n|微中子
 neutron|n|中子
+neutrophil|n|嗜中性白血球
 Nevada|l|內華達州
 never-ending|a|永無止境的
 New Delhi|l|新德里
@@ -12871,6 +13197,7 @@ Newton|h|牛頓
 next-door|a|隔壁的
 next-gen|a|新世代的
 next-generation|a|新一代的
+next-to-last|a|倒數第二的
 nexus|n|連結;核心
 NGO|n|非政府組織
 niacin|n|菸鹼酸
@@ -12893,6 +13220,7 @@ Niger|l|尼日
 Nigeria|l|奈及利亞
 Nigerian|h|奈及利亞人;奈及利亞的
 niggling|a|煩人的
+nigh|o|接近
 nightfall|n|黃昏;天黑
 nightgown|t|睡袍;睡衣
 nightingale|t|夜鶯
@@ -12965,6 +13293,7 @@ nominate|v|提名
 nomination|n|提名
 nominee|h|被提名人
 non|o|非
+non-exclusive|a|非專屬的
 non-fiction|n|非小說類
 non-governmental|a|非政府的
 non-invasive|a|非侵入性的
@@ -13037,6 +13366,7 @@ northwestern|a|西北的
 Norway|l|挪威
 Norwegian|n|挪威語;挪威人
 nosebleed|n|流鼻血
+nosedive|n|暴跌;俯衝
 nostalgic|a|懷舊
 nostalgically|o|懷舊地
 nostril|n|鼻孔
@@ -13143,6 +13473,7 @@ oarsman|h|划槳手
 oasis|l|綠洲
 oat|n|燕麥
 oat milk|t|燕麥奶
+oatcake|t|燕麥餅
 oath|n|誓言;宣誓
 oatmeal|t|燕麥粥;燕麥片
 obdurate|a|頑固的
@@ -13155,6 +13486,7 @@ obesity|n|肥胖;肥胖症
 obey|v|服從;遵守
 obfuscate|v|混淆
 obfuscation|n|混淆
+obit|n|訃聞
 obituary|n|訃聞
 object|n|物體;反對
 objectify|v|物化
@@ -13163,6 +13495,7 @@ objectionable|a|令人反感的;討厭的
 objective|a|客觀;目標
 objectively|o|客觀地;客觀來說
 objectivity|n|客觀性
+objector|h|反對者
 obligated|a|有義務的
 obligation|n|義務;責任
 obligatory|a|義務的;必須的
@@ -13232,14 +13565,17 @@ occur|v|發生
 occurrence|n|發生;事件
 ocean acidification|n|海洋酸化
 oceanfront|a|臨海的
+oceangoing|a|遠洋的
 Oceania|l|大洋洲
 oceanic|a|海洋的
 oceanographer|h|海洋學家
 oceanography|n|海洋學
+ocelot|t|虎貓
 ocher|n|赭色
 octagon|n|八角形
 octagonal|a|八角形的
 octahedron|n|八面體
+octal|a|八進位的
 octane|n|辛烷
 octave|n|八度音
 octet|n|八重奏
@@ -13301,9 +13637,11 @@ offshore|a|離岸的;境外的
 offside|a|越位的
 offspring|n|後代;子女
 offstage|a|幕後的
+oft|o|時常
 oftentimes|o|常常
 ogle|v|色瞇瞇地看
 ogre|h|食人魔
+ogress|h|女食人魔
 oh|o|喔;哦
 oh my god|p|天啊;我的天啊
 oh my gosh|p|天哪;我的天啊
@@ -13311,6 +13649,7 @@ Ohio|l|俄亥俄州
 ohm|n|歐姆
 oilfield|l|油田
 oiliness|n|油膩
+oilman|h|石油商
 oily|a|油膩的;含油的
 oink|o|齁齁
 Okinawa|l|沖繩
@@ -13336,8 +13675,11 @@ ominously|o|不祥地
 omission|n|遺漏;省略
 omit|v|省略;遺漏
 omnibus|n|選集
+omnidirectional|a|全方位的
+omnipotence|n|無所不能
 omnipotent|a|全能的;無所不能的
 omnipresent|a|無所不在的
+omniscience|n|無所不知
 omniscient|a|全知的;無所不知的
 omnivore|n|雜食動物
 omnivorous|a|雜食性的
@@ -13354,11 +13696,13 @@ on the same page|p|有共識;想法一致
 on the tip of one's tongue|p|話到嘴邊卻想不起來
 on the verge of|p|瀕臨;差點就要
 on thin ice|p|如履薄冰;處境危險
+on-device|a|裝置上的
 on-screen|a|螢幕上的
 on-site|a|現場的
 on-the-job|a|在職的
 on-the-spot|a|當場的
 onboard|a|車上的;機上的
+onboarding|n|新人訓練;到職培訓
 once in a blue moon|p|千載難逢;難得一次
 once in a while|p|偶爾
 oncogene|n|致癌基因
@@ -13377,9 +13721,11 @@ one-way|a|單向的;單程的
 onerous|a|繁重的
 oneself|o|自己;自身
 onesie|t|連身衣
+onetime|a|以前的;一次性的
 ongoing|a|持續進行的;進行中的
 onigiri|t|飯糰;日式飯糰
 onlooker|h|旁觀者;圍觀者
+onlooking|a|旁觀的
 onomatopoeia|n|擬聲詞
 onomatopoeic|a|擬聲的
 onrush|n|湧入
@@ -13395,6 +13741,7 @@ ontology|n|本體論
 onus|n|責任
 onward|o|向前;往後
 onyx|n|縞瑪瑙
+oof|o|哎喲
 oolong|t|烏龍茶
 oomph|n|活力;魅力
 oops|o|哎呀;糟糕
@@ -13402,6 +13749,7 @@ ooze|v|滲出
 opacity|n|不透明度
 opal|n|蛋白石
 opalescent|a|乳白色的
+opaline|a|乳白色的;蛋白石般的
 opaque|a|不透明;難懂
 opaqueness|n|不透明
 open-air|a|露天的
@@ -13474,6 +13822,7 @@ oral|a|口頭的;口腔的
 oral exam|n|口試
 orally|o|口頭上;口服
 orangeade|t|橘子汽水
+orangey|a|偏橘色的
 orator|h|演說家
 oratorio|n|神劇
 oratory|n|演說術
@@ -13483,6 +13832,7 @@ orbiter|n|軌道飛行器
 orca|t|虎鯨;殺人鯨
 orchestral|a|管弦樂的
 orchestrate|v|精心策劃;編曲
+orchestration|n|管弦樂編曲;精心策劃
 ordain|v|任命
 ordeal|n|煎熬;折磨
 orderliness|n|井然有序
@@ -13498,8 +13848,10 @@ ore|n|礦石
 oregano|t|奧勒岡葉
 Oregon|l|奧勒岡州
 organ|n|器官;管風琴
+organelle|n|胞器
 organically|o|有機地;自然地
 organism|n|生物;有機體
+organist|h|管風琴手
 organization|n|組織;機構
 organizational|a|組織的
 organize|v|組織;整理;主辦
@@ -13526,6 +13878,7 @@ ornamentation|n|裝飾
 ornate|a|華麗的;裝飾繁複的
 ornately|o|華麗地
 ornery|a|壞脾氣的
+ornithologist|h|鳥類學家
 ornithology|n|鳥類學
 orphanage|n|孤兒院
 orthodontic|a|齒列矯正的
@@ -13539,6 +13892,7 @@ orthography|n|拼字法;正字法
 orthopedic|a|骨科的
 orthopedics|n|骨科
 orthopedist|h|骨科醫師
+orthotics|n|矯正鞋墊
 oryx|n|劍羚
 orzo|n|米形麵
 Osaka|l|大阪
@@ -13586,6 +13940,7 @@ out-of-season|a|不合時令的;淡季的
 out-of-the-way|a|偏僻的
 outage|n|停電;中斷
 outback|n|澳洲內陸
+outbid|v|出價高過
 outbound|a|出境的
 outbox|n|寄件匣
 outburst|n|情緒爆發;爆發
@@ -13604,7 +13959,7 @@ outerwear|n|外衣
 outfield|n|外野
 outfielder|h|外野手
 outfit|t|整套服裝;穿搭
-outfitter|h|戶外用品店
+outfitter|l|戶外用品店
 outflow|n|流出
 outfox|v|以智取勝
 outgoing|a|外向;即將離職的
@@ -13636,6 +13991,7 @@ outrageously|o|離譜地
 outreach|n|外展服務
 outright|a|徹底的;完全的
 outrun|v|跑贏
+outsell|v|賣贏;銷量超過
 outset|n|開頭;一開始
 outshine|v|使黯然失色
 outsider|h|外人;局外人
@@ -13678,11 +14034,13 @@ overcrowding|n|過度擁擠
 overdo|v|做得過火;過度
 overdose|n|用藥過量
 overdraft|n|透支
+overdraw|v|透支
 overdue|a|逾期的;早該做的
 overeat|v|吃太多
 overemphasize|v|過分強調
 overestimate|v|高估
 overexposed|a|過度曝光的
+overfeed|v|餵太多
 overflow|v|溢出;滿出來
 overgrown|a|雜草叢生的
 overhaul|v|徹底檢修;全面改革
@@ -13701,6 +14059,7 @@ overlord|h|霸主
 overly|o|過度地;太
 overnight|o|一夜之間;過夜
 overpass|n|天橋;高架道路
+overpay|v|多付;付太多
 overpayment|n|溢付
 overpopulation|n|人口過剩
 overpower|v|制伏;壓倒
@@ -13719,11 +14078,13 @@ overrun|v|超出;蔓延
 overseas|a|海外的;國外的
 oversee|v|監督;監管
 overseer|h|監工
+oversell|v|超賣;過度吹捧
 oversensitive|a|過度敏感的
 overshadow|v|使失色
 oversight|n|疏忽;監督
 oversimplify|v|過度簡化
 oversized|a|特大號的
+overspend|v|超支;花太多
 overstate|v|誇大
 overstated|a|誇張的
 overstatement|n|誇大其詞
@@ -13757,6 +14118,7 @@ owing|a|由於;欠著的
 owlet|n|小貓頭鷹
 ownership|n|所有權
 ox|t|公牛;牛
+oxbow|n|牛軛湖
 Oxford|l|牛津
 oxidation|n|氧化
 oxide|n|氧化物
@@ -13778,6 +14140,7 @@ pacifism|n|和平主義
 pacifist|h|和平主義者
 pacify|v|安撫;平息
 packed|a|擠滿人的;打包好的
+packer|h|包裝工
 packet|t|小包;封包
 packing|n|打包
 pact|n|協定;公約
@@ -13789,9 +14152,11 @@ paddler|h|划槳手
 paddock|n|小牧場
 paddy|n|稻田
 paddy field|l|稻田
+paean|n|讚歌;頌歌
 paediatrician|h|小兒科醫師
 paella|t|西班牙海鮮飯
 pagan|h|異教徒
+paganism|n|異教信仰
 pageant|n|選美比賽;盛會
 pager|t|呼叫器
 pagoda|t|寶塔;佛塔
@@ -13812,6 +14177,7 @@ pal|h|好朋友
 palatable|a|可口的
 palate|n|上顎;味覺
 Palau|l|帛琉
+palazzo|l|宮殿;豪宅
 pale|a|蒼白;淡色的
 paleontologist|h|古生物學家
 paleontology|n|古生物學
@@ -13841,12 +14207,14 @@ pan|t|平底鍋
 panacea|n|萬靈丹
 Panama|l|巴拿馬
 Panama Canal|l|巴拿馬運河
+pancetta|t|義式培根
 pancreas|n|胰臟
 pancreatic|a|胰臟的
 pancreatic cancer|n|胰臟癌
 pancreatitis|n|胰臟炎
 pandemonium|n|大混亂
 pane|n|窗玻璃
+paneer|t|印度起司
 panel|n|面板;專家小組
 panelist|h|與談人
 panettone|n|義大利水果麵包
@@ -13856,6 +14224,7 @@ panic-stricken|a|驚慌失措的
 panicked|a|驚慌的
 panicky|a|恐慌的
 panini|t|帕尼尼
+panino|t|帕尼尼
 panorama|n|全景
 panoramic|a|全景的
 panpipes|t|排笛
@@ -13933,6 +14302,7 @@ pardonable|a|情有可原的
 pare|v|削皮;縮減
 parent|h|父母;家長
 parent-child|a|親子的
+parent-in-law|h|公婆;岳父母
 parentage|n|出身
 parental|a|父母的
 parentheses|n|括號
@@ -14064,7 +14434,9 @@ pause|v|暫停;停頓
 pause button|n|暫停鍵
 pave|v|鋪路;鋪設
 pavilion|n|涼亭;展館
+pavlova|t|帕芙洛娃蛋糕
 pawn|n|棋子;典當
+pawnbroker|h|當鋪老闆
 pawnshop|n|當鋪
 pay attention to|p|注意;留意
 pay off|p|還清;有回報
@@ -14098,11 +14470,13 @@ pebble|n|小圓石;鵝卵石
 pecan|t|胡桃
 peck|v|啄;輕吻
 peckish|a|有點餓的
+pecorino|t|佩克里諾起司
 pectin|n|果膠
 pectoral|a|胸部的
 peculiar|a|奇怪;獨特
 peculiarity|n|怪癖;特點
 peculiarly|o|奇怪地
+pecuniary|a|金錢上的
 pedagogical|a|教學的
 pedagogy|n|教學法;教育學
 pedal|t|踏板;腳踏板
@@ -14314,6 +14688,7 @@ Perth|l|伯斯
 pertinent|a|相關的;切題的
 pertinently|o|相關地
 perturb|v|使不安
+perturbation|n|擾動;不安
 Peru|l|秘魯
 peruse|v|細讀
 Peruvian|h|秘魯人;秘魯的
@@ -14337,6 +14712,7 @@ pesto|t|青醬
 Peter Pan|h|彼得潘
 petiole|n|葉柄
 petite|a|嬌小的
+petitioner|h|請願者
 petrified|a|嚇呆的;石化的
 petrify|v|使嚇呆;石化
 petrochemical|n|石化產品
@@ -14381,6 +14757,7 @@ philosophy|n|哲學
 philtrum|n|人中
 phishing|n|網路釣魚
 phlebitis|n|靜脈炎
+phlebotomist|h|抽血人員
 phlebotomy|n|抽血
 phlegm|n|痰
 phlegmatic|a|冷靜的
@@ -14411,7 +14788,7 @@ photographic|a|攝影的
 photojournalist|h|攝影記者
 photon|n|光子
 photosensitive|a|感光的
-photoshoot|n|拍照
+photoshoot|n|拍攝工作;拍照
 photoshop|v|修圖
 photosynthesis|n|光合作用
 photovoltaic|a|太陽能光電的
@@ -14424,6 +14801,7 @@ phrenology|n|顱相學
 phthalate|n|塑化劑
 Phuket|l|普吉島
 physical|a|身體的;物理的
+physicality|n|肢體表現
 physically|o|身體上
 physician|h|醫師;內科醫師
 physicist|h|物理學家
@@ -14490,6 +14868,7 @@ pilgrim|h|朝聖者
 pillage|v|掠奪
 pillar|n|柱子;支柱
 pillbox|t|藥盒
+pimento|t|紅甜椒
 pimp|h|皮條客
 pin|t|大頭針;別針
 pin-up|n|海報女郎
@@ -14502,6 +14881,7 @@ pineal gland|n|松果體
 ping|v|傳訊息給
 Pingtung|l|屏東
 pinhole|n|針孔
+pinion|t|小齒輪
 pinkeye|n|紅眼症;結膜炎
 pinkie|n|小指
 pinkish|a|略帶粉紅的
@@ -14563,6 +14943,7 @@ pivot|n|轉軸;樞紐;轉向
 pivotal|a|關鍵;樞紐的
 pixel|n|像素
 pixelated|a|像素化的
+pixelation|n|馬賽克;像素化
 pixie|h|小精靈
 pizzazz|n|魅力;活力
 pizzeria|l|披薩店
@@ -14570,7 +14951,7 @@ placard|t|標語牌;告示牌
 placate|v|安撫;平息
 place|n|地方;放置
 placebo|n|安慰劑
-placeholder|n|占位符號
+placeholder|n|佔位符號
 placement|n|安置;實習
 placenta|n|胎盤
 placid|a|平靜的
@@ -14702,12 +15083,16 @@ poached egg|t|水波蛋
 poacher|h|盜獵者
 pocket-sized|a|口袋型的
 pocketbook|t|皮夾
+pocketful|n|滿滿一口袋
 pocketknife|t|小折刀
 pockmark|n|痘疤;麻子
+pockmarked|a|坑坑疤疤的
 pod|n|豆莢
 podcast|n|播客
 podcaster|h|播客主持人
+podcasting|n|製作播客
 podiatrist|h|足科醫師
+podiatry|n|足科
 podium|t|講台;頒獎台
 poetic|a|詩意;詩的
 poetically|o|詩意地
@@ -14756,6 +15141,7 @@ politeness|n|禮貌
 politically|o|政治上
 politically correct|a|政治正確的
 politicize|v|政治化
+politico|h|政客
 polka|n|波卡舞
 polka dot|n|圓點花紋
 pollen|n|花粉
@@ -14948,6 +15334,7 @@ powerless|a|無能為力;無力的
 powerlessly|o|無能為力地
 powerlessness|n|無力感
 powerlifting|n|健力
+pox|n|痘疹
 practicable|a|可行
 practical|a|實用;務實
 practicality|n|實用性;可行性
@@ -15101,6 +15488,7 @@ pressure|n|壓力
 pressurize|v|加壓;施壓
 prestige|n|聲望;威望
 prestigious|a|有名望的;頂尖的
+presto|n|急板
 presumably|o|想必;大概
 presume|v|假定;推測
 presumption|n|推定;假定
@@ -15296,6 +15684,7 @@ prophet|h|先知;預言家
 prophetic|a|預言的
 prophetically|o|預言般地
 prophylactic|a|預防性的
+prophylaxis|n|預防
 propitious|a|吉利的;有利的
 proponent|h|支持者;擁護者
 proportion|n|比例
@@ -15315,6 +15704,7 @@ propulsion|n|推進力
 pros and cons|n|優缺點
 prosaic|a|平淡無奇的
 prosaically|o|平淡無奇地
+prosciutto|t|義式生火腿
 prose|n|散文
 prosecute|v|起訴
 prosecution|n|起訴;檢方
@@ -15434,6 +15824,7 @@ pudgy|a|矮胖的
 puerile|a|幼稚的
 Puerto Rico|l|波多黎各
 puff|v|喘氣;吐煙
+puffer|t|羽絨外套;河豚
 puffer jacket|t|羽絨外套
 puffin|n|海鸚
 puffiness|n|浮腫
@@ -15459,6 +15850,7 @@ puma|t|美洲獅
 pumice|n|浮石
 pummel|v|連續猛擊
 pump|t|幫浦;抽水機
+pumpernickel|t|德國黑麥麵包
 pun|n|雙關語
 punch|v|用拳頭打;打孔
 punch line|n|笑點
@@ -15477,6 +15869,7 @@ punishable|a|應受懲罰的
 punitive|a|懲罰性的
 punitively|o|懲罰性地
 punk|n|龐克
+punt|v|棄踢
 puny|a|弱小的
 pup|t|小狗;幼犬
 pupa|n|蛹
@@ -15512,7 +15905,9 @@ pursuer|h|追求者;追趕者
 pursuit|n|追求
 pus|n|膿
 pushback|n|反彈;阻力
+pusher|h|毒販
 pushover|h|好欺負的人
+pushup|n|伏地挺身
 pushy|a|咄咄逼人的
 pustule|n|膿皰
 put all your eggs in one basket|p|孤注一擲;把雞蛋放在同一個籃子裡
@@ -15583,6 +15978,7 @@ quartet|n|四重奏
 quartz|n|石英
 quasar|n|類星體
 quash|v|推翻;平息
+quasi|a|類似的;準
 quatrain|n|四行詩
 quaver|v|顫抖
 quay|l|碼頭
@@ -15613,6 +16009,7 @@ quieten|v|使安靜
 quietly|o|安靜地;輕聲地
 quietness|n|安靜
 quill|t|羽毛筆
+quilted|a|鋪棉的;絎縫的
 quince|n|榲桲
 quinine|n|奎寧
 quinoa|t|藜麥
@@ -15627,10 +16024,12 @@ quirky|a|古怪有趣;特立獨行
 quit|v|戒掉;辭職;放棄
 quitter|h|輕易放棄的人
 quiver|v|顫抖;發抖
+quixotic|a|不切實際的;唐吉訶德式的
 quiz|n|小考;測驗
 quokka|n|短尾矮袋鼠
 quorum|n|法定人數
 quota|n|配額;限額
+quotable|a|值得引用的
 quotation|n|引文;報價
 quotation mark|n|引號
 quote|v|引述;引用
@@ -15681,6 +16080,7 @@ rafting|n|泛舟
 rage|n|盛怒;狂怒
 ragged|a|破爛的
 raggedly|o|破爛地
+raggedy|a|破爛的
 raging|a|猛烈的
 ragtime|n|散拍音樂
 raid|n|突襲;突擊搜查
@@ -15746,6 +16146,7 @@ rapture|n|狂喜
 rapturous|a|狂喜的
 rapturously|o|狂喜地
 rarely|o|很少;難得
+raring|a|躍躍欲試的
 rarity|n|稀有;罕見的事物
 rascal|h|淘氣鬼;小壞蛋
 rashly|o|輕率地
@@ -15866,6 +16267,7 @@ recalculate|v|重新計算
 recall|v|回想起;召回
 recapitulate|v|概述;重述要點
 recapture|v|奪回
+recast|v|重新塑造;換角
 recede|v|後退;逐漸遠去
 receivable|a|應收的
 receiver|n|收件人;聽筒;接收器
@@ -15876,6 +16278,7 @@ receptor|n|受體
 recess|n|下課時間;休會
 recessive|a|隱性的
 rechargeable|a|可充電的
+recharger|t|充電器
 recheck|v|再次檢查
 recidivism|n|累犯
 recidivist|h|累犯;慣犯
@@ -15958,6 +16361,7 @@ red-eye|n|紅眼班機
 red-faced|a|臉紅的
 red-handed|o|當場
 red-hot|a|熾熱的;火紅的
+redaction|n|塗黑處理;編修
 redden|v|變紅
 reddish|a|帶紅色的
 redeem|v|兌換;贖回;彌補
@@ -16018,6 +16422,7 @@ reformer|h|改革者
 reformist|h|改革派
 refract|v|折射
 refraction|n|折射
+refractory|a|難治的;耐火的
 refrain|v|忍住;克制
 refresh|v|使恢復精神;重新整理
 refreshed|a|精神煥發;神清氣爽
@@ -16037,6 +16442,7 @@ refurbish|v|翻新;整修
 refurbished|a|翻新的;整新的
 refurbishment|n|整修;翻新
 refusal|n|拒絕
+refuser|h|拒絕者
 refutation|n|駁斥
 refute|v|駁斥;反駁
 regain|v|重新獲得;恢復
@@ -16193,6 +16599,7 @@ renal|a|腎臟的
 rename|v|重新命名;改名
 rend|v|撕裂
 render|v|使成為;提供;算圖
+rendering|n|算圖;渲染
 rendezvous|n|約會;會合
 rendition|n|演繹
 renegade|h|叛徒
@@ -16289,6 +16696,7 @@ repulsive|a|令人作嘔;噁心
 reputable|a|信譽良好
 reputation|n|名聲;聲譽
 request|n|請求;要求
+requiem|n|安魂曲
 require|v|需要;要求
 required|a|必須的;必填的
 requirement|n|要求;必要條件
@@ -16341,6 +16749,7 @@ resolutely|o|堅決地
 resolution|n|決議;決心;解析度
 resolve|v|解決;下定決心
 resolved|a|下定決心的;已解決的
+resolver|n|解析器
 resonance|n|共鳴;共振
 resonant|a|響亮的;有共鳴的
 resonantly|o|響亮地
@@ -16467,6 +16876,7 @@ reviewable|a|可審查的
 reviewer|h|評論者;審查者
 revile|v|辱罵;痛斥
 revised|a|修訂過的
+reviser|h|校訂者;修訂者
 revision|n|修訂;複習
 revisionism|n|修正主義
 revisit|v|重遊;重新審視
@@ -16484,6 +16894,7 @@ revolving door|n|旋轉門
 revulsion|n|強烈反感
 reward|n|獎勵;報酬
 rewarding|a|有收穫;值得的
+rewatch|v|重看
 rewind|v|倒帶;倒轉
 rewire|v|重新配線
 reword|v|改寫;換句話說
@@ -16548,6 +16959,7 @@ ridiculous|a|荒謬;可笑
 ridiculously|o|荒謬地
 rife|a|充斥的;普遍的
 riff|n|即興重複段
+riffle|v|快速翻閱
 riffraff|n|地痞流氓
 rifle|t|步槍;來福槍
 rift|n|裂痕;不和
@@ -16563,6 +16975,7 @@ rightful|a|合法的;正當的
 rightfully|o|理當地
 rightist|h|右派人士
 rightly|o|正確地;理所當然地
+rightmost|a|最右邊的
 rights|n|權利
 righty|h|右撇子
 rigid|a|僵硬;死板
@@ -16608,7 +17021,9 @@ riverbed|n|河床
 riverfront|l|河岸
 riverside|n|河邊;河畔
 rivet|t|鉚釘;吸引
+riveted|a|目不轉睛的
 riveting|a|引人入勝的
+riviera|l|蔚藍海岸
 roach|n|蟑螂
 road rage|n|路怒症
 roadblock|n|路障
@@ -16639,6 +17054,7 @@ rocker|h|搖滾樂手
 rockery|n|假山
 rocking chair|t|搖椅
 rockslide|n|落石;山崩
+rockstar|h|搖滾巨星
 rocky|a|多岩石的;不穩的
 Rocky Mountains|l|洛磯山脈
 rococo|a|洛可可式的
@@ -16647,6 +17063,7 @@ rodent|t|齧齒動物
 rodeo|n|牛仔競技
 roe|n|魚卵
 rogue|h|無賴;流氓
+roguish|a|調皮的;淘氣的
 role model|h|榜樣
 role-play|n|角色扮演
 roleplay|n|角色扮演
@@ -16659,6 +17076,7 @@ roller skating|n|溜輪鞋
 rolling|a|滾動的
 rolling pin|t|擀麵棍
 rollout|n|推出;首次發布
+rollover|n|翻車;滾存
 roly-poly|a|圓滾滾的
 romaine lettuce|t|蘿蔓生菜
 romaji|n|羅馬拼音
@@ -16677,6 +17095,7 @@ rondo|n|迴旋曲
 ronin|h|浪人
 roof rack|n|車頂架
 roofer|h|屋頂工人
+roofing|n|屋頂材料
 rooftop|n|屋頂
 rook|n|城堡
 rookie|h|新人;菜鳥
@@ -16736,6 +17155,7 @@ royal|a|皇家的;王室的
 royally|o|盛大地
 royalties|n|版稅
 royalty|n|皇室成員;版稅
+royalty-free|a|免版稅的
 rub|v|摩擦;揉;搓
 rubber boot|t|雨鞋
 rubber duck|t|橡皮鴨
@@ -16755,6 +17175,7 @@ ruddy|a|紅潤的
 rudely|o|粗魯地
 rudeness|n|無禮;粗魯
 rudimentary|a|基本;簡陋
+rudiments|n|基礎;入門知識
 rue|v|懊悔
 rueful|a|懊悔的
 ruefully|o|懊悔地
@@ -16786,6 +17207,7 @@ run-down|a|破舊的;疲憊的
 run-in|n|爭執
 run-of-the-mill|a|普通的
 run-up|n|前夕;助跑
+runaround|n|敷衍推託
 runaway|h|離家出走的人;失控的
 rundown|n|概要;破舊的
 rune|n|符文;盧恩符文
@@ -17015,6 +17437,7 @@ savory|a|鹹的;鹹香的
 savvy|a|精明的
 sawdust|n|木屑;鋸木屑
 sawmill|l|鋸木廠
+sawn|a|鋸開的
 sax|t|薩克斯風
 saxophonist|h|薩克斯風手
 saying|n|俗話;諺語
@@ -17106,6 +17529,7 @@ schoolroom|n|教室
 schoolteacher|h|老師
 schoolwork|n|功課
 schoolyard|l|校園
+schwa|n|弱讀母音
 sci-fi|n|科幻
 sciatic nerve|n|坐骨神經
 sciatica|n|坐骨神經痛
@@ -17134,6 +17558,7 @@ scorn|n|輕蔑;鄙視
 scornful|a|輕蔑的;不屑
 scornfully|o|輕蔑地
 Scorpio|n|天蠍座
+scotch|t|蘇格蘭威士忌
 Scotland|l|蘇格蘭
 Scottish|a|蘇格蘭的;蘇格蘭人
 scoundrel|h|惡棍;無賴
@@ -17183,6 +17608,7 @@ scuba diver|h|水肺潛水者
 scuffle|n|扭打
 sculpt|v|雕塑
 sculptor|h|雕刻家;雕塑家
+sculptural|a|雕塑的
 scum|n|浮渣;人渣
 scumbag|h|人渣;敗類
 scurry|v|快步跑
@@ -17235,6 +17661,7 @@ second-class|a|二等的
 second-guess|v|事後批評;猶豫
 second-rate|a|二流的
 second-tier|a|二線的
+second-to-last|a|倒數第二的
 secondarily|o|其次
 secondary|a|次要的;中等教育的
 secondhand|a|二手的
@@ -17261,6 +17688,7 @@ securities|n|證券
 securitization|n|證券化
 sedan|t|轎車
 sedate|a|沉著的
+sedated|a|服了鎮靜劑的
 sedately|o|沉著地
 sedation|n|鎮靜
 sedative|n|鎮靜劑
@@ -17290,9 +17718,11 @@ segment|n|部分;區段;一瓣
 segmentation|n|區隔;劃分
 segregate|v|隔離;分開
 segregation|n|隔離;種族隔離
+segue|v|轉場;順勢接到
 Seine|l|塞納河
 seismic|a|地震的
 seismograph|t|地震儀
+seismological|a|地震學的
 seismologist|h|地震學家
 seismology|n|地震學
 seismometer|t|地震儀
@@ -17358,7 +17788,7 @@ self-regulation|n|自律;自我調節
 self-reliance|n|自立;自力更生
 self-reliant|a|自立的
 self-respect|n|自尊;自重
-self-restraint|n|自制
+self-restraint|n|克制;自制力
 self-righteous|a|自以為是的
 self-sacrifice|n|自我犧牲
 self-satisfied|a|自滿的
@@ -17443,6 +17873,7 @@ sepia|n|深褐色
 sepsis|n|敗血症
 septic|a|敗血性的
 septic tank|t|化糞池
+septum|n|鼻中隔;隔膜
 sequence|n|順序;序列
 sequential|a|按順序的
 sequentially|o|按順序地
@@ -17486,6 +17917,7 @@ set menu|n|套餐
 set off|p|出發;觸發
 set up|p|設立;架設
 setback|n|挫折;阻礙
+setter|h|舉球員;雪達犬
 settle|v|解決;定居;安頓
 settle down|p|安頓下來;定下來
 settled|a|安定;已解決的
@@ -17501,6 +17933,7 @@ severity|n|嚴重性;嚴重程度
 Seville|l|塞維亞
 sewage|n|汙水
 sewer|n|下水道;汙水管
+sewerage|n|污水處理系統
 sewing|n|縫紉
 sex|n|性;性別
 sexily|o|性感地
@@ -17584,6 +18017,7 @@ shear|v|剪羊毛;剪
 shears|t|大剪刀
 sheath|t|鞘
 shed|v|脫落;棚子
+sheen|n|光澤
 sheepdog|t|牧羊犬
 sheepish|a|不好意思的
 sheepishly|o|不好意思地
@@ -17638,6 +18072,7 @@ shocking|a|令人震驚
 shockingly|o|令人震驚地
 shockproof|a|防震的
 shockwave|n|衝擊波
+shod|a|穿著鞋的
 shoddily|o|劣質地
 shoddy|a|劣質的
 shoehorn|t|鞋拔
@@ -17722,6 +18157,7 @@ shut|v|關上;關閉
 shutdown|n|關閉;停工
 shutout|n|完封
 shutter|n|快門;百葉窗;鐵捲門
+shuttered|a|歇業的;關著百葉窗的
 shuttle|t|接駁車;太空梭
 shuttle bus|n|接駁車
 shuttlecock|t|羽毛球
@@ -17754,6 +18190,7 @@ sidetrack|v|使分心
 sideways|o|側向地;斜著
 siege|n|圍攻;包圍
 Siem Reap|l|暹粒
+sienna|n|赭色
 Sierra Leone|l|獅子山
 siesta|n|午睡
 sieve|t|篩子;濾網
@@ -17767,7 +18204,11 @@ sights|n|風景名勝
 sightseeing|n|觀光
 sightseer|h|觀光客
 sigma|n|西格瑪
+sign in|v|登入
 sign language|n|手語
+sign out|v|登出
+sign-in|n|登入
+sign-out|n|登出
 signage|n|招牌;標示
 signatory|h|簽署者
 signboard|t|招牌
@@ -17885,6 +18326,7 @@ sixth sense|n|第六感
 sixtieth|a|第六十
 sizable|a|相當大的;可觀
 sizeable|a|相當大的
+sizing|n|尺寸規格
 sizzle|v|發出滋滋聲
 sizzling|a|滋滋作響的;火辣的
 skate|v|溜冰
@@ -17944,6 +18386,7 @@ skylight|n|天窗
 skyline|n|天際線
 skyrocket|v|飆升;暴漲
 skyward|o|朝天空
+skyway|l|空中走廊
 slab|t|厚板;厚片
 slack|a|鬆弛的;懈怠的
 slacken|v|放慢;鬆弛
@@ -18041,6 +18484,7 @@ slowness|n|緩慢
 slowpoke|h|慢吞吞的人
 sludge|n|爛泥
 slug|t|蛞蝓
+slugger|h|強打者
 sluggish|a|遲緩;疲軟
 sluggishly|o|遲緩地
 sluggishness|n|遲緩
@@ -18171,6 +18615,7 @@ snub|v|冷落
 snuff|n|鼻菸
 snug|a|溫暖舒適的
 snuggle|v|依偎
+snuggly|a|溫暖舒適的
 snugly|o|舒適地
 so-called|a|所謂的
 soaked|a|濕透
@@ -18224,11 +18669,13 @@ softener|t|柔軟劑
 softhearted|a|心軟的
 softly|o|輕聲地;溫柔地
 softness|n|柔軟
+sogginess|n|濕軟
 soggy|a|濕軟的
 soil liquefaction|n|土壤液化
 soiree|n|晚宴
 soirée|n|晚宴
 sojourn|n|逗留
+sojourner|h|旅居者
 solace|n|慰藉
 solar|a|太陽的;太陽能的
 solar panel|t|太陽能板
@@ -18302,6 +18749,8 @@ sophisticatedly|o|老練地
 sophistication|n|老練;精密
 sophistry|n|詭辯
 sophomore|h|大二學生
+sophomoric|a|幼稚的
+sopping|a|濕透的
 soprano|h|女高音
 sorbet|t|雪酪
 sorcerer|h|巫師;術士
@@ -18341,6 +18790,7 @@ soundproofing|n|隔音
 soundtrack|n|原聲帶
 soup kitchen|l|愛心廚房
 sour cream|t|酸奶油
+sour-faced|a|臭著臉的
 sourcing|n|採購
 sourdough|n|酸種麵包;酸種
 sourly|o|不悅地
@@ -18606,6 +19056,7 @@ spuriously|o|虛假地
 spurn|v|唾棄;拒絕
 spurt|v|噴出;衝刺
 sputter|v|發出噗噗聲;結巴地說
+spyglass|t|小型望遠鏡
 spyware|n|間諜軟體
 squab|t|乳鴿
 squabble|v|爭吵
@@ -18615,6 +19066,7 @@ squalid|a|骯髒的
 squall|n|暴風;颮
 squalor|n|骯髒
 squander|v|揮霍;浪費
+squared|a|平方的
 squash|v|壓扁;壁球;南瓜
 squashy|a|軟爛的
 squat|v|蹲;蹲下
@@ -18688,6 +19140,7 @@ stance|n|立場;姿勢
 stand for|p|代表;意思是
 stand out|p|突出;顯眼
 stand up for|p|挺身支持;捍衛
+stand-alone|a|獨立的
 stand-in|h|替身
 stand-up comedy|n|單口喜劇
 standalone|a|獨立的
@@ -18722,6 +19175,7 @@ starlight|n|星光
 starling|n|椋鳥
 Starlink|n|星鏈
 starry|a|繁星點點的
+starship|t|星艦;太空船
 start a business|p|創業
 start over|p|重新開始
 starting|a|起始的;先發的
@@ -18766,6 +19220,7 @@ steadfast|a|堅定不移;忠貞
 steadfastly|o|堅定不移地
 steadily|o|穩定地;持續地
 steady|a|穩定;平穩
+steak tartare|t|韃靼生牛肉
 steakhouse|n|牛排館
 steal someone's thunder|p|搶走風頭
 stealth|n|隱秘
@@ -19161,6 +19616,7 @@ subtotal|n|小計
 subtraction|n|減法
 subtropical|a|亞熱帶的
 subtype|n|亞型;子類型
+subunit|n|次單元
 suburban|a|郊區的
 suburbia|n|郊區
 suburbs|l|郊區
@@ -19208,6 +19664,7 @@ sugar cane|n|甘蔗
 sugar-coated|a|裹糖衣的
 sugar-free|a|無糖的
 sugarcane|t|甘蔗
+sugarcoat|v|粉飾;包糖衣
 sugarless|a|無糖的
 sugary|a|含糖的
 suggestion|n|建議;提議
@@ -19467,6 +19924,7 @@ sycophancy|n|諂媚
 sycophant|h|馬屁精
 sycophantic|a|諂媚的
 Sydney|l|雪梨
+syllabic|a|音節的
 syllabus|n|課程大綱
 syllogism|n|三段論
 symbiosis|n|共生
@@ -19522,6 +19980,7 @@ systematic|a|有系統的;系統性
 systematically|o|有系統地
 systemic|a|系統性的
 systemically|o|系統性地
+systemwide|a|全系統的
 systolic|a|收縮壓的
 São Paulo|l|聖保羅
 t-junction|n|丁字路口
@@ -19623,6 +20082,7 @@ tampon|t|衛生棉條
 Tamsui|l|淡水
 tan|n|曬黑的膚色;棕褐色
 tandem|n|協力車;串聯
+tandoori|a|印度坦都爐烤的
 tang|n|強烈的味道
 tangent|n|切線
 tangential|a|離題的;切線的
@@ -19758,6 +20218,7 @@ teem|v|充滿
 teeming|a|充滿的
 teen|h|青少年
 teenage|a|青少年的;十幾歲的
+teenaged|a|十幾歲的
 teeter|v|搖搖欲墜
 teethe|v|長牙
 teetotaler|h|滴酒不沾的人
@@ -19900,6 +20361,7 @@ Thai-Style|a|泰式的
 Thailand|l|泰國
 thalamus|n|視丘
 thalassemia|n|地中海型貧血
+thalidomide|n|沙利竇邁
 thallium|n|鉈
 Thames|l|泰晤士河
 than|o|比
@@ -20077,6 +20539,7 @@ tibia|n|脛骨
 tic|n|抽搐
 tic-tac-toe|n|井字遊戲;圈圈叉叉
 tick|n|打勾;滴答聲;壁蝨
+ticker|n|股票代號;跑馬燈
 ticketing|n|票務
 ticking|n|滴答聲
 tickle|v|搔癢;發癢
@@ -20088,11 +20551,13 @@ tidily|o|整齊地
 tidiness|n|整潔
 tidings|n|消息
 tie-dye|n|紮染
+tiebreak|n|決勝局;搶七
 tiebreaker|n|延長賽;決勝局
 tied|a|平手的;綁住的
 tier|n|層級;一層
 tiered|a|分層的
 tiff|n|小口角
+tight-fisted|a|小氣的;吝嗇的
 tight-lipped|a|守口如瓶的
 tightfisted|a|小氣的
 tightly|o|緊緊地;牢牢地
@@ -20178,7 +20643,7 @@ tiresomely|o|煩人地
 tiring|a|累人的
 tissue paper|t|薄紙
 titan|h|巨人;巨頭
-titanic|a|巨大的
+Titanic|t|鐵達尼號;巨大的
 titanium|n|鈦
 tithe|n|什一奉獻
 title|n|標題;頭銜
@@ -20186,6 +20651,7 @@ title deed|n|所有權狀
 titleholder|h|冠軍
 titter|v|竊笑
 titular|a|名義上的
+tizzy|n|手忙腳亂;焦躁
 to some extent|p|在某種程度上
 to-go|a|外帶的
 toad|t|蟾蜍;癩蛤蟆
@@ -20197,6 +20663,7 @@ toasty|a|暖烘烘的
 tobacco|n|菸草;菸
 tobacconist|h|菸草商
 toboggan|t|平底雪橇
+toddle|v|搖搖晃晃地走
 toddler|h|學步幼兒
 toehold|n|立足點
 toenail|n|腳趾甲
@@ -20223,6 +20690,7 @@ toll|n|過路費;傷亡人數
 toll booth|l|收費站
 toll-free|a|免付費的
 tollbooth|l|收費站
+tollway|l|收費公路
 tomahawk|t|戰斧
 tomahawk steak|n|戰斧牛排
 tomato sauce|t|番茄醬
@@ -20246,6 +20714,7 @@ tongue-in-cheek|a|半開玩笑的
 tongue-tied|a|張口結舌的;說不出話的
 tongue-twister|n|繞口令
 tonic|n|補品;通寧水
+toning|n|塑身
 tonnage|n|噸位
 tonne|n|公噸
 tonsil|n|扁桃腺
@@ -20343,6 +20812,7 @@ toxicity|n|毒性
 toxicologist|h|毒物學家
 toxicology|n|毒理學
 toxin|n|毒素
+toylike|a|玩具般的
 Toyota|n|豐田
 trace|v|追蹤;追溯;痕跡
 traceable|a|可追蹤的
@@ -20534,6 +21004,7 @@ triglyceride|n|三酸甘油脂
 trigonometric|a|三角函數的
 trigonometry|n|三角學
 trilingual|a|三語的
+trill|n|顫音
 trillion|n|兆
 trilobite|t|三葉蟲
 trilogy|n|三部曲
@@ -20632,7 +21103,9 @@ tub|t|浴缸;盆
 tuba|t|低音號
 tubby|a|矮胖的
 tube|t|管子;軟管
+tuber|n|塊莖
 tuberculosis|n|肺結核;結核病
+tubing|n|管子;管線
 tubular|a|管狀的
 tuck|v|塞進;塞入
 tuft|n|一簇;一叢
@@ -20644,6 +21117,7 @@ tuition|n|學費;教學
 tuition fee|n|學費
 tulle|n|薄紗
 tumble|v|跌倒;滾落
+tumbleweed|t|風滾草
 tummy|n|肚子
 tummy ache|n|肚子痛
 tumor|n|腫瘤
@@ -20656,6 +21130,7 @@ tune-up|n|調校;保養
 tuneful|a|悅耳的
 tunefully|o|悅耳地
 tuner|t|調音器
+tuneup|n|調校
 tungsten|n|鎢
 tunic|t|長版上衣
 tuning|n|調音;調校
@@ -20742,7 +21217,9 @@ twofold|a|兩倍的;雙重的
 twosome|n|兩人組
 tycoon|h|大亨;巨頭
 tyke|h|小鬼
+tympanum|n|鼓膜
 type|n|類型;打字
+typecast|v|定型
 typeface|n|字體
 typesetting|n|排版
 typewriter|t|打字機
@@ -20756,6 +21233,7 @@ typo|n|錯字;打錯字
 typography|n|字體排印;排版
 tyrannical|a|專制的;暴虐的
 tyrannically|o|專制地
+tyrannosaur|t|暴龍
 tyrannosaurus|n|暴龍
 tyranny|n|暴政;專制
 tyrant|h|暴君
@@ -20775,6 +21253,7 @@ UK|l|英國
 Ukraine|l|烏克蘭
 Ukrainian|n|烏克蘭語;烏克蘭人
 ulcer|n|潰瘍
+ulceration|n|潰瘍
 ulna|n|尺骨
 ulterior|a|別有用心的;隱藏的
 ulterior motive|n|別有用心
@@ -20789,8 +21268,10 @@ ultrasonography|n|超音波檢查
 ultrasound|n|超音波
 ultraviolet|a|紫外線的
 umami|n|鮮味
+umber|n|赭褐色
 umbilical|a|臍帶的
 umbilical cord|n|臍帶
+umbra|n|本影
 umbrage|n|不悅
 umlaut|n|變母音符號
 umpire|h|裁判
@@ -20829,6 +21310,7 @@ unanticipated|a|意料之外的
 unappealing|a|不吸引人的
 unappetizing|a|引不起食慾的
 unapproachable|a|難以親近的
+unarchive|v|取消封存
 unarmed|a|手無寸鐵的
 unaspirated|a|不送氣的
 unassailable|a|無懈可擊的
@@ -20859,6 +21341,7 @@ unbiased|a|公正;沒有偏見的
 unbind|v|鬆綁
 unblock|v|解除封鎖;疏通
 unborn|a|未出生的
+unbound|a|未受束縛的
 unbounded|a|無限的
 unbox|v|開箱
 unboxing|n|開箱
@@ -20942,6 +21425,7 @@ underdeveloped|a|未開發的;發育不良的
 underdog|h|不被看好的一方
 underdone|a|沒煮熟的
 underestimate|v|低估;小看
+underfed|a|吃不飽的
 underfoot|o|在腳下
 undergarment|n|內衣
 undergo|v|經歷;接受
@@ -21090,10 +21574,12 @@ ungainly|a|笨拙的
 unglamorous|a|平凡無奇的
 ungodly|a|不合理的
 ungovernable|a|難以管理的
+ungracious|a|無禮的;不親切的
 ungrammatical|a|不合文法的
 ungrateful|a|不知感激;忘恩負義
 ungrounded|a|無根據的
 unguarded|a|無人看守的;鬆懈的
+unguided|a|無人帶領的
 unhappily|o|不快樂地
 unhappiness|n|不快樂;不滿
 unharmed|a|毫髮無傷的;平安無事
@@ -21166,11 +21652,13 @@ universality|n|普遍性
 universally|o|普遍地;一致地
 unjust|a|不公正;不公平
 unjustifiable|a|站不住腳的
+unjustifiably|o|無正當理由地
 unjustified|a|沒有正當理由的;不合理
 unjustly|o|不公正地
 unkempt|a|不修邊幅的;凌亂的
 unkind|a|不友善;刻薄
 unkindly|o|不友善地
+unkindness|n|刻薄;不友善
 unknowable|a|不可知的
 unknowing|a|不知情的
 unknowingly|o|不知不覺地
@@ -21212,9 +21700,11 @@ unnatural|a|不自然;反常
 unnaturally|o|不自然地
 unnecessarily|o|不必要地;多餘地
 unnecessary|a|不必要;多餘
+unneeded|a|不需要的
 unnerve|v|使不安
 unnerving|a|令人不安的
 unnervingly|o|令人不安地
+unnoticeable|a|不易察覺的
 unnoticed|a|沒被注意到的
 unobstructed|a|暢通無阻的;無遮擋的
 unobtainable|a|無法取得的
@@ -21264,6 +21754,7 @@ unquestionable|a|毋庸置疑的
 unquestionably|o|無庸置疑地;毫無疑問
 unquestioned|a|無庸置疑的
 unquestioning|a|毫不懷疑的
+unquestioningly|o|毫不懷疑地
 unravel|v|解開;揭開;瓦解
 unreachable|a|聯絡不上的;到不了的
 unread|a|未讀的
@@ -21277,6 +21768,7 @@ unrecognizable|a|認不出來的
 unrecognized|a|未被認出的;不受承認的
 unrecoverable|a|無法復原的
 unrefined|a|未精煉的;粗俗的
+unregister|v|取消註冊
 unregistered|a|未登記的
 unregulated|a|不受管制的
 unrelated|a|無關的;不相關
@@ -21339,6 +21831,7 @@ unsightly|a|難看的
 unsigned|a|未簽名的
 unsinkable|a|不會沉的
 unskilled|a|不熟練;沒有技術的
+unskillful|a|不熟練的;笨拙的
 unsmiling|a|不苟言笑的
 unsociable|a|不愛交際的
 unsold|a|未售出的
@@ -21384,6 +21877,7 @@ untamed|a|未馴服的
 untangle|v|解開
 untapped|a|未開發的
 untenable|a|站不住腳的
+untested|a|未經測試的
 unthinkable|a|不堪設想;難以想像
 unthinkably|o|不堪設想地
 untidily|o|不整齊地
@@ -21418,6 +21912,7 @@ unveil|v|揭幕;公布
 unverifiable|a|無法查證的
 unverified|a|未經證實的
 unviable|a|行不通的
+unvoiced|a|無聲的;沒說出口的
 unwanted|a|不想要的;多餘
 unwarranted|a|沒有根據的
 unwary|a|不警覺的
@@ -21425,6 +21920,7 @@ unwatchable|a|難看到看不下去的
 unwavering|a|堅定不移的
 unwaveringly|o|堅定不移地
 unwelcome|a|不受歡迎的
+unwelcoming|a|冷淡的;不友善的
 unwell|a|不舒服的
 unwieldy|a|笨重的
 unwilling|a|不願意;不情願
@@ -21455,6 +21951,7 @@ upbringing|n|教養;成長過程
 upcoming|a|即將到來的;即將舉行的
 upcycle|v|升級再造
 updatable|a|可更新的
+updater|n|更新程式
 updraft|n|上升氣流
 upend|v|顛倒;翻倒
 upfront|a|預付的;坦率的
@@ -21464,6 +21961,7 @@ upgraded|a|升級的
 upheaval|n|劇變;動盪
 uphill|a|上坡的;艱難的
 uphold|v|維護;堅持
+upholster|v|加軟墊並包布
 upholstered|a|有軟墊的
 upholstery|n|椅套;襯墊
 upkeep|n|維修;保養
@@ -21482,6 +21980,7 @@ uppercut|n|上鉤拳
 uppermost|a|最上面的
 upright|a|直立的;正直
 uprising|n|起義;暴動
+upriver|o|往上游
 uproar|n|騷動;譁然
 uproarious|a|令人捧腹的;喧鬧的
 uproariously|o|令人捧腹地
@@ -21496,6 +21995,7 @@ upside down|o|上下顛倒
 upstage|v|搶風頭
 upstanding|a|正直的
 upstart|h|暴發戶
+upstate|l|州北部
 upstream|o|上游;逆流
 upsurge|n|激增
 upswing|n|好轉;上升
@@ -21503,8 +22003,11 @@ uptake|n|吸收;採用率
 uptempo|a|快節奏的
 uptick|n|小幅上升
 uptight|a|緊繃的;拘謹的
+uptime|n|正常運作時間
 uptown|l|住宅區
+uptrend|n|上升趨勢
 upturn|n|好轉
+upturned|a|朝上的;翻過來的
 upvote|v|按讚
 upward|o|向上;上升的
 upwardly|o|向上地
@@ -21515,6 +22018,7 @@ uranium|n|鈾
 Uranus|n|天王星
 urbane|a|溫文儒雅的
 urbanely|o|溫文儒雅地
+urbanism|n|都市主義
 urbanite|h|都市人
 urbanization|n|都市化
 urbanize|v|都市化
@@ -21562,6 +22066,7 @@ usher|h|帶位員;引座員
 using|o|使用
 USSR|l|蘇聯
 usurp|v|篡奪;侵占
+usurper|h|篡位者
 usury|n|高利貸
 Utah|l|猶他州
 utensil|t|器具;餐具;廚具
@@ -21601,10 +22106,12 @@ vaguely|o|模糊地;隱約地
 vagueness|n|模糊
 vagus nerve|n|迷走神經
 vain|a|徒勞;虛榮
+vainglorious|a|自負的
 vainly|o|徒勞地
 valedictorian|h|畢業生致詞代表
 valence|n|化合價;原子價
 Valencia|l|瓦倫西亞
+valentine|n|情人;情人節卡片
 valerian|n|纈草
 valet|h|代客停車員
 valiant|a|英勇;勇敢
@@ -21643,7 +22150,9 @@ Vanuatu|l|萬那杜
 vape|t|電子菸
 vapid|a|乏味的
 vapor|n|蒸氣;水氣
+vaporization|n|汽化;蒸發
 vaporize|v|蒸發
+vaporizer|t|霧化器
 variability|n|變異性
 variable|n|變數
 variance|n|差異;變異數
@@ -21671,6 +22180,7 @@ Vatican|l|梵蒂岡
 Vatican City|l|梵蒂岡
 vaudeville|n|雜耍歌舞
 vault|n|金庫;地窖;撐竿跳
+vaunted|a|備受吹捧的
 veal|t|小牛肉
 vector|n|向量;病媒
 veer|v|轉向
@@ -21688,10 +22198,12 @@ vehicular|a|車輛的
 veil|t|面紗;頭紗
 veiled|a|戴面紗的;含蓄的
 vein|n|靜脈;血管
+veined|a|有紋路的
 velcro|t|魔鬼氈
 velociraptor|n|迅猛龍
 velocity|n|速度;速率
 velodrome|l|自由車場
+velour|n|絲絨
 velvety|a|天鵝絨般柔滑的
 venal|a|貪贓枉法的
 vend|v|販售
@@ -21737,6 +22249,7 @@ verifiable|a|可證實的
 verifiably|o|可證實地
 verification|n|驗證;核實
 verified|a|已驗證的
+verifier|h|驗證者
 verify|v|驗證;核實
 verisimilitude|n|逼真
 veritable|a|名副其實的
@@ -21767,6 +22280,7 @@ verve|n|活力
 Vespa|t|偉士牌
 vessel|n|船;容器;血管
 vest|t|背心
+vestibular|a|前庭的
 vestibule|n|門廳;前庭
 vestige|n|遺跡
 vestigial|a|退化的;殘留的
@@ -21792,6 +22306,7 @@ vibrant|a|充滿活力;鮮豔
 vibrantly|o|充滿活力地
 vibrate|v|震動;振動
 vibration|n|震動;振動
+vibrational|a|振動的
 vibrato|n|抖音;顫音
 vibrator|t|按摩棒;震動器
 vicarious|a|間接感受到的
@@ -21828,6 +22343,7 @@ Vientiane|l|永珍
 Vietnam|l|越南
 Vietnamese|n|越南語;越南人
 Vietnamese-Style|a|越式的
+view-only|a|僅供檢視的
 viewable|a|可觀看的
 viewer|h|觀眾;收視者
 viewership|n|收視率
@@ -21851,10 +22367,12 @@ villainously|o|邪惡地
 vim|n|活力
 vinaigrette|t|油醋醬
 vindicate|v|洗清;證明…正確
+vindication|n|平反;證明清白
 vindictive|a|愛記仇;報復心強
 vindictively|o|愛記仇地
 vindictiveness|n|報復心
 vine|n|藤蔓;葡萄藤
+vinegary|a|酸溜溜的
 vintage|a|復古;年份酒
 vintage-inspired|a|復古風的
 vinyl|n|黑膠唱片;乙烯基
@@ -21878,14 +22396,17 @@ virility|n|男子氣概
 virologist|h|病毒學家
 virology|n|病毒學
 virtual reality|n|虛擬實境
+virtualization|n|虛擬化
 virtually|o|幾乎;實際上
 virtue|n|美德;優點
+virtuosity|n|精湛技藝
 virtuoso|h|演奏大師
 virtuous|a|品德高尚;有道德的
 virtuously|o|品德高尚地
 virulent|a|劇毒的;惡毒的
 virulently|o|惡毒地
 vis-a-vis|o|相對於
+visage|n|面容;容貌
 viscera|n|內臟
 viscose|n|嫘縈;黏膠纖維
 viscosity|n|黏度;黏性
@@ -21911,6 +22432,7 @@ vital signs|n|生命跡象
 vitality|n|活力;生命力
 vitally|o|極其
 vitamin C|n|維他命C
+viticulture|n|葡萄栽培
 vitiligo|n|白斑症
 vitreous humor|n|玻璃體
 vitriol|n|尖酸刻薄的話
@@ -21924,6 +22446,7 @@ vividness|n|生動
 viviparous|a|胎生的
 vivisection|n|活體解剖
 vixen|n|雌狐
+vizier|h|宰相
 vocal|a|聲音的;直言不諱
 vocalist|h|歌手;主唱
 vocalize|v|發聲;說出
@@ -21978,6 +22501,7 @@ VPN|n|虛擬私人網路
 vroom|o|轟隆
 vs|o|對
 vulgar|a|粗俗;低俗
+vulgarism|n|粗話
 vulgarity|n|粗俗
 vulgarly|o|粗俗地
 vulnerability|n|脆弱;弱點;漏洞
@@ -22004,6 +22528,7 @@ waistcoat|t|背心
 waistline|n|腰圍
 waiting|n|等待
 waiting list|n|候補名單
+waitlist|n|候補名單
 waitress|h|女服務生
 waitstaff|h|服務人員
 waive|v|放棄權利;免除
@@ -22012,6 +22537,7 @@ wake|v|醒來;叫醒
 wake-up call|n|叫醒電話;警鐘
 wakeboard|t|寬板滑水板
 wakeboarding|n|寬板滑水
+wakeful|a|睡不著的
 wakefulness|n|清醒
 waken|v|喚醒;醒來
 Wales|l|威爾斯
@@ -22157,6 +22683,7 @@ watery|a|水水的;淚汪汪的
 watt|n|瓦特
 wattage|n|瓦數
 wave-shaped|a|波浪形的
+waveform|n|波形
 wavelength|n|波長
 waver|v|動搖;猶豫不決
 wavy|a|波浪狀的
@@ -22208,12 +22735,15 @@ webmaster|h|網站管理員
 webpage|n|網頁
 webshop|n|網路商店
 webtoon|n|網路漫畫
+wed|v|結婚
 wedding anniversary|n|結婚紀念日
 wedding ceremony|n|婚禮
 wedding invitation|t|喜帖
 wedding reception|n|喜宴
 wedge|t|楔子;楔形
+wedge-shaped|a|楔形的
 wedlock|n|婚姻
+wee|a|極小的
 weed out|p|淘汰
 weedy|a|雜草叢生的;瘦弱的
 week-long|a|為期一週的
@@ -22224,6 +22754,7 @@ weekly|a|每週的
 weeknight|n|平日晚上
 weep|v|哭泣;流淚
 weevil|t|象鼻蟲
+weft|n|緯線
 weigh|v|秤重;權衡;重達
 weigh-in|n|量體重
 weight lifting|n|舉重
@@ -22425,6 +22956,7 @@ wiggling|a|扭動的
 wiggly|a|彎彎曲曲的;扭動的
 wiki|n|維基
 Wikipedia|n|維基百科
+wild-eyed|a|眼神狂亂的
 wildcard|n|外卡
 wildcat|n|野貓
 wildebeest|t|牛羚
@@ -22473,6 +23005,7 @@ wine cellar|l|酒窖
 wine-lover|h|愛酒人
 wineglass|t|紅酒杯
 winery|n|酒莊;酒廠
+winged|a|有翅膀的
 wingless|a|沒有翅膀的
 wings|n|翅膀;雞翅
 wingspan|n|翼展
@@ -22548,6 +23081,7 @@ womanizer|h|花花公子;好色之徒
 womanly|a|有女人味的
 womb|n|子宮
 wombat|n|袋熊
+women's|a|女子的;女用的
 womenfolk|h|女眷
 womenswear|n|女裝
 won't|o|不會;不肯
@@ -22645,7 +23179,7 @@ worthy|a|值得的;配得上的
 would|o|會;願意
 would like|p|想要
 would rather|p|寧願
-would've|p|早就會
+would've|p|本來會
 would-be|a|未來的;自稱的
 wouldn't|o|不會;不願意
 wounded|a|受傷的
@@ -22656,6 +23190,7 @@ wrangler|h|牛仔
 wrap|v|包;包裝
 wrap one's head around|p|搞懂;理解
 wrap-up|n|總結
+wraparound|a|環繞式的
 wrapped|a|包好的
 wrapper|t|包裝紙
 wrapping|n|包裝
@@ -22690,6 +23225,7 @@ writings|n|著作
 written|a|書面的
 wrongdoer|h|做壞事的人
 wrongdoing|n|不當行為;違法行為
+wronged|a|受委屈的
 wrongful|a|不當的
 wrongfully|o|不當地
 wrongly|o|錯誤地
@@ -22717,6 +23253,7 @@ yak|t|犛牛
 yakuza|n|日本黑道
 Yale|n|耶魯
 yam|t|山藥;地瓜
+yammer|v|嘮叨;抱怨個不停
 yang|n|陽
 Yangon|l|仰光
 Yangtze|l|長江
@@ -22727,6 +23264,7 @@ yard sale|n|庭院拍賣
 yardage|n|碼數
 yardstick|n|衡量標準
 yay|o|好耶
+yea|o|是;贊成
 yeah|o|是啊;對
 year after year|p|年復一年
 year-end|a|年底的
@@ -22742,6 +23280,7 @@ yell|v|大叫;吼叫
 yelling|n|大吼大叫
 Yellow River|l|黃河
 yellow-green|a|黃綠色的
+yellowfin tuna|t|黃鰭鮪魚
 yellowish|a|淡黃色的;泛黃的
 Yellowstone|l|黃石公園
 yellowtail|t|青魽;鰤魚
@@ -22806,6 +23345,7 @@ Yushan|l|玉山
 Zambia|l|尚比亞
 zany|a|滑稽的
 zap|v|電擊;消滅
+zapper|t|電蚊拍
 zeal|n|熱忱;熱情
 zealot|h|狂熱分子
 zealotry|n|狂熱
@@ -22820,6 +23360,7 @@ zeppelin|n|飛船
 zero in|p|瞄準;集中注意
 zero-sum|a|零和的
 zest|n|熱情;檸檬皮屑
+zestful|a|興致勃勃的
 zesty|a|風味十足的
 Zeus|h|宙斯
 zigzag|n|之字形;蜿蜒
@@ -22830,6 +23371,7 @@ Zimbabwe|l|辛巴威
 zinc|n|鋅
 zine|n|獨立小誌
 zing|n|活力
+zinger|n|犀利的妙語
 zinnia|t|百日菊
 Zionism|n|錫安主義
 zip line|n|高空滑索
@@ -22842,6 +23384,7 @@ zircon|n|鋯石
 zirconium|n|鋯
 zit|n|痘痘
 zither|t|古箏
+ziti|t|義式通心粉
 zodiac|n|黃道十二宮
 zodiac sign|n|星座
 zombie|h|殭屍;喪屍
@@ -22866,6 +23409,7 @@ export const WIDER_CHINESE_SOURCE = `
 一再地|o|repeatedly
 一卡通|n|iPASS card
 一口氣|p|in one go
+一團|n|blob
 一團亂|n|mess
 一堆|n|pile
 一塊|n|piece
@@ -22885,6 +23429,7 @@ export const WIDER_CHINESE_SOURCE = `
 一概而論|v|generalize
 一流|a|first-rate
 一無所有|p|have nothing
+一瓣|n|segment
 一疊|n|stack
 一系列|p|a series of
 一絲不苟地|o|meticulously
@@ -22911,6 +23456,7 @@ export const WIDER_CHINESE_SOURCE = `
 下午茶|n|afternoon tea
 下垂|v|droop
 下定決心|p|make up one's mind
+下拉式|a|drop-down
 下沉|v|sink
 下流|a|dirty
 下滑|n|decline
@@ -23098,6 +23644,7 @@ export const WIDER_CHINESE_SOURCE = `
 事業|n|career
 二手商店|l|thrift shop
 二等|n|second class
+二頭肌|n|biceps
 互動|v|interact
 互惠|a|reciprocal
 互換|v|exchange
@@ -23159,7 +23706,6 @@ export const WIDER_CHINESE_SOURCE = `
 令人滿足|a|fulfilling
 令人緊張|a|nerve-racking
 令人討厭|a|obnoxious
-令人讚嘆|a|awesome
 令人費解|a|puzzling
 令人費解地|o|puzzlingly
 以…為基礎|p|based on
@@ -23224,7 +23770,7 @@ export const WIDER_CHINESE_SOURCE = `
 使者|h|emissary
 使興奮|v|excite
 使著迷|v|captivate
-使震驚|v|stun
+使震驚|v|appall
 使驚恐|v|horrify
 使麻木|v|desensitize
 來回|n|round trip
@@ -23280,9 +23826,11 @@ export const WIDER_CHINESE_SOURCE = `
 俯臥|v|lie face down
 倉促|a|hasty
 倍數|a|multiple
+倒數第二|a|second-to-last
 倒楣|a|unlucky
 倒置|v|invert
 倒退|n|regression
+候補名單|n|waiting list
 倚靠|v|lean on
 借出|v|lend
 倡議|v|advocate
@@ -23415,6 +23963,7 @@ export const WIDER_CHINESE_SOURCE = `
 入迷|a|fascinated
 入門|n|beginner's guide
 內地|a|inland
+內建|a|built-in
 內心|t|heart
 內爆|v|implode
 內省|v|introspect
@@ -23432,6 +23981,7 @@ export const WIDER_CHINESE_SOURCE = `
 全景|n|panorama
 全神貫注|a|absorbed
 全能|a|omnipotent
+全螢幕|n|full screen
 全身|n|whole body
 全長|n|total length
 全面|a|all-around
@@ -23447,6 +23997,7 @@ export const WIDER_CHINESE_SOURCE = `
 公噸|n|metric ton
 公國|l|principality
 公報|n|bulletin
+公婆|h|parents-in-law
 公布|v|announce
 公平地|o|fairly
 公憤|n|public anger
@@ -23467,6 +24018,7 @@ export const WIDER_CHINESE_SOURCE = `
 其次|o|secondly
 其間|o|meanwhile
 典型地|o|typically
+典當|n|pawn
 典範|n|paradigm
 兼顧|n|balance
 再次發生|v|recur
@@ -23568,6 +24120,7 @@ export const WIDER_CHINESE_SOURCE = `
 前例|n|precedent
 前兆|n|omen
 前夕|n|eve
+前庭|l|vestibule
 前後矛盾|a|inconsistent
 前景|n|prospect
 前線|n|front line
@@ -23587,6 +24140,7 @@ export const WIDER_CHINESE_SOURCE = `
 副業|n|side job
 副產品|n|by-product
 副駕駛|h|co-driver
+割讓|v|cede
 創作|v|create
 創始人|h|founder
 創業|p|start a business
@@ -23613,6 +24167,7 @@ export const WIDER_CHINESE_SOURCE = `
 勇敢地|o|bravely
 勉強|a|reluctant
 勉強地|o|reluctantly
+勉強維持|v|eke out
 勒死|v|strangle
 勒索|v|blackmail
 動亂|n|turmoil
@@ -23669,6 +24224,7 @@ export const WIDER_CHINESE_SOURCE = `
 十二指腸|n|duodenum
 十字軍|h|crusaders
 十字鎬|t|pickaxe
+十幾歲|a|teenage
 十足|a|full
 千載難逢|a|once in a lifetime
 升空|v|lift off
@@ -23785,6 +24341,7 @@ export const WIDER_CHINESE_SOURCE = `
 可伸縮|a|retractable
 可信|a|credible
 可信度|n|credibility
+可修復|a|reparable
 可取|a|desirable
 可怕地|o|horribly
 可恥|a|shameful
@@ -23812,10 +24369,12 @@ export const WIDER_CHINESE_SOURCE = `
 可靠地|o|dependably
 台語|h|Taiwanese
 台鐵|n|Taiwan Railway
+台階|n|step
 右撇子|h|right-hander
 吃力|a|strenuous
 吃素|p|be a vegetarian
 吃醋|p|be jealous
+吃驚|a|astonished
 各|o|each
 各式各樣|a|various
 各種|p|all kinds of
@@ -24048,6 +24607,7 @@ export const WIDER_CHINESE_SOURCE = `
 地窖|n|cellar
 地緣政治|n|geopolitics
 地震儀|t|seismometer
+地震學|n|seismology
 地點|n|location
 均勻|o|even
 均衡|a|balanced
@@ -24188,7 +24748,6 @@ export const WIDER_CHINESE_SOURCE = `
 大約|o|approximately
 大綱|n|outline
 大聲地|o|loudly
-大肆宣傳|n|hype
 大肚子|n|big belly
 大腿|n|thigh
 大膽地|o|boldly
@@ -24254,6 +24813,7 @@ export const WIDER_CHINESE_SOURCE = `
 女店員|h|saleswoman
 女用內褲|t|panties
 奴役|v|enslave
+奶油南瓜|n|butternut squash
 奸詐|n|treachery
 她會|o|she'll
 好客|a|hospitable
@@ -24295,6 +24855,7 @@ export const WIDER_CHINESE_SOURCE = `
 嬌小|a|petite
 嬰兒車|t|stroller
 子宮|n|uterus
+字母|n|letter
 字面上|o|literally
 存摺|t|passbook
 存放|t|store
@@ -24305,6 +24866,7 @@ export const WIDER_CHINESE_SOURCE = `
 孤獨|a|lonely
 孤立|v|isolate
 孤苦伶仃|p|all alone in the world
+孫子女|h|grandchildren
 孵化|v|hatch
 學士|n|bachelor's degree
 學妹|h|younger female schoolmate
@@ -24485,6 +25047,7 @@ export const WIDER_CHINESE_SOURCE = `
 山地|l|mountainous area
 山貓|t|lynx
 岬角|t|cape
+岳父母|h|parents-in-law
 峭壁|t|cliff
 峽灣|l|fjord
 崇拜|v|worship
@@ -24514,13 +25077,16 @@ export const WIDER_CHINESE_SOURCE = `
 已解決|a|resolved
 已讀不回|p|leave on read
 巴爾幹半島|l|Balkans
+巴薩米克醋|t|balsamic vinegar
 市政|n|city government
 市民|h|citizen
 布置|v|decorate
 布袋戲|n|glove puppetry
+帕尼尼|t|panini
 師傅|v|master
 帶來|v|bring
 帶來改變|p|make a difference
+帶狀皰疹|n|shingles
 帶頭|p|take the lead
 常規|n|routine
 帽簷|n|brim
@@ -24605,6 +25171,7 @@ export const WIDER_CHINESE_SOURCE = `
 弱點|n|weakness
 張開|v|open
 強制地|o|forcibly
+強加|v|impose
 強勁|a|strong
 強化|v|strengthen
 強大|a|powerful
@@ -24769,6 +25336,7 @@ export const WIDER_CHINESE_SOURCE = `
 悶死|v|suffocate
 悶熱|a|muggy
 悶熱地|o|stiflingly
+情人|h|lover
 情境|n|situation
 情感上|o|emotionally
 情有可原|a|pardonable
@@ -24823,6 +25391,8 @@ export const WIDER_CHINESE_SOURCE = `
 愛爾蘭|l|Ireland
 愛管閒事|a|nosy
 愛管閒事的人|h|busybody
+愛開玩笑|a|facetious
+愛開玩笑的人|h|joker
 感人|a|moving
 感人地|o|movingly
 感嘆|v|sigh
@@ -24991,6 +25561,7 @@ export const WIDER_CHINESE_SOURCE = `
 拋棄|v|abandon
 拋物線|n|parabola
 拍打|v|swat
+拍攝工作|n|photoshoot
 拔河|n|tug-of-war
 拖吊|v|tow
 拖延|v|procrastinate
@@ -25006,6 +25577,7 @@ export const WIDER_CHINESE_SOURCE = `
 招搖|p|show off
 招攬|v|attract
 招牌|t|signboard
+招致|v|incur
 拜占庭|l|Byzantium
 拜拜|p|pray at a temple
 括號|n|parentheses
@@ -25086,6 +25658,7 @@ export const WIDER_CHINESE_SOURCE = `
 接近|n|approach
 接送|p|pick up and drop off
 接駁車|n|shuttle bus
+控制論|n|cybernetics
 控訴|v|accuse
 推動|v|promote
 推動力|n|driving force
@@ -25183,7 +25756,7 @@ export const WIDER_CHINESE_SOURCE = `
 擴增|v|augment
 擴大|v|expand
 擴大機|t|amplifier
-擴張|n|expansion
+擴張|v|expand
 擴音器|t|megaphone
 擺動|v|swing
 擺架子|p|put on airs
@@ -25208,6 +25781,7 @@ export const WIDER_CHINESE_SOURCE = `
 收藏|v|collect
 收藏品|n|collectible
 收視率|n|ratings
+收費公路|n|turnpike
 收費站|l|tollbooth
 收購|n|acquisition
 改口|p|change one's tune
@@ -25268,6 +25842,7 @@ export const WIDER_CHINESE_SOURCE = `
 敵對|a|hostile
 敵意|n|hostility
 敵手|h|opponent
+敷衍地|o|perfunctorily
 數不清|a|countless
 文書|t|document
 文本|n|text
@@ -25279,6 +25854,7 @@ export const WIDER_CHINESE_SOURCE = `
 斑鳩|t|turtledove
 斑點|n|spot
 斗篷|t|cloak
+斜邊|n|hypotenuse
 斬首|v|behead
 新人|h|newcomer
 新古典主義|n|neoclassicism
@@ -25296,10 +25872,12 @@ export const WIDER_CHINESE_SOURCE = `
 斷然地|o|categorically
 斷裂|v|break
 斷言|v|assert
+斷路器|t|circuit breaker
 施壓|n|pressure
 旁白|n|narration
 旁觀者|h|bystander
 旅|n|trip
+旅行袋|t|duffel bag
 旋轉|v|rotate
 旗幟|t|flag
 日光|n|sunlight
@@ -25357,6 +25935,7 @@ export const WIDER_CHINESE_SOURCE = `
 暴露|v|expose
 暴風雪|n|blizzard
 暴飲暴食|n|gluttony
+暴龍|n|tyrannosaurus
 曖昧|a|ambiguous
 曬乾|v|dry in the sun
 曬太陽|v|sunbathe
@@ -25367,6 +25946,7 @@ export const WIDER_CHINESE_SOURCE = `
 更正|a|correct
 書包|t|schoolbag
 書呆子氣|a|nerdy
+書報攤|n|newsstand
 書房|v|study
 曾經|o|once
 替代品|n|substitute
@@ -25383,6 +25963,7 @@ export const WIDER_CHINESE_SOURCE = `
 最高機密|a|top secret
 會合|v|meet
 會議廳|l|conference hall
+會議紀錄|n|minutes
 月光族|h|someone who lives paycheck to paycheck
 月刊|n|monthly magazine
 月球|t|moon
@@ -25520,6 +26101,7 @@ export const WIDER_CHINESE_SOURCE = `
 概括|v|generalize
 概要|n|summary
 概述|n|overview
+榕樹|n|banyan
 榮幸|n|honor
 榮譽|n|honor
 槍戰|n|gunfight
@@ -25532,6 +26114,7 @@ export const WIDER_CHINESE_SOURCE = `
 標準|n|standard
 標準化|n|standardization
 標籤|t|label
+標記|v|mark
 標誌|v|sign
 樞紐|n|hub
 模仿|v|imitate
@@ -25543,12 +26126,14 @@ export const WIDER_CHINESE_SOURCE = `
 模範|n|role model
 模糊|a|blurry
 模糊地|o|vaguely
+模組|n|module
 模組化|n|modularity
 樣本|n|sample
 樸實|a|down-to-earth
 樸素|a|plain
 樹屋|l|tree house
 樹幹|n|tree trunk
+樹籬|t|hedge
 橘色|a|orange
 機密|a|confidential
 機智|a|quick-witted
@@ -25581,6 +26166,7 @@ export const WIDER_CHINESE_SOURCE = `
 歡慶|v|celebrate
 歡樂|n|joy
 歡樂地|o|merrily
+歡欣鼓舞|a|jubilant
 正好相反|p|on the contrary
 正常化|n|normalization
 正式地|o|formally
@@ -25651,6 +26237,7 @@ export const WIDER_CHINESE_SOURCE = `
 民謠|n|ballad
 氛圍|n|atmosphere
 氣勢|n|imposing manner
+氣呼呼|v|huff
 氣死人|a|infuriating
 氣氛|n|atmosphere
 氣泡|t|bubble
@@ -25682,6 +26269,7 @@ export const WIDER_CHINESE_SOURCE = `
 汙穢|a|filthy
 江湖騙子|h|swindler
 汪汪叫|n|woof
+決勝局|n|decider
 決定性|a|decisive
 決定論|n|determinism
 沉思|v|contemplate
@@ -25771,11 +26359,13 @@ export const WIDER_CHINESE_SOURCE = `
 流鼻血|p|have a nosebleed
 浩劫|n|catastrophe
 浮腫|a|swollen
+浮華|a|flashy
 浮誇|a|bombastic
 海岸線|n|coastline
 海盜|h|pirate
 海角|t|cape
 海邊|n|seaside
+海鮮醬|n|hoisin sauce
 浸沒|v|immerse
 浸透|v|soak
 消化|v|digest
@@ -25798,6 +26388,7 @@ export const WIDER_CHINESE_SOURCE = `
 淋濕|p|get wet
 淑女|h|lady
 淒涼|a|desolate
+淘氣|a|mischievous
 淘汰|v|eliminate
 淚汪汪|a|tearful
 淡水|n|fresh water
@@ -25850,6 +26441,7 @@ export const WIDER_CHINESE_SOURCE = `
 溫帶|n|temperate zone
 溫文儒雅|a|suave
 溫文儒雅地|o|suavely
+溫暖舒適|a|snug
 溫柔地|o|gently
 溫順|a|docile
 溫馴|a|docile
@@ -25893,6 +26485,7 @@ export const WIDER_CHINESE_SOURCE = `
 潤滑油|n|lubricant
 潤飾|v|polish
 潦草地寫|v|scrawl
+潰瘍|n|ulcer
 澄清|v|clarify
 澳門|l|Macau
 激動地|o|excitedly
@@ -25908,6 +26501,7 @@ export const WIDER_CHINESE_SOURCE = `
 濃縮|v|condense
 濃郁|a|rich
 濕地|n|wetland
+濕軟|a|soggy
 濕透|a|drenched
 濫交|a|promiscuous
 濫用|n|misuse
@@ -25916,7 +26510,7 @@ export const WIDER_CHINESE_SOURCE = `
 瀰漫|v|permeate
 灌木叢|n|thicket
 灌溉|v|irrigate
-灌輸|v|inculcate
+灌輸|v|instill
 火化|v|cremate
 火山爆發|n|volcanic eruption
 火爐|t|stove
@@ -25958,6 +26552,8 @@ export const WIDER_CHINESE_SOURCE = `
 無懈可擊|a|flawless
 無所不在|a|omnipresent
 無所不在地|o|ubiquitously
+無所不知|a|omniscient
+無所不能|a|omnipotent
 無所畏懼|a|fearless
 無拘無束|a|unfettered
 無效|a|invalid
@@ -26182,7 +26778,7 @@ export const WIDER_CHINESE_SOURCE = `
 生鏽|n|rust
 產前|a|prenatal
 產後|a|postpartum
-產生|v|arise
+產生|v|generate
 產科|n|obstetrics
 用具|t|utensil
 用功|a|diligent
@@ -26301,6 +26897,7 @@ export const WIDER_CHINESE_SOURCE = `
 監管|v|oversee
 監考人員|h|invigilator
 監視|v|monitor
+監護權|n|custody
 盤問|v|interrogate
 盤腿|v|sit cross-legged
 目光短淺|a|shortsighted
@@ -26397,7 +26994,6 @@ export const WIDER_CHINESE_SOURCE = `
 神學|a|theological
 神態|n|manner
 神智正常|a|sane
-神祕|a|mysterious
 神秘|a|mysterious
 神秘地|o|mysteriously
 神童|h|child prodigy
@@ -26485,6 +27081,7 @@ export const WIDER_CHINESE_SOURCE = `
 答謝|p|express thanks
 策劃|v|plan
 管制|v|control
+管子|t|tube
 管家|h|steward
 管道|n|channel
 節儉地|o|frugally
@@ -26512,6 +27109,7 @@ export const WIDER_CHINESE_SOURCE = `
 粉狀|a|powdery
 粉碎|v|shatter
 粉絲|t|fan
+粉飾|v|whitewash
 粒線體|n|mitochondria
 粗俗|a|vulgar
 粗俗地|o|vulgarly
@@ -26723,6 +27321,7 @@ export const WIDER_CHINESE_SOURCE = `
 耗盡|v|exhaust
 耳垂|n|earlobe
 耳塞式耳機|t|earbuds
+耳罩|t|earmuffs
 聖地|l|holy place
 聖地牙哥|l|San Diego
 聖彼得堡|l|Saint Petersburg
@@ -26733,7 +27332,7 @@ export const WIDER_CHINESE_SOURCE = `
 聚會|n|gathering
 聚焦|v|focus
 聚集|v|gather
-聯合|a|combined
+聯合|v|unite
 聯合政府|n|coalition government
 聯絡人|h|contact person
 聯邦|a|federal
@@ -26851,6 +27450,7 @@ export const WIDER_CHINESE_SOURCE = `
 自稱|p|claim to be
 自立|a|self-reliant
 自給自足|a|self-sufficient
+自行車騎士|h|cyclist
 自誇|v|boast
 自負|a|conceited
 自責|p|blame oneself
@@ -26868,6 +27468,7 @@ export const WIDER_CHINESE_SOURCE = `
 與生俱來|a|inherent
 興旺|a|prosperous
 興盛|v|flourish
+興致勃勃|n|gusto
 興高采烈|a|elated
 舊式|a|old-fashioned
 舒緩|v|soothe
@@ -27101,6 +27702,7 @@ export const WIDER_CHINESE_SOURCE = `
 要不然|o|otherwise
 要求|n|request
 要點|n|main point
+覆蓋物|n|mulch
 見解|n|opinion
 見證|n|testimony
 規劃|v|plan
@@ -27143,6 +27745,7 @@ export const WIDER_CHINESE_SOURCE = `
 訂做|a|custom-made
 訂婚|n|engagement
 訂正|v|correct
+訃聞|n|obituary
 計分|p|keep score
 計謀|n|stratagem
 討人喜歡|a|likable
@@ -27220,6 +27823,7 @@ export const WIDER_CHINESE_SOURCE = `
 調換|v|swap
 調整|v|adjust
 調查結果|n|findings
+調校|n|tune-up
 調皮|a|naughty
 調皮地|o|mischievously
 調節|v|regulate
@@ -27337,6 +27941,7 @@ export const WIDER_CHINESE_SOURCE = `
 贖罪|v|atone
 赤道|n|equator
 赦免|v|pardon
+赭色|n|ocher
 走失|v|get lost
 走投無路|a|desperate
 走道|t|aisle
@@ -27353,6 +27958,7 @@ export const WIDER_CHINESE_SOURCE = `
 超現實地|o|surrealistically
 超級巨星|h|superstar
 超自然|a|supernatural
+超賣|v|overbook
 超越|v|surpass
 超載|n|overload
 超音波|n|ultrasound
@@ -27388,6 +27994,7 @@ export const WIDER_CHINESE_SOURCE = `
 身心障礙|n|disability
 身體不適|p|under the weather
 躲貓貓|n|hide-and-seek
+躺椅|t|recliner
 車把|t|handlebar
 車輛|t|vehicle
 車隊|n|motorcade
@@ -27477,7 +28084,6 @@ export const WIDER_CHINESE_SOURCE = `
 迴避|v|evade
 迷|t|fan
 迷人地|o|charmingly
-迷住|v|captivate
 迷宮|n|maze
 迷惑|v|confuse
 迷戀|a|infatuated
@@ -27499,6 +28105,7 @@ export const WIDER_CHINESE_SOURCE = `
 逆時針|o|anticlockwise
 逆流|p|go against the current
 逆風|n|headwind
+透支|v|overdraw
 透過|o|through
 逐步|p|step by step
 逐漸減少|v|dwindle
@@ -27520,6 +28127,7 @@ export const WIDER_CHINESE_SOURCE = `
 連續|a|consecutive
 連續地|o|consecutively
 連貫|a|coherent
+連身衣|t|onesie
 連身褲|t|jumpsuit
 週年慶|n|anniversary sale
 週期性|a|periodic
@@ -27594,6 +28202,7 @@ export const WIDER_CHINESE_SOURCE = `
 選美比賽|n|beauty pageant
 選集|n|anthology
 遺傳|a|genetic
+遺囑|n|will
 遺失|v|lose
 遺忘|v|forget
 遺憾|v|regret
@@ -27665,10 +28274,12 @@ export const WIDER_CHINESE_SOURCE = `
 重複使用|v|reuse
 重要性|n|importance
 重述|v|repeat
+重點|n|emphasis
 野蠻|a|barbarous
 野豬|n|wild boar
 量化|v|quantify
 量身訂做|a|tailor-made
+金庫|n|vault
 金條|n|gold bar
 金錢|t|money
 金髮|a|blond
@@ -27764,6 +28375,7 @@ export const WIDER_CHINESE_SOURCE = `
 限時動態|n|story
 陡峭|a|precipitous
 院子|t|courtyard
+除了…之外|p|in addition to
 除毛|n|hair removal
 陪伴|v|accompany
 陪同|v|accompany
@@ -27832,6 +28444,7 @@ export const WIDER_CHINESE_SOURCE = `
 雙氧水|n|hydrogen peroxide
 雙節棍|t|nunchaku
 雙面|a|double-sided
+雛鳥|n|fledgling
 雜亂無章|a|disorganized
 雜交|v|crossbreed
 雜技|n|acrobatics
@@ -27840,6 +28453,7 @@ export const WIDER_CHINESE_SOURCE = `
 雜貨|n|groceries
 雞排|t|fried chicken cutlet
 雞腿|t|chicken leg
+雞舍|l|coop
 雞蛋裡挑骨頭|v|nitpick
 離子|n|ion
 離家出走|p|run away from home
@@ -27897,6 +28511,7 @@ export const WIDER_CHINESE_SOURCE = `
 靈活|a|flexible
 靈魂伴侶|h|soulmate
 青春期|n|puberty
+青金石|n|lapis lazuli
 靜止|a|static
 靜脈曲張|n|varicose veins
 靜脈注射|n|intravenous injection
@@ -27975,6 +28590,7 @@ export const WIDER_CHINESE_SOURCE = `
 類型|n|type
 顧忌|n|misgivings
 顫抖|v|tremble
+顫音|n|vibrato
 顯眼|a|conspicuous
 顯眼地|o|conspicuously
 顯示|v|display
@@ -28024,11 +28640,13 @@ export const WIDER_CHINESE_SOURCE = `
 馬屁精|h|toady
 馬拉松選手|h|marathon runner
 馬術|n|equestrianism
+馬賽克|n|mosaic
 馴化|v|domesticate
 駁斥|v|refute
 駕馭|v|control
 駕駛|v|drive
 駕駛人|h|driver
+駝背|a|hunchbacked
 駭人|a|horrific
 駭人聽聞|a|appalling
 駿馬|n|fine horse
@@ -28087,6 +28705,7 @@ export const WIDER_CHINESE_SOURCE = `
 高樓大廈|n|high-rise building
 高檔|a|high-end
 高深|a|profound
+高空彈跳|n|bungee jumping
 高空滑索|n|zip line
 高級|a|high-end
 高級訂製服|n|haute couture
@@ -28150,17 +28769,20 @@ export const WIDER_CHINESE_SOURCE = `
 黑膠唱片|n|vinyl record
 黑色電影|n|film noir
 默劇|n|pantomime
+默許|v|acquiesce
 默默地|o|silently
 點名|p|take attendance
 點火|v|ignite
 點燃|v|ignite
 點綴|v|decorate
 黨派|n|political party
+鼓膜|n|eardrum
 鼓舞|v|inspire
 鼓舞人心|a|inspiring
 鼓舞人心地|o|encouragingly
 鼓起|v|muster
 鼠疫|n|plague
+鼻中隔|n|nasal septum
 鼻音|n|nasal sound
 齊聲|p|in unison
 齒列矯正|n|orthodontic treatment
@@ -28451,7 +29073,7 @@ safe|a 安全的|t 保險箱
 sake|n 清酒|n 緣故
 sale|n 特賣|n 銷售
 sample|n 樣品|v 試吃
-saw|t 鋸子|v 看見了
+saw|t 鋸子|o 看見了
 scale|t 秤|n 規模
 schedule|n 時間表|v 安排時間
 scoop|t 杓子|v 舀|n 獨家新聞
@@ -28604,6 +29226,7 @@ audit|查帳
 audition|試鏡
 author|撰寫
 average|平均為
+awake|醒來
 baby|溺愛
 badger|糾纏
 bag|裝袋
@@ -28866,9 +29489,11 @@ garnish|裝飾
 gash|割傷
 gear|換檔
 gesture|做手勢
+ghost|搞失蹤
 gift|贈送
 glaze|上釉
 glimpse|瞥見
+glitch|出小故障
 golf|打高爾夫球
 gorge|狼吞虎嚥
 gossip|說閒話
@@ -28897,7 +29522,7 @@ hem|縫邊
 herd|放牧
 hinge|取決於
 hoe|鋤地
-hog|獨佔
+hog|霸佔
 hollow|挖空
 honeymoon|度蜜月
 honor|向…致敬
@@ -28924,6 +29549,7 @@ jerk|猛拉
 jest|開玩笑
 jet|噴射
 jingle|叮噹作響
+jinx|帶來厄運
 jolt|震動
 journey|旅行
 juice|榨汁
@@ -29049,6 +29675,7 @@ paw|用爪子抓
 pawn|典當
 peak|達到高峰
 pedal|踩踏板
+peer|仔細看
 peg|固定
 pen|撰寫
 pepper|撒胡椒
@@ -29167,6 +29794,7 @@ sand|用砂紙磨
 sandwich|夾在中間
 sap|消耗
 savage|猛烈攻擊
+saw|鋸
 scale|攀登
 scam|詐騙
 scar|留下疤痕
@@ -29278,6 +29906,7 @@ sum|加總
 surface|浮現
 surprise|使驚訝
 survey|調查
+suture|縫合
 swab|擦拭
 swamp|使應接不暇
 swarm|蜂擁

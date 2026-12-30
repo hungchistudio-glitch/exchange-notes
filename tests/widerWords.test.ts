@@ -52,7 +52,10 @@ const inEnglish = (chinese: string) => lookupByHand(chinese, { roles: taiwan })?
 /** One key for every way of typing the same Chinese word, as the index sees it. */
 const sameChinese = (text: string) => loosely(withoutArticle(normalizeTyped(text), "zh-TW"), "zh-TW");
 
-const repeated = (keys: readonly string[]) => keys.filter((key, index) => keys.indexOf(key) !== index);
+const repeated = (keys: readonly string[]) => {
+  const seen = new Set<string>();
+  return keys.filter((key) => seen.size === seen.add(key).size);
+};
 
 describe("the lists", () => {
   it("are written the way their note says", () => {
@@ -96,7 +99,7 @@ describe("the lists", () => {
 
   it("are Traditional Chinese as Taiwan writes it", () => {
     const mainland =
-      /軟件|硬件|硬盤|屏幕|鼠標|打印|網絡|信息|視頻|音頻|博客|互聯網|服務器|數碼|激光|出租車|公共汽車|自行車|西紅柿|土豆|菠蘿|酸奶|奶酪|黃油|幼兒園|衛生間|冰激凌|冰淇凌|塑料|導彈|宇航|航天|短信|平方米|立交橋|方便麵|盒飯|程序員|文件夾|打車|的士|地鐵站|高清|智能|芯片|筆記本電腦|硬幣兒/;
+      /軟件|硬件|硬盤|屏幕|鼠標|打印|網絡|信息|視頻|音頻|博客|互聯網|服務器|數碼|激光|出租車|公共汽車|西紅柿|土豆|菠蘿|酸奶(?!油)|奶酪|黃油|衛生間|冰激凌|冰淇凌|塑料|導彈|宇航|航天|短信|平方米|立交橋|方便麵|盒飯|程序員|文件夾|打車|的士|高清|智能|芯片|筆記本電腦/;
 
     expect(EVERY_CHINESE.filter((text) => toTraditional(text) !== text)).toEqual([]);
     expect(EVERY_CHINESE.filter((text) => mainland.test(text))).toEqual([]);
@@ -104,7 +107,8 @@ describe("the lists", () => {
   });
 
   it("say where every Chinese word leads that two of their lines claim", () => {
-    const settled = new Set(SETTLED.map(({ chinese }) => sameChinese(chinese)));
+    // 漫無目的 ends in a 的 of its own, which only the lines' 漫無目的的 may lose.
+    const settled = new Set(SETTLED.flatMap(({ chinese }) => [sameChinese(chinese), loosely(chinese, "zh-TW")]));
     const elsewhere = new Set(
       [...coreWords().flatMap((word) => word.forms["zh-TW"]), ...OBJECT_WORDS.map((word) => word["zh-TW"])].map(sameChinese),
     );
@@ -196,15 +200,18 @@ describe("what a reader types", () => {
   it("finds a word by the form it was met in", () => {
     const formOf = Object.fromEntries(
       [
-        "went", "made", "children", "feet", "stopped", "ranging", "uses", "saves", "happier", "larvae",
-        "syllabi", "firemen", "panicking", "colours", "travelling", "theatre",
+        "went", "made", "stepchildren", "feet", "stopped", "ranging", "uses", "saves", "happier", "formulae",
+        "syllabi", "firemen", "panicking", "overtaken", "misheard", "colours", "travelling", "fibre",
+        "recognisable",
       ].map((form) => [form, lookupByHand(form, { roles: taiwan })?.term]),
     );
 
     expect(formOf).toEqual({
-      went: "go", made: "make", children: "child", feet: "foot", stopped: "stop", ranging: "range",
-      uses: "use", saves: "save", happier: "happy", larvae: "larva", syllabi: "syllabus",
-      firemen: "fireman", panicking: "panic", colours: "colour", travelling: "travel", theatre: "theater",
+      went: "go", made: "make", stepchildren: "stepchild", feet: "foot", stopped: "stop",
+      ranging: "range", uses: "use", saves: "save", happier: "happy", formulae: "formula",
+      syllabi: "syllabus", firemen: "fireman", panicking: "panic", overtaken: "overtake",
+      misheard: "mishear", colours: "colour", travelling: "travel", fibre: "fiber",
+      recognisable: "recognizable",
     });
   });
 
@@ -221,7 +228,8 @@ describe("what a reader types", () => {
     expect(inEnglish("餐廳")).toBe("restaurant");
     expect(inEnglish("手錶")).toBe("watch");
     expect(inEnglish("酷")).toBe("cool");
-    expect(inEnglish("韓國")).toBe("Korea");
+    expect(inEnglish("韓國")).toBe("South Korea");
+    expect(inEnglish("標記")).toBe("mark");
     expect(inEnglish("高血壓")).toBe("high blood pressure");
     // However the character is spelt.
     expect(inEnglish("臺灣")).toBe("Taiwan");

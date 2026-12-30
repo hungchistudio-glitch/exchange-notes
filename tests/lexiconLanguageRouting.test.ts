@@ -182,6 +182,22 @@ describe("settling the languages once the dictionary has answered", () => {
     expect(languages.candidates).toContain("it");
   });
 
+  it("does not ask about an English word because it is spelled like a French one", () => {
+    // "dance", to someone learning English: the spelling is sure it is French,
+    // and the card says English, which a dictionary on the server agrees with.
+    const routing = routeQuery("dance", englishLearner);
+    const answer = entry("en", "zh-TW");
+
+    expect(settleLanguages(routing, answer).ambiguous).toBe(true);
+    expect(settleLanguages(routing, { ...answer, queryListed: true }).ambiguous).toBe(false);
+  });
+
+  it("still asks where the listed word is in a language the reader has nothing to do with", () => {
+    const routing = routeQuery("dance", { learning: "ja", support: "ko", native: "ko" });
+
+    expect(settleLanguages(routing, { ...entry("en", "ko"), queryListed: true }).ambiguous).toBe(true);
+  });
+
   it("never asks about katakana, and never offers one language twice", () => {
     // ピーマン, filmed 2026-11-30: the model called the query French (its
     // etymology is *piment*) and the picker offered Japanese, Japanese.

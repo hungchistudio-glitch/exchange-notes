@@ -30,7 +30,10 @@ export type EnglishForm = {
   only?: "verb" | "adjective";
 };
 
-/** The dictionary's word, then the forms of it that no ending gives away. */
+/**
+ * The dictionary's word, then the forms of it that no ending gives away. One
+ * made with a prefix is not here: "overtaken" is led to "overtake" by "taken".
+ */
 const IRREGULAR_VERBS = `
 arise arose arisen
 awake awoke awoken
@@ -38,8 +41,6 @@ babysit babysat
 be am is are was were been being
 bear bore borne
 beat beaten
-become became
-befall befell befallen
 begin began begun
 bend bent
 bid bade bidden
@@ -50,6 +51,7 @@ blow blew blown
 break broke broken
 breed bred
 bring brought
+browbeat browbeaten
 build built
 burn burnt
 buy bought
@@ -78,11 +80,6 @@ flee fled
 fling flung
 fly flew flown
 forbid forbade forbidden
-foresee foresaw foreseen
-foretell foretold
-forget forgot forgotten
-forgive forgave forgiven
-forgo forwent forgone
 forsake forsook forsaken
 freeze froze frozen
 get got gotten
@@ -95,8 +92,6 @@ have has had
 hear heard
 hide hid hidden
 hold held
-inlay inlaid
-interweave interwove interwoven
 keep kept
 kneel knelt
 know knew known
@@ -113,47 +108,15 @@ lose lost
 make made
 mean meant
 meet met
-mishear misheard
-mislead misled
-misspell misspelt
-mistake mistook mistaken
-misunderstand misunderstood
 mow mown
-outdo outdid outdone
-outgrow outgrew outgrown
-outrun outran
-outsell outsold
-outshine outshone
-overcome overcame
-overdo overdid overdone
-overeat overate overeaten
-overhang overhung
-overhear overheard
-overlay overlaid
-overpay overpaid
-override overrode overridden
-oversee oversaw overseen
-oversleep overslept
-overspend overspent
-overtake overtook overtaken
-overthrow overthrew overthrown
 partake partook partaken
 pay paid
 plead pled
 prove proven
-rebuild rebuilt
-redo redid redone
-remake remade
-repay repaid
-resell resold
-retell retold
-rethink rethought
-rewrite rewrote rewritten
 ride rode ridden
 ring rang rung
 rise rose risen
 run ran
-saw sawn
 say said
 see saw seen
 seek sought
@@ -194,7 +157,7 @@ stick stuck
 sting stung
 stink stank stunk
 strew strewn
-stride strode
+stride strode stridden
 strike struck stricken
 string strung
 strive strove striven
@@ -208,16 +171,11 @@ teach taught
 tear tore torn
 tell told
 think thought
-thrive throve
+thrive throve thriven
 throw threw thrown
 tie tying
 tread trod trodden
-undergo underwent undergone
-understand understood
-undertake undertook undertaken
-undo undid undone
-unwind unwound
-uphold upheld
+vie vying
 use used using
 wake woke woken
 wear wore worn
@@ -225,9 +183,6 @@ weave wove woven
 weep wept
 win won
 wind wound
-withdraw withdrew withdrawn
-withhold withheld
-withstand withstood
 wring wrung
 write wrote written
 `;
@@ -239,6 +194,7 @@ write wrote written
  */
 const IRREGULAR_PLURALS = `
 analysis analyses
+apex apices
 bookshelf bookshelves
 cactus cacti
 calf calves
@@ -330,6 +286,21 @@ const IRREGULAR: ReadonlyMap<string, readonly EnglishForm[]> = (() => {
   return byForm;
 })();
 
+const PREFIX = /^(?:be|fore|for|inter|in|mis|out|over|re|under|un|up|with)(?=[a-z]{3})/;
+
+/** The irregular word this is a form of, or is made from one of: "misunderstood" twice over. */
+function irregular(word: string): readonly EnglishForm[] {
+  const known = IRREGULAR.get(word);
+  if (known) return known;
+
+  const prefix = PREFIX.exec(word)?.[0];
+  if (!prefix) return [];
+
+  return irregular(word.slice(prefix.length))
+    .filter(({ only }) => only === "verb")
+    .map(({ form }) => ({ form: prefix + form, only: "verb" as const }));
+}
+
 type Rule = readonly [ending: RegExp, replacement: string, only?: EnglishForm["only"]];
 
 const ENDINGS: readonly Rule[] = [
@@ -378,19 +349,19 @@ const WITHOUT_ENDINGS = new Set(["can", "may", "must", "will"]);
 const SPELLINGS: readonly Rule[] = [
   [/our/, "or"], // colour, favourite, neighbourhood
   [/ctis(e|ed|es|ing)$/, "ctic$1"], // practise
-  [/is(e|ed|es|er|ers|ing|ation|ations)$/, "iz$1"], // organise, realisation
+  [/is(e|ed|es|er|ers|ing|able|ation|ations)$/, "iz$1"], // organise, realisation
   [/ys(e|ed|es|ing)$/, "yz$1"], // analyse
   [/([bcghtv])re$/, "$1er"], // centre, theatre, fibre, meagre
   [/([aeiou][^aeiou]+)ogue$/, "$1og"], // catalogue, not vogue
   [/ence$/, "ense"], // defence, licence
   [/ll(?=[a-z])/, "l"], // counsellor, marvellous
-  [/([^l])l(ment|ful|fully)?$/, "$1ll$2"], // enrol, instalment, skilful
+  [/([^l])l(ment|ful|fully)?$/, "$1ll$2"], // enrol, instalment, skilful, instil
   [/amme$/, "am"], // programme
   [/(?:ae|oe)(?=[a-z]{3})/, "e"], // paediatric, manoeuvre; not shoes or poet
   [/rrhoea$/, "rrhea"], // diarrhoea
   [/eable$/, "able"], // likeable, sizeable
   [/grey/, "gray"],
-  [/mould/, "mold"],
+  [/moul/, "mol"], // mould, moult
   [/plough/, "plow"],
   [/pyjama/, "pajama"],
   [/tyre/, "tire"],
@@ -399,6 +370,7 @@ const SPELLINGS: readonly Rule[] = [
 /** The ones no rule leads there. */
 const SPELT_ANOTHER_WAY = new Map([
   ["aeroplane", "airplane"],
+  ["artefact", "artifact"],
   ["draught", "draft"],
   ["gaol", "jail"],
   ["kerb", "curb"],
@@ -436,7 +408,7 @@ function american(word: string): string[] {
 
 /** A single word's guesses, and the American spelling of the word and of each of them. */
 function wordForms(word: string): EnglishForm[] {
-  const forms = [...(IRREGULAR.get(word) ?? []), ...undo(word, ENDINGS)];
+  const forms = [...irregular(word), ...undo(word, ENDINGS)];
 
   return [
     ...forms,

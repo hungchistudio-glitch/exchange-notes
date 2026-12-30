@@ -24,7 +24,7 @@ import {
    - coreLexicon.ts: four thousand everyday words in all seven languages.
    - lib/vision/objectLexicon.ts: the four hundred things the camera knows,
      in all seven too.
-   - widerWords.ts: twenty-two thousand more between English and Chinese,
+   - widerWords.ts: twenty-three thousand more between English and Chinese,
      and what a word means where one Chinese word will not do.
    - gameCards.ts: the word games' cards, all seven languages again.
 

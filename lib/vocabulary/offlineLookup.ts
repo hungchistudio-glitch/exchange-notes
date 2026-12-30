@@ -1,4 +1,4 @@
-import { detectLanguage } from "@/lib/languageDetection";
+import { DETECTION_CONFIDENCE_FLOOR, detectLanguage } from "@/lib/languageDetection";
 import { englishForms } from "@/lib/lexicon/englishForms";
 import { otherLanguage } from "@/lib/lexicon/languageRouting";
 import type { LexiconEntry } from "@/lib/lexicon/types";
@@ -23,7 +23,7 @@ import {
    Three things, asked in this order:
 
    - The dictionaries written by hand (handWritten.ts): about four thousand
-     everyday words in all seven languages, and twenty-two thousand more
+     everyday words in all seven languages, and twenty-three thousand more
      between English and Chinese (Chi, 2026-12-29).
    - CC-CEDICT, bundled (ccCedict.ts): Chinese explained in English, a
      hundred and seventy thousand words of it, and never a word of Spanish,
@@ -188,6 +188,9 @@ function unresolvedEntry(
 
 const HAN = /\p{Script=Han}/u;
 
+/** The languages written in the letters that settle nothing. */
+const LATIN: ReadonlySet<LanguageCode> = new Set(["en", "es", "fr", "it"]);
+
 /** The language a text no hand-written dictionary has is taken to be in. */
 function languageOf(query: string, { source, roles }: OfflineLookupContext): LanguageCode {
   const detection = detectLanguage(query);
@@ -197,17 +200,18 @@ function languageOf(query: string, { source, roles }: OfflineLookupContext): Lan
   if (detection.hanAlone) return own.includes("ja") && !own.includes("zh-TW") ? "ja" : "zh-TW";
 
   /*
-   * With no evidence at all ("kerfuffle"), one of the reader's languages that
-   * is written with these letters. The language being studied was the answer
-   * to this once, and it filed a learner of Japanese's English as Japanese.
+   * A guess the spelling is not sure of gives way to a language the reader
+   * has to do with ("hirondelle" looks faintly Spanish, and is what a learner
+   * of French met), and so does no evidence at all ("kerfuffle"). Never to
+   * the language being studied whatever its letters: that filed the English
+   * of someone learning Japanese as Japanese.
    */
-  return (
-    source ??
-    detection.language ??
-    own.find((language) => detection.candidates.includes(language)) ??
-    detection.candidates[0] ??
-    roles.learning
-  );
+  const guess = detection.language;
+  const theirs = own.find((language) => LATIN.has(language));
+  const believed =
+    guess && (own.includes(guess) || detection.confidence >= DETECTION_CONFIDENCE_FLOOR);
+
+  return source ?? (believed ? guess : theirs) ?? guess ?? detection.candidates[0] ?? roles.learning;
 }
 
 /** And the two languages of the card for a text in it. */
