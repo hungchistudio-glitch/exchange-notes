@@ -23610,7 +23610,7 @@ export const WIDER_CHINESE_SOURCE = `
 中間|n|middle
 中間人|h|middleman
 中風|p|have a stroke
-串聯|n|cascade
+串聯|v|link up
 串通|v|collude
 主動脈|n|aorta
 主唱|h|lead singer
@@ -23676,7 +23676,7 @@ export const WIDER_CHINESE_SOURCE = `
 仙女|h|fairy
 代替|v|substitute
 代理人|h|agent
-代表性|h|representative
+代表性|a|representative
 代言|v|endorse
 代言人|h|spokesperson
 令人不安|a|disturbing
@@ -23747,7 +23747,7 @@ export const WIDER_CHINESE_SOURCE = `
 佔用|p|take up
 佔領|v|occupy
 佛塔|t|pagoda
-作品|v|work
+作品|n|work
 作戰|v|fight
 你會|o|you'll
 併入|v|merge
@@ -23822,10 +23822,10 @@ export const WIDER_CHINESE_SOURCE = `
 修正|v|correct
 修訂|v|revise
 修辭|n|rhetoric
-俯瞰|v|look down on
+俯瞰|v|overlook
 俯臥|v|lie face down
 倉促|a|hasty
-倍數|a|multiple
+倍數|n|multiple
 倒數第二|a|second-to-last
 倒楣|a|unlucky
 倒置|v|invert
@@ -23962,7 +23962,7 @@ export const WIDER_CHINESE_SOURCE = `
 入籍|p|become a citizen
 入迷|a|fascinated
 入門|n|beginner's guide
-內地|a|inland
+內地|n|inland area
 內建|a|built-in
 內心|t|heart
 內爆|v|implode
@@ -23984,7 +23984,7 @@ export const WIDER_CHINESE_SOURCE = `
 全螢幕|n|full screen
 全身|n|whole body
 全長|n|total length
-全面|a|all-around
+全面|a|comprehensive
 全面地|o|comprehensively
 全體人員|n|all the staff
 全麥|a|whole wheat
@@ -24027,7 +24027,7 @@ export const WIDER_CHINESE_SOURCE = `
 冒充|v|impersonate
 冒充者|h|impersonator
 冒煙|v|smoke
-冒牌貨|a|fake
+冒牌貨|n|fake
 冗長|a|lengthy
 冗長地|o|lengthily
 冠狀動脈|n|coronary artery
@@ -24213,7 +24213,7 @@ export const WIDER_CHINESE_SOURCE = `
 北極星|n|North Star
 北歐|l|Northern Europe
 北部|n|northern part
-匯集|n|convergence
+匯集|v|gather
 匱乏|n|scarcity
 匿名|a|anonymous
 區分|v|differentiate
@@ -24540,7 +24540,7 @@ export const WIDER_CHINESE_SOURCE = `
 嚴厲|a|stern
 嚴厲地|o|severely
 嚴厲批評|p|criticize harshly
-嚴峻考驗|n|crucible
+嚴峻考驗|n|severe test
 嚴懲|v|punish severely
 嚴格來說|p|strictly speaking
 嚴格地|o|strictly
@@ -24582,7 +24582,7 @@ export const WIDER_CHINESE_SOURCE = `
 圓規|t|compass
 圓頂|n|dome
 圖像|n|image
-圖形|a|graphic
+圖形|n|shape
 團購|n|group buying
 土匪|h|bandit
 土地公|n|Earth God
@@ -24681,7 +24681,7 @@ export const WIDER_CHINESE_SOURCE = `
 壓倒|v|overwhelm
 壓克力|n|acrylic
 壓制|v|suppress
-壓垮|v|overwhelm
+壓垮|v|crush
 壓扁|v|squash
 壓抑|v|repress
 壓縮|v|compress
@@ -24699,7 +24699,7 @@ export const WIDER_CHINESE_SOURCE = `
 外層|n|outer layer
 外掛程式|n|plug-in
 外星|h|alien
-外星人|a|extraterrestrial
+外星人|h|alien
 外殼|t|shell
 外科|n|surgery
 外行|h|layman
@@ -24719,7 +24719,7 @@ export const WIDER_CHINESE_SOURCE = `
 多肉|n|succulent
 多邊形|n|polygon
 多面向|a|many-sided
-多餘|a|superfluous
+多餘|a|unnecessary
 夢遊|v|sleepwalk
 夥伴|h|partner
 大亨|h|tycoon
@@ -24733,7 +24733,7 @@ export const WIDER_CHINESE_SOURCE = `
 大學生|h|college student
 大寫|n|capital letter
 大屠殺|n|massacre
-大師|v|master
+大師|h|master
 大幅地|o|substantially
 大意|n|main idea
 大批|p|large numbers of
@@ -24814,7 +24814,7 @@ export const WIDER_CHINESE_SOURCE = `
 女用內褲|t|panties
 奴役|v|enslave
 奶油南瓜|n|butternut squash
-奸詐|n|treachery
+奸詐|a|crafty
 她會|o|she'll
 好客|a|hospitable
 好戰|a|warlike
@@ -24938,12 +24938,12 @@ export const WIDER_CHINESE_SOURCE = `
 實行|v|implement
 實質|n|substance
 實際上|o|actually
-寧可|o|preferably
+寧可|o|would rather
 寧靜|a|tranquil
 寧靜地|o|serenely
 審慎|a|prudent
 審查|v|review
-審議|a|deliberate
+審議|v|deliberate
 寬大|a|spacious
 寬宏大量|a|magnanimous
 寬容|a|lenient
@@ -24961,7 +24961,7 @@ export const WIDER_CHINESE_SOURCE = `
 將|o|will
 將就|p|make do
 將要|p|going to
-將軍|a|general
+將軍|h|general
 專制|n|autocracy
 專制地|o|autocratically
 專員|h|specialist
@@ -24975,7 +24975,7 @@ export const WIDER_CHINESE_SOURCE = `
 對數|n|logarithm
 對稱|n|symmetry
 對立|a|opposing
-對立面|a|opposite
+對立面|n|opposite
 對齊|v|align
 導師|h|mentor
 導航|n|navigation
@@ -25113,7 +25113,7 @@ export const WIDER_CHINESE_SOURCE = `
 幸災樂禍|v|gloat
 幸福地|o|happily
 幸運地|o|fortunately
-幹|n|trunk
+幹|v|do
 幹道|n|main road
 幻想|n|fantasy
 幻滅|n|disillusionment
@@ -25201,7 +25201,7 @@ export const WIDER_CHINESE_SOURCE = `
 彩帶|t|ribbon
 彩排|n|rehearsal
 彩球|n|pompom
-影印|v|xerox
+影印|v|photocopy
 影射|v|insinuate
 影片片段|n|video clip
 影響力|n|influence
@@ -25234,7 +25234,7 @@ export const WIDER_CHINESE_SOURCE = `
 從事|v|engage in
 從前|p|in the past
 從容|a|poised
-從屬|h|subordinate
+從屬|a|subordinate
 從頭到尾|p|from beginning to end
 復仇|n|revenge
 復原|v|recover
@@ -25371,7 +25371,7 @@ export const WIDER_CHINESE_SOURCE = `
 意志堅強|a|strong-willed
 意料之中|p|as expected
 意料之外|a|unexpected
-意義|n|sense
+意義|n|meaning
 意見不合|v|disagree
 意識|n|awareness
 意識形態|n|ideology
@@ -25504,7 +25504,7 @@ export const WIDER_CHINESE_SOURCE = `
 打轉|v|spin
 扔|v|throw
 托特包|t|tote bag
-扣押|v|detain
+扣押|v|seize
 扣留|v|detain
 扣除|v|deduct
 扭動|v|wriggle
@@ -25566,7 +25566,7 @@ export const WIDER_CHINESE_SOURCE = `
 拖吊|v|tow
 拖延|v|procrastinate
 拖拖拉拉|v|dawdle
-拖欠|a|delinquent
+拖欠|v|default on
 拖車|t|trailer
 拘束|p|ill at ease
 拘留|v|detain
@@ -25858,7 +25858,7 @@ export const WIDER_CHINESE_SOURCE = `
 斬首|v|behead
 新人|h|newcomer
 新古典主義|n|neoclassicism
-新奇|n|novel
+新奇|a|novel
 新婚夫妻|h|newlyweds
 新手|h|beginner
 新生|h|new student
@@ -25895,7 +25895,7 @@ export const WIDER_CHINESE_SOURCE = `
 明確地|o|explicitly
 明顯地|o|noticeably
 昏厥|v|faint
-昏暗|a|dusky
+昏暗|a|dim
 易怒|a|irritable
 易燃|a|flammable
 昔日|a|former
@@ -25947,7 +25947,7 @@ export const WIDER_CHINESE_SOURCE = `
 書包|t|schoolbag
 書呆子氣|a|nerdy
 書報攤|n|newsstand
-書房|v|study
+書房|l|study
 曾經|o|once
 替代品|n|substitute
 替換|v|replace
@@ -26083,7 +26083,7 @@ export const WIDER_CHINESE_SOURCE = `
 椎間盤突出|n|herniated disc
 業主|h|owner
 業務員|h|salesperson
-業餘|h|amateur
+業餘|a|amateur
 業餘愛好者|h|amateur
 極其|o|extremely
 極大|a|tremendous
@@ -26109,7 +26109,7 @@ export const WIDER_CHINESE_SOURCE = `
 槍枝|t|gun
 樂天|a|optimistic
 樂意|a|willing
-樂趣|n|pleasure
+樂趣|n|fun
 樓梯扶手|n|banister
 標準|n|standard
 標準化|n|standardization
@@ -26237,7 +26237,7 @@ export const WIDER_CHINESE_SOURCE = `
 民謠|n|ballad
 氛圍|n|atmosphere
 氣勢|n|imposing manner
-氣呼呼|v|huff
+氣呼呼|a|fuming
 氣死人|a|infuriating
 氣氛|n|atmosphere
 氣泡|t|bubble
@@ -26268,13 +26268,13 @@ export const WIDER_CHINESE_SOURCE = `
 汙染物|n|pollutant
 汙穢|a|filthy
 江湖騙子|h|swindler
-汪汪叫|n|woof
+汪汪叫|v|bark
 決勝局|n|decider
 決定性|a|decisive
 決定論|n|determinism
 沉思|v|contemplate
 沉思地|o|pensively
-沉悶|a|oppressive
+沉悶|a|dull
 沉悶地|o|drearily
 沉沒|v|sink
 沉浸|v|immerse
@@ -26319,7 +26319,7 @@ export const WIDER_CHINESE_SOURCE = `
 泡沫|n|foam
 泡泡糖|t|bubble gum
 泡芙|t|cream puff
-波動|v|undulate
+波動|v|fluctuate
 波希米亞風|a|bohemian
 波浪狀|a|wavy
 波羅的海|l|Baltic Sea
@@ -26479,7 +26479,7 @@ export const WIDER_CHINESE_SOURCE = `
 漸進|a|gradual
 潛伏|v|lurk
 潛入|v|sneak into
-潛在|n|potential
+潛在|a|potential
 潛在地|o|potentially
 潛意識|n|subconscious
 潤滑油|n|lubricant
@@ -26565,7 +26565,7 @@ export const WIDER_CHINESE_SOURCE = `
 無法取得|a|unavailable
 無法挽回|a|irreversible
 無法無天|a|lawless
-無法移動|n|immobility
+無法移動|a|immobile
 無法解釋|a|inexplicable
 無生命|a|lifeless
 無產階級|n|proletariat
@@ -26585,7 +26585,7 @@ export const WIDER_CHINESE_SOURCE = `
 無聲地|o|silently
 無能|a|incompetent
 無能為力|a|powerless
-無能為力地|o|impotently
+無能為力地|o|helplessly
 無與倫比|a|incomparable
 無菌|a|sterile
 無言|a|speechless
@@ -26598,7 +26598,7 @@ export const WIDER_CHINESE_SOURCE = `
 無限期|o|indefinitely
 無障礙|a|accessible
 焦躁|a|restless
-焦點|v|focus
+焦點|n|focus
 然而|o|yet
 煙燻鮭魚|t|smoked salmon
 煙霧|n|smoke
@@ -26658,7 +26658,7 @@ export const WIDER_CHINESE_SOURCE = `
 爵士|n|jazz
 片段|n|fragment
 片長|n|running time
-片面|a|unilateral
+片面|a|one-sided
 牙齦|n|gum
 牛仔|h|cowboy
 牛羚|t|wildebeest
@@ -26668,7 +26668,7 @@ export const WIDER_CHINESE_SOURCE = `
 牧師|h|pastor
 牧民|h|herdsman
 牧草地|l|pasture
-物質主義|a|materialistic
+物質主義|n|materialism
 特務|h|secret agent
 特地|o|specially
 特大|a|extra large
@@ -26732,7 +26732,7 @@ export const WIDER_CHINESE_SOURCE = `
 王朝|n|dynasty
 王權|n|royalty
 王牌|n|trump card
-玩笑|v|joke
+玩笑|n|joke
 玷汙|v|taint
 玻璃|t|glass
 珍寶|n|treasure
@@ -26743,7 +26743,7 @@ export const WIDER_CHINESE_SOURCE = `
 現代化|n|modernization
 現任|a|current
 現場|n|scene
-現存|a|extant
+現存|a|existing
 現實|n|reality
 球形|a|spherical
 理性|a|rational
@@ -26787,7 +26787,7 @@ export const WIDER_CHINESE_SOURCE = `
 甩掉|v|get rid of
 田園|t|countryside
 田園風光|n|rural scenery
-由…組成|v|consist
+由…組成|v|consist of
 由於|p|due to
 申報|v|declare
 申訴|p|file a complaint
@@ -26883,7 +26883,7 @@ export const WIDER_CHINESE_SOURCE = `
 皮下|p|under the skin
 皮脂|n|sebum
 皮質|n|cortex
-皰疹|t|blister
+皰疹|n|herpes
 皺巴巴|a|wrinkled
 盆|n|basin
 盆栽|t|potted plant
@@ -26930,7 +26930,7 @@ export const WIDER_CHINESE_SOURCE = `
 看似|v|seem
 看出|v|make out
 看守所|l|detention center
-看錯|v|misjudge
+看錯|v|misread
 真實性|n|authenticity
 真正地|o|truly
 真誠地|o|genuinely
@@ -26991,7 +26991,7 @@ export const WIDER_CHINESE_SOURCE = `
 祝禱|v|pray
 祝賀|v|congratulate
 神|n|god
-神學|a|theological
+神學|n|theology
 神態|n|manner
 神智正常|a|sane
 神秘|a|mysterious
@@ -27028,7 +27028,7 @@ export const WIDER_CHINESE_SOURCE = `
 稱讚|v|praise
 積怨|n|grudge
 積極|a|active
-穩固|n|solid
+穩固|a|solid
 穩定地|o|steadily
 究竟|o|after all
 空中|p|in the air
@@ -27102,7 +27102,7 @@ export const WIDER_CHINESE_SOURCE = `
 簡短地|o|briefly
 簡章|t|brochure
 簡練|a|concise
-簡陋|a|primitive
+簡陋|a|crude
 簡體字|n|Simplified Chinese characters
 籠罩|v|envelop
 粉圓|t|tapioca pearl
@@ -27275,7 +27275,7 @@ export const WIDER_CHINESE_SOURCE = `
 罐頭|t|canned food
 罪過|n|sin
 罰款|n|fine
-罰球|n|penalty kick
+罰球|n|free throw
 罷黜|v|depose
 羅馬拼音|n|romanization
 羊群|n|flock of sheep
@@ -27310,7 +27310,7 @@ export const WIDER_CHINESE_SOURCE = `
 翻騰|v|churn
 老套|n|cliché
 老派|a|old-fashioned
-老練|a|sophisticated
+老練|a|experienced
 老舊|a|worn-out
 老饕|h|gourmand
 老鼠|n|mouse
@@ -27503,7 +27503,7 @@ export const WIDER_CHINESE_SOURCE = `
 英勇|a|heroic
 英勇地|o|heroically
 英國|l|United Kingdom
-英國人|a|British
+英國人|h|British person
 英式|a|British-style
 茂密|a|dense
 茂盛|a|lush
@@ -27567,7 +27567,7 @@ export const WIDER_CHINESE_SOURCE = `
 蓬鬆|a|fluffy
 蔓延|v|spread
 蔥抓餅|t|flaky scallion pancake
-蕁麻疹|n|urticaria
+蕁麻疹|n|hives
 薄弱|a|weak
 薄片|n|flake
 薄紗|t|gauze
@@ -27590,8 +27590,8 @@ export const WIDER_CHINESE_SOURCE = `
 虐待|v|abuse
 虐待狂|h|sadist
 虔誠|a|pious
-虔誠地|o|religiously
-處|n|office
+虔誠地|o|devoutly
+處|n|place
 處於危險中|p|at risk
 處決|v|execute
 處置|v|handle
@@ -27704,7 +27704,7 @@ export const WIDER_CHINESE_SOURCE = `
 要點|n|main point
 覆蓋物|n|mulch
 見解|n|opinion
-見證|n|testimony
+見證|v|witness
 規劃|v|plan
 規律|a|regular
 規格|n|specification
@@ -27788,7 +27788,7 @@ export const WIDER_CHINESE_SOURCE = `
 詼諧|a|humorous
 誇大|v|exaggerate
 誇大其詞|v|exaggerate
-誇張|v|exaggerate
+誇張|a|exaggerated
 認為|v|think
 認真|a|serious
 認知|n|cognition
@@ -27909,7 +27909,7 @@ export const WIDER_CHINESE_SOURCE = `
 貪財|a|greedy for money
 責備|v|blame
 責罵|v|scold
-貴婦|h|lady
+貴婦|h|wealthy lady
 貴族|h|aristocrat
 貶低|v|belittle
 貶值|v|depreciate
@@ -27932,7 +27932,7 @@ export const WIDER_CHINESE_SOURCE = `
 賣弄風情|a|flirtatious
 賦權|v|empower
 質樸|a|simple
-賭注|n|stake
+賭注|n|bet
 贈品|n|free gift
 贊助|v|sponsor
 贊助人|h|patron
@@ -27947,7 +27947,7 @@ export const WIDER_CHINESE_SOURCE = `
 走道|t|aisle
 走開|p|go away
 起伏|n|ups and downs
-起初|o|originally
+起初|o|at first
 超人|h|Superman
 超大|a|huge
 超扯|a|ridiculous
@@ -27973,7 +27973,7 @@ export const WIDER_CHINESE_SOURCE = `
 跟班|h|sidekick
 跟蹤|v|follow
 跟風|p|follow the trend
-跡象|v|sign
+跡象|n|sign
 跨國|a|transnational
 跨坐|v|straddle
 跨年|n|New Year's Eve countdown
@@ -27999,7 +27999,7 @@ export const WIDER_CHINESE_SOURCE = `
 車輛|t|vehicle
 車隊|n|motorcade
 車頭燈|t|headlight
-軌跡|n|locus
+軌跡|n|trajectory
 軍備|n|armaments
 軍國主義|n|militarism
 軍團|n|corps
@@ -28026,10 +28026,10 @@ export const WIDER_CHINESE_SOURCE = `
 輕易地|o|easily
 輕浮|a|frivolous
 輕浮地|o|flippantly
-輕率|n|rash
+輕率|a|rash
 輕盈|a|graceful
 輕而易舉|a|easy
-輕而易舉的事|n|cakewalk
+輕而易舉的事|n|piece of cake
 輕蔑|n|contempt
 輕蔑地|o|disdainfully
 輕視|p|look down on
@@ -28063,7 +28063,7 @@ export const WIDER_CHINESE_SOURCE = `
 辛辣|a|spicy
 辨認|v|identify
 辮子|n|braid
-辯解|v|explain
+辯解|v|justify
 辯護|v|defend
 辱罵|v|insult
 農家院子|l|farmyard
@@ -28102,7 +28102,7 @@ export const WIDER_CHINESE_SOURCE = `
 退步|p|get worse
 退縮|v|recoil
 逃避|v|evade
-逆時針|o|anticlockwise
+逆時針|o|counterclockwise
 逆流|p|go against the current
 逆風|n|headwind
 透支|v|overdraw
@@ -28274,7 +28274,7 @@ export const WIDER_CHINESE_SOURCE = `
 重複使用|v|reuse
 重要性|n|importance
 重述|v|repeat
-重點|n|emphasis
+重點|n|key point
 野蠻|a|barbarous
 野豬|n|wild boar
 量化|v|quantify
@@ -28304,7 +28304,7 @@ export const WIDER_CHINESE_SOURCE = `
 鍾愛|v|love dearly
 鎖骨|n|collarbone
 鎮壓|v|suppress
-鎮定|n|composure
+鎮定|a|calm
 鎮民|h|townspeople
 鎮靜劑|n|tranquilizer
 鐐銬|n|shackle
@@ -28336,7 +28336,7 @@ export const WIDER_CHINESE_SOURCE = `
 開胃|a|appetizing
 開胃酒|t|aperitif
 開關|t|switch
-開除|v|expel
+開除|v|fire
 開頭|n|beginning
 閒扯|v|chat
 閒散|a|idle
@@ -28422,7 +28422,7 @@ export const WIDER_CHINESE_SOURCE = `
 險境|n|dangerous situation
 隱喻|n|metaphor
 隱士|h|hermit
-隱密|n|secret
+隱密|a|secret
 隱居|n|seclusion
 隱形|a|invisible
 隱性|a|hidden
@@ -28548,7 +28548,7 @@ export const WIDER_CHINESE_SOURCE = `
 順便|p|while you're at it
 順從|a|obedient
 順從地|o|obediently
-順手牽羊|n|shoplifting
+順手牽羊|v|shoplift
 順風|n|tailwind
 頌揚|v|eulogize
 預付|p|pay in advance
@@ -28565,7 +28565,7 @@ export const WIDER_CHINESE_SOURCE = `
 預防措施|n|preventive measure
 頑固地|o|stubbornly
 領先|v|lead
-領域|n|domain
+領域|n|field
 領導|v|lead
 領悟|v|realize
 領會|v|comprehend
@@ -28605,7 +28605,7 @@ export const WIDER_CHINESE_SOURCE = `
 風潮|n|trend
 風笛|t|bagpipes
 風趣|a|witty
-颮|n|whirlwind
+颮|n|squall
 颱風假|n|typhoon day off
 飄散|v|drift
 飄浮|v|levitate
@@ -28631,7 +28631,7 @@ export const WIDER_CHINESE_SOURCE = `
 餐廳|l|restaurant
 餐點|n|meal
 餓死|v|starve to death
-餵母乳|n|breastfeeding
+餵母乳|v|breastfeed
 饒舌音樂|n|rap music
 首先|p|first of all
 首輪|n|first round
@@ -28701,7 +28701,7 @@ export const WIDER_CHINESE_SOURCE = `
 高壓|n|high pressure
 高手|h|expert
 高招|n|clever move
-高架道路|n|overpass
+高架道路|n|elevated road
 高樓大廈|n|high-rise building
 高檔|a|high-end
 高深|a|profound
