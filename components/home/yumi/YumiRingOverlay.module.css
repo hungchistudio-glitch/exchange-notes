@@ -584,6 +584,15 @@
   animation: greetingRise 900ms cubic-bezier(0.16, 1, 0.3, 1) var(--ink-delay, 220ms) both;
 }
 
+.inkWord {
+  white-space: nowrap;
+}
+
+/* The place goes to the next line whole, and wraps only if it is longer than one. */
+.inkPlace {
+  display: inline-block;
+}
+
 .live .when {
   animation: greetingInk 360ms ease-out 760ms both;
 }

@@ -607,14 +607,26 @@ function greetingGlyphs(text: string) {
     : Array.from(text.normalize("NFC"));
 }
 
+const inkDelay = (index: number) => ({ "--ink-delay": `${220 + Math.min(index * 19, 520)}ms` }) as CSSProperties;
+
+/**
+ * Letter by letter, and a word in one piece: each letter is a box of its own,
+ * and a line may break between any two of those, so a reader in Mexico City
+ * was greeted from "Ciudad de Méxic", and an "o" under it (2026-12-29).
+ */
 function GreetingInk({ text, offset = 0 }: { text: string; offset?: number }) {
-  return greetingGlyphs(text).map((glyph, index) => (
-    <span
-      key={index}
-      className={styles.inkGlyph}
-      style={{ "--ink-delay": `${220 + Math.min((offset + index) * 19, 520)}ms` } as CSSProperties}
-    >{glyph}</span>
-  ));
+  // The space goes with the word before it, or the next line would begin with it.
+  const words = (text.match(/\S+\s*/g) ?? []).map(greetingGlyphs);
+  return words.map((glyphs, nth) => {
+    const before = offset + words.slice(0, nth).flat().length;
+    return (
+      <span key={nth} className={styles.inkWord}>
+        {glyphs.map((glyph, index) => (
+          <span key={index} className={styles.inkGlyph} style={inkDelay(before + index)}>{glyph}</span>
+        ))}
+      </span>
+    );
+  });
 }
 
 export default function YumiRingOverlay({
@@ -2161,11 +2173,12 @@ export default function YumiRingOverlay({
                   <GreetingInk text={meta.greeting} />
                   {meta.place ? (
                     <>
-                      <span className={`${styles.dot} ${styles.inkGlyph}`}
-                        style={{ "--ink-delay": `${220 + Math.min(greetingGlyphs(meta.greeting).length * 19, 520)}ms` } as CSSProperties}>
+                      <span className={`${styles.dot} ${styles.inkGlyph}`} style={inkDelay(greetingGlyphs(meta.greeting).length)}>
                         ·
                       </span>
-                      <GreetingInk text={meta.place} offset={greetingGlyphs(meta.greeting).length + 2} />
+                      <span className={styles.inkPlace}>
+                        <GreetingInk text={meta.place} offset={greetingGlyphs(meta.greeting).length + 2} />
+                      </span>
                     </>
                   ) : null}
                 </span>
