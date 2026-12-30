@@ -12,14 +12,15 @@ import type { LexiconEntry } from "@/lib/lexicon/types";
 import { LANGUAGE_CODES, type LanguageCode } from "@/lib/languages";
 import type { VocabularyCategory } from "@/lib/types/app";
 import { lemmaCandidates } from "@/lib/lexicon/inflection";
-import { findObjectWord, objectWordEntry } from "@/lib/vision/objectLexicon";
+import { findObjectWord, objectWordEntry, type ObjectWord } from "@/lib/vision/objectLexicon";
 import { translateWithMyMemory } from "@/lib/translation/myMemory";
 import { coreWordEntry, findCoreWordIn, hasCoreForm } from "@/lib/vocabulary/coreLexicon";
 
 /* =========================================================
    The dictionaries that are already on the disk
 
-   Two, asked in this order (after the camera's object words):
+   Two, asked in this order (the camera's object words come before both, or
+   between them when the card is English and Chinese):
 
    - The built-in five-language dictionary (coreLexicon.ts, added
      2026-09-28): about eighteen hundred everyday words and phrases in
@@ -395,6 +396,17 @@ function candidateLanguages(
   ];
 }
 
+/** One of the camera's words, as typed or in the form a dictionary lists it ("dogs" is "dog"). */
+function objectWordIn(query: string, language: LanguageCode): ObjectWord | null {
+  return (
+    findObjectWord(query, language) ??
+    lemmaCandidates(query, language)
+      .map((lemma) => findObjectWord(lemma, language))
+      .find(Boolean) ??
+    null
+  );
+}
+
 async function lookupDictionary(
   query: string,
   context: OfflineLookupContext,
@@ -429,15 +441,10 @@ async function lookupDictionary(
    * with no meaning. The same few hundred objects the phone can recognise
    * are written out in every language (lib/vision/objectLexicon.ts), so for
    * those this path can answer any pairing — including the one the card rule
-   * asks for, a French headword for a word typed in English. English and
-   * Chinese alone still go to the dictionary, which has more to say.
+   * asks for, a French headword for a word typed in English. Between English
+   * and Chinese the built-in dictionary goes first, and these come after it.
    */
-  const objectWord =
-    findObjectWord(query, queryLanguage) ??
-    lemmaCandidates(query, queryLanguage)
-      .map((lemma) => findObjectWord(lemma, queryLanguage))
-      .find(Boolean) ??
-    null;
+  const objectWord = objectWordIn(query, queryLanguage);
   const beyondDictionary = (language: LanguageCode) =>
     language !== "en" && language !== "zh-TW";
 
@@ -476,6 +483,43 @@ async function lookupDictionary(
       hasCoreForm(core.word, card.gloss)
     ) {
       return coreWordEntry(core.word, card.source, card.gloss, core.language);
+    }
+  }
+
+  /*
+   * The camera's words again, for English and Chinese (2026-12-29).
+   *
+   * These two used to go straight on to CC-CEDICT, which "has more to say".
+   * It said it about the wrong word: its English side is a Chinese dictionary
+   * turned round, so "dog" was 汪星人, "cat" 哈基米 and "cup" 拔火罐, and 貓
+   * typed in Chinese was "modem". The built-in dictionary above leaves these
+   * things out because this list has them, so nothing after this line can
+   * answer them right — and the preview shows this answer beside every
+   * lookup, not only when the model is out.
+   *
+   * In the reader's own languages and English, whatever the guess was: a word
+   * as short as "dog" gives none. Not in all seven, where an English "chat"
+   * would be taken for a French cat.
+   */
+  const own = new Set<LanguageCode | null | undefined>([
+    queryLanguage,
+    context.roles.learning,
+    context.roles.support,
+    context.roles.native,
+    "en",
+  ]);
+
+  for (const language of candidateLanguages(query, queryLanguage, context)) {
+    const word = own.has(language) ? objectWordIn(query, language) : null;
+    if (!word) continue;
+
+    const card =
+      language === queryLanguage
+        ? { source, gloss }
+        : cardLanguagesFor(language, context);
+
+    if (card.source !== card.gloss) {
+      return objectWordEntry(word, card.source, card.gloss, language);
     }
   }
 
