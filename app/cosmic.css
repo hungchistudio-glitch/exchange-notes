@@ -639,8 +639,15 @@ html[data-interface-mode="yumi-cosmic"] .cosmic-sheet > footer {
   background-color: var(--cosmic-surface-sheet);
 }
 
+/*
+ * What lies between a page and the window over it. `useSheetMotion` hands
+ * this to every window, because the day's `bg-black/35` is a pale fog here:
+ * black is the ink in this mode (nine windows opened over one until
+ * 2026-12-30). `--night-veil` is how much of the page it hides, for a window
+ * that is used by watching what is behind it.
+ */
 html[data-interface-mode="yumi-cosmic"] .cosmic-sheet-scrim {
-  background-color: rgba(3, 3, 5, 0.72);
+  background-color: rgb(3 3 5 / var(--night-veil, 0.72));
 }
 
 @media (prefers-reduced-motion: reduce) {

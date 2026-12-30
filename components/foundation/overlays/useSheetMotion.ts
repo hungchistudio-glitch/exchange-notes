@@ -5,6 +5,7 @@ import { leaseInlineStyles } from "@/lib/ui/inlineStyleLease";
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -520,6 +521,13 @@ export default function useSheetMotion({
     }, animationDuration());
   }, [animationDuration, clearMotionTimers, closeDisabled, onClose, writeDrag]);
 
+  /* For the finger below, whose gesture must outlive a render. A window that
+     belongs to the screen it opened over (the conversation's "delete?") is
+     drawn again as the drag begins, with a new `onClose`: hung on that, the
+     listeners were replaced under the finger, and every other pull did
+     nothing (until 2026-12-30). */
+  const closeByFinger = useEffectEvent(requestClose);
+
   useEffect(() => {
     if (open) {
       clearMotionTimers();
@@ -896,7 +904,7 @@ export default function useSheetMotion({
         if (detentRef.current === "full" && hasHalfRef.current) {
           setDetent("half");
         } else {
-          requestClose();
+          closeByFinger();
           return;
         }
       } else if ((projected < -60 || g.velocity < -0.5) && detentRef.current === "half") {
@@ -924,7 +932,7 @@ export default function useSheetMotion({
       panel.removeEventListener("touchcancel", onTouchEnd);
       panel.removeEventListener("click", onClick, true);
     };
-  }, [closeDisabled, rendered, requestClose, setDetent, settleAfterMotion, writeDrag]);
+  }, [closeDisabled, rendered, setDetent, settleAfterMotion, writeDrag]);
 
   function cancelPointer(event: ReactPointerEvent<HTMLElement>) {
     const pointer = pointerRef.current;
@@ -942,7 +950,8 @@ export default function useSheetMotion({
     settled,
     dragging,
     requestClose,
-    backdropClassName: styles.backdrop,
+    /* How it comes and goes, and what it is made of at night (app/cosmic.css). */
+    backdropClassName: `${styles.backdrop} cosmic-sheet-scrim`,
     panelClassName: styles.panel,
     handleClassName: styles.handle,
     backdropProps: {

@@ -187,6 +187,29 @@ const said: Flow = {
   },
 };
 
+/* One window stands for them all: each takes its veil from the same hook, and
+   tests/nightVeils.test.tsx holds them to it. What the browser makes of it is
+   seen only here: the day's own `bg-black/35` is on the same element, and in
+   Cosmic that is a pale fog (until 2026-12-30). */
+const veiled: Flow = {
+  name: "a window darkens the page behind it · Cosmic",
+  async play({ db, visit }) {
+    const who = oneOf(READERS, "en", "yumi-cosmic");
+    const [word] = (await db.query<{ id: string }>("select id from public.vocabulary_items where user_id = $1 limit 1", [who.id])).rows;
+    const tab = await visit(who, `/vocabulary?widgetAction=open-word&widgetWordId=${word.id}`);
+    const open = "[role=dialog][aria-modal=true]";
+    await until("the word's own window", () => there(tab, open));
+    const [light, hides] = await tab.run((of: string) => {
+      const paint = document.createElement("canvas").getContext("2d")!;
+      paint.fillStyle = getComputedStyle(document.querySelector(of)!.previousElementSibling!).backgroundColor;
+      paint.fillRect(0, 0, 1, 1);
+      const [red, green, blue, alpha] = paint.getImageData(0, 0, 1, 1).data;
+      return [Math.max(red, green, blue), alpha / 255];
+    }, open);
+    return light < 24 && hides > 0.6 ? [] : [`what lies over the page is ${light} of 255 light, and hides ${Math.round(hides * 100)}% of it`];
+  },
+};
+
 /* The worker is in charge from the second opening on, and gave a computer the
    whole page across its screen instead of the column (until 2026-12-29). */
 const onAComputer: Flow = {
@@ -210,4 +233,4 @@ const onAComputer: Flow = {
   },
 };
 
-export const FLOWS: Flow[] = [...setUps, throughTheSetUp, ...homesAtHand, ...hatched, ...keptWords, reviewed, said, onAComputer];
+export const FLOWS: Flow[] = [...setUps, throughTheSetUp, ...homesAtHand, ...hatched, ...keptWords, reviewed, said, veiled, onAComputer];
