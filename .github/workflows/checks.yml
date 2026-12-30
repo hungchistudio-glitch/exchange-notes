@@ -5,11 +5,11 @@
 # migration files, went green and merged with a failing test that spelled one
 # of those filenames out. Nothing was watching.
 #
-# Deliberately not a build job: Vercel already builds every push, and running
-# `next build` here again would double the wait to re-learn what the
-# deployment check already reports. This runs the three things Vercel does
-# not: the tests, the linter, and a type-check that fails fast rather than
-# after a full compile.
+# It runs what Vercel does not: the tests, the linter, a type-check that
+# fails fast rather than after a full compile, and, since 2026-12-29, a walk
+# of the whole app: the production build opened page by page in a real Chrome
+# (Chi: 自動走查所有頁面). That one builds the app again, beside the others and
+# not before them, so nobody waits longer for a red test.
 
 name: Checks
 
@@ -25,7 +25,7 @@ concurrency:
   group: checks-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
-# Three jobs at once since 2026-12-28: as one job the tests had come to 12.5 of
+# Jobs side by side since 2026-12-28: as one job the tests had come to 12.5 of
 # the 15 minutes allowed. Vitest deals its files into three parts, and
 # `checks` is the one name `main` asks for (branch protection): green only
 # when everything before it is.
@@ -77,8 +77,37 @@ jobs:
       - name: Test
         run: npx vitest run --shard=${{ matrix.part }}/3
 
+  walk:
+    name: every page, opened
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # The runner's own Chrome, a database made from the migrations and
+      # readers who do not exist: no key and no secret (tests/walk/walk.ts).
+      - name: Walk
+        run: npm run walk
+
+      - name: Pictures of what went wrong
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: walk
+          path: .walk
+          include-hidden-files: true
+          if-no-files-found: ignore
+
   checks:
-    needs: [static, test]
+    needs: [static, test, walk]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -88,3 +117,4 @@ jobs:
         run: |
           test "${{ needs.static.result }}" = "success"
           test "${{ needs.test.result }}" = "success"
+          test "${{ needs.walk.result }}" = "success"

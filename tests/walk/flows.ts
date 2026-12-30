@@ -1,0 +1,167 @@
+import type { PGlite } from "@electric-sql/pglite";
+
+import { sleep } from "./browser.ts";
+import { arrived, atHand } from "./look.ts";
+import { BEGINNERS, LANGUAGES, NEWCOMERS, READERS, oneOf, samplesOf, type Reader } from "./readers.ts";
+import type { Manner, Visit } from "./visit.ts";
+
+/* =========================================================
+   What a reader does, done (Chi, 2026-12-29)
+
+   Opening a page says that it stands. These press its keys, and look in the
+   database for what came of it. Each is something the app is for, and most
+   were broken once in a way no other check could see: a key that was there,
+   and below the screen.
+
+   The screen is an iPhone's in Safari, 390 by 664, the shortest the app is
+   held to. Nothing is scrolled before a key is looked for: it has to be
+   where the reader's thumb is.
+   ========================================================= */
+
+export type Place = { db: PGlite; /** On a phone, unless said. */ visit: (who: Reader, path: string, manner?: Manner & { computer?: boolean }) => Promise<Visit> };
+export type Flow = { name: string; play: (place: Place) => Promise<string[]> };
+
+/** Asks until there is an answer. */
+async function until<T>(what: string, ask: () => Promise<T | null | undefined | false>, seconds = 20): Promise<T> {
+  for (const from = Date.now(); Date.now() - from < seconds * 1000; await sleep(150)) {
+    const got = await ask();
+    if (got) return got;
+  }
+  throw new Error(`waited ${seconds} seconds for ${what}`);
+}
+
+/** Until it has come to rest, and the page with it: a key on its way in is not where it will be. */
+async function still(tab: Visit, selector: string) {
+  let last = "";
+  await until(`${selector} to stand still`, async () => {
+    const now = await tab.run((of: string) => [...document.querySelectorAll(of)].map((each) => { const { top, left } = each.getBoundingClientRect(); return `${Math.round(top)},${Math.round(left)}`; }).join(" "), selector);
+    const same = now === last && await tab.run(arrived);
+    last = now;
+    if (!same) await sleep(250);
+    return same;
+  });
+}
+
+const there = (tab: Visit, selector: string, enabled = true) => tab.run((of: string, open: boolean) =>
+  [...document.querySelectorAll<HTMLButtonElement>(of)].some((key) => key.checkVisibility({ visibilityProperty: true }) && !(open && key.disabled)), selector, enabled);
+
+/** Waits for a key, says what is wrong with where it stands, and taps it there: the first of them, or the one asked for. */
+async function press(tab: Visit, selector: string, which = 0): Promise<string[]> {
+  await until(selector, () => there(tab, selector));
+  await still(tab, selector);
+  const wrong = await tab.run(atHand, selector);
+  const { x, y } = await tab.run((of: string, nth: number) => {
+    const box = [...document.querySelectorAll(of)][nth].getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  }, selector, which);
+  await tab.tap(x, y);
+  return wrong;
+}
+
+/** Puts the cursor in a field and types, as a keyboard would. */
+async function write(tab: Visit, selector: string, text: string) {
+  await until(selector, () => there(tab, selector));
+  await tab.run((of: string) => document.querySelector<HTMLElement>(of)!.focus(), selector);
+  await tab.type(text);
+}
+
+const count = async (db: PGlite, sql: string, given: unknown[]) => Number((await db.query<{ n: number }>(sql, given)).rows[0].n);
+
+const setUps: Flow[] = LANGUAGES.map((language) => ({
+  name: `the set-up shows the way on · ${language}`,
+  async play({ visit }) {
+    const tab = await visit(oneOf(NEWCOMERS, language, "standard"), "/onboarding");
+    return tab.run(atHand, "[data-step-foot] button");
+  },
+}));
+
+const throughTheSetUp: Flow = {
+  name: "a newcomer gets through the set-up",
+  async play({ db, visit }) {
+    const who = oneOf(NEWCOMERS, "en", "yumi-cosmic");
+    const tab = await visit(who, "/onboarding");
+    const wrong = await press(tab, "[data-step-foot] button");
+    await write(tab, "input[autocomplete=name]", "Robin");
+    wrong.push(...await press(tab, "[data-step-foot] button"));
+    await until("Home after the set-up", () => tab.run(() => location.pathname === "/home"));
+    const kept = (await db.query("select 1 from public.profiles where id = $1 and onboarding_completed and display_name = 'Robin'", [who.id])).rows.length;
+    return kept ? wrong : [...wrong, "the set-up was not kept"];
+  },
+};
+
+/* On Cosmic's home with the tour's second step on the screen: its card stood
+   on the key that keeps the word until 2026-12-29. On Standard's, without 3D,
+   the search is the dock's. */
+const keptWords: Flow[] = BEGINNERS.map((who) => ({
+  name: `a word looked up is kept · ${who.look === "standard" ? "Standard" : "Cosmic"}`,
+  async play({ db, visit }) {
+    const tab = await visit(who, "/home", who.look === "standard" ? {} : { step: 1 });
+    const wrong: string[] = [];
+    if (who.look === "standard") wrong.push(...await press(tab, "[data-app-bottom-navigation] button"));
+    const field = who.look === "standard" ? "[data-lexicon-search-input]" : "[data-coach-target=cosmic-omni] input";
+    await write(tab, field, "bread");
+    await tab.key("Enter", 13);
+    wrong.push(...await press(tab, "[data-coach-target=save-word]"));
+    await until("the word in the library", async () => (await count(db, "select count(*)::int as n from public.vocabulary_items where user_id = $1 and word = 'bread'", [who.id])) === 1);
+    return wrong;
+  },
+}));
+
+const reviewed: Flow = {
+  name: "a card is turned over and answered",
+  async play({ db, visit }) {
+    const who = oneOf(READERS, "zh-TW", "standard");
+    const answers = () => count(db, "select coalesce(sum(review_count), 0)::int as n from public.vocabulary_items where user_id = $1", [who.id]);
+    const before = await answers();
+    const tab = await visit(who, "/review");
+    const wrong = await press(tab, "[data-coach-target=review-start]");
+    wrong.push(...await press(tab, "[data-review-reveal]"));
+    await until("the four keys", () => there(tab, "[data-review-grade]"));
+    const said = await tab.run(() => [...document.querySelectorAll("[data-review-grade] [data-comes-back]")].map((each) => each.textContent?.trim() ?? ""));
+    if (said.length !== 4 || said.some((each) => !each)) wrong.push(`the four keys do not all say when the word comes back: ${JSON.stringify(said)}`);
+    wrong.push(...await press(tab, "[data-review-grade]", 2));
+    await until("the answer in the database", async () => (await answers()) === before + 1);
+    await until("the next card", () => there(tab, "[data-review-reveal]"));
+    return wrong;
+  },
+};
+
+const said: Flow = {
+  name: "a message is sent",
+  async play({ db, visit }) {
+    const who = oneOf(READERS, "fr", "standard");
+    const text = "Merci, à demain !";
+    const tab = await visit(who, `/messages/${samplesOf(who)["/messages/[conversationId]"]}`);
+    await write(tab, "form textarea", text);
+    const wrong = await press(tab, "form button[type=submit]");
+    await until("the message in the database", async () => (await count(db, "select count(*)::int as n from public.messages where sender_id = $1 and body = $2", [who.id, text])) === 1);
+    await sleep(1500); // Told again by the live channel: it must not be drawn twice.
+    const drawn = await tab.run((body: string) => document.querySelector("main")!.innerText.split(body).length - 1, text);
+    return drawn === 1 ? wrong : [...wrong, `the message stands ${drawn} times in the conversation`];
+  },
+};
+
+/* The worker is in charge from the second opening on, and gave a computer the
+   whole page across its screen instead of the column (until 2026-12-29). */
+const onAComputer: Flow = {
+  name: "a computer shows the app in its column, every time",
+  async play({ visit }) {
+    const page = "/vocabulary";
+    const tab = await visit(oneOf(READERS, "ko", "standard"), page, { computer: true });
+    const wrong: string[] = [];
+    const look = async (time: string) => {
+      const inside = await tab.run(() => document.querySelector<HTMLIFrameElement>("iframe#page")?.contentWindow?.location.pathname ?? null);
+      if (inside !== page) wrong.push(inside ? `the column shows ${inside} on the ${time} opening` : `not on the ${time} opening`);
+    };
+    await look("first");
+    await until("the app's worker", () => tab.run(async () => !!(await navigator.serviceWorker.getRegistration())?.active));
+    for (const time of ["second", "third"]) {
+      await tab.open(await tab.run(() => location.href));
+      if (!await tab.run(() => !!navigator.serviceWorker.controller)) wrong.push(`the worker was not in charge on the ${time} opening`);
+      await look(time);
+    }
+    return wrong;
+  },
+};
+
+export const FLOWS: Flow[] = [...setUps, throughTheSetUp, ...keptWords, reviewed, said, onAComputer];

@@ -5,9 +5,10 @@ description: How to verify a change to Exchange Notes before saying it works, co
 
 # Verifying a change
 
-CI (`.github/workflows/checks.yml`) runs `npx tsc --noEmit`, `npm run lint` and
-`npm test`, and nothing else. Vercel builds every push. Some failures show up in
-neither, so this file says what to run yourself.
+CI (`.github/workflows/checks.yml`) runs `npx tsc --noEmit`, `npm run lint`,
+`npm test` and, since 2026-12-29, `npm run walk`: the production build, every
+page of it opened in a real Chrome (section 6). Vercel builds every push. Some
+failures show up in none of them, so this file says what to run yourself.
 
 Timings were measured on 2026-10-18 on the development Mac with a light load.
 Under heavy load they can double.
@@ -37,13 +38,12 @@ npx vitest run      # ~2.5–3 min, ~250 files, ~2,000 tests
 npx next build      # ~20s with a warm cache, longer cold
 ```
 
-- **Why `next build` matters even though CI skips it:** CI's `tsc --noEmit`
-  type-checks `tests/**` too (vitest does not), but it runs on a fresh
-  checkout with no `.next/types`. Only the build generates and checks
-  `.next/types/validator.ts`, which holds every page, layout and route
-  handler to the exports Next expects. A wrong export there passes every CI
-  check and then fails the Vercel deployment. The build also compiles the
-  server/client boundary for real.
+- **Why `next build` matters:** CI's `tsc --noEmit` type-checks `tests/**` too
+  (vitest does not), but it runs on a fresh checkout with no `.next/types`.
+  Only the build generates and checks `.next/types/validator.ts`, which holds
+  every page, layout and route handler to the exports Next expects, and
+  compiles the server/client boundary for real. In CI the walk's build finds
+  that out, minutes later than you would here.
 - `next build` rewrites `next-env.d.ts`. Run `git checkout next-env.d.ts`
   rather than committing that churn.
 - `npm run build` also copies MediaPipe's wasm first. `npx next build` is fine
@@ -119,7 +119,39 @@ npx next build      # ~20s with a warm cache, longer cold
     ResizeObserver and media playback. Read DOM state there; never time
     anything in it.
 
-## 6. Shipping
+## 6. Every page, opened: `npm run walk`
+
+`tests/walk/` (Chi, 2026-12-29) builds the app and opens every page of it in
+the machine's own Chrome, 390 by 664, in both looks and all seven languages
+in turn, as readers who do not exist. Their database is Postgres made from
+the migrations, in the same process, with the real rules about who may see
+what; the walk itself answers as Supabase would (`base.ts`). No key is used
+and nothing leaves the machine: the names in `.env.local` are blanked. A page
+fails when it goes elsewhere, says an error, asks for something no migration
+makes, is wider than the phone, cuts its words, has a key nobody can press or
+a colour nobody can read. Then it does what a reader does (`flows.ts`: the
+set-up, a word kept, a card reviewed, a message sent, the column on a
+computer) and looks in the database for what came of it.
+
+```bash
+npm run walk                                  # ~30 s of building, then ~6 min
+npm run walk -- --built --only='/review|card' # the build that is there; some pages and flows
+npm run walk -- --built --stay                # opens nothing: leaves the app up, and
+                                              # http://localhost:54377/as/ja?look=yumi-cosmic&to=/review
+                                              # signs you in as one of its readers
+```
+
+- **`--stay` is how to see a signed-in page** without an account, with sixty
+  words, friends, conversations and news in it. There is no 3D unless you
+  open it in a browser that draws it. Its build has the stand-in's address
+  baked in: run `npx next build` again before measuring anything else.
+- Pictures of what went wrong are in `.walk/` (in CI, the job's artifact).
+- A new page with something in brackets needs a sample in `samplesOf`
+  (`readers.ts`); `tests/walkPages.test.ts` says so in a second.
+- What a page may say without failing is in `EXPECTED` (`visit.ts`), each with
+  its reason. Add to it only what is right as it is.
+
+## 7. Shipping
 
 - **Merging to `main` deploys production.** The Vercel git integration does
   it; there is no staging. Never merge without the user's explicit go-ahead,
