@@ -2318,6 +2318,9 @@
 
 .revealClose {
   position: fixed;
+  /* Over the stage, which comes after it: a companion's reaches up behind
+     this key on a short screen, and took the taps on its lower half. */
+  z-index: 1;
   top: calc(14px + env(safe-area-inset-top));
   right: 14px;
   width: 42px;
