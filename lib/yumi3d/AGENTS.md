@@ -861,6 +861,10 @@ Every piece Yumi can wear is built in code. There are no model files.
   - The Living Specimens and the companions are rendered at 384, the rest at
     256: `--collection living`, `--collection companions`. `--ids a,b,c`
     redoes only those.
+  - Her own two photos stand among them, `yumi.webp` (Standard) and
+    `yumi-cosmic.webp`: what Home shows on a phone that draws no 3D
+    (`lib/home/stillYumi.ts`). A change to how she looks, or to either home's
+    light, has them taken again: `--ids yumi`, then bump `THUMBNAIL_VERSION`.
   - `tests/shopFinishes.test.ts` reads each piece's finish (metal, glass,
     gloss, matte) from its builder's materials, by surface area, and checks
     `lib/shop/finishes.ts` against it. A builder that changes a finish fails

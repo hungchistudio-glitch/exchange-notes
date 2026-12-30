@@ -37,6 +37,11 @@
   touch-action: none;
 }
 
+/* On a phone without 3D those beside her are pictures (lib/home/stillYumi.ts),
+   wider than where they sit on her: gone while the menu's keys are there. */
+.canvas [data-still-pet] { transition: opacity 220ms ease; }
+.open [data-still-pet] { opacity: 0; }
+
 /* Hidden rather than unmounted: it keeps the moods, the feeding sequence,
    the pet state and the widget bridge running, and `visibility` leaves its
    layout — and so the anchor this canvas positions her from — intact. */

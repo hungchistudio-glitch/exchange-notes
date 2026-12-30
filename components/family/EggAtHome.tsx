@@ -101,6 +101,8 @@ export default function EggAtHome({ egg, shown, scene, outfit, hatchlings }: {
       placed.handle = handle;
       handle.setBeside(want);
       if (!want) { setInScene(null); return; }
+      // Her photo has room for the egg and nothing to draw it with: its picture, at once.
+      if (handle.still) { setNoScene(true); return; }
       if (!shown) return;
       // Its layer, once the scene draws it (it is compiled first).
       const found = handle.besideBox?.()?.canvas.parentElement ?? null;
@@ -299,7 +301,7 @@ export default function EggAtHome({ egg, shown, scene, outfit, hatchlings }: {
           onClick={() => void hatch()}
         >
           <span className={styles.eggShell}><span className={styles.eggBody}><PiecePicture id={EGG_ID} /><EggShade egg={egg} /></span></span>
-          <span className={styles.eggLabel}>{label}</span>
+          <span className={styles.eggLabel} data-yumi-protected="">{label}</span>
         </button>
       )}
       {hatched && item && (

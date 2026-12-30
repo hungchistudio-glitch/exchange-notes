@@ -69,11 +69,12 @@ describe("one Yumi across the two homes", () => {
     await ready();
     expect(view.container.querySelector("[data-yumi-loading]")).toHaveAttribute("data-yumi-loading","done");
   });
-  it("keeps a still ring, not the old SVG Yumi, when WebGL is unavailable", async () => {
+  // With WebGL gone her photo stands there (tests/stillYumi.test.tsx); jsdom has no picture to give it.
+  it("keeps a still ring, not the old SVG Yumi, when neither her scene nor her photo can be had", async () => {
     disposeParkedYumiScene(); create.mockReturnValue(null);
     const view = render(<CosmicHomeYumi paused={false} />); await ready();
+    await vi.waitFor(() => expect(view.container.querySelector("[data-yumi-loading]")).toHaveAttribute("data-yumi-loading","unavailable"));
     expect(view.container.querySelector("[data-cosmic-yumi-live]")).toHaveAttribute("data-cosmic-yumi-live","false");
-    expect(view.container.querySelector("[data-yumi-loading]")).toHaveAttribute("data-yumi-loading","unavailable");
     expect(view.container.querySelector("svg")).toBeNull();
   });
 });

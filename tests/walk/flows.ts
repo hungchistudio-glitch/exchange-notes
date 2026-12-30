@@ -2,7 +2,7 @@ import type { PGlite } from "@electric-sql/pglite";
 
 import { sleep } from "./browser.ts";
 import { arrived, atHand } from "./look.ts";
-import { BEGINNERS, LANGUAGES, NEWCOMERS, READERS, oneOf, samplesOf, type Reader } from "./readers.ts";
+import { BEGINNERS, HATCHERS, LANGUAGES, LOOKS, NEWCOMERS, READERS, oneOf, samplesOf, type Look, type Reader } from "./readers.ts";
 import type { Manner, Visit } from "./visit.ts";
 
 /* =========================================================
@@ -43,18 +43,28 @@ async function still(tab: Visit, selector: string) {
 }
 
 const there = (tab: Visit, selector: string, enabled = true) => tab.run((of: string, open: boolean) =>
-  [...document.querySelectorAll<HTMLButtonElement>(of)].some((key) => key.checkVisibility({ visibilityProperty: true }) && !(open && key.disabled)), selector, enabled);
+  [...document.querySelectorAll<HTMLButtonElement>(of)].some((key) => key.checkVisibility({ visibilityProperty: true }) && !(open && (key.disabled || key.closest("[inert]")))), selector, enabled);
 
-/** Waits for a key, says what is wrong with where it stands, and taps it there: the first of them, or the one asked for. */
-async function press(tab: Visit, selector: string, which = 0): Promise<string[]> {
+/** Waits for a key to be there and at rest, and says what is wrong with where it stands. */
+async function toHand(tab: Visit, selector: string): Promise<string[]> {
   await until(selector, () => there(tab, selector));
   await still(tab, selector);
-  const wrong = await tab.run(atHand, selector);
+  return tab.run(atHand, selector);
+}
+
+/** A tap in the middle of it: the first of them, or the one asked for. */
+async function tapOn(tab: Visit, selector: string, which = 0) {
   const { x, y } = await tab.run((of: string, nth: number) => {
     const box = [...document.querySelectorAll(of)][nth].getBoundingClientRect();
     return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
   }, selector, which);
   await tab.tap(x, y);
+}
+
+/** Both, one after the other. */
+async function press(tab: Visit, selector: string, which = 0): Promise<string[]> {
+  const wrong = await toHand(tab, selector);
+  await tapOn(tab, selector, which);
   return wrong;
 }
 
@@ -89,19 +99,55 @@ const throughTheSetUp: Flow = {
   },
 };
 
-/* On Cosmic's home with the tour's second step on the screen: its card stood
-   on the key that keeps the word until 2026-12-29. On Standard's, without 3D,
-   the search is the dock's. */
-const keptWords: Flow[] = BEGINNERS.map((who) => ({
-  name: `a word looked up is kept · ${who.look === "standard" ? "Standard" : "Cosmic"}`,
-  async play({ db, visit }) {
-    const tab = await visit(who, "/home", who.look === "standard" ? {} : { step: 1 });
+const named = (look: Look) => (look === "standard" ? "Standard" : "Cosmic");
+const FIELD: Record<Look, string> = { standard: "[data-coach-target=search-field] input", "yumi-cosmic": "[data-coach-target=cosmic-omni] input" };
+
+/* What the homes are for, on the screen as the page opens: with cards to
+   review, messages and friends had fallen below it (until 2026-12-29), and
+   where the browser draws no 3D, as this one, Standard's was an empty ring
+   with nothing round it (until 2026-12-30). A tap on Yumi is the menu. */
+const homesAtHand: Flow[] = (["zh-TW", "es"] as const).flatMap((language) => LOOKS.map((look) => ({
+  name: `Home has what it is for to hand · ${language}, ${named(look)}`,
+  async play({ visit }) {
+    const tab = await visit(oneOf(READERS, language, look), "/home");
     const wrong: string[] = [];
-    if (who.look === "standard") wrong.push(...await press(tab, "[data-app-bottom-navigation] button"));
-    const field = who.look === "standard" ? "[data-lexicon-search-input]" : "[data-coach-target=cosmic-omni] input";
-    await write(tab, field, "bread");
+    for (const key of [FIELD[look], "[data-home-review]", ...(look === "standard" ? ["[data-home-notice]"] : [])]) wrong.push(...await toHand(tab, key));
+    if (look !== "standard") return wrong;
+    // Her place in the page, which is not seen: she is drawn over it.
+    await tapOn(tab, "[data-yumi-figure]");
+    await until("the menu round her", () => there(tab, "[data-yumi-ring-open=true] [data-dial-item]"));
+    return [...wrong, ...await toHand(tab, "[data-dial-item]")];
+  },
+})));
+
+const hatched: Flow[] = HATCHERS.map((who) => ({
+  name: `the first three words hatch the first egg · ${named(who.look)}`,
+  async play({ db, visit }) {
+    const tab = await visit(who, "/home", { step: 0 });
+    const wrong: string[] = [];
+    for (const word of [1, 2, 3]) {
+      wrong.push(...await press(tab, "[data-coach-word]:not([data-state])"));
+      await until(`word ${word} in the library`, async () => (await count(db, "select count(*)::int as n from public.vocabulary_items where user_id = $1", [who.id])) === word);
+    }
+    wrong.push(...await press(tab, "[data-coach-target=egg]"));
+    const reveal = "[data-collection=companion]:not([data-waiting]) button";
+    await until("who was in it", () => there(tab, reveal));
+    // The first is the way out; the next puts it on.
+    wrong.push(...await press(tab, reveal, 1));
+    await until("the little one beside her", async () => (await count(db, "select count(*)::int as n from public.yumi_wardrobe where user_id = $1 and outfit::text like '%hatch-%'", [who.id])) === 1);
+    return wrong;
+  },
+}));
+
+/* With the tour's second step on the screen: on Cosmic's its card stood on
+   the key that keeps the word until 2026-12-29. */
+const keptWords: Flow[] = BEGINNERS.map((who) => ({
+  name: `a word looked up is kept · ${named(who.look)}`,
+  async play({ db, visit }) {
+    const tab = await visit(who, "/home", { step: 1 });
+    await write(tab, FIELD[who.look], "bread");
     await tab.key("Enter", 13);
-    wrong.push(...await press(tab, "[data-coach-target=save-word]"));
+    const wrong = await press(tab, "[data-coach-target=save-word]");
     await until("the word in the library", async () => (await count(db, "select count(*)::int as n from public.vocabulary_items where user_id = $1 and word = 'bread'", [who.id])) === 1);
     return wrong;
   },
@@ -164,4 +210,4 @@ const onAComputer: Flow = {
   },
 };
 
-export const FLOWS: Flow[] = [...setUps, throughTheSetUp, ...keptWords, reviewed, said, onAComputer];
+export const FLOWS: Flow[] = [...setUps, throughTheSetUp, ...homesAtHand, ...hatched, ...keptWords, reviewed, said, onAComputer];

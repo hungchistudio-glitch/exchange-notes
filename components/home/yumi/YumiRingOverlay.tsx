@@ -34,7 +34,7 @@ import { COACH_STEPS } from "@/components/tutorial/TutorialCoach";
 import { getCoachStep, getShownTip } from "@/lib/home/tutorialCoach";
 import { setYumiRingState } from "@/lib/home/yumiRing";
 import { openMicGuide, voiceSignal, voiceStage } from "@/lib/voice/signal";
-import { coveredWhole, makeYumiScene, onRestingBeat, RESTLESS_EVENTS, RESTLESS_FOR_MS, sendAheadFor } from "@/lib/yumi3d/prepareWhenIdle";
+import { coveredWhole, makeHomeYumi, onRestingBeat, RESTLESS_EVENTS, RESTLESS_FOR_MS, sendAheadFor } from "@/lib/yumi3d/prepareWhenIdle";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { createFloorFloat, rippleFloorUnder, tellLittleOnes, type FloorRippleDetail } from "@/lib/home/floorRipple";
 import type { YumiFeeling } from "@/lib/home/yumiFeel";
@@ -1218,29 +1218,19 @@ export default function YumiRingOverlay({
 
     const ready: Promise<YumiSceneHandle | null> = parked
       ? Promise.resolve(parked.handle)
-      : makeYumiScene(canvas, relayedOptions(relay, reduced), () => !cancelled);
+      : makeHomeYumi(canvas, relayedOptions(relay, reduced), "standard", () => !cancelled);
     void loadFamily().catch(() => {});
 
     void ready
       .then((created) => {
-        if (cancelled) {
-          /* Unmounted while three.js was still loading: nothing to park. */
-          if (created && !parked) created.dispose();
+        if (cancelled || !created) {
+          /* Unmounted while three.js was still loading: nothing to park.
+             (And nothing comes only to a home already left.) */
+          if (!parked) created?.dispose();
           return;
         }
 
         handle = created;
-
-        if (!handle) {
-          window.clearTimeout(giveUp);
-          setLive(false);
-          setYumiRingState("failed");
-          // The 2D stage and the corner tray are already drawn; no floating
-          // field will follow a scene that does not exist.
-          modeRef.current?.markHomeModeReady?.("standard", "scene");
-          modeRef.current?.markHomeModeReady?.("standard", "field");
-          return;
-        }
         sceneRef.current = handle;
         /* This canvas fills the window and changes size only with it
            (onResize below), so the scene need not measure it every frame:
@@ -1447,7 +1437,7 @@ export default function YumiRingOverlay({
                taken. Reaching for one scrolled out of view, or for a
                disabled tray, is a reach into nothing. */
             const reachable = cookies.filter(element => {
-              if (element.hasAttribute("disabled")) return false;
+              if (element.hasAttribute("disabled") || element.hasAttribute("data-out")) return false;
               const box = element.getBoundingClientRect();
               return box.width > 0 && box.bottom > 0 && box.top < window.innerHeight;
             });
@@ -1698,9 +1688,11 @@ export default function YumiRingOverlay({
         raf = requestAnimationFrame(loop);
       })
       .catch(() => {
-        /* No 3D on this device. The 2D stage underneath is already correct
+        /* Neither her scene nor, on a device that draws no 3D, her photo
+           (lib/home/stillYumi.ts). The 2D stage underneath is already correct
            and stays visible — but the dock has to come back, because the
-           ring was what it stepped aside for. */
+           ring was what it stepped aside for. The stage and the corner tray
+           are drawn, and no floating field will follow: a crossing may lift. */
         window.clearTimeout(giveUp);
         setLive(false);
         setYumiRingState("failed");
@@ -2093,7 +2085,7 @@ export default function YumiRingOverlay({
   return (
     <>
       {/* The 2D stage. It keeps the moods, the feeding and the widget
-          bridge, and it is what a device without WebGL keeps showing. */}
+          bridge, and it is what shows until she stands here. */}
       <div className={live ? styles.replaced : undefined}>{children}</div>
 
       <div

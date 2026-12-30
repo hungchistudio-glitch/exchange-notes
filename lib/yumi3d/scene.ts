@@ -182,6 +182,8 @@ export type YumiParts = { yu: YumiPartPose; mi: YumiPartPose };
 export type { YumiGround } from "./ground";
 
 export type YumiSceneHandle = {
+  /** Her photo, on a phone that draws no 3D (lib/home/stillYumi.ts): placed and tapped as she is, with nothing to build or compile. */
+  still?: true;
   /**
    * Advance the simulation and draw. Call from one rAF loop. `draw: false`
    * advances her exactly as a drawn frame would (blinks, turns, a reach,

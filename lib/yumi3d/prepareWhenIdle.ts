@@ -88,6 +88,19 @@ export async function makeYumiScene(canvas: HTMLCanvasElement, options: import("
   return handle;
 }
 
+/**
+ * Yumi for a home: her scene, and her photo where the phone draws no 3D
+ * (Chi, 2026-12-29: 放 Yumi 的照片; lib/home/stillYumi.ts, fetched only then).
+ * Fails when neither can be had. A browser without WebGL 2 is not sent her
+ * scene's code, which is a hundred times the photo's.
+ */
+export async function makeHomeYumi(canvas: HTMLCanvasElement, options: import("./scene").YumiSceneOptions, look: import("@/lib/home/stillYumi").StillLook, wanted: () => boolean) {
+  const drawn = "WebGL2RenderingContext" in window ? await makeYumiScene(canvas, options, wanted).catch(() => null) : null;
+  if (drawn || !wanted()) return drawn;
+  const { createStillYumi } = await import("@/lib/home/stillYumi");
+  return createStillYumi(canvas, options, look);
+}
+
 /* =========================================================
    What a home will want for what she wears, sent for at once
 

@@ -735,9 +735,11 @@ export default function YumiHomeStage({
               stays as her anchor (the scene places her from its box) and
               keeps the moods and the feeding sequence running, but it no
               longer paints the old flat Yumi: until the scene's first frame
-              — and for good on a device without WebGL — the shared loader
-              holds her place instead (Chi, 2026-10-15). Outside the figure,
-              so her mood animations do not bounce it.
+              the shared loader holds her place instead (Chi, 2026-10-15).
+              Outside the figure, so her mood animations do not bounce it. A
+              device that draws no 3D gets a photo of the 3D one (Chi,
+              2026-12-29: lib/home/stillYumi.ts), and the loader's still ring
+              only where that cannot be had either.
             */}
             <YumiLoading
               className={styles.loading}

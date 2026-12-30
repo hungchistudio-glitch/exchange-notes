@@ -95,8 +95,9 @@ export default function HomeFamily({ outfit, home: given, piece, onPiece, lend, 
     const [id, from, to] = nextKey.split("|");
     const forms = prepareEvolution(id, Number(from), Number(to), scene);
     /* And the film's own code: fetched and run after the tap, it was most of
-       a second's stop before anything showed (2026-12-19). */
-    const code = prepareWhenIdle(loadEvolutionStage);
+       a second's stop before anything showed (2026-12-19). Neither where she
+       is a photo (lib/home/stillYumi.ts): no film is played there. */
+    const code = prepareWhenIdle(async () => { if (!scene?.()?.still) await loadEvolutionStage(); });
     return () => { forms(); code(); };
   }, [nextKey, scene]);
 
@@ -118,14 +119,14 @@ export default function HomeFamily({ outfit, home: given, piece, onPiece, lend, 
        must not send it home. One resting comes over under the film's cover. */
     const { beside, resting, ripe } = homeRef.current;
     if (beside.includes(one.id) || resting.includes(one.id)) bringBeside(one.id, beside, ripe);
-    if (!reducedMotion && elementOf(one.id) && couldNot !== `${one.id}@${one.stage}`) {
+    if (!reducedMotion && !scene?.()?.still && elementOf(one.id) && couldNot !== `${one.id}@${one.stage}`) {
       // In the tap: it says its new name in its own voice at the end.
       wakeForPetVoice();
       setEvolving(one);
     }
     // Said as a note instead, which puts its new form on her: asked for, so watched now.
     else { heardNews(one); setNews(one); }
-  }, [reducedMotion, couldNot]);
+  }, [reducedMotion, couldNot, scene]);
 
   /* Those she wears tremble where they are; a film playing is one of them already. */
   const waiting = useMemo(() => ripe.filter(one => worn.includes(one.id) && one.id !== evolving?.id).map(one => one.id).join(), [ripe, worn, evolving]);

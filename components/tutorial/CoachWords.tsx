@@ -270,6 +270,7 @@ export default function CoachWords({ label, keys }: {
                 key={word.term}
                 type="button"
                 className={styles.word}
+                data-coach-word=""
                 data-state={state}
                 aria-disabled={done || state === "saving" || undefined}
                 aria-label={`${fill(done ? copy.kept : copy.keep, { word: word.term })} ${word.translation}`}

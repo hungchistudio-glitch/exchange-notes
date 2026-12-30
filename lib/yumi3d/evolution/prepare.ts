@@ -44,6 +44,8 @@ export function prepareEvolution(id: string, from: number, to: number, scene?: (
     let made = () => {};
     begun = { key, made: new Promise(resolve => { made = resolve; }) };
     try {
+      // Her photo, on a phone that draws no 3D: it is told as a note there (HomeFamily).
+      if (scene?.()?.still) return;
       const [{ makeCreature }, { unhurried }, { loadSkin, soon }] = await Promise.all([import("../outfit"), import("../realism/making"), import("../skin/baked")]);
       await soon([loadSkin(id, from), loadSkin(id, to)]);
       const wanted = () => preparing === key;
