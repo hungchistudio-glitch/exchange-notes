@@ -25,6 +25,9 @@ type Kind = Pick<CoreWord, "partOfSpeech" | "category">;
 /** One of the things an English word means, in Chinese. */
 export type Sense = Kind & { chinese: string };
 
+/** An English word, written as it is written, and what it means, most everyday first. */
+export type Meanings = { english: string; senses: readonly Sense[] };
+
 const KINDS: Readonly<Record<string, Kind>> = {
   n: { partOfSpeech: "noun", category: "other" },
   t: { partOfSpeech: "noun", category: "objects" },
@@ -50,8 +53,9 @@ const linesOf = (source: string) => source.trim().split("\n");
 
 function layOut() {
   const index = new LexiconIndex();
-  const several = new Map<string, readonly Sense[]>();
-  const asAVerb = new Map<string, string>();
+  const leadsTo = new LexiconIndex();
+  const several = new Map<string, Meanings>();
+  const asAVerb = new Map<string, Meanings>();
 
   const rows = linesOf(WIDER_WORDS_SOURCE).map((line) => {
     const [english, code, chinese] = line.split("|");
@@ -67,12 +71,12 @@ function layOut() {
       const [code, chinese] = meaning.split(" ");
       return { ...KINDS[code], chinese };
     });
-    several.set(normalizeTyped(english), all);
+    several.set(normalizeTyped(english), { english, senses: all });
     return all.map((sense) => wordOf(sense, english, [sense.chinese]));
   });
   const verbs = linesOf(AS_A_VERB_SOURCE).map((line) => {
     const [english, chinese] = line.split("|");
-    asAVerb.set(normalizeTyped(english), chinese);
+    asAVerb.set(normalizeTyped(english), { english, senses: [{ ...KINDS.v, chinese }] });
     return wordOf(KINDS.v, english, [chinese]);
   });
 
@@ -84,14 +88,17 @@ function layOut() {
    * then the English that has it at all, and last the other meanings of words
    * that are in every dictionary for their first one (酷 is "cool").
    */
-  for (const word of settled) index.claim(word.forms["zh-TW"][0], "zh-TW", word);
+  for (const word of settled) {
+    leadsTo.claim(word.forms["zh-TW"][0], "zh-TW", word);
+    index.claim(word.forms["zh-TW"][0], "zh-TW", word);
+  }
   for (const word of rows) index.claim(word.forms["zh-TW"][0], "zh-TW", word);
   for (const word of rows) {
     for (const form of word.forms["zh-TW"].slice(1)) index.claim(form, "zh-TW", word);
   }
   for (const word of [...senses, ...verbs]) index.claim(word.forms["zh-TW"][0], "zh-TW", word);
 
-  return { index, several, asAVerb };
+  return { index, leadsTo, several, asAVerb };
 }
 
 let laidOut: ReturnType<typeof layOut> | null = null;
@@ -107,6 +114,16 @@ export function findWiderWord(
 }
 
 /**
+ * The English a Chinese word was told to lead to, where the first line to
+ * have it would lead somewhere else. Asked before any other dictionary: some
+ * of them belong to one that has the Chinese under a different word (餐廳 is
+ * a dining room there before it is a restaurant).
+ */
+export function findSettledChinese(text: string): CoreWord | null {
+  return lists().leadsTo.find(text, "zh-TW");
+}
+
+/**
  * What an English word means where one Chinese word will not do: a word that
  * is several everyday words ("orange" 柳橙, 橘色), whichever dictionary has it,
  * or, for a form only a verb takes, what a noun means as a verb ("emailed").
@@ -115,13 +132,13 @@ export function findWiderWord(
 export function chineseSenses(
   english: string,
   only?: CoreWord["partOfSpeech"],
-): readonly Sense[] | null {
+): Meanings | null {
   const { several, asAVerb } = lists();
   const key = normalizeTyped(english);
 
-  const senses = several.get(key)?.filter(({ partOfSpeech }) => !only || partOfSpeech === only);
-  if (senses?.length) return senses;
+  const word = several.get(key);
+  const senses = word?.senses.filter(({ partOfSpeech }) => !only || partOfSpeech === only);
+  if (word && senses?.length) return { english: word.english, senses };
 
-  const verb = only === "verb" ? asAVerb.get(key) : undefined;
-  return verb ? [{ ...KINDS.v, chinese: verb }] : null;
+  return (only === "verb" && asAVerb.get(key)) || null;
 }

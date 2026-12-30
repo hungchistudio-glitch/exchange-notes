@@ -38,6 +38,20 @@ export const CHARACTERS_IN_PRACTICE: Readonly<Record<string, string>> = {
 };
 
 /**
+ * Where 里 is a character of its own and not 裡, "inside": a distance
+ * (三里, 百里香) or a syllable of a foreign name. Until 2026-12-29 a card for
+ * Madrid said 馬德裡, whoever had written it, and Florida 佛羅裡達州.
+ *
+ * Read off the 303 words of CC-CEDICT that have it so, less the syllables
+ * that are oftener the end of a word something can be inside of (嘴巴里,
+ * 表格里, 水库里, 包里): names with those stand in WORDS.
+ */
+export const LI_AFTER =
+  "一二两兩三四五六七八九十百千万萬几幾数數" +
+  "克加马馬布特德苏蘇弗哈伯阿亚亞古吉拉托普得罗羅杰傑奥奧希戈梅乌烏瓦萨薩伊佳傅比默达達隆埃韦韋峇喀诺諾柯玻扎莱萊谢謝";
+export const LI_BEFORE = "斯昂约約达達亚亞尔爾德兰蘭岛島肌程民氏";
+
+/**
  * Words that settle what a character means. Matched before any single
  * character, longest first, and copied out exactly as written here.
  */
@@ -49,7 +63,20 @@ export const WORDS: Readonly<Record<string, string>> = {
   茶几: "茶几", 拮据: "拮据", 批准: "批准", 不准: "不准", 不准确: "不準確", 准许: "准許", 准予: "准予", 获准: "獲准",
   人云亦云: "人云亦云", 云云: "云云", 咸丰: "咸豐", 咸宜: "咸宜", 夸克: "夸克", 尸位素餐: "尸位素餐",
   核准: "核准", 准考证: "准考證",
+  巴西里: "巴西里", 西西里: "西西里", 瓦西里: "瓦西里", 模里西斯: "模里西斯", 毛里求斯: "毛里求斯",
+  毛里塔尼亚: "毛里塔尼亞", 基里巴斯: "基里巴斯", 里脊: "里脊", 拿坡里: "拿坡里", 的黎波里: "的黎波里", 歇斯底里: "歇斯底里", 卡路里: "卡路里",
+  塔里木: "塔里木", 居里夫人: "居里夫人", 里拉: "里拉", 里奇: "里奇", 村里长: "村里長", 百里挑一: "百裡挑一",
+  母后: "母后", 帝后: "帝后", 蜂后: "蜂后", 蚁后: "蟻后", 艳后: "豔后", 后羿: "后羿", 后冠: "后冠", 仙后座: "仙后座", 后发座: "后髮座",
+  准将: "准將", 准尉: "准尉", 准驳: "准駁", 准假: "准假", 准入: "准入", 恩准: "恩准", 特准: "特准", 允准: "允准",
+  咸阳: "咸陽", 咸兴: "咸興", 咸镜: "咸鏡", 咸信: "咸信", 咸认: "咸認", 夸脱: "夸脫", 夸父: "夸父",
+  不知所云: "不知所云", 窗明几净: "窗明几淨", 明窗净几: "明窗淨几", 几案: "几案", 乡愿: "鄉愿", 胜肽: "胜肽",
+  自制力: "自制力", 制作用: "制作用",
   // The same words already in Traditional, which must come out unchanged.
+  蟻后: "蟻后", 豔后: "豔后", 后髮座: "后髮座", 准將: "准將", 准駁: "准駁", 村里長: "村里長", 毛里塔尼亞: "毛里塔尼亞",
+  咸陽: "咸陽", 咸興: "咸興", 咸鏡: "咸鏡", 咸認: "咸認", 夸脫: "夸脫", 窗明几淨: "窗明几淨", 明窗淨几: "明窗淨几", 鄉愿: "鄉愿",
+  // And 里 where it does mean inside, before a syllable of a name could claim it.
+  家里: "家裡", 心里: "心裡", 手里: "手裡", 眼里: "眼裡", 嘴里: "嘴裡", 夜里: "夜裡", 屋里: "屋裡", 城里: "城裡", 水里: "水裡",
+  这里: "這裡", 那里: "那裡", 哪里: "哪裡", 房间里: "房間裡", 学校里: "學校裡", 教室里: "教室裡", 公司里: "公司裡",
   萬里: "萬里", 里約: "里約", 華里: "華里", 准許: "准許", 獲准: "獲准", 咸豐: "咸豐", 准考證: "准考證",
   胡须: "鬍鬚", 胡子: "鬍子", 触须: "觸鬚", 胡渣: "鬍渣",
   心脏: "心臟", 肝脏: "肝臟", 肾脏: "腎臟", 脾脏: "脾臟", 内脏: "內臟", 脏器: "臟器", 五脏: "五臟",

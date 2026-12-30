@@ -14,7 +14,6 @@ import {
   CORE_LEXICON_SIZE,
   coreWordEntry,
   findCoreWord,
-  findCoreWordIn,
 } from "@/lib/vocabulary/coreLexicon";
 import { CORE_LEXICON_SOURCE } from "@/lib/vocabulary/coreLexiconData";
 import { lookupOffline } from "@/lib/vocabulary/offlineLookup";
@@ -102,11 +101,6 @@ describe("matching what was typed", () => {
 
   it("still prefers a word typed exactly as the dictionary has it", () => {
     expect(findCoreWord("news", "en")?.forms.en[0]).toBe("news");
-  });
-
-  it("knows which language a guessed word turned out to be", () => {
-    expect(findCoreWordIn("grazie", ["en", "it"])?.language).toBe("it");
-    expect(findCoreWordIn("qwertyuiop", ["en", "fr"])).toBeNull();
   });
 });
 

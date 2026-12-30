@@ -8,10 +8,10 @@ import { LexiconIndex, type CoreWord } from "@/lib/vocabulary/lexiconIndex";
    The word games' cards, as a dictionary (Chi, 2026-12-29)
 
    1,680 words the app already had, reviewed and in all seven languages, that
-   the offline lookup never asked: "aprovechar" and 木漏れ日 were on a card of
-   Hangyumi and had no answer. Asked after the seven-language dictionary and
-   the wider English–Chinese lists, for any pairing. The data is written by
-   scripts/game-cards-data.mjs.
+   the offline lookup never asked: "aprovechar", "dépaysement" and 눈치 were
+   on a card of Hangyumi and had no answer. Asked after the seven-language
+   dictionary and the wider English–Chinese lists, for any pairing. The data
+   is written by scripts/game-cards-data.mjs.
    ========================================================= */
 
 const LANGUAGE_ORDER: readonly LanguageCode[] = ["en", "zh-TW", "es", "fr", "it", "ja", "ko"];

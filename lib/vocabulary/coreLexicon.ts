@@ -17,7 +17,7 @@ export type { CoreWord } from "@/lib/vocabulary/lexiconIndex";
    The built-in seven-language dictionary — looking a word up
 
    The first answer the server has when Gemini is busy, and the basic
-   translation service (MyMemory) may be too: see lookupOffline. The data and
+   translation service (MyMemory) may be too: see handWritten.ts. The data and
    how it was made are in coreLexiconData.ts; how a typed word is matched is
    in lexiconIndex.ts, which the lists asked after this one share
    (widerWords.ts, gameCards.ts).
@@ -71,15 +71,35 @@ function parse(source: string): CoreWord[] {
 
 const WORDS = parse(CORE_LEXICON_SOURCE);
 
+/** "cara" beside "caro", "mariée" beside "marié": the first form with another ending. */
+function isItsOtherGender(form: string, first: string, language: LanguageCode): boolean {
+  if (language !== "es" && language !== "fr" && language !== "it") return false;
+
+  const stem = first.slice(0, -1);
+  const longer = form.length - first.length;
+  return form !== first && /[ae]$/.test(form) && longer >= 0 && longer <= 2 && form.startsWith(stem);
+}
+
 const INDEX = (() => {
   const index = new LexiconIndex();
+  const otherGenders: Array<[string, LanguageCode, CoreWord]> = [];
 
   // The first entry to claim a form keeps it, which is what the order of the data is for.
   for (const word of WORDS) {
     for (const language of LANGUAGE_ORDER) {
-      for (const form of word.forms[language]) index.claim(form, language, word);
+      const [first, ...others] = word.forms[language];
+      if (first) index.claim(first, language, word);
+
+      for (const form of others) {
+        if (isItsOtherGender(form, first, language)) otherGenders.push([form, language, word]);
+        else index.claim(form, language, word);
+      }
     }
   }
+
+  // Except that a word's other gender waits for the words that are spelled so:
+  // "cara" is a face before it is something dear, "sorpresa" a surprise.
+  for (const [form, language, word] of otherGenders) index.claim(form, language, word);
 
   return index;
 })();
@@ -122,21 +142,6 @@ export function matchesForm(
   language: LanguageCode,
 ): boolean {
   return formAsTyped(forms, typed, language) !== null;
-}
-
-/**
- * The first of `languages` in which this text is a word the dictionary has,
- * and the entry — for a query whose language was only guessed.
- */
-export function findCoreWordIn(
-  text: string,
-  languages: readonly LanguageCode[],
-): { word: CoreWord; language: LanguageCode } | null {
-  for (const language of new Set(languages)) {
-    const word = findCoreWord(text, language);
-    if (word) return { word, language };
-  }
-  return null;
 }
 
 /**

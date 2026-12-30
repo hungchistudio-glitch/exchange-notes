@@ -92,6 +92,30 @@ describe("the characters the table could not decide alone", () => {
     expect(toTraditional(traditional)).toBe(traditional);
   });
 
+  /*
+   * 2026-12-29: 里 was taken for 裡, "inside", wherever it stood, so a card
+   * for Madrid said 馬德裡 whether a model or a dictionary had written it.
+   */
+  it.each([
+    "馬德里", "新德里", "佛羅里達州", "阿里山", "斯里蘭卡", "布里斯本", "西西里島", "歇斯底里", "卡路里",
+    "百里香", "里肌肉", "里斯本", "五里霧", "埃及豔后", "蜂后", "准將", "夸脫", "胜肽", "抑制作用", "自制力",
+  ])("leaves %s as it is: it only looks Simplified", (traditional) => {
+    expect(toTraditional(traditional)).toBe(traditional);
+  });
+
+  it.each([
+    ["马德里在哪里", "馬德里在哪裡"],
+    ["西西里岛", "西西里島"],
+    ["克里斯在家里", "克里斯在家裡"],
+    ["在家里长大", "在家裡長大"],
+    ["家里特别冷", "家裡特別冷"],
+    ["嘴巴里", "嘴巴裡"],
+    ["放在包里", "放在包裡"],
+    ["水库里", "水庫裡"],
+  ])("%s → %s: a name's 里 and the one that means inside", (simplified, traditional) => {
+    expect(toTraditional(simplified)).toBe(traditional);
+  });
+
   it("keeps a queen and a mile in Simplified text too", () => {
     expect(toTraditional("皇后走了三公里")).toBe("皇后走了三公里");
     expect(toTraditional("胡须")).toBe("鬍鬚");

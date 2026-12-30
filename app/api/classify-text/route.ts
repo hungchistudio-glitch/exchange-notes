@@ -6,7 +6,6 @@ import {
   type LanguageCode,
 } from "@/lib/languages";
 import { getServerInterfaceLanguage } from "@/lib/preferences/serverPreferences";
-import { DETECTION_CONFIDENCE_FLOOR, detectLanguage } from "@/lib/languageDetection";
 import { classifyQueryKind } from "@/lib/lexicon/queryKind";
 import { normalizeQuery } from "@/lib/lexicon/normalize";
 import { tidyChineseDeep } from "@/lib/chinese/tidyChinese";
@@ -27,6 +26,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import type { LanguageRoles } from "@/lib/lexicon/languageRouting";
 import type { LexiconEntry, LexiconQueryKind } from "@/lib/lexicon/types";
 import { isLexiconEntry, readInsight } from "@/lib/lexicon/types";
+import { isListedWord, languageOfSpelling } from "@/lib/vocabulary/handWritten";
 import { lookupOffline } from "@/lib/vocabulary/offlineLookup";
 import { builtinIpa } from "@/lib/pronunciation/builtinIpa";
 import {
@@ -920,9 +920,9 @@ export async function POST(request: Request) {
      * The client detects to decide what to show while it waits; this
      * detection is a hint inside the prompt, so it has to be computed where
      * the prompt is built rather than trusted from a request body that any
-     * caller can write.
+     * caller can write, and where the dictionaries can overrule it.
      */
-    const detection = detectLanguage(query);
+    const detected = languageOfSpelling(query, roles);
     const chosenHead = isLanguageCode(body.headLanguage)
       ? body.headLanguage
       : null;
@@ -944,10 +944,7 @@ export async function POST(request: Request) {
       query,
       roles,
       chosenHead,
-      detected:
-        detection.language && detection.confidence >= DETECTION_CONFIDENCE_FLOOR
-          ? detection.language
-          : null,
+      detected,
       kind,
       explainLanguage,
     });
@@ -962,6 +959,10 @@ export async function POST(request: Request) {
       resolved.result.termLanguage,
     );
 
+    // Said by this server and not kept with the answer: it is about the lists it has today.
+    const { queryLanguage } = resolved.result;
+    const queryListed = queryLanguage ? isListedWord(query, queryLanguage) : false;
+
     return NextResponse.json(
       {
         /*
@@ -971,6 +972,7 @@ export async function POST(request: Request) {
          */
         ...tidyChineseDeep(resolved.result),
         ...(builtinTermIpa ? { termIpa: builtinTermIpa } : {}),
+        ...(queryListed ? { queryListed } : {}),
         // Tells the client this is the offline dictionary's canned example
         // rather than a real one, so it can say so and offer a retry instead
         // of passing the degraded copy off as a normal result.

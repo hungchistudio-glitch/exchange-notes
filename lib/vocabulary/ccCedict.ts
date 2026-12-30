@@ -102,7 +102,7 @@ export function headwordOf(gloss: string): string | null {
 
 /* ---------- an English word ---------- */
 
-/** Mainland words for things Taiwan calls otherwise, and the northern 兒 at the end of a word. */
+/** Mainland words for things Taiwan calls otherwise, and the northern 兒 a word may end in. */
 const NOT_TAIWANESE = new RegExp(
   "軟件|硬件|硬盤|納米|信息|網絡|智能|字節|編程|屏幕|打印|模塊|極管|計算機|存儲|內存|菜單|冰激凌|塑料|視頻|" +
     "音頻|數碼|激光|博客|鼠標|互聯網|服務器|數據|程序|短信|出租車|公共汽車|公交|自行車|地鐵|西紅柿|土豆|" +
@@ -111,7 +111,9 @@ const NOT_TAIWANESE = new RegExp(
     "超級計算|托老所|武警|房產證|倒把|本科|皮鞋油|電話本|混合現實|神經元|眼鏡|受支配|截止到|大耳窿|杯具|" +
     "表叔|下崗|寫字樓|食堂|集成電路|導彈|反饋|默認|鏈接|回車|接口|字符|協議|信號|數字|搜索引擎|羽絨服|" +
     "平方米|抑鬱|宇航|航天|空間站|錄像|光伏|風電|動畫片|外賣|用戶|教研|前備箱|攪屎|心得安|扯雞|圓白菜|" +
-    "暖水瓶|複印|物業|居委|勞改|低保|大巴|質檢|花生米|雪糕|月光族|牛逼|兒$",
+    "暖水瓶|複印|物業|居委|勞改|低保|大巴|質檢|花生米|雪糕|月光族|牛逼|" +
+    // 花兒 and 事兒 are Beijing's; an 嬰兒 is a child, and 模特兒 and 待會兒 are Taiwan's own.
+    "(?<![嬰幼女孤胎產寵健血棄生能形優障動特會小男])兒$",
 );
 
 /** Answers no dictionary should offer unasked. */

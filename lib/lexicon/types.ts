@@ -200,6 +200,14 @@ export type LexiconEntry = {
    * has no examples and no IPA, and the card says so.
    */
   basicTranslation?: boolean;
+
+  /**
+   * A dictionary on the server has what the reader typed as a word of
+   * `queryLanguage`. The spelling alone takes "dance" for French, and a card
+   * that calls it English is then not a contradiction to ask them about
+   * (settleLanguages in lib/lexicon/languageRouting.ts).
+   */
+  queryListed?: boolean;
 };
 
 /**

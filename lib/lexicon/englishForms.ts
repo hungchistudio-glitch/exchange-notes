@@ -34,11 +34,16 @@ export type EnglishForm = {
 const IRREGULAR_VERBS = `
 arise arose arisen
 awake awoke awoken
+babysit babysat
 be am is are was were been being
+bear bore borne
 beat beaten
 become became
+befall befell befallen
 begin began begun
 bend bent
+bid bade bidden
+bind bound
 bite bit bitten
 bleed bled
 blow blew blown
@@ -51,6 +56,7 @@ buy bought
 catch caught
 choose chose chosen
 cling clung
+clothe clad
 come came
 creep crept
 deal dealt
@@ -61,6 +67,7 @@ draw drew drawn
 dream dreamt
 drink drank drunk
 drive drove driven
+dwell dwelt
 eat ate eaten
 fall fell fallen
 feed fed
@@ -72,8 +79,11 @@ fling flung
 fly flew flown
 forbid forbade forbidden
 foresee foresaw foreseen
+foretell foretold
 forget forgot forgotten
 forgive forgave forgiven
+forgo forwent forgone
+forsake forsook forsaken
 freeze froze frozen
 get got gotten
 give gave given
@@ -85,13 +95,15 @@ have has had
 hear heard
 hide hid hidden
 hold held
+inlay inlaid
+interweave interwove interwoven
 keep kept
 kneel knelt
 know knew known
 lay laid
 lead led
-leap leapt
 lean leant
+leap leapt
 learn learnt
 leave left
 lend lent
@@ -101,25 +113,47 @@ lose lost
 make made
 mean meant
 meet met
+mishear misheard
 mislead misled
+misspell misspelt
 mistake mistook mistaken
 misunderstand misunderstood
+mow mown
+outdo outdid outdone
 outgrow outgrew outgrown
+outrun outran
+outsell outsold
+outshine outshone
 overcome overcame
+overdo overdid overdone
+overeat overate overeaten
+overhang overhung
 overhear overheard
+overlay overlaid
+overpay overpaid
+override overrode overridden
+oversee oversaw overseen
 oversleep overslept
+overspend overspent
 overtake overtook overtaken
 overthrow overthrew overthrown
+partake partook partaken
 pay paid
+plead pled
 prove proven
 rebuild rebuilt
+redo redid redone
+remake remade
 repay repaid
+resell resold
+retell retold
 rethink rethought
 rewrite rewrote rewritten
 ride rode ridden
 ring rang rung
 rise rose risen
 run ran
+saw sawn
 say said
 see saw seen
 seek sought
@@ -127,6 +161,8 @@ sell sold
 send sent
 sew sewn
 shake shook shaken
+shave shaven
+shear shorn
 shine shone
 shoot shot
 show shown
@@ -134,9 +170,14 @@ shrink shrank shrunk
 sing sang sung
 sink sank sunk
 sit sat
+slay slew slain
 sleep slept
 slide slid
+sling slung
+slink slunk
 smell smelt
+smite smote smitten
+sneak snuck
 sow sown
 speak spoke spoken
 speed sped
@@ -144,6 +185,7 @@ spell spelt
 spend spent
 spill spilt
 spin spun
+spit spat
 spoil spoilt
 spring sprang sprung
 stand stood
@@ -151,6 +193,7 @@ steal stole stolen
 stick stuck
 sting stung
 stink stank stunk
+strew strewn
 stride strode
 strike struck stricken
 string strung
@@ -165,6 +208,7 @@ teach taught
 tear tore torn
 tell told
 think thought
+thrive throve
 throw threw thrown
 tie tying
 tread trod trodden
@@ -172,6 +216,7 @@ undergo underwent undergone
 understand understood
 undertake undertook undertaken
 undo undid undone
+unwind unwound
 uphold upheld
 use used using
 wake woke woken
@@ -203,8 +248,11 @@ criterion criteria
 diagnosis diagnoses
 dwarf dwarves
 elf elves
+focus foci
 foot feet
+forum fora
 fungus fungi
+genus genera
 goose geese
 half halves
 hoof hooves
@@ -215,18 +263,23 @@ knife knives
 leaf leaves
 life lives
 loaf loaves
+locus loci
 louse lice
 man men
 matrix matrices
+medium media
 midwife midwives
 mouse mice
 nucleus nuclei
 oasis oases
+ovum ova
 ox oxen
 parenthesis parentheses
+passerby passersby
 penknife penknives
 person persons
 phenomenon phenomena
+podium podia
 quiz quizzes
 scarf scarves
 self selves
@@ -286,6 +339,11 @@ const ENDINGS: readonly Rule[] = [
   [/([^aeiou])ies$/, "$1y"], // berries, carries
   [/([^s'])s$/, "$1"], // shoes, movies, eats
   [/(s|x|z|ch|sh|o)es$/, "$1"], // boxes, tomatoes
+  [/([a-z]{2,}(?:wo)?m)en$/, "$1an"], // firemen, policewomen
+  [/([a-z]{2,}child)ren$/, "$1"], // grandchildren
+  [/([a-z]{3,}a)e$/, "$1"], // larvae
+  [/([a-z]{4,})i$/, "$1us"], // syllabi; not mini
+  [/([a-z]{4,}[^aeiou]|[a-z]{3,}[iu])a$/, "$1um"], // strata, stadia
 
   /*
    * -ing and -ed. A short word that kept its one consonant lost an "e", or it
@@ -293,6 +351,7 @@ const ENDINGS: readonly Rule[] = [
    */
   [/([^aeiou]*[aeiou])([bdglmnprtvz])\2ing$/, "$1$2", "verb"], // stopping
   [/^([^aeiou]*[aeiou][bcdgklmnprstvz])ing$/, "$1e", "verb"], // making
+  [/([a-z]+ic)k(?:ing|ed)$/, "$1", "verb"], // panicking, mimicked
   [/([a-z]{2,})ing$/, "$1", "verb"], // walking
   [/([a-z]{2,})ing$/, "$1e", "verb"], // arriving
   [/([^aeiou])ied$/, "$1y", "verb"], // carried
