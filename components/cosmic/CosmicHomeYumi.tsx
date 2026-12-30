@@ -5,7 +5,7 @@ import { useOptionalInterfaceMode } from "@/contexts/InterfaceModeContext";
 import { callEvolution } from "@/components/family/evolveCall";
 import { metFriends } from "@/lib/shop/family";
 import { useBesideHer } from "@/lib/shop/besideHer";
-import { coveredWhole, makeYumiScene, onRestingBeat, RESTLESS_EVENTS, RESTLESS_FOR_MS, sendAheadFor } from "@/lib/yumi3d/prepareWhenIdle";
+import { coveredWhole, makeHomeYumi, onRestingBeat, RESTLESS_EVENTS, RESTLESS_FOR_MS, sendAheadFor } from "@/lib/yumi3d/prepareWhenIdle";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { parkYumiScene, relayedOptions, takeParkedYumiScene, type YumiSceneRelay } from "@/lib/yumi3d/sceneCache";
 import { openMicGuide, voiceSignal, voiceStage } from "@/lib/voice/signal";
@@ -105,8 +105,10 @@ function gazeFor(attention: YumiAttention, voice: number, now: number) {
 }
 
 /**
- * Both homes borrow the same scene. Until it draws, and for good on a device
- * without WebGL, the shared loader holds her place; no flat Yumi stands in.
+ * Both homes borrow the same scene. Until it draws the shared loader holds her
+ * place; no flat Yumi stands in. On a device that draws no 3D it is her photo
+ * that comes (Chi, 2026-12-29: lib/home/stillYumi.ts), and the still ring stays
+ * only where neither can be had.
  */
 export default function CosmicHomeYumi({
   paused,
@@ -447,18 +449,13 @@ export default function CosmicHomeYumi({
     window.addEventListener("blur", cancel);
     document.addEventListener("visibilitychange", onVisibility);
 
-    const ready = handle ? Promise.resolve(handle) : makeYumiScene(canvas, relayedOptions(relay, reduced), () => !cancelled);
+    const ready = handle ? Promise.resolve(handle) : makeHomeYumi(canvas, relayedOptions(relay, reduced), "yumi-cosmic", () => !cancelled);
     void loadFamily().catch(() => {});
     void ready.then(created => {
-      if (cancelled) { if (created && !parked) created.dispose(); return; }
+      // Nothing comes only to a home already left.
+      if (cancelled || !created) { if (!parked) created?.dispose(); return; }
       handle = created;
       sceneRef.current = created;
-      if (!handle) {
-        // No WebGL: the deck around her is drawn, so the crossing may lift.
-        setUnavailable(true);
-        stateRef.current.mode?.markHomeModeReady?.("yumi-cosmic", "scene");
-        return;
-      }
       handle.pointerCancel?.();
       handle.setFocusLevel(0);
       handle.resetScreenAnchor?.();
@@ -474,7 +471,8 @@ export default function CosmicHomeYumi({
       // frame is drawn, but the class that makes it visible is not committed.
       setLive(true);
     }).catch(() => {
-      // Release the transition even without WebGL; the still ring stays.
+      /* Neither her scene nor her photo: the still ring stays, and as the
+         deck around her is drawn the crossing may lift. */
       if (!cancelled) setUnavailable(true);
       stateRef.current.mode?.markHomeModeReady?.("yumi-cosmic", "scene");
     });

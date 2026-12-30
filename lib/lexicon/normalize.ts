@@ -1,4 +1,5 @@
-import { tidyChinese } from "@/lib/chinese/tidyChinese";
+import { couldBeJapanese, foldHan, tidyChinese } from "@/lib/chinese/tidyChinese";
+import { toTraditional } from "@/lib/chinese/toTraditional";
 import type { LanguageCode } from "@/lib/languages";
 
 /* =========================================================
@@ -21,6 +22,9 @@ import type { LanguageCode } from "@/lib/languages";
    Italian conjunction and they are two cards, not one.
    ========================================================= */
 
+/** Composed, trimmed, and with runs of whitespace collapsed; see normalizeQuery for why NFKC. */
+const composed = (value: string) => value.normalize("NFKC").trim().replace(/\s+/g, " ");
+
 /**
  * The query as the rest of the app should see it: composed, trimmed, and
  * with runs of whitespace collapsed.
@@ -33,11 +37,33 @@ import type { LanguageCode } from "@/lib/languages";
  * Chinese then comes out Traditional, unspaced and with Chinese punctuation
  * (lib/chinese/tidyChinese.ts), whoever wrote it: a keyboard, a browser's
  * recogniser, or the model that transcribed a recording.
+ *
+ * `reader` is the languages the reader has to do with, where the caller knows
+ * them. 学校 is a school in Japan and Simplified on the mainland: from someone
+ * who learns or speaks Japanese it is left as it was typed.
  */
-export function normalizeQuery(value: string): string {
+export function normalizeQuery(value: string, reader: readonly LanguageCode[] = []): string {
   // Chinese last, because NFKC is what turns its ，？ into ,? in the first place.
-  return tidyChinese(value.normalize("NFKC").trim().replace(/\s+/g, " "));
+  const text = composed(value);
+  return tidyChinese(text, typedInJapanese(text, reader) ? "ja" : null);
 }
+
+const typedInJapanese = (text: string, reader: readonly LanguageCode[]) =>
+  reader.includes("ja") && couldBeJapanese(text) && toTraditional(text) !== text;
+
+/**
+ * The same characters rule for text still being typed, which must not lose
+ * the space or the comma its writer has only just reached.
+ */
+export function tidyTyped(text: string, reader: readonly LanguageCode[]): string {
+  return typedInJapanese(text, reader) ? text : toTraditional(text);
+}
+
+/**
+ * For the keys below. 学校 and 學校 are one word to find or to have already,
+ * whichever of the two a keyboard, a card or an older row spells it with.
+ */
+const folded = (value: string) => foldHan(composed(value));
 
 /**
  * Removes the accents of Latin letters (é → e) and nothing else.
@@ -67,7 +93,7 @@ export function foldLatinAccents(text: string): string {
  * for Chinese rather than a special case bolted on.
  */
 export function matchKey(value: string): string {
-  return normalizeQuery(value)
+  return folded(value)
     .toLocaleLowerCase("en-US")
     .normalize("NFD")
     .replace(/[\u0300-\u036f\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f]/g, "")
@@ -88,7 +114,7 @@ export function matchKey(value: string): string {
  * one.
  */
 export function identityKey(term: string, language: LanguageCode): string {
-  return `${language}:${normalizeQuery(term)
+  return `${language}:${folded(term)
     .normalize("NFC")
     .toLocaleLowerCase("en-US")}`;
 }
@@ -100,8 +126,8 @@ export function identityKey(term: string, language: LanguageCode): string {
  * ete/etre. Used to offer a correction, never to apply one.
  */
 export function differsOnlyByAccent(left: string, right: string): boolean {
-  const a = normalizeQuery(left).toLocaleLowerCase("en-US");
-  const b = normalizeQuery(right).toLocaleLowerCase("en-US");
+  const a = folded(left).toLocaleLowerCase("en-US");
+  const b = folded(right).toLocaleLowerCase("en-US");
 
   return a !== b && matchKey(a) === matchKey(b) && matchKey(a).length > 0;
 }
@@ -117,12 +143,6 @@ export function differsOnlyByAccent(left: string, right: string): boolean {
  * model that answers a different word than the one asked about is a thing to
  * show, not a thing to silently substitute.
  */
-export function canonicalTerm(typed: string, fromDictionary: string): string {
-  const typedText = normalizeQuery(typed);
-  const dictionaryText = normalizeQuery(fromDictionary);
-
-  if (!dictionaryText) return typedText;
-  if (differsOnlyByAccent(typedText, dictionaryText)) return dictionaryText;
-
-  return dictionaryText;
+export function canonicalTerm(typed: string, fromDictionary: string, language: LanguageCode): string {
+  return tidyChinese(composed(fromDictionary) || composed(typed), language);
 }

@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import InlineScript from "@/components/foundation/InlineScript";
 import Screen from "@/components/foundation/layout/Screen";
 import YumiHomeStage, {
   type YumiLines,
@@ -15,12 +16,11 @@ import YumiHomeStage, {
 import YumiRingOverlay from "@/components/home/yumi/YumiRingOverlay";
 import HomeGatherStar from "@/components/home/yumi/HomeGatherStar";
 import UniversalSearchField from "@/components/lexicon/UniversalSearchField";
-import HomeInstallPrompt from "@/components/pwa/HomeInstallPrompt";
 import TutorialLauncher from "@/components/tutorial/TutorialLauncher";
 
 import { useVocabulary } from "@/contexts/VocabularyContext";
 import useLocalClock from "@/hooks/home/useLocalClock";
-import useRiseClearOfCoach from "@/hooks/home/useRiseClearOfCoach";
+import useRiseClearOfCoach, { KEPT_RISE_SCRIPT, useRiseClearOfFoot } from "@/hooks/home/useRiseClearOfCoach";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import useVocabularyStats from "@/hooks/useVocabularyStats";
 import useIncomingFriendRequestCount from "@/hooks/friends/useIncomingFriendRequestCount";
@@ -171,6 +171,12 @@ export default function StandardHome() {
     t.home.greeting.evening,
   ]);
 
+  /* And on a day with cards to review, of the foot's own keys: worked out
+     once everything it has to fit between is there, the library, the date
+     over her and what she says under. */
+  const settled = !itemsLoading && lines !== null && meta !== null;
+  useRiseClearOfFoot(stageRef, coaching ? false : settled ? reviewStats.due > 0 : null);
+
   return (
     <Screen contentClassName={styles.surface}>
       {/*
@@ -183,7 +189,10 @@ export default function StandardHome() {
         ref={stageRef}
         className={styles.centre}
         data-coach={coaching ? "on" : undefined}
+        /* The script below writes on it before React has it. */
+        suppressHydrationWarning
       >
+        <InlineScript html={KEPT_RISE_SCRIPT} />
         <HomeOrbits />
         <YumiRingOverlay
           stageRef={stageRef}
@@ -216,21 +225,12 @@ export default function StandardHome() {
       </div>
 
       {/*
-        Two things that draw nothing until they decide to.
-
-        The tour opens itself once, when onboarding has just finished. The
-        install prompt offers itself once per snooze window, a moment after
-        the opening film ends — and it is the app's ONLY unprompted offer to
-        install. Settings › Devices has a button, but a button is not an
-        offer: a reader who never opens Settings would never be asked.
-
-        Emptying this screen took the prompt off it, and the commit that did
-        so recorded install as "still reachable from Settings", which was true
-        and beside the point. Both of these mount here and render an overlay
-        that is closed until it isn't, so neither costs the screen a pixel.
+        Draws nothing until it decides to: the tour opens itself once, when
+        onboarding has just finished. The offer to install stood here too; it
+        is made on either home now, once a pet has hatched
+        (components/stay/StayMount.tsx; Chi, 2026-12-29).
       */}
       <TutorialLauncher showButton={false} />
-      <HomeInstallPrompt />
 
       {/* The corner star, from the first frame and in every state of this
           screen — not only once the cookie field has arrived. */}

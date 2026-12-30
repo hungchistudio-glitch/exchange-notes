@@ -56,6 +56,7 @@ vi.mock("@/lib/review/getTodaysReview", () => {
   return {
     getTodaysReview: vi.fn().mockResolvedValue(words),
     getReviewWords: vi.fn().mockResolvedValue({ due: words, all: words }),
+    reviewWordsOf: vi.fn(),
   };
 });
 
@@ -119,7 +120,7 @@ describe("review persistence failures", () => {
     expect(roundId).toMatch(/^[0-9a-f-]{36}$/);
 
     fireEvent.click(screen.getByRole("button", { name: /Good Remembered/i }));
-    await waitFor(() => expect(mocks.gradeCard).toHaveBeenCalledWith("first", "good", roundId));
+    await waitFor(() => expect(mocks.gradeCard).toHaveBeenCalledWith(expect.objectContaining({ id: "first" }), "good", roundId));
   });
 
   it("still reviews when the round cannot be opened, just without its cookies", async () => {
@@ -133,7 +134,7 @@ describe("review persistence failures", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Reveal answer/i }));
     fireEvent.click(screen.getByRole("button", { name: /Good Remembered/i }));
 
-    await waitFor(() => expect(mocks.gradeCard).toHaveBeenCalledWith("first", "good", undefined));
+    await waitFor(() => expect(mocks.gradeCard).toHaveBeenCalledWith(expect.objectContaining({ id: "first" }), "good", undefined));
     quiet.mockRestore();
   });
 });

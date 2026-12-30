@@ -35,7 +35,7 @@ const legal: LegalCopy = {
         points: [
           "Il tuo profilo: nome visualizzato, Exchange ID, foto del profilo, lingua madre e lingua di studio, e preferenze come lingua dell’interfaccia, modalità e obiettivo giornaliero.",
           "Note e vocabolario: parole, traduzioni, esempi, note, fonti, etichette, immagini salvate con esse, raccolte e cronologia dei ripassi.",
-          "Messaggi e condivisioni: messaggi, allegati e parole che invii, note che condividi, richieste di amicizia e amicizie.",
+          "Messaggi e condivisioni: messaggi, allegati e parole che invii, note che condividi, inviti che crei con Yumi, richieste di amicizia e amicizie.",
           "Apprendimento e Yumi: punteggi di pronuncia (conserviamo i punteggi, non le registrazioni), risultati dei ripassi, lo stato di Yumi, le capsule energia e gli oggetti che indossa.",
           "Segnalazioni e blocchi: ciò che ci segnali e la nota che aggiungi, letta solo dal team dell’app, e l’elenco delle persone che hai bloccato, visibile solo a te.",
         ],
@@ -48,7 +48,7 @@ const legal: LegalCopy = {
           "Accesso del widget: se colleghi il widget della schermata Home, un token che conserviamo solo in forma di hash.",
           "Posizione approssimativa: il cielo del negozio mostra il meteo del luogo in cui ti trovi. Il nostro hosting ricava una posizione approssimativa dal tuo indirizzo IP; la arrotondiamo a circa 10 km, la usiamo per ottenere il meteo e non la conserviamo.",
           "Limiti d’uso ed errori: il numero giornaliero di richieste di IA per account, per applicare il limite condiviso, e registri delle chiamate di IA non riuscite che non contengono nulla di tuo.",
-          "Totali giornalieri: quante volte al giorno è stata aperta la pagina iniziale, è stata tenuta la sua parola di prova, è stato premuto Inizia e sono stati usati la pagina di accesso e il suo pulsante Google, per lingua dell’interfaccia. Ognuno è un solo numero al giorno. Non registriamo chi, da dove o con quale dispositivo.",
+          "Totali giornalieri: quante volte al giorno è stata aperta la pagina iniziale, è stata tenuta la sua parola di prova, è stato aperto un uovo e il suo animaletto è stato nutrito o si è evoluto, è stato premuto Inizia e sono stati usati la pagina di accesso e il suo pulsante Google, per lingua dell’interfaccia; e da quale luogo, in un breve elenco, arrivano le visite, come Google, Instagram o l’invito di un amico. Il tuo browser ricava il nome del luogo e invia solo quello, mai la pagina in cui eri. Ognuno è un solo numero al giorno. Non registriamo chi sei, dove sei o quale dispositivo usi.",
           "Segnalazioni di errore: quando una schermata si rompe, il messaggio tecnico dell’errore, il punto del nostro codice in cui è avvenuto, la pagina e il tipo di browser. Il testo citato, gli indirizzi, i numeri e tutto ciò che non è in lettere latine vengono rimossi prima di lasciare il tuo dispositivo, e nessun account è allegato.",
           "Log del server: i nostri fornitori di hosting e database conservano log tecnici (come indirizzo IP, tipo di browser e ora della richiesta) per gestire e proteggere il servizio.",
         ],
@@ -67,6 +67,8 @@ const legal: LegalCopy = {
         title: "Funzioni di IA e Google Gemini",
         body: [
           "Funzioni come il riconoscimento di oggetti e menu, la traduzione, la spiegazione di parole, note e messaggi, la ricerca vocale e le interpretazioni di Yumi inviano dal nostro server il testo, il contesto della nota, l’immagine o l’audio pertinenti all’API Gemini di Google. Parte del riconoscimento tramite fotocamera avviene interamente sul tuo dispositivo e non invia nulla. Il riconoscimento vocale del browser o del sistema operativo può essere gestito da Apple, Google o da un altro fornitore secondo le proprie condizioni.",
+          "Quando a una parola che hai salvato manca la traduzione in una delle tue lingue o una frase di esempio, l’app invia quella parola in background, con i suoi significati, la categoria grammaticale e gli esempi che ha già, perché l’IA completi ciò che manca.",
+          "L’IA non legge da sola i messaggi dei tuoi amici. Quando chiedi a Yumi che cosa significa un messaggio, vengono inviati quel messaggio e fino a cinque precedenti; quando chiedi aiuto per rispondere, fino a sette precedenti. La sua spiegazione di un messaggio resta con il tuo account, così lo stesso messaggio non viene inviato due volte.",
           "Al momento Exchange Notes usa il livello gratuito di Gemini. In base alle condizioni di Google per i servizi gratuiti, Google può usare i contenuti che riceve e le risposte che genera per fornire, migliorare e sviluppare i propri prodotti e le tecnologie di apprendimento automatico, e delle persone possono leggerli, annotarli ed elaborarli. Non inviare informazioni sensibili — come dati sanitari, documenti d’identità, password, dati finanziari o informazioni private su altre persone — alle funzioni di IA.",
           "Le funzioni di IA non sono offerte nello Spazio economico europeo, nel Regno Unito e in Svizzera, perché i termini di Google non vi consentono il livello gratuito. Per applicarlo, il nostro server legge ogni volta il Paese che il nostro host ricava dal tuo indirizzo IP e non lo conserva.",
           "I risultati dell’IA possono essere sbagliati. Considera traduzioni, riconoscimenti e interpretazioni culturali come suggerimenti, non come fatti.",
@@ -79,8 +81,8 @@ const legal: LegalCopy = {
         ],
         points: [
           "Supabase: account, database e archiviazione dei file (server in Canada).",
-          "Vercel: hosting e funzioni server (server principalmente negli Stati Uniti, con una rete globale).",
-          "Google: accesso, API Gemini, font web e un modello di immagini scaricato dai server di Google ed eseguito sul tuo dispositivo.",
+          "Vercel: hosting, funzioni server e le nostre copie cifrate di ogni notte (server principalmente negli Stati Uniti, con una rete globale).",
+          "Google: accesso, API Gemini, un modello di immagini scaricato dai server di Google ed eseguito sul tuo dispositivo, e il carattere dell’immagine di anteprima di un invito, per cui il nostro server invia le lettere mostrate.",
           "MyMemory (Translated, Italia) e Free Dictionary API: la parola o la breve frase cercata, inviata dal nostro server, per alcune traduzioni e pronunce.",
           "Open-Meteo: solo coordinate arrotondate, per il meteo del negozio.",
           "Servizi push di Apple, Google e Mozilla: per recapitare le notifiche che attivi.",
@@ -89,7 +91,7 @@ const legal: LegalCopy = {
       {
         title: "Chi vede cosa",
         body: [
-          "Le altre persone che hanno effettuato l’accesso possono trovare il tuo profilo pubblico — nome visualizzato, Exchange ID, foto del profilo e lingue — per aggiungerti come amico. Messaggi, note e parole condivisi sono visibili alle persone a cui li invii, che possono conservarne copie o screenshot. Le foto del profilo sono archiviate a indirizzi web pubblici perché i dispositivi dei tuoi amici possano mostrarle; chiunque abbia il link può vedere la foto. Se blocchi qualcuno, non potrà più scriverti né aggiungerti agli amici, e non ne viene informato.",
+          "Le altre persone che hanno effettuato l’accesso possono trovare il tuo profilo pubblico — nome visualizzato, Exchange ID, foto del profilo e lingue — per aggiungerti come amico. Messaggi, note e parole condivisi sono visibili alle persone a cui li invii, che possono conservarne copie o screenshot. Le foto del profilo sono archiviate a indirizzi web pubblici perché i dispositivi dei tuoi amici possano mostrarle; chiunque abbia il link può vedere la foto. Un invito che crei con Yumi è un link pubblico: chiunque lo abbia vede il tuo nome visualizzato, il tuo Exchange ID, Yumi vestita com’era e la parola che hai scelto, finché non disattivi il link. Se blocchi qualcuno, non potrà più scriverti né aggiungerti agli amici, e non ne viene informato.",
           "Non vendiamo né affittiamo dati personali. Li comunichiamo solo ai fornitori indicati sopra, quando la legge lo richiede o per proteggere la sicurezza delle persone, oppure, se l’app passasse a un nuovo gestore, a quel gestore nel rispetto di questa informativa e avvisandoti.",
         ],
       },
@@ -104,6 +106,7 @@ const legal: LegalCopy = {
         points: [
           "Il tuo account e i tuoi contenuti: finché non li elimini o non elimini l’account.",
           "Quando elimini l’account: profilo, contenuti, messaggi che hai inviato, amicizie, file e Yumi vengono eliminati subito dal nostro database e dall’archivio attivi. Alcune copie possono restare per poco tempo nei backup cifrati del nostro fornitore, di norma non oltre 30 giorni, prima di essere sovrascritte.",
+          "Ogni notte facciamo una copia cifrata del database e dei suoi file, perché un guasto non ti faccia perdere le parole. Ogni copia viene eliminata dopo 14 giorni, o dopo 28 finché qualcosa non sembra a posto: ciò che elimini sparisce quindi da tutte entro circa 30 giorni. La chiave che le apre non è sui nostri server. Per lo stesso tempo accanto alle copie resta un codice irreversibile dell’ID di un account eliminato, così il ripristino di una copia non fa tornare l’account.",
           "Le cache condivise di traduzioni e pronunce vengono conservate per velocizzare le ricerche; sono organizzate per parola, non per persona.",
           "I log del server sono conservati per brevi periodi dai nostri fornitori secondo le loro impostazioni.",
           "I contenuti inviati a Gemini sono conservati da Google secondo le proprie condizioni.",

@@ -485,7 +485,7 @@ export default function WordCardMessage({
             type="button"
             onClick={onSave}
             disabled={saving || saved}
-            aria-label={t.capture.result.saveToVocabulary}
+            aria-label={saved ? t.lexicon.alreadySaved : t.capture.result.saveToVocabulary}
             className="hit-44 relative flex h-7 w-7 items-center justify-center rounded-full transition disabled:opacity-60"
             style={
               saved

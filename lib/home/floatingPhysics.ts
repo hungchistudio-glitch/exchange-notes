@@ -9,7 +9,11 @@ export function bound(body: Body, width: number, height: number) {
   if (y !== body.y) body.vy *= -0.66;
   body.x = x; body.y = y;
 }
-export function collide(a: Body, b: Body, aFixed = false, bFixed = false) {
+export function collide(a: Drifter, b: Drifter, aFixed = false, bFixed = false) {
+  /* One on its way somewhere passes over the others. Two that flew to places
+     side by side used to hold each other off, half way, for good: on the
+     egg's word, and across Yumi (2026-12-30). */
+  if (a.flight || b.flight || a.out || b.out) return;
   const dx = b.x - a.x, dy = b.y - a.y;
   const d = Math.hypot(dx, dy), min = a.radius + b.radius + 3;
   if (d >= min || (aFixed && bFixed)) return;
@@ -50,42 +54,79 @@ export function avoid(body: Body, rect: Rect, width?: number, height?: number) {
 }
 const covers = (rect: Rect, x: number, y: number, r: number) =>
   x > rect.left - r && x < rect.right + r && y > rect.top - r && y < rect.bottom + r;
-/** The nearest place clear of all of them and inside the field, or null with none. */
-export function roomFor(body: Body, rects: readonly Rect[], width: number, height: number): { x: number; y: number } | null {
+/** The nearest place inside the field that is clear of all of them, and of where the `others` are or are going; or null with none. */
+export function roomFor(body: Body, rects: readonly Rect[], width: number, height: number, others: readonly Drifter[] = []): { x: number; y: number } | null {
   const r = body.radius + 9, room = body.radius + 8;
-  const xs = [body.x, ...rects.flatMap(rect => [rect.left - r, rect.right + r])].filter(x => x >= room && x <= width - room);
-  const ys = [body.y, ...rects.flatMap(rect => [rect.top - r, rect.bottom + r])].filter(y => y >= room + 45 && y <= height - room - 28);
+  const taken = others.map(one => ({ x: (one.flight ?? one).x, y: (one.flight ?? one).y, r: one.radius + body.radius + 3 }));
+  const xs = [body.x, ...rects.flatMap(rect => [rect.left - r, rect.right + r]), ...taken.flatMap(one => [one.x - one.r, one.x + one.r])].filter(x => x >= room && x <= width - room);
+  const ys = [body.y, ...rects.flatMap(rect => [rect.top - r, rect.bottom + r]), ...taken.flatMap(one => [one.y - one.r, one.y + one.r])].filter(y => y >= room + 45 && y <= height - room - 28);
   let best: { x: number; y: number } | null = null, least = Infinity;
   for (const x of xs) for (const y of ys) {
     const far = Math.hypot(x - body.x, y - body.y);
-    if (far < least && !rects.some(rect => covers(rect, x, y, r))) { best = { x, y }; least = far; }
+    if (far < least && !rects.some(rect => covers(rect, x, y, r)) && !taken.some(one => Math.hypot(one.x - x, one.y - y) < one.r - 0.01)) { best = { x, y }; least = far; }
   }
   return best;
 }
-/** A capsule that may be on its way somewhere: to where there is room, or home from there. */
-export type Drifter = Body & { flight?: { x: number; y: number }; displaced?: boolean };
+/**
+ * A capsule that may be on its way somewhere: to where there is room, or home
+ * from there. With no room for it at all it is `out`, for that many steps
+ * before it is looked for again: not shown, and in nobody's way. One that is
+ * pointed at `must` be shown. Its `spot` is where it stands while nothing may
+ * move (`settle`).
+ */
+export type Drifter = Body & { flight?: { x: number; y: number }; displaced?: boolean; out?: number; crowded?: number; must?: boolean; spot?: { x: number; y: number } };
+/** How often one that is out looks for room, in steps, and how much more than it needs it asks for: it is not to come and go. */
+const LOOK_AGAIN = 40, TO_SPARE = 4;
+/** How many steps one may be held on a thing or another capsule before it gives up its place; a flight to where there are others already counts for a quarter of them. */
+const PATIENCE = 40;
+/** Where one that is out may come back: as near home as there is room to spare. */
+function wayBack(body: Drifter, home: { x: number; y: number }, rects: readonly Rect[], width: number, height: number, all: readonly Drifter[]) {
+  const at = { ...body, ...home };
+  bound(at, width, height);
+  return roomFor({ ...at, radius: body.radius + TO_SPARE }, rects, width, height, all.filter(one => one !== body && !one.out));
+}
 /**
  * One step of keeping off things: out the nearest way, as ever. Where that
  * leaves it on another of them, with no room for it between the two, it flies
- * to the nearest place clear of them all, and home again once home is clear.
+ * to the nearest place clear of them all and of the other capsules, and home
+ * again once home is clear; with no such place it is out until there is one.
  * True while it flies; `reach` is how much of the way it covers this step, and
  * 0 while something else has hold of it (the star, a tilt, a shake).
  *
  * (2026-12-28: the tip's card stands on the review key. Pushed down out of the
  * key a capsule was in the card, pushed up out of the card it was in the key
- * again, and it lay on the key's words for as long as the card was up.)
+ * again, and it lay on the key's words for as long as the card was up.
+ * 2026-12-30: the tour's last card takes half of a small screen. Twelve had no
+ * room in the other half, and hung on her, on the words and on each other.)
  */
-export function keepOff(body: Drifter, rects: readonly Rect[], width: number, height: number, home: { x: number; y: number }, reach: number) {
+export function keepOff(body: Drifter, rects: readonly Rect[], width: number, height: number, home: { x: number; y: number }, reach: number, all: readonly Drifter[] = []) {
   if (!reach) body.flight = undefined;
+  if (body.out) {
+    if (!reach || --body.out) return false;
+    const place = wayBack(body, home, rects, width, height, all);
+    if (place) Object.assign(body, place, { vx: 0, vy: 0, displaced: place.x !== home.x || place.y !== home.y });
+    else body.out = LOOK_AGAIN;
+    return false;
+  }
   if (!body.flight) {
-    const from = { ...body }, r = body.radius + 9;
+    const from = { ...body };
     for (const rect of rects) avoid(body, rect, width, height);
     bound(body, width, height);
     if (!reach) return false;
-    if (rects.some(rect => covers(rect, body.x, body.y, r))) {
-      const place = roomFor(from, rects, width, height);
+    const on = (at: Body, gap: number) => rects.some(rect => covers(rect, at.x, at.y, body.radius + gap));
+    const others = all.filter(one => one !== body && !one.out);
+    /* Pushed off a thing or another capsule here, step after step, and back
+       onto it from the other side. */
+    if (on(from, 0) || others.some(one => !one.flight && Math.hypot(one.x - from.x, one.y - from.y) < (one.radius + body.radius) * 0.8)) body.crowded = (body.crowded ?? 0) + 1;
+    /* Three pixels, where a thing pushes to nine: she breathes, and what
+       stands by her with her, and it is not to leave a place for that. */
+    if (on(body, 3) || (body.crowded ?? 0) > PATIENCE) {
+      let place = roomFor(from, rects, width, height, others);
+      if (place) body.crowded = 0;
+      else if (body.must || (body.crowded = (body.crowded ?? 0) + PATIENCE / 4) <= PATIENCE) place = roomFor(from, rects, width, height);
       if (place) { body.x = from.x; body.y = from.y; body.flight = place; body.displaced = true; }
-    } else if (body.displaced && !rects.some(rect => covers(rect, home.x, home.y, r))) {
+      else if (!body.must) { body.out = LOOK_AGAIN; body.displaced = true; body.crowded = 0; }
+    } else if (body.displaced && !on({ ...body, ...home }, 9)) {
       body.flight = home; body.displaced = false;
     }
   }
@@ -96,6 +137,33 @@ export function keepOff(body: Drifter, rects: readonly Rect[], width: number, he
     body.x = body.flight.x; body.y = body.flight.y; body.flight = undefined;
   }
   return true;
+}
+/** The most steps of settling, and how much of its way a flight covers in one. */
+const SETTLING = 240, SETTLING_REACH = 0.25;
+/**
+ * Where nothing may be seen to move (less motion, or paused): the same pushes
+ * and flights, run out unseen from each capsule's own spot, and it is where
+ * they leave it; on its spot again once what was in the way has gone. As long
+ * as all of them stand clear, and none is kept from a spot that is free, they
+ * are left alone. Until 2026-12-30 each was put where there was room for it
+ * alone, and with no push to part them the twelve lay on each other in heaps.
+ * `held` is under a finger, and stays.
+ */
+export function settle(bodies: readonly Drifter[], rects: readonly Rect[], width: number, height: number, held?: Drifter) {
+  const free = bodies.filter(body => body !== held);
+  const clear = (body: Drifter, { x, y }: { x: number; y: number }, gap: number) => !rects.some(rect => covers(rect, x, y, body.radius + gap))
+    && bodies.every(one => one === body || one.out || Math.hypot(one.x - x, one.y - y) >= one.radius + body.radius);
+  for (const body of free) body.spot ??= { x: body.x, y: body.y };
+  if (free.every(body => body.out ? !wayBack(body, body.spot!, rects, width, height, bodies)
+    : clear(body, body, 0) && (body.x === body.spot!.x && body.y === body.spot!.y || !clear(body, body.spot!, 9)))) return;
+  for (const body of free) Object.assign(body, body.spot, { flight: undefined, displaced: false, out: 0 });
+  for (let step = 0; step < SETTLING; step++) {
+    const was = free.map(({ x, y }) => ({ x, y }));
+    for (const body of free) keepOff(body, rects, width, height, body.spot!, SETTLING_REACH, bodies);
+    for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) collide(bodies[i], bodies[j], bodies[i] === held, bodies[j] === held);
+    if (free.every((body, i) => !body.flight && Math.hypot(body.x - was[i].x, body.y - was[i].y) < 0.05)) break;
+  }
+  for (const body of free) if (body.flight) Object.assign(body, body.flight, { flight: undefined });
 }
 /** How fast a capsule leaves a little one, px a second: at its edge, and more the deeper in front of it. */
 const EASE_PACE = 14, EASE_DEEP = 42;

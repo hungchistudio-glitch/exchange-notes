@@ -200,12 +200,20 @@ export type LexiconEntry = {
    * has no examples and no IPA, and the card says so.
    */
   basicTranslation?: boolean;
+
+  /**
+   * A dictionary on the server has what the reader typed as a word of
+   * `queryLanguage`. The spelling alone takes "dance" for French, and a card
+   * that calls it English is then not a contradiction to ask them about
+   * (settleLanguages in lib/lexicon/languageRouting.ts).
+   */
+  queryListed?: boolean;
 };
 
 /**
- * What the offline dictionary can answer on its own, with no model call.
- * Example sentences are absent by design: the offline index fabricates them,
- * so the UI shows a skeleton there until the real lookup lands.
+ * What the offline dictionary can answer on its own, with no model call. It
+ * has no example sentences, so the UI shows a skeleton there until the real
+ * lookup lands.
  */
 export type LexiconPreview = {
   term: string;
@@ -291,7 +299,7 @@ export type LexiconResult = {
   entry: LexiconEntry | null;
 
   /**
-   * Example sentences are the offline index's canned templates, or this is a
+   * The offline dictionary's answer, which has no example sentence, or a
    * word the reader already had rather than a fresh lookup. Either way the
    * screen says so instead of passing it off as a normal answer.
    */

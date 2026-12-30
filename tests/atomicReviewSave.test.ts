@@ -25,9 +25,18 @@ const savedReview = {
   retention_score: 58,
 } as const;
 
+const SIGNED_IN = { getSession: async () => ({ data: { session: { user: { id: "user-1" } } } }) };
+/** What an answer asks the database: its word, its grade, and an id of its own. */
+const asking = (word: string, grade: string, round: string | null = null) => ({
+  p_item_id: word,
+  p_grade: grade,
+  p_answer_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+  p_round_id: round,
+});
+
 function rpcClient(data: unknown = savedReview, error: unknown = null) {
   const rpc = vi.fn().mockResolvedValue({ data, error });
-  return { rpc, client: { rpc } };
+  return { rpc, client: { rpc, auth: SIGNED_IN } };
 }
 
 beforeEach(() => {
@@ -39,21 +48,18 @@ describe("atomic review client", () => {
     const { client, rpc } = rpcClient();
     mocks.createClient.mockReturnValue(client);
 
-    await expect(saveReviewResult("word-1", "good")).resolves.toEqual(
+    await expect(saveReviewResult({ id: "word-1" }, "good")).resolves.toEqual(
       savedReview,
     );
 
     expect(rpc).toHaveBeenCalledTimes(1);
-    expect(rpc).toHaveBeenCalledWith("save_review_result_atomic", {
-      p_vocabulary_item_id: "word-1",
-      p_grade: "good",
-    });
+    expect(rpc).toHaveBeenCalledWith("save_review_answer", asking("word-1", "good"));
   });
 
   it("keeps what an answer paid apart from the word's schedule", async () => {
     const answered = async (paid: Record<string, unknown>) => {
       mocks.createClient.mockReturnValue(rpcClient({ ...savedReview, ...paid }).client);
-      return gradeCard("word-1", "again", "round-1");
+      return gradeCard({ id: "word-1" }, "again", "round-1");
     };
     await expect(answered({ energy: 3 })).resolves.toEqual({ update: savedReview, energy: 3 });
     await expect(answered({ energy: 3, bonus: 6 })).resolves.toEqual({ update: savedReview, energy: 3, bonus: 6 });
@@ -62,7 +68,7 @@ describe("atomic review client", () => {
     await expect(answered({ energy: null })).resolves.toEqual({ update: savedReview, energy: null });
     await expect(answered({})).resolves.toEqual({ update: savedReview });
     mocks.createClient.mockReturnValue(rpcClient({ ...savedReview, energy: 3 }).client);
-    await expect(saveReviewResult("word-1", "good")).resolves.toEqual(savedReview);
+    await expect(saveReviewResult({ id: "word-1" }, "good")).resolves.toEqual(savedReview);
   });
 
   it("keeps concurrent requests inside independently atomic RPC calls", async () => {
@@ -72,26 +78,22 @@ describe("atomic review client", () => {
       .fn()
       .mockResolvedValueOnce({ data: first, error: null })
       .mockResolvedValueOnce({ data: second, error: null });
-    mocks.createClient.mockReturnValue({ rpc });
+    mocks.createClient.mockReturnValue({ rpc, auth: SIGNED_IN });
 
     await expect(
       Promise.all([
-        saveReviewResult("word-1", "hard"),
-        saveReviewResult("word-1", "easy"),
+        saveReviewResult({ id: "word-1" }, "hard"),
+        saveReviewResult({ id: "word-1" }, "easy"),
       ]),
     ).resolves.toEqual([first, second]);
 
     expect(rpc).toHaveBeenCalledTimes(2);
     expect(rpc.mock.calls).toEqual([
-      ["save_review_result_atomic", {
-        p_vocabulary_item_id: "word-1",
-        p_grade: "hard",
-      }],
-      ["save_review_result_atomic", {
-        p_vocabulary_item_id: "word-1",
-        p_grade: "easy",
-      }],
+      ["save_review_answer", asking("word-1", "hard")],
+      ["save_review_answer", asking("word-1", "easy")],
     ]);
+    // Two answers, two ids: neither is taken for the other sent again.
+    expect(rpc.mock.calls[0][1].p_answer_id).not.toBe(rpc.mock.calls[1][1].p_answer_id);
   });
 
   it("surfaces a database rejection so the current review card can retry", async () => {
@@ -102,7 +104,7 @@ describe("atomic review client", () => {
     const { client } = rpcClient(null, rejection);
     mocks.createClient.mockReturnValue(client);
 
-    await expect(saveReviewResult("somebody-elses-word", "good"))
+    await expect(saveReviewResult({ id: "somebody-elses-word" }, "good"))
       .rejects.toBe(rejection);
   });
 
@@ -113,7 +115,7 @@ describe("atomic review client", () => {
     });
     mocks.createClient.mockReturnValue(client);
 
-    await expect(saveReviewResult("word-1", "good")).rejects.toThrow(
+    await expect(saveReviewResult({ id: "word-1" }, "good")).rejects.toThrow(
       "Review save returned an invalid result.",
     );
   });

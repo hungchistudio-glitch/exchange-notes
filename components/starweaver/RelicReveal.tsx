@@ -9,6 +9,7 @@ import useReducedMotion from "@/hooks/useReducedMotion";
 import type { InterfaceLanguage } from "@/lib/appPreferences";
 import type { ShopItem } from "@/lib/shop/catalog";
 import { keptSizes } from "@/lib/shop/family";
+import { formPicture } from "@/lib/shop/pictures";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 import type { RevealPalette } from "@/lib/starweaver/relicShowcase";
 import { COVERS_ALL } from "@/lib/yumi3d/prepareWhenIdle";
@@ -245,7 +246,11 @@ export default function RelicReveal({ item, collection, language, labels, wear, 
       <div className={styles.revealBody}>
         <div className={styles.revealStage} data-live={live ? "true" : "false"}>
           {/* Who is in the egg is not given away while it loads. */}
-          {!waiting && <ShopThumb item={item} className={styles.revealThumb} />}
+          {!waiting && (hatches
+            /* All of it, as the scene would show it; the shop's is of it hung on her. */
+            // eslint-disable-next-line @next/next/no-img-element -- a small static picture from public/landing-pets
+            ? <span className={styles.revealThumb} aria-hidden="true"><img src={formPicture(item.id, 0)} alt="" draggable={false} decoding="async" /></span>
+            : <ShopThumb item={item} className={styles.revealThumb} />)}
           <canvas ref={canvasRef} className={styles.revealCanvas} aria-hidden="true" />
         </div>
         <p className={styles.revealTitle}>{labels.title}</p>

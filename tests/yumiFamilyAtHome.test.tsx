@@ -78,7 +78,7 @@ describe("the word it says", () => {
     expect(screen.getByText(`word-${first}`)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "I remember" }));
     await waitFor(() => expect(glad).toHaveBeenCalledOnce());
-    expect(services.grade).toHaveBeenLastCalledWith(first, "good");
+    expect(services.grade).toHaveBeenLastCalledWith(expect.objectContaining({ id: first }), "good");
     expect(services.update).toHaveBeenCalledWith(expect.objectContaining({ id: first, status: "learning" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Hear another" }));
@@ -87,7 +87,7 @@ describe("the word it says", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show the meaning" }));
     // Not saved is said, and can be pressed again.
     fireEvent.click(screen.getByRole("button", { name: "Not yet" }));
-    await waitFor(() => expect(services.grade).toHaveBeenLastCalledWith(second, "again"));
+    await waitFor(() => expect(services.grade).toHaveBeenLastCalledWith(expect.objectContaining({ id: second }), "again"));
     expect(await screen.findByText(/was not saved/)).toBeInTheDocument();
     expect(kind).not.toHaveBeenCalled();
     fireEvent.click(await screen.findByRole("button", { name: "Not yet" }));

@@ -72,7 +72,7 @@ describe("/a-word-to-invite-you/<id>/join", () => {
     const response = await join(new NextRequest(`${ORIGIN}/a-word-to-invite-you/${ID}/join?intent=meet`), {
       params: Promise.resolve({ id: ID }),
     });
-    expect(response.headers.get("location")).toBe(`${ORIGIN}/login`);
+    expect(response.headers.get("location")).toBe(`${ORIGIN}/login?from=friend`);
     const cookie = response.headers.getSetCookie().find((line: string) => line.startsWith(`${PENDING_HELLO_COOKIE}=`)) ?? "";
     expect(cookie).toContain(`${PENDING_HELLO_COOKIE}=${ID}`);
     expect(cookie).toMatch(/HttpOnly/i);

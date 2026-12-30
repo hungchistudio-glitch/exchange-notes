@@ -925,7 +925,7 @@ export default function WordSculpture({
     if (!item) return;
     setQuiz({ ...quiz, saving: true, error: false });
     try {
-      const update = await saveReviewResult(id, grade, quiz.roundId);
+      const update = await saveReviewResult(effective(item), grade, quiz.roundId);
       const before = effective(item).status;
       const index = tileIndex.get(id);
       if (index !== undefined) sceneRef.current?.setTileStatus(index, STATUS_NUMBER[update.status], STATUS_NUMBER[before]);

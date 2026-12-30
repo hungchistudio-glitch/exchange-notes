@@ -6,6 +6,13 @@ const DISMISSED_AT_KEY = "exchange-notes-pwa-install-dismissed-at";
 const INSTALLED_KEY = "exchange-notes-pwa-installed";
 const SNOOZE_DAYS = 7;
 
+const listeners = new Set<() => void>();
+/** Hears the offer being put off, for whoever decides whether to make it. */
+export function subscribeToInstallOffer(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
 export function getInstallPromptDismissedAt(): number | null {
   if (typeof window === "undefined") return null;
 
@@ -19,6 +26,7 @@ export function recordInstallPromptDismissed() {
   if (typeof window === "undefined") return;
 
   window.localStorage.setItem(DISMISSED_AT_KEY, String(Date.now()));
+  for (const listener of listeners) listener();
 }
 
 // Don't nag every session: once someone taps "Maybe later", stay quiet for

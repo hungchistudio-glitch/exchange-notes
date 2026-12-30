@@ -11,9 +11,10 @@ import type { VocabularyItem } from "@/lib/types/app";
  */
 
 const NOW = Date.parse("2026-11-15T12:00:00Z");
-const word = (id: string, extra: Partial<VocabularyItem> & { last_review_grade?: string }) => ({
+const word = (id: string, extra: Partial<VocabularyItem>) => ({
   id, word: id, created_at: "2026-10-01T00:00:00Z", review_count: 0, correct_count: 0, ...extra,
 }) as unknown as VocabularyItem;
+const named = (...items: VocabularyItem[]) => weakWords(items, NOW).map((item) => item.id);
 
 describe("the weak-spot radar", () => {
   it("measures recall from every answer, and leaves the Lab's axes empty until it is used", () => {
@@ -37,6 +38,25 @@ describe("the weak-spot radar", () => {
       NOW,
     );
     expect(weak.map((item) => item.id)).toEqual(["slippery"]);
+  });
+
+  /* Until 2026-12-29 nothing wrote what a word was last answered with, so one
+     answered "hard" never came here (tests/lastAnswerKnown.test.ts has rows
+     as the database gives them). */
+  it("names a word just answered hard or again, until it is answered well", () => {
+    // Answered an hour ago, and due in three days: nothing has faded.
+    const just = { review_count: 2, review_interval: 3, last_reviewed_at: new Date(NOW - 3_600_000).toISOString() };
+    const hard = word("hard", { ...just, correct_count: 2, review_repetitions: 2, last_review_grade: "hard" });
+    const again = word("again", { ...just, correct_count: 1, review_lapses: 1, review_repetitions: 0, last_review_grade: "again" });
+    expect(named(hard, again)).toEqual(["again", "hard"]);
+    // Right again minutes later is no step of the schedule, so `again` still has none.
+    expect(named({ ...hard, last_review_grade: "good" }, { ...again, last_review_grade: "good" })).toEqual([]);
+  });
+
+  it("lets a word go once it is remembered in a row as often as it was forgotten", () => {
+    const often = (rights: number) =>
+      word("often", { review_count: 3 + rights, correct_count: rights, review_lapses: 3, review_repetitions: rights, last_review_grade: "good" });
+    expect([1, 2, 3, 4].map((rights) => named(often(rights)).length)).toEqual([1, 1, 0, 0]);
   });
 
   it("puts the lowest-scoring practised sounds first, and leaves mastered ones out", () => {

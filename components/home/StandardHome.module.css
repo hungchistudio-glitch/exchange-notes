@@ -21,9 +21,13 @@
   padding-bottom: 0;
 }
 
-/* She takes the middle of what is left after the safe areas. */
+/* She takes the middle of what is left after the safe areas, and of what the
+   foot's keys leave when the review key would end among them
+   (useRiseClearOfFoot in hooks/home/useRiseClearOfCoach.ts). No transition:
+   the frame loop glides her there. */
 .centre {
   margin-block: auto;
+  padding-bottom: calc(2 * var(--foot-rise, 0px));
 }
 
 /*
@@ -49,7 +53,11 @@
   667px phone they sit exactly where the card at the foot stands, and the
   tour's own way to a lookup is the dial's Search, whose sheet offers the
   same words.
+  So they do on a day with cards to review where the screen has no room for
+  both (useRiseClearOfFoot): the review key comes first.
 */
+.centre[data-home-full] :global([data-theme-words]),
+.centre[data-home-full="hint"] :global([data-home-hint]),
 .centre[data-coach="on"] :global([data-theme-words]) {
   display: none;
 }

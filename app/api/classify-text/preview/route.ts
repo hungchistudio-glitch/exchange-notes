@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 
 import { tidyChineseDeep } from "@/lib/chinese/tidyChinese";
-import { DETECTION_CONFIDENCE_FLOOR, detectLanguage } from "@/lib/languageDetection";
 import { isLanguageCode } from "@/lib/languages";
+import { ownLanguages } from "@/lib/lexicon/languageRouting";
 import { normalizeQuery } from "@/lib/lexicon/normalize";
 import type { LexiconPreview } from "@/lib/lexicon/types";
 import { readLanguageRoles } from "@/lib/profile/languagePair";
 import { createClient } from "@/lib/supabase/server";
+import { isListedWord, languageOfSpelling } from "@/lib/vocabulary/handWritten";
 import { lookupOffline } from "@/lib/vocabulary/offlineLookup";
 
 export const runtime = "nodejs";
@@ -24,15 +25,11 @@ const MAX_QUERY_LENGTH = 240;
 /**
  * Instant half of a two-phase lookup.
  *
- * This never calls Gemini. It reads the bundled CC-CEDICT index and returns
- * only the parts that dictionary actually knows — the word, its translation
- * and its part of speech — so the card can render while the real lookup is
- * still in flight.
- *
- * The offline index fabricates example sentences ("Today I learned the word
- * X"), and those are deliberately stripped rather than sent: showing one
- * would flash invented content that the real result then overwrites. The
- * client renders the example area as a skeleton instead.
+ * This never calls Gemini. It asks the dictionaries on this server
+ * (lib/vocabulary/offlineLookup.ts) and returns only the parts they actually
+ * know — the word, its translation and its part of speech — so the card can
+ * render while the real lookup is still in flight. None of them has an example
+ * sentence; the client renders that area as a skeleton.
  *
  * Deliberately a separate route from /api/classify-text so the existing
  * lookup path is untouched. A failure here costs a skeleton, not a lookup.
@@ -52,49 +49,53 @@ export async function POST(request: Request) {
     }
 
     const body = (await request.json()) as { text?: string; full?: unknown; headLanguage?: unknown };
-    const query = normalizeQuery(body.text ?? "");
+    const asked = normalizeQuery(body.text ?? "");
 
-    if (!query || query.length > MAX_QUERY_LENGTH) {
+    if (!asked || asked.length > MAX_QUERY_LENGTH) {
       return NextResponse.json({ error: "Invalid query." }, { status: 400 });
     }
 
     /*
-     * The pair matters even here. This index only speaks English and Chinese,
-     * so for a reader studying French the honest preview is the one that says
-     * it has no translation — not a Chinese gloss they cannot read, which is
-     * what an index consulted without knowing the pair would hand back.
+     * The pair matters even here. Most of what these dictionaries have is
+     * between English and Chinese, so for a reader studying French the honest
+     * preview of a rare word is the one that says it has no translation — not
+     * a Chinese gloss they cannot read, which is what an index consulted
+     * without knowing the pair would hand back.
      */
     const roles = await readLanguageRoles(supabase, user.id);
+    // Again, now that it is known whether this reader's 学校 is Japanese.
+    const query = normalizeQuery(body.text ?? "", ownLanguages(roles));
 
     /*
      * The answer without the AI, for a lookup that has kept the reader
      * waiting (useLexiconSearch asks for it after seven seconds; Chi,
      * 2026-12-27: 8 秒後先給離線答案，AI 回來再換上). Here the basic
      * translation service is worth its seconds: it is what the lookup
-     * itself falls back on, only sooner. The made-up examples stay out,
-     * because the real ones may still be coming.
+     * itself falls back on, only sooner.
      */
     if (body.full === true) {
-      const detection = detectLanguage(query);
       const entry = await lookupOffline(query, {
-        source: detection.language && detection.confidence >= DETECTION_CONFIDENCE_FLOOR ? detection.language : null,
+        source: languageOfSpelling(query, roles),
         head: isLanguageCode(body.headLanguage) ? body.headLanguage : null,
         roles,
       });
-      return NextResponse.json(tidyChineseDeep({ ...entry, termExample: "", translationExample: "", highlight: null }));
+      const queryListed = entry.queryLanguage ? isListedWord(query, entry.queryLanguage) : false;
+
+      return NextResponse.json({
+        ...tidyChineseDeep(entry),
+        ...(queryListed ? { queryListed } : {}),
+      });
     }
 
     /*
-     * The dictionaries on this server only — never the basic translation
-     * service. Since 2026-09-28 lookupOffline asks MyMemory for anything the
-     * dictionaries miss, and this preview runs beside every lookup: measured
-     * on 2026-10-01 it turned the instant half into a four-to-five-second
-     * one, spent the server's shared MyMemory allowance while Gemini was
-     * answering perfectly well, and once showed raw markup
-     * ("<g>粒線體 (Mitochondria)</g>"). A preview with nothing to say is a
-     * skeleton; that is what it was for.
+     * The dictionaries on this server only, never the basic translation
+     * service. This runs beside every lookup: measured on 2026-10-01 the
+     * network turned the instant half into a four-to-five-second one, spent the
+     * server's shared MyMemory allowance while Gemini was answering perfectly
+     * well, and once showed raw markup ("<g>粒線體 (Mitochondria)</g>"). A
+     * preview with nothing to say is a skeleton; that is what it was for.
      */
-    const offline = await lookupOffline(query, { roles }, async () => null);
+    const offline = await lookupOffline(query, { roles, instant: true });
 
     const preview: LexiconPreview = {
       term: offline.term,

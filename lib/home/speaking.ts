@@ -19,9 +19,14 @@ import { useEffect, useSyncExternalStore } from "react";
    (`doneSpeaking`). A turn is never taken from whoever holds it; the next
    goes to the most important of those waiting, and the first to ask among
    equals.
+
+   Three of them ask the reader to set something up: the reminder, the app
+   on the Home Screen, and the reminder that needs the Home Screen first. A
+   newcomer met two in one visit, so only one of the three comes in a visit
+   (the 2026-12-29 audit); the others wait for the next.
    ========================================================= */
 
-export type Speaker = "family-note" | "egg-note" | "landing-pet" | "welcome-back" | "reminder-invite" | "journey-note" | "evolution-capsule";
+export type Speaker = "family-note" | "egg-note" | "landing-pet" | "welcome-back" | "reminder-invite" | "journey-note" | "install" | "home-screen-invite" | "evolution-capsule";
 
 /** Lower first: what is said once in a pet's life before what waits. */
 const ORDER: Record<Speaker, number> = {
@@ -30,8 +35,17 @@ const ORDER: Record<Speaker, number> = {
   "landing-pet": 1,
   // What brings a reader back (components/stay, 2026-12-21).
   "welcome-back": 2, "reminder-invite": 3, "journey-note": 4,
-  "evolution-capsule": 5,
+  // The app on the Home Screen, and the reminder that needs it there (2026-12-29).
+  install: 5, "home-screen-invite": 6,
+  "evolution-capsule": 7,
 };
+
+/** What asks for something to be set up: one of these a visit. */
+const ASKS: ReadonlySet<Speaker> = new Set<Speaker>(["reminder-invite", "install", "home-screen-invite"]);
+let askedInVisit: Speaker | null = null;
+
+/** Another of the asks has been made since the page was opened: this one waits for the next visit. */
+export const anotherWasAsked = (who: Speaker): boolean => ASKS.has(who) && askedInVisit !== null && askedInVisit !== who;
 
 /** How long a note must be in view before it counts as seen. */
 export const SEEN_AFTER_MS = 2_500;
@@ -63,9 +77,10 @@ export function stopWanting(who: Speaker) {
 /** Whether `who` may come now: it holds the turn, or nobody does and nobody before it waits. */
 export function mayISpeak(who: Speaker): boolean {
   if (holder) return holder === who;
-  if (!waiting.has(who)) return false;
+  if (!waiting.has(who) || anotherWasAsked(who)) return false;
   for (const [other, at] of waiting) {
-    if (other === who) continue;
+    // One that may not come any more this visit holds nobody up.
+    if (other === who || anotherWasAsked(other)) continue;
     if (ORDER[other] < ORDER[who] || (ORDER[other] === ORDER[who] && at < waiting.get(who)!)) return false;
   }
   return true;
@@ -74,6 +89,7 @@ export function mayISpeak(who: Speaker): boolean {
 /** On the screen now. */
 export function startSpeaking(who: Speaker) {
   holder = who;
+  if (ASKS.has(who)) askedInVisit = who;
   waiting.delete(who);
   changed();
 }
@@ -127,6 +143,7 @@ export function useTurn(who: Speaker, wanted: boolean): boolean {
 
 export function resetSpeakingForTests() {
   holder = null;
+  askedInVisit = null;
   waiting.clear();
   asked = 0;
   version = 0;

@@ -169,11 +169,12 @@ describe("a word of the reader's own on the screen", () => {
     expect(await screen.findByText("Also reviewed: remembered")).toBeInTheDocument();
     expect(screen.getByText("It comes back in 6 days")).toBeInTheDocument();
     expect(screen.getByText(/Review \+3/)).toBeInTheDocument();
-    // The library has it already: no key to keep it, and its own other side for its card.
+    // The library has it already: no key to keep it, and its own other side
+    // for its card, which is asked for once the round is over.
+    await waitFor(() => expect(screen.getAllByText("at last").length).toBeGreaterThan(1));
     expect(screen.queryByRole("button", { name: /Save|Keep/ })).toBeNull();
     expect(saveWord).not.toHaveBeenCalled();
     expect(translate).not.toHaveBeenCalled();
-    expect(screen.getAllByText("at last").length).toBeGreaterThan(1);
     expect(onReviewed).toHaveBeenCalledTimes(1);
     expect(onReviewed.mock.calls[0][0]).toMatchObject({ itemId: "met-word", energy: 3, schedule: { review_count: 2, correct_count: 2 } });
     // The last letter's 3, the word's 9, and the review's own 3.

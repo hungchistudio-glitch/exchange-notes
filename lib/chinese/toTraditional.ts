@@ -1,4 +1,9 @@
-import { CHARACTERS_IN_PRACTICE, WORDS } from "@/lib/chinese/simplifiedWords";
+import {
+  CHARACTERS_IN_PRACTICE,
+  LI_AFTER,
+  LI_BEFORE,
+  WORDS,
+} from "@/lib/chinese/simplifiedWords";
 
 /**
  * Simplified to Traditional character mapping.
@@ -38,12 +43,15 @@ const SIMPLIFIED_TO_TRADITIONAL = new Map(
 const HAN = /\p{Script=Han}/u;
 
 /*
- * Longest first, so 不准确 is read as one word before 不准 can be.
+ * Longest first, so 不准确 is read as one word before 不准 can be; then the 里
+ * of a name or a distance, with the character before it (see LI_AFTER).
  */
 const WORD_PATTERN = new RegExp(
-  Object.keys(WORDS)
-    .sort((left, right) => right.length - left.length)
-    .join("|"),
+  [
+    ...Object.keys(WORDS).sort((left, right) => right.length - left.length),
+    `[${LI_AFTER}]里`,
+    `里(?=[${LI_BEFORE}])`,
+  ].join("|"),
   "gu",
 );
 
@@ -89,7 +97,7 @@ export function toTraditional(text: string): string {
 
   for (const match of measured.matchAll(WORD_PATTERN)) {
     converted += convertCharacters(measured.slice(index, match.index));
-    converted += WORDS[match[0]];
+    converted += WORDS[match[0]] ?? `${convertCharacters(match[0].slice(0, -1))}里`;
     index = match.index + match[0].length;
   }
 

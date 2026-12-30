@@ -22,11 +22,13 @@ import useLexiconSave from "@/hooks/lexicon/useLexiconSave";
 import useLexiconSearch from "@/hooks/lexicon/useLexiconSearch";
 import useLexiconShare from "@/hooks/lexicon/useLexiconShare";
 import useDisplayLanguages from "@/hooks/useDisplayLanguages";
+import useShortScreen from "@/hooks/useShortScreen";
 import useVocabularyFriendPicker from "@/hooks/useVocabularyFriendPicker";
 import useVoiceInput, { type VoiceAudioOutcome } from "@/hooks/useVoiceInput";
 import { onHomeSearchDismiss } from "@/lib/home/homeMoments";
 import { getLanguage, getLanguageName } from "@/lib/languages";
 import { announceHomeMoment } from "@/lib/home/homeMoments";
+import { awaitsKeeping } from "@/lib/lexicon/awaitsKeeping";
 import { hearText, transcribeSpeech, warmVoiceLookup } from "@/lib/lexicon/voiceLookup";
 import type { VocabularyItem } from "@/lib/types/app";
 import { stopSpeech } from "@/lib/speech";
@@ -168,6 +170,12 @@ export default function UniversalSearchField({
 
   const hasAnswer =
     search.status !== "idle" || search.savedMatches.length > 0;
+
+  /* An answer still to be kept, on a screen too short for it and the tour's
+     card: kept, or kept before, it wants nothing and the card is back with
+     what comes next. */
+  const shortScreen = useShortScreen();
+  const tucksCoach = shortScreen && awaitsKeeping(search, save.stateFor);
 
   useEffect(() => {
     onAnswerChange?.(hasAnswer);
@@ -362,7 +370,14 @@ export default function UniversalSearchField({
       ) : null}
 
       {hasAnswer ? (
-        <div className="mt-4" data-home-search-results="">
+        /* On a short screen the tour's card left room for the headword and the
+           keep key and nothing between them: the reader was asked to keep a word
+           whose meaning was not in view. The card steps aside, as it does for a
+           review card, and the light on the key says the step (2026-12-29).
+
+           And its words start at the left, as in the sheet: Home centres what is
+           under Yumi, and only half of the card's lines had followed. */
+        <div className="mt-4 text-left" data-home-search-results="" data-coach-tuck={tucksCoach ? "" : undefined}>
           <LexiconResults
             tone="warm"
             search={search}

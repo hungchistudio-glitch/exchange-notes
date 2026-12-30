@@ -23,6 +23,7 @@ import {
   Plus,
   Send,
   ShieldCheck,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -35,8 +36,13 @@ import NewsCardMessage from "@/components/messages/NewsCardMessage";
 import DecodeSlot from "@/components/messages/DecodeSlot";
 import WordCardMessage from "@/components/messages/WordCardMessage";
 import FriendPickerModal from "@/components/vocabulary/FriendPickerModal";
+import { useOptionalVocabulary } from "@/contexts/VocabularyContext";
+import useMessageReadings from "@/hooks/messages/useMessageReadings";
 import useDisplayLanguages from "@/hooks/useDisplayLanguages";
+import useMenuKeys from "@/hooks/useMenuKeys";
+import { aiOffHereOnDevice } from "@/lib/ai/regionClient";
 import { getLanguage } from "@/lib/languages";
+import { keptWords } from "@/lib/lexicon/personal";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { plural } from "@/lib/i18n/format";
 import useVocabularyFriendPicker from "@/hooks/useVocabularyFriendPicker";
@@ -47,15 +53,7 @@ import {
   setConversationMuted,
   type FriendProfile,
 } from "@/lib/friends";
-import {
-  isWorthAnalysing,
-  messageAnalysisPausedUntil,
-  pauseMessageAnalysis,
-  listAnalysisForMessages,
-  requestMessageAnalysis,
-  type DetectedPhrase,
-  type MessageAnalysis,
-} from "@/lib/messages/decode";
+import { askOffer, saysSomething, type DetectedPhrase } from "@/lib/messages/decode";
 import { formatDateLabel, formatMessageTime } from "@/lib/messages/format";
 import LocalText from "@/components/foundation/LocalText";
 import { hideMessagesForUser, listHiddenMessageIds } from "@/lib/messages/hiddenMessages";
@@ -84,7 +82,7 @@ import {
   getPendingSharedVocabulary,
   setPendingSharedVocabulary,
 } from "@/lib/vocabularyDraft";
-import { createVocabularyEntry } from "@/lib/vocabulary/createEntry";
+import { DuplicateVocabularyError, createVocabularyEntry } from "@/lib/vocabulary/createEntry";
 import { CARD_HEIGHT, CARD_WIDTH, COMPRESSION_VERSION } from "@/lib/media/config";
 import { adoptSharedImage } from "@/lib/media/sharing";
 
@@ -130,7 +128,7 @@ function MessageStatusIcon({
 }) {
   if (status === "sent") {
     return (
-      <span title={label} aria-label={label} className="inline-flex">
+      <span role="img" title={label} aria-label={label} className="inline-flex">
         <svg
           viewBox="0 0 24 24"
           fill="none"
@@ -153,6 +151,7 @@ function MessageStatusIcon({
 
   return (
     <span
+      role="img"
       title={label}
       aria-label={label}
       className="inline-flex"
@@ -267,56 +266,25 @@ export default function ConversationRoom({
     status: Exclude<RealtimeStatus, "connecting">;
   } | null>(null);
 
-  /*
-   * Yumi's reading of the messages on screen.
-   *
-   * Absent until it arrives and absent forever if it never does. Nothing in
-   * the timeline waits on this map — the messages render, and cards appear
-   * beside them later or not at all (§45).
-   */
-  const [analysisByMessageId, setAnalysisByMessageId] = useState<
-    Map<number, MessageAnalysis>
-  >(new Map());
-  const [openDecodeId, setOpenDecodeId] = useState<number | null>(null);
+  /* Yumi's reading of these messages, each one when its reader asks. */
+  const readings = useMessageReadings({
+    supabase,
+    userId: currentUserId,
+    ready: conversationReady,
+    messages,
+    pair: languagePair,
+  });
+
+  const closeReading = readings.close;
   const [savedPhraseIds, setSavedPhraseIds] = useState<Set<string>>(new Set());
   const [savingPhraseId, setSavingPhraseId] = useState<string | null>(null);
-
-  /** Messages already asked about, so a re-render never asks twice. */
-  const requestedAnalysisRef = useRef<Set<number>>(new Set());
-
-  /*
-   * Analysis meanings belong to one directed language pair, and the twenty
-   * pairings do not share a reading. Drop the previous pair's cards during
-   * the render that changes the pair rather than in an effect after it: an
-   * effect commits a frame first, and that frame shows the old pairing's
-   * meanings beside a timeline that has already switched.
-   *
-   * Compared by the two codes rather than by the tuple's identity, so a pair
-   * rebuilt with the same two languages does not throw usable cards away.
-   */
-  const [shownPair, setShownPair] = useState(languagePair);
-
-  if (shownPair[0] !== languagePair[0] || shownPair[1] !== languagePair[1]) {
-    setShownPair(languagePair);
-    setAnalysisByMessageId(new Map());
-    setOpenDecodeId(null);
-  }
-
-  /*
-   * The claim set is released after the commit instead. A render can run more
-   * than once for the same change and a ref is not rolled back with it, so
-   * emptying it above could discard claims made by the render that survived.
-   * This effect is declared before the requesting effect below, so the set is
-   * already empty by the time that one re-asks for the new pair.
-   */
-  useEffect(() => {
-    requestedAnalysisRef.current = new Set();
-  }, [languagePair]);
 
   const [savedCardIds, setSavedCardIds] = useState<Set<number>>(new Set());
   const [savingCardId, setSavingCardId] = useState<number | null>(null);
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useMenuKeys(menuRef, menuOpen, () => setMenuOpen(false));
   const [safetyOpen, setSafetyOpen] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
@@ -508,10 +476,8 @@ export default function ConversationRoom({
       setLoadingOlder(false);
       olderCursor.current = null;
       setConversationReady(false);
-      setAnalysisByMessageId(new Map());
-      setOpenDecodeId(null);
+      closeReading();
       setSavedPhraseIds(new Set());
-      requestedAnalysisRef.current = new Set();
 
       const user = await getSessionUser(supabase);
       if (cancelled) return;
@@ -668,6 +634,7 @@ export default function ConversationRoom({
       cancelled = true;
     };
   }, [
+    closeReading,
     conversationId,
     scrollToBottom,
     supabase,
@@ -953,98 +920,27 @@ export default function ConversationRoom({
   ]);
 
   /*
-   * Load whatever Yumi has already read, then ask about what it has not.
-   *
-   * Runs after the messages are on screen, never before — the timeline does
-   * not wait on this, which is the whole of §45. Requests go out one at a time
-   * rather than as a burst: a conversation opened for the first time can hold
-   * dozens of unanalysed messages, and firing dozens of model calls at once is
-   * how a daily quota disappears in a single scroll.
+   * Which messages carry the key that asks, and the newest of them, which
+   * asks in words as well. Worked out once per change, not on every keystroke
+   * of the reply being written below.
    */
-  useEffect(() => {
-    if (!currentUserId || !conversationReady || messages.length === 0) return;
+  const { offers, offeredId } = useMemo(() => {
+    const offers = new Set<number>();
+    let offeredId: number | null = null;
+    // Where the AI is not offered, only what was read elsewhere is shown.
+    if (!currentUserId || aiOffHereOnDevice()) return { offers, offeredId };
+    for (const message of messages) {
+      if (message.sender_id === currentUserId) continue;
+      const offer = askOffer(message.body, languagePair);
+      if (offer !== "none") offers.add(message.id);
+      if (offer === "words") offeredId = message.id;
+    }
+    return { offers, offeredId };
+  }, [currentUserId, languagePair, messages]);
 
-    let cancelled = false;
-
-    void (async () => {
-      // Only the most recent window. §43: older enrichment is not bundled by
-      // default, and a card nobody has scrolled to is a call nobody needed.
-      const window = messages.slice(-30);
-      const ids = window.map((message) => message.id);
-
-      try {
-        const stored = await listAnalysisForMessages(
-          supabase,
-          currentUserId,
-          ids,
-          languagePair,
-        );
-        if (cancelled) return;
-
-        if (stored.size > 0) {
-          setAnalysisByMessageId((current) => {
-            const next = new Map(current);
-            for (const [messageId, analysis] of stored) next.set(messageId, analysis);
-            return next;
-          });
-        }
-
-        const pending = window.filter(
-          (message) =>
-            message.sender_id !== currentUserId &&
-            isWorthAnalysing(message.body) &&
-            !stored.has(message.id) &&
-            !requestedAnalysisRef.current.has(message.id),
-        );
-
-        for (const message of pending) {
-          if (cancelled) return;
-
-          /* Held off app-wide — see lib/messages/decode.ts. */
-          if (messageAnalysisPausedUntil()) return;
-
-          /*
-           * Claimed before the call so two overlapping runs cannot both ask
-           * about the same message, and released again on anything other than
-           * success.
-           *
-           * Releasing is the part that matters. This effect re-runs whenever a
-           * message arrives, which cancels the loop mid-flight; without the
-           * release, every message the cancelled run had claimed but not yet
-           * answered would stay claimed forever and never get a card.
-           */
-          requestedAnalysisRef.current.add(message.id);
-
-          const outcome = await requestMessageAnalysis(message.id);
-
-          if (cancelled || outcome.kind === "paused") {
-            requestedAnalysisRef.current.delete(message.id);
-
-            /*
-             * A refusal stops the loop rather than moving on to the next
-             * message. It used to `continue`, which on an exhausted quota
-             * meant asking about every message on screen in turn, each one
-             * refused (2026-09-25: eleven in four seconds).
-             */
-            if (outcome.kind === "paused") pauseMessageAnalysis(outcome.until);
-            return;
-          }
-
-          const { analysis } = outcome;
-          setAnalysisByMessageId((current) =>
-            new Map(current).set(message.id, analysis),
-          );
-        }
-      } catch (error) {
-        // Enrichment failing is not something to put on screen mid-conversation.
-        console.warn("Could not load language help:", error);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [conversationReady, currentUserId, languagePair, messages, supabase]);
+  /* A card or a phrase whose word the reader already has says so. */
+  const library = useOptionalVocabulary()?.items;
+  const isKept = useMemo(() => keptWords(library ?? []), [library]);
 
   async function handleSavePhrase(phrase: DetectedPhrase) {
     if (!currentUserId || savingPhraseId || savedPhraseIds.has(phrase.id)) return;
@@ -1076,6 +972,10 @@ export default function ConversationRoom({
 
       setSavedPhraseIds((current) => new Set(current).add(phrase.id));
     } catch (error) {
+      if (error instanceof DuplicateVocabularyError) {
+        setSavedPhraseIds((current) => new Set(current).add(phrase.id));
+        return;
+      }
       console.error(error);
       setErrorMessage(copy.decode.saveFailed);
     } finally {
@@ -1293,6 +1193,11 @@ export default function ConversationRoom({
 
       setSavedCardIds((current) => new Set(current).add(messageId));
     } catch (error) {
+      // Already in the library: that is what was wanted, not a failure.
+      if (error instanceof DuplicateVocabularyError) {
+        setSavedCardIds((current) => new Set(current).add(messageId));
+        return;
+      }
       console.error(error);
       setErrorMessage(copy.errors.saveWord);
     } finally {
@@ -1534,6 +1439,7 @@ export default function ConversationRoom({
                   type="button"
                   onClick={() => setMenuOpen((open) => !open)}
                   aria-label={copy.room.options}
+                  aria-haspopup="menu"
                   aria-expanded={menuOpen}
                   className="flex h-10 w-10 items-center justify-center rounded-full"
                   style={{ color: "var(--msg-ink-soft)" }}
@@ -1551,8 +1457,11 @@ export default function ConversationRoom({
                     />
 
                     <div
+                      ref={menuRef}
                       role="menu"
-                      className="absolute right-0 top-12 z-20 w-56 overflow-hidden rounded-2xl border py-1.5"
+                      tabIndex={-1}
+                      aria-label={copy.room.options}
+                      className="absolute right-0 top-12 z-20 w-56 overflow-hidden rounded-2xl border py-1.5 outline-none"
                       style={{
                         background: "var(--msg-surface)",
                         borderColor: "var(--msg-line)",
@@ -1707,12 +1616,10 @@ export default function ConversationRoom({
                 ? null
                 : decodeNewsCardMessage(message.body);
 
-              const analysis = analysisByMessageId.get(message.id);
-              const hasDecode =
-                !isMine &&
-                analysis?.status === "ready" &&
-                analysis.phrases.length > 0;
-              const decodeOpen = hasDecode && openDecodeId === message.id;
+              const analysis = isMine ? undefined : readings.readings.get(message.id);
+              const read = saysSomething(analysis);
+              const canAsk = !isMine && !selectMode && (read || offers.has(message.id));
+              const stage = readings.stageOf(message.id);
 
               return (
                 <div key={message.id}>
@@ -1780,7 +1687,10 @@ export default function ConversationRoom({
                         createdAt={message.created_at}
                         learningLanguage={languagePair[0]}
                         t={t}
-                        saved={savedCardIds.has(message.id)}
+                        saved={
+                          savedCardIds.has(message.id) ||
+                          (!isMine && isKept(wordCard.word, wordCard.wordLanguage ?? languagePair[0]))
+                        }
                         saving={savingCardId === message.id}
                         onSave={() => void handleSaveCard(message.id, wordCard)}
                         onShare={() => shareCard(wordCard)}
@@ -1809,11 +1719,11 @@ export default function ConversationRoom({
                               }
                         }
                       >
-                        {hasDecode && analysis ? (
+                        {read && !isMine ? (
                           <HighlightedMessageBody
                             body={message.body}
                             phrases={analysis.phrases}
-                            onSelectPhrase={() => setOpenDecodeId(message.id)}
+                            onSelectPhrase={() => readings.open(message.id)}
                           />
                         ) : (
                           <p className="whitespace-pre-wrap break-words text-[0.9375rem] leading-[1.55]">
@@ -1831,6 +1741,21 @@ export default function ConversationRoom({
                           <time dateTime={message.created_at}>
                             <LocalText text={() => formatMessageTime(message.created_at, locale)} />
                           </time>
+                          {/* "What did this mean?", as quiet as the time beside it;
+                              lit once Yumi has read the message. */}
+                          {canAsk && (
+                            <button
+                              type="button"
+                              onClick={() => readings.toggle(message.id)}
+                              aria-label={copy.decode.open}
+                              aria-expanded={stage !== null}
+                              data-ask-yumi=""
+                              className="hit-44 relative -my-1 -mr-1 flex h-6 w-6 items-center justify-center rounded-full"
+                              style={{ color: read || stage ? "var(--msg-accent)" : "var(--msg-ink-soft)" }}
+                            >
+                              <Sparkles size={14} strokeWidth={1.9} aria-hidden="true" />
+                            </button>
+                          )}
                           {isMine &&
                             (() => {
                               const status = getReceiptStatus(
@@ -1855,22 +1780,22 @@ export default function ConversationRoom({
                   </div>
 
                   {/*
-                    The Decode card, inline under the message it explains and
+                    What was asked for, inline under the message it explains and
                     wider than the bubble above it — §19. Only for the friend's
-                    messages, only when Yumi actually found something, and only
-                    while the reader has asked for it.
+                    messages, and only while the reader wants it.
                   */}
-                  {hasDecode && analysis && !selectMode && (
+                  {canAsk && currentUserId && (
                     <DecodeSlot
-                      analysis={analysis}
+                      stage={stage}
+                      offered={message.id === offeredId}
                       conversationId={conversationId}
+                      userId={currentUserId}
                       speechLanguage={getLanguage(languagePair[0]).speechTag}
-                      savedPhraseIds={savedPhraseIds}
+                      isSaved={(phrase) => savedPhraseIds.has(phrase.id) || isKept(phrase.phrase, languagePair[0])}
                       savingPhraseId={savingPhraseId}
-                      open={decodeOpen}
-                      openLabel={copy.decode.open}
-                      onOpen={() => setOpenDecodeId(message.id)}
-                      onClose={() => setOpenDecodeId(null)}
+                      onOpen={() => readings.open(message.id)}
+                      onAgree={readings.agree}
+                      onClose={readings.close}
                       onSavePhrase={(phrase) => void handleSavePhrase(phrase)}
                       onInsertReply={handleInsertReply}
                     />

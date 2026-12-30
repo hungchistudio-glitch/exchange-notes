@@ -37,6 +37,11 @@
   touch-action: none;
 }
 
+/* On a phone without 3D those beside her are pictures (lib/home/stillYumi.ts),
+   wider than where they sit on her: gone while the menu's keys are there. */
+.canvas [data-still-pet] { transition: opacity 220ms ease; }
+.open [data-still-pet] { opacity: 0; }
+
 /* Hidden rather than unmounted: it keeps the moods, the feeding sequence,
    the pet state and the widget bridge running, and `visibility` leaves its
    layout — and so the anchor this canvas positions her from — intact. */
@@ -98,7 +103,7 @@
   Two columns placed from the ring's own box — the one the frame loop puts on
   her eye's projected point every frame — so they follow her without a second
   thing tracking her. Above: who is reading, and when. Below: what she is
-  saying, the review key, and the gesture that is nowhere on screen.
+  saying, the search and the review key.
 
   94px of clearance is her 72px radius plus 22 of air. Everything inside
   stacks in normal flow from there rather than at hand-counted offsets, which
@@ -363,12 +368,20 @@
 
   pointer-events: auto;
   transition: transform 180ms ease;
+  /* Over her canvas, which comes after it and took a mouse's press. */
+  z-index: 1;
 }
 
 .ringKey:focus-visible {
   transform: translate(-50%, 0);
   outline: 2px solid #ffffff;
   outline-offset: -4px;
+}
+
+/* Over the corner's keys (z 46) while it is out: the games key and the shop's
+   were drawn across it. */
+.root:has(.ringKey:focus-visible) {
+  z-index: 47;
 }
 
 /*
@@ -447,23 +460,25 @@
 }
 
 /*
-  Who else is waiting, under that.
+  Who else is waiting.
 
   Separate counts, never added together. Each one is its own key to its own
   destination, and a count that is zero draws nothing — an empty row of
   zeroes would be the screen insisting it has something to say.
 */
+/* One line, always: a second one stood on the review key. */
 .notices {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
   gap: 0.375rem;
+  max-width: 100%;
 }
 
 .notice {
   display: flex;
   align-items: center;
   gap: 0.375rem;
+  min-width: 0;
   min-height: 28px;
   padding: 0 0.625rem;
   border: 1px solid var(--line);
@@ -476,14 +491,50 @@
   font-weight: 600;
 }
 
+.notice span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .notice i {
   font-style: normal;
   font-weight: 700;
   color: rgb(0 0 0 / 0.58);
 }
 
+/*
+  Where those counts stand, and the gesture's hint: the middle of the foot,
+  between the two keys in its corners (2026-12-29). As high as they are and on
+  their line: the pets' is 48px from 23px over the safe area
+  (.petKey in family/Family.module.css), and ends 64px in. Large text grows it
+  upwards, and she rises clear of that too.
+*/
+.foot {
+  position: absolute;
+  inset-inline: 72px;
+  bottom: calc(23px + env(safe-area-inset-bottom, 0px));
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 320ms ease;
+}
+
+.live .foot {
+  opacity: 1;
+}
+
 .live .notices {
   pointer-events: auto;
+}
+
+.open .foot {
+  opacity: 0;
 }
 
 .open .notices {
@@ -540,6 +591,15 @@
   animation: greetingRise 900ms cubic-bezier(0.16, 1, 0.3, 1) var(--ink-delay, 220ms) both;
 }
 
+.inkWord {
+  white-space: nowrap;
+}
+
+/* The place goes to the next line whole, and wraps only if it is longer than one. */
+.inkPlace {
+  display: inline-block;
+}
+
 .live .when {
   animation: greetingInk 360ms ease-out 760ms both;
 }
@@ -565,7 +625,8 @@
    replayed once it lifts. */
 .crossing .canvas,
 .crossing .above,
-.crossing .below { transition: none; }
+.crossing .below,
+.crossing .foot { transition: none; }
 .modeArrival.live .inkGlyph,
 .modeArrival.live .when { animation: none; }
 

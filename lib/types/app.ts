@@ -3,6 +3,7 @@ import type {
   LanguageMetadataSource,
   LanguagePairAtCreation,
 } from "@/lib/vocabulary/languageIdentity";
+import type { ReviewGrade } from "@/types/vocabulary";
 
 export type VocabularyStatus = "new" | "learning" | "mastered";
 
@@ -93,5 +94,7 @@ export type VocabularyItem = {
   review_repetitions?: number | null;
   review_lapses?: number | null;
   retention_score?: number | null;
+  /** What it was last answered with: the weak-spot radar's (lib/review/weakSpots.ts). */
+  last_review_grade?: ReviewGrade | null;
   difficulty?: "easy" | "medium" | "hard" | null;
 };

@@ -54,6 +54,11 @@ export type CosmicCoreItem = {
   active?: boolean;
   /** A key that runs an action (search, a sheet) rather than going somewhere. */
   onSelect?: () => void;
+  /**
+   * What a screen reader says, where it is more than the label: the number on
+   * the key, in words. The badge itself is only drawn.
+   */
+  name?: string;
   badgeCount?: number;
 };
 
@@ -325,7 +330,7 @@ export default function CosmicCoreNavigation({ items, label, routeKey, design = 
         ref={core}
         type="button"
         className={s.core}
-        aria-label={label}
+        aria-label={[label, ...items.flatMap(item => item.name ?? [])].join(", ")}
         aria-expanded={open}
         aria-controls={railId}
         aria-busy={loading}
@@ -369,7 +374,7 @@ function CoreKey({ item, index, selected, onChoose, onPending, ...reach }: KeyPr
     ...reach,
     className: s.key,
     title: item.label,
-    "aria-label": item.label,
+    "aria-label": item.name ?? item.label,
     "data-core-item": index,
     "data-selected": selected,
     onClick: onChoose,

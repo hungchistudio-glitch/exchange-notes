@@ -1,209 +1,87 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { gunzipSync } from "node:zlib";
-
-import { detectLanguage } from "@/lib/languageDetection";
-import {
-  otherLanguage,
-  resolveCardLanguages,
-  type LanguageRoles,
-} from "@/lib/lexicon/languageRouting";
+import { DETECTION_CONFIDENCE_FLOOR, detectLanguage } from "@/lib/languageDetection";
+import { englishForms } from "@/lib/lexicon/englishForms";
+import { otherLanguage, ownLanguages } from "@/lib/lexicon/languageRouting";
 import type { LexiconEntry } from "@/lib/lexicon/types";
-import { LANGUAGE_CODES, type LanguageCode } from "@/lib/languages";
-import type { VocabularyCategory } from "@/lib/types/app";
-import { lemmaCandidates } from "@/lib/lexicon/inflection";
-import { findObjectWord, objectWordEntry } from "@/lib/vision/objectLexicon";
+import type { LanguageCode } from "@/lib/languages";
 import { translateWithMyMemory } from "@/lib/translation/myMemory";
-import { coreWordEntry, findCoreWordIn, hasCoreForm } from "@/lib/vocabulary/coreLexicon";
+import {
+  chineseInCedict,
+  englishInCedict,
+  headwordOf,
+  type CedictEntry,
+} from "@/lib/vocabulary/ccCedict";
+import {
+  cardLanguagesFor,
+  lookupByHand,
+  type LookupLanguages,
+} from "@/lib/vocabulary/handWritten";
 
 /* =========================================================
-   The dictionaries that are already on the disk
+   The best this server can do with no model
 
-   Two, asked in this order (after the camera's object words):
+   Three things, asked in this order:
 
-   - The built-in five-language dictionary (coreLexicon.ts, added
-     2026-09-28): about eighteen hundred everyday words and phrases in
-     English, Chinese, Spanish, French and Italian, answering any pairing.
-   - CC-CEDICT, bundled, which maps English to Chinese and back and nothing
-     else — it has never held a word of Spanish, French or Italian.
+   - The dictionaries written by hand (handWritten.ts): about four thousand
+     everyday words in all seven languages, and twenty-three thousand more
+     between English and Chinese (Chi, 2026-12-29).
+   - CC-CEDICT, bundled (ccCedict.ts): Chinese explained in English, a
+     hundred and seventy thousand words of it, and never a word of Spanish,
+     French, Italian, Japanese or Korean.
+   - A plain translation service that is not Gemini (MyMemory), for whatever
+     both of them miss.
 
-   Then, in lookupOffline, the basic translation service for whatever both
-   of them miss.
+   When all three have nothing, the honest answer is "not this one": stated,
+   with the word echoed back, and with `translationUnavailable` set, so that
+   every surface says so rather than filling the gap with something invented.
 
-   Which is the whole reason this file asks which languages it is being
-   asked about. Before the app taught five languages, "the offline
-   dictionary" and "the pair" were the same two languages and the question
-   could not come up. Now a reader studying French can reach this path with
-   the model unreachable, and when a word is in neither dictionary and the
-   basic service has nothing either, the honest answer is "not this one" — stated,
-   with the word echoed back, and with `translationUnavailable` set so every
-   surface says so rather than filling the gap with something invented.
+   None of the three has an example sentence. Until 2026-12-30 CC-CEDICT's
+   answers were given one that fits any word ("Today I learned the word …"),
+   and it was kept with the word. A word kept without one is given a real one
+   later, once the AI has room to spare (app/api/vocabulary/examples).
    ========================================================= */
 
-const HAN_PATTERN = /\p{Script=Han}/u;
-const INDEX_PATH = join(
-  process.cwd(),
-  "data",
-  "cc-cedict-vocabulary-index.json.gz",
-);
-
-type OfflineTuple = [
-  englishText: string,
-  chineseText: string,
-  partOfSpeech: string,
-  category: VocabularyCategory,
-];
-
-type OfflineIndex = {
-  version: number;
-  chinese: Record<string, OfflineTuple>;
-  english: Record<string, OfflineTuple>;
-};
-
-type DictionaryApiDefinition = {
-  example?: string;
-};
-
-type DictionaryApiMeaning = {
-  partOfSpeech?: string;
-  definitions?: DictionaryApiDefinition[];
-};
-
-type DictionaryApiEntry = {
-  word?: string;
-  meanings?: DictionaryApiMeaning[];
-};
-
 /** What the caller already knows about which languages are in play. */
-export type OfflineLookupContext = {
-  /** The query's language, when something has decided it. */
-  source?: LanguageCode | null;
+export type OfflineLookupContext = LookupLanguages & {
   /**
-   * The language the reader asked the card to lead in, if they asked.
-   *
-   * Honoured the same way the model honours it, which here mostly means
-   * admitting defeat: this index speaks English and Chinese, so a request for
-   * an Italian headword has no answer without a network.
+   * Only what is on this server's own disk. The preview beside every lookup
+   * asks this way: with the network in it, measured on 2026-10-01, the
+   * instant half took four to five seconds.
    */
-  head?: LanguageCode | null;
-  /** What the reader studies, reads, and grew up with. */
-  roles: LanguageRoles;
+  instant?: boolean;
 };
 
-let offlineIndex: OfflineIndex | null = null;
+/** What the query is taken to be, and what the card should hold. */
+type Languages = {
+  queryLanguage: LanguageCode;
+  source: LanguageCode;
+  gloss: LanguageCode;
+};
 
-function normalizeLookupText(value: string) {
-  return value
-    .normalize("NFKC")
-    .trim()
-    .replace(/\s+/g, " ")
-    .toLocaleLowerCase("en-US");
-}
-
-function getOfflineIndex() {
-  if (offlineIndex) return offlineIndex;
-
-  const compressed = readFileSync(INDEX_PATH);
-  const parsed = JSON.parse(gunzipSync(compressed).toString("utf8")) as OfflineIndex;
-
-  if (
-    parsed.version !== 1 ||
-    typeof parsed.chinese !== "object" ||
-    typeof parsed.english !== "object"
-  ) {
-    throw new Error("The offline vocabulary index has an unsupported format.");
-  }
-
-  offlineIndex = parsed;
-  return parsed;
-}
-
-function normalizePartOfSpeech(value?: string) {
-  const normalized = value?.trim().toLocaleLowerCase("en-US") ?? "";
-
-  if (normalized.includes("verb")) return "verb";
-  if (normalized.includes("adjective")) return "adjective";
-  if (normalized.includes("noun")) return "noun";
-  if (normalized.includes("phrase")) return "phrase";
-  return "";
-}
-
-/**
- * Canned sentences, in the only two languages this file can write.
- *
- * They are templates and the response says so — `degraded` on the route,
- * which every surface turns into a visible note plus a retry. They exist
- * because a word with no sentence at all reads as a broken card, not because
- * anyone thinks they teach usage.
- */
-function createExamples(englishText: string, chineseText: string) {
-  return {
-    termExample: `Today I learned the word “${englishText}”.`,
-    translationExample: `我今天學會了「${chineseText}」這個詞。`,
-  };
-}
-
-/** The two sides of an index row, put in the order the caller asked for. */
-function entryFromTuple(
-  tuple: OfflineTuple,
-  source: LanguageCode,
-  gloss: LanguageCode,
+/** A CC-CEDICT answer, with either of its two languages at the head. */
+function entryFromCedict(
+  { english, chinese, partOfSpeech, category }: CedictEntry,
+  { queryLanguage, source, gloss }: Languages,
 ): LexiconEntry {
-  const [englishText, chineseText, partOfSpeech, category] = tuple;
-
-  const resolvedPartOfSpeech =
-    partOfSpeech === "phrase" && !/\s/.test(englishText) ? "noun" : partOfSpeech;
-
-  const chineseIsSource = source === "zh-TW";
-  const examples = createExamples(englishText, chineseText);
+  const chineseLeads = source === "zh-TW";
 
   return {
-    term: chineseIsSource ? chineseText : englishText,
-    translation: chineseIsSource ? englishText : chineseText,
-    partOfSpeech: resolvedPartOfSpeech,
-    termExample: chineseIsSource
-      ? examples.translationExample
-      : examples.termExample,
-    translationExample: chineseIsSource
-      ? examples.termExample
-      : examples.translationExample,
+    term: chineseLeads ? chinese : english,
+    translation: chineseLeads ? english : chinese,
+    partOfSpeech,
+    termExample: "",
+    translationExample: "",
     confidence: "medium",
     category,
     termLanguage: source,
     translationLanguage: gloss,
+    queryLanguage,
     kind: "word",
     highlight: null,
   };
 }
 
-async function fetchEnglishDictionary(query: string) {
-  try {
-    const response = await fetch(
-      `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(query)}`,
-      { signal: AbortSignal.timeout(3500) },
-    );
-
-    if (!response.ok) return null;
-
-    const entries = (await response.json()) as DictionaryApiEntry[];
-    const entry = entries[0];
-    const meaning = entry?.meanings?.find((candidate) => candidate.partOfSpeech);
-    const example = meaning?.definitions?.find(
-      (definition) => definition.example,
-    )?.example;
-
-    return {
-      word: entry?.word?.trim() || query,
-      partOfSpeech: meaning?.partOfSpeech,
-      example: example?.trim(),
-    };
-  } catch {
-    return null;
-  }
-}
-
 /**
- * The word is not in the offline index and the model never answered, so the
+ * The word is not in any dictionary here and the model never answered, so the
  * only thing known is what the learner typed. That side is echoed back and the
  * other side is left empty for the UI to explain.
  *
@@ -212,27 +90,16 @@ async function fetchEnglishDictionary(query: string) {
  * tell that apart from a real translation: it was read aloud, given its own
  * pinyin and zhuyin, and written into the learner's vocabulary as the meaning
  * of the word they had just looked up.
+ *
+ * The empty side is the language the card rule wanted for the headword, where
+ * that is not the one typed: a French learner who typed "mow" is short a
+ * French word, not an English one.
  */
 function unresolvedEntry(
   query: string,
-  source: LanguageCode,
-  gloss: LanguageCode,
+  { queryLanguage, source, gloss }: Languages,
 ): LexiconEntry {
-  /*
-   * The two sides can collide on this path and only on this path.
-   *
-   * When the card rule promotes a lookup to the language being studied — a
-   * French learner typing an English word — the gloss it chose is the support
-   * language, which is the very language the reader typed in. There is no
-   * French to promote to without a model, so the headword falls back to their
-   * own text, and the gloss has to move out of its way.
-   *
-   * Guarded here rather than at each caller because a row whose two sides are
-   * the same language is refused by the database, and a card that renders one
-   * would ask PronunciationBlock for the same annotation twice.
-   */
-  const glossLanguage =
-    gloss === source ? otherLanguage(source, [source, gloss]) : gloss;
+  const missing = source === queryLanguage ? gloss : source;
 
   return {
     term: query.slice(0, 240),
@@ -242,72 +109,137 @@ function unresolvedEntry(
     translationExample: "",
     confidence: "low",
     category: "other",
-    termLanguage: source,
-    translationLanguage: glossLanguage,
+    termLanguage: queryLanguage,
+    // A card whose two sides are one language is refused by the database.
+    translationLanguage:
+      missing === queryLanguage
+        ? otherLanguage(queryLanguage, [queryLanguage, missing])
+        : missing,
+    queryLanguage,
     kind: "word",
     highlight: null,
     translationUnavailable: true,
   };
 }
 
-/**
- * An English headword enriched from the free dictionary API.
- *
- * Runs whatever the gloss language is, because the part of speech and the
- * example sentence are facts about the English word rather than about the
- * pairing. Only the translation half depends on the index having Chinese for
- * it, and when it does not, that half stays empty rather than invented.
- */
-async function lookupEnglish(
+/* ---------- which languages ---------- */
+
+const HAN = /\p{Script=Han}/u;
+
+/** The languages written in the letters that settle nothing. */
+const LATIN: ReadonlySet<LanguageCode> = new Set(["en", "es", "fr", "it"]);
+
+/** The language a text no hand-written dictionary has is taken to be in. */
+function languageOf(query: string, { source, roles }: OfflineLookupContext): LanguageCode {
+  const detection = detectLanguage(query);
+  const own = ownLanguages(roles);
+
+  // Characters alone: Japanese to someone who has to do with it and not with Chinese.
+  if (detection.hanAlone) return own.includes("ja") && !own.includes("zh-TW") ? "ja" : "zh-TW";
+
+  /*
+   * A guess the spelling is not sure of gives way to a language the reader
+   * has to do with ("hirondelle" looks faintly Spanish, and is what a learner
+   * of French met), and so does no evidence at all ("kerfuffle"). Never to
+   * the language being studied whatever its letters: that filed the English
+   * of someone learning Japanese as Japanese.
+   */
+  const guess = detection.language;
+  const theirs = own.find((language) => LATIN.has(language));
+  const believed =
+    guess && (own.includes(guess) || detection.confidence >= DETECTION_CONFIDENCE_FLOOR);
+
+  return source ?? (believed ? guess : theirs) ?? guess ?? detection.candidates[0] ?? roles.learning;
+}
+
+/** And the two languages of the card for a text in it. */
+const languagesFor = (
+  queryLanguage: LanguageCode,
+  context: OfflineLookupContext,
+): Languages => ({ queryLanguage, ...cardLanguagesFor(queryLanguage, context) });
+
+const isBetween = ({ source, gloss }: Languages, one: LanguageCode, other: LanguageCode) =>
+  (source === one && gloss === other) || (source === other && gloss === one);
+
+/* ---------- CC-CEDICT ---------- */
+
+/** What the big dictionary has for a word typed in Chinese, between Chinese and English. */
+function chineseFromCedict(
   query: string,
-  tuple: OfflineTuple | undefined,
-  gloss: LanguageCode,
-): Promise<LexiconEntry | null> {
-  const dictionaryEntry = await fetchEnglishDictionary(query);
+  context: OfflineLookupContext,
+): LexiconEntry | null {
+  const languages = languagesFor("zh-TW", context);
+  if (!isBetween(languages, "en", "zh-TW")) return null;
 
-  if (!dictionaryEntry && !tuple) return null;
+  const entry = chineseInCedict(query);
+  if (!entry) return null;
+  if (languages.source === "zh-TW") return entryFromCedict(entry, languages);
 
-  const chineseIsUsable = gloss === "zh-TW" && Boolean(tuple);
-
-  const base = chineseIsUsable
-    ? entryFromTuple(tuple as OfflineTuple, "en", gloss)
-    : unresolvedEntry(query, "en", gloss);
-
-  const term = (dictionaryEntry?.word || base.term).slice(0, 240);
-
-  return {
-    ...base,
-    term,
-    partOfSpeech:
-      normalizePartOfSpeech(dictionaryEntry?.partOfSpeech) || base.partOfSpeech,
-    termExample:
-      dictionaryEntry?.example?.slice(0, 240) ||
-      (base.translationUnavailable
-        ? // Nothing to quote a translation against, and a generic English
-          // sentence next to a blank meaning reads as a half-loaded answer.
-          ""
-        : createExamples(term, base.translation).termExample),
-  };
+  // Someone learning English is after a word to say, not an explanation.
+  const english = headwordOf(entry.english);
+  return english ? entryFromCedict({ ...entry, english }, languages) : null;
 }
 
 /**
- * The best this server can do with no model.
+ * The same for one typed in English, as typed or as the plural it may be of.
  *
- * The on-disk dictionary first; then, for anything it cannot translate, a
- * plain translation from a service that is not Gemini (MyMemory), marked as
- * basic. Always returns something — an entry that admits it has no
- * translation is still a usable answer, and the route needs a value.
+ * Asked of any Latin letters that are not one of the reader's other languages:
+ * "triage" looks French, and the entry has to lead back to it to be shown.
+ */
+function englishFromCedict(
+  query: string,
+  context: OfflineLookupContext,
+  { queryLanguage }: Languages,
+): LexiconEntry | null {
+  const theirs = queryLanguage !== "en" && ownLanguages(context.roles).includes(queryLanguage);
+  const languages = languagesFor("en", context);
+  if (theirs || HAN.test(query) || !isBetween(languages, "en", "zh-TW")) return null;
+
+  const plurals = englishForms(query.trim().toLocaleLowerCase("en-US"))
+    .filter(({ only }) => !only)
+    .map(({ form }) => form);
+
+  for (const form of [query, ...plurals]) {
+    const entry = englishInCedict(form);
+    if (entry) return entryFromCedict(entry, languages);
+  }
+
+  return null;
+}
+
+function lookupBigDictionary(
+  query: string,
+  context: OfflineLookupContext,
+  languages: Languages,
+): LexiconEntry {
+  const entry =
+    languages.queryLanguage === "zh-TW"
+      ? chineseFromCedict(query, context)
+      : englishFromCedict(query, context, languages);
+
+  return entry ?? unresolvedEntry(query, languages);
+}
+
+/* ---------- the answer ---------- */
+
+/**
+ * The best this server can do with no model: see the note at the top. Always
+ * returns something — an entry that admits it has no translation is still a
+ * usable answer, and the route needs a value.
  */
 export async function lookupOffline(
   query: string,
   context: OfflineLookupContext,
   translate: typeof translateWithMyMemory = translateWithMyMemory,
 ): Promise<LexiconEntry> {
-  const entry = await lookupDictionary(query, context);
-  if (!entry.translationUnavailable) return entry;
+  const byHand = lookupByHand(query, context);
+  if (byHand) return byHand;
 
-  const { queryLanguage, source, gloss } = resolveOfflineLanguages(query, context);
-  if (source === gloss) return entry;
+  const languages = languagesFor(languageOf(query, context), context);
+  const { queryLanguage, source, gloss } = languages;
+  const entry = lookupBigDictionary(query, context, languages);
+
+  if (!entry.translationUnavailable || context.instant || source === gloss) return entry;
 
   /*
    * Both sides the card rule asked for. A French learner who typed "chair"
@@ -340,181 +272,4 @@ export async function lookupOffline(
     highlight: null,
     basicTranslation: true,
   };
-}
-
-/** Which language the query is in, and which two the card should hold. */
-function resolveOfflineLanguages(query: string, context: OfflineLookupContext) {
-  const isChinese = HAN_PATTERN.test(query);
-
-  const queryLanguage =
-    context.source ??
-    (isChinese
-      ? "zh-TW"
-      : (detectLanguage(query).language ?? context.roles.learning));
-
-  return { queryLanguage, ...cardLanguagesFor(queryLanguage, context) };
-}
-
-/** The two languages the card rule asks for, for a query in this language. */
-function cardLanguagesFor(
-  queryLanguage: LanguageCode,
-  context: OfflineLookupContext,
-) {
-  const resolved = resolveCardLanguages(queryLanguage, context.roles);
-
-  const source = context.head ?? resolved.headLanguage;
-  const gloss =
-    context.head && context.head === resolved.glossLanguage
-      ? resolved.headLanguage
-      : resolved.glossLanguage;
-
-  return { source, gloss };
-}
-
-/*
- * The languages to look a query up in, in order. Only the one the caller is
- * sure of, when it is sure; otherwise the guess first, then the reader's
- * own languages, then the rest — a short word is often two languages'
- * word ("casa"), and the reader's own are the likelier meaning.
- */
-function candidateLanguages(
-  query: string,
-  queryLanguage: LanguageCode,
-  context: OfflineLookupContext,
-): LanguageCode[] {
-  if (context.source) return [context.source];
-  if (HAN_PATTERN.test(query)) return ["zh-TW"];
-
-  const { learning, support, native } = context.roles;
-  return [
-    queryLanguage,
-    learning,
-    support,
-    ...(native ? [native] : []),
-    ...LANGUAGE_CODES,
-  ];
-}
-
-async function lookupDictionary(
-  query: string,
-  context: OfflineLookupContext,
-): Promise<LexiconEntry> {
-  const isChinese = HAN_PATTERN.test(query);
-
-  const queryLanguage =
-    context.source ??
-    (isChinese
-      ? "zh-TW"
-      : (detectLanguage(query).language ?? context.roles.learning));
-
-  /*
-   * The same rule the model is given, applied where there is no model. It
-   * decides which two languages the card holds — which for a reader looking
-   * up a word in a language they already read is the language they study,
-   * not the language they typed.
-   */
-  const resolved = resolveCardLanguages(queryLanguage, context.roles);
-
-  const source = context.head ?? resolved.headLanguage;
-  const gloss =
-    context.head && context.head === resolved.glossLanguage
-      ? resolved.headLanguage
-      : resolved.glossLanguage;
-
-  /*
-   * The camera's everyday words, in all five languages.
-   *
-   * CC-CEDICT below speaks English and Chinese only, so a French learner
-   * whose camera named a "chaise" at a Gemini peak used to get the word back
-   * with no meaning. The same few hundred objects the phone can recognise
-   * are written out in every language (lib/vision/objectLexicon.ts), so for
-   * those this path can answer any pairing — including the one the card rule
-   * asks for, a French headword for a word typed in English. English and
-   * Chinese alone still go to the dictionary, which has more to say.
-   */
-  const objectWord =
-    findObjectWord(query, queryLanguage) ??
-    lemmaCandidates(query, queryLanguage)
-      .map((lemma) => findObjectWord(lemma, queryLanguage))
-      .find(Boolean) ??
-    null;
-  const beyondDictionary = (language: LanguageCode) =>
-    language !== "en" && language !== "zh-TW";
-
-  if (
-    objectWord &&
-    source !== gloss &&
-    (beyondDictionary(source) || beyondDictionary(gloss))
-  ) {
-    return objectWordEntry(objectWord, source, gloss, queryLanguage);
-  }
-
-  /*
-   * The built-in five-language dictionary (coreLexicon.ts, Chi's choice on
-   * 2026-09-28): about eighteen hundred everyday words and phrases written
-   * out in all five languages, so this path can answer any pairing the card
-   * rule asks for — a French headword for a word typed in Chinese included
-   * — where CC-CEDICT below can only ever do English and Chinese. Asked
-   * before CC-CEDICT for those two as well: its English side is a reversed
-   * Chinese→English index, and for everyday words the hand-written entry is
-   * the better card.
-   */
-  const core = findCoreWordIn(
-    query,
-    candidateLanguages(query, queryLanguage, context),
-  );
-
-  if (core) {
-    const card =
-      core.language === queryLanguage
-        ? { source, gloss }
-        : cardLanguagesFor(core.language, context);
-
-    if (
-      card.source !== card.gloss &&
-      hasCoreForm(core.word, card.source) &&
-      hasCoreForm(core.word, card.gloss)
-    ) {
-      return coreWordEntry(core.word, card.source, card.gloss, core.language);
-    }
-  }
-
-  /*
-   * With no model, the only text on hand is what the reader typed. When the
-   * rule asks for a headword in a language this index cannot produce, saying
-   * so is the answer — inventing one is what the whole translationUnavailable
-   * flag exists to prevent.
-   *
-   * The empty side is the language the rule wanted for the headword, because
-   * that is the language the reader is actually missing: a French learner who
-   * typed "mow" is short a French word, not an English one.
-   */
-  if (source !== queryLanguage) {
-    return unresolvedEntry(query, queryLanguage, source);
-  }
-
-  const index = getOfflineIndex();
-
-  if (source === "zh-TW") {
-    const tuple = index.chinese[query];
-
-    // The index's other side is English and only English. Glossing Chinese
-    // into Italian is not something it can do, and saying so is the answer.
-    return tuple && gloss === "en"
-      ? entryFromTuple(tuple, source, gloss)
-      : unresolvedEntry(query, source, gloss);
-  }
-
-  if (source !== "en") {
-    // Spanish, French, Italian past the built-in dictionary above: CC-CEDICT
-    // does not know them, and lookupOffline asks the basic service next.
-    return unresolvedEntry(query, source, gloss);
-  }
-
-  const tuple = index.english[normalizeLookupText(query)];
-
-  return (
-    (await lookupEnglish(query, tuple, gloss)) ??
-    unresolvedEntry(query, source, gloss)
-  );
 }

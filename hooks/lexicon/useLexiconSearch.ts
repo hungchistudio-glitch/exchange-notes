@@ -17,6 +17,7 @@ import { announceHomeMoment } from "@/lib/home/homeMoments";
 import { primePhonetics } from "@/hooks/usePhonetics";
 import { readCachedEntry, writeCachedEntry } from "@/lib/lexicon/cache";
 import {
+  ownLanguages,
   routeQuery,
   settleLanguages,
   type LanguageRoles,
@@ -217,6 +218,8 @@ export default function useLexiconSearch({
     () => ({ learning: pair[0], support: pair[1], native: nativeLanguage }),
     [nativeLanguage, pair],
   );
+  // 学校 from someone who learns Japanese is a Japanese word, left as typed.
+  const reader = useMemo(() => ownLanguages(roles), [roles]);
 
   const [query, setQueryState] = useState("");
   const [status, setStatus] = useState<LexiconStatus>("idle");
@@ -324,7 +327,7 @@ export default function useLexiconSearch({
       chosenHead: LanguageCode | null,
       options: LexiconSubmitOptions = {},
     ) => {
-      const text = normalizeQuery(rawQuery);
+      const text = normalizeQuery(rawQuery, reader);
 
       if (!text) return;
 
@@ -473,8 +476,7 @@ export default function useLexiconSearch({
 
       /*
        * The answer without the AI, on the card while the AI is still being
-       * asked. Its examples are left out: they are templates, and the real
-       * ones may be seconds away.
+       * asked.
        */
       let early = false;
       const showEarly = (entry: LexiconEntry) => {
@@ -482,7 +484,7 @@ export default function useLexiconSearch({
         early = true;
         setPreview(null);
         setResult({
-          ...settle({ ...entry, kind: queryKind, termExample: "", translationExample: "" }, { degraded: false, offline: false }),
+          ...settle({ ...entry, kind: queryKind }, { degraded: false, offline: false }),
           early: true,
         });
         setStatus("ready");
@@ -570,8 +572,8 @@ export default function useLexiconSearch({
         void _unused;
         void _hint;
 
-        // Caching a degraded result would keep the canned example sentences
-        // in front of this reader long after the model recovered.
+        // Caching a degraded result would keep a card with no example in
+        // front of this reader long after the model recovered.
         if (!degraded) writeCachedEntry(cacheParts, entry);
 
         if (!isCurrent()) return;
@@ -668,7 +670,7 @@ export default function useLexiconSearch({
         window.clearTimeout(earlyTimer);
       }
     },
-    [explainLanguage, items, pair, roles],
+    [explainLanguage, items, pair, reader, roles],
   );
 
   const submit = useCallback(
@@ -677,7 +679,7 @@ export default function useLexiconSearch({
       mode: LexiconInputMode = "type",
       options?: LexiconSubmitOptions,
     ) => {
-      const text = normalizeQuery(value ?? query);
+      const text = normalizeQuery(value ?? query, reader);
 
       if (!text) return;
 
@@ -694,22 +696,22 @@ export default function useLexiconSearch({
 
       void run(text, null, options);
     },
-    [query, run],
+    [query, reader, run],
   );
 
   const chooseLanguage = useCallback(
     (language: LanguageCode) => {
-      const text = submittedQuery || normalizeQuery(query);
+      const text = submittedQuery || normalizeQuery(query, reader);
 
       if (!text) return;
 
       void run(text, language);
     },
-    [query, run, submittedQuery],
+    [query, reader, run, submittedQuery],
   );
 
   const retry = useCallback(() => {
-    const text = submittedQuery || normalizeQuery(query);
+    const text = submittedQuery || normalizeQuery(query, reader);
 
     if (!text) return;
 
@@ -728,7 +730,7 @@ export default function useLexiconSearch({
       text,
       result?.languages.chosen ? result.languages.queryLanguage : null,
     );
-  }, [query, result, run, submittedQuery]);
+  }, [query, reader, result, run, submittedQuery]);
 
   /*
    * The saved list is attached at the last moment, from the library as it is

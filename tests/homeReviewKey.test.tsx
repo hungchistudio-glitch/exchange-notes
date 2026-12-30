@@ -41,6 +41,18 @@ describe("today's cards on Standard Home", () => {
     expect(link(/Friends/)).toBeNull();
   });
 
+  /* At the end of the column under her they fell below an iPhone's screen
+     whenever there were cards to review (2026-12-29). */
+  it("has the messages' and the friends' chips at the screen's foot, not under the review key", () => {
+    render(<Home notices={{ unread: 2, friendRequests: 1, reviewDue: 12 }} />);
+    const foot = document.querySelector("[data-home-foot]")!;
+    expect(foot.contains(link(/Messages/))).toBe(true);
+    expect(foot.contains(link(/Friends/))).toBe(true);
+    expect(foot.contains(link(/Review today's/))).toBe(false);
+    /* Outside the ring, whose transform carries everything in it with her. */
+    expect(foot.closest("[data-yumi-ring]")).toBeNull();
+  });
+
   it("says that it feeds them while one of Yumi's little ones is still growing", () => {
     familyForPreview({ companions: { "pal-fox": { since: 0, words: 332 } } });
     const view = render(<Home notices={{ unread: 0, friendRequests: 0, reviewDue: 1 }} />);

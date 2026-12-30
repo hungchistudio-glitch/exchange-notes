@@ -6,6 +6,7 @@ import StatusMessage from "@/components/foundation/feedback/StatusMessage";
 import SegmentedControl from "@/components/foundation/forms/SegmentedControl";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { FUNNEL_EVENTS, type FunnelNumbers } from "@/lib/analytics/funnel";
+import { SOURCE_NAMES } from "@/lib/analytics/source";
 import { fill } from "@/lib/i18n/format";
 import { INTERFACE_LANGUAGE_CODE, isLanguageCode } from "@/lib/languages";
 
@@ -56,6 +57,19 @@ export default function FunnelView() {
             rows={FUNNEL_EVENTS.map((event) => ({ label: copy.steps[event], count: numbers.steps[event] }))}
           />
           <p className="px-1 text-[0.8125rem] leading-6 text-ink-soft">{copy.numbersNote}</p>
+          {numbers.sources.length > 0 ? (
+            <>
+              <Steps
+                title={copy.numbersSources}
+                rows={numbers.sources.map(({ source, visits, signIns }) => ({
+                  label: { ...SOURCE_NAMES, ...copy.sources }[source as keyof typeof copy.sources] ?? source,
+                  count: visits,
+                  shown: fill(copy.numbersSource, { visits, signIns }),
+                }))}
+              />
+              <p className="px-1 text-[0.8125rem] leading-6 text-ink-soft">{copy.numbersSourcesNote}</p>
+            </>
+          ) : null}
           <Steps
             title={copy.numbersAfter}
             rows={[

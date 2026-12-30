@@ -34,10 +34,8 @@ import { PAGE_TITLE_CLASS, TitleText } from "@/components/foundation/layout/Page
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { fill } from "@/lib/i18n/format";
 import {
-  getArchivedConversationCount,
   hideConversationForUser,
-  listConversationSummaries,
-  listIncomingRequests,
+  readMessagesHome,
   respondToRequest,
   setConversationMuted,
   type ConversationSummary,
@@ -103,6 +101,10 @@ export default function MessagesHub() {
   const [loading, setLoading] = useState(true);
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  /* Nothing was read and there is no copy: not the same as having nothing. */
+  const [unreadable, setUnreadable] = useState(false);
+  /* Asks for the list again; the effect below that keeps it says how. */
+  const askAgain = useRef<() => void>(() => {});
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [respondingId, setRespondingId] = useState<string | null>(null);
   const [realtimeLive, setRealtimeLive] = useState(false);
@@ -178,8 +180,8 @@ export default function MessagesHub() {
     const supabase = createClient();
     const topic = `conversation-list:${instanceId}:${++subscriptionGeneration.current}`;
 
-    // Coalesce events and discard a response if another change arrived while
-    // it was loading. Reconnects must refresh requests as well as messages.
+    // Coalesce events and discard a later response if another change arrived
+    // while it was loading. Reconnects must refresh requests as well as messages.
     function refresh() {
       if (!isMounted) return;
       if (!userId) { void start(); return; }
@@ -192,26 +194,36 @@ export default function MessagesHub() {
           while (isMounted && dirty) {
             dirty = false;
             try {
-              const [rows, incoming, archived] = await Promise.all([
-                listConversationSummaries(supabase, readerId),
-                listIncomingRequests(supabase, readerId),
-                getArchivedConversationCount(supabase, readerId),
-              ]);
-              if (!isMounted || dirty) continue;
+              const { rows, incoming, archived } = await readMessagesHome(supabase);
+              /*
+               * The first answer is shown even when overtaken. The live
+               * connection joins while it is still on its way, and asks again
+               * for what may have come in between; that used to throw the
+               * first one away, and the page waited for both (Chi,
+               * 2026-12-29).
+               */
+              if (!isMounted || (dirty && loaded)) continue;
               setSummaries(rows);
               setRequests(incoming);
               setArchivedCount(archived);
               setErrorMessage("");
+              setUnreadable(false);
               setKeptAt(null);
               setCopyUnanswered(false);
+              setLoading(false);
+              setHasLoadedOnce(true);
               loaded = true;
               void keepConversationList(readerId, { rows, incoming, archived });
             } catch (error) {
               failedOnce = true;
               if (isMounted && showingCopy && !loaded) setCopyUnanswered(true);
-              if (isMounted && !dirty && !loaded && !showingCopy) {
+              /* Said the first time, though it may be asked again at once: a
+                 list that comes after all takes its place. */
+              if (isMounted && !loaded && !showingCopy) {
                 console.error(error);
-                setErrorMessage(copy.errors.loadConversations);
+                setUnreadable(true);
+                setLoading(false);
+                setHasLoadedOnce(true);
               }
             }
           }
@@ -257,7 +269,7 @@ export default function MessagesHub() {
           setKeptAt(kept.savedAt);
           setCopyUnanswered(failedOnce);
           // A read that failed before the copy arrived said so; the copy is the answer.
-          setErrorMessage("");
+          setUnreadable(false);
           setLoading(false);
           setHasLoadedOnce(true);
         });
@@ -282,7 +294,8 @@ export default function MessagesHub() {
         if (isMounted) {
           console.error(error);
           setLoading(false);
-          setErrorMessage(copy.errors.loadConversations);
+          setHasLoadedOnce(true);
+          setUnreadable(true);
           if (userId) refresh();
         }
       } finally {
@@ -290,6 +303,7 @@ export default function MessagesHub() {
       }
     }
 
+    askAgain.current = refresh;
     void start();
     const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
     document.addEventListener("visibilitychange", onVisible);
@@ -305,7 +319,7 @@ export default function MessagesHub() {
       window.removeEventListener("pageshow", refresh);
       if (channel) void supabase.removeChannel(channel).catch(() => {});
     };
-  }, [copy.errors.loadConversations, instanceId]);
+  }, [instanceId]);
 
   /*
    * Scroll restoration, deliberately gated on the first load finishing.
@@ -398,11 +412,8 @@ export default function MessagesHub() {
     try {
       const supabase = createClient();
       await respondToRequest(supabase, request.requestId, response);
-
-      if (response === "accepted") {
-        const rows = await listConversationSummaries(supabase, currentUserId);
-        setSummaries(rows);
-      }
+      // A new friend belongs in the list.
+      if (response === "accepted") askAgain.current();
     } catch (error) {
       setRequests(previous);
       console.error(error);
@@ -848,6 +859,29 @@ export default function MessagesHub() {
           </p>
         )}
 
+        {/* What could not be read is said to be that. It stood above "start
+            your first conversation" (Chi, 2026-12-29). */}
+        {hasLoadedOnce && !loading && unreadable && (
+          <div
+            role="alert"
+            className="mt-8 rounded-[24px] border p-7 text-center"
+            style={{ background: "var(--msg-surface)", borderColor: "var(--msg-line)" }}
+          >
+            <p className="text-lg font-bold">{copy.errors.loadConversations}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                askAgain.current();
+              }}
+              className="mt-5 inline-flex h-11 items-center justify-center rounded-full px-5 text-sm font-semibold"
+              style={{ background: "var(--msg-accent)", color: "var(--msg-accent-ink)" }}
+            >
+              {copy.coach.retry}
+            </button>
+          </div>
+        )}
+
         {hasLoadedOnce && errorMessage && (
           <div
             role="alert"
@@ -857,7 +891,7 @@ export default function MessagesHub() {
           </div>
         )}
 
-        {hasLoadedOnce && !loading && (
+        {hasLoadedOnce && !loading && !unreadable && (
           <div className="mt-6">
             {isSearching ? (() => {
               const groups = [

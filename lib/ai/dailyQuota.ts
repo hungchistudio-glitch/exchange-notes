@@ -99,6 +99,8 @@ export type AiOperation =
   | "card_translation"
   /** /api/vocabulary/translate — one batch of the library fill. */
   | "library_fill"
+  /** /api/vocabulary/examples — one batch of words that were kept without an example. */
+  | "example_fill"
   /** /api/voice-lookup — model fallback after on-device recognition misses. */
   | "voice_lookup"
   /** IPA model call after the shared pronunciation cache misses. */

@@ -83,6 +83,11 @@ export type LanguageRoles = {
   native?: LanguageCode | null;
 };
 
+/** The languages this reader has to do with, the one being learnt first. */
+export function ownLanguages({ learning, support, native }: LanguageRoles): LanguageCode[] {
+  return [...new Set([learning, support, ...(native ? [native] : [])])];
+}
+
 /** Whether the reader can already read this language without help. */
 function isReadable(code: LanguageCode, roles: LanguageRoles): boolean {
   return code === roles.support || code === roles.native;
@@ -280,9 +285,19 @@ export function settleLanguages(
     const sharedScript =
       detected.hanAlone === true && (reportedQuery === "ja" || reportedQuery === "zh-TW");
 
+    /*
+     * "dance", "fire" and "insurance" are spelled like French. To a reader
+     * learning English, where a dictionary has the word as English, that is
+     * no reason to ask them which language it is (2026-12-29).
+     */
+    const theirOwnWord =
+      entry?.queryListed === true &&
+      (reportedQuery === roles.learning || isReadable(reportedQuery, roles));
+
     const contradicted =
       !settledByScript &&
       !sharedScript &&
+      !theirOwnWord &&
       detected.language !== null &&
       detected.language !== reportedQuery &&
       detected.confidence >= STRONG_DETECTION;

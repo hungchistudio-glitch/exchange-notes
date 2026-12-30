@@ -53,6 +53,12 @@ describe("translateWithMyMemory", () => {
     await expect(translateWithMyMemory("ventana", "es", "zh-TW", fetchImpl)).resolves.toBeNull();
   });
 
+  it("believes a Japanese answer written in characters alone", async () => {
+    // Kana is not in every Japanese word: 蝶 and 図書館 are whole answers.
+    const fetchImpl = replying({ responseStatus: 200, responseData: { translatedText: "図書館" } });
+    await expect(translateWithMyMemory("library", "en", "ja", fetchImpl)).resolves.toBe("図書館");
+  });
+
   it("gives up quietly when the allowance is spent or the network is down", async () => {
     await expect(
       translateWithMyMemory("ventana", "es", "zh-TW", replying({ quotaFinished: true, responseStatus: 429 })),
@@ -69,22 +75,22 @@ describe("translateWithMyMemory", () => {
 });
 
 /*
- * A word in neither dictionary on the server — CC-CEDICT, or the built-in
- * five-language one (coreLexicon.ts) — so the basic translation service is
+ * A word that none of the dictionaries on the server has, written by hand
+ * (handWritten.ts) or not (ccCedict.ts), so the basic translation service is
  * what answers.
  */
 describe("lookupOffline, with every model busy", () => {
   const french = { learning: "fr", support: "zh-TW", native: "zh-TW" } as const;
 
   it("answers a French word with a basic translation", async () => {
-    const translate = vi.fn().mockResolvedValue("機緣巧合");
+    const translate = vi.fn().mockResolvedValue("提線木偶");
 
-    const entry = await lookupOffline("sérendipité", { source: "fr", roles: french }, translate);
+    const entry = await lookupOffline("marionnette", { source: "fr", roles: french }, translate);
 
-    expect(translate).toHaveBeenCalledWith("sérendipité", "fr", "zh-TW");
+    expect(translate).toHaveBeenCalledWith("marionnette", "fr", "zh-TW");
     expect(entry).toMatchObject({
-      term: "sérendipité",
-      translation: "機緣巧合",
+      term: "marionnette",
+      translation: "提線木偶",
       termLanguage: "fr",
       translationLanguage: "zh-TW",
       basicTranslation: true,
@@ -94,7 +100,7 @@ describe("lookupOffline, with every model busy", () => {
 
   it("still admits it has nothing when the service has nothing either", async () => {
     const entry = await lookupOffline(
-      "sérendipité",
+      "marionnette",
       { source: "fr", roles: french },
       vi.fn().mockResolvedValue(null),
     );

@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RotateCw, X } from "lucide-react";
 
+import AskFirst from "@/components/messages/AskFirst";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { aiOffHereOnDevice } from "@/lib/ai/regionClient";
+import { agreedToAsk, agreeToAsk } from "@/lib/messages/askFirst";
 import {
   requestReplySuggestions,
   type ReplyDirection,
@@ -26,9 +28,14 @@ import {
  * Nothing here can send. Choosing a reply puts it in the composer and stops;
  * the send button is still a thing the user has to press, which is what §24
  * means by the user owning the final message.
+ *
+ * It sends the conversation's last few messages, so on a card Yumi read
+ * before anyone was asked, this can be the first press that sends anything:
+ * then it says where they go first, as the message's own key does.
  */
 
 type ReplyCoachPanelProps = {
+  userId: string;
   conversationId: string;
   messageId: number;
   onInsert: (text: string) => void;
@@ -36,6 +43,7 @@ type ReplyCoachPanelProps = {
 };
 
 export default function ReplyCoachPanel({
+  userId,
   conversationId,
   messageId,
   onInsert,
@@ -44,6 +52,7 @@ export default function ReplyCoachPanel({
   const { t } = useTranslation();
   const copy = t.messages.coach;
 
+  const [agreed, setAgreed] = useState(() => agreedToAsk(userId));
   const [attempt, setAttempt] = useState(0);
   const [insertedDirection, setInsertedDirection] =
     useState<ReplyDirection | null>(null);
@@ -62,6 +71,7 @@ export default function ReplyCoachPanel({
   } | null>(null);
 
   useEffect(() => {
+    if (!agreed) return;
     let cancelled = false;
 
     void (async () => {
@@ -73,11 +83,23 @@ export default function ReplyCoachPanel({
     return () => {
       cancelled = true;
     };
-  }, [conversationId, messageId, attempt]);
+  }, [agreed, conversationId, messageId, attempt]);
 
   const current = result?.attempt === attempt ? result : null;
   const suggestions = current?.suggestions ?? null;
   const failed = current !== null && current.suggestions === null;
+
+  /* The key that opens it is the last thing on the card, so all of this comes
+     below the fold: each thing it has to say is brought into view, as the
+     card's own are (DecodeSlot). */
+  const root = useRef<HTMLElement>(null);
+  const says = !agreed ? "explain" : suggestions ? "replies" : failed ? "failed" : "drafting";
+  useEffect(() => {
+    root.current?.scrollIntoView?.({
+      block: "nearest",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  }, [says]);
 
   const directionLabel: Record<ReplyDirection, string> = {
     friendly: copy.directions.friendly,
@@ -85,14 +107,27 @@ export default function ReplyCoachPanel({
     natural: copy.directions.natural,
   };
 
+  const panel = {
+    className: "mt-3 scroll-mb-16 scroll-mt-3 rounded-[20px] border p-4",
+    style: { background: "var(--msg-surface-soft)", borderColor: "var(--msg-line)" },
+  };
+
+  if (!agreed) {
+    return (
+      <section ref={root} {...panel}>
+        <AskFirst
+          onAgree={() => {
+            agreeToAsk(userId);
+            setAgreed(true);
+          }}
+          onNotNow={onClose}
+        />
+      </section>
+    );
+  }
+
   return (
-    <section
-      className="mt-3 rounded-[20px] border p-4"
-      style={{
-        background: "var(--msg-surface-soft)",
-        borderColor: "var(--msg-line)",
-      }}
-    >
+    <section ref={root} {...panel}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h4 className="text-[0.8125rem] font-bold">{copy.title}</h4>

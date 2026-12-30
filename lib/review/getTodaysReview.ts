@@ -1,10 +1,13 @@
 import { DEFAULT_LEARNING_PAIR, isLanguageCode, type LanguageCode } from "@/lib/languages";
+import { applyPending, readOutbox } from "@/lib/offline/vocabulary";
 import { hardness, type AskedWord } from "@/lib/review/hardness";
+import { scheduleOf, type Scheduled } from "@/lib/review/schedule";
 import { dueInOrder, isNewWord, metToday } from "@/lib/review/today";
 import { readAllRows } from "@/lib/supabase/allRows";
 import { createClient } from "@/lib/supabase/client";
 import { getSessionUser } from "@/lib/supabase/sessionUser";
 import { lastDeviceUser, noSessionOffline } from "@/lib/supabase/deviceUser";
+import type { VocabularyItem } from "@/lib/types/app";
 
 /* =========================================================
    Review words carry their own languages
@@ -38,6 +41,8 @@ export type ReviewWord = {
   fresh?: boolean;
   /** When it was last answered, in milliseconds; 0 for never. */
   lastAsked?: number;
+  /** Its place in the schedule: what each grade would make of it (lib/review/schedule.ts). */
+  schedule?: Scheduled;
 };
 
 type VocabularyRow = Record<string, unknown>;
@@ -129,6 +134,7 @@ export function mapReviewWord(
     hard: hardness(row as AskedWord, term),
     fresh: isNewWord(row as ScheduledRow),
     lastAsked: Date.parse(optionalString(row.last_reviewed_at) ?? "") || 0,
+    schedule: scheduleOf(row as Scheduled),
   };
 }
 
@@ -206,6 +212,21 @@ function readLibrary(supabase: ReturnType<typeof createClient>, userId: string) 
   );
 }
 
+export type ReviewWords = {
+  due: ReviewWord[];
+  all: ReviewWord[];
+  met: number;
+};
+
+/** The same three, out of any rows: the server's, or the ones on this phone (Chi, 2026-12-29: 沒訊號也能複習). */
+export function reviewWordsOf(rows: readonly VocabularyItem[], now = Date.now()): ReviewWords {
+  return {
+    due: cleanReviewWords(dueInOrder(rows, now)),
+    all: cleanReviewWords([...rows]),
+    met: metToday(rows, now),
+  };
+}
+
 /**
  * What is due and the whole library, from one read.
  *
@@ -220,11 +241,7 @@ function readLibrary(supabase: ReturnType<typeof createClient>, userId: string) 
  * today is the screen's to work out (planToday), for the language chosen
  * there, from `met`: how many new words have been met today already.
  */
-export async function getReviewWords(): Promise<{
-  due: ReviewWord[];
-  all: ReviewWord[];
-  met: number;
-}> {
+export async function getReviewWords(): Promise<ReviewWords> {
   const { supabase, userId } = await getCurrentUserId();
 
   if (!userId) {
@@ -233,13 +250,10 @@ export async function getReviewWords(): Promise<{
     return { due: [], all: [], met: 0 };
   }
 
+  /* Answers still on their way are laid over what the server says, or the
+     cards just answered would be dealt again. Read before it is asked: one
+     that arrives meanwhile is in its rows, and is not counted twice. */
+  const waiting = await readOutbox().catch(() => []);
   const rows = await readLibrary(supabase, userId);
-  const now = Date.now();
-  const scheduled = rows as (VocabularyRow & ScheduledRow)[];
-
-  return {
-    due: cleanReviewWords(dueInOrder(scheduled, now)),
-    all: cleanReviewWords(rows),
-    met: metToday(scheduled, now),
-  };
+  return reviewWordsOf(applyPending(rows as unknown as VocabularyItem[], waiting));
 }

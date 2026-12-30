@@ -35,7 +35,7 @@ const legal: LegalCopy = {
         points: [
           "Votre profil : nom affiché, Exchange ID, photo de profil, langues maternelle et d’apprentissage, et préférences comme la langue de l’interface, le mode et l’objectif quotidien.",
           "Notes et vocabulaire : mots, traductions, exemples, notes, sources, étiquettes, images enregistrées avec eux, collections et historique de révision.",
-          "Messages et partages : messages, pièces jointes et mots que vous envoyez, notes que vous partagez, demandes d’ami et amitiés.",
+          "Messages et partages : messages, pièces jointes et mots que vous envoyez, notes que vous partagez, invitations que vous créez avec Yumi, demandes d’ami et amitiés.",
           "Apprentissage et Yumi : scores de prononciation (nous gardons les scores, pas les enregistrements), résultats de révision, état de Yumi, capsules d’énergie et objets qu’elle porte.",
           "Signalements et blocages : ce que vous nous signalez et la note que vous ajoutez, que seule l’équipe de l’app lit, et la liste des personnes que vous avez bloquées, que vous seul pouvez voir.",
         ],
@@ -48,7 +48,7 @@ const legal: LegalCopy = {
           "Accès du widget : si vous connectez le widget de l’écran d’accueil, un jeton que nous ne conservons que sous forme hachée.",
           "Position approximative : le ciel de la boutique reflète la météo de l’endroit où vous êtes. Notre hébergeur déduit une position approximative de votre adresse IP ; nous l’arrondissons à environ 10 km, l’utilisons pour obtenir la météo et ne la conservons pas.",
           "Limites d’utilisation et erreurs : le nombre quotidien de requêtes d’IA par compte, pour appliquer la limite partagée, et des journaux d’appels d’IA échoués qui ne contiennent rien de vous.",
-          "Totaux par jour : combien de fois par jour la page d’accueil a été ouverte, son mot d’essai gardé, Commencer touché, et la page de connexion et son bouton Google utilisés, par langue d’interface. Chacun est un seul nombre par jour. Nous n’enregistrons ni qui, ni d’où, ni sur quel appareil.",
+          "Totaux par jour : combien de fois par jour la page d’accueil a été ouverte, son mot d’essai gardé, un œuf ouvert, son animal nourri ou transformé, Commencer touché, et la page de connexion et son bouton Google utilisés, par langue d’interface ; et de quel endroit, parmi une courte liste, venaient les visites, comme Google, Instagram ou l’invitation d’un ami. Votre navigateur trouve le nom de l’endroit et n’envoie que lui, jamais la page où vous étiez. Chacun est un seul nombre par jour. Nous n’enregistrons ni qui vous êtes, ni où vous êtes, ni quel appareil vous utilisez.",
           "Rapports de panne : quand un écran échoue, le message d’erreur technique, l’endroit de notre code où cela s’est produit, la page et le type de navigateur. Le texte cité, les adresses, les nombres et tout ce qui n’est pas en lettres latines sont retirés avant de quitter votre appareil, et aucun compte n’y est joint.",
           "Journaux serveur : nos fournisseurs d’hébergement et de base de données conservent des journaux techniques (adresse IP, type de navigateur, heure de la requête…) pour faire fonctionner et sécuriser le service.",
         ],
@@ -67,6 +67,8 @@ const legal: LegalCopy = {
         title: "Fonctions d’IA et Google Gemini",
         body: [
           "Des fonctions comme la reconnaissance d’objets et de menus, la traduction, l’explication de mots, de notes et de messages, la recherche vocale et les interprétations de Yumi envoient depuis notre serveur le texte, le contexte de la note, l’image ou l’audio concernés à l’API Gemini de Google. Une partie de la reconnaissance par caméra s’effectue entièrement sur votre appareil et n’envoie rien. La reconnaissance vocale de votre navigateur ou de votre système peut être assurée par Apple, Google ou un autre fournisseur selon ses propres conditions.",
+          "Lorsqu’il manque à un mot que vous avez enregistré la traduction dans l’une de vos langues ou une phrase d’exemple, l’app envoie ce mot en arrière-plan, avec ses sens, sa nature grammaticale et les exemples qu’il a déjà, pour que l’IA complète ce qui manque.",
+          "L’IA ne lit pas d’elle-même les messages de vos amis. Lorsque vous demandez à Yumi ce que veut dire un message, ce message et jusqu’à cinq qui le précèdent sont envoyés ; lorsque vous demandez de l’aide pour répondre, jusqu’à sept qui le précèdent. Son explication d’un message est gardée avec votre compte, pour que le même message ne soit pas envoyé deux fois.",
           "Exchange Notes utilise actuellement l’offre gratuite de Gemini. Selon les conditions de Google pour les services gratuits, Google peut utiliser les contenus qu’il reçoit et les réponses qu’il génère pour fournir, améliorer et développer ses produits et ses technologies d’apprentissage automatique, et des personnes peuvent les lire, les annoter et les traiter. N’envoyez pas d’informations sensibles — données de santé, pièces d’identité, mots de passe, données financières ou informations privées sur d’autres personnes — aux fonctions d’IA.",
           "Les fonctions d’IA ne sont pas proposées dans l’Espace économique européen, au Royaume-Uni ni en Suisse, car les conditions de Google n’y autorisent pas l’offre gratuite. Pour l’appliquer, notre serveur lit à chaque fois le pays que notre hébergeur déduit de votre adresse IP, sans l’enregistrer.",
           "Les résultats de l’IA peuvent être erronés. Considérez les traductions, reconnaissances et interprétations culturelles comme des suggestions, pas comme des faits.",
@@ -79,8 +81,8 @@ const legal: LegalCopy = {
         ],
         points: [
           "Supabase : comptes, base de données et stockage de fichiers (serveurs au Canada).",
-          "Vercel : hébergement et fonctions serveur (serveurs principalement aux États-Unis, avec un réseau mondial).",
-          "Google : connexion, API Gemini, polices web et un modèle d’image téléchargé depuis les serveurs de Google et exécuté sur votre appareil.",
+          "Vercel : hébergement, fonctions serveur et nos copies chiffrées de chaque nuit (serveurs principalement aux États-Unis, avec un réseau mondial).",
+          "Google : connexion, API Gemini, un modèle d’image téléchargé depuis les serveurs de Google et exécuté sur votre appareil, et la police de l’image d’aperçu d’une invitation, pour laquelle notre serveur envoie les caractères affichés.",
           "MyMemory (Translated, Italie) et Free Dictionary API : le mot ou la courte expression recherchés, envoyés depuis notre serveur, pour certaines traductions et prononciations.",
           "Open-Meteo : uniquement des coordonnées arrondies, pour la météo de la boutique.",
           "Services push d’Apple, de Google et de Mozilla : pour acheminer les notifications que vous activez.",
@@ -89,7 +91,7 @@ const legal: LegalCopy = {
       {
         title: "Qui voit quoi",
         body: [
-          "Les autres personnes connectées peuvent trouver votre profil public — nom affiché, Exchange ID, photo de profil et langues — pour vous ajouter en ami. Les messages, notes et mots partagés sont visibles par les personnes à qui vous les envoyez, qui peuvent en garder des copies ou des captures d’écran. Les photos de profil sont stockées à des adresses web publiques pour que les appareils de vos amis puissent les afficher ; toute personne disposant du lien peut voir la photo. Si vous bloquez quelqu’un, cette personne ne peut plus vous écrire ni vous ajouter en ami, et elle n’en est pas informée.",
+          "Les autres personnes connectées peuvent trouver votre profil public — nom affiché, Exchange ID, photo de profil et langues — pour vous ajouter en ami. Les messages, notes et mots partagés sont visibles par les personnes à qui vous les envoyez, qui peuvent en garder des copies ou des captures d’écran. Les photos de profil sont stockées à des adresses web publiques pour que les appareils de vos amis puissent les afficher ; toute personne disposant du lien peut voir la photo. Une invitation que vous créez avec Yumi est un lien public : toute personne qui l’a voit votre nom affiché, votre Exchange ID, Yumi telle qu’elle était habillée et le mot choisi, jusqu’à ce que vous désactiviez le lien. Si vous bloquez quelqu’un, cette personne ne peut plus vous écrire ni vous ajouter en ami, et elle n’en est pas informée.",
           "Nous ne vendons ni ne louons de données personnelles. Nous ne les communiquons qu’aux prestataires ci-dessus, lorsque la loi l’exige ou pour protéger la sécurité des personnes, ou, si l’app était cédée à un nouvel exploitant, à cet exploitant dans le cadre de cette politique, en vous en informant.",
         ],
       },
@@ -104,6 +106,7 @@ const legal: LegalCopy = {
         points: [
           "Votre compte et votre contenu : jusqu’à ce que vous les supprimiez ou supprimiez votre compte.",
           "Lorsque vous supprimez votre compte : votre profil, votre contenu, les messages que vous avez envoyés, vos amitiés, vos fichiers et Yumi sont immédiatement supprimés de notre base de données et de notre stockage actifs. Des copies peuvent subsister brièvement dans les sauvegardes chiffrées de notre prestataire, en général pas plus de 30 jours, avant d’être écrasées.",
+          "Chaque nuit, nous faisons une copie chiffrée de la base de données et de ses fichiers, pour qu’une panne ne vous fasse pas perdre vos mots. Chaque copie est supprimée au bout de 14 jours, ou de 28 tant que quelque chose y paraît anormal : ce que vous supprimez disparaît donc de toutes en 30 jours environ. La clé qui les ouvre n’est pas sur nos serveurs. Pendant la même durée, un code irréversible de l’ID d’un compte supprimé est gardé à côté d’elles, pour que la restauration d’une copie ne fasse pas revenir le compte.",
           "Les caches partagés de traductions et de prononciations sont conservés pour accélérer les recherches ; ils sont organisés par mot, pas par personne.",
           "Les journaux serveur sont conservés brièvement par nos prestataires selon leurs propres réglages.",
           "Les contenus envoyés à Gemini sont conservés par Google selon ses propres conditions.",

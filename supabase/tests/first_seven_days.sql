@@ -12,6 +12,10 @@ insert into auth.users (id, email, created_at) values
  ('bbbbbbbb-0000-4000-8000-000000000001', 'new@x.test', '2026-12-20'),
  ('cccccccc-0000-4000-8000-000000000002', 'old@x.test', '2026-09-01');
 
+-- A word to play, for a database that has no bank yet.
+insert into public.hangyumi_words (language, level, answer, part_of_speech, clues, source, status)
+values ('en', 'B1', 'auditword', 'noun', '{"en":"audit","zh-TW":"測試","es":"prueba","fr":"essai","it":"prova","ja":"試し","ko":"시험"}', 'audit', 'approved');
+
 do $$
 declare
  a uuid := 'bbbbbbbb-0000-4000-8000-000000000001';

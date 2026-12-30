@@ -29,6 +29,7 @@ const ACCOUNT_KEYS = [
   "pending-shared-vocabulary",
   "exchange-notes-pronunciation-session",
   "exchange-notes-device-connections",
+  "exchange-notes:examples-asked",
 ];
 
 /** Preferences of the device rather than of the person. */

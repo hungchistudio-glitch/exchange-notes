@@ -12,6 +12,28 @@ import { NIGHTSCALE_ITEMS } from "@/lib/shop/nightscaleCollection";
 import { STARWEAVER_ITEMS } from "@/lib/shop/starweaverCollection";
 
 /**
+ * Yumi herself, bare, for a home whose phone draws no 3D (lib/home/stillYumi.ts;
+ * Chi, 2026-12-29: 用畫面上那個 3D Yumi 拍下來的照片): the photo a hello takes
+ * of her, as each home stands her, cut close around her shell. Both are taken
+ * again whenever her shape or a home's light changes (`--ids yumi`).
+ */
+async function photographHer(): Promise<Record<string, string>> {
+  const [{ captureYumiPoster, POSTER_RADIUS }, { PHOTO_ACROSS, photoName }] = await Promise.all([import("@/lib/hello/poster"), import("@/lib/home/stillYumi")]);
+  const photos: Record<string, string> = {};
+  for (const [look, view] of [["standard", "front"], ["yumi-cosmic", "three-quarter"]] as const) {
+    const photo = await captureYumiPoster({}, look, { view, across: 800 });
+    if (!photo) continue;
+    const whole = await createImageBitmap(photo);
+    const side = Math.round(whole.width * POSTER_RADIUS * PHOTO_ACROSS);
+    const paper = document.createElement("canvas");
+    paper.width = paper.height = side;
+    paper.getContext("2d")!.drawImage(whole, (whole.width - side) / 2, (whole.height - side) / 2, side, side, 0, 0, side, side);
+    photos[photoName(look)] = paper.toDataURL("image/webp", 0.9);
+  }
+  return photos;
+}
+
+/**
  * Renders every piece's picture with the same code the shop falls back on,
  * then hands them to the capture script on window.__shopThumbs and shows
  * them, so a person running it can see what is about to be written.
@@ -28,6 +50,7 @@ export default function ShopThumbnailsReview() {
       .then(({ renderThumbnailSet }) => {
         const asked = new URLSearchParams(window.location.search);
         const collection = asked.get("collection");
+        if (asked.get("ids") === "yumi") return photographHer();
         const some = asked.get("ids")?.split(",").map(shopItem).filter((item): item is ShopItem => !!item);
         const items = some ?? (collection === "earrings" ? CULTURAL_ITEMS.filter(item => item.slot === "earrings")
           : collection === "cultural" ? CULTURAL_ITEMS
@@ -47,7 +70,7 @@ export default function ShopThumbnailsReview() {
         const rest = items.filter(item => !fine(item)).map(item => item.id);
         const progress = (offset: number) => (done: number) => { if (!cancelled) setProgress(`${offset + done} / ${items.length}`); };
         return renderThumbnailSet(rest, 256, "image/webp", .9, () => cancelled, progress(0))
-          .then(async pictures => ({ ...pictures, ...await renderThumbnailSet(living, 384, "image/webp", .9, () => cancelled, progress(rest.length)) }));
+          .then(async pictures => ({ ...pictures, ...await renderThumbnailSet(living, 384, "image/webp", .9, () => cancelled, progress(rest.length)), ...(some || collection ? {} : await photographHer()) }));
       })
       .then(rendered => {
         if (cancelled) return;

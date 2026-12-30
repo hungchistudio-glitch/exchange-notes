@@ -3,7 +3,7 @@
 const CACHE_NAME = "exchange-notes-v6";
 const OFFLINE_URL = "/offline.html";
 const CORE_ASSETS = [OFFLINE_URL];
-const SAFE_ASSET_PREFIXES = ["/_next/static/", "/brand/", "/audio/", "/shop-thumbs/", "/skins/", "/pet-shadows/"];
+const SAFE_ASSET_PREFIXES = ["/_next/static/", "/brand/", "/audio/", "/shop-thumbs/", "/landing-pets/", "/skins/", "/pet-shadows/"];
 
 /*
  * The camera's on-device runtime (public/mediapipe), answered from the
@@ -91,6 +91,7 @@ const QUERY_PAGES = [
   "/invitations/new",
   "/messages",
   "/messages/new",
+  "/reports",
 ];
 /* app/error.tsx marks its screen with this; a page that rendered it is not kept. */
 const ROUTE_ERROR_MARK = "data-route-error";
@@ -155,6 +156,31 @@ function isStamp(request) {
 
 function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/*
+ * A page asked for on the browser's behalf.
+ *
+ * A computer is shown every page in a phone's proportions, by a server that
+ * goes by the browser's word for what a request is for: a window's page is
+ * answered with the frame, the frame's own page with the page
+ * (lib/frame/phoneFrame.ts). A fetch made here is for nothing in particular,
+ * so from the second opening on, with this worker in charge, the page came
+ * full width. The worker says it in a header of its own (proxy.ts).
+ *
+ * Not on a phone, which is never framed. And not where a frame's page load is
+ * called a window's too (Safari before 16.4, which has no CompressionStream
+ * either): that would put a frame in the frame.
+ */
+const SAYS_WHAT_FOR =
+  typeof CompressionStream === "function" &&
+  !/iPhone|iPod|Android.*Mobile/.test(self.navigator.userAgent ?? "");
+
+function askForPage(request) {
+  if (!SAYS_WHAT_FOR) return fetch(request);
+  const headers = new Headers(request.headers);
+  headers.set("x-exchange-notes-for", request.destination);
+  return fetch(request, { headers });
 }
 
 async function offlineFallback() {
@@ -290,7 +316,7 @@ async function appPage(event, request, url) {
    * later opening. The QUERY_PAGES are kept per query instead.
    */
   const storable = url.search === "" || QUERY_PAGES.includes(url.pathname);
-  const network = fetch(request).then((response) => {
+  const network = askForPage(request).then((response) => {
     if (storable && keepable(response)) {
       const copy = response.clone();
       keeping = keptFor().then((renderedFor) => storePage(key, copy, renderedFor, epoch));
@@ -585,7 +611,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       isAppPage(url)
         ? appPage(event, request, url)
-        : fetch(request).catch(offlineFallback)
+        : askForPage(request).catch(offlineFallback)
     );
     return;
   }

@@ -458,7 +458,8 @@
   Out of the way of a review card (data-coach-tuck on the review page while
   one is up). Its four grades sit where this card stands, and the step was
   asking for one of them; the light rings them with the step's few words
-  instead (CoachLight, Chi's tour of 2026-12-09).
+  instead (CoachLight, Chi's tour of 2026-12-09). An answer to be kept, on a
+  screen too short for both, asks for the same (UniversalSearchField).
 */
 :global(body:has([data-coach-tuck])) .coach {
   visibility: hidden;

@@ -35,7 +35,7 @@ const legal: LegalCopy = {
         points: [
           "Your profile: display name, Exchange ID, profile photo, native and learning languages, and app preferences such as interface language, mode and daily goal.",
           "Notes and vocabulary: words, translations, examples, notes, sources, tags, pictures you save with them, collections and review history.",
-          "Messages and sharing: messages, attachments and words you send, notes you share, friend requests and friendships.",
+          "Messages and sharing: messages, attachments and words you send, notes you share, invitations you make with Yumi, friend requests and friendships.",
           "Learning and Yumi: pronunciation scores (we keep scores, not recordings), review results, Yumi’s state, energy capsules and the items she wears.",
           "Reports and blocks: what you report to us and the note you add, which only the app’s team reads, and the list of people you have blocked, which only you can see.",
         ],
@@ -48,7 +48,7 @@ const legal: LegalCopy = {
           "Widget access: if you connect the home-screen widget, a token we store only in hashed form.",
           "Approximate location: the shop’s sky uses the weather where you are. Our host derives a rough position from your IP address; we round it to about 10 km, use it to fetch the weather and do not store it.",
           "Usage limits and errors: daily counts of AI requests per account, so the shared limit can be enforced, and records of failed AI calls that contain no content from you.",
-          "Daily totals: how many times a day the landing page was opened, its trial word was kept, Start was pressed, and the sign-in page and its Google key were used, by interface language. Each is a single number per day. We don’t record who, from where or on what device.",
+          "Daily totals: how many times a day the landing page was opened, its trial word was kept, an egg there was opened and its pet fed or evolved, Start was pressed, and the sign-in page and its Google key were used, by interface language; and which of a short list of places visits came from, such as Google, Instagram or a friend’s invitation. Your browser works out the name of the place and sends only that, never the page you were on. Each is a single number per day. We don’t record who you are, where you are or on what device.",
           "Crash reports: when a screen fails, the technical error message, where in our code it happened, the page and the kind of browser. Quoted text, addresses, numbers and anything not in Latin letters are removed before it leaves your device, and no account is attached.",
           "Server logs: our hosting and database providers keep technical logs (such as IP address, browser type and request time) to run and secure the service.",
         ],
@@ -67,6 +67,8 @@ const legal: LegalCopy = {
         title: "AI features and Google Gemini",
         body: [
           "Features such as recognising objects and menus, translating, explaining words, notes and messages, voice lookup and Yumi’s interpretations send the relevant text, note context, image or audio from our server to Google’s Gemini API. Some camera recognition runs entirely on your device and sends nothing. Speech recognition in your browser or operating system may be handled by Apple, Google or another provider under their own terms.",
+          "When a word you’ve saved has no translation in one of your languages, or no example sentence, the app sends that word in the background, with its meanings, its part of speech and any examples it already has, so that AI can fill in what’s missing.",
+          "AI doesn’t read a friend’s messages on its own. When you ask Yumi what a message means, that message and up to five before it are sent; when you ask for help with a reply, up to seven before it. Her explanation of a message is kept with your account, so that the same message isn’t sent twice.",
           "Exchange Notes currently uses Gemini’s unpaid tier. Under Google’s terms for unpaid services, Google may use the content it receives, and the responses it generates, to provide, improve and develop its products and machine-learning technologies, and human reviewers may read, annotate and process it. Please don’t send sensitive information — such as health details, identity documents, passwords, financial data or private details about other people — to AI features.",
           "AI features are not offered in the European Economic Area, the United Kingdom or Switzerland, because Google’s terms don’t allow the free tier there. To apply this, our server reads the country our host derives from your IP address each time and does not store it.",
           "AI results can be wrong. Treat translations, recognitions and cultural interpretations as suggestions, not facts.",
@@ -79,8 +81,8 @@ const legal: LegalCopy = {
         ],
         points: [
           "Supabase — accounts, database and file storage (servers in Canada).",
-          "Vercel — hosting and server functions (servers mainly in the United States, with a global network).",
-          "Google — Sign-In, the Gemini API, web fonts, and an on-device image model downloaded from Google’s servers.",
+          "Vercel — hosting, server functions and our encrypted nightly copies (servers mainly in the United States, with a global network).",
+          "Google — Sign-In, the Gemini API, an on-device image model downloaded from Google’s servers, and the lettering of an invitation’s preview picture, for which our server sends the characters it shows.",
           "MyMemory (Translated, Italy) and the Free Dictionary API — the single word or short phrase being looked up, sent from our server, for some translations and pronunciations.",
           "Open-Meteo — rounded coordinates only, for the shop’s weather.",
           "Apple, Google and Mozilla push services — to deliver the notifications you turn on.",
@@ -89,7 +91,7 @@ const legal: LegalCopy = {
       {
         title: "Who can see what",
         body: [
-          "Other signed-in people can find your public profile — display name, Exchange ID, profile photo and languages — so they can add you as a friend. Messages, shared notes and shared words are visible to the people you send them to, who may keep copies or screenshots. Profile photos are stored at public web addresses so friends’ devices can show them; anyone who has the link can view the photo. If you block someone, they can no longer message you or add you as a friend, and they are not told.",
+          "Other signed-in people can find your public profile — display name, Exchange ID, profile photo and languages — so they can add you as a friend. Messages, shared notes and shared words are visible to the people you send them to, who may keep copies or screenshots. Profile photos are stored at public web addresses so friends’ devices can show them; anyone who has the link can view the photo. An invitation you make with Yumi is a public link: anyone who has it sees your display name, your Exchange ID, Yumi as she was dressed and the word you chose, until you turn the link off. If you block someone, they can no longer message you or add you as a friend, and they are not told.",
           "We don’t sell or rent personal data. We disclose it only to the providers above, when required by law or to protect people’s safety, or, if the app is ever transferred to a new operator, to that operator under this policy, with notice to you.",
         ],
       },
@@ -104,6 +106,7 @@ const legal: LegalCopy = {
         points: [
           "Your account and content: until you delete them or your account.",
           "When you delete your account: your profile, content, messages you sent, friendships, files and Yumi are deleted from our active database and storage straight away. Copies may remain in our provider’s encrypted backups for a short time, normally no longer than 30 days, before they are overwritten.",
+          "Every night we make one encrypted copy of the database and its files, so that a fault can’t lose your words. Each copy is deleted after 14 days, or after 28 while something looks wrong with them, so what you delete is gone from all of them within about 30 days. The key that opens them isn’t kept on our servers. For the same time a one-way code of a deleted account’s ID is kept beside them, so that restoring a copy doesn’t bring the account back.",
           "Shared caches of word translations and pronunciations are kept to speed up lookups; they are stored by word, not by person.",
           "Server logs are kept by our providers for short periods under their own retention settings.",
           "Content sent to Gemini is retained by Google under its own terms.",

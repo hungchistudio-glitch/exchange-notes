@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import { memo, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 
+import useMenuKeys from "@/hooks/useMenuKeys";
 import type { TranslationDictionary } from "@/lib/i18n/types";
 import type { LanguageCode } from "@/lib/languages";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
@@ -122,6 +123,18 @@ export default function BookWheel({
     window.setTimeout(() => (index === null ? onClose() : onChoose(index)), 460);
   };
 
+  const wheelRef = useRef<HTMLDivElement>(null);
+  useMenuKeys(wheelRef, true, () => close(null));
+  /* A card the arrows have reached comes round to the front, by the shorter way. */
+  const face = (i: number) => {
+    if (drag.current) return;
+    cancelAnimationFrame(frame.current);
+    velocity.current = 0;
+    const front = -i * step;
+    angle.current = front + Math.round((angle.current - front) / 360) * 360;
+    write();
+  };
+
   const onPointerDown = (event: ReactPointerEvent) => {
     cancelAnimationFrame(frame.current);
     velocity.current = 0;
@@ -172,6 +185,8 @@ export default function BookWheel({
 
   return (
     <div
+      ref={wheelRef}
+      tabIndex={-1}
       className={styles.wheel}
       data-open={open ? "true" : "false"}
       onPointerDown={onPointerDown}
@@ -199,6 +214,7 @@ export default function BookWheel({
                 transform: `rotateY(${open ? (i * step).toFixed(2) : (i * 2).toFixed(2)}deg)`,
                 transitionDelay: `${open ? i * 22 : (count - i) * 12}ms`,
               } as CSSProperties}
+              onFocus={() => face(i)}
               onClick={(event) => event.preventDefault()}
               onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") {

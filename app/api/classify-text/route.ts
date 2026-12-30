@@ -6,7 +6,6 @@ import {
   type LanguageCode,
 } from "@/lib/languages";
 import { getServerInterfaceLanguage } from "@/lib/preferences/serverPreferences";
-import { DETECTION_CONFIDENCE_FLOOR, detectLanguage } from "@/lib/languageDetection";
 import { classifyQueryKind } from "@/lib/lexicon/queryKind";
 import { normalizeQuery } from "@/lib/lexicon/normalize";
 import { tidyChineseDeep } from "@/lib/chinese/tidyChinese";
@@ -24,9 +23,10 @@ import { rememberIpa } from "@/lib/pronunciation/ipaSource";
 import { pocketKeyFrom, userForPocketKey } from "@/lib/pocket/keys";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
-import type { LanguageRoles } from "@/lib/lexicon/languageRouting";
+import { ownLanguages, type LanguageRoles } from "@/lib/lexicon/languageRouting";
 import type { LexiconEntry, LexiconQueryKind } from "@/lib/lexicon/types";
 import { isLexiconEntry, readInsight } from "@/lib/lexicon/types";
+import { isListedWord, languageOfSpelling } from "@/lib/vocabulary/handWritten";
 import { lookupOffline } from "@/lib/vocabulary/offlineLookup";
 import { builtinIpa } from "@/lib/pronunciation/builtinIpa";
 import {
@@ -325,9 +325,9 @@ type ResolvedLookup = {
   /** "memory", "shared", "offline", or the model id that produced it. */
   origin: string;
   /**
-   * Whether a model produced this. Offline fallbacks carry canned template
-   * sentences, so they are returned but never cached — otherwise a momentary
-   * Gemini outage would outlive itself in every cache layer.
+   * Whether a model produced this. An offline answer has no example and says
+   * less, so it is returned but never cached — otherwise a momentary Gemini
+   * outage would outlive itself in every cache layer.
    */
   fromModel: boolean;
   /**
@@ -894,16 +894,16 @@ export async function POST(request: Request) {
       headLanguage?: unknown;
       explainLanguage?: unknown;
     };
-    const query = normalizeQuery(body.text ?? "");
+    const asked = normalizeQuery(body.text ?? "");
 
-    if (!query) {
+    if (!asked) {
       return NextResponse.json(
         { error: "Please provide a word or phrase to look up.", code: "empty" },
         { status: 400 },
       );
     }
 
-    if (query.length > MAX_QUERY_LENGTH) {
+    if (asked.length > MAX_QUERY_LENGTH) {
       return NextResponse.json(
         {
           error: `Please keep it under ${MAX_QUERY_LENGTH} characters.`,
@@ -914,15 +914,17 @@ export async function POST(request: Request) {
     }
 
     const roles = await readLanguageRoles(supabase, userId);
+    // Again, now that it is known whether this reader's 学校 is Japanese.
+    const query = normalizeQuery(body.text ?? "", ownLanguages(roles));
 
     /*
      * Detected here as well as on the device, and for a different reason.
      * The client detects to decide what to show while it waits; this
      * detection is a hint inside the prompt, so it has to be computed where
      * the prompt is built rather than trusted from a request body that any
-     * caller can write.
+     * caller can write, and where the dictionaries can overrule it.
      */
-    const detection = detectLanguage(query);
+    const detected = languageOfSpelling(query, roles);
     const chosenHead = isLanguageCode(body.headLanguage)
       ? body.headLanguage
       : null;
@@ -944,10 +946,7 @@ export async function POST(request: Request) {
       query,
       roles,
       chosenHead,
-      detected:
-        detection.language && detection.confidence >= DETECTION_CONFIDENCE_FLOOR
-          ? detection.language
-          : null,
+      detected,
       kind,
       explainLanguage,
     });
@@ -962,6 +961,10 @@ export async function POST(request: Request) {
       resolved.result.termLanguage,
     );
 
+    // Said by this server and not kept with the answer: it is about the lists it has today.
+    const { queryLanguage } = resolved.result;
+    const queryListed = queryLanguage ? isListedWord(query, queryLanguage) : false;
+
     return NextResponse.json(
       {
         /*
@@ -971,9 +974,10 @@ export async function POST(request: Request) {
          */
         ...tidyChineseDeep(resolved.result),
         ...(builtinTermIpa ? { termIpa: builtinTermIpa } : {}),
-        // Tells the client this is the offline dictionary's canned example
-        // rather than a real one, so it can say so and offer a retry instead
-        // of passing the degraded copy off as a normal result.
+        ...(queryListed ? { queryListed } : {}),
+        // Tells the client this is the offline dictionary's answer, so it
+        // can say so and offer a retry instead of passing it off as a normal
+        // result.
         degraded: !resolved.fromModel,
         ...(resolved.fromModel
           ? {}

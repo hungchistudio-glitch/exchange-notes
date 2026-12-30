@@ -7,7 +7,7 @@ import { Undo2 } from "lucide-react";
 import ConversationRow from "@/components/messages/ConversationRow";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import {
-  listConversationSummaries,
+  listArchivedConversations,
   unhideConversationForUser,
   type ConversationSummary,
 } from "@/lib/friends";
@@ -41,11 +41,7 @@ export default function ArchivedConversations() {
       setCurrentUserId(session.user.id);
 
       try {
-        const rows = await listConversationSummaries(
-          supabase,
-          session.user.id,
-          "archived",
-        );
+        const rows = await listArchivedConversations(supabase);
         if (isMounted) setSummaries(rows);
       } catch (error) {
         if (isMounted) {

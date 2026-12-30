@@ -36,6 +36,8 @@ export default function PwaInstallOverlay({ open, onClose, children }: PwaInstal
       <section
         role="dialog"
         aria-modal="true"
+        /* Its card has two headings, one after the other: the sheet keeps one name. */
+        aria-label={t.pwa.settingsRowTitle}
         {...motion.panelProps}
         className={`${motion.panelClassName} relative z-10 w-full max-w-md touch-pan-y overflow-y-auto overscroll-contain rounded-t-[30px] bg-surface px-6 pb-[max(28px,env(safe-area-inset-bottom))] text-black shadow-sheet sm:rounded-[30px] sm:pt-8 sm:shadow-2xl`}
         style={{

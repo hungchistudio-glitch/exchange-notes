@@ -44,6 +44,13 @@ describe("Chinese and Japanese typesetting", () => {
     expect(ruleBody(":lang(zh), :lang(ja)")).toMatch(/font-synthesis-style:\s*none\s*;/);
   });
 
+  it("draws the Latin in a line, and its ’, in the Latin face", () => {
+    // Noto Sans TC's own ’ is a whole character wide: "Let’ s begin".
+    const stacks = [...globals.matchAll(/--font-(sans|serif|cjk):\s*([^;]+);/g)];
+    expect(stacks.map(([, name]) => name).sort()).toEqual(["cjk", "sans", "serif"]);
+    for (const [, name, stack] of stacks) expect(stack, name).toMatch(/^var\(--font-latin-face\), var\(--cjk-sans\)$/);
+  });
+
   it("is not undone by another stylesheet", () => {
     const files = [...cssFiles(join(process.cwd(), "app")), ...cssFiles(join(process.cwd(), "components"))];
     for (const file of files) {

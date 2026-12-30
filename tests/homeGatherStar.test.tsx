@@ -21,7 +21,6 @@ vi.mock("@/lib/speech", async (original) => ({
 vi.mock("@/components/home/yumi/YumiRingOverlay", () => ({ default: ({ children }: { children: React.ReactNode }) => <div data-testid="ring">{children}</div> }));
 vi.mock("@/components/home/yumi/YumiHomeStage", () => ({ default: () => null }));
 vi.mock("@/components/lexicon/UniversalSearchField", () => ({ default: () => null }));
-vi.mock("@/components/pwa/HomeInstallPrompt", () => ({ default: () => null }));
 vi.mock("@/components/tutorial/TutorialLauncher", () => ({ default: () => null }));
 vi.mock("@/components/cosmic/CommandDeck", () => ({ default: () => <div data-testid="deck" /> }));
 vi.mock("@/contexts/VocabularyContext", () => ({ useVocabulary: () => ({ items: [], loading: false }) }));

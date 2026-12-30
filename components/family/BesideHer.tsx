@@ -100,6 +100,8 @@ export default function BesideHer({ beside, resting, ripe, shown, place = "home"
       className={`${styles.petKey}${className ? ` ${className}` : ""}`}
       data-place={place}
       data-shown={shown && !origin}
+      /* On Home the letter capsules drift round it, as round the rest. */
+      data-yumi-protected={place === "home" ? "" : undefined}
       aria-label={label}
       aria-haspopup={worn ? "dialog" : undefined}
       aria-expanded={worn ? !!origin : undefined}

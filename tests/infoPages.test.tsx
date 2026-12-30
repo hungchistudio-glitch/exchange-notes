@@ -4,6 +4,7 @@ import InfoPage, { INFO_CONTACT_EMAIL, type InfoPageKind } from "@/components/in
 import HelpSettingsPage from "@/app/(protected)/profile/help/page";
 import { getInterfaceLanguage, setInterfaceLanguage } from "@/lib/appPreferences";
 import * as i18n from "@/lib/i18n";
+import { KEPT_DAYS, KEPT_DAYS_AFTER_A_FALL } from "@/lib/backup/nightly";
 import { formatEffective, LEGAL_EFFECTIVE_DATE, loadLegalCopy } from "@/lib/legal";
 import { getInterfaceLanguageMeta } from "@/lib/languages";
 import { buildSettingsSearchIndex, matchSettingsEntries } from "@/components/settings/settingsSearchIndex";
@@ -216,6 +217,29 @@ describe("the privacy policy and terms", () => {
       expect(text).toMatch(/Gemini/);
       expect(text).toMatch(/18/);
       expect(text).toMatch(/Supabase/);
+    }
+  });
+
+  /* hooks/useVocabularyLanguageFill.ts and hooks/useVocabularyExampleFill.ts:
+     nobody presses anything for these, so the page has to say it. */
+  it("says that kept words are sent in the background to be filled in, in every language", async () => {
+    const background = /in the background|在背景|en segundo plano|en arrière-plan|in background|バックグラウンドで|백그라운드에서/;
+    for (const language of i18n.TRANSLATION_LANGUAGES) {
+      const { sections } = (await loadLegalCopy(language)).privacy;
+      const ai = sections.find((section) => section.title.includes("Gemini"));
+      expect(ai?.body?.filter((paragraph) => background.test(paragraph)), language).toHaveLength(1);
+    }
+  });
+
+  it("says how long a nightly copy is kept, as the code keeps it, in every language", async () => {
+    for (const language of i18n.TRANSLATION_LANGUAGES) {
+      const { sections } = (await loadLegalCopy(language)).privacy;
+      const copies = sections.flatMap((section) => section.points ?? []).filter((point) => new RegExp(`(?<!\\d)${KEPT_DAYS}(?!\\d)`).test(point));
+      expect(copies, language).toHaveLength(1);
+      expect(copies[0], language).toMatch(new RegExp(`(?<!\\d)${KEPT_DAYS_AFTER_A_FALL}(?!\\d)`));
+      // What was deleted is gone from every copy within what the page promises.
+      expect(KEPT_DAYS_AFTER_A_FALL).toBeLessThanOrEqual(30);
+      expect(copies[0], language).toMatch(/30/);
     }
   });
 

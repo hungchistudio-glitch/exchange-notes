@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import MessagesHub from "@/components/messages/MessagesHub";
@@ -11,12 +11,14 @@ import { keepConversation, keptWhen, readConversation, readConversationList } fr
  * and opens on it; a failed read with a copy on screen is not an error.
  */
 
-const state = vi.hoisted(() => ({ requests: vi.fn(), rows: vi.fn(), auth: vi.fn() }));
+const state = vi.hoisted(() => ({
+  requests: vi.fn(), rows: vi.fn(), auth: vi.fn(),
+  /** The live connection, told that it has joined. */
+  join: (() => {}) as () => void,
+}));
 vi.mock("@/contexts/InterfaceModeContext", () => ({ useInterfaceMode: () => ({ isCosmic: false }) }));
 vi.mock("@/lib/friends", () => ({
-  listIncomingRequests: state.requests,
-  listConversationSummaries: state.rows,
-  getArchivedConversationCount: vi.fn().mockResolvedValue(0),
+  readMessagesHome: async () => ({ incoming: await state.requests(), rows: await state.rows(), archived: 0 }),
   respondToRequest: vi.fn(),
   hideConversationForUser: vi.fn(),
   setConversationMuted: vi.fn(),
@@ -26,7 +28,13 @@ vi.mock("@/lib/supabase/client", () => ({
     auth: { getSession: state.auth },
     removeChannel: vi.fn().mockResolvedValue("ok"),
     channel: () => {
-      const api = { on: () => api, subscribe: () => api };
+      const api = {
+        on: () => api,
+        subscribe: (told: (status: string) => void) => {
+          state.join = () => told("SUBSCRIBED");
+          return api;
+        },
+      };
       return api;
     },
   }),
@@ -76,9 +84,9 @@ describe("Messages without a network", () => {
     state.requests.mockRejectedValue(new TypeError("Failed to fetch"));
     state.rows.mockRejectedValue(new TypeError("Failed to fetch"));
     render(<MessagesHub />);
-    await settle();
 
-    expect(screen.getByText("Kept Friend")).toBeInTheDocument();
+    expect(await screen.findByText("Kept Friend")).toBeInTheDocument();
+    await settle();
     expect(screen.queryByText("Couldn't load your conversations.")).not.toBeInTheDocument();
     log.mockRestore();
   });
@@ -94,9 +102,8 @@ describe("Messages without a network", () => {
     state.requests.mockRejectedValue(new TypeError("Failed to fetch"));
     state.rows.mockRejectedValue(new TypeError("Failed to fetch"));
     render(<MessagesHub />);
-    await settle();
 
-    expect(screen.getByText(/showing the copy saved today,/)).toBeInTheDocument();
+    expect(await screen.findByText(/showing the copy saved today,/)).toBeInTheDocument();
     log.mockRestore();
   });
 
@@ -121,6 +128,50 @@ describe("Messages without a network", () => {
     await settle();
 
     expect(screen.getByText("Couldn't load your conversations.")).toBeInTheDocument();
+    log.mockRestore();
+  });
+
+  /* It said both: that the list could not be read, and "start your first
+     conversation" under it (Chi, 2026-12-29). */
+  it.each(["recent", "friends", "requests"])("does not call a list it could not read empty (%s), and asks again when told to", async (tab) => {
+    sessionStorage.setItem("exchange-notes-messages-hub", JSON.stringify({ tab, query: "", scrollTop: 0 }));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    state.rows.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    render(<MessagesHub />);
+    await settle();
+    const empty = /Start your first conversation|No learning partners yet|No incoming requests/;
+    expect(screen.queryByText(empty)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Find friends" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await settle();
+    expect(screen.queryByText("Couldn't load your conversations.")).toBeNull();
+    expect(screen.getByText(empty)).toBeInTheDocument();
+    log.mockRestore();
+  });
+
+  /* The live connection asks again as it joins, and the page said "loading"
+     until that had failed as well: a quarter of a minute (2026-12-29). */
+  it("says so at the first failure, and shows the list when the next answer brings it", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    let fail = () => {};
+    let answer = () => {};
+    state.rows
+      .mockImplementationOnce(() => new Promise((_, no) => { fail = () => no(new TypeError("Failed to fetch")); }))
+      .mockImplementationOnce(() => new Promise((yes) => { answer = () => yes([]); }));
+    state.requests.mockResolvedValue([request("Late Friend")]);
+    render(<MessagesHub />);
+    await settle();
+    act(() => state.join());
+    fail();
+    await settle();
+    expect(screen.getByText("Couldn't load your conversations.")).toBeInTheDocument();
+    expect(state.rows).toHaveBeenCalledTimes(2);
+
+    answer();
+    await settle();
+    expect(screen.queryByText("Couldn't load your conversations.")).toBeNull();
+    expect(screen.getByText("Late Friend")).toBeInTheDocument();
     log.mockRestore();
   });
 

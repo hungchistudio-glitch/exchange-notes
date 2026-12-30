@@ -260,7 +260,7 @@ export default function VocabularyDetailSheet({
               ))}
             </div>
 
-            {(item.example_sentence || item.translated_example) && (
+            {(sides.primary.example || sides.secondary.example) && (
               <div className="mt-3">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-ink-faint">

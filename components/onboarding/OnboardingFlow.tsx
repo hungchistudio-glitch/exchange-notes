@@ -206,7 +206,7 @@ export default function OnboardingFlow({
         <span className="h-9 w-9" />
       </div>
 
-      <div className="flex flex-1 flex-col px-6 pb-10 pt-4 sm:px-8">
+      <div className="flex flex-1 flex-col px-6 pt-4 sm:px-8">
         {step === "languages" && (
           <LanguagesStep
             nativeLanguage={nativeLanguage}

@@ -10,7 +10,7 @@ import { THROW_LAPSE_MS, takeCapsuleThrow } from "@/lib/home/capsuleThrow";
 import { onCookieGatherRequest } from "@/lib/home/cookieGather";
 import { floatingCopy } from "@/lib/home/floatingCopy";
 import { returnHomeFromSearch } from "@/lib/home/homeMoments";
-import { clamp, collide, easeOff, keepOff, scatter, type Drifter, type Rect } from "@/lib/home/floatingPhysics";
+import { clamp, collide, easeOff, keepOff, scatter, settle, type Drifter, type Rect } from "@/lib/home/floatingPhysics";
 import { getServerShownTip, getShownTip, subscribeToCoach } from "@/lib/home/tutorialCoach";
 import { deviceTilt, shakeReader, watchDeviceMotion } from "@/lib/home/deviceMotion";
 import { littleOnesNow, YUMI_FLOOR_RIPPLE } from "@/lib/home/floorRipple";
@@ -27,7 +27,7 @@ import styles from "./FloatingCookies.module.css";
 
 /* `homing`: knocked about by a tilt or a shake, and drifting back to its
    own place around her once the phone is still again. */
-type Particle = Drifter & { index: number; homing?: boolean };
+type Particle = Drifter & { index: number; homing?: boolean; /** How much of it is seen: fading where there is no room for it. */ shown?: number };
 type Drag = { id: number; cookie: Cookie; startX: number; startY: number; x: number; y: number; time: number; moved: boolean };
 const PLACES = [[.19,.315],[.82,.32],[.16,.53],[.82,.55],[.68,.23],[.14,.83],[.87,.85],[.45,.29],[.9,.66],[.08,.665],[.8,.435],[.33,.92]];
 const SIZES = [55,45,53,47,35,34,38,30,33,31,40,28];
@@ -301,6 +301,8 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
     let views: CapsuleView[] = [];
     let calmAt = 0;
     let hint: { id: string; x: number; y: number } | null = null;
+    /* While nothing may move: what they were last placed for. */
+    let settledFor: { things: string; size: string; inHand?: string } | null = null;
     /* The paper's light, by the reader's clock, read once a minute. */
     let lightMinute = -1;
     let lightField: CapsuleField | null = null;
@@ -400,7 +402,8 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
         }
         const rows = state.cookies.slice(0, 12);
         const ids = new Set(rows.map(row => row.id));
-        const moving = idle && !state.paused && !reduced.matches && !gather.current;
+        const fixed = state.paused || reduced.matches;
+        const moving = idle && !fixed && !gather.current;
         const tilt = deviceTilt.live && Math.hypot(deviceTilt.x, deviceTilt.y) > 0.035 ? deviceTilt : null;
         const pull = moving && tilt ? { x: tilt.x, y: tilt.y } : null;
         const shaken = jolts.take();
@@ -426,7 +429,8 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
             bodies.current.set(cookie.id, body);
           }
           const held = drag.current?.cookie.id === cookie.id;
-          if (!held && idle && !state.paused && !reduced.matches) {
+          body.must = hint?.id === cookie.id || buttons.current.get(cookie.id) === document.activeElement;
+          if (!held && idle && !fixed && !body.out) {
             if (gather.current) {
               const angle = index * Math.PI * 2 / rows.length;
               const radius = 70 + (index % 2) * 40;
@@ -464,15 +468,29 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
             }
             body.x += body.vx * dt; body.y += body.vy * dt;
           }
-          if (!held && idle) {
+          if (!held && idle && !fixed) {
             const home = { x: PLACES[index][0] * width, y: PLACES[index][1] * height };
-            const reach = gather.current || now < calmAt ? 0 : state.paused || reduced.matches ? 1 : 1 - Math.exp(-dt * FLIGHT_PACE);
-            const flying = keepOff(body, obstacles, width, height, home, reach);
+            const reach = gather.current || now < calmAt ? 0 : 1 - Math.exp(-dt * FLIGHT_PACE);
+            const flying = keepOff(body, obstacles, width, height, home, reach, Array.from(bodies.current.values()));
             if (flying) activeAt = now;
           }
         });
         const particles = Array.from(bodies.current.entries());
-        if (idle && !state.paused && !reduced.matches) {
+        if (idle && fixed) {
+          /* Nothing may be seen to move: looked at again only when something
+             they keep clear of is somewhere else, or one has been let go. */
+          const little = littleOnesNow(), size = `${width} ${height}`, inHand = drag.current?.cookie.id;
+          const things = `${size} ${inHand} ${little.length} ${particles.map(([id]) => id)} ${obstacles.map(({ left, top, right, bottom }) => [left, top, right, bottom].map(side => Math.round(side / 4)))}`;
+          if (things !== settledFor?.things) {
+            for (const [id, body] of particles) {
+              if (settledFor && settledFor.size !== size) body.spot = { x: PLACES[body.index][0] * width, y: PLACES[body.index][1] * height };
+              else if (!settledFor || settledFor.inHand === id) body.spot = { x: body.x, y: body.y };
+            }
+            settle(particles.map(([, body]) => body), [...obstacles, ...little.map(({ x, y, halfWidth, halfHeight }) => ({ left: x - halfWidth, right: x + halfWidth, top: y - halfHeight, bottom: y + halfHeight }))], width, height, bodies.current.get(inHand ?? ""));
+            settledFor = { things, size, inHand };
+          }
+        } else settledFor = null;
+        if (idle && !fixed) {
           for (let i = 0; i < particles.length; i++) for (let j = i + 1; j < particles.length; j++) {
             collide(particles[i][1], particles[j][1], drag.current?.cookie.id === particles[i][0], drag.current?.cookie.id === particles[j][0]);
           }
@@ -545,6 +563,9 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
         for (const [id, body] of particles) {
           const button = buttons.current.get(id);
           if (!button) continue;
+          const there = body.out ? 0 : 1;
+          body.shown = fixed ? there : there + ((body.shown ?? there) - there) * Math.exp(-dt * 7);
+          if (button.hasAttribute("data-out") !== !there) button.toggleAttribute("data-out", !there);
           const x = idle ? body.x : (body.index % 2 ? width - 18 : 18);
           const y = idle ? body.y : 75 + Math.floor(body.index / 2) * 90;
           const cookie = cookieById.get(id);
@@ -554,7 +575,7 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
               id, x, y, size: SIZES[variant], tone: variant % 4, glyph: glyphRef.current(cookie),
               /* The beads' own opacities: a little back for the far ones,
                  faint while a search answer is up, and only the first four. */
-              alpha: (idle ? (hint?.id === id ? 1 : variant > 6 ? 0.9 : 0.95) : body.index < 4 ? 0.15 : 0) * (throwAlpha.get(id) ?? 1),
+              alpha: (idle ? (hint?.id === id ? 1 : variant > 6 ? 0.9 : 0.95) : body.index < 4 ? 0.15 : 0) * (throwAlpha.get(id) ?? 1) * body.shown,
               vx: idle ? body.vx : 0, vy: idle ? body.vy : 0,
               eatenAt: consumed.current.get(id),
               feedTo: feedTargets.current.get(id) ?? null,

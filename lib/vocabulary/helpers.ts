@@ -1,3 +1,4 @@
+import { foldHan } from "@/lib/chinese/tidyChinese";
 import type { VocabularyItem } from "@/lib/types/app";
 
 const INTERACTION_STORAGE_KEY = "vocabulary-interactions-v1";
@@ -152,10 +153,22 @@ export function recordInteractions(
   }
 }
 
+/*
+ * What a text was read as last time. Folding characters takes a few
+ * microseconds, and the library's search asks for every text of every word
+ * again at each letter typed.
+ */
+const readAs = new Map<string, string>();
+const MOST_KEPT = 8_000;
+
 export function normalizeVocabularyText(value: string | null | undefined) {
-  return (value ?? "")
-    .normalize("NFKC")
-    .trim()
-    .replace(/\s+/g, " ")
-    .toLocaleLowerCase();
+  const text = value ?? "";
+  const known = readAs.get(text);
+  if (known !== undefined) return known;
+
+  // 学校 finds 學校, and the other way about (lib/chinese/tidyChinese.ts).
+  const read = foldHan(text.normalize("NFKC").trim().replace(/\s+/g, " ")).toLocaleLowerCase();
+  if (readAs.size >= MOST_KEPT) readAs.clear();
+  readAs.set(text, read);
+  return read;
 }

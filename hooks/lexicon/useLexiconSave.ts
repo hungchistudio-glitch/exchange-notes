@@ -79,7 +79,7 @@ export default function useLexiconSave({
     const { entry, languages } = result;
 
     const main = {
-      term: canonicalTerm(result.query, entry.term),
+      term: canonicalTerm(result.query, entry.term, languages.sourceLanguage),
       translation: entry.translation,
       partOfSpeech: entry.partOfSpeech,
       termExample: entry.termExample,

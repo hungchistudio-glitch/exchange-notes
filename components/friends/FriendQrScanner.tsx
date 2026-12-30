@@ -237,7 +237,7 @@ export default function FriendQrScanner({
         {scanning ? (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-8 rounded-2xl border-2 border-white/80"
+            className="over-lens pointer-events-none absolute inset-8 rounded-2xl border-2 border-white/80"
           />
         ) : (
           <button

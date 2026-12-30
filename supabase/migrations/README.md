@@ -380,3 +380,27 @@ the file's header), and each file was first run on production with its test
 (`supabase/tests/first_egg.sql`, `review_pays.sql`, `games_own_words.sql`) in a
 transaction that rolled back. They are applied the way `avatars_not_listed` was:
 `supabase db query`, one transaction, their own row in `schema_migrations`.
+
+Nine of 2026-12-29 (Chi: 照推薦做; for the launch, 2026-12-30: 確認無誤後，做正式版及合併上線)
+go in before the merge, in the order of their names. The page before them goes
+on as it was:
+
+- `20261229120000_late_reviews`: an answer given with no signal, sent when there
+  is one. The two functions it widens still answer to the arguments they had.
+- `20261229130000_message_meaning`: one column, null on every row there is.
+- `20261229140000_made_by_hand`: what production had and this directory did not.
+  There it changes nothing.
+- `20261229150000_nightly_backup`: three functions only the server may call, and
+  the job that knocks at the route the merge brings.
+- `20261229160000_where_visits_come_from` and
+  `20261229180000_messages_in_one_answer`: **the new pages need them there**, the
+  owner's numbers the first and Messages the second.
+- `20261229170000_owner_watch`: a table of the server's own.
+- `20261229190000_clues_that_give_nothing_away` and
+  `20261229200000_last_answer_known`: rows only. The second comes after
+  `late_reviews`, or an answer given in between would be missing.
+
+First all nine were run on production in one transaction that rolled back, and
+what `public.backup_structure()` said of it there was compared with a database
+made from this directory: not a line apart. That is the comparison to make from
+now on. They are applied as those three were.

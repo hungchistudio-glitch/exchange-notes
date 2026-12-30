@@ -1,4 +1,4 @@
-import { FRAME_MESSAGE, frameSource } from "@/lib/frame/phoneFrame";
+import { FRAME_ASKED_HEADER, FRAME_MESSAGE, frameSource } from "@/lib/frame/phoneFrame";
 
 /*
  * The shell a computer or a tablet is given for every page (lib/frame/phoneFrame.ts):
@@ -13,9 +13,10 @@ const escapeHtml = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export function GET(request: Request) {
-  const url = new URL(request.url);
-  const src = frameSource(url.searchParams.get("src"));
-  const look = url.searchParams.get("look") === "cosmic" ? "cosmic" : "standard";
+  const address = new URL(request.url).searchParams;
+  const asked = address.has("src") ? address : new URLSearchParams(request.headers.get(FRAME_ASKED_HEADER) ?? "");
+  const src = frameSource(asked.get("src"));
+  const look = asked.get("look") === "cosmic" ? "cosmic" : "standard";
   const html = `<!doctype html>
 <html lang="en">
 <head>

@@ -1,0 +1,115 @@
+/*
+  The keys of a review, at the foot of the screen (ReviewKeys.tsx; Chi,
+  2026-12-29). The dock's own place, width, corner and material, so what the
+  dock leaves is taken over rather than left empty.
+*/
+.foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  margin-top: auto;
+  padding: 14px 12px calc(env(safe-area-inset-bottom) + var(--dock-lift));
+  /* Only the keys take a press; the page behind the foot's edges keeps its own. */
+  pointer-events: none;
+}
+
+/* The card goes away under the keys rather than being cut by them. */
+.foot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, var(--surface) 62%, transparent);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .foot::before {
+  background: linear-gradient(to top, var(--background) 62%, transparent);
+}
+
+.bar {
+  pointer-events: auto;
+  max-width: 36rem;
+  margin-inline: auto;
+  padding: 7px;
+  border: 1px solid var(--dock-line);
+  border-radius: 28px;
+  background: var(--dock-surface);
+  box-shadow: var(--dock-shadow);
+}
+
+.said {
+  max-width: 36rem;
+  margin: 0 auto 8px;
+  padding-inline: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* The one key and the four stand in the same box, so nothing above moves. */
+.reveal,
+.grades {
+  min-height: 58px;
+}
+
+.reveal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  border-radius: 20px;
+  font-size: 1rem;
+  font-weight: 600;
+  touch-action: manipulation;
+  transition: scale 160ms var(--ease-out, ease-out);
+}
+.reveal:active { scale: 0.985; }
+
+.grades {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+/*
+  Its rise, its depth and its give under a finger are [data-review-grade]'s
+  in app/globals.css. The words are measured against the width of the screen
+  as well as the reader's text size: four to a row is what they have.
+*/
+.grade {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 8px 3px 9px;
+  border-radius: 20px;
+  text-align: center;
+  touch-action: manipulation;
+}
+.grade:disabled { opacity: 0.45; }
+.grade[data-picked] { opacity: 1; }
+
+.label {
+  max-width: 100%;
+  font-size: min(0.9375rem, 3.9vw);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.back {
+  max-width: 100%;
+  font-size: min(0.75rem, 3.25vw);
+  font-weight: 500;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { transition: none; }
+}

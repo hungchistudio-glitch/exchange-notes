@@ -1,5 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { ProfileLanguagePair } from "@/lib/languages";
+
+import { detectLanguage } from "@/lib/languageDetection";
+import {
+  LANGUAGES,
+  type LanguageCode,
+  type ProfileLanguagePair,
+  type WritingScript,
+} from "@/lib/languages";
 
 /*
  * Yumi's language layer, client side.
@@ -87,6 +94,8 @@ export type DetectedPhrase = {
 export type MessageAnalysis = {
   messageId: number;
   status: AnalysisStatus;
+  /** The whole message, in the reader's language. Null on what was read before 2026-12-29. */
+  meaning: string | null;
   tone: string | null;
   toneConfidence: ToneConfidence | null;
   phrases: DetectedPhrase[];
@@ -105,6 +114,7 @@ export type ReplySuggestion = {
 type AnalysisRow = {
   message_id: number;
   status: AnalysisStatus;
+  meaning: string | null;
   tone: string | null;
   tone_confidence: ToneConfidence | null;
 };
@@ -138,7 +148,7 @@ export async function listAnalysisForMessages(
 
   const { data: analysisRows, error: analysisError } = await supabase
     .from("message_language_analysis")
-    .select("message_id, status, tone, tone_confidence")
+    .select("message_id, status, meaning, tone, tone_confidence")
     .eq("user_id", userId)
     .eq("learning_language", learningLanguage)
     .eq("native_language", nativeLanguage)
@@ -150,6 +160,7 @@ export async function listAnalysisForMessages(
     byMessageId.set(row.message_id, {
       messageId: row.message_id,
       status: row.status,
+      meaning: row.meaning,
       tone: row.tone,
       toneConfidence: row.tone_confidence,
       phrases: [],
@@ -186,84 +197,24 @@ export async function listAnalysisForMessages(
   return byMessageId;
 }
 
-/* =========================================================
-   Holding off, across the whole app
-
-   On 2026-09-25 the daily quota ran out while a conversation was open, and
-   the screen asked about the next message, and the next — eleven requests
-   in four seconds, every one refused. Every new message that arrived then
-   sent the whole backlog out again.
-
-   The route now answers "not until …" when asking is pointless, and this
-   remembers it: in memory for this page, and in localStorage so that
-   reopening the app does not start the backlog over. Until the time
-   passes, no conversation asks; after it, the next one opened fills in its
-   cards as it always did.
-   ========================================================= */
-
-const PAUSE_KEY = "exchange-notes:message-analysis-paused-until";
-
-/** Used when a request fails without saying how long to wait. */
-export const ANALYSIS_FALLBACK_PAUSE_MS = 2 * 60 * 1000;
-
-let pausedUntilMemory = 0;
-
-/** When asking may start again, or 0 when it may start now. */
-export function messageAnalysisPausedUntil(now: number = Date.now()): number {
-  let until = pausedUntilMemory;
-
-  if (!until) {
-    try {
-      until = Number(window.localStorage.getItem(PAUSE_KEY) ?? 0) || 0;
-      pausedUntilMemory = until;
-    } catch {
-      /* No storage (private mode, a test): memory alone is enough. */
-    }
-  }
-
-  return until > now ? until : 0;
-}
-
-export function pauseMessageAnalysis(until: number) {
-  if (!Number.isFinite(until) || until <= Date.now()) return;
-  pausedUntilMemory = Math.max(pausedUntilMemory, until);
-
-  try {
-    window.localStorage.setItem(PAUSE_KEY, String(pausedUntilMemory));
-  } catch {
-    /* As above. */
-  }
-}
-
-export function resetMessageAnalysisPauseForTests() {
-  pausedUntilMemory = 0;
-  try {
-    window.localStorage.removeItem(PAUSE_KEY);
-  } catch {
-    /* As above. */
-  }
+/** Whether there is anything to show: what it says, or a phrase from it. */
+export function saysSomething(analysis: MessageAnalysis | undefined): analysis is MessageAnalysis {
+  return analysis?.status === "ready" && (analysis.meaning !== null || analysis.phrases.length > 0);
 }
 
 export type MessageAnalysisOutcome =
   | { kind: "analysis"; analysis: MessageAnalysis }
-  /** Stop asking about anything until `until`. */
-  | { kind: "paused"; until: number };
+  /** `until`: today's allowance is spent, and when there is more. Null: try again. */
+  | { kind: "failed"; until: number | null };
 
 /**
- * Ask the server to read a message.
+ * Ask the server to read a message, because its reader asked
+ * (Chi, 2026-12-29: 按了才分析).
  *
- * Never throws. A card is enrichment: when it cannot be had, the caller
- * shows nothing and — this is the part that changed — stops asking until
- * the time this returns, instead of moving straight on to the next message.
+ * Never throws: the conversation goes on without a card, and the key that was
+ * pressed says it could not be done and can be pressed again.
  */
-export async function requestMessageAnalysis(
-  messageId: number,
-): Promise<MessageAnalysisOutcome> {
-  const fallback = (): MessageAnalysisOutcome => ({
-    kind: "paused",
-    until: Date.now() + ANALYSIS_FALLBACK_PAUSE_MS,
-  });
-
+export async function requestMessageAnalysis(messageId: number): Promise<MessageAnalysisOutcome> {
   try {
     const response = await fetch("/api/messages/analyze", {
       method: "POST",
@@ -273,20 +224,18 @@ export async function requestMessageAnalysis(
 
     const payload = (await response.json().catch(() => ({}))) as {
       analysis?: MessageAnalysis;
-      pauseUntil?: unknown;
+      until?: unknown;
     };
 
-    if (response.ok && payload.analysis) {
+    if (response.ok && saysSomething(payload.analysis)) {
       return { kind: "analysis", analysis: payload.analysis };
     }
 
-    const until = Number(payload.pauseUntil);
-    return Number.isFinite(until) && until > Date.now()
-      ? { kind: "paused", until }
-      : fallback();
+    const until = Number(payload.until);
+    return { kind: "failed", until: until > Date.now() ? until : null };
   } catch (error) {
     console.warn("Could not analyse this message:", error);
-    return fallback();
+    return { kind: "failed", until: null };
   }
 }
 
@@ -318,25 +267,49 @@ export async function requestReplySuggestions(
   }
 }
 
-/*
- * Which messages are worth asking about at all.
+/** Text in a script: a letter alone ("I", "A") is not yet a word of Latin. */
+const WRITTEN: Record<WritingScript, RegExp> = {
+  latin: /\p{Script=Latin}{2}/u,
+  han: /\p{Script=Han}/u,
+  kana: /[\p{Script=Hiragana}\p{Script=Katakana}]/u,
+  hangul: /\p{Script=Hangul}/u,
+};
+
+/** Kanji alone, and more of it than one compound word: that is Chinese. */
+const HAN_SENTENCE = 5;
+
+/**
+ * How a friend's message offers to be explained: by the small key in its
+ * bubble ("key"), in words under it as well when it is the newest that can
+ * ("words"), or not at all.
  *
- * Checked on the client before spending a request: your own messages are not
- * study material, the encoded cards are already bilingual by construction, and
- * a two-character reply has nothing in it to explain. This is a filter on cost
- * and noise, not on correctness — the route re-checks everything it relies on.
+ * Two people learning each other's language write in both, and the half
+ * written in the reader's own needs no explaining. A different script settles
+ * that, and there is no key; between two languages in Latin letters nothing
+ * does for certain, so the key stays and only the words are left out. The
+ * cards carry their own translations (lib/messages/wordCard.ts).
  */
-export const MINIMUM_ANALYSABLE_LENGTH = 8;
+export function askOffer(
+  body: string,
+  [learning, own]: readonly [LanguageCode, LanguageCode],
+): "none" | "key" | "words" {
+  const text = body.trim();
+  if (text.startsWith("⟧")) return "none";
 
-export function isWorthAnalysing(body: string): boolean {
-  const trimmed = body.trim();
-  if (trimmed.length < MINIMUM_ANALYSABLE_LENGTH) return false;
+  const written = LANGUAGES[learning].scripts.filter((script) => WRITTEN[script].test(text));
+  if (written.length === 0) return "none";
+  if (written.some((script) => !LANGUAGES[own].scripts.includes(script))) return "words";
 
-  // The marker-prefixed encodings — word cards and news cards — carry their own
-  // translations already. See lib/messages/wordCard.ts.
-  if (trimmed.startsWith("⟧")) return false;
+  if (written[0] === "latin") {
+    const seen = detectLanguage(text, [learning, own]);
+    return seen.language === own && !seen.ambiguous ? "key" : "words";
+  }
 
-  return true;
+  /* Chinese and Japanese, and only kanji the two share. */
+  const plainly = WRITTEN.kana.test(text)
+    ? "ja"
+    : (text.match(/\p{Script=Han}/gu) ?? []).length >= HAN_SENTENCE ? "zh-TW" : null;
+  return plainly === own ? "none" : "words";
 }
 
 /** Where a phrase sits in the message text, for underlining it in place. */

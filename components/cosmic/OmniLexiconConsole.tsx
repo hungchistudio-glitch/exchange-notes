@@ -25,6 +25,7 @@ import useLexiconShare from "@/hooks/lexicon/useLexiconShare";
 import useDisplayLanguages from "@/hooks/useDisplayLanguages";
 import useVocabularyFriendPicker from "@/hooks/useVocabularyFriendPicker";
 import useVoiceInput, { type VoiceAudioOutcome } from "@/hooks/useVoiceInput";
+import { awaitsKeeping } from "@/lib/lexicon/awaitsKeeping";
 import { hearText, transcribeSpeech, warmVoiceLookup } from "@/lib/lexicon/voiceLookup";
 import {
   getLanguage,
@@ -94,6 +95,7 @@ export default function OmniLexiconConsole({
   );
   const friendPicker = useVocabularyFriendPicker();
 
+  const consoleRef = useRef<HTMLElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const imageLookup = useLexiconImageLookup({
     onTerm: (term, options) => search.submit(term, "image", options),
@@ -160,8 +162,24 @@ export default function OmniLexiconConsole({
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    // The keyboard would stay up over the answer.
+    formRef.current?.querySelector("input")?.blur();
     search.submit();
   }
+
+  /*
+   * An answer opens under the field. On an iPhone in Safari that was below
+   * the screen, all but its first line, with the core over its keep key
+   * (2026-12-29). So the page comes up to the console as an answer arrives,
+   * once for each, and only when the answer is not all in view already.
+   */
+  const answered = search.status === "ready" && search.result !== null;
+  useEffect(() => {
+    const box = answered ? consoleRef.current : null;
+    if (!box || box.getBoundingClientRect().bottom <= window.innerHeight) return;
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    box.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+  }, [answered]);
 
   /*
    * The placeholder follows the learning language, because the question a
@@ -216,6 +234,7 @@ export default function OmniLexiconConsole({
 
   return (
     <section
+      ref={consoleRef}
       className={styles.console}
       data-state={state}
       aria-label={copy.label}
@@ -350,7 +369,11 @@ export default function OmniLexiconConsole({
       ) : null}
 
       {hasAnswer && (
-        <div className={styles.result}>
+        /* The tour's card stands where the key that keeps the word does, on a
+           screen of any height: a newcomer who had chosen Cosmic could not
+           keep anything until they had left it (2026-12-29). It steps aside
+           for the answer, as on Standard's home. */
+        <div className={styles.result} data-home-search-results="" data-coach-tuck={awaitsKeeping(search, save.stateFor) ? "" : undefined}>
           <LexiconResults
             tone="cosmic"
             search={search}

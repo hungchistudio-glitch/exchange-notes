@@ -1,5 +1,5 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { LanguageCode } from "@/lib/languages";
 import type { LexiconResult, LexiconStatus } from "@/lib/lexicon/types";
@@ -232,6 +232,26 @@ describe("the result view", () => {
     expect(screen.queryByText("Save to vocabulary")).not.toBeInTheDocument();
   });
 
+  /* Chi, 2026-12-29: 「存進單字庫」固定在看得到的地方. What keeps it in view is
+     the strip (.lookup-keep), which has to hold whatever the key turns into,
+     in a card that is not a scroller of its own. */
+  it("keeps the save key, and what it says afterwards, on the strip that stays in view", () => {
+    const { search, save } = harness({});
+    const view = render(<LexiconResults search={search as never} save={save as never} />);
+    const strip = () => view.container.querySelector<HTMLElement>("article [data-lookup-keep]")!;
+    expect(within(strip()).getByRole("button", { name: "Save to vocabulary" })).toBeEnabled();
+    expect(strip().closest("article")!.className).toContain("supports-[overflow:clip]:overflow-clip");
+
+    const kept = harness({ saveState: "saved" });
+    view.rerender(<LexiconResults search={kept.search as never} save={kept.save as never} />);
+    expect(within(strip()).getByRole("link")).toHaveAttribute("href", "/vocabulary");
+
+    const mine = saved("01", "tondre", "割草", "fr");
+    const twice = harness({ saveState: "duplicate", duplicate: mine });
+    view.rerender(<LexiconResults search={twice.search as never} save={twice.save as never} onOpenSaved={vi.fn()} />);
+    expect(within(strip()).getByText("Already in your vocabulary")).toBeInTheDocument();
+  });
+
   it("offers the choice when the language is genuinely unsettled", () => {
     const { search, save } = harness({
       value: result({
@@ -411,6 +431,55 @@ describe("when the day's AI allowance is spent", () => {
       screen.queryByText("Today's free Google AI allowance is used up"),
     ).toBeNull();
     expect(screen.getByText(/Google.s AI is unavailable right now/)).toBeInTheDocument();
+  });
+});
+
+describe("an answer from the dictionary, not the model", () => {
+  const basic = /this is a basic translation/;
+  /* A word kept without an example is given one later (Chi, 2026-12-30). */
+  const later = "If you save it, the AI will add an example sentence when it has time.";
+  const bare = { ...result().entry!, termExample: "", translationExample: "" };
+
+  const show = (value: Partial<LexiconResult>) => {
+    const { search, save } = harness({ value: result({ degraded: true, entry: bare, ...value }) });
+    render(<LexiconResults search={search as never} save={save as never} />);
+  };
+
+  afterEach(() => document.documentElement.removeAttribute("data-ai-off"));
+
+  it("says so, and that a word that is kept gets its example later", () => {
+    show({});
+
+    expect(screen.getByText(basic)).toBeInTheDocument();
+    expect(screen.getByText(later)).toBeInTheDocument();
+  });
+
+  it("says it once the reader's own allowance is spent, and of the phone's own answer", () => {
+    show({ dailyLimitReached: true });
+    expect(screen.getByText(later)).toBeInTheDocument();
+    expect(screen.queryByText(basic)).toBeNull();
+    cleanup();
+
+    show({ onDevice: "final", degraded: false });
+    expect(screen.getByText(later)).toBeInTheDocument();
+  });
+
+  it.each<[string, Partial<LexiconResult>]>([
+    ["of a whole sentence, which is not kept as a card", { kind: "sentence" }],
+    ["while Yumi is still being asked", { onDevice: "pending", degraded: false }],
+    ["of an answer that has one", { entry: result().entry }],
+  ])("does not promise one %s", (_, value) => {
+    show(value);
+
+    expect(screen.queryByText(later)).toBeNull();
+  });
+
+  it("does not promise one where the AI may not be offered", () => {
+    document.documentElement.setAttribute("data-ai-off", "region");
+    show({ dailyLimitReached: true });
+
+    expect(screen.getByText(/Our AI provider doesn.t let us/)).toBeInTheDocument();
+    expect(screen.queryByText(later)).toBeNull();
   });
 });
 

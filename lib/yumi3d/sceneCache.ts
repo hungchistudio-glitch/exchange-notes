@@ -81,8 +81,9 @@ export function takeParkedYumiScene(): ParkedYumiScene | null {
   if (!scene) return null;
 
   /* iOS may drop a background page's WebGL contexts. A lost context draws
-     nothing, so she would come back as a blank screen; build her again. */
-  if (contextLost(scene.canvas)) {
+     nothing, so she would come back as a blank screen; build her again. Her
+     photo (`still`) needs none, and gives way once there is one to be had. */
+  if (contextLost(scene.canvas) !== !!scene.handle.still) {
     scene.handle.dispose();
     return null;
   }

@@ -117,8 +117,12 @@ export default function PageTitle({
         )
       ) : null}
 
-      <div className={`${back ? "mt-2" : ""} flex items-start justify-between gap-4`}>
-        <div className="min-w-0">
+      {/* The key stands beside the title while that leaves it ten rems and its
+          longest word, and under it when it does not: "Mis invitaciones de
+          Yumi" ran into its own key at 360 px, and four keys left "Notizie del
+          giorno" a word to a line (Chi, 2026-12-29). */}
+      <div className={`${back ? "mt-2" : ""} flex flex-wrap items-start justify-between gap-x-4 gap-y-2`}>
+        <div className="min-w-min flex-1 basis-40">
           {/* The small caps read as a HUD's: a status light before them and
               a hairline after, to the edge (Chi, 2026-11-14: 更科幻風格). */}
           {eyebrow ? (

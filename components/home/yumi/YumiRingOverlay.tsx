@@ -12,6 +12,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { BELOW_OFFSET } from "@/hooks/home/useRiseClearOfCoach";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { fill, plural } from "@/lib/i18n/format";
 import { callEvolution } from "@/components/family/evolveCall";
@@ -33,7 +34,7 @@ import { COACH_STEPS } from "@/components/tutorial/TutorialCoach";
 import { getCoachStep, getShownTip } from "@/lib/home/tutorialCoach";
 import { setYumiRingState } from "@/lib/home/yumiRing";
 import { openMicGuide, voiceSignal, voiceStage } from "@/lib/voice/signal";
-import { coveredWhole, makeYumiScene, onRestingBeat, RESTLESS_EVENTS, RESTLESS_FOR_MS, sendAheadFor } from "@/lib/yumi3d/prepareWhenIdle";
+import { coveredWhole, makeHomeYumi, onRestingBeat, RESTLESS_EVENTS, RESTLESS_FOR_MS, sendAheadFor } from "@/lib/yumi3d/prepareWhenIdle";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { createFloorFloat, rippleFloorUnder, tellLittleOnes, type FloorRippleDetail } from "@/lib/home/floorRipple";
 import type { YumiFeeling } from "@/lib/home/yumiFeel";
@@ -84,6 +85,7 @@ type Spoke = {
   /** Search is a sheet, not a route — see ProtectedNav for the same note. */
   action?: "search";
   badge?: number;
+  name?: string;
   icon: React.ReactNode;
 };
 
@@ -249,8 +251,8 @@ const COACH_CLEARANCE = 10;
 const RETURN_FADE_MS = 140;
 const RETURN_SETTLE_MS = 520;
 
-/** Her column's own offset below the eye, and the air under the page. */
-const BELOW_OFFSET = 94;
+/** The air under the page; her column's own offset below the eye is
+ *  BELOW_OFFSET (hooks/home/useRiseClearOfCoach.ts, which needs it too). */
 const BELOW_AIR = 24;
 
 
@@ -605,14 +607,26 @@ function greetingGlyphs(text: string) {
     : Array.from(text.normalize("NFC"));
 }
 
+const inkDelay = (index: number) => ({ "--ink-delay": `${220 + Math.min(index * 19, 520)}ms` }) as CSSProperties;
+
+/**
+ * Letter by letter, and a word in one piece: each letter is a box of its own,
+ * and a line may break between any two of those, so a reader in Mexico City
+ * was greeted from "Ciudad de Méxic", and an "o" under it (2026-12-29).
+ */
 function GreetingInk({ text, offset = 0 }: { text: string; offset?: number }) {
-  return greetingGlyphs(text).map((glyph, index) => (
-    <span
-      key={index}
-      className={styles.inkGlyph}
-      style={{ "--ink-delay": `${220 + Math.min((offset + index) * 19, 520)}ms` } as CSSProperties}
-    >{glyph}</span>
-  ));
+  // The space goes with the word before it, or the next line would begin with it.
+  const words = (text.match(/\S+\s*/g) ?? []).map(greetingGlyphs);
+  return words.map((glyphs, nth) => {
+    const before = offset + words.slice(0, nth).flat().length;
+    return (
+      <span key={nth} className={styles.inkWord}>
+        {glyphs.map((glyph, index) => (
+          <span key={index} className={styles.inkGlyph} style={inkDelay(before + index)}>{glyph}</span>
+        ))}
+      </span>
+    );
+  });
 }
 
 export default function YumiRingOverlay({
@@ -876,7 +890,7 @@ export default function YumiRingOverlay({
     { key: "notes", label: t.navigation.notes, href: "/notes", icon: ICON.notes },
     { key: "speech", label: t.navigation.pronunciation, href: "/pronunciation", icon: ICON.speech },
     { key: "search", label: t.navigation.search, action: "search", icon: ICON.search },
-    { key: "messages", label: t.navigation.messages, href: "/messages", badge: unreadCount, icon: ICON.messages },
+    { key: "messages", label: t.navigation.messages, href: "/messages", badge: unreadCount, name: unreadCount > 0 ? `${t.navigation.messages}, ${fill(t.messages.hub.unreadLabel, { count: unreadCount })}` : undefined, icon: ICON.messages },
     { key: "discover", label: t.navigation.discover, href: "/discover", icon: ICON.discover },
     { key: "settings", label: t.navigation.settings, href: "/profile", icon: ICON.settings },
   ];
@@ -1204,29 +1218,19 @@ export default function YumiRingOverlay({
 
     const ready: Promise<YumiSceneHandle | null> = parked
       ? Promise.resolve(parked.handle)
-      : makeYumiScene(canvas, relayedOptions(relay, reduced), () => !cancelled);
+      : makeHomeYumi(canvas, relayedOptions(relay, reduced), "standard", () => !cancelled);
     void loadFamily().catch(() => {});
 
     void ready
       .then((created) => {
-        if (cancelled) {
-          /* Unmounted while three.js was still loading: nothing to park. */
-          if (created && !parked) created.dispose();
+        if (cancelled || !created) {
+          /* Unmounted while three.js was still loading: nothing to park.
+             (And nothing comes only to a home already left.) */
+          if (!parked) created?.dispose();
           return;
         }
 
         handle = created;
-
-        if (!handle) {
-          window.clearTimeout(giveUp);
-          setLive(false);
-          setYumiRingState("failed");
-          // The 2D stage and the corner tray are already drawn; no floating
-          // field will follow a scene that does not exist.
-          modeRef.current?.markHomeModeReady?.("standard", "scene");
-          modeRef.current?.markHomeModeReady?.("standard", "field");
-          return;
-        }
         sceneRef.current = handle;
         /* This canvas fills the window and changes size only with it
            (onResize below), so the scene need not measure it every frame:
@@ -1287,7 +1291,8 @@ export default function YumiRingOverlay({
             pad: stageRef.current?.querySelector("[data-yumi-floor]")?.getBoundingClientRect() ?? null,
             offset: fieldRef.current?.offsetTop ?? 0,
             answering,
-            coach: answering ? document.querySelector("[data-coach-card]")?.getBoundingClientRect() ?? null : null,
+            // Tucked away, it is still laid out where it stood: nothing to keep clear of.
+            coach: answering && !document.querySelector("[data-coach-tuck]") ? document.querySelector("[data-coach-card]")?.getBoundingClientRect() ?? null : null,
             moved,
           };
         };
@@ -1432,7 +1437,7 @@ export default function YumiRingOverlay({
                taken. Reaching for one scrolled out of view, or for a
                disabled tray, is a reach into nothing. */
             const reachable = cookies.filter(element => {
-              if (element.hasAttribute("disabled")) return false;
+              if (element.hasAttribute("disabled") || element.hasAttribute("data-out")) return false;
               const box = element.getBoundingClientRect();
               return box.width > 0 && box.bottom > 0 && box.top < window.innerHeight;
             });
@@ -1683,9 +1688,11 @@ export default function YumiRingOverlay({
         raf = requestAnimationFrame(loop);
       })
       .catch(() => {
-        /* No 3D on this device. The 2D stage underneath is already correct
+        /* Neither her scene nor, on a device that draws no 3D, her photo
+           (lib/home/stillYumi.ts). The 2D stage underneath is already correct
            and stays visible — but the dock has to come back, because the
-           ring was what it stepped aside for. */
+           ring was what it stepped aside for. The stage and the corner tray
+           are drawn, and no floating field will follow: a crossing may lift. */
         window.clearTimeout(giveUp);
         setLive(false);
         setYumiRingState("failed");
@@ -2078,7 +2085,7 @@ export default function YumiRingOverlay({
   return (
     <>
       {/* The 2D stage. It keeps the moods, the feeding and the widget
-          bridge, and it is what a device without WebGL keeps showing. */}
+          bridge, and it is what shows until she stands here. */}
       <div className={live ? styles.replaced : undefined}>{children}</div>
 
       <div
@@ -2158,11 +2165,12 @@ export default function YumiRingOverlay({
                   <GreetingInk text={meta.greeting} />
                   {meta.place ? (
                     <>
-                      <span className={`${styles.dot} ${styles.inkGlyph}`}
-                        style={{ "--ink-delay": `${220 + Math.min(greetingGlyphs(meta.greeting).length * 19, 520)}ms` } as CSSProperties}>
+                      <span className={`${styles.dot} ${styles.inkGlyph}`} style={inkDelay(greetingGlyphs(meta.greeting).length)}>
                         ·
                       </span>
-                      <GreetingInk text={meta.place} offset={greetingGlyphs(meta.greeting).length + 2} />
+                      <span className={styles.inkPlace}>
+                        <GreetingInk text={meta.place} offset={greetingGlyphs(meta.greeting).length + 2} />
+                      </span>
                     </>
                   ) : null}
                 </span>
@@ -2254,29 +2262,40 @@ export default function YumiRingOverlay({
 
             {notices && notices.reviewDue > 0 ? <ReviewKey due={notices.reviewDue} /> : null}
 
-            {notices && (notices.unread > 0 || notices.friendRequests > 0) ? (
-              <div className={styles.notices}>
-                {notices.unread > 0 ? (
-                  <Link href="/messages" className={styles.notice} data-home-notice="">
-                    <span>{t.navigation.messages}</span>
-                    <i>{notices.unread}</i>
-                  </Link>
-                ) : null}
-
-                {notices.friendRequests > 0 ? (
-                  <Link href="/friends" className={styles.notice} data-home-notice="">
-                    <span>{t.navigation.friends}</span>
-                    <i>{notices.friendRequests}</i>
-                  </Link>
-                ) : null}
-
-              </div>
-            ) : null}
-
-            {hintRetired ? null : (
-              <p className={styles.hint}>{t.home.yumiHint}</p>
-            )}
           </div>
+        </div>
+
+        {/*
+          The foot of the screen, between the key in each of its corners (the
+          pets', components/family/HomeFamily.tsx, and the capsules' pause):
+          who else is waiting, and the one gesture that is nowhere on screen.
+          They were the end of the column under her, and with cards to review
+          that column ended below an iPhone's screen and took them with it
+          (2026-12-29). Outside the ring, whose transform would make "the
+          foot" mean hers; always there, for useRiseClearOfFoot to measure.
+        */}
+        <div className={styles.foot} data-home-foot="" inert={open || !live || returningHome}>
+          {notices && (notices.unread > 0 || notices.friendRequests > 0) ? (
+            <div className={styles.notices} data-yumi-protected="">
+              {notices.unread > 0 ? (
+                <Link href="/messages" className={styles.notice} data-home-notice="">
+                  <span>{t.navigation.messages}</span>
+                  <i>{notices.unread}</i>
+                </Link>
+              ) : null}
+
+              {notices.friendRequests > 0 ? (
+                <Link href="/friends" className={styles.notice} data-home-notice="">
+                  <span>{t.navigation.friends}</span>
+                  <i>{notices.friendRequests}</i>
+                </Link>
+              ) : null}
+            </div>
+          ) : null}
+
+          {hintRetired ? null : (
+            <p className={styles.hint} data-yumi-protected="" data-home-hint="">{t.home.yumiHint}</p>
+          )}
         </div>
       </div>
     </>

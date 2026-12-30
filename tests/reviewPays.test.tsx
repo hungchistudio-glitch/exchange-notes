@@ -59,7 +59,7 @@ describe("what a review pays", () => {
     expect(energyIsToldElsewhere()).toBe(false);
     await begin();
     // The reward card waits while the page says it itself.
-    expect(energyIsToldElsewhere()).toBe(true);
+    await waitFor(() => expect(energyIsToldElsewhere()).toBe(true));
     expect(counter()).toBe("0");
 
     await answer(/^Good/);

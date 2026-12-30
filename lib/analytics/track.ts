@@ -1,4 +1,6 @@
 import { isFunnelEvent } from "@/lib/analytics/funnel";
+import { visitSource } from "@/lib/analytics/source";
+import { isCrawler } from "@/lib/http/crawler";
 import { INTERFACE_LANGUAGE_CODE } from "@/lib/languages";
 import { sendAndForget } from "@/lib/http/sendAndForget";
 import { getInterfaceLanguage } from "@/lib/appPreferences";
@@ -75,11 +77,16 @@ export function track(
 
   if (typeof window === "undefined" || !isFunnelEvent(event)) return;
   /* A browser being driven (a test, a crawler, a screenshot) is no visitor. */
-  if (navigator.webdriver || counted.has(event)) return;
+  if (navigator.webdriver || isCrawler(navigator.userAgent) || counted.has(event)) return;
+  /* Where the visit came from is said with its first step, and again when it
+     goes on to sign in: two totals a place, and nothing between them. */
+  const arrived = counted.size === 0;
+  const source = arrived || event === "google_pressed" ? visitSource() : null;
   counted.add(event);
   sendAndForget("/api/counts", {
     event,
     language: INTERFACE_LANGUAGE_CODE[getInterfaceLanguage()],
+    ...(source ? { source, arrived } : {}),
   });
 }
 

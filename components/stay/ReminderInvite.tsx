@@ -56,7 +56,9 @@ export default function ReminderInvite({ word, here, onOver }: { word: string; h
     return () => { active = false; };
   }, [onOver]);
 
-  const { up, finish } = useMoment("reminder-invite", here && way !== null && !teaching, 1_200);
+  /* Where it needs the Home Screen it asks for what the install sheet asks
+     for, and the sheet goes first (lib/home/speaking.ts, Chi 2026-12-29). */
+  const { up, finish } = useMoment(way === "home-screen" ? "home-screen-invite" : "reminder-invite", here && way !== null && !teaching, 1_200);
   // Seen is asked: closing it is an answer too.
   useEffect(() => { if (up) rememberAsked(); }, [up]);
 

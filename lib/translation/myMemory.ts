@@ -51,7 +51,8 @@ function plausible(text: string, query: string, target: LanguageCode) {
   // The service writes its warnings where the translation would be.
   if (/MYMEMORY WARNING|INVALID LANGUAGE PAIR|QUERY LENGTH LIMIT/i.test(trimmed)) return false;
   // Chinese asked for and none given, or Chinese given for another language.
-  if (target === "zh-TW" ? !HAN.test(trimmed) : HAN.test(trimmed)) return false;
+  // Japanese may be written with them or without.
+  if (target === "zh-TW" ? !HAN.test(trimmed) : target !== "ja" && HAN.test(trimmed)) return false;
   // The word handed back unchanged: "chaise" → "chaise" is not a translation.
   if (trimmed.toLocaleLowerCase() === query.trim().toLocaleLowerCase()) return false;
   return trimmed.length <= 240;

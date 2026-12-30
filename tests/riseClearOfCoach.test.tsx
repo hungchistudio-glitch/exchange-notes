@@ -2,7 +2,7 @@ import { act, render } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import useRiseClearOfCoach from "@/hooks/home/useRiseClearOfCoach";
+import useRiseClearOfCoach, { BELOW_OFFSET, KEPT_RISE_SCRIPT, useRiseClearOfFoot } from "@/hooks/home/useRiseClearOfCoach";
 
 /* =========================================================
    Yumi rises clear of the tour's card (Chi, 2026-11-13)
@@ -66,6 +66,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   document.body.innerHTML = "";
+  window.localStorage.clear();
 });
 
 describe("useRiseClearOfCoach", () => {
@@ -120,5 +121,119 @@ describe("useRiseClearOfCoach", () => {
     act(() => vi.advanceTimersByTime(3_000));
 
     expect(document.querySelector<HTMLElement>("[data-surface]")!.style.getPropertyValue("--coach-rise")).toBe("");
+  });
+});
+
+/* =========================================================
+   And, with cards to review, of the foot's own keys (2026-12-29)
+
+   Measured on Home at the heights an iPhone gives it: the review key's two
+   ends lay under the pets' key and the capsules' pause.
+   ========================================================= */
+describe("useRiseClearOfFoot", () => {
+  function Home({ reviewing }: { reviewing: boolean | null }) {
+    const stageRef = useRef<HTMLDivElement>(null);
+    useRiseClearOfFoot(stageRef, reviewing);
+    return (
+      <div data-surface="">
+        <div ref={stageRef} data-stage="">
+          <p data-home-when="" />
+          <div data-yumi-figure="" />
+          <div><span data-home-review="">42</span></div>
+          <div data-home-foot="" />
+        </div>
+      </div>
+    );
+  }
+
+  /** The page as an iPhone lays it out: `eye` is where she stands with nothing in her way, `words` what today's five take, `hint` what the line at the foot adds to it. */
+  function iphone({ height, inset, eye, date, words, before = 206, key = 56, hint = 0 }: { height: number; inset: number; eye: number; date: number; words: number; before?: number; key?: number; hint?: number }) {
+    const stage = () => document.querySelector<HTMLElement>("[data-stage]")!;
+    const rise = () => parseFloat(stage().style.getPropertyValue("--foot-rise")) || 0;
+    const full = () => stage().dataset.homeFull !== undefined;
+    const footTop = () => height - inset - 71 - (stage().dataset.homeFull === "hint" ? 0 : hint);
+    const boxes = (element: Element) => {
+      if (element.hasAttribute("data-yumi-figure")) return rect(eye - rise() - 48, 96);
+      if (element.hasAttribute("data-home-when")) return rect(date - 12, 12);
+      if (element.hasAttribute("data-home-foot")) return rect(footTop(), height - inset - 23 - footTop());
+      return rect(0, 0);
+    };
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) { return boxes(this); });
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) { return this.hasAttribute("data-home-review") ? key : 0; });
+    vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) { return this.hasAttribute("data-home-review") ? before - (full() ? words : 0) : 0; });
+    return { rise, full, keyBottom: () => eye - rise() + BELOW_OFFSET + before - (full() ? words : 0) + key, footTop, head: () => eye - rise() - 72, date };
+  }
+
+  it("ends the review key above the keys in the corners, with today's words still there, on the Home Screen", () => {
+    const home = iphone({ height: 797, inset: 34, eye: 384, date: 152, words: 115, before: 231 });
+    render(<Home reviewing />);
+    expect(home.rise()).toBeGreaterThan(0);
+    expect(home.full()).toBe(false);
+    expect(home.footTop() - home.keyBottom()).toBeGreaterThanOrEqual(8);
+    /* And whoever sits on her stays under the date. */
+    expect(home.head() - home.date).toBeGreaterThanOrEqual(36);
+  });
+
+  it("asks today's words to step aside where the screen is too short for both, as in Safari", () => {
+    const home = iphone({ height: 664, inset: 0, eye: 303, date: 139, words: 115, before: 232 });
+    render(<Home reviewing />);
+    expect(home.full()).toBe(true);
+    expect(home.rise()).toBe(0);
+    expect(home.footTop() - home.keyBottom()).toBeGreaterThanOrEqual(8);
+  });
+
+  it("lets the line at the foot go as well on the narrowest phone with the largest text, and keeps the date free", () => {
+    const home = iphone({ height: 664, inset: 0, eye: 320, date: 171, words: 180, before: 308, key: 92, hint: 21 });
+    render(<Home reviewing />);
+    expect(document.querySelector<HTMLElement>("[data-stage]")!.dataset.homeFull).toBe("hint");
+    expect(home.footTop() - home.keyBottom()).toBeGreaterThanOrEqual(0);
+    expect(home.head() - home.date).toBeGreaterThanOrEqual(36);
+  });
+
+  it("leaves her where she is when the key already ends above them, and when nothing is due", () => {
+    const tall = iphone({ height: 932, inset: 34, eye: 400, date: 170, words: 73, before: 190 });
+    const view = render(<Home reviewing />);
+    expect(tall.rise()).toBe(0);
+    expect(tall.full()).toBe(false);
+    view.unmount();
+    vi.restoreAllMocks();
+
+    const short = iphone({ height: 664, inset: 0, eye: 303, date: 139, words: 115, before: 232 });
+    render(<Home reviewing={false} />);
+    expect(short.rise()).toBe(0);
+    expect(short.full()).toBe(false);
+  });
+
+  it("stands her there from the first paint of the next visit, before the library is in", () => {
+    const home = iphone({ height: 797, inset: 34, eye: 384, date: 152, words: 115, before: 231 });
+    const view = render(<Home reviewing />);
+    const rise = home.rise();
+    expect(rise).toBeGreaterThan(0);
+    view.unmount();
+
+    /* In the page's own HTML, as it is parsed. */
+    const stage = document.createElement("div");
+    const parse = (width: number) => new Function("document", "innerWidth", "innerHeight", KEPT_RISE_SCRIPT)({ currentScript: { parentElement: stage } }, width, window.innerHeight);
+    parse(window.innerWidth + 1);
+    expect(stage.style.getPropertyValue("--foot-rise")).toBe("");
+    parse(window.innerWidth);
+    expect(stage.style.getPropertyValue("--foot-rise")).toBe(`${rise}px`);
+
+    /* And in a page built in the browser; with nothing due after all, it goes. */
+    const next = render(<Home reviewing={null} />);
+    expect(home.rise()).toBe(rise);
+    next.rerender(<Home reviewing={false} />);
+    expect(home.rise()).toBe(0);
+    next.unmount();
+    render(<Home reviewing={null} />);
+    expect(home.rise()).toBe(0);
+  });
+
+  it("gives everything back when the last card is done", () => {
+    const home = iphone({ height: 797, inset: 34, eye: 384, date: 152, words: 115, before: 231 });
+    const view = render(<Home reviewing />);
+    expect(home.rise()).toBeGreaterThan(0);
+    view.rerender(<Home reviewing={false} />);
+    expect(home.rise()).toBe(0);
   });
 });

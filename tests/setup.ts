@@ -48,6 +48,13 @@ import { afterEach, vi } from "vitest";
 if (typeof document !== "undefined") document.elementFromPoint ??= () => null;
 
 /*
+ * jsdom draws no 3D, so it has not the class a home asks for before it sends
+ * for Yumi's scene (makeHomeYumi, lib/yumi3d/prepareWhenIdle.ts). The tests
+ * that put a scene of their own there are of a phone that has it.
+ */
+if (typeof window !== "undefined" && !("WebGL2RenderingContext" in window)) Object.assign(window, { WebGL2RenderingContext: class {} });
+
+/*
  * jsdom implements no audio and no speech, and every screen in the
  * Pronunciation Lab touches both. These are stubs rather than fakes: they
  * exist so a render does not throw, and no test asserts anything about what

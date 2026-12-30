@@ -1,4 +1,3 @@
-import { normalizeQuery } from "@/lib/lexicon/normalize";
 import type { LexiconEntry } from "@/lib/lexicon/types";
 import { isLexiconEntry } from "@/lib/lexicon/types";
 
@@ -17,12 +16,11 @@ import { isLexiconEntry } from "@/lib/lexicon/types";
    ========================================================= */
 
 export async function classifyText(text: string): Promise<LexiconEntry> {
-  const query = normalizeQuery(text);
-
   const response = await fetch("/api/classify-text", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text: query }),
+    // As it stands on the card: the server knows the reader's languages and tidies it.
+    body: JSON.stringify({ text: text.trim() }),
   });
 
   const data = await response.json();

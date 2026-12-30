@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { isOnline, reportNetworkFailure } from "@/hooks/useOnline";
 import { STORES, clearStore } from "@/lib/offline/db";
 import {
   draftVocabularyItem,
@@ -20,7 +21,9 @@ const server = vi.hoisted(() => ({
   calls: 0,
   answer: null as { code?: string; message?: string } | null,
   throwNetwork: false,
+  signedIn: true,
   payloads: [] as unknown[],
+  asked: [] as [string, Record<string, unknown>][],
 }));
 
 vi.mock("@/lib/supabase/client", () => ({
@@ -38,7 +41,14 @@ vi.mock("@/lib/supabase/client", () => ({
       delete: () => ({ eq: result }),
     };
 
-    return { from: () => chain };
+    return {
+      auth: { getSession: async () => ({ data: { session: server.signedIn ? { user: { id: "user-1" } } : null } }) },
+      from: () => chain,
+      rpc: (name: string, given: Record<string, unknown>) => {
+        server.asked.push([name, given]);
+        return result(given);
+      },
+    };
   },
 }));
 
@@ -50,7 +60,9 @@ describe("flushOutbox", () => {
     server.calls = 0;
     server.answer = null;
     server.throwNetwork = false;
+    server.signedIn = true;
     server.payloads = [];
+    server.asked = [];
   });
 
   it("sends what was saved with no connection, and forgets it once taken", async () => {
@@ -142,5 +154,77 @@ describe("flushOutbox", () => {
 
     expect(result).toEqual({ sent: 0, dropped: 0, remaining: 0 });
     expect(server.calls).toBe(0);
+  });
+
+  it("opens a round, then sends its answers with the time each was given", async () => {
+    await queueMutation({ kind: "round", roundId: "round-1", itemIds: ["a", "b"] });
+    await queueMutation({ kind: "review", itemId: "a", grade: "good", answerId: "answer-1", roundId: "round-1" }, "2026-12-29T08:00:00.000Z");
+    await queueMutation({ kind: "review", itemId: "c", grade: "again", answerId: "answer-2" }, "2026-12-29T08:01:00.000Z");
+
+    expect((await flushOutbox()).sent).toBe(3);
+    expect(server.asked).toEqual([
+      ["begin_yumi_review_round", { p_round_id: "round-1", p_item_ids: ["a", "b"] }],
+      ["save_review_answer", { p_item_id: "a", p_grade: "good", p_answer_id: "answer-1", p_answered_at: "2026-12-29T08:00:00.000Z", p_round_id: "round-1" }],
+      ["save_review_answer", { p_item_id: "c", p_grade: "again", p_answer_id: "answer-2", p_answered_at: "2026-12-29T08:01:00.000Z", p_round_id: null }],
+    ]);
+  });
+
+  it("lets go of an answer to a word that was deleted meanwhile", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await queueMutation({ kind: "review", itemId: "gone", grade: "good", answerId: "answer-1" });
+    server.answer = { code: "P0002", message: "Vocabulary item not found." };
+
+    expect((await flushOutbox()).dropped).toBe(1);
+    expect(await readOutbox()).toHaveLength(0);
+    quiet.mockRestore();
+  });
+
+  /* The token failed to refresh and the next request got through: asked as
+     nobody, the database refuses every change with 42501, which is dropped. */
+  it("does not take a request that never got there for the server's answer", async () => {
+    await queueMutation({ kind: "delete", itemId: "a" });
+    reportNetworkFailure();
+    // What supabase-js 2 answers for it: no exception, and an error without a code.
+    server.answer = { code: "", message: "TypeError: Failed to fetch" };
+
+    expect(await flushOutbox()).toEqual({ sent: 0, dropped: 0, remaining: 1 });
+    expect(isOnline()).toBe(false);
+
+    server.answer = null;
+    expect((await flushOutbox()).sent).toBe(1);
+    expect(isOnline()).toBe(true);
+  });
+
+  it("tries again by itself while something is waiting, and stops once nothing is", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    // On its own: the tests before this one have left a try of theirs waiting.
+    vi.resetModules();
+    const { flushOutbox, TRY_AGAIN_MS } = await import("@/lib/offline/sync");
+    try {
+      await queueMutation({ kind: "delete", itemId: "a" });
+      server.throwNetwork = true;
+      await flushOutbox();
+      expect(server.calls).toBe(1);
+
+      server.throwNetwork = false;
+      await vi.advanceTimersByTimeAsync(TRY_AGAIN_MS);
+      await vi.waitFor(async () => expect(await readOutbox()).toEqual([]));
+      expect(server.calls).toBe(2);
+
+      await vi.advanceTimersByTimeAsync(TRY_AGAIN_MS * 3);
+      expect(server.calls).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("sends nothing as nobody, and keeps it all", async () => {
+    await queueMutation({ kind: "delete", itemId: "a" });
+    server.signedIn = false;
+    server.answer = { code: "42501", message: "permission denied" };
+
+    expect(await flushOutbox()).toEqual({ sent: 0, dropped: 0, remaining: 1 });
+    expect(server.calls).toBe(0);
+    expect(await readOutbox()).toHaveLength(1);
   });
 });

@@ -81,7 +81,7 @@ function page(body = "<html>words</html>", init: ResponseInit = {}) {
   });
 }
 
-function loadServiceWorker() {
+function loadServiceWorker(userAgent = "") {
   listeners = new Map();
 
   const scope = {
@@ -92,7 +92,7 @@ function loadServiceWorker() {
     clients: { claim: () => {}, matchAll: async () => [] },
     location: { origin: ORIGIN },
     registration: { showNotification: async () => {} },
-    navigator: {},
+    navigator: { userAgent },
   };
 
   const caches = {
@@ -130,9 +130,10 @@ function request(url: string, headers: Record<string, string> = {}) {
   return new Request(url, { headers });
 }
 
-function navigationRequest(url: string) {
-  const value = request(url);
+function navigationRequest(url: string, destination = "document") {
+  const value = request(url, { accept: "text/html" });
   Object.defineProperty(value, "mode", { value: "navigate" });
+  Object.defineProperty(value, "destination", { value: destination });
   return value;
 }
 
@@ -185,6 +186,44 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+/* A computer lost its phone-wide column from the second opening on: a page
+   the worker asks for is "empty" to the browser, and the server frames only
+   a window's own (Chi, 2026-12-29). */
+describe("what the worker says a page is for", () => {
+  const saidFor = () => fetchCalls.map(({ url, init }) => {
+    const headers = new Headers(init?.headers);
+    return [new URL(url).pathname, headers.get("x-exchange-notes-for"), headers.get("accept")];
+  });
+
+  it("is a window or a frame on a computer, an app page or not", async () => {
+    networkResponse = () => page();
+    await handle(navigationRequest("https://app.test/home"));
+    await handle(navigationRequest("https://app.test/home", "iframe"));
+    await handle(navigationRequest("https://app.test/"));
+    expect(saidFor()).toEqual([
+      ["/home", "document", "text/html"],
+      ["/home", "iframe", "text/html"],
+      ["/", "document", "text/html"],
+    ]);
+  });
+
+  it("is nothing on a phone, which is never framed", async () => {
+    loadServiceWorker("Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) Mobile/15E148 Safari/604.1");
+    networkResponse = () => page();
+    await handle(navigationRequest("https://app.test/home"));
+    expect(fetchCalls).toEqual([{ url: "https://app.test/home", init: undefined }]);
+  });
+
+  it("is nothing where a frame's page is called a window's too", async () => {
+    vi.stubGlobal("CompressionStream", undefined);
+    loadServiceWorker("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/16.3 Safari/605.1.15");
+    vi.unstubAllGlobals();
+    networkResponse = () => page();
+    await handle(navigationRequest("https://app.test/home", "document"));
+    expect(fetchCalls[0].init).toBeUndefined();
+  });
 });
 
 describe("service worker cache boundaries", () => {

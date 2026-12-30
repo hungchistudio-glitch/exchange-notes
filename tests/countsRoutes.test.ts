@@ -32,6 +32,17 @@ describe("the counting and crash routes", () => {
     expect(rpc).toHaveBeenCalledTimes(1);
   });
 
+  it("adds a visit to the place it came from by name, and never an address", async () => {
+    await counts.POST(post("/api/counts", { event: "landing_view", language: "ja", source: "instagram", arrived: true }));
+    expect(rpc).toHaveBeenCalledWith("count_visit_source", { p_source: "instagram", p_arrived: true, p_signing_in: false });
+    await counts.POST(post("/api/counts", { event: "google_pressed", language: "ja", source: "instagram", arrived: false }));
+    expect(rpc).toHaveBeenLastCalledWith("count_visit_source", { p_source: "instagram", p_arrived: false, p_signing_in: true });
+
+    rpc.mockClear();
+    expect((await counts.POST(post("/api/counts", { event: "landing_view", source: "https://example.test/a?b=c", arrived: true }))).status).toBe(204);
+    expect(rpc.mock.calls.map((call) => call[0])).toEqual(["count_funnel_event"]);
+  });
+
   it("counts nothing from a build being tried out, on a computer or a preview", async () => {
     for (const origin of ["http://127.0.0.1:3421", "http://localhost:3000", "https://exchange-notes-app-git-branch.vercel.app"]) {
       const headers = { "Content-Type": "application/json", host: new URL(origin).host, origin };

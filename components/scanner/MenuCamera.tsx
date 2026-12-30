@@ -454,16 +454,20 @@ export default function MenuCamera({
         className="absolute inset-0 h-full w-full object-cover"
       />
 
-      <div
-        className={`${styles.field} ${detected ? styles.locked : ""}`}
-        style={{ "--scan-height": "100%" } as React.CSSProperties}
-      >
-        <span className={`${styles.corner} ${styles.topLeft}`} />
-        <span className={`${styles.corner} ${styles.topRight}`} />
-        <span className={`${styles.corner} ${styles.bottomLeft}`} />
-        <span className={`${styles.corner} ${styles.bottomRight}`} />
-        {detected ? <span className={styles.scanLine} /> : null}
-      </div>
+      {/* No frame round no picture: with the camera refused its corners ran
+          through the sentence that says so (2026-12-29). */}
+      {cameraError ? null : (
+        <div
+          className={`${styles.field} ${detected ? styles.locked : ""}`}
+          style={{ "--scan-height": "100%" } as React.CSSProperties}
+        >
+          <span className={`${styles.corner} ${styles.topLeft}`} />
+          <span className={`${styles.corner} ${styles.topRight}`} />
+          <span className={`${styles.corner} ${styles.bottomLeft}`} />
+          <span className={`${styles.corner} ${styles.bottomRight}`} />
+          {detected ? <span className={styles.scanLine} /> : null}
+        </div>
+      )}
 
       {/* Top bar */}
       <div
@@ -484,7 +488,7 @@ export default function MenuCamera({
             groupLabel={copy.targetLanguage}
             value={targetLanguage}
             onChange={onTargetLanguageChange}
-            className="!bg-[#000000]/45 backdrop-blur-md"
+            overPhoto
             options={TARGET_LANGUAGE_OPTIONS}
           />
 
@@ -517,7 +521,9 @@ export default function MenuCamera({
           aria-live="polite"
           className={`mb-5 text-center text-[0.8125rem] font-medium leading-5 tracking-[0.02em] transition-colors duration-200 ${
             importError || cameraError
-              ? "text-amber-300"
+              ? /* Said outright, as the rest of this screen is: Cosmic's own
+                   amber is a dark one, and this lies on black. */
+                "text-[#ffd230]"
               : detected
                 ? "text-[#6fd6ff]"
                 : "text-[#ffffff]/70"

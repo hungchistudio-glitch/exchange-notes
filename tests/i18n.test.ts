@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import english from "@/lib/i18n/en";
@@ -130,5 +133,23 @@ describe("translation dictionaries", () => {
         language,
       ).toBeGreaterThan(0.8);
     }
+  });
+});
+
+/* Handed "japanese" where it wants "ja", Intl does not complain: it writes
+   the English way. The invitations' dates did, in five languages of the seven
+   (Chi, 2026-12-29). */
+describe("dates and numbers", () => {
+  const source = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      const path = join(dir, name);
+      return statSync(path).isDirectory() ? source(path) : /\.tsx?$/.test(name) ? [path] : [];
+    });
+
+  it("are formatted for the language's code, never for its name", () => {
+    const wrong = ["app", "components", "contexts", "hooks", "lib"].flatMap(source).filter((path) =>
+      /(new Intl\.\w+|\.toLocale\w*String)\(\s*\[?\s*(interfaceLanguage|language)\s*[,)\]]/.test(readFileSync(path, "utf8")),
+    );
+    expect(wrong).toEqual([]);
   });
 });

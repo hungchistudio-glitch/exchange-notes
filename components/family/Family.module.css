@@ -78,7 +78,8 @@
   inset: 0;
 }
 
-.canvasSlot canvas {
+/* Or, on a phone without 3D, the pictures that go with it (lib/home/stillYumi.ts). */
+.canvasSlot :is(canvas, [data-still-yumi]) {
   position: absolute;
   inset: 0;
   display: block;
@@ -162,6 +163,8 @@
   font-size: 0.8125rem;
   line-height: 1.5;
 }
+/* A picture is not turned by a finger. */
+.closeUp:has([data-still-yumi]) .hint { display: none; }
 
 .days {
   display: flex;
@@ -975,7 +978,8 @@
    stage, and CosmicHomeYumi says where her floor is and how big she is. */
 .egg {
   position: absolute;
-  left: var(--egg-x, 82px);
+  /* On the narrowest phones a little nearer her, or its label ran off the screen. */
+  left: var(--egg-x, min(82px, calc(50vw - 84px)));
   top: calc(var(--her-floor, 76px) - 62px);
   z-index: 3;
   display: grid;
@@ -1032,8 +1036,8 @@
 .egg:active .eggShell { scale: 1.06 0.9; transition-duration: 90ms; }
 
 /* Laid over the egg her scene draws beside her (EggAtHome.tsx): only a place
-   for a finger and the keyboard, and its word under the floor line. */
-/* Its word over its head: below it are her mirror and the home's own keys. */
+   for a finger and the keyboard. Its word, and the picture's, over its head:
+   below it are her mirror and the home's own keys. */
 .eggStanding {
   position: absolute;
   left: 0;
@@ -1051,7 +1055,7 @@
   visibility: hidden;
 }
 .eggStanding[data-shown="false"] { display: none; }
-.eggStanding .eggLabel {
+:is(.egg, .eggStanding) .eggLabel {
   position: absolute;
   left: 50%;
   bottom: calc(122% + 4px);

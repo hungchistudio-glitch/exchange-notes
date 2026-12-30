@@ -18,6 +18,7 @@ import {
 
 import styles from "./LanguagesGreeting.module.css";
 import { GREETING_TITLES, greetingOrder, playGreeting } from "./languagesGreeting";
+import StepFoot from "./StepFoot";
 
 /* =========================================================
    The first page: your languages, all three questions on one screen
@@ -258,15 +259,17 @@ export default function LanguagesStep({
         ) : null}
       </div>
 
-      <button
-        type="button"
-        onClick={onContinue}
-        disabled={saving}
-        data-greet-key=""
-        className="mt-8 flex h-13 min-h-12 w-full shrink-0 items-center justify-center rounded-full bg-black px-6 text-[0.9375rem] font-semibold text-white transition active:scale-[0.98] disabled:opacity-40"
-      >
-        {t.onboarding.continue}
-      </button>
+      <StepFoot>
+        <button
+          type="button"
+          onClick={onContinue}
+          disabled={saving}
+          data-greet-key=""
+          className="flex h-13 min-h-12 w-full shrink-0 items-center justify-center rounded-full bg-black px-6 text-[0.9375rem] font-semibold text-white transition active:scale-[0.98] disabled:opacity-40"
+        >
+          {t.onboarding.continue}
+        </button>
+      </StepFoot>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { findDuplicate, searchPersonal } from "@/lib/lexicon/personal";
+import { findDuplicate, keptWords, searchPersonal } from "@/lib/lexicon/personal";
 import { draftVocabularyItem } from "@/lib/offline/vocabulary";
 import type { LanguageCode } from "@/lib/languages";
 import type { VocabularyItem } from "@/lib/types/app";
@@ -92,5 +92,15 @@ describe("deciding whether a word is already saved", () => {
 
   it("treats an empty term as nothing to match", () => {
     expect(findDuplicate(library, "   ", "en")).toBeNull();
+  });
+
+  it("says the same for many words at once", () => {
+    const kept = keptWords(library);
+    const asked = ["MOW", "come", "ete", "été", "summer", "割草", "how", "   ", "tree"];
+    for (const code of ["en", "fr", "it", "zh-TW"] as const) {
+      for (const term of asked) {
+        expect([term, code, kept(term, code)]).toEqual([term, code, findDuplicate(library, term, code) !== null]);
+      }
+    }
   });
 });

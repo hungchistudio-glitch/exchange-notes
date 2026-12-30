@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import Link from "next/link";
 import { Headphones } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -11,15 +11,19 @@ import PageTitle, { PAGE_TITLE_CLASS, TitleText } from "@/components/foundation/
 import Screen from "@/components/foundation/layout/Screen";
 import ReviewCelebration, { riseClassName } from "@/components/review/ReviewCelebration";
 import { EarnedCount, flyCapsule, NOTHING_EARNED, RoundEarned, withAnswer, type Earned } from "@/components/review/ReviewEarned";
+import ReviewKeys from "@/components/review/ReviewKeys";
 import useCardMotion, { NEXT_CARD, TURN_OVER } from "@/components/review/useCardMotion";
 import { useInterfaceMode } from "@/contexts/InterfaceModeContext";
 import { useOptionalVocabulary } from "@/contexts/VocabularyContext";
 import FirstWordCard from "@/components/vocabulary/FirstWordCard";
 import {
   getReviewWords,
+  reviewWordsOf,
   type ReviewWord,
+  type ReviewWords,
 } from "@/lib/review/getTodaysReview";
 import { beginReviewRound, gradeCard } from "@/lib/review/saveReviewResult";
+import { setInRound } from "@/lib/review/inRound";
 import { NEW_A_DAY, planToday, ROUND_CARDS } from "@/lib/review/today";
 import type { ReviewGrade } from "@/types/vocabulary";
 import { SpeakKey, SpokenText } from "@/components/speech/Spoken";
@@ -38,6 +42,8 @@ import { getLanguage, isLanguageCode, type LanguageCode } from "@/lib/languages"
 import FeatureMark from "@/components/features/FeatureMark";
 import { insertValues } from "@/lib/utils";
 import useTranslation from "@/hooks/i18n/useTranslation";
+import useOnline from "@/hooks/useOnline";
+import useWaitingAnswers from "@/hooks/useWaitingAnswers";
 import { announceHomeMoment } from "@/lib/home/homeMoments";
 import EnergyCookie from "@/components/shop/EnergyCookie";
 import { tellReviewEnergyHere } from "@/lib/shop/energy";
@@ -45,11 +51,15 @@ import { getFamily } from "@/lib/shop/family";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 import { plural } from "@/lib/i18n/format";
 
+/* Both are extras on a page that opens with no signal: a file that cannot
+   be fetched then leaves its part out, and never the review. */
+const nothing = { default: () => null };
+
 /* The deck dealt under a lamp as a review begins; loaded with the session. */
-const ReviewOpening = lazy(() => import("@/components/review/ReviewOpening"));
+const ReviewOpening = lazy(() => import("@/components/review/ReviewOpening").catch(() => nothing));
 
 /* Who the round fed: with the shop's names, for readers who have someone. */
-const loadRoundPet = () => import("@/components/review/RoundPet");
+const loadRoundPet = () => import("@/components/review/RoundPet").catch(() => nothing);
 const RoundPet = lazy(loadRoundPet);
 
 type Phase = "landing" | "session" | "complete";
@@ -60,6 +70,7 @@ const DUE_WORDS_SHOWN = 6;
    "scope": one collection or one kind, from Word Yumi's card (2026-11-28). */
 type Mode = "due" | "all" | "weak" | "scope";
 
+const NO_WORDS: ReviewWords = { due: [], all: [], met: 0 };
 const isFresh = (word: ReviewWord) => Boolean(word.fresh);
 /** Never asked first (newest kept first), then what was asked longest ago. */
 const unaskedFirst = (words: readonly ReviewWord[]) =>
@@ -121,28 +132,6 @@ function InfinityIcon() {
   );
 }
 
-const GRADE_OPTIONS: {
-  value: ReviewGrade;
-  className: string;
-}[] = [
-  {
-    value: "again",
-    className: "border-red-100 bg-red-50 text-red-600",
-  },
-  {
-    value: "hard",
-    className: "border-orange-100 bg-orange-50 text-orange-600",
-  },
-  {
-    value: "good",
-    className: "border-emerald-100 bg-emerald-50 text-emerald-700",
-  },
-  {
-    value: "easy",
-    className: "border-blue-100 bg-blue-50 text-blue-700",
-  },
-];
-
 const noSubscription = () => () => undefined;
 /** Sunday or Monday on the reader's clock: the week's card is fresh. */
 const isRecapDay = () => [0, 1].includes(new Date().getDay());
@@ -202,10 +191,17 @@ export default function ReviewPage() {
   // review without the component needing to be torn down and remounted.
   const [launchToken, setLaunchToken] = useState(0);
 
-  const [dueWords, setDueWords] = useState<ReviewWord[]>([]);
-  const [allWords, setAllWords] = useState<ReviewWord[]>([]);
-  /* New words met today already: only so many come out a day (lib/review/today.ts). */
-  const [metToday, setMetToday] = useState(0);
+  /* What the server says of the reader's words. Until it has, and wherever it
+     cannot (Chi, 2026-12-29: 沒訊號也能複習), the ones on this phone: the
+     library the whole app shows, with the answers it still owes laid over it.
+     `metToday`: only so many new words come out a day (lib/review/today.ts). */
+  const [read, setRead] = useState<ReviewWords | null>(null);
+  const [readFailed, setReadFailed] = useState(false);
+  const vocabulary = useOptionalVocabulary();
+  const library = vocabulary?.items;
+  const onPhone = useMemo(() => (read || !library?.length ? null : reviewWordsOf(library)), [read, library]);
+  const { due: dueWords, all: allWords, met: metToday } = read ?? onPhone ?? NO_WORDS;
+  const loading = !read && !onPhone && (!readFailed || Boolean(vocabulary?.loading));
 
   /**
    * Which language to review, or null for every one of them.
@@ -219,8 +215,8 @@ export default function ReviewPage() {
   const [reviewLanguage, setReviewLanguage] = useState<LanguageCode | null>(
     null,
   );
-  const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
+  const loadError = !loading && readFailed && !read && !onPhone ? copy.loadError : "";
   /* Bumped to read the queue again; see `noWords` below. */
   const [loadRound, setLoadRound] = useState(0);
 
@@ -228,13 +224,19 @@ export default function ReviewPage() {
   const [queue, setQueue] = useState<ReviewWord[]>([]);
   const [later, setLater] = useState<ReviewWord[]>([]);
   const [index, setIndex] = useState(0);
-  const [revealed, setRevealed] = useState(false);
+  /* When the card on screen was turned over, or null while it is face down. */
+  const [revealedAt, setRevealedAt] = useState<number | null>(null);
+  const revealed = revealedAt !== null;
   const roundRef = useRef<string | undefined>(undefined);
   const startingRef = useRef(false);
   /* The card on screen, which turns over to show its answer and slides
      away once graded (Chi, 2026-10-24). One movement at a time. */
   const cardRef = useRef<HTMLDivElement>(null);
   const moveCard = useCardMotion(cardRef);
+  /* The keys are at the foot of the screen, away from what they turn over,
+     so a screen reader is taken to what has just changed. */
+  const promptRef = useRef<HTMLParagraphElement>(null);
+  const answerRef = useRef<HTMLParagraphElement>(null);
   const [starting, setStarting] = useState(false);
   const [grading, setGrading] = useState(false);
 
@@ -248,6 +250,19 @@ export default function ReviewPage() {
   const tally = useRef<Earned>(NOTHING_EARNED);
   const count = (next: Earned) => { tally.current = next; setEarned(next); };
   const inSession = phase === "session";
+  /* The dock steps aside for the keys at the foot of the screen, before the first card is painted. */
+  useLayoutEffect(() => {
+    if (!inSession) return;
+    setInRound(true);
+    return () => setInRound(false);
+  }, [inSession]);
+  useEffect(() => {
+    if (!inSession) return;
+    const words = (revealed ? answerRef : promptRef).current;
+    words?.focus({ preventScroll: true });
+    // On a short screen, or a phone on its side, the answer opens under the keys.
+    if (revealed) words?.scrollIntoView?.({ block: "nearest", behavior: canAnimate() ? "smooth" : "instant" });
+  }, [inSession, index, revealed]);
   useEffect(() => {
     if (!inSession) return;
     const over = tellReviewEnergyHere();
@@ -259,40 +274,29 @@ export default function ReviewPage() {
   useEffect(() => {
     let active = true;
 
-    async function load() {
-      setLoading(true);
-      setErrorMessage("");
-
-      try {
-        // One request for both; see getReviewWords.
-        const { due, all, met } = await getReviewWords();
-
-        if (active) {
-          setDueWords(due);
-          setAllWords(all);
-          setMetToday(met);
-        }
-      } catch (error) {
-        if (active) {
-          console.error(error);
-          setErrorMessage(copy.loadError);
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-
-    load();
+    // One request for all of it; see getReviewWords.
+    getReviewWords().then(
+      (words) => {
+        if (active) setRead(words);
+      },
+      (error) => {
+        console.error(error);
+        if (active) setReadFailed(true);
+      },
+    );
 
     return () => {
       active = false;
     };
-    // Loaded on mount, and again when a first word is saved from the empty
-    // page (loadRound). Only the copy for the failure message is missing,
-    // and depending on it would re-fetch the whole review set every time the
-    // language changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // On mount, and again when a first word is saved from the empty page or a
+    // round is left (readAgain).
   }, [loadRound]);
+  const readAgain = () => {
+    setRead(null);
+    setReadFailed(false);
+    setErrorMessage("");
+    setLoadRound((round) => round + 1);
+  };
 
   /*
    * Nothing saved yet (Chi, 2026-12-05). The page used to open on a slab
@@ -304,13 +308,12 @@ export default function ReviewPage() {
    * A word saved there shows up in the app-wide library; the queue is read
    * again then, so the page fills in under the closing sheet.
    */
-  const noWords = !loading && !errorMessage && allWords.length === 0;
-  const vocabulary = useOptionalVocabulary();
-  const savedCount = vocabulary?.items.length ?? 0;
+  const noWords = !loading && !loadError && !errorMessage && allWords.length === 0;
+  const savedCount = library?.length ?? 0;
   const [seenSaved, setSeenSaved] = useState(savedCount);
   if (savedCount !== seenSaved) {
     setSeenSaved(savedCount);
-    if (noWords && savedCount > seenSaved) setLoadRound((round) => round + 1);
+    if (noWords && savedCount > seenSaved) readAgain();
   }
 
   /*
@@ -432,7 +435,7 @@ export default function ReviewPage() {
       setQueue(round);
       setLater(source.slice(ROUND_CARDS));
       setIndex(0);
-      setRevealed(false);
+      setRevealedAt(null);
       setPhase("session");
       setLaunchToken((token) => token + 1);
     },
@@ -452,6 +455,10 @@ export default function ReviewPage() {
     return () => window.clearTimeout(timer);
   }, [itselfIds, phase, scopeText, startSession]);
 
+  /* With no signal, said over the keys and on the last screen: the answers are safe, and where. */
+  const online = useOnline();
+  const waitingAnswers = useWaitingAnswers();
+
   /** What a finished round offers next: the rest of its own cards, or, after
       one that began by itself, the rest of today's. */
   const next: { mode: Mode; words: ReviewWord[] } =
@@ -468,8 +475,13 @@ export default function ReviewPage() {
           }
         : { mode, words: [] };
 
+  const currentWord = queue[index] as ReviewWord | undefined;
+  /* The library's row, when it has heard of a later answer than the queue. */
+  const row = currentWord ? library?.find((item) => item.id === currentWord.id) : undefined;
+  const schedule =
+    row && (row.review_count ?? 0) >= (currentWord?.schedule?.review_count ?? 0) ? row : currentWord?.schedule;
+
   async function handleGrade(grade: ReviewGrade, key: HTMLElement) {
-    const currentWord = queue[index];
 
     if (!currentWord || grading) {
       return;
@@ -479,7 +491,7 @@ export default function ReviewPage() {
     setErrorMessage("");
 
     try {
-      const { update, ...paid } = await gradeCard(currentWord.id, grade, roundRef.current);
+      const { update, ...paid } = await gradeCard({ ...schedule, id: currentWord.id }, grade, roundRef.current);
       count(withAnswer(tally.current, paid));
       if (paid.energy) {
         flyCapsule(key.getBoundingClientRect(), earnedRef.current?.getBoundingClientRect());
@@ -516,35 +528,31 @@ export default function ReviewPage() {
     // Still "grading" while the card slides, so it cannot be graded twice.
     await moveCard(NEXT_CARD, () => {
       setIndex((current) => current + 1);
-      setRevealed(false);
+      setRevealedAt(null);
     });
     setGrading(false);
   }
 
   /** Turns the card over to its answer. */
   function reveal() {
-    if (!revealed) void moveCard(TURN_OVER, () => setRevealed(true));
+    if (!revealed) void moveCard(TURN_OVER, () => setRevealedAt(Date.now()));
   }
 
-  if (phase === "session" && queue.length > 0) {
-    const currentWord = queue[index];
+  if (phase === "session" && currentWord) {
     const remaining = queue.length - index;
     const progress = Math.round((index / queue.length) * 100);
 
     return (
-      <Screen>
+      <Screen contentClassName="flex flex-col pb-0!" data-coach-tuck="">
         {isCosmic && <MissionLaunchStage key={launchToken} />}
         {/* The deck dealt under a lamp (components/review/ReviewOpening.tsx). */}
         <Suspense fallback={null}>
           {canAnimate() ? <ReviewOpening key={launchToken} cardRef={cardRef} total={queue.length} cosmic={isCosmic} /> : null}
         </Suspense>
 
-        {/* A card's own keys stand where the tour's card would: it steps
-            aside while one is up, and its light rings them (TutorialCoach). */}
         <div
-          className="px-4"
+          className="px-4 pb-4"
           style={{ paddingTop: "calc(env(safe-area-inset-top) + 1.5rem)" }}
-          data-coach-tuck=""
         >
           <button
             type="button"
@@ -552,7 +560,7 @@ export default function ReviewPage() {
               // The queue is read again, so the cards just graded are not
               // dealt a second time (graded twice in a minute, a new word
               // went from one day to six).
-              setLoadRound((round) => round + 1);
+              readAgain();
               setPhase("landing");
             }}
             aria-label={t.common.back}
@@ -615,7 +623,7 @@ export default function ReviewPage() {
               </div>
             </div>
 
-            <p className="mt-4 text-[2.25rem] font-bold tracking-[-0.02em]" data-review-word="">
+            <p ref={promptRef} tabIndex={-1} className="mt-4 text-[2.25rem] font-bold tracking-[-0.02em]" data-review-word="">
               <SpokenText
                 text={currentWord.translation}
                 lang={getLanguage(currentWord.translationLanguage).speechTag}
@@ -652,7 +660,7 @@ export default function ReviewPage() {
               <>
                 <div className="mt-5 flex items-center justify-between gap-3 border-t border-line pt-5">
                   <div className="min-w-0">
-                    <p className="break-words text-2xl font-bold">
+                    <p ref={answerRef} tabIndex={-1} className="scroll-mb-44 break-words text-2xl font-bold">
                       <SpokenText
                         text={currentWord.term}
                         lang={getLanguage(currentWord.termLanguage).speechTag}
@@ -727,46 +735,21 @@ export default function ReviewPage() {
                 )}
               </>
             )}
-
-            {!revealed ? (
-              <button
-                type="button"
-                onClick={reveal}
-                data-coach-target="review-reveal"
-                className="mt-6 flex h-14 w-full items-center justify-center rounded-2xl bg-black text-base font-semibold text-white transition active:scale-[0.99]"
-              >
-                {copy.revealAnswer}
-              </button>
-            ) : (
-              <div className="mt-6 grid grid-cols-2 gap-3" data-review-grades="">
-                {GRADE_OPTIONS.map((option, at) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    data-review-grade=""
-                    style={{ "--key": at } as CSSProperties}
-                    disabled={grading}
-                    onClick={(event) => void handleGrade(option.value, event.currentTarget)}
-                    className={`rounded-2xl border px-4 py-4 text-left transition active:scale-[0.98] disabled:opacity-50 ${option.className}`}
-                  >
-                    <p className="text-base font-bold">
-                      {copy.grades[option.value].label}
-                    </p>
-                    <p className="mt-0.5 text-xs opacity-70">
-                      {copy.grades[option.value].description}
-                    </p>
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
-
-          {errorMessage && (
-            <p className="mt-4 text-sm font-semibold text-red-600">
-              {errorMessage}
-            </p>
-          )}
         </div>
+
+        {/* Its keys stand where the dock does and the tour's card would: both
+            step aside while a card is up, and the tour's light rings them
+            (data-coach-tuck above; TutorialCoach). */}
+        <ReviewKeys
+          word={schedule}
+          revealedAt={revealedAt}
+          busy={grading}
+          error={errorMessage}
+          note={online ? undefined : copy.keptOnPhone}
+          onReveal={reveal}
+          onGrade={(grade, key) => void handleGrade(grade, key)}
+        />
       </Screen>
     );
   }
@@ -818,6 +801,11 @@ export default function ReviewPage() {
 
         {/* What it paid, and who it fed (Chi, 2026-12-28). */}
         <RoundEarned earned={earned} round={launchToken} {...rise(3, "")} />
+        {waitingAnswers > 0 ? (
+          <p {...rise(3, "mt-4 max-w-xs text-[0.8125rem] leading-5 text-ink-soft")} role="status" data-review-kept="">
+            {plural(waitingAnswers, locale, copy.keptUntilSignalOne, copy.keptUntilSignal, { count: waitingAnswers.toLocaleString(locale) })}
+          </p>
+        ) : null}
         {earned.counted > 0 && Object.keys(companions).length > 0 ? (
           <Suspense fallback={null}>
             <RoundPet companions={companions} counted={earned.counted} {...rise(4, "")} />
@@ -890,7 +878,7 @@ export default function ReviewPage() {
           mark={<FeatureMark feature="review" />}
         />
         <div className="px-4 sm:px-6">
-          {errorMessage && <p className="mt-4 text-sm font-semibold text-red-600">{errorMessage}</p>}
+          {(errorMessage || loadError) && <p className="mt-4 text-sm font-semibold text-red-600">{errorMessage || loadError}</p>}
           <section
             data-review-scope={scopeView.state}
             aria-busy={scopeView.state === "loading"}
@@ -993,9 +981,9 @@ export default function ReviewPage() {
       {/* Its cards turn over as the page opens (FlipArrival; Chi, 2026-11-30). */}
       <FlipArrival ready={!loading} className="px-4 sm:px-6">
 
-        {errorMessage && (
+        {(errorMessage || loadError) && (
           <p className="mt-4 text-sm font-semibold text-red-600">
-            {errorMessage}
+            {errorMessage || loadError}
           </p>
         )}
 

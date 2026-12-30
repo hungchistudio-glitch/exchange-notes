@@ -35,7 +35,7 @@ type Row = {
 type Load = { status: "loading" } | { status: "ready"; rows: Row[] } | { status: "failed" };
 
 export default function HelloManage() {
-  const { t, language } = useTranslation();
+  const { t, language, locale } = useTranslation();
   const copy = t.hello;
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -63,12 +63,12 @@ export default function HelloManage() {
   const date = useCallback(
     (value: string) => {
       try {
-        return new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(new Date(value));
+        return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(value));
       } catch {
         return value.slice(0, 10);
       }
     },
-    [language],
+    [locale],
   );
 
   const copyLink = async (row: Row) => {

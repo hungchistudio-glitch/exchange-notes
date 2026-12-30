@@ -53,6 +53,19 @@ function setLanguageValue(
   return next;
 }
 
+/**
+ * An example the reader takes out stays out: it is kept as an empty one, which
+ * the background fill does not write into (lib/vocabulary/missingExample.ts).
+ * A side that had none, and still has none, is left as it was.
+ */
+function setExample(
+  source: ByLanguage,
+  { language, example }: { language: LanguageCode; example: string },
+  value: string | null,
+): ByLanguage {
+  return value || example ? { ...source, [language]: value ?? "" } : source;
+}
+
 export default function VocabularyEditModal({
   open,
   item,
@@ -126,16 +139,8 @@ export default function VocabularyEditModal({
       const secondaryExample = optionalValue(translatedExample);
       let texts = setLanguageValue(item.texts ?? {}, primaryLanguage, trimmedWord);
       texts = setLanguageValue(texts, secondaryLanguage, trimmedTranslation);
-      let examples = setLanguageValue(
-        item.examples ?? {},
-        primaryLanguage,
-        primaryExample,
-      );
-      examples = setLanguageValue(
-        examples,
-        secondaryLanguage,
-        secondaryExample,
-      );
+      let examples = setExample(item.examples ?? {}, sides.primary, primaryExample);
+      examples = setExample(examples, sides.secondary, secondaryExample);
 
       await onSave({
         word: trimmedWord,

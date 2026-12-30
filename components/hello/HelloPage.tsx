@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import useTranslation from "@/hooks/i18n/useTranslation";
+import { cameFrom } from "@/lib/analytics/source";
 import { findProfileByExchangeId } from "@/lib/friends";
 import { friendStanding, requestFriendship } from "@/lib/hello/friendState";
 import { rememberRecentHello } from "@/lib/hello/recent";
@@ -42,6 +43,8 @@ type Resolved =
 export default function HelloPage({ lookup, test }: { lookup: HelloLookup; test: boolean }) {
   const { t } = useTranslation();
   const copy = t.hello;
+  // Whoever goes on from here came by a friend, whatever app the hello was opened in.
+  useEffect(() => cameFrom("friend"), []);
 
   if (lookup.status !== "active") {
     return (

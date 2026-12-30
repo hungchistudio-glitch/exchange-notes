@@ -771,9 +771,9 @@ export type TranslationDictionary = {
     noTranslationDetail: string;
     dailyLimitTitle: string;
     dailyLimitDetail: string;
-    degradedNotice: string;
     lowConfidence: string;
     basicTranslation: string;
+    exampleWhenKept: string;
     /** The answer without the AI, while the AI is still being asked. */
     earlyAnswer: string;
     onDevicePending: string;
@@ -1969,6 +1969,19 @@ export type TranslationDictionary = {
       close: string;
       open: string;
       reading: string;
+      /** Over the whole message in the reader's language. */
+      meaning: string;
+      failed: string;
+      /** The allowance is spent; {time} is a weekday and a time ("Wed 3:00 PM"). */
+      resting: string;
+      /** Said once, before the first message is read (lib/messages/askFirst.ts). */
+      askFirst: {
+        title: string;
+        body: string;
+        caution: string;
+        agree: string;
+        notNow: string;
+      };
       tone: string;
       toneUncertain: string;
       tones: {
@@ -2562,6 +2575,23 @@ export type TranslationDictionary = {
       gone: string;
       empty: string;
     };
+    /** Over a round's keys while there is no signal. */
+    keptOnPhone: string;
+    /** On its last screen, while answers wait to be sent. */
+    keptUntilSignalOne: string;
+    keptUntilSignal: string;
+    /** The question the four grades answer, for a screen reader. */
+    gradesLabel: string;
+    /** On each grade's key: how soon the word comes back, "{count}" (lib/review/schedule.ts). */
+    comesBack: {
+      minutes: string;
+      day: string;
+      days: string;
+      month: string;
+      months: string;
+      year: string;
+      years: string;
+    };
     grades: {
       again: {
         label: string;
@@ -2701,8 +2731,24 @@ export type TranslationDictionary = {
   };
 
   reports: {
-    /** The owner's three pages of /reports (Chi, 2026-12-21). crashTimes, numbersDays: {count}. crashFirstSeen: {date}. numbersOutOf: {count} and {total}. */
-    tabs: { label: string; reports: string; crashes: string; numbers: string };
+    /** The owner's pages of /reports (Chi, 2026-12-21; backups 2026-12-29). crashTimes, numbersDays: {count}. crashFirstSeen: {date}. numbersOutOf: {count} and {total}. */
+    tabs: { label: string; reports: string; crashes: string; numbers: string; backup: string };
+    /** What the owner is told when something is wrong, on the notice and above the tabs (lib/owner/matters.ts; Chi, 2026-12-29). news, report, crash, devices: {count}. noDevice: {settings}. */
+    watch: {
+      title: string;
+      fine: string;
+      backup: string;
+      fell: string;
+      reminders: string;
+      news: string;
+      reportOne: string;
+      reportOther: string;
+      crashOne: string;
+      crashOther: string;
+      devicesOne: string;
+      devicesOther: string;
+      noDevice: string;
+    };
     crashesSubtitle: string;
     crashesEmpty: string;
     crashTimes: string;
@@ -2714,8 +2760,56 @@ export type TranslationDictionary = {
     numbersLanguages: string;
     numbersNote: string;
     numbersOutOf: string;
+    /** Visits by the place they came from (lib/analytics/source.ts; Chi, 2026-12-29). numbersSource: {visits} and {signIns}. Names not here are the same in every language. */
+    numbersSources: string;
+    numbersSource: string;
+    numbersSourcesNote: string;
+    sources: { search: string; ai: string; friend: string; other: string; direct: string };
     steps: { landing_view: string; trial_kept: string; egg_opened: string; pet_fed: string; pet_evolved: string; start_pressed: string; login_view: string; google_pressed: string };
     accounts: { created: string; onboarded: string; keptWord: string; cameBack: string; stayedWeek: string };
+    backupSubtitle: string;
+    /** components/reports/BackupPanel.tsx. storeSays: {reason}. fileText: {date} and {key}. last: {date}. night: {rows}, {files} and {size}. lost: {count}. tryGood: {date}, {tables} and {rows}. */
+    backup: {
+      storeTitle: string;
+      storeSteps: string[];
+      storeAgain: string;
+      storeSays: string;
+      keyTitle: string;
+      keyBody: string;
+      renewBody: string;
+      keyMake: string;
+      keyShown: string;
+      keySave: string;
+      keyCopy: string;
+      keyCopied: string;
+      keyKept: string;
+      keyUse: string;
+      keyDone: string;
+      fileText: string;
+      nightsTitle: string;
+      last: string;
+      none: string;
+      night: string;
+      fell: string;
+      lost: string;
+      now: string;
+      working: string;
+      nowDone: string;
+      nowMore: string;
+      renew: string;
+      renewStop: string;
+      tryTitle: string;
+      tryBody: string;
+      tryField: string;
+      tryFile: string;
+      tryKey: string;
+      trying: string;
+      tryNoKey: string;
+      tryWrong: string;
+      tryBroken: string;
+      tryGood: string;
+      failed: string;
+    };
     button: string;
     title: string;
     description: string;

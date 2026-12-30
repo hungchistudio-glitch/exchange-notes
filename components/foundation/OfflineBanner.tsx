@@ -1,15 +1,18 @@
 "use client";
 
-import { CloudOff, SignalLow } from "lucide-react";
-import { useEffect, useState } from "react";
+import { CloudOff, SignalLow, type LucideIcon } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
 import { useNetworkQuality } from "@/hooks/useOnline";
 import useTranslation from "@/hooks/i18n/useTranslation";
+import { isLaunching, isLaunchingOnServer, subscribeToLaunching } from "@/lib/launchState";
 import { readOutbox, subscribeToOutbox } from "@/lib/offline/vocabulary";
+import { getInRound, getServerInRound, subscribeToRound } from "@/lib/review/inRound";
 import { insertValues } from "@/lib/utils";
 
-/* How long the weak-signal label stays before it fades, and the fade. */
+/* How long the floating label stays before it fades, and the fade. */
 const PILL_SHOWN_MS = 4_000;
 const PILL_FADE_MS = 300;
 
@@ -20,8 +23,11 @@ const PILL_FADE_MS = 300;
  * appearing and leaving pushed the whole page down and back each time.
  * Portalled to the body so nothing on the page moves, and nothing it
  * floats over loses a tap.
+ *
+ * Home says it is offline the same way (Chi, 2026-12-29): its four keys are
+ * fixed over the top of the page, and lay across the card's words.
  */
-function WeakSignalLabel({ text }: { text: string }) {
+function FloatingLabel({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
   const [phase, setPhase] = useState<"entering" | "shown" | "leaving" | "gone">("entering");
 
   useEffect(() => {
@@ -47,7 +53,7 @@ function WeakSignalLabel({ text }: { text: string }) {
         opacity: phase === "shown" ? 1 : 0,
       }}
     >
-      <SignalLow size={14} strokeWidth={1.8} className="shrink-0 text-[var(--accent-amber-deep)]" />
+      <Icon size={14} strokeWidth={1.8} className="shrink-0 text-[var(--accent-amber-deep)]" aria-hidden="true" />
       <span className="text-[0.75rem] font-medium text-[var(--accent-amber-deep)]">{text}</span>
     </div>,
     document.body,
@@ -75,6 +81,11 @@ export default function OfflineBanner() {
    */
   const quality = useNetworkQuality();
   const online = quality !== "offline";
+  /* A review says it itself, in one line over its keys, and keeps the room for the card. */
+  const reviewing = useSyncExternalStore(subscribeToRound, getInRound, getServerInRound);
+  const home = usePathname() === "/home";
+  /* The opening is drawn over everything: a label that fades waits for it. */
+  const launching = useSyncExternalStore(subscribeToLaunching, isLaunching, isLaunchingOnServer);
   const { t } = useTranslation();
   const copy = t.offline;
 
@@ -98,7 +109,8 @@ export default function OfflineBanner() {
 
     function count() {
       void readOutbox().then((queued) => {
-        if (active) setPending(queued.length);
+        // A review's round is opened with its answers, and is not a change of the reader's.
+        if (active) setPending(queued.filter(({ kind }) => kind !== "round").length);
       });
     }
 
@@ -120,7 +132,8 @@ export default function OfflineBanner() {
   }, [online]);
 
   if (quality === "good") return null;
-  if (quality === "weak") return <WeakSignalLabel text={copy.weakLabel} />;
+  if (quality === "weak") return <FloatingLabel key="weak" icon={SignalLow} text={copy.weakLabel} />;
+  if (reviewing) return null;
 
   const waiting =
     pending === 0
@@ -128,6 +141,12 @@ export default function OfflineBanner() {
       : pending === 1
         ? copy.pendingOne
         : insertValues(copy.pendingMany, { count: String(pending) });
+
+  if (home) {
+    return launching ? null : (
+      <FloatingLabel key="offline" icon={CloudOff} text={waiting ? `${copy.title} · ${waiting}` : copy.title} />
+    );
+  }
 
   return (
     <div

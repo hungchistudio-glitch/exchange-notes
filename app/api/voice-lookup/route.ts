@@ -221,10 +221,12 @@ export async function POST(request: Request) {
     /*
      * The lookup takes at most MAX_TRANSCRIPT_LENGTH; a minute of fast
      * speech can run past it. Chinese comes back Traditional and unspaced
-     * whatever the transcriber wrote (lib/chinese/tidyChinese.ts).
+     * whatever the transcriber wrote, and Japanese in its own characters
+     * (lib/chinese/tidyChinese.ts).
      */
     const text = tidyChinese(
       (parsed.text?.trim() ?? "").slice(0, MAX_TRANSCRIPT_LENGTH).trim(),
+      isLanguageCode(parsed.language) ? parsed.language : null,
     );
 
     // A clear "nothing heard" is still a completed model answer. Only

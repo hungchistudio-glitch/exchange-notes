@@ -29,6 +29,11 @@ type NavigationItem = {
    * new tab", and hand the wrong role to a screen reader.
    */
   onSelect?: () => void;
+  /**
+   * What a screen reader says, where it is more than the label: the number on
+   * the key, in words. The badge itself is only drawn.
+   */
+  name?: string;
   // Small unread-style badge (currently just Messages). Omitted/0 renders
   // nothing — this is not a generic "always show a dot" affordance.
   badgeCount?: number;
@@ -329,7 +334,7 @@ export default function BottomNavigation({
                   ref={(element) => {
                     itemRefs.current[index] = element;
                   }}
-                  aria-label={item.label}
+                  aria-label={item.name ?? item.label}
                   className={className}
                 >
                   {content}
@@ -354,7 +359,7 @@ export default function BottomNavigation({
                   itemRefs.current[index] = element;
                 }}
                 aria-current={item.active ? "page" : undefined}
-                aria-label={item.label}
+                aria-label={item.name ?? item.label}
                 className={className}
               >
                 {content}

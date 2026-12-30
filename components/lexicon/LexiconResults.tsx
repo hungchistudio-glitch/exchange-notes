@@ -307,6 +307,20 @@ export default function LexiconResults({
   const capturedImage = entry ? peekImageCapture(entry.term) : null;
   const languages = result?.languages ?? null;
   const isSentence = result?.kind === "sentence";
+  const hasExample = !isSentence && Boolean(entry?.termExample && entry.translationExample);
+
+  /* An answer that did not come from the model says so. */
+  const withoutModel = Boolean(
+    result?.degraded && !result.dailyLimitReached && !entry?.translationUnavailable,
+  );
+  /*
+   * Such an answer has no example sentence, and a word that is kept is given
+   * one by itself once the AI has room (hooks/useVocabularyExampleFill.ts).
+   * Not a whole sentence, and not where there is no AI to write one.
+   */
+  const exampleComes = !isSentence && !hasExample && !aiOffHereOnDevice() && (
+    <span className="block">{copy.exampleWhenKept}</span>
+  );
   const helloKnown = knownFromLookup(entry);
 
   /*
@@ -333,9 +347,8 @@ export default function LexiconResults({
 
   /*
    * The offline dictionary's early answer, shown only while the real one is
-   * still coming. It has a word and a meaning and no example sentences —
-   * those are the parts it invents, so the card keeps a skeleton there rather
-   * than flashing text the real result then overwrites.
+   * still coming. It has a word and a meaning and no example sentence, so the
+   * card keeps a skeleton there.
    */
   const showPreview = status === "searching" && preview !== null;
 
@@ -517,7 +530,9 @@ export default function LexiconResults({
           )}
 
           {/* A hologram in Yumi Cosmic as it arrives (app/hud.css). */}
-          <article className={`mt-3 overflow-hidden ${cardClass(tone)}`} data-holo="">
+          {/* Clipped rather than hidden: "hidden" makes the card a scroller of its
+              own, and the keep key below would stand still inside it. */}
+          <article className={`mt-3 overflow-hidden supports-[overflow:clip]:overflow-clip ${cardClass(tone)}`} data-holo="">
             <LookupArrival term={entry.term} example={!isSentence && entry.translationExample ? entry.termExample ?? "" : ""} />
             {/*
               The photograph this word came from, above the word — the same
@@ -602,7 +617,7 @@ export default function LexiconResults({
 
                   <Suspense fallback={null}>
                     <OtherReadings
-                      className="mt-2.5"
+                      className="mt-2.5 basis-full"
                       text={entry.term}
                       language={languages.sourceLanguage}
                       partOfSpeech={entry.partOfSpeech}
@@ -706,40 +721,38 @@ export default function LexiconResults({
                 them, which made the other half of the block look like a
                 caption rather than something to listen to.
               */}
-              {!isSentence &&
-                entry.termExample &&
-                entry.translationExample && (
-                  <div className="mt-5 rounded-[18px] bg-surface p-4" data-lookup-part="example">
-                    <div className="flex items-center justify-between gap-3">
-                      <p className={eyebrow}>{copy.example}</p>
-                      <WordByWordSwitch tone={tone} />
-                    </div>
-
-                    <div className="mt-2.5 flex items-start gap-3">
-                      <p className="min-w-0 flex-1 text-[0.875rem] leading-6">
-                        <SpokenText text={entry.termExample} language={languages.sourceLanguage} />
-                      </p>
-                      <SpeakButton
-                        text={entry.termExample}
-                        language={languages.sourceLanguage}
-                        tone={tone}
-                        onSurface
-                      />
-                    </div>
-
-                    <div className="mt-2 flex items-start gap-3">
-                      <p className="min-w-0 flex-1 text-[0.8125rem] leading-6 text-ink-soft">
-                        <SpokenText text={entry.translationExample} language={languages.glossLanguage} />
-                      </p>
-                      <SpeakButton
-                        text={entry.translationExample}
-                        language={languages.glossLanguage}
-                        tone={tone}
-                        onSurface
-                      />
-                    </div>
+              {hasExample && (
+                <div className="mt-5 rounded-[18px] bg-surface p-4" data-lookup-part="example">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className={eyebrow}>{copy.example}</p>
+                    <WordByWordSwitch tone={tone} />
                   </div>
-                )}
+
+                  <div className="mt-2.5 flex items-start gap-3">
+                    <p className="min-w-0 flex-1 text-[0.875rem] leading-6">
+                      <SpokenText text={entry.termExample} language={languages.sourceLanguage} />
+                    </p>
+                    <SpeakButton
+                      text={entry.termExample}
+                      language={languages.sourceLanguage}
+                      tone={tone}
+                      onSurface
+                    />
+                  </div>
+
+                  <div className="mt-2 flex items-start gap-3">
+                    <p className="min-w-0 flex-1 text-[0.8125rem] leading-6 text-ink-soft">
+                      <SpokenText text={entry.translationExample} language={languages.glossLanguage} />
+                    </p>
+                    <SpeakButton
+                      text={entry.translationExample}
+                      language={languages.glossLanguage}
+                      tone={tone}
+                      onSurface
+                    />
+                  </div>
+                </div>
+              )}
 
               {/* ---- notices ---- */}
               {result?.early && (
@@ -752,28 +765,18 @@ export default function LexiconResults({
                 </p>
               )}
 
-              {entry.basicTranslation && !result?.early && (
+              {withoutModel && (
                 <p
                   role="status"
                   className="mt-4 rounded-[16px] border border-line bg-surface px-4 py-3 text-[0.75rem] leading-5 text-ink-soft"
                 >
                   {copy.basicTranslation}
+                  {exampleComes}
                 </p>
               )}
 
               {result?.dailyLimitReached && !entry.translationUnavailable && (
-                <p role="status" className="mt-4 rounded-[16px] border border-line bg-surface px-4 py-3 text-[0.75rem] leading-5 text-ink-soft">{limitCopy.detail}</p>
-              )}
-
-              {result?.degraded && !result.dailyLimitReached &&
-                !entry.translationUnavailable &&
-                !entry.basicTranslation && (
-                <p
-                  role="status"
-                  className="mt-4 rounded-[16px] border border-[var(--accent-amber)]/20 bg-[var(--accent-amber)]/[0.07] px-4 py-3 text-[0.75rem] leading-5 text-[var(--accent-amber-deep)]"
-                >
-                  {copy.degradedNotice}
-                </p>
+                <p role="status" className="mt-4 rounded-[16px] border border-line bg-surface px-4 py-3 text-[0.75rem] leading-5 text-ink-soft">{limitCopy.detail}{exampleComes}</p>
               )}
 
               {result?.onDevice && (
@@ -784,6 +787,7 @@ export default function LexiconResults({
                   {result.onDevice === "pending"
                     ? copy.onDevicePending
                     : copy.onDeviceFinal}
+                  {result.onDevice === "final" && exampleComes}
                 </p>
               )}
 
@@ -806,14 +810,17 @@ export default function LexiconResults({
                   save={save}
                 />
               ) : (
-                <SaveRow
-                  copy={copy}
-                  tone={tone}
-                  variant="entry"
-                  disabled={Boolean(entry.translationUnavailable)}
-                  save={save}
-                  onOpenSaved={onOpenSaved}
-                />
+                /* Always in view while the answer is (app/pointer-hover.css). */
+                <div className="lookup-keep" data-lookup-keep={tone}>
+                  <SaveRow
+                    copy={copy}
+                    tone={tone}
+                    variant="entry"
+                    disabled={Boolean(entry.translationUnavailable)}
+                    save={save}
+                    onOpenSaved={onOpenSaved}
+                  />
+                </div>
               )}
 
               {(onShare || onSend) && !entry.translationUnavailable && (

@@ -265,7 +265,8 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve }: 
   const nextKey = ahead < LAST_STAGE ? `${shown}@${ahead + 1}` : null;
   const [shadow, setShadow] = useState<{ key: string; url: string | null } | null>(null);
   useEffect(() => {
-    if (!nextKey || leaving) return;
+    // No scene to draw it in (lib/home/stillYumi.ts): its skin is not fetched for nothing.
+    if (!nextKey || leaving || lentRef.current?.handle.still) return;
     const [id, at] = nextKey.split("@");
     // An idle callback's number and a timer's are counted apart: each is cancelled by its own kind,
     // or clearing one could stop somebody else's timer of the same number (the 2026-12-17 audit).

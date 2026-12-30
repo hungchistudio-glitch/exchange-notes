@@ -20,6 +20,7 @@
  *                                   collection04, living, mythic, starweaver, nightscale, companions:
  *                                   only those pieces, so the other pictures are not rewritten)
  *          --ids a,b,c              only these pieces
+ *          --ids yumi               only her own two photos (lib/home/stillYumi.ts)
  *
  * No dependencies: Node's global WebSocket speaks the DevTools protocol
  * directly (see scripts/capture-opening-frames.mjs).
