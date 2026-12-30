@@ -5,10 +5,9 @@ import { useEffect, useRef } from "react";
 import { aiOffHereOnDevice } from "@/lib/ai/regionClient";
 import type { VocabularyItem } from "@/lib/types/app";
 import type { LanguageFill } from "@/lib/vocabulary/applyLanguageFill";
-import { EXAMPLE_BATCH, lacksExample } from "@/lib/vocabulary/missingExample";
 
 /* =========================================================
-   Asking for the examples that words were kept without
+   When to ask for the examples that words were kept without
    (Chi, 2026-12-30: AI 有空時，替沒有例句的字補上例句)
 
    Nobody is waiting for these, so nothing about them may be felt. They are
@@ -16,59 +15,12 @@ import { EXAMPLE_BATCH, lacksExample } from "@/lib/vocabulary/missingExample";
    app to look a word up has had their answer, and then not again for hours:
    an iPhone keeps an app from the Home Screen alive for days.
 
-   A library where every word has its example asks for nothing at all.
-   Whether the models have room to spare is the server's to say
-   (app/api/vocabulary/examples), and one "not now" is enough for a visit.
+   Only the clock is here. Which words are asked for, and how, comes with
+   lib/vocabulary/askForExamples.ts once it is time.
    ========================================================= */
 
 const AFTER_ARRIVING_MS = 10_000;
 const BETWEEN_RUNS_MS = 3 * 60 * 60_000;
-const BATCHES_A_RUN = 3;
-
-/*
- * The words the model had no usable sentence for, and when it was asked.
- *
- * Asked again after a week and not before: the newest words go first, and a
- * few that never get an answer would stand in front of all the others.
- */
-const ASKED_KEY = "exchange-notes:examples-asked";
-const ASK_AGAIN_MS = 7 * 24 * 60 * 60_000;
-
-function readAsked(): Record<string, number> {
-  try {
-    const kept = JSON.parse(window.localStorage.getItem(ASKED_KEY) ?? "{}") as Record<string, number>;
-    const since = Date.now() - ASK_AGAIN_MS;
-    return Object.fromEntries(Object.entries(kept).filter(([, at]) => at > since));
-  } catch {
-    return {};
-  }
-}
-
-function remember(ids: string[]) {
-  try {
-    const now = Date.now();
-    const asked = { ...readAsked(), ...Object.fromEntries(ids.map((id) => [id, now])) };
-    window.localStorage.setItem(ASKED_KEY, JSON.stringify(asked));
-  } catch {
-    // No room to remember it: they are asked about once more.
-  }
-}
-
-type Answer = { updated: LanguageFill[]; unanswered: string[]; later?: boolean };
-
-async function ask(ids: string[]): Promise<Answer | null> {
-  try {
-    const response = await fetch("/api/vocabulary/examples", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ids }),
-    });
-
-    return response.ok ? ((await response.json()) as Answer) : null;
-  } catch {
-    return null;
-  }
-}
 
 export function useVocabularyExampleFill({
   items,
@@ -98,21 +50,15 @@ export function useVocabularyExampleFill({
     async function run() {
       lastRun.current = Date.now();
 
-      const asked = readAsked();
-      const waiting = latest.current.items
-        .filter((item) => lacksExample(item) && !(item.id in asked))
-        .slice(0, EXAMPLE_BATCH * BATCHES_A_RUN)
-        .map((item) => item.id);
+      try {
+        const { askForExamples } = await import("@/lib/vocabulary/askForExamples");
 
-      while (waiting.length > 0 && !stopped) {
-        const answer = await ask(waiting.splice(0, EXAMPLE_BATCH));
-        if (!answer) return;
-
-        // Written already, so they are shown even if this has been stopped since.
-        latest.current.onFilled(answer.updated);
-        // Not for an account that has signed out meanwhile (lib/offline/forgetDevice.ts).
-        if (answer.unanswered.length > 0 && !stopped) remember(answer.unanswered);
-        if (answer.later) return;
+        await askForExamples(latest.current.items, {
+          onFilled: (updated) => latest.current.onFilled(updated),
+          stopped: () => stopped,
+        });
+      } catch {
+        // No signal to fetch it with, or a newer version of the app is out: next time.
       }
     }
 

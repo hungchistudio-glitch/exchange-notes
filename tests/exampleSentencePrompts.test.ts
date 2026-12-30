@@ -222,6 +222,11 @@ describe("asking for a saved word's sentence", () => {
     expect(build()).toContain('"meaning" comes first');
   });
 
+  it("names the one meant where the dictionary listed several", () => {
+    // 蝙蝠；球棒 is what a word kept without the AI is kept with.
+    expect(build()).toContain("the first is the one meant");
+  });
+
   it("asks for one sentence said in each language, for the two are read side by side", () => {
     expect(build()).toContain("with nothing added in one or left out of another");
   });

@@ -52,15 +52,18 @@ const written = (text: string) =>
 function inChinese(sentence: string, way: string, partOfSpeech: string): boolean {
   const said = written(sentence);
 
-  // 把…當作 is two pieces with something between them.
+  // 與…一起 is two pieces, and either may be said another way.
   return written(way)
     .split(/[….⋯～~]+/)
     .filter(Boolean)
-    .every((piece) => {
+    .some((piece) => {
       if (piece.length > LONGEST_CHINESE || said.includes(piece)) return true;
 
-      // 有信心的 is how it is listed, 很有信心 how it is said. 目的 is a word.
-      const word = partOfSpeech === "noun" ? piece : piece.replace(/(.)[的地]$/, "$1");
+      // Listed as 有信心的 and 使尷尬, said as 很有信心 and 讓我很尷尬. 目的 is a word.
+      const word =
+        partOfSpeech === "noun"
+          ? piece
+          : piece.replace(/(.)[的地]$/, "$1").replace(/^(?:使|被|令人|讓人)(?=..)/, "");
       if (said.includes(word)) return true;
 
       // 停車, in 把車停在門口.

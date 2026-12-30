@@ -127,8 +127,9 @@ it("asks for the examples its words were kept without, and shows them as they co
     await waitFor(() => expect(library.loading).toBe(false));
     await act(async () => { await vi.advanceTimersByTimeAsync(11_000); });
 
+    // (What it asks with is fetched when it is time to ask.)
+    await waitFor(() => expect(library.items[0].examples).toEqual(examples));
     expect(ask).toHaveBeenCalledExactlyOnceWith("/api/vocabulary/examples", expect.objectContaining({ body: JSON.stringify({ ids: ["lamp"] }) }));
-    expect(library.items[0].examples).toEqual(examples);
   } finally {
     vi.unstubAllGlobals();
     vi.useRealTimers();

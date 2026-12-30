@@ -10,7 +10,7 @@ import type { VocabularyItem } from "@/lib/types/app";
 
    Asked twice in the background fill, and it has to be the same question:
    by the device, which holds the library and so knows whether there is
-   anything to ask for (hooks/useVocabularyExampleFill.ts), and by the
+   anything to ask for (lib/vocabulary/askForExamples.ts), and by the
    server, which looks at the row itself before a model is asked or anything
    is written (app/api/vocabulary/examples).
    ========================================================= */

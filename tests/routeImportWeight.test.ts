@@ -377,9 +377,16 @@ describe("what the heaviest tabs drag in with them", () => {
    * An answer waiting to be sent gives the library's row on this phone its
    * new place, and both tabs read the library with what is waiting laid
    * over it (applyPending).
+   *
+   * Raised vocabulary 205 → 206 (2026-12-30): the clock that asks for the
+   * examples kept words lack once the library has been open a while (Chi: AI
+   * 有空時，替沒有例句的字補上例句). hooks/useVocabularyExampleFill.ts belongs to
+   * the library's provider and brings nothing with it; which words lack one
+   * and how they are asked for (lib/vocabulary/askForExamples.ts) come behind
+   * import(), ten seconds later.
    */
   it.each([
-    ["vocabulary", TABS.vocabulary, 205],
+    ["vocabulary", TABS.vocabulary, 206],
     ["home", TABS.home, 226],
   ] as const)(
     "keeps %s's static graph inside its ceiling",

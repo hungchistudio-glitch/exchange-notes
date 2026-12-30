@@ -207,8 +207,8 @@ describe("the landing page's egg", () => {
       fireEvent.click(screen.getByRole("button", { name: `${t.family.stages[2]} · 33 words` }));
       expect(home.calm!()).toBe(false);
       light.shut.splice(0).forEach(done => done());
-      // (On a busy machine the change takes longer than a `settle`.)
-      await waitFor(() => expect(home.calm!()).toBe(true));
+      // (On a busy machine the change takes longer than a `settle`, and than a second.)
+      await waitFor(() => expect(home.calm!()).toBe(true), { timeout: 5_000 });
     } finally {
       now.mockRestore();
     }

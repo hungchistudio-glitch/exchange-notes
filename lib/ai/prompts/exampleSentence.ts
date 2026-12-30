@@ -348,7 +348,8 @@ ${block}
 
 Rules:
 - Every language listed under a word names one and the same meaning. Where one
-  of them could mean several things, the others settle which.
+  of them could mean several things, the others settle which; where one lists
+  several, as in "火柴；比賽", the first is the one meant.
 - Answer each word under its own label. "meaning" comes first: in a few words of
   English, the one thing that every language listed under the word names. Then
   one sentence about that very thing in each language the word is wanted in.

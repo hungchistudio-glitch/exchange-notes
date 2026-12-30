@@ -45,7 +45,12 @@ const filled = (id: string): LanguageFill => ({
   examples: { en: "The lamp is on.", "zh-TW": "檯燈開著。" },
 });
 
-const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+const pass = (ms: number) => act(async () => {
+  await vi.advanceTimersByTimeAsync(ms);
+  // What the hook asks with is fetched on demand: here by the time this has come too.
+  await import("@/lib/vocabulary/askForExamples");
+  await vi.advanceTimersByTimeAsync(0);
+});
 
 const show = (state: DocumentVisibilityState) => {
   visible = state;
@@ -161,6 +166,24 @@ describe("one 'not now' is enough", () => {
 
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(onFilled).not.toHaveBeenCalled();
+  });
+
+  it("when what it asks with cannot be fetched either, and it asks another time", async () => {
+    const gone = vi.fn(() => { throw new Error("Failed to load chunk"); });
+    vi.doMock("@/lib/vocabulary/askForExamples", () => ({ get askForExamples() { return gone(); } }));
+    try {
+      open([word(1)]);
+      await pass(2 * HOUR);
+      expect(gone).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.doUnmock("@/lib/vocabulary/askForExamples");
+    }
+
+    show("hidden");
+    await pass(2 * HOUR);
+    show("visible");
+    await pass(10_000);
+    expect(sent).toEqual([["word-1"]]);
   });
 });
 
