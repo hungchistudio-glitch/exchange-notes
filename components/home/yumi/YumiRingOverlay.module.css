@@ -368,6 +368,8 @@
 
   pointer-events: auto;
   transition: transform 180ms ease;
+  /* Over her canvas, which comes after it and took a mouse's press. */
+  z-index: 1;
 }
 
 .ringKey:focus-visible {
