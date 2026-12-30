@@ -84,9 +84,9 @@ describe("Messages without a network", () => {
     state.requests.mockRejectedValue(new TypeError("Failed to fetch"));
     state.rows.mockRejectedValue(new TypeError("Failed to fetch"));
     render(<MessagesHub />);
-    await settle();
 
-    expect(screen.getByText("Kept Friend")).toBeInTheDocument();
+    expect(await screen.findByText("Kept Friend")).toBeInTheDocument();
+    await settle();
     expect(screen.queryByText("Couldn't load your conversations.")).not.toBeInTheDocument();
     log.mockRestore();
   });
@@ -102,9 +102,8 @@ describe("Messages without a network", () => {
     state.requests.mockRejectedValue(new TypeError("Failed to fetch"));
     state.rows.mockRejectedValue(new TypeError("Failed to fetch"));
     render(<MessagesHub />);
-    await settle();
 
-    expect(screen.getByText(/showing the copy saved today,/)).toBeInTheDocument();
+    expect(await screen.findByText(/showing the copy saved today,/)).toBeInTheDocument();
     log.mockRestore();
   });
 
