@@ -373,8 +373,11 @@ export default function UniversalSearchField({
         /* On a short screen the tour's card left room for the headword and the
            keep key and nothing between them: the reader was asked to keep a word
            whose meaning was not in view. The card steps aside, as it does for a
-           review card, and the light on the key says the step (2026-12-29). */
-        <div className="mt-4" data-home-search-results="" data-coach-tuck={tucksCoach ? "" : undefined}>
+           review card, and the light on the key says the step (2026-12-29).
+
+           And its words start at the left, as in the sheet: Home centres what is
+           under Yumi, and only half of the card's lines had followed. */
+        <div className="mt-4 text-left" data-home-search-results="" data-coach-tuck={tucksCoach ? "" : undefined}>
           <LexiconResults
             tone="warm"
             search={search}
