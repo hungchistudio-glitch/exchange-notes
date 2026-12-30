@@ -678,9 +678,10 @@ const japanese: TranslationDictionary = {
     noTranslationDetail: "Google の AI が今は使えないため（無料プランではピーク時によくあります）、この単語にはまだ意味がありません。少し時間をおいて試すと、たいていうまくいきます。",
     dailyLimitTitle: "今日の AI 検索の上限に達しました",
     dailyLimitDetail: "今日の AI 検索150回を使い切りました。辞書とキャッシュ済みの結果はそのまま使えます。AI の枠は明日リセットされます。",
-    degradedNotice: "単語と意味は正しいですが、例文は一般的なものです。",
     lowConfidence: "いちばん近い推測です。とっておく前に確認してください。",
-    basicTranslation: "Google の AI が今は使えないため、基本的な翻訳です。例文はあとでもう一度調べてください。",
+    basicTranslation: "Google の AI が今は使えないため、基本的な翻訳です。",
+    /** Under a word's answer that has no example: the AI adds one by itself later. */
+    exampleWhenKept: "保存しておくと、AI に余裕があるときに例文が付きます。",
     earlyAnswer: "まずは辞書の答えです。例文つきのくわしい答えは、いま準備しています…",
     onDevicePending: "スマートフォンで認識しました。AI にくわしく見てもらい、例文を作っています…",
     onDeviceFinal: "スマートフォンで認識しました。Google の AI が今は使えないため、まだ例文はありません。",

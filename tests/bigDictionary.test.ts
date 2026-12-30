@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { toTraditional } from "@/lib/chinese/toTraditional";
 import { chineseInCedict, englishInCedict, headwordOf } from "@/lib/vocabulary/ccCedict";
@@ -35,6 +35,24 @@ describe("an English word that only CC-CEDICT has", () => {
   it("is shown in Traditional characters", async () => {
     const { translation } = await typedEnglish("minim");
     expect(toTraditional(translation)).toBe(translation);
+  });
+});
+
+/* Until 2026-12-30 each came with "Today I learned the word …", which was then
+   kept with it, and the word was sent to another dictionary on the way. */
+describe("an answer without the AI", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    ["minim", { source: "en", roles: taiwan } as const],
+    ["二分音符", { source: "zh-TW", roles: england } as const],
+    ["kerfuffle", { source: "en", roles: taiwan } as const],
+  ])("has no example sentence, and asks no one for one: %s", async (word, context) => {
+    const network = vi.fn();
+    vi.stubGlobal("fetch", network);
+
+    expect(await lookupOffline(word, context, nobody)).toMatchObject({ termExample: "", translationExample: "" });
+    expect(network).not.toHaveBeenCalled();
   });
 });
 

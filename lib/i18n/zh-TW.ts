@@ -705,11 +705,12 @@ const traditionalChinese: TranslationDictionary = {
       "Google 的 AI 暫時無法使用（免費方案在尖峰時段常會這樣），沒拿到這個字的意思。過一下再試一次通常就會好。",
     dailyLimitTitle: "今天的 AI 查字額度已用完",
     dailyLimitDetail: "今天已使用 150 次 AI 查字。字典與快取仍可繼續使用，AI 額度明天恢復。",
-    degradedNotice: "單字和意思是對的，例句是通用的範本。",
     lowConfidence: "這是最接近的猜測，儲存前請先確認。",
     /** Every model busy; the translation came from a plain MT service. */
     basicTranslation:
-      "Google 的 AI 暫時無法使用，這是簡易翻譯，例句請稍後再查。",
+      "Google 的 AI 暫時無法使用，這是簡易翻譯。",
+    /** Under a word's answer that has no example: the AI adds one by itself later. */
+    exampleWhenKept: "存下來的話，AI 有空時會自己補上例句。",
     /** The camera's first answer came from the phone, not the AI. */
     earlyAnswer: "先給你字典的答案，完整的解釋和例句還在路上…",
     onDevicePending:

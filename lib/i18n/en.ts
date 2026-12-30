@@ -709,12 +709,12 @@ const english: TranslationDictionary = {
       "Google's AI is unavailable right now (on the free plan this often happens at peak times), so this word has no meaning yet. Trying again in a little while usually works.",
     dailyLimitTitle: "Daily AI lookup limit reached",
     dailyLimitDetail: "You’ve used today’s 150 AI lookups. Dictionary and cached answers still work. Your AI allowance renews tomorrow.",
-    degradedNotice:
-      "The word and its meaning are right; the example sentence is a generic one.",
     lowConfidence: "This is a best guess. Check it before you keep it.",
     /** Every model busy; the translation came from a plain MT service. */
     basicTranslation:
-      "Google's AI is unavailable right now, so this is a basic translation. Look it up again later for example sentences.",
+      "Google's AI is unavailable right now, so this is a basic translation.",
+    /** Under a word's answer that has no example: the AI adds one by itself later. */
+    exampleWhenKept: "If you save it, the AI will add an example sentence when it has time.",
     /** The camera's first answer came from the phone, not the AI. */
     earlyAnswer: "From the dictionary for now. The full answer, with example sentences, is still on its way…",
     onDevicePending:

@@ -771,9 +771,9 @@ export type TranslationDictionary = {
     noTranslationDetail: string;
     dailyLimitTitle: string;
     dailyLimitDetail: string;
-    degradedNotice: string;
     lowConfidence: string;
     basicTranslation: string;
+    exampleWhenKept: string;
     /** The answer without the AI, while the AI is still being asked. */
     earlyAnswer: string;
     onDevicePending: string;

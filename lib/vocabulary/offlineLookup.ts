@@ -33,21 +33,12 @@ import {
    When all three have nothing, the honest answer is "not this one": stated,
    with the word echoed back, and with `translationUnavailable` set, so that
    every surface says so rather than filling the gap with something invented.
+
+   None of the three has an example sentence. Until 2026-12-30 CC-CEDICT's
+   answers were given one that fits any word ("Today I learned the word …"),
+   and it was kept with the word. A word kept without one is given a real one
+   later, once the AI has room to spare (app/api/vocabulary/examples).
    ========================================================= */
-
-type DictionaryApiDefinition = {
-  example?: string;
-};
-
-type DictionaryApiMeaning = {
-  partOfSpeech?: string;
-  definitions?: DictionaryApiDefinition[];
-};
-
-type DictionaryApiEntry = {
-  word?: string;
-  meanings?: DictionaryApiMeaning[];
-};
 
 /** What the caller already knows about which languages are in play. */
 export type OfflineLookupContext = LookupLanguages & {
@@ -66,45 +57,19 @@ type Languages = {
   gloss: LanguageCode;
 };
 
-function normalizePartOfSpeech(value?: string) {
-  const normalized = value?.trim().toLocaleLowerCase("en-US") ?? "";
-
-  if (normalized.includes("verb")) return "verb";
-  if (normalized.includes("adjective")) return "adjective";
-  if (normalized.includes("noun")) return "noun";
-  if (normalized.includes("phrase")) return "phrase";
-  return "";
-}
-
-/**
- * Canned sentences, in the only two languages this file can write.
- *
- * They are templates and the response says so — `degraded` on the route,
- * which every surface turns into a visible note plus a retry. They exist
- * because a word with no sentence at all reads as a broken card, not because
- * anyone thinks they teach usage.
- */
-function createExamples(englishText: string, chineseText: string) {
-  return {
-    en: `Today I learned the word “${englishText}”.`,
-    "zh-TW": `我今天學會了「${chineseText}」這個詞。`,
-  };
-}
-
 /** A CC-CEDICT answer, with either of its two languages at the head. */
 function entryFromCedict(
   { english, chinese, partOfSpeech, category }: CedictEntry,
   { queryLanguage, source, gloss }: Languages,
 ): LexiconEntry {
-  const examples = createExamples(english, chinese);
   const chineseLeads = source === "zh-TW";
 
   return {
     term: chineseLeads ? chinese : english,
     translation: chineseLeads ? english : chinese,
     partOfSpeech,
-    termExample: chineseLeads ? examples["zh-TW"] : examples.en,
-    translationExample: chineseLeads ? examples.en : examples["zh-TW"],
+    termExample: "",
+    translationExample: "",
     confidence: "medium",
     category,
     termLanguage: source,
@@ -113,32 +78,6 @@ function entryFromCedict(
     kind: "word",
     highlight: null,
   };
-}
-
-async function fetchEnglishDictionary(query: string) {
-  try {
-    const response = await fetch(
-      `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(query)}`,
-      { signal: AbortSignal.timeout(3500) },
-    );
-
-    if (!response.ok) return null;
-
-    const entries = (await response.json()) as DictionaryApiEntry[];
-    const entry = entries[0];
-    const meaning = entry?.meanings?.find((candidate) => candidate.partOfSpeech);
-    const example = meaning?.definitions?.find(
-      (definition) => definition.example,
-    )?.example;
-
-    return {
-      word: entry?.word?.trim() || query,
-      partOfSpeech: meaning?.partOfSpeech,
-      example: example?.trim(),
-    };
-  } catch {
-    return null;
-  }
 }
 
 /**
@@ -251,10 +190,10 @@ function englishFromCedict(
   query: string,
   context: OfflineLookupContext,
   { queryLanguage }: Languages,
-): { entry: CedictEntry; languages: Languages } | null {
+): LexiconEntry | null {
   const theirs = queryLanguage !== "en" && ownLanguages(context.roles).includes(queryLanguage);
   const languages = languagesFor("en", context);
-  if (theirs || !isBetween(languages, "en", "zh-TW")) return null;
+  if (theirs || HAN.test(query) || !isBetween(languages, "en", "zh-TW")) return null;
 
   const plurals = englishForms(query.trim().toLocaleLowerCase("en-US"))
     .filter(({ only }) => !only)
@@ -262,65 +201,23 @@ function englishFromCedict(
 
   for (const form of [query, ...plurals]) {
     const entry = englishInCedict(form);
-    if (entry) return { entry, languages };
+    if (entry) return entryFromCedict(entry, languages);
   }
 
   return null;
 }
 
-/**
- * An English headword enriched from the free dictionary API.
- *
- * Runs whatever the gloss language is, because the part of speech and the
- * example sentence are facts about the English word rather than about the
- * pairing. Where there is no translation, that half stays empty rather than
- * invented.
- */
-async function enrichEnglish(entry: LexiconEntry): Promise<LexiconEntry> {
-  const dictionaryEntry = await fetchEnglishDictionary(entry.term);
-  if (!dictionaryEntry) return entry;
-
-  const term = dictionaryEntry.word.slice(0, 240);
-
-  return {
-    ...entry,
-    term,
-    partOfSpeech:
-      normalizePartOfSpeech(dictionaryEntry.partOfSpeech) || entry.partOfSpeech,
-    termExample:
-      dictionaryEntry.example?.slice(0, 240) ||
-      (entry.translationUnavailable
-        ? // Nothing to quote a translation against, and a generic English
-          // sentence next to a blank meaning reads as a half-loaded answer.
-          ""
-        : createExamples(term, entry.translation).en),
-  };
-}
-
-async function lookupBigDictionary(
+function lookupBigDictionary(
   query: string,
   context: OfflineLookupContext,
   languages: Languages,
-): Promise<LexiconEntry> {
-  const { queryLanguage } = languages;
-  let card = languages;
-  let entry: LexiconEntry | null = null;
+): LexiconEntry {
+  const entry =
+    languages.queryLanguage === "zh-TW"
+      ? chineseFromCedict(query, context)
+      : englishFromCedict(query, context, languages);
 
-  if (queryLanguage === "zh-TW") {
-    entry = chineseFromCedict(query, context);
-  } else if (!HAN.test(query)) {
-    const found = englishFromCedict(query, context, languages);
-    if (found) {
-      card = found.languages;
-      entry = entryFromCedict(found.entry, card);
-    }
-  }
-
-  entry ??= unresolvedEntry(query, card);
-
-  return card.queryLanguage === "en" && card.source === "en" && !context.instant
-    ? enrichEnglish(entry)
-    : entry;
+  return entry ?? unresolvedEntry(query, languages);
 }
 
 /* ---------- the answer ---------- */
@@ -340,7 +237,7 @@ export async function lookupOffline(
 
   const languages = languagesFor(languageOf(query, context), context);
   const { queryLanguage, source, gloss } = languages;
-  const entry = await lookupBigDictionary(query, context, languages);
+  const entry = lookupBigDictionary(query, context, languages);
 
   if (!entry.translationUnavailable || context.instant || source === gloss) return entry;
 

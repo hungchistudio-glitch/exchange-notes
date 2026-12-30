@@ -678,9 +678,10 @@ const korean: TranslationDictionary = {
     noTranslationDetail: "지금은 Google AI를 쓸 수 없어서(무료 요금제에서는 사용량이 몰릴 때 자주 생겨요) 이 단어에 아직 뜻이 없어요. 조금 뒤에 다시 시도하면 대개 잘 돼요.",
     dailyLimitTitle: "오늘의 AI 검색 한도에 도달했어요",
     dailyLimitDetail: "오늘의 AI 검색 150회를 다 썼어요. 사전과 저장된 결과는 계속 쓸 수 있어요. AI 사용량은 내일 다시 채워져요.",
-    degradedNotice: "단어와 뜻은 정확하지만, 예문은 일반적인 문장이에요.",
     lowConfidence: "가장 가까운 추측이에요. 간직하기 전에 확인해 주세요.",
-    basicTranslation: "지금은 Google AI를 쓸 수 없어서 기본 번역이에요. 예문은 나중에 다시 찾아보세요.",
+    basicTranslation: "지금은 Google AI를 쓸 수 없어서 기본 번역이에요.",
+    /** Under a word's answer that has no example: the AI adds one by itself later. */
+    exampleWhenKept: "저장해 두면 AI가 여유 있을 때 예문을 채워 줘요.",
     earlyAnswer: "우선 사전의 답이에요. 예문이 담긴 자세한 답은 준비하고 있어요…",
     onDevicePending: "휴대폰에서 인식했어요. AI에게 더 자세히 보고 예문을 만들어 달라고 하는 중…",
     onDeviceFinal: "휴대폰에서 인식했어요. 지금은 Google AI를 쓸 수 없어서 아직 예문이 없어요.",

@@ -28,12 +28,8 @@ const MAX_QUERY_LENGTH = 240;
  * This never calls Gemini. It asks the dictionaries on this server
  * (lib/vocabulary/offlineLookup.ts) and returns only the parts they actually
  * know — the word, its translation and its part of speech — so the card can
- * render while the real lookup is still in flight.
- *
- * CC-CEDICT's answers come with fabricated example sentences ("Today I
- * learned the word X"), and those are deliberately stripped rather than sent:
- * showing one would flash invented content that the real result then
- * overwrites. The client renders the example area as a skeleton instead.
+ * render while the real lookup is still in flight. None of them has an example
+ * sentence; the client renders that area as a skeleton.
  *
  * Deliberately a separate route from /api/classify-text so the existing
  * lookup path is untouched. A failure here costs a skeleton, not a lookup.
@@ -75,8 +71,7 @@ export async function POST(request: Request) {
      * waiting (useLexiconSearch asks for it after seven seconds; Chi,
      * 2026-12-27: 8 秒後先給離線答案，AI 回來再換上). Here the basic
      * translation service is worth its seconds: it is what the lookup
-     * itself falls back on, only sooner. The made-up examples stay out,
-     * because the real ones may still be coming.
+     * itself falls back on, only sooner.
      */
     if (body.full === true) {
       const entry = await lookupOffline(query, {
@@ -87,16 +82,15 @@ export async function POST(request: Request) {
       const queryListed = entry.queryLanguage ? isListedWord(query, entry.queryLanguage) : false;
 
       return NextResponse.json({
-        ...tidyChineseDeep({ ...entry, termExample: "", translationExample: "", highlight: null }),
+        ...tidyChineseDeep(entry),
         ...(queryListed ? { queryListed } : {}),
       });
     }
 
     /*
-     * The dictionaries on this server only: neither the basic translation
-     * service nor the dictionary API that has an English word's examples.
-     * This runs beside every lookup: measured on 2026-10-01 the services
-     * turned the instant half into a four-to-five-second one, spent the
+     * The dictionaries on this server only, never the basic translation
+     * service. This runs beside every lookup: measured on 2026-10-01 the
+     * network turned the instant half into a four-to-five-second one, spent the
      * server's shared MyMemory allowance while Gemini was answering perfectly
      * well, and once showed raw markup ("<g>粒線體 (Mitochondria)</g>"). A
      * preview with nothing to say is a skeleton; that is what it was for.

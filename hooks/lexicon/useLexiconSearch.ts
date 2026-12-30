@@ -476,8 +476,7 @@ export default function useLexiconSearch({
 
       /*
        * The answer without the AI, on the card while the AI is still being
-       * asked. Its examples are left out: they are templates, and the real
-       * ones may be seconds away.
+       * asked.
        */
       let early = false;
       const showEarly = (entry: LexiconEntry) => {
@@ -485,7 +484,7 @@ export default function useLexiconSearch({
         early = true;
         setPreview(null);
         setResult({
-          ...settle({ ...entry, kind: queryKind, termExample: "", translationExample: "" }, { degraded: false, offline: false }),
+          ...settle({ ...entry, kind: queryKind }, { degraded: false, offline: false }),
           early: true,
         });
         setStatus("ready");
@@ -573,8 +572,8 @@ export default function useLexiconSearch({
         void _unused;
         void _hint;
 
-        // Caching a degraded result would keep the canned example sentences
-        // in front of this reader long after the model recovered.
+        // Caching a degraded result would keep a card with no example in
+        // front of this reader long after the model recovered.
         if (!degraded) writeCachedEntry(cacheParts, entry);
 
         if (!isCurrent()) return;

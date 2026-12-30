@@ -325,9 +325,9 @@ type ResolvedLookup = {
   /** "memory", "shared", "offline", or the model id that produced it. */
   origin: string;
   /**
-   * Whether a model produced this. Offline fallbacks carry canned template
-   * sentences, so they are returned but never cached — otherwise a momentary
-   * Gemini outage would outlive itself in every cache layer.
+   * Whether a model produced this. An offline answer has no example and says
+   * less, so it is returned but never cached — otherwise a momentary Gemini
+   * outage would outlive itself in every cache layer.
    */
   fromModel: boolean;
   /**
@@ -975,9 +975,9 @@ export async function POST(request: Request) {
         ...tidyChineseDeep(resolved.result),
         ...(builtinTermIpa ? { termIpa: builtinTermIpa } : {}),
         ...(queryListed ? { queryListed } : {}),
-        // Tells the client this is the offline dictionary's canned example
-        // rather than a real one, so it can say so and offer a retry instead
-        // of passing the degraded copy off as a normal result.
+        // Tells the client this is the offline dictionary's answer, so it
+        // can say so and offer a retry instead of passing it off as a normal
+        // result.
         degraded: !resolved.fromModel,
         ...(resolved.fromModel
           ? {}

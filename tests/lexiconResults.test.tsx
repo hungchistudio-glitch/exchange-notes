@@ -1,5 +1,5 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { LanguageCode } from "@/lib/languages";
 import type { LexiconResult, LexiconStatus } from "@/lib/lexicon/types";
@@ -435,32 +435,51 @@ describe("when the day's AI allowance is spent", () => {
 });
 
 describe("an answer from the dictionary, not the model", () => {
-  const generic = /the example sentence is a generic one/;
   const basic = /this is a basic translation/;
+  /* A word kept without an example is given one later (Chi, 2026-12-30). */
+  const later = "If you save it, the AI will add an example sentence when it has time.";
+  const bare = { ...result().entry!, termExample: "", translationExample: "" };
 
-  it("says its example is a generic one when it shows one", () => {
-    const { search, save } = harness({ value: result({ degraded: true }) });
-
+  const show = (value: Partial<LexiconResult>) => {
+    const { search, save } = harness({ value: result({ degraded: true, entry: bare, ...value }) });
     render(<LexiconResults search={search as never} save={save as never} />);
+  };
 
-    expect(screen.getByText(generic)).toBeInTheDocument();
-    expect(screen.queryByText(basic)).toBeNull();
-  });
+  afterEach(() => document.documentElement.removeAttribute("data-ai-off"));
 
-  /* 2026-12-29: "cat 貓" has no example (lib/vision/objectLexicon.ts), and its
-     card spoke of one. */
-  it("says there is none yet when there is none", () => {
-    const { search, save } = harness({
-      value: result({
-        degraded: true,
-        entry: { ...result().entry!, termExample: "", translationExample: "" },
-      }),
-    });
-
-    render(<LexiconResults search={search as never} save={save as never} />);
+  it("says so, and that a word that is kept gets its example later", () => {
+    show({});
 
     expect(screen.getByText(basic)).toBeInTheDocument();
-    expect(screen.queryByText(generic)).toBeNull();
+    expect(screen.getByText(later)).toBeInTheDocument();
+  });
+
+  it("says it once the reader's own allowance is spent, and of the phone's own answer", () => {
+    show({ dailyLimitReached: true });
+    expect(screen.getByText(later)).toBeInTheDocument();
+    expect(screen.queryByText(basic)).toBeNull();
+    cleanup();
+
+    show({ onDevice: "final", degraded: false });
+    expect(screen.getByText(later)).toBeInTheDocument();
+  });
+
+  it.each<[string, Partial<LexiconResult>]>([
+    ["of a whole sentence, which is not kept as a card", { kind: "sentence" }],
+    ["while Yumi is still being asked", { onDevice: "pending", degraded: false }],
+    ["of an answer that has one", { entry: result().entry }],
+  ])("does not promise one %s", (_, value) => {
+    show(value);
+
+    expect(screen.queryByText(later)).toBeNull();
+  });
+
+  it("does not promise one where the AI may not be offered", () => {
+    document.documentElement.setAttribute("data-ai-off", "region");
+    show({ dailyLimitReached: true });
+
+    expect(screen.getByText(/Our AI provider doesn.t let us/)).toBeInTheDocument();
+    expect(screen.queryByText(later)).toBeNull();
   });
 });
 

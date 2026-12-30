@@ -709,12 +709,12 @@ const spanish: TranslationDictionary = {
       "La IA de Google no está disponible ahora mismo (en el plan gratuito pasa a menudo en horas punta), así que esta palabra aún no tiene significado. Volver a intentarlo en un rato suele funcionar.",
     dailyLimitTitle: "Límite diario de consultas con IA alcanzado",
     dailyLimitDetail: "Has usado las 150 consultas con IA de hoy. El diccionario y las respuestas guardadas siguen disponibles. Tu cupo se renueva mañana.",
-    degradedNotice:
-      "La palabra y su significado son correctos; el ejemplo es genérico.",
     lowConfidence: "Es la mejor suposición. Compruébala antes de guardarla.",
     /** Every model busy; the translation came from a plain MT service. */
     basicTranslation:
-      "La IA de Google no está disponible ahora mismo, así que esta es una traducción básica. Vuelve a buscarla más tarde para ver frases de ejemplo.",
+      "La IA de Google no está disponible ahora mismo, así que esta es una traducción básica.",
+    /** Under a word's answer that has no example: the AI adds one by itself later. */
+    exampleWhenKept: "Si la guardas, la IA le añadirá una frase de ejemplo cuando pueda.",
     /** The camera's first answer came from the phone, not the AI. */
     earlyAnswer: "De momento, la respuesta del diccionario. La completa, con frases de ejemplo, está en camino…",
     onDevicePending:

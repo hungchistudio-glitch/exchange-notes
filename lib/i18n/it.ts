@@ -704,12 +704,12 @@ const italian: TranslationDictionary = {
       "L’IA di Google non è disponibile al momento (con il piano gratuito capita spesso nelle ore di punta), quindi questa parola non ha ancora un significato. Riprovare tra poco di solito funziona.",
     dailyLimitTitle: "Limite giornaliero di ricerche IA raggiunto",
     dailyLimitDetail: "Hai usato le 150 ricerche IA di oggi. Il dizionario e le risposte memorizzate restano disponibili. Il limite si rinnova domani.",
-    degradedNotice:
-      "La parola e il suo significato sono giusti; l’esempio è generico.",
     lowConfidence: "È solo un’ipotesi. Controllala prima di salvarla.",
     /** Every model busy; the translation came from a plain MT service. */
     basicTranslation:
-      "L’IA di Google non è disponibile al momento, quindi questa è una traduzione semplice. Cercala di nuovo più tardi per le frasi di esempio.",
+      "L’IA di Google non è disponibile al momento, quindi questa è una traduzione semplice.",
+    /** Under a word's answer that has no example: the AI adds one by itself later. */
+    exampleWhenKept: "Se la salvi, l’IA le aggiungerà una frase di esempio appena può.",
     /** The camera's first answer came from the phone, not the AI. */
     earlyAnswer: "Per ora, la risposta del dizionario. Quella completa, con frasi di esempio, sta arrivando…",
     onDevicePending:

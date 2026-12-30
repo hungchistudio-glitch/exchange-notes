@@ -309,14 +309,17 @@ export default function LexiconResults({
   const isSentence = result?.kind === "sentence";
   const hasExample = !isSentence && Boolean(entry?.termExample && entry.translationExample);
 
-  /*
-   * An answer that did not come from the model says so, and what it says of
-   * the example has to be true of this card: a generic one, or none yet. An
-   * everyday thing's card carries none (objectWordEntry), and still said "the
-   * example sentence is a generic one" until 2026-12-29.
-   */
+  /* An answer that did not come from the model says so. */
   const withoutModel = Boolean(
     result?.degraded && !result.dailyLimitReached && !entry?.translationUnavailable,
+  );
+  /*
+   * Such an answer has no example sentence, and a word that is kept is given
+   * one by itself once the AI has room (hooks/useVocabularyExampleFill.ts).
+   * Not a whole sentence, and not where there is no AI to write one.
+   */
+  const exampleComes = !isSentence && !hasExample && !aiOffHereOnDevice() && (
+    <span className="block">{copy.exampleWhenKept}</span>
   );
   const helloKnown = knownFromLookup(entry);
 
@@ -344,9 +347,8 @@ export default function LexiconResults({
 
   /*
    * The offline dictionary's early answer, shown only while the real one is
-   * still coming. It has a word and a meaning and no example sentences —
-   * those are the parts it invents, so the card keeps a skeleton there rather
-   * than flashing text the real result then overwrites.
+   * still coming. It has a word and a meaning and no example sentence, so the
+   * card keeps a skeleton there.
    */
   const showPreview = status === "searching" && preview !== null;
 
@@ -763,26 +765,18 @@ export default function LexiconResults({
                 </p>
               )}
 
-              {(entry.basicTranslation || (withoutModel && !hasExample)) && !result?.early && (
+              {withoutModel && (
                 <p
                   role="status"
                   className="mt-4 rounded-[16px] border border-line bg-surface px-4 py-3 text-[0.75rem] leading-5 text-ink-soft"
                 >
                   {copy.basicTranslation}
+                  {exampleComes}
                 </p>
               )}
 
               {result?.dailyLimitReached && !entry.translationUnavailable && (
-                <p role="status" className="mt-4 rounded-[16px] border border-line bg-surface px-4 py-3 text-[0.75rem] leading-5 text-ink-soft">{limitCopy.detail}</p>
-              )}
-
-              {withoutModel && hasExample && !entry.basicTranslation && (
-                <p
-                  role="status"
-                  className="mt-4 rounded-[16px] border border-[var(--accent-amber)]/20 bg-[var(--accent-amber)]/[0.07] px-4 py-3 text-[0.75rem] leading-5 text-[var(--accent-amber-deep)]"
-                >
-                  {copy.degradedNotice}
-                </p>
+                <p role="status" className="mt-4 rounded-[16px] border border-line bg-surface px-4 py-3 text-[0.75rem] leading-5 text-ink-soft">{limitCopy.detail}{exampleComes}</p>
               )}
 
               {result?.onDevice && (
@@ -793,6 +787,7 @@ export default function LexiconResults({
                   {result.onDevice === "pending"
                     ? copy.onDevicePending
                     : copy.onDeviceFinal}
+                  {result.onDevice === "final" && exampleComes}
                 </p>
               )}
 

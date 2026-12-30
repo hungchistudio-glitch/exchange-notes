@@ -704,12 +704,12 @@ const french: TranslationDictionary = {
       "L’IA de Google est indisponible pour le moment (fréquent aux heures de pointe avec l’offre gratuite), ce mot n’a donc pas encore de sens. Réessayer un peu plus tard fonctionne en général.",
     dailyLimitTitle: "Limite quotidienne de recherches IA atteinte",
     dailyLimitDetail: "Vous avez utilisé les 150 recherches IA du jour. Le dictionnaire et les réponses en cache restent disponibles. Le quota se renouvelle demain.",
-    degradedNotice:
-      "Le mot et son sens sont justes ; l’exemple est générique.",
     lowConfidence: "C’est une supposition. Vérifiez-la avant de l’enregistrer.",
     /** Every model busy; the translation came from a plain MT service. */
     basicTranslation:
-      "L’IA de Google est indisponible pour le moment : voici une traduction simple. Recherchez à nouveau plus tard pour avoir des exemples.",
+      "L’IA de Google est indisponible pour le moment : voici une traduction simple.",
+    /** Under a word's answer that has no example: the AI adds one by itself later. */
+    exampleWhenKept: "Si vous l’enregistrez, l’IA y ajoutera un exemple dès qu’elle le pourra.",
     /** The camera's first answer came from the phone, not the AI. */
     earlyAnswer: "Voici d’abord la réponse du dictionnaire. La réponse complète, avec des exemples, est en route…",
     onDevicePending:
