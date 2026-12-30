@@ -129,7 +129,8 @@ export default function LibraryTidySheet({
         type="button"
         aria-label={search.closeSortMenu}
         onClick={motion.requestClose}
-        className={`absolute inset-0 bg-black/20 backdrop-blur-[2px] ${motion.backdropClassName}`}
+        /* The thinnest veil there is, by day and by night: the list behind it changes with every choice. */
+        className={`absolute inset-0 bg-black/20 backdrop-blur-[2px] [--night-veil:0.5] ${motion.backdropClassName}`}
         {...motion.backdropProps}
       />
 

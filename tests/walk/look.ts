@@ -52,10 +52,30 @@ export function lookAtRest() {
 
   const title = [...document.querySelectorAll("h1")].find(seen);
   const keys = [...document.querySelectorAll("button, a[href], [role=button]")].filter(seen);
+  /* What shows of a key, not where it would stand. A conversation opens at its
+     newest message, and the older ones' keys have gone by behind the title,
+     out of sight. Which of them is there goes by the hour ("Today" stands
+     between two of them) and by how far the list has come: all good on the
+     pull request, an alarm on main ten minutes later (2026-12-30). What holds
+     the title too cuts nothing: in there the two move together. */
+  const showing = (key: Element) => {
+    const { left, top, right, bottom } = key.getBoundingClientRect();
+    const box = { left, top, right, bottom };
+    for (let inner: Element | null = key; inner; ) {
+      const { position } = getComputedStyle(inner);
+      const holder: Element | null = position === "fixed" ? null : position === "absolute" ? (inner as HTMLElement).offsetParent : inner.parentElement;
+      if (!holder || holder.contains(title!)) break;
+      const [{ overflowX, overflowY }, edge] = [getComputedStyle(holder), holder.getBoundingClientRect()];
+      if (overflowX !== "visible") Object.assign(box, { left: Math.max(box.left, edge.left), right: Math.min(box.right, edge.right) });
+      if (overflowY !== "visible") Object.assign(box, { top: Math.max(box.top, edge.top), bottom: Math.min(box.bottom, edge.bottom) });
+      inner = holder;
+    }
+    return box;
+  };
   if (title) {
     range.selectNodeContents(title);
     for (const letters of range.getClientRects()) for (const key of keys) {
-      const box = key.getBoundingClientRect();
+      const box = showing(key);
       if (key.contains(title) || title.contains(key)) continue;
       // A row that is one large key, its title inside it.
       if (box.left <= letters.left && box.right >= letters.right && box.top <= letters.top && box.bottom >= letters.bottom) continue;

@@ -338,8 +338,10 @@ export default function TargetImageViewer({
        * 150 clears the sheet (130) and the tutorial (120), and stays under
        * the service-worker notice (200) and the top modal layer (300),
        * which the camera never shares a moment with.
+       *
+       * `over-lens`: dark round the photograph in both looks, as the camera is.
        */
-    <section className="fixed inset-0 z-[150] overflow-hidden overscroll-none bg-black">
+    <section className="over-lens fixed inset-0 z-[150] overflow-hidden overscroll-none bg-black">
       <div
         ref={frameRef}
         className="absolute inset-0 touch-none"

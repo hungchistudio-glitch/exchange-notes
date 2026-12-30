@@ -1083,7 +1083,7 @@ function CaptureContent() {
               />
 
               {analyzing && (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/20 backdrop-blur-[1px]">
+                <div className="over-lens absolute inset-0 flex items-center justify-center bg-black/20 backdrop-blur-[1px]">
                   <span className="relative z-10 flex items-center gap-2 rounded-full border border-white/20 bg-black/45 px-4 py-2 text-xs font-semibold text-white shadow-lg backdrop-blur-xl">
                     <SpinnerIcon />
                     {capture.identifying}

@@ -5,6 +5,7 @@ import { leaseInlineStyles } from "@/lib/ui/inlineStyleLease";
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -15,6 +16,9 @@ import {
 import styles from "./SheetMotion.module.css";
 
 const EXIT_DURATION_MS = 380;
+
+/** How many frames a window that has been opened is waited for, two seconds at sixty a second; then it is let in without being measured. */
+const MOST_FRAMES_WAITED = 120;
 
 /*
  * How far down the sheet has to be let go to be dismissed.
@@ -454,6 +458,13 @@ export default function useSheetMotion({
     if (panel.offsetHeight > window.innerHeight * 0.7) {
       hasHalfRef.current = true;
       setDetent("half");
+      /*
+       * Read once more, so that it is half way already when it is let in. It
+       * used to shrink there on its way in, and only the page itself can draw
+       * a height: what brings the window in goes on without the page, so a
+       * busy phone showed it whole until it had a moment (until 2026-12-30).
+       */
+      void panel.offsetHeight;
     }
   }, [closeDisabled, presentation, setDetent]);
 
@@ -520,6 +531,13 @@ export default function useSheetMotion({
     }, animationDuration());
   }, [animationDuration, clearMotionTimers, closeDisabled, onClose, writeDrag]);
 
+  /* For the finger below, whose gesture must outlive a render. A window that
+     belongs to the screen it opened over (the conversation's "delete?") is
+     drawn again as the drag begins, with a new `onClose`: hung on that, the
+     listeners were replaced under the finger, and every other pull did
+     nothing (until 2026-12-30). */
+  const closeByFinger = useEffectEvent(requestClose);
+
   useEffect(() => {
     if (open) {
       clearMotionTimers();
@@ -530,12 +548,27 @@ export default function useSheetMotion({
         setSettled(false);
         setRendered(true);
         writeDrag(null);
-        secondFrameRef.current = requestAnimationFrame(() => {
-          secondFrameRef.current = null;
-          measureDetents();
-          setVisible(true);
-          settleAfterMotion();
-        });
+        /*
+         * Measured and let in on the next frame, or on the first that finds
+         * the window in the page. A busy phone has not drawn it by the next:
+         * there was nothing to measure, and it stood at its whole height at
+         * once, without its slide (until 2026-12-30).
+         */
+        const letIn = (waited: number) => {
+          secondFrameRef.current = requestAnimationFrame(() => {
+            secondFrameRef.current = null;
+            if (!panelRef.current && waited < MOST_FRAMES_WAITED) {
+              letIn(waited + 1);
+              return;
+            }
+            measureDetents();
+            // Half way, its middle is lower, and so is its way there from the row it grows out of.
+            if (hasHalfRef.current) applyOrigin(panelRef.current, originRef.current);
+            setVisible(true);
+            settleAfterMotion();
+          });
+        };
+        letIn(0);
       });
       return;
     }
@@ -553,6 +586,12 @@ export default function useSheetMotion({
       }, animationDuration());
     });
   }, [animationDuration, clearMotionTimers, measureDetents, open, settleAfterMotion, writeDrag]);
+
+  /* Counted again from when it is really in: React may be late, and a window
+     told that it has arrived while it is on its way stops in the air. */
+  useEffect(() => {
+    if (visible) settleAfterMotion();
+  }, [settleAfterMotion, visible]);
 
   useEffect(() => {
     if (!rendered) return;
@@ -896,7 +935,7 @@ export default function useSheetMotion({
         if (detentRef.current === "full" && hasHalfRef.current) {
           setDetent("half");
         } else {
-          requestClose();
+          closeByFinger();
           return;
         }
       } else if ((projected < -60 || g.velocity < -0.5) && detentRef.current === "half") {
@@ -924,7 +963,7 @@ export default function useSheetMotion({
       panel.removeEventListener("touchcancel", onTouchEnd);
       panel.removeEventListener("click", onClick, true);
     };
-  }, [closeDisabled, rendered, requestClose, setDetent, settleAfterMotion, writeDrag]);
+  }, [closeDisabled, rendered, setDetent, settleAfterMotion, writeDrag]);
 
   function cancelPointer(event: ReactPointerEvent<HTMLElement>) {
     const pointer = pointerRef.current;
@@ -942,7 +981,8 @@ export default function useSheetMotion({
     settled,
     dragging,
     requestClose,
-    backdropClassName: styles.backdrop,
+    /* How it comes and goes, and what it is made of at night (app/cosmic.css). */
+    backdropClassName: `${styles.backdrop} cosmic-sheet-scrim`,
     panelClassName: styles.panel,
     handleClassName: styles.handle,
     backdropProps: {

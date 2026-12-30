@@ -61,7 +61,7 @@ export default function BottomSheet({
         aria-label={t.common.close}
         onClick={motion.requestClose}
         disabled={closeDisabled}
-        className={`cosmic-sheet-scrim absolute inset-0 cursor-default bg-black/40 backdrop-blur-[2px] ${motion.backdropClassName}`}
+        className={`absolute inset-0 cursor-default bg-black/40 backdrop-blur-[2px] ${motion.backdropClassName}`}
         {...motion.backdropProps}
       />
 

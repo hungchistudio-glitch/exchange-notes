@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import BottomSheet from "@/components/foundation/overlays/BottomSheet";
+import useSheetMotion from "@/components/foundation/overlays/useSheetMotion";
 
 /*
  * What a drag costs.
@@ -92,5 +93,42 @@ describe("dragging a sheet", () => {
 
     // Cleared rather than set to zero: the resting value is the stylesheet's.
     expect(panel.style.transform).toBe("");
+  });
+});
+
+/*
+ * A window that belongs to the screen it opened over, as the conversation's
+ * "delete?" does. That screen is drawn again as the drag begins, with a new
+ * `onClose`, and the finger's listeners were replaced while it was down: every
+ * other pull did nothing, and the sheet stayed "dragging" after it.
+ */
+function Room() {
+  const motion = useSheetMotion({ onClose: () => undefined });
+  return (
+    <>
+      <div data-testid="veil" className={motion.backdropClassName} {...motion.backdropProps} />
+      <div role="dialog" {...motion.panelProps}>Delete one message?</div>
+    </>
+  );
+}
+
+describe("a finger on a window that is part of its screen", () => {
+  it("is followed from the first pull, and let go of", () => {
+    render(<Room />);
+    const [panel, veil] = [screen.getByRole("dialog"), screen.getByTestId("veil")];
+    const at = (clientY: number) => ({ touches: [{ clientX: 195, clientY }] });
+
+    for (const pull of ["first", "second", "third"]) {
+      fireEvent.touchStart(panel, at(500));
+      for (let y = 510; y <= 560; y += 10) fireEvent.touchMove(panel, at(y));
+      expect(panel.style.transform, `${pull} pull`).toBe("translate3d(0, 50px, 0)");
+      expect(Number(veil.style.getPropertyValue("--sheet-drag-progress"))).toBeGreaterThan(0);
+
+      // Back up, and off the glass where it began.
+      for (let y = 550; y >= 510; y -= 10) fireEvent.touchMove(panel, at(y));
+      fireEvent.touchEnd(panel, { touches: [] });
+      expect(panel).toHaveAttribute("data-dragging", "false");
+      expect(panel.style.transform).toBe("");
+    }
   });
 });

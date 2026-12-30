@@ -63,7 +63,7 @@ export default function Avatar({
       )}
 
       {loading ? (
-        <span className="absolute inset-0 flex items-center justify-center bg-black/50">
+        <span className="over-lens absolute inset-0 flex items-center justify-center bg-black/50">
           <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/35 border-r-white" />
         </span>
       ) : null}
