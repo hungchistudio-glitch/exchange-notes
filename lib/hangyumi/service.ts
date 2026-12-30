@@ -239,6 +239,7 @@ export function createPreviewHangyumi(options: {
         status: "learning", next_review_at: new Date(now + days * 86_400_000).toISOString(), last_reviewed_at: new Date(now).toISOString(),
         review_interval: won ? days : 0, review_ease: won ? 2.5 : 2.3, review_count: met + 1, correct_count: met + (won ? 1 : 0),
         review_repetitions: won ? met + 1 : 0, review_lapses: won ? 0 : 1, retention_score: won ? 100 : 0,
+        last_review_grade: won ? "good" : "again",
       },
     };
     balance += 3;

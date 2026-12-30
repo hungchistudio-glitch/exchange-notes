@@ -94,10 +94,11 @@ exception when duplicate_object then null; end $$;
 
 -- ── Two checks and four columns on the library ───────────────────────────
 --
--- The columns are from before the review system and hold only their defaults:
--- nothing writes them, and only the weak-spot radar looks at one, the last
--- grade, and finds it empty (lib/review/weakSpots.ts). They are here so that
--- a copy of production's rows fits a database made from this directory.
+-- The columns are from before the review system and hold only their defaults.
+-- Nothing writes the first three. The last, what a word was last answered
+-- with, was empty as well until *_late_reviews.sql, though the weak-spot radar
+-- read it (lib/review/weakSpots.ts). They are here so that a copy of
+-- production's rows fits a database made from this directory.
 
 alter table public.vocabulary_items
   add column if not exists favorite boolean default false,

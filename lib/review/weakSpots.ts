@@ -64,17 +64,27 @@ export function weakestAxis(axes: readonly Axis[]): Axis | null {
 }
 
 /**
- * The words a reader keeps losing: forgotten after being learned (lapses),
- * last answered "again" or "hard", or likely fading now. A word never
- * reviewed is not weak, only new.
+ * The words a reader keeps losing, the most lost first:
+ *
+ *   - forgotten more times than it has been remembered in a row since. Once
+ *     answered well as many times running, it has come back, and it leaves
+ *     (until 2026-12-29 a word forgotten once was weak for ever);
+ *   - last answered "again" or "hard" (Chi, 2026-12-29), until the next
+ *     answer says otherwise;
+ *   - likely fading now.
+ *
+ * A word never reviewed is not weak, only new.
  */
 export function weakWords(items: readonly VocabularyItem[], now = Date.now(), limit = WEAK_WORDS): VocabularyItem[] {
   return items
     .filter((item) => (item.review_count ?? 0) > 0)
     .map((item) => {
-      const grade = (item as VocabularyItem & { last_review_grade?: string | null }).last_review_grade;
+      const grade = item.last_review_grade;
+      /* Right again within minutes of forgetting it is no step of the
+         schedule (review_repetitions), but it is an answer. */
+      const since = Math.max(item.review_repetitions ?? 0, grade === "good" || grade === "easy" ? 1 : 0);
       const score =
-        (item.review_lapses ?? 0) * 2
+        Math.max(0, (item.review_lapses ?? 0) - since) * 2
         + (grade === "again" ? 3 : grade === "hard" ? 1 : 0)
         + (100 - calculateRetention(item, new Date(now))) / 50;
       return { item, score };

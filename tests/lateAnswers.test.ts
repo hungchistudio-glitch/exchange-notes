@@ -28,7 +28,7 @@ vi.mock("@/lib/supabase/client", () => ({
   }),
 }));
 
-const SAVED = { status: "learning", next_review_at: "2026-12-30T08:00:00.000Z", last_reviewed_at: "2026-12-29T08:00:00.000Z", review_interval: 1, review_ease: 2.5, review_count: 1, correct_count: 1, review_repetitions: 1, review_lapses: 0, retention_score: 76 };
+const SAVED = { status: "learning", next_review_at: "2026-12-30T08:00:00.000Z", last_reviewed_at: "2026-12-29T08:00:00.000Z", review_interval: 1, review_ease: 2.5, review_count: 1, correct_count: 1, review_repetitions: 1, review_lapses: 0, retention_score: 76, last_review_grade: "good" };
 const heard = async (): Promise<Reply> => ({ data: { ...SAVED, energy: 3 }, error: null, status: 200 });
 /** What supabase-js answers for a request that never got there. */
 const lost = async (): Promise<Reply> => ({ data: null, error: { message: "TypeError: Failed to fetch", code: "" }, status: 0 });
@@ -164,7 +164,7 @@ describe("the words on the phone, with what is waiting laid over them", () => {
 
   it("have the answer's new place", () => {
     const [item] = applyPending([row], [answer]);
-    expect(item).toMatchObject({ review_interval: 15, review_count: 3, last_reviewed_at: answer.at, next_review_at: "2027-01-13T08:00:00.000Z" });
+    expect(item).toMatchObject({ review_interval: 15, review_count: 3, last_reviewed_at: answer.at, next_review_at: "2027-01-13T08:00:00.000Z", last_review_grade: "good" });
   });
 
   it("are not moved twice by an answer the database has counted already", () => {

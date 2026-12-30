@@ -1,4 +1,5 @@
 import type { VocabularyItem, VocabularyStatus } from "@/lib/types/app";
+import type { ReviewGrade } from "@/types/vocabulary";
 export type { ReviewGrade } from "@/types/vocabulary";
 
 export type ReviewUpdate = {
@@ -12,6 +13,8 @@ export type ReviewUpdate = {
   review_repetitions: number;
   review_lapses: number;
   retention_score: number;
+  /** What the word was last answered with. Not in an answer worked out before the database kept it (2026-12-29). */
+  last_review_grade?: ReviewGrade | null;
 };
 
 function isFiniteNumber(value: unknown): value is number {
@@ -55,8 +58,11 @@ export function isReviewUpdate(value: unknown): value is ReviewUpdate {
 
 /** The schedule in what the database answered, without what the answer paid: this alone goes into a row. */
 export function scheduleIn(answered: ReviewUpdate): ReviewUpdate {
-  const { status, next_review_at, last_reviewed_at, review_interval, review_ease, review_count, correct_count, review_repetitions, review_lapses, retention_score } = answered;
-  return { status, next_review_at, last_reviewed_at, review_interval, review_ease, review_count, correct_count, review_repetitions, review_lapses, retention_score };
+  const { status, next_review_at, last_reviewed_at, review_interval, review_ease, review_count, correct_count, review_repetitions, review_lapses, retention_score, last_review_grade } = answered;
+  return {
+    status, next_review_at, last_reviewed_at, review_interval, review_ease, review_count, correct_count, review_repetitions, review_lapses, retention_score,
+    ...(last_review_grade ? { last_review_grade } : {}),
+  };
 }
 
 const DAY_MS = 86_400_000;

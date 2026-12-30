@@ -16,6 +16,10 @@
 --     at most 333 a day.
 --   - A round no one could open, because a word in it was deleted meanwhile,
 --     is no round: its answers count without it.
+--   - The word keeps what it was last answered with. The weak-spot radar has
+--     read it from vocabulary_items.last_review_grade since it was made
+--     (lib/review/weakSpots.ts), and nothing wrote it, so a word answered
+--     "hard" never counted. *_last_answer_known.sql fills in the older ones.
 --
 -- Additive: a new function for the page, over two of the old ones given two
 -- more arguments. The two as they were call those with nothing in them, and
@@ -26,8 +30,8 @@
 -- grade_yumi_review_round a3318eac3741865293f82c1d9fbc3702.
 -- Checked by supabase/tests/late_reviews.sql, which rolls back.
 
--- As it was (20261228130000_review_pays.sql), but for whose answer it is and
--- when it was given.
+-- As it was (20261228130000_review_pays.sql), but for whose answer it is,
+-- when it was given, and that the word keeps it.
 create or replace function private.apply_review_result_atomic(
   p_vocabulary_item_id uuid,
   p_grade text,
@@ -139,6 +143,7 @@ begin
       'review_repetitions', v_item.review_repetitions,
       'review_lapses', v_item.review_lapses,
       'retention_score', v_item.retention_score,
+      'last_review_grade', v_item.last_review_grade,
       'energy', null
     );
   end if;
@@ -258,6 +263,7 @@ begin
     review_repetitions = v_repetitions,
     review_lapses = v_lapses,
     retention_score = v_retention_score,
+    last_review_grade = p_grade,
     updated_at = pg_catalog.clock_timestamp()
   where id = p_vocabulary_item_id
     and user_id = v_user_id;
@@ -306,6 +312,7 @@ begin
     'review_repetitions', v_repetitions,
     'review_lapses', v_lapses,
     'retention_score', v_retention_score,
+    'last_review_grade', p_grade,
     'energy', v_energy
   );
 end;

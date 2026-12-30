@@ -139,6 +139,7 @@ begin
    and (s ->> 'review_repetitions')::int = (a ->> 'repetitions')::int
    and (s ->> 'review_lapses')::int = (a ->> 'lapses')::int
    and (s ->> 'retention_score')::int = (a ->> 'retention')::int
+   and s ->> 'last_review_grade' = c ->> 'grade'
    and (s ->> 'last_reviewed_at')::timestamptz = given
    and (s ->> 'next_review_at')::timestamptz = given + (a ->> 'interval')::numeric * interval '1 day', (c ->> 'name') || ': ' || s::text);
  end loop;
@@ -182,7 +183,7 @@ begin
  s := public.save_review_answer(w[2], 'easy', gen_random_uuid(), given);
  perform pg_temp.check((s ->> 'last_reviewed_at')::timestamptz = given and (s ->> 'next_review_at')::timestamptz = given + interval '4 days', 'from when it was given');
  perform pg_temp.check((select created_at = given from public.review_events where vocabulary_item_id = w[2]), 'and written down so');
- perform pg_temp.check((select updated_at > now() - interval '1 minute' from public.vocabulary_items where id = w[2]), 'the row itself changed just now');
+ perform pg_temp.check((select updated_at > now() - interval '1 minute' and last_review_grade = 'easy' from public.vocabulary_items where id = w[2]), 'the row itself changed just now, and keeps the answer');
  perform pg_temp.check((s ->> 'energy')::int = 3 and exists (select 1 from public.yumi_energy_ledger where user_id = a and kind = 'review'
   and source_key = 'word:' || public.ai_quota_local_day(a) || ':' || w[2]), 'paid the day it arrives');
 
@@ -195,6 +196,7 @@ begin
  before := s;
  s := public.save_review_answer(w[3], 'easy', gen_random_uuid(), given + interval '5 minutes');
  perform pg_temp.check(s - 'energy' = before - 'energy' and pg_temp.answers(w[3]) = 2, 'an older answer changes nothing');
+ perform pg_temp.check((select last_review_grade = 'good' from public.vocabulary_items where id = w[3]), 'and is not the word''s last');
 
  -- A clock that is wrong: never later than now, never over thirty days ago.
  s := public.save_review_answer(w[4], 'good', gen_random_uuid(), now() + interval '3 days');

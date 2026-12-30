@@ -120,6 +120,8 @@ describe("the same words, asked of the database and of the page", () => {
       lapses: update.review_lapses,
       retention: update.retention_score,
     }).toEqual(after);
+    // As the database's row does: the weak-spot radar reads it from either.
+    expect(update.last_review_grade).toBe(grade);
   });
 });
 

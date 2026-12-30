@@ -109,6 +109,7 @@ export function nextReview(word: Scheduled, grade: ReviewGrade, now = Date.now()
     review_repetitions: steps,
     review_lapses: counted(word.review_lapses) + (remembered ? 0 : 1),
     retention_score: retention,
+    last_review_grade: grade,
   };
 }
 
