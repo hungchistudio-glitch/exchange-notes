@@ -294,6 +294,19 @@ describe("a night's copy, put back", () => {
     expect(has("policy", /^storage\.objects\.Members can view attachments$/)).toBe(true);
   });
 
+  it("knows a function by its code, whatever its comments say", async () => {
+    const said = async (body: string) => {
+      await live.exec(`begin; create function private.told() returns int language plpgsql as $told$ ${body} $told$`);
+      const { rows: [{ v }] } = await live.query<{ v: readonly (readonly string[])[] }>("select public.backup_structure() as v");
+      await live.exec("rollback");
+      return v.find(([kind, name]) => kind === "function" && name === "private.told()")![2];
+    };
+    const plain = await said("begin return 1; end");
+    expect(await said("/* one */ begin -- two (supabase/*.sql)\n return 1; /* three */ end")).toBe(plain);
+    // Between two of them there is code.
+    expect(await said("/* one */ begin return 2; /* three */ end")).not.toBe(await said("/* one */ begin return 1; /* three */ end"));
+  });
+
   it("says what a database it is about to go into has otherwise", () => {
     const [first, second, ...rest] = copy.structure;
     const is = [...rest, [second[0], second[1], "something else"] as const, ["table", "new", ""] as const];

@@ -183,7 +183,9 @@ as $function$
     join pg_catalog.pg_namespace n on n.oid = c.relnamespace
    where not g.tgisinternal and n.nspname in ('public', 'private', 'auth')
   union all
-  -- What a function does, whatever is said about it in its comments.
+  -- What a function does, whatever is said about it in its comments. One kind
+  -- of comment at a time: in one expression with the others, a block comment
+  -- would reach to the end of the last one, over the code between them.
   select 'function', s.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')',
          concat_ws(' ', pg_get_function_result(p.oid),
            case when p.prosecdef then 'definer' end,
@@ -192,7 +194,7 @@ as $function$
              case when has_function_privilege('anon', p.oid, 'execute') then 'anon' end,
              case when has_function_privilege('authenticated', p.oid, 'execute') then 'authenticated' end,
              case when has_function_privilege('service_role', p.oid, 'execute') then 'service_role' end),
-           md5(regexp_replace(p.prosrc, '--[^\n]*|/\*.*?\*/|\s+', '', 'g')))
+           md5(regexp_replace(regexp_replace(regexp_replace(p.prosrc, '--[^\n]*', '', 'g'), '/\*.*?\*/', '', 'g'), '\s+', '', 'g')))
     from pg_catalog.pg_proc p join spaces s on s.oid = p.pronamespace
   union all
   select 'grant', t.name || ' ' || r.name,

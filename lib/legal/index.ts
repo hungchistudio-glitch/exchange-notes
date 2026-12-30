@@ -17,10 +17,10 @@ export type { LegalCopy, LegalDocument, LegalSection } from "./types";
    the date is the day that wording went out (Chi: 條款日期改成更新當天).
    2026-12-21: our own daily totals and crash reports, no AI in the EEA, the
    UK and Switzerland, blocking, and exporting.
-   2026-12-29: a friend's message goes to AI only when its reader asks,
-   encrypted nightly copies, where visits come from, Yumi's invitations, and
-   no web fonts for a reader's phone. Move it to the day it ships. */
-export const LEGAL_EFFECTIVE_DATE = "2026-12-29";
+   2026-12-30: a friend's message goes to AI only when its reader asks,
+   encrypted nightly copies, where visits come from, Yumi's invitations, no
+   web fonts for a reader's phone, and what is filled in for a kept word. */
+export const LEGAL_EFFECTIVE_DATE = "2026-12-30";
 
 /* Five literal imports, so the bundler makes five chunks rather than one. */
 const LOADERS: Record<InterfaceLanguage, () => Promise<{ default: LegalCopy }>> = {
