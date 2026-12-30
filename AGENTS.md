@@ -90,13 +90,13 @@ searching further.
 
 ## Next 16 docs this repo leans on
 
-All are under `node_modules/next/dist/docs/01-app/`:
+All are under `node_modules/next/dist/docs/app/`:
 
-- `03-api-reference/03-file-conventions/proxy.md`: `proxy.ts` replaces `middleware.ts`.
-- `03-api-reference/03-file-conventions/route.md`: route handlers.
-- `01-getting-started/05-server-and-client-components.md`: the server/client boundary. Constants exported from a `"use client"` file reach a server component as client references, not values.
-- `02-guides/preventing-flash-before-hydration.md`: why theme and mode are rendered from cookies on the server.
-- `02-guides/upgrading/version-16.md`: async `params`, `searchParams` and `cookies()`, and `data-scroll-behavior`.
+- `api-reference/file-conventions/proxy.md`: `proxy.ts` replaces `middleware.ts`.
+- `api-reference/file-conventions/route.md`: route handlers.
+- `getting-started/server-and-client-components.md`: the server/client boundary. Constants exported from a `"use client"` file reach a server component as client references, not values.
+- `guides/preventing-flash-before-hydration.md`: why theme and mode are rendered from cookies on the server.
+- `guides/upgrading/version-16.md`: async `params`, `searchParams` and `cookies()`, and `data-scroll-behavior`.
 
 ## Verifying a change
 
