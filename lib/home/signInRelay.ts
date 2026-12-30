@@ -28,7 +28,7 @@ const GOLD = "#8bc4df";
 const TARGETS = [
   '[data-coach-target="search-field"]',
   '[data-coach-target="cosmic-omni"]',
-  "[data-floating-cookie]",
+  "[data-floating-cookie]:not([data-out])",
   "[data-home-word-yumi-key]",
   "[data-home-hangyumi-key]",
   "[data-home-shop-key]",

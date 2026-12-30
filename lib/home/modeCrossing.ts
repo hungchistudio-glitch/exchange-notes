@@ -182,7 +182,7 @@ export function playDusk(stage: HTMLElement, ms: number): () => void {
   const eye = yumi ? eyeOf(yumi, "standard") : { x: W / 2, y: H * 0.42 };
   const floor = boxOf(document.querySelector("[data-yumi-floor]"));
   const horizon = floor ? floor.top + floor.height / 2 : yumi ? yumi.bottom : H * 0.55;
-  const capsules = Array.from(document.querySelectorAll("[data-floating-cookie]"))
+  const capsules = Array.from(document.querySelectorAll("[data-floating-cookie]:not([data-out])"))
     .map((el) => boxOf(el))
     .filter((b): b is Box => !!b)
     .slice(0, 9);

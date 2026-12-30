@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avoid, bound, collide, easeOff, keepOff, roomFor, scatter, type Body, type Drifter } from "@/lib/home/floatingPhysics";
+import { avoid, bound, collide, easeOff, keepOff, roomFor, scatter, settle, type Body, type Drifter, type Rect } from "@/lib/home/floatingPhysics";
 const body = (x: number, y: number): Body => ({ x, y, vx: 20, vy: 10, radius: 22 });
 describe("floating cookie boundaries", () => {
   it("keeps cookies inside a narrow phone after a fast flick", () => {
@@ -94,20 +94,131 @@ describe("floating cookie boundaries", () => {
       expect(cookie).toMatchObject({ x, y: 700, displaced: false });
     }
   });
-  it("stays where it is sent by a hand, and goes at once where nothing may move", () => {
+  it("stays where it is sent by a hand", () => {
     const sent: Drifter = { ...body(60, 700), flight: { x: 60, y: 417 } };
     expect(keepOff(sent, [below, tip, yumi], 390, 844, { x: 60, y: 700 }, 0)).toBe(false);
     expect(sent.flight).toBeUndefined();
-    const still: Drifter = { ...body(60, 700), vx: 0, vy: 0 };
-    keepOff(still, [below, tip, yumi], 390, 844, { x: 60, y: 700 }, 1);
-    expect(still.flight).toBeUndefined();
-    expect([below, tip, yumi].some(rect => on(still, rect))).toBe(false);
   });
-  it("leaves one with nowhere to go to the push it always had", () => {
-    const everywhere = { left: 0, right: 390, top: 0, bottom: 844 };
+  /* 2026-12-30, 390×664, the egg beside her with its word over it: two
+     capsules sent to places side by side pushed each other off, half way, for
+     good, one of them on that word and the other across Yumi. */
+  it("lands two that are sent to places side by side, clear of everything and of each other", () => {
+    const egg = { left: 277, right: 345, top: 315, bottom: 379 }, word = { left: 288, right: 334, top: 273, bottom: 297 };
+    const her = { left: 147, right: 243, top: 259, bottom: 355 }, field = { left: 20, right: 370, top: 395, bottom: 568 };
+    const homes = [{ x: 320, y: 365 }, { x: 351, y: 438 }];
+    const pair: Drifter[] = [{ ...homes[0], vx: 0, vy: 0, radius: 28 }, { ...homes[1], vx: 0, vy: 0, radius: 24 }];
+    const step = (rects: typeof egg[]) => {
+      pair.forEach((cookie, i) => keepOff(cookie, rects, 390, 664, homes[i], 1 - Math.exp(-7 / 60), pair));
+      collide(pair[0], pair[1]);
+    };
+    // The word comes in a moment after the egg does.
+    for (let frame = 0; frame < 30; frame++) step([egg, her, field]);
+    for (let frame = 0; frame < 180; frame++) step([egg, word, her, field]);
+    for (const cookie of pair) {
+      expect(cookie.flight).toBeUndefined();
+      for (const rect of [egg, word, her, field]) {
+        const near = { x: Math.max(rect.left, Math.min(rect.right, cookie.x)), y: Math.max(rect.top, Math.min(rect.bottom, cookie.y)) };
+        expect(Math.hypot(near.x - cookie.x, near.y - cookie.y)).toBeGreaterThanOrEqual(cookie.radius);
+      }
+    }
+    expect(Math.hypot(pair[0].x - pair[1].x, pair[0].y - pair[1].y)).toBeGreaterThanOrEqual(28 + 24);
+  });
+  it("lets one on its way pass over another that is in it", () => {
+    const flying: Drifter = { ...body(110, 100), flight: { x: 60, y: 100 } }, resting: Drifter = body(100, 100);
+    collide(flying, resting);
+    collide(resting, flying);
+    expect([flying.x, resting.x]).toEqual([110, 100]);
+    flying.flight = undefined;
+    collide(flying, resting);
+    expect(flying.x - resting.x).toBeGreaterThanOrEqual(47);
+  });
+  it("shows none with nowhere to go, until there is somewhere", () => {
+    const everywhere = { left: 0, right: 390, top: 0, bottom: 844 }, home = { x: 60, y: 700 };
     expect(roomFor(body(60, 700), [everywhere], 390, 844)).toBeNull();
-    const cookie: Drifter = body(60, 700);
-    expect(keepOff(cookie, [everywhere], 390, 844, { x: 60, y: 700 }, 0.1)).toBe(false);
-    expect(cookie.displaced).toBeUndefined();
+    const cookie: Drifter = body(60, 700), pointedAt: Drifter = { ...body(60, 700), must: true };
+    const steps = (rects: Rect[], many: number) => { for (let step = 0; step < many; step++) for (const one of [cookie, pointedAt]) keepOff(one, rects, 390, 844, home, 0.1); };
+    steps([everywhere], 60);
+    expect(!!cookie.out).toBe(true);
+    // The one the tour points at is there to be pointed at.
+    expect(pointedAt.out).toBeUndefined();
+    steps([], 60);
+    expect(cookie.out).toBeFalsy();
+    expect(cookie).toMatchObject(home);
+  });
+  /* 2026-12-30, 390×664, the tour's last card over the lower half: in the
+     upper there is room for some of twelve. They hung on her and on the words
+     for as long as it was up. */
+  it("keeps as many as there is room for, clear of everything and at rest, and brings the others back", () => {
+    const card = { left: 20, right: 370, top: 355, bottom: 644 };
+    const rects: Rect[] = [[96, 94, 194, 192], [288, 115, 334, 138], [297, 150, 326, 212], [20, 230, 370, 340], [326, 18, 370, 62]].map(([left, top, right, bottom]) => ({ left, top, right, bottom }));
+    const homes = [[74, 209], [320, 212], [62, 352], [320, 365], [265, 153], [55, 551], [339, 564], [176, 193], [351, 438], [35, 442], [312, 289], [129, 590]].map(([x, y]) => ({ x, y }));
+    const all: Drifter[] = homes.map((home, i) => ({ ...home, vx: 0, vy: 0, radius: [32, 22, 33, 28, 23, 22, 33, 22, 24, 27, 22, 32][i] }));
+    const steps = (things: Rect[], many: number) => {
+      for (let step = 0; step < many; step++) {
+        all.forEach((one, i) => keepOff(one, things, 390, 664, homes[i], 0.11, all));
+        all.forEach((one, i) => all.slice(i + 1).forEach(other => collide(one, other)));
+      }
+    };
+    steps([...rects, card], 900);
+    const shown = all.filter(one => !one.out), was = all.map(({ x, y }) => ({ x, y }));
+    expect(shown.length).toBeGreaterThanOrEqual(6);
+    expect(shown.length).toBeLessThan(12);
+    for (const one of shown) {
+      expect([...rects, card].some(rect => on(one, rect))).toBe(false);
+      // As they are drawn: a radius here is a fifth more than the glass.
+      for (const other of shown) if (other !== one) expect(Math.hypot(one.x - other.x, one.y - other.y)).toBeGreaterThan((one.radius + other.radius) / 1.2);
+    }
+    steps([...rects, card], 200);
+    all.forEach((one, i) => expect(Math.hypot(one.x - was[i].x, one.y - was[i].y)).toBeLessThan(2));
+    steps([], 600);
+    expect(all.filter(one => one.out)).toEqual([]);
+  });
+});
+
+/* Less motion, or paused: 390×664 as it stood on 2026-12-30, the greeting, the
+   egg and its word, the field and the review key, the foot, the corners, her,
+   and two little ones; and twelve capsules on their places. */
+describe("capsules where nothing may be seen to move", () => {
+  const things: Rect[] = [[28, 86, 362, 143], [277, 315, 345, 379], [288, 273, 334, 297], [20, 395, 370, 568], [133, 592, 257, 620], [141, 624, 249, 641],
+    [326, 18, 370, 62], [16, 593, 64, 641], [326, 595, 370, 639], [146, 252, 244, 350], [59, 293, 158, 393], [33, 309, 89, 365]].map(([left, top, right, bottom]) => ({ left, top, right, bottom }));
+  const places = [[74, 209], [320, 212], [62, 352], [320, 365], [265, 153], [55, 551], [339, 564], [176, 193], [351, 438], [31, 442], [312, 289], [129, 611]];
+  const radii = [32, 22, 33, 28, 23, 22, 33, 22, 24, 27, 22, 32];
+  const twelve = (): Drifter[] => places.map(([x, y], i) => ({ x, y, vx: 0, vy: 0, radius: radii[i] }));
+  const at = (all: Drifter[]) => all.map(({ x, y }) => [x, y]);
+  const heaps = (all: Drifter[]) => all.flatMap((a, i) => all.slice(i + 1).filter(b => Math.hypot(a.x - b.x, a.y - b.y) < a.radius + b.radius)).length;
+  const lying = (all: Drifter[], rects: Rect[]) => all.filter(({ x, y, radius }) => rects.some(rect => x > rect.left - radius && x < rect.right + radius && y > rect.top - radius && y < rect.bottom + radius)).length;
+
+  it("are clear of everything and of each other at once, and left alone from then on", () => {
+    const all = twelve();
+    settle(all, things, 390, 664);
+    expect([lying(all, things), heaps(all)]).toEqual([0, 0]);
+    const placed = at(all);
+    // She breathes: what stands under her is a little lower now.
+    settle(all, things.map(rect => ({ ...rect, top: rect.top + 3, bottom: rect.bottom + 3 })), 390, 664);
+    settle(all, things, 390, 664);
+    expect(at(all)).toEqual(placed);
+  });
+
+  it("are on their own spots again once what stood there has gone", () => {
+    const all = twelve();
+    settle(all, things, 390, 664);
+    settle(all, [], 390, 664);
+    // As near as the screen's own edges let the large ones.
+    all.forEach(({ x, y }, i) => expect(Math.hypot(x - places[i][0], y - places[i][1])).toBeLessThan(16));
+  });
+
+  it("do not jump when a pause finds them clear, and leave the one in hand to it", () => {
+    const all = twelve();
+    settle(all, things, 390, 664);
+    for (const one of all) one.spot = undefined;
+    const paused = at(all);
+    settle(all, things, 390, 664);
+    expect(at(all)).toEqual(paused);
+    Object.assign(all[0], { x: 195, y: 480 });
+    settle(all, things, 390, 664, all[0]);
+    expect(all[0]).toMatchObject({ x: 195, y: 480 });
+    all[0].spot = { x: 195, y: 480 };
+    settle(all, things, 390, 664);
+    expect([lying(all, things), heaps(all)]).toEqual([0, 0]);
   });
 });

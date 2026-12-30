@@ -80,6 +80,8 @@
 }
 .cookie[data-ready="true"] { opacity:.95; }
 .cookie[data-depth="back"][data-ready="true"] { opacity:.9; }
+/* No room for it on this screen just now (lib/home/floatingPhysics.ts). */
+.cookie[data-ready][data-out][data-out] { opacity:0; visibility:hidden; transition:opacity .45s,visibility 0s .45s; }
 .cookie:active { cursor:grabbing; z-index:2; }
 .cookie:focus-visible { outline:2px solid #52644a; outline-offset:4px; opacity:1; }
 .cookie:disabled { pointer-events:none; }
