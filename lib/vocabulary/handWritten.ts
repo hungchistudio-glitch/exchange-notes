@@ -3,7 +3,7 @@ import "server-only";
 import { DETECTION_CONFIDENCE_FLOOR, detectLanguage } from "@/lib/languageDetection";
 import { LANGUAGE_CODES, type LanguageCode } from "@/lib/languages";
 import { dictionaryForms } from "@/lib/lexicon/dictionaryForms";
-import { resolveCardLanguages, type LanguageRoles } from "@/lib/lexicon/languageRouting";
+import { ownLanguages, resolveCardLanguages, type LanguageRoles } from "@/lib/lexicon/languageRouting";
 import type { LexiconEntry } from "@/lib/lexicon/types";
 import { findObjectWord } from "@/lib/vision/objectLexicon";
 import { coreWordEntry, findCoreWord } from "@/lib/vocabulary/coreLexicon";
@@ -43,11 +43,6 @@ export type LookupLanguages = {
   /** What the reader studies, reads, and grew up with. */
   roles: LanguageRoles;
 };
-
-/** The languages this reader has to do with, the one being learnt first. */
-export function ownLanguages({ learning, support, native }: LanguageRoles): LanguageCode[] {
-  return [...new Set([learning, support, ...(native ? [native] : [])])];
-}
 
 /** The two languages the card holds, for a text typed in this one. */
 export function cardLanguagesFor(

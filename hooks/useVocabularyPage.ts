@@ -5,7 +5,8 @@ import type { SortMode } from "@/components/vocabulary/LibraryTidySheet";
 import { DEFAULT_SORT_MODE } from "@/components/vocabulary/LibraryTidySheet";
 import type { LanguageCode } from "@/lib/languages";
 import type { VocabularyStatus } from "@/lib/types/app";
-import { toTraditional } from "@/lib/chinese/toTraditional";
+import { useLearningLanguageContext } from "@/contexts/LearningLanguageContext";
+import { tidyTyped } from "@/lib/lexicon/normalize";
 import { anyLearningLanguageNeedsTraditional } from "@/lib/languages";
 
 export function useVocabularyPage() {
@@ -24,18 +25,21 @@ export function useVocabularyPage() {
    * Asked of every language the app teaches rather than of the one being
    * studied now: this box searches everything the user has ever saved, which
    * can be Chinese from an earlier pairing. The conversion is a no-op on text
-   * with no Han characters, so a Spanish query passes through untouched.
+   * with no Han characters, so a Spanish query passes through untouched, and
+   * a Japanese word is left as it was typed by someone who has to do with
+   * Japanese: 学校 finds their 学校, and a 學校 as well.
    */
   const normalizesTraditional = anyLearningLanguageNeedsTraditional();
+  const { learningLanguage, nativeLanguage } = useLearningLanguageContext();
 
   const setQuery = useCallback<Dispatch<SetStateAction<string>>>(
     (value) => {
       setRawQuery((current) => {
         const next = typeof value === "function" ? value(current) : value;
-        return normalizesTraditional ? toTraditional(next) : next;
+        return normalizesTraditional ? tidyTyped(next, [learningLanguage, nativeLanguage]) : next;
       });
     },
-    [normalizesTraditional],
+    [learningLanguage, nativeLanguage, normalizesTraditional],
   );
 
   const [quickFilter, setQuickFilter] = useState<

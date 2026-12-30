@@ -82,3 +82,21 @@ export function hasJapaneseOnlyKanji(text: string): boolean {
   for (const char of text) if (JAPANESE_ONLY.has(char)) return true;
   return false;
 }
+
+/*
+ * Characters the mainland simplified to and Japan writes as well: 学 and 会,
+ * and also 猫, 机 (a desk) and 洒 (洒落). lib/chinese/toTraditional.ts takes
+ * every one of them for Simplified Chinese, which in a Japanese word they are
+ * not: a learner of Japanese was shown 學校 and 貓 (2026-12-30). The table's
+ * own characters that are in JIS level 1, and eight of level 2 that everyday
+ * words are written with; tests/japaneseCharacters.test.ts compares the two.
+ */
+const SHARED_WITH_THE_MAINLAND = new Set(
+  "芦医嘘厩云悦奥横欧殴黄温画会碍蛎学机却脚旧虚侠峡挟狭区躯径携茎献后号麹国晒参惨蚕残辞湿屡写寿准叙将" +
+  "庄称蒋条状嘱触寝晋尽厨随数枢据栖声静税窃蝉浅潜践禅双壮争装属堕体滞脱担箪胆断着昼虫猪掴点砺党梼盗" +
+  "涛灯当祷独届内迩葱猫剥麦蛮彦桧宝没俣弥薮与誉遥来莱乱里励怜礼恋炉楼禄亘湾洒刹几凛痒惧弯踪",
+);
+
+/** Whether Japan writes this character the way Simplified Chinese does. */
+export const isSharedWithTheMainland = (character: string) =>
+  SHARED_WITH_THE_MAINLAND.has(character);

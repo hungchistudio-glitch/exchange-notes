@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { tidyChinese } from "@/lib/chinese/tidyChinese";
+import { LANGUAGE_CODES, LANGUAGES } from "@/lib/languages";
 import { useReloadHold } from "@/lib/pwa/reloadHolds";
 import { stopSpeech } from "@/lib/speech";
 import { isOnline, isWeakSignal, subscribeNetwork } from "@/hooks/useOnline";
@@ -718,6 +719,7 @@ export default function useVoiceInput({
 
     if (recognition) {
       recognition.lang = lang;
+      const spoken = LANGUAGE_CODES.find(code => LANGUAGES[code].speechTag === lang) ?? null;
       // Recording: captions for as long as the reader speaks. Dictation:
       // one utterance, as the filter field has always worked.
       recognition.continuous = recording || hold;
@@ -732,17 +734,17 @@ export default function useVoiceInput({
           if (result.isFinal) finals += result[0].transcript;
           else interim += result[0].transcript;
         }
-        // A recogniser asked for zh-TW still writes Simplified.
+        // A recogniser asked for zh-TW still writes Simplified; one asked for Japanese writes Japanese.
         if (recording) {
-          session.transcript = tidyChinese(finals);
-          setCaption(tidyChinese(`${finals}${interim}`.trim()));
+          session.transcript = tidyChinese(finals, spoken);
+          setCaption(tidyChinese(`${finals}${interim}`.trim(), spoken));
           return;
         }
         let transcript = "";
         for (let i = event.resultIndex; i < event.results.length; i += 1) {
           if (event.results[i].isFinal) transcript += event.results[i][0].transcript;
         }
-        const words = tidyChinese(`${finals}${interim}`.trim());
+        const words = tidyChinese(`${finals}${interim}`.trim(), spoken);
         // Each new syllable swells the sea where nothing meters the voice.
         session.pulse?.(Math.max(0.2, Math.min(1, (words.length - session.heard) / 6)));
         session.heard = words.length;
@@ -750,10 +752,10 @@ export default function useVoiceInput({
         setCaption(words);
         if (words) onCaptionRef.current?.(words);
         // Held: the whole of it, once the key is let go (onend).
-        if (session.hold) { session.transcript = tidyChinese(finals.trim()); return; }
+        if (session.hold) { session.transcript = tidyChinese(finals.trim(), spoken); return; }
         if (transcript.trim()) {
           session.submitted = true;
-          onResultRef.current(tidyChinese(transcript.trim()));
+          onResultRef.current(tidyChinese(transcript.trim(), spoken));
           if (session.local) showNotice("weak-local");
         }
       };

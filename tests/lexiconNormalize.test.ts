@@ -74,6 +74,6 @@ describe("offering a correction without applying one", () => {
   });
 
   it("stores the language's own spelling", () => {
-    expect(canonicalTerm("ete", "été")).toBe("été");
+    expect(canonicalTerm("ete", "été", "fr")).toBe("été");
   });
 });

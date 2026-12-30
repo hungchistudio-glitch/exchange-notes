@@ -276,15 +276,16 @@ function readMenuDocument(
    * Applied per side and only to Chinese, because the converter works on
    * characters: a Japanese menu shares glyphs with Simplified Chinese (学,
    * 会, 焼) and rewriting those would turn correct Japanese into nonsense.
-   * So the printed side is converted only when the list is Chinese, and the
-   * translated side only when we asked for Chinese back.
+   * So the printed side is converted only when the list is Chinese, and each
+   * translated side only when it is the one we asked for Chinese in.
    */
-  const traditionalSource = tagNeedsTraditionalNormalization(sourceLanguage)
-    ? toTraditional
-    : (text: string) => text;
+  const writtenIn = (language: string) =>
+    tagNeedsTraditionalNormalization(language) ? toTraditional : (text: string) => text;
+  const traditionalSource = writtenIn(sourceLanguage);
 
-  // The Chinese side is always Chinese now, so it is always converted.
-  const traditionalChinese = toTraditional;
+  // Either side may be the Chinese one, and either may be Japanese.
+  const inFirst = writtenIn(firstCode);
+  const inSecond = writtenIn(secondCode);
 
   const rawSections = (
     Array.isArray(candidate.sections) ? candidate.sections : []
@@ -312,19 +313,15 @@ function readMenuDocument(
              * rather than the names being believed downstream.
              */
             names: compactByLanguage({
-              [firstCode]: readString(item.englishName, 140),
-              [secondCode]: traditionalChinese(
-                readString(item.chineseName, 140),
-              ),
+              [firstCode]: inFirst(readString(item.englishName, 140)),
+              [secondCode]: inSecond(readString(item.chineseName, 140)),
             }),
             sourceDescription: traditionalSource(
               readString(item.sourceDescription, 300),
             ),
             descriptions: compactByLanguage({
-              [firstCode]: readString(item.englishDescription, 340),
-              [secondCode]: traditionalChinese(
-                readString(item.chineseDescription, 340),
-              ),
+              [firstCode]: inFirst(readString(item.englishDescription, 340)),
+              [secondCode]: inSecond(readString(item.chineseDescription, 340)),
             }),
             price: readString(item.price, 24),
             currency: readString(item.currency, 8),
@@ -350,10 +347,8 @@ function readMenuDocument(
         id: `s${sectionIndex}`,
         sourceTitle: traditionalSource(readString(section.sourceTitle, 80)),
         titles: compactByLanguage({
-          [firstCode]: readString(section.englishTitle, 100),
-          [secondCode]: traditionalChinese(
-            readString(section.chineseTitle, 100),
-          ),
+          [firstCode]: inFirst(readString(section.englishTitle, 100)),
+          [secondCode]: inSecond(readString(section.chineseTitle, 100)),
         }),
         region: readRegion(section.region),
         items,

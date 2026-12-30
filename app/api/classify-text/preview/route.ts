@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { tidyChineseDeep } from "@/lib/chinese/tidyChinese";
 import { isLanguageCode } from "@/lib/languages";
+import { ownLanguages } from "@/lib/lexicon/languageRouting";
 import { normalizeQuery } from "@/lib/lexicon/normalize";
 import type { LexiconPreview } from "@/lib/lexicon/types";
 import { readLanguageRoles } from "@/lib/profile/languagePair";
@@ -52,9 +53,9 @@ export async function POST(request: Request) {
     }
 
     const body = (await request.json()) as { text?: string; full?: unknown; headLanguage?: unknown };
-    const query = normalizeQuery(body.text ?? "");
+    const asked = normalizeQuery(body.text ?? "");
 
-    if (!query || query.length > MAX_QUERY_LENGTH) {
+    if (!asked || asked.length > MAX_QUERY_LENGTH) {
       return NextResponse.json({ error: "Invalid query." }, { status: 400 });
     }
 
@@ -66,6 +67,8 @@ export async function POST(request: Request) {
      * without knowing the pair would hand back.
      */
     const roles = await readLanguageRoles(supabase, user.id);
+    // Again, now that it is known whether this reader's 学校 is Japanese.
+    const query = normalizeQuery(body.text ?? "", ownLanguages(roles));
 
     /*
      * The answer without the AI, for a lookup that has kept the reader

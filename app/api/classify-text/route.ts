@@ -23,7 +23,7 @@ import { rememberIpa } from "@/lib/pronunciation/ipaSource";
 import { pocketKeyFrom, userForPocketKey } from "@/lib/pocket/keys";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
-import type { LanguageRoles } from "@/lib/lexicon/languageRouting";
+import { ownLanguages, type LanguageRoles } from "@/lib/lexicon/languageRouting";
 import type { LexiconEntry, LexiconQueryKind } from "@/lib/lexicon/types";
 import { isLexiconEntry, readInsight } from "@/lib/lexicon/types";
 import { isListedWord, languageOfSpelling } from "@/lib/vocabulary/handWritten";
@@ -894,16 +894,16 @@ export async function POST(request: Request) {
       headLanguage?: unknown;
       explainLanguage?: unknown;
     };
-    const query = normalizeQuery(body.text ?? "");
+    const asked = normalizeQuery(body.text ?? "");
 
-    if (!query) {
+    if (!asked) {
       return NextResponse.json(
         { error: "Please provide a word or phrase to look up.", code: "empty" },
         { status: 400 },
       );
     }
 
-    if (query.length > MAX_QUERY_LENGTH) {
+    if (asked.length > MAX_QUERY_LENGTH) {
       return NextResponse.json(
         {
           error: `Please keep it under ${MAX_QUERY_LENGTH} characters.`,
@@ -914,6 +914,8 @@ export async function POST(request: Request) {
     }
 
     const roles = await readLanguageRoles(supabase, userId);
+    // Again, now that it is known whether this reader's 学校 is Japanese.
+    const query = normalizeQuery(body.text ?? "", ownLanguages(roles));
 
     /*
      * Detected here as well as on the device, and for a different reason.

@@ -38,6 +38,9 @@ vi.mock("@/hooks/i18n/useTranslation", () => ({
     t: { vocabulary: { search: { statuses: { all: "All", new: "New", learning: "Learning", mastered: "Mastered" } } } },
   }),
 }));
+vi.mock("@/contexts/LearningLanguageContext", () => ({
+  useLearningLanguageContext: () => ({ learningLanguage: "en", nativeLanguage: "zh-TW" }),
+}));
 vi.mock("@/hooks/preferences/useDailyGoalWords", () => ({ default: () => 10 }));
 
 it("lists and counts every saved card, including two with the same text", async () => {

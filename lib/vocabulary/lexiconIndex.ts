@@ -1,4 +1,5 @@
 import type { LanguageCode } from "@/lib/languages";
+import { toTraditionalForms } from "@/lib/japanese/traditional";
 import { foldLatinAccents } from "@/lib/lexicon/normalize";
 import type { VocabularyCategory } from "@/lib/types/app";
 
@@ -16,7 +17,8 @@ import type { VocabularyCategory } from "@/lib/types/app";
      (重要的 is 重要). An entry whose own form carries it wins first, so
      "to go" is the takeaway phrase and "go" is still the verb.
    - Accents are forgiven last ("cafe", "pere"), after every exact match, and
-     so are the characters Taiwan writes two ways (臺灣, 汙染, 計畫).
+     so are the characters Taiwan writes two ways (臺灣, 汙染, 計畫) and the
+     ones Japan writes its own way (會社 is 会社).
    ========================================================= */
 
 export type CoreWord = {
@@ -76,9 +78,11 @@ export function withoutArticle(text: string, language: LanguageCode): string {
 
 /** One spelling for what may be spelt two ways: no accents, one form of a character. */
 export function loosely(text: string, language: LanguageCode): string {
-  return language === "zh-TW"
-    ? text.replace(SPELT_TWICE, (character) => ONE_SPELLING.get(character) ?? character)
-    : foldLatinAccents(text);
+  if (language === "zh-TW") {
+    return text.replace(SPELT_TWICE, (character) => ONE_SPELLING.get(character) ?? character);
+  }
+  // A keyboard set to Taiwan's characters writes 会社 as 會社.
+  return language === "ja" ? toTraditionalForms(text) : foldLatinAccents(text);
 }
 
 /* ---------- the index ---------- */

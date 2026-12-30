@@ -1,6 +1,6 @@
 import { DETECTION_CONFIDENCE_FLOOR, detectLanguage } from "@/lib/languageDetection";
 import { englishForms } from "@/lib/lexicon/englishForms";
-import { otherLanguage } from "@/lib/lexicon/languageRouting";
+import { otherLanguage, ownLanguages } from "@/lib/lexicon/languageRouting";
 import type { LexiconEntry } from "@/lib/lexicon/types";
 import type { LanguageCode } from "@/lib/languages";
 import { translateWithMyMemory } from "@/lib/translation/myMemory";
@@ -13,7 +13,6 @@ import {
 import {
   cardLanguagesFor,
   lookupByHand,
-  ownLanguages,
   type LookupLanguages,
 } from "@/lib/vocabulary/handWritten";
 

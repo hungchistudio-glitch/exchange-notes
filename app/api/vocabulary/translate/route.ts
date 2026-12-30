@@ -375,7 +375,7 @@ export async function POST(request: Request) {
     // Traditional before it is saved to anyone's library (lib/chinese/tidyChinese.ts).
     const parsed = tidyChineseDeep(JSON.parse(
       outputText.replace(/^```json\s*|```$/g, "").trim(),
-    )) as {
+    ), target) as {
       words?: Array<{ id?: string; text?: string; example?: string }>;
     };
 
