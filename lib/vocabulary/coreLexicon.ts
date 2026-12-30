@@ -1,35 +1,27 @@
-import { foldLatinAccents } from "@/lib/lexicon/normalize";
 import "server-only";
 
 import type { LanguageCode } from "@/lib/languages";
-import { lemmaCandidates } from "@/lib/lexicon/inflection";
+import { dictionaryForms } from "@/lib/lexicon/dictionaryForms";
 import type { LexiconEntry } from "@/lib/lexicon/types";
 import type { VocabularyCategory } from "@/lib/types/app";
 import { CORE_LEXICON_SOURCE } from "@/lib/vocabulary/coreLexiconData";
+import {
+  LexiconIndex,
+  formAsTyped,
+  type CoreWord,
+} from "@/lib/vocabulary/lexiconIndex";
+
+export type { CoreWord } from "@/lib/vocabulary/lexiconIndex";
 
 /* =========================================================
    The built-in seven-language dictionary — looking a word up
 
-   The last answer the server has when Gemini is busy and the basic
-   translation service (MyMemory) is too: see lookupOffline. The data and
-   how it was made are in coreLexiconData.ts.
-
-   A typed word is matched the way a reader types it, not the way the
-   dictionary spells it:
-
-   - case, spacing and trailing punctuation do not matter ("Merci !");
-   - a leading article or English "to" does not either ("la maison",
-     "l'eau", "to eat") — but an entry whose own form starts with one wins
-     first, so "to go" is the takeaway phrase and "go" is still the verb;
-   - accents are forgiven last ("cafe", "pere"), after every exact match.
+   The first answer the server has when Gemini is busy, and the basic
+   translation service (MyMemory) may be too: see lookupOffline. The data and
+   how it was made are in coreLexiconData.ts; how a typed word is matched is
+   in lexiconIndex.ts, which the lists asked after this one share
+   (widerWords.ts, gameCards.ts).
    ========================================================= */
-
-export type CoreWord = {
-  partOfSpeech: "noun" | "verb" | "adjective" | "phrase" | "other";
-  category: VocabularyCategory;
-  /** Every accepted form per language; the first is the one a card shows. */
-  forms: Record<LanguageCode, readonly string[]>;
-};
 
 /**
  * The columns of a data line, in order. Japanese and Korean were added to
@@ -75,75 +67,21 @@ function parse(source: string): CoreWord[] {
   return words;
 }
 
-/* ---------- normalising what was typed ---------- */
-
-const LEADING_ARTICLE: Record<LanguageCode, RegExp | null> = {
-  en: /^(?:to|the|an?)\s+/,
-  "zh-TW": null,
-  es: /^(?:el|la|los|las|un|una|unos|unas)\s+/,
-  fr: /^(?:(?:le|la|les|un|une|des|du|de la)\s+|l'|de l')/,
-  it: /^(?:(?:il|lo|la|i|gli|le|un|uno|una)\s+|l'|un')/,
-  ja: null,
-  ko: null,
-};
-
-/** Case, width, spacing, curly apostrophes and trailing punctuation. */
-export function normalizeTyped(text: string): string {
-  return text
-    .normalize("NFKC")
-    .replace(/[‘’ʼ`´]/g, "'")
-    .toLocaleLowerCase()
-    .replace(/^[\s¿¡"“”«»]+/, "")
-    .replace(/[\s.!?,;:…。！？，；：、"“”«»]+$/, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function withoutArticle(text: string, language: LanguageCode): string {
-  const article = LEADING_ARTICLE[language];
-  return article ? text.replace(article, "") : text;
-}
-
-function withoutAccents(text: string): string {
-  return foldLatinAccents(text);
-}
-
 /* ---------- the index ---------- */
-
-type Index = Map<string, CoreWord>;
 
 const WORDS = parse(CORE_LEXICON_SOURCE);
 
-/*
- * Four views of every form, asked in order: as written, without a leading
- * article, and the same two without accents. The first entry to claim a
- * key keeps it, which is what the order of the data is for.
- */
-const INDEXES: readonly Index[] = (() => {
-  const exact: Index = new Map();
-  const bare: Index = new Map();
-  const exactFolded: Index = new Map();
-  const bareFolded: Index = new Map();
+const INDEX = (() => {
+  const index = new LexiconIndex();
 
-  const claim = (index: Index, key: string, word: CoreWord) => {
-    if (key && !index.has(key)) index.set(key, word);
-  };
-
+  // The first entry to claim a form keeps it, which is what the order of the data is for.
   for (const word of WORDS) {
     for (const language of LANGUAGE_ORDER) {
-      for (const form of word.forms[language]) {
-        const typed = normalizeTyped(form);
-        const stripped = withoutArticle(typed, language);
-
-        claim(exact, `${language}:${typed}`, word);
-        claim(bare, `${language}:${stripped}`, word);
-        claim(exactFolded, `${language}:${withoutAccents(typed)}`, word);
-        claim(bareFolded, `${language}:${withoutAccents(stripped)}`, word);
-      }
+      for (const form of word.forms[language]) index.claim(form, language, word);
     }
   }
 
-  return [exact, bare, exactFolded, bareFolded];
+  return index;
 })();
 
 /** How many entries the dictionary holds. */
@@ -152,42 +90,22 @@ export const CORE_LEXICON_SIZE = WORDS.length;
 /** Every entry, in the data's order: the order coreLexiconLevels.ts marks them in. */
 export const coreWords = (): readonly CoreWord[] => WORDS;
 
-function lookUp(typed: string, language: LanguageCode): CoreWord | null {
-  const stripped = withoutArticle(typed, language);
-  const keys = [
-    typed,
-    stripped,
-    withoutAccents(typed),
-    withoutAccents(stripped),
-  ];
-
-  for (const [position, index] of INDEXES.entries()) {
-    const hit = index.get(`${language}:${keys[position]}`);
-    if (hit) return hit;
-  }
-
-  return null;
-}
-
 /**
  * The entry this text names in `language`, if the dictionary has it — as
  * typed first, then as the dictionary form it most likely is ("shoes" →
- * "shoe", "navi" → "nave"; see lib/lexicon/inflection.ts).
+ * "shoe", "went" → "go", "navi" → "nave"; see lib/lexicon/dictionaryForms.ts).
+ * With `only`, an entry of that kind or none.
  */
 export function findCoreWord(
   text: string,
   language: LanguageCode,
-  { inflected = true }: { inflected?: boolean } = {},
+  { inflected = true, only }: { inflected?: boolean; only?: CoreWord["partOfSpeech"] } = {},
 ): CoreWord | null {
-  const typed = normalizeTyped(text);
-  if (!typed) return null;
-
-  const exact = lookUp(typed, language);
+  const exact = INDEX.find(text, language, only);
   if (exact || !inflected) return exact;
 
-  const bare = withoutArticle(typed, language);
-  for (const lemma of lemmaCandidates(bare, language)) {
-    const hit = lookUp(lemma, language);
+  for (const guess of dictionaryForms(text, language)) {
+    const hit = INDEX.find(guess.form, language, only ?? guess.only);
     if (hit) return hit;
   }
 
@@ -203,10 +121,7 @@ export function matchesForm(
   typed: string,
   language: LanguageCode,
 ): boolean {
-  const key = (text: string) =>
-    withoutAccents(withoutArticle(normalizeTyped(text), language));
-  const wanted = key(typed);
-  return Boolean(wanted) && forms.some((form) => key(form) === wanted);
+  return formAsTyped(forms, typed, language) !== null;
 }
 
 /**
