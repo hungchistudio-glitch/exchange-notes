@@ -47,8 +47,10 @@
   max-height: 56dvh !important;
 }
 
+/* Its height moves only between those two, once it has been let in: it comes
+   in half way already (useSheetMotion: measureDetents). */
 .panel[data-visible="true"][data-settled="true"],
-.panel[data-detent] {
+.panel[data-detent]:where([data-visible="true"]) {
   transition:
     transform var(--spring-sheet-duration) var(--spring-sheet),
     opacity 260ms ease,

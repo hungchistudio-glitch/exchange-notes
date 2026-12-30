@@ -210,6 +210,46 @@ const veiled: Flow = {
   },
 };
 
+/* What brings a window in goes on while the page is busy, but only the page can
+   draw its height: a long one that was still shrinking to half way was seen
+   whole until the phone had a moment. And where React is late, nothing was
+   there to measure on the second frame, and it stayed whole (until 2026-12-30).
+   So it is opened twice, as it is and with React late, and no frame of it may
+   be over half way. */
+const halfWay: Flow = {
+  name: "a long window opens half way on a busy phone",
+  async play({ visit }) {
+    const tab = await visit(oneOf(READERS, "en", "standard"), "/profile/devices");
+    const [install, open] = ["button:has(.lucide-download)", "[role=dialog][data-visible]"];
+    const wrong = await toHand(tab, install);
+    await tab.run(() => {
+      const post = MessagePort.prototype.postMessage;
+      MessagePort.prototype.postMessage = function (...said: unknown[]) { setTimeout(() => Reflect.apply(post, this, said), Number(document.documentElement.dataset.late)); };
+    });
+    for (const late of [0, 120]) {
+      await tab.run((of: string, ms: number) => {
+        const page = document.documentElement;
+        page.dataset.late = String(ms);
+        delete page.dataset.tallest;
+        const seen: number[] = [];
+        const look = () => {
+          const panel = document.querySelector<HTMLElement>(of);
+          if (panel?.dataset.visible === "true") seen.push(panel.offsetHeight / innerHeight);
+          if (seen.length < 40) requestAnimationFrame(look);
+          else page.dataset.tallest = String(Math.round(Math.max(...seen) * 100));
+        };
+        requestAnimationFrame(look);
+      }, open, late);
+      await tapOn(tab, install);
+      const tallest = Number(await until("the window", () => tab.run(() => document.documentElement.dataset.tallest)));
+      if (tallest > 57) wrong.push(`${late ? "with React late, it" : "it"} was seen ${tallest}% of the screen high, and half way is 56`);
+      await tab.key("Escape", 27);
+      await until("the window to go", async () => !await tab.run((of: string) => !!document.querySelector(of), open));
+    }
+    return wrong;
+  },
+};
+
 /* The worker is in charge from the second opening on, and gave a computer the
    whole page across its screen instead of the column (until 2026-12-29). */
 const onAComputer: Flow = {
@@ -233,4 +273,4 @@ const onAComputer: Flow = {
   },
 };
 
-export const FLOWS: Flow[] = [...setUps, throughTheSetUp, ...homesAtHand, ...hatched, ...keptWords, reviewed, said, veiled, onAComputer];
+export const FLOWS: Flow[] = [...setUps, throughTheSetUp, ...homesAtHand, ...hatched, ...keptWords, reviewed, said, veiled, halfWay, onAComputer];

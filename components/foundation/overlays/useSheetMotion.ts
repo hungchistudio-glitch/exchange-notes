@@ -17,6 +17,9 @@ import styles from "./SheetMotion.module.css";
 
 const EXIT_DURATION_MS = 380;
 
+/** How many frames a window that has been opened is waited for, two seconds at sixty a second; then it is let in without being measured. */
+const MOST_FRAMES_WAITED = 120;
+
 /*
  * How far down the sheet has to be let go to be dismissed.
  *
@@ -455,6 +458,13 @@ export default function useSheetMotion({
     if (panel.offsetHeight > window.innerHeight * 0.7) {
       hasHalfRef.current = true;
       setDetent("half");
+      /*
+       * Read once more, so that it is half way already when it is let in. It
+       * used to shrink there on its way in, and only the page itself can draw
+       * a height: what brings the window in goes on without the page, so a
+       * busy phone showed it whole until it had a moment (until 2026-12-30).
+       */
+      void panel.offsetHeight;
     }
   }, [closeDisabled, presentation, setDetent]);
 
@@ -538,12 +548,27 @@ export default function useSheetMotion({
         setSettled(false);
         setRendered(true);
         writeDrag(null);
-        secondFrameRef.current = requestAnimationFrame(() => {
-          secondFrameRef.current = null;
-          measureDetents();
-          setVisible(true);
-          settleAfterMotion();
-        });
+        /*
+         * Measured and let in on the next frame, or on the first that finds
+         * the window in the page. A busy phone has not drawn it by the next:
+         * there was nothing to measure, and it stood at its whole height at
+         * once, without its slide (until 2026-12-30).
+         */
+        const letIn = (waited: number) => {
+          secondFrameRef.current = requestAnimationFrame(() => {
+            secondFrameRef.current = null;
+            if (!panelRef.current && waited < MOST_FRAMES_WAITED) {
+              letIn(waited + 1);
+              return;
+            }
+            measureDetents();
+            // Half way, its middle is lower, and so is its way there from the row it grows out of.
+            if (hasHalfRef.current) applyOrigin(panelRef.current, originRef.current);
+            setVisible(true);
+            settleAfterMotion();
+          });
+        };
+        letIn(0);
       });
       return;
     }
@@ -561,6 +586,12 @@ export default function useSheetMotion({
       }, animationDuration());
     });
   }, [animationDuration, clearMotionTimers, measureDetents, open, settleAfterMotion, writeDrag]);
+
+  /* Counted again from when it is really in: React may be late, and a window
+     told that it has arrived while it is on its way stops in the air. */
+  useEffect(() => {
+    if (visible) settleAfterMotion();
+  }, [settleAfterMotion, visible]);
 
   useEffect(() => {
     if (!rendered) return;
