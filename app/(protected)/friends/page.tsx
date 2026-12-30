@@ -433,11 +433,14 @@ function FriendsPageContent() {
 
             <div className="mt-4 space-y-3">
               {incoming.map((request) => (
+                /* The keys go under the name where beside it they would leave
+                   it a letter: "Refuser" and "Accepter" did, so nobody could
+                   read who was asking (2026-12-29). */
                 <div
                   key={request.requestId}
-                  className="flex items-center justify-between gap-3 rounded-[20px] border border-line bg-white p-4"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-line bg-white p-4"
                 >
-                  <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex min-w-[8.5rem] flex-1 basis-0 items-center gap-3">
                     <Avatar
                       src={request.sender.avatarUrl}
                       fallback={
@@ -457,7 +460,7 @@ function FriendsPageContent() {
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 gap-2">
+                  <div className="ml-auto flex shrink-0 gap-2">
                     <button
                       type="button"
                       disabled={respondingId === request.requestId}

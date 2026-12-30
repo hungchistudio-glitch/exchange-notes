@@ -178,7 +178,7 @@ export default function WeeklyRecap() {
     <Screen>
       <PageTitle back={{ href: recapBackHref(params.get("from")), label: t.common.back }} eyebrow={copy.eyebrow} title={copy.title} subtitle={range || undefined} />
 
-      <div className="space-y-4 px-4 pb-10 sm:px-6">
+      <div className="mt-6 space-y-4 px-4 pb-10 sm:px-6">
         <section className="hud-panel recap-card rounded-[28px] border border-line bg-white p-6" aria-live="polite">
           {headline ? <p className="recap-headline mb-1 text-lg font-bold">{headline}</p> : null}
 

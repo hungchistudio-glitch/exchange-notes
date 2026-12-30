@@ -30,7 +30,7 @@ describe("a key beside the title", () => {
   it("goes under it when the title's longest word leaves no room", () => {
     render(<PageTitle title="Mis invitaciones" action={<button type="button">Nueva</button>} />);
     const block = screen.getByRole("heading", { level: 1 }).parentElement!;
-    expect(block).toHaveClass("min-w-min", "flex-1", "basis-0");
+    expect(block).toHaveClass("min-w-min", "flex-1", "basis-40");
     expect(block.parentElement).toHaveClass("flex", "flex-wrap");
     expect(block.parentElement).toContainElement(screen.getByRole("button", { name: "Nueva" }));
   });
