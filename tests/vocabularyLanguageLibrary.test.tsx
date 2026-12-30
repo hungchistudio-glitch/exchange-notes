@@ -184,6 +184,44 @@ describe("the language origin badge", () => {
 });
 
 /* =========================================================
+   And its example, wherever it came from
+   ========================================================= */
+
+describe("the example on a word's page", () => {
+  const open = (item: VocabularyItem) =>
+    render(
+      <VocabularyDetailSheet
+        item={item}
+        open
+        updating={false}
+        onClose={() => {}}
+        onChangeStatus={() => {}}
+        onSendToPartner={() => {}}
+        onShare={() => {}}
+        onDelete={() => {}}
+        onOpenCollections={() => {}}
+        onEdit={() => {}}
+        onChangeLanguage={() => {}}
+      />,
+    );
+
+  // The two old columns are empty for a language that was added later.
+  it("is shown when only the languages' own map has it", () => {
+    profile.learning = "en";
+    open({ ...library[0], examples: { en: "I mow on Sundays.", "zh-TW": "我星期天割草。" } });
+
+    expect(screen.getByLabelText("Listen: I mow on Sundays.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Listen: 我星期天割草。")).toBeInTheDocument();
+  });
+
+  it("leaves no empty heading behind where the reader took it out", () => {
+    open({ ...library[0], examples: { en: "", "zh-TW": "" } });
+
+    expect(screen.queryByText("Example")).toBeNull();
+  });
+});
+
+/* =========================================================
    And what each card sounds like
    ========================================================= */
 

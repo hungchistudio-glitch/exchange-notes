@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import VocabularyEditModal from "@/components/vocabulary/detail/VocabularyEditModal";
 import type { VocabularyItem } from "@/lib/types/app";
+import { lacksExample } from "@/lib/vocabulary/missingExample";
 
 vi.mock("@/hooks/useDisplayLanguages", () => ({
   default: () => ({
@@ -72,5 +73,39 @@ describe("the multilingual vocabulary editor", () => {
         },
       }),
     );
+  });
+
+  /* 2026-12-30: words without an example are given one in the background, and
+     a sentence the reader took out must not come back that way. */
+  async function save(word: VocabularyItem, change: (user: ReturnType<typeof userEvent.setup>) => Promise<void>) {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<VocabularyEditModal open item={word} onClose={() => {}} onSave={onSave} />);
+    await change(user);
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    return onSave.mock.calls[0][0];
+  }
+
+  it("keeps an example that was taken out as taken out", async () => {
+    const saved = await save(item, async (user) => {
+      await user.clear(screen.getByLabelText("Spanish example"));
+    });
+
+    expect(saved).toMatchObject({
+      examples: { es: "", fr: "Bonjour, mon amie." },
+      example_sentence: null,
+      translated_example: "Bonjour, mon amie.",
+    });
+    expect(lacksExample({ ...item, ...saved })).toBe(false);
+  });
+
+  it("does not take a word that never had one for one whose example was taken out", async () => {
+    const bare = { ...item, examples: {}, example_sentence: null, translated_example: null } as VocabularyItem;
+    const saved = await save(bare, async (user) => {
+      await user.type(screen.getByLabelText("French"), " !");
+    });
+
+    expect(saved.examples).toEqual({});
+    expect(lacksExample({ ...bare, ...saved })).toBe(true);
   });
 });

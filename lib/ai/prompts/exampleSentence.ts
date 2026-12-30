@@ -48,8 +48,12 @@ import type { LanguageCode } from "@/lib/languages";
  * outer level read as though they governed the headline and the summary too
  * — "no named individuals" is exactly wrong for a news headline. Everywhere
  * else these are already top-level rules and the default is right.
+ *
+ * `settled` is for a word the reader has already kept with its meaning: the
+ * sentence belongs to that meaning, which is not always the word's most
+ * ordinary one.
  */
-export function exampleSentenceRules({ indent = "", advanced = false } = {}): string {
+export function exampleSentenceRules({ indent = "", advanced = false, settled = false } = {}): string {
   const rules = `
 - An example shows the word being used; it does not say what the word means.
   "The human skeleton consists of 206 bones" describes the object and teaches
@@ -61,7 +65,7 @@ export function exampleSentenceRules({ indent = "", advanced = false } = {}): st
   from has to understand the sentence completely. No named individuals, no
   particular news event, no headline phrasing, nothing that only makes sense
   as part of a longer story.
-${advanced ? "- Preserve the selected advanced or specialist sense in a new, self-contained\n  context; do not switch to an easier meaning of the same word." : "- Use the word in its most ordinary sense, not a specialised or technical one,\n  unless the word only has the specialised sense."}
+${settled ? "- Use the word in the one meaning its listed languages share, and as the part\n  of speech given for it, even where it more often means something else." : advanced ? "- Preserve the selected advanced or specialist sense in a new, self-contained\n  context; do not switch to an easier meaning of the same word." : "- Use the word in its most ordinary sense, not a specialised or technical one,\n  unless the word only has the specialised sense."}
 - Keep it short enough to remember and repeat.
 - The sentence only, in its own script. No pronunciation guide, no
   romanisation, no pinyin, no translation, and nothing in brackets after it.`.trim();
@@ -220,35 +224,77 @@ export function cleanExampleSentence(example: string | undefined | null) {
 
 /** One saved word, in every language it is already known in. */
 export type WordToExemplify = {
+  /**
+   * The label it is given in the prompt and answered under (promptId).
+   * Answers are paired by it and never by their order: one word left out
+   * would hand every word after it its neighbour's sentence.
+   */
   id: string;
-  known: Array<{ language: LanguageCode; text: string }>;
+  /** `example`: a sentence that stays, for the others to say again. */
+  known: Array<{ language: LanguageCode; text: string; example?: string }>;
+  /** The languages to write a sentence in. */
+  wanted: LanguageCode[];
   partOfSpeech?: string | null;
 };
 
 /**
- * Asks for fresh examples for words that already have one.
+ * The shape of the answer: a place for each word, under its label, that holds
+ * a sentence in each language the word wants and in no other.
+ *
+ * It was a list whose entries could hold any language of the batch. Asked
+ * about ten words in seven pairs of languages, the model left four of them
+ * half answered, and the next time gave a French word a Spanish sentence
+ * (2026-12-30).
+ *
+ * `meaning` is for the model alone, and first because it writes in order:
+ * having said what the word names, it writes about that. Without it, "bark"
+ * kept as 樹皮 came back as a dog barking.
+ */
+export function examplesSchema(items: WordToExemplify[]) {
+  const place = (properties: Record<string, object>) => ({
+    type: "object",
+    additionalProperties: false,
+    properties,
+    required: Object.keys(properties),
+  });
+
+  return place(
+    Object.fromEntries(
+      items.map(({ id, wanted }) => [
+        id,
+        place({
+          meaning: { type: "string", maxLength: 100 },
+          ...Object.fromEntries(
+            wanted.map((code) => [code, { type: "string", maxLength: 300 }]),
+          ),
+        }),
+      ]),
+    ),
+  );
+}
+
+/**
+ * Asks for examples for words whose meaning is already settled.
  *
  * Distinct from buildTranslateVocabularyPrompt, which adds a language a word
- * does not yet have. This adds nothing: the word is already known in all of
- * these languages, and only the sentences are being replaced.
+ * does not yet have. This adds no word: it is already known in all of these
+ * languages, and only the sentences are wanted. Two things ask:
  *
- * It exists because the sentences already stored cannot be fixed by fixing
- * the prompts that wrote them — a prompt only governs the next word. Two
- * hundred of them are Guardian copy about one day's news ("Average growth in
- * total earnings, including bonuses, fell to 4.1% in the three months to
- * June"), and they will still be there tomorrow unless something rewrites
- * them.
+ * - the background fill, for words kept without an example
+ *   (app/api/vocabulary/examples);
+ * - scripts/rewrite-example-sentences.mjs, because the sentences already
+ *   stored cannot be fixed by fixing the prompts that wrote them — a prompt
+ *   only governs the next word. Two hundred of them were Guardian copy about
+ *   one day's news ("Average growth in total earnings, including bonuses,
+ *   fell to 4.1% in the three months to June").
  *
- * The old sentence is deliberately not shown to the model. Given it, the
+ * The script deliberately does not show the old sentence. Given it, the
  * model anchors on it and returns a paraphrase — which is the register that
  * is wrong, so the paraphrase is wrong too. The word and its meaning across
  * languages is all the context a good example needs.
  */
-export function buildRewriteExamplesPrompt(
-  items: WordToExemplify[],
-  languages: readonly LanguageCode[],
-): string {
-  const keys = languages.map((code) => `"${code}"`).join(", ");
+export function buildExamplesPrompt(items: WordToExemplify[]): string {
+  const languages = [...new Set(items.flatMap((item) => item.wanted))];
 
   const scriptRule = whenScriptRuleApplies(
     languages,
@@ -270,38 +316,54 @@ export function buildRewriteExamplesPrompt(
     " For example 有信心的 is how that adjective is filed and 她對面試很有信心 is how it is said; a sentence ending 感到非常有信心的 is not Traditional Chinese.",
   );
 
+  /* Said only of a batch that has one: the rest of the time it is noise. */
+  const keptNote = items.some((item) => item.known.some((side) => side.example))
+    ? `
+- Where a language already has its example under it, that sentence stays.
+  Have the ones you write say the same thing as it does.`
+    : "";
+
   const block = items
-    .map((item, index) => {
+    .map((item) => {
       const known = item.known
-        .map((side) => `  ${promptLanguageName(side.language)}: ${side.text}`)
+        .map(
+          (side) =>
+            `  ${promptLanguageName(side.language)}: ${side.text}` +
+            (side.example ? `\n    example: ${side.example}` : ""),
+        )
         .join("\n");
 
-      return `Word ${index + 1}${
+      return `Word ${item.id}${
         item.partOfSpeech ? ` (${item.partOfSpeech})` : ""
-      }:\n${known}`;
+      }, wanted in ${item.wanted.map((code) => `"${code}"`).join(", ")}:\n${known}`;
     })
     .join("\n\n");
 
   return `
 Someone is learning with these saved words. Each is listed in the languages
-they already know it in. Write one example sentence per word, in every
-language listed for it.
+they already know it in. Write an example sentence for each, in every
+language it is wanted in.
 
 ${block}
 
 Rules:
-- "examples" is an object keyed by ${keys}, holding only the languages listed
-  under that word. Every sentence must use that word — not a synonym, not a
-  near-relative.
+- Every language listed under a word names one and the same meaning. Where one
+  of them could mean several things, the others settle which.
+- Answer each word under its own label. "meaning" comes first: in a few words of
+  English, the one thing that every language listed under the word names. Then
+  one sentence about that very thing in each language the word is wanted in.
+- Every sentence uses the word its own language lists — not another language's,
+  not a synonym, not a near-relative.
 - Use the grammatical form the sentence actually needs, which is often not the
   form listed above. The list gives each word as it would be looked up: verbs
   uninflected, and adjectives sometimes carrying a particle that belongs to a
   dictionary entry rather than to a sentence. Changing it is required, not
   optional.${formNote}
-- The sentences for one word are the same sentence in several languages. Each
-  must read as though it had been written in its own language rather than
-  translated from another.
-${exampleSentenceRules()}
-- Return one entry per word, in the same order, and nothing else.${scriptRule}
+- The sentences for one word are one sentence said in each language: the same
+  people doing the same thing, with nothing added in one or left out of another,
+  because the reader sets one beside the other. Within that, each must read as
+  though it had been written in its own language rather than translated.${keptNote}
+${exampleSentenceRules({ settled: true })}
+- If a word genuinely cannot be answered, leave its sentences empty.${scriptRule}
   `.trim();
 }

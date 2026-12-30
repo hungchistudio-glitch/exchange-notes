@@ -32,6 +32,7 @@ import {
 import { forgetDeviceCopies } from "@/lib/offline/forgetDevice";
 import { flushOutbox } from "@/lib/offline/sync";
 import type { VocabularyItem } from "@/lib/types/app";
+import { useVocabularyExampleFill } from "@/hooks/useVocabularyExampleFill";
 import {
   useVocabularyLanguageFill,
   type FilledRow,
@@ -443,6 +444,13 @@ export function VocabularyProvider({ children }: { children: ReactNode }) {
     items,
     learningLanguage,
     loading,
+    onFilled: patchTranslations,
+  });
+
+  // After the languages: a word is given its sentence in all it is known in.
+  useVocabularyExampleFill({
+    items,
+    ready: !loading && learningLanguage !== null && !fillingLanguage,
     onFilled: patchTranslations,
   });
 

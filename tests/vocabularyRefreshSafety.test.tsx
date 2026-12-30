@@ -112,6 +112,45 @@ it("does not apply an old translation to a word edited while the answer was in f
   expect(applyLanguageFill(word("apple"), patch).texts).toEqual({ en: "apple", fr: "pomme" });
 });
 
+/* 2026-12-30: words that were kept without an example are given one. */
+it("asks for the examples its words were kept without, and shows them as they come", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const lamp = { ...word("lamp"), word_language: "en", translation_language: "zh-TW", texts: { en: "lamp", "zh-TW": "檯燈" } } as VocabularyItem;
+  const examples = { en: "The lamp is on.", "zh-TW": "檯燈開著。" };
+  const ask = vi.fn(async () => new Response(JSON.stringify({
+    updated: [{ id: "lamp", texts: lamp.texts, examples, basedOnTexts: lamp.texts, basedOnExamples: {} }], unanswered: [],
+  })));
+  vi.stubGlobal("fetch", ask);
+  state.fetch.mockResolvedValue([lamp]);
+  try {
+    render(<VocabularyProvider><View /></VocabularyProvider>);
+    await waitFor(() => expect(library.loading).toBe(false));
+    await act(async () => { await vi.advanceTimersByTimeAsync(11_000); });
+
+    expect(ask).toHaveBeenCalledExactlyOnceWith("/api/vocabulary/examples", expect.objectContaining({ body: JSON.stringify({ ids: ["lamp"] }) }));
+    expect(library.items[0].examples).toEqual(examples);
+  } finally {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  }
+});
+
+it("puts a filled example on the word in every place one is read from, and never over the reader's", () => {
+  const examples = { en: "An apple a day.", "zh-TW": "一天一顆蘋果。" };
+  const patch = {
+    id: "apple", texts: { en: "apple" }, examples, basedOnTexts: { en: "apple" }, basedOnExamples: {},
+    example_sentence: examples.en, translated_example: examples["zh-TW"],
+  };
+  expect(applyLanguageFill(word("apple"), patch)).toMatchObject({
+    examples, example_sentence: examples.en, translated_example: examples["zh-TW"],
+  });
+
+  const written = { ...word("apple"), examples: { en: "Mine." }, example_sentence: "Mine." };
+  expect(applyLanguageFill(written, patch)).toBe(written);
+  const takenOut = { ...word("apple"), examples: { en: "" } };
+  expect(applyLanguageFill(takenOut, patch)).toBe(takenOut);
+});
+
 /* Only the browser's own "online" used to send what was kept. A phone on a
    weak signal never lost its bars and never says it (Chi, 2026-12-29). */
 describe("what is waiting goes out by itself", () => {

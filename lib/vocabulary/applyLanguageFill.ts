@@ -6,6 +6,9 @@ export type LanguageFill = {
   examples: Record<string, string>;
   basedOnTexts?: Record<string, string>;
   basedOnExamples?: Record<string, string>;
+  /** The two old columns, where the fill wrote the card's own two sides. */
+  example_sentence?: string | null;
+  translated_example?: string | null;
 };
 
 function sameValues(a: Record<string, string>, b: Record<string, string>) {
@@ -20,5 +23,11 @@ export function applyLanguageFill(item: VocabularyItem, patch: LanguageFill): Vo
   const nonempty = (values: Record<string, string>) => Object.fromEntries(Object.entries(values).filter(([, value]) => value.trim()));
   const texts = { ...patch.texts, ...nonempty(item.texts ?? {}) };
   const examples = { ...patch.examples, ...nonempty(item.examples ?? {}) };
-  return { ...item, texts, examples };
+  return {
+    ...item,
+    texts,
+    examples,
+    example_sentence: item.example_sentence || patch.example_sentence || null,
+    translated_example: item.translated_example || patch.translated_example || null,
+  };
 }

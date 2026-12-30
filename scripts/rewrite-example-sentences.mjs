@@ -7,9 +7,10 @@ import { fileURLToPath } from "node:url";
 import { GoogleGenAI } from "@google/genai";
 import { createClient } from "@supabase/supabase-js";
 
-const { buildRewriteExamplesPrompt, cleanExampleSentence } = await import(
+const { buildExamplesPrompt, cleanExampleSentence, examplesSchema } = await import(
   "@/lib/ai/prompts/exampleSentence"
 );
+const { promptId } = await import("@/lib/ai/prompts/translateVocabulary");
 const { LANGUAGE_CODES } = await import("@/lib/languages");
 
 /* =========================================================
@@ -104,68 +105,27 @@ const db = createClient(
 
 const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
 
-/**
- * The response shape for one batch.
- *
- * Built per batch because a batch only covers the languages its words are
- * actually known in, and every key is optional — a word known in two
- * languages must not be asked for five sentences.
- */
-function schemaFor(languages) {
-  return {
-    type: "object",
-    additionalProperties: false,
-    properties: {
-      words: {
-        type: "array",
-        items: {
-          type: "object",
-          additionalProperties: false,
-          properties: {
-            examples: {
-              type: "object",
-              additionalProperties: false,
-              properties: Object.fromEntries(
-                languages.map((code) => [
-                  code,
-                  { type: "string", minLength: 2, maxLength: 300 },
-                ]),
-              ),
-              required: [],
-            },
-          },
-          required: ["examples"],
-        },
-      },
-    },
-    required: ["words"],
-  };
-}
-
+/** The sentences for each word of a batch, by the label it was given. */
 async function rewrite(rows) {
-  const languages = LANGUAGE_CODES.filter((code) =>
-    rows.some((row) => row.texts?.[code]?.trim()),
-  );
+  const words = rows.map((row, index) => {
+    const languages = LANGUAGE_CODES.filter((code) => row.texts?.[code]?.trim());
 
-  const prompt = buildRewriteExamplesPrompt(
-    rows.map((row) => ({
-      id: row.id,
-      known: languages
-        .filter((code) => row.texts?.[code]?.trim())
-        .map((code) => ({ language: code, text: row.texts[code].trim() })),
+    return {
+      id: promptId(index),
+      known: languages.map((code) => ({ language: code, text: row.texts[code].trim() })),
+      wanted: languages.filter((code) => row.examples?.[code] !== ""),
       partOfSpeech: row.part_of_speech,
-    })),
-    languages,
-  );
+    };
+  });
 
   const interaction = await ai.interactions.create(
     {
       model: MODEL,
-      input: prompt,
+      input: buildExamplesPrompt(words),
       response_format: {
         type: "text",
         mime_type: "application/json",
-        schema: schemaFor(languages),
+        schema: examplesSchema(words),
       },
       generation_config: { thinking_level: "low" },
       store: false,
@@ -177,7 +137,7 @@ async function rewrite(rows) {
     .replace(/^```json\s*|```$/g, "")
     .trim();
 
-  return JSON.parse(text).words ?? [];
+  return JSON.parse(text) ?? {};
 }
 
 /**
@@ -186,7 +146,8 @@ async function rewrite(rows) {
  * A language is only replaced when the model answered for it *and* the row
  * actually holds the word in it. Blanking a sentence the reader can see, on
  * the strength of a model omitting a key, is the one outcome worth ruling
- * out structurally.
+ * out structurally. So is writing one where the reader took theirs out: an
+ * empty example is kept empty (lib/vocabulary/missingExample.ts).
  */
 function merge(row, fresh) {
   const examples = { ...(row.examples ?? {}) };
@@ -201,7 +162,7 @@ function merge(row, fresh) {
      */
     const sentence = cleanExampleSentence(fresh?.[code]);
     if (!sentence || !row.texts?.[code]?.trim()) continue;
-    if (examples[code] === sentence) continue;
+    if (examples[code] === sentence || examples[code] === "") continue;
 
     examples[code] = sentence;
     changed = true;
@@ -221,12 +182,8 @@ async function write(row, examples) {
        * they have to keep agreeing with the map rather than drifting behind
        * it.
        */
-      example_sentence: row.word_language
-        ? (examples[row.word_language] ?? null)
-        : null,
-      translated_example: row.translation_language
-        ? (examples[row.translation_language] ?? null)
-        : null,
+      example_sentence: examples[row.word_language] || null,
+      translated_example: examples[row.translation_language] || null,
     })
     .eq("id", row.id);
 
@@ -238,7 +195,7 @@ async function handleBatch(rows, samples) {
   let touched = 0;
 
   for (const [index, row] of rows.entries()) {
-    const examples = merge(row, answers[index]?.examples);
+    const examples = merge(row, answers[promptId(index)]);
     if (!examples) continue;
 
     if (samples.length < 8) {

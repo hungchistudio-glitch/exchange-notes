@@ -220,6 +220,17 @@ describe("the privacy policy and terms", () => {
     }
   });
 
+  /* hooks/useVocabularyLanguageFill.ts and hooks/useVocabularyExampleFill.ts:
+     nobody presses anything for these, so the page has to say it. */
+  it("says that kept words are sent in the background to be filled in, in every language", async () => {
+    const background = /in the background|在背景|en segundo plano|en arrière-plan|in background|バックグラウンドで|백그라운드에서/;
+    for (const language of i18n.TRANSLATION_LANGUAGES) {
+      const { sections } = (await loadLegalCopy(language)).privacy;
+      const ai = sections.find((section) => section.title.includes("Gemini"));
+      expect(ai?.body?.filter((paragraph) => background.test(paragraph)), language).toHaveLength(1);
+    }
+  });
+
   it("says how long a nightly copy is kept, as the code keeps it, in every language", async () => {
     for (const language of i18n.TRANSLATION_LANGUAGES) {
       const { sections } = (await loadLegalCopy(language)).privacy;

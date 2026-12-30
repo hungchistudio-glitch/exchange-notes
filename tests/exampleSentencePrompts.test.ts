@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  buildRewriteExamplesPrompt,
+  buildExamplesPrompt,
+  examplesSchema,
   exampleSentenceRules,
 } from "@/lib/ai/prompts/exampleSentence";
 import { buildIdentifyObjectPrompt } from "@/lib/ai/prompts/identifyObject";
@@ -62,6 +63,14 @@ const prompts: Array<[string, () => string, string]> = [
         "it",
       ),
     RULES,
+  ],
+  [
+    "a word kept without an example",
+    () =>
+      buildExamplesPrompt([
+        { id: "w1", known: [{ language: "en", text: "mug" }], wanted: ["en"] },
+      ]),
+    exampleSentenceRules({ settled: true }),
   ],
   [
     "the news cards",
@@ -133,12 +142,13 @@ describe("a word met in the news still belongs to the reader", () => {
 });
 
 /* =========================================================
-   Rewriting the sentences already saved
+   Sentences for words already saved
 
    The prompts above only govern the next word. Two hundred sentences already
    in the library were written under the old instructions and stay wrong
-   until something rewrites them, which is what this prompt and
-   scripts/rewrite-example-sentences.mjs are for.
+   until something rewrites them, which is what this prompt was written for
+   (scripts/rewrite-example-sentences.mjs). Since 2026-12-30 it also writes
+   for the words that were kept with none (app/api/vocabulary/examples).
 
    The case below is the one that only showed up by running it. An early
    version told the model to use "that language's own form of the word, given
@@ -149,24 +159,89 @@ describe("a word met in the news still belongs to the reader", () => {
    not a grammatical sentence.
    ========================================================= */
 
-describe("asking for a replacement sentence", () => {
+describe("asking for a saved word's sentence", () => {
   const build = () =>
-    buildRewriteExamplesPrompt(
-      [
-        {
-          id: "1",
-          known: [
-            { language: "en", text: "confident" },
-            { language: "zh-TW", text: "有信心的" },
-          ],
-          partOfSpeech: "adjective",
-        },
-      ],
-      ["en", "zh-TW"],
-    );
+    buildExamplesPrompt([
+      {
+        id: "w1",
+        known: [
+          { language: "en", text: "confident" },
+          { language: "zh-TW", text: "有信心的" },
+        ],
+        wanted: ["en", "zh-TW"],
+        partOfSpeech: "adjective",
+      },
+    ]);
 
-  it("carries the shared rules", () => {
-    expect(build()).toContain(RULES);
+  it("keeps to the meaning the word was saved with, not its commonest one", () => {
+    // Every other prompt asks for the most ordinary sense, because there the
+    // sense is still open. Here "bank" was saved as 河岸.
+    expect(build()).toContain("in the one meaning its listed languages share");
+    expect(build()).not.toContain("most ordinary sense");
+    expect(RULES).toContain("most ordinary sense");
+  });
+
+  /* The live model, 2026-12-30: ten words in seven pairs of languages, in one
+     list whose entries could hold any of them. Four came back half answered,
+     and a French word with a Spanish sentence. */
+  it("gives each word a place of its own, for its own languages and no other", () => {
+    const words: Parameters<typeof buildExamplesPrompt>[0] = [
+      { id: "w1", known: [{ language: "fr", text: "avocat" }, { language: "zh-TW", text: "酪梨" }], wanted: ["zh-TW", "fr"], partOfSpeech: "noun" },
+      { id: "w2", known: [{ language: "es", text: "carta" }, { language: "en", text: "menu" }], wanted: ["en", "es"] },
+    ];
+    const meaning = { type: "string", maxLength: 100 };
+    const sentence = { type: "string", maxLength: 300 };
+
+    expect(examplesSchema(words)).toEqual({
+      type: "object",
+      additionalProperties: false,
+      required: ["w1", "w2"],
+      properties: {
+        w1: { type: "object", additionalProperties: false, required: ["meaning", "zh-TW", "fr"], properties: { meaning, "zh-TW": sentence, fr: sentence } },
+        w2: { type: "object", additionalProperties: false, required: ["meaning", "en", "es"], properties: { meaning, en: sentence, es: sentence } },
+      },
+    });
+
+    const prompt = buildExamplesPrompt(words);
+    expect(prompt).toContain('Word w1 (noun), wanted in "zh-TW", "fr":\n  French: avocat');
+    expect(prompt).toContain('Word w2, wanted in "en", "es":\n  Spanish: carta');
+    expect(prompt).toContain("Answer each word under its own label");
+    // What pairing by place asked for, and what one skipped word broke.
+    expect(prompt).not.toContain("in the same order");
+  });
+
+  /* The same trial, twenty words with more than one meaning: the bark of a
+     tree came back as a dog's until the model said first what it names. */
+  it("has the model say what a word names before it writes about it", () => {
+    const [w1] = Object.values(
+      examplesSchema([{ id: "w1", known: [{ language: "en", text: "bark" }], wanted: ["en"] }]).properties,
+    ) as Array<{ properties: object }>;
+
+    // It answers in the order of the places.
+    expect(Object.keys(w1.properties)).toEqual(["meaning", "en"]);
+    expect(build()).toContain('"meaning" comes first');
+  });
+
+  it("asks for one sentence said in each language, for the two are read side by side", () => {
+    expect(build()).toContain("with nothing added in one or left out of another");
+  });
+
+  it("shows a sentence that stays, for the others to say again", () => {
+    const prompt = buildExamplesPrompt([
+      {
+        id: "w1",
+        known: [
+          { language: "en", text: "mow" },
+          { language: "fr", text: "tondre", example: "Je tonds la pelouse." },
+        ],
+        wanted: ["en"],
+      },
+    ]);
+
+    expect(prompt).toContain("French: tondre\n    example: Je tonds la pelouse.");
+    expect(prompt).toContain("that sentence stays");
+    // And says nothing about it where there is none.
+    expect(build()).not.toContain("that sentence stays");
   });
 
   it("asks for the form the sentence needs, not the form on file", () => {
@@ -185,10 +260,9 @@ describe("asking for a replacement sentence", () => {
   });
 
   it("names only the languages a word is actually known in", () => {
-    const prompt = buildRewriteExamplesPrompt(
-      [{ id: "1", known: [{ language: "fr", text: "tondre" }] }],
-      ["fr"],
-    );
+    const prompt = buildExamplesPrompt([
+      { id: "w1", known: [{ language: "fr", text: "tondre" }], wanted: ["fr"] },
+    ]);
 
     expect(prompt).toContain("French: tondre");
     expect(prompt).not.toContain("Italian");
@@ -199,10 +273,9 @@ describe("asking for a replacement sentence", () => {
     // characters is the noise lib/ai/languagePrompt exists to avoid.
     expect(build()).toContain("Traditional");
 
-    const romance = buildRewriteExamplesPrompt(
-      [{ id: "1", known: [{ language: "fr", text: "tondre" }] }],
-      ["fr", "es"],
-    );
+    const romance = buildExamplesPrompt([
+      { id: "w1", known: [{ language: "fr", text: "tondre" }, { language: "es", text: "cortar" }], wanted: ["fr", "es"] },
+    ]);
 
     expect(romance).not.toContain("Traditional");
   });
