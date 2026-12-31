@@ -328,11 +328,12 @@ export default function HelloEditor({
                           type="button"
                           aria-pressed={selected}
                           onClick={() => setSavedId(item.id)}
-                          className={`flex min-h-[44px] w-full items-baseline justify-between gap-3 rounded-xl px-3 text-left ${
+                          className={`flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-3 text-left ${
                             selected ? "bg-black text-white" : "hover:bg-black/[0.03]"
                           }`}
                         >
-                          <span className="font-cjk truncate text-[0.9375rem] font-semibold">{item.word}</span>
+                          {/* Room at the side for a "j", whose tail the cut would take. */}
+                          <span className="font-cjk -ml-1 truncate pl-1 text-[0.9375rem] font-semibold">{item.word}</span>
                           <span className={`font-cjk truncate text-[0.8125rem] ${selected ? "text-white/75" : "text-ink-faint"}`}>
                             {item.translation}
                           </span>

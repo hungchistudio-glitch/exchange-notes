@@ -245,7 +245,7 @@ export default function GamesHub({ loadToday, loadBalance, loadProgress, hrefs, 
   }
 
   return (
-    <div ref={rootRef} className={`${hy.page} ${styles.hub}`} data-lit={lit ? "" : undefined}>
+    <div ref={rootRef} role="main" className={`${hy.page} ${styles.hub}`} data-lit={lit ? "" : undefined}>
       {/* Home's key's pad, for the deal; hidden otherwise. */}
       <span ref={padRef} className={styles.flyPad} aria-hidden="true">
         <GamesGlyph className={styles.flyPadGlyph} />

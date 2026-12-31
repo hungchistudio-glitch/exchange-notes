@@ -1411,6 +1411,7 @@ export type TranslationDictionary = {
     title: string;
     subtitle: string;
     sources: string;
+    all: string;
     words: string;
     news: string;
     wordKind: string;
@@ -1648,6 +1649,8 @@ export type TranslationDictionary = {
         celebrating: string;
         encouraging: string;
         waiting: string;
+        /** A question by ear: what plays is its answer, so she only says to listen. */
+        asking: string;
       };
       /**
        * Yumi's articulation timeline (lib/pronunciation/articulationTimeline.ts):
@@ -1948,7 +1951,6 @@ export type TranslationDictionary = {
       searching: string;
 
       newConversation: string;
-      openConversation: string;
       archived: string;
       archivedTitle: string;
       archivedSubtitle: string;

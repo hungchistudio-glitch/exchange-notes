@@ -227,7 +227,7 @@ export default function LanguagesStep({
               type="button"
               aria-expanded={choosingInterface}
               onClick={() => setChoosingInterface((open) => !open)}
-              className="min-h-9 rounded-full px-3 text-[0.8125rem] font-semibold text-black underline-offset-4 hover:underline"
+              className="min-h-11 rounded-full px-3 text-[0.8125rem] font-semibold text-black underline-offset-4 hover:underline"
             >
               {choosingInterface ? t.common.close : t.common.edit}
             </button>

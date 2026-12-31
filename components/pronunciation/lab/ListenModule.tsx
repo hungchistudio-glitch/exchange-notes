@@ -75,7 +75,14 @@ export default function ListenModule() {
       backLabel={copy.backToLab}
     >
       <div className="space-y-5 pb-8">
-        <YumiCoach pack={pack} state={coachState} size={92} />
+        <YumiCoach
+          pack={pack}
+          state={coachState}
+          size={72}
+          compact
+          trace={false}
+          asking={!finished && questions?.length !== 0 && coachState !== "correct" && coachState !== "incorrect"}
+        />
 
         {questions === null ? (
           <LabLoading />

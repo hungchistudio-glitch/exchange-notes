@@ -1390,6 +1390,7 @@ const traditionalChinese: TranslationDictionary = {
     title: "收聽模式",
     subtitle: "今天要複習的字和新聞，一個接一個念給你聽。",
     sources: "要聽什麼",
+    all: "全部（{count}）",
     words: "單字（{count}）",
     news: "新聞（{count}）",
     wordKind: "單字",
@@ -1644,6 +1645,7 @@ const traditionalChinese: TranslationDictionary = {
         celebrating: "整組都完成了。",
         encouraging: "這個音本來就要練幾次，每個人都是。",
         waiting: "你準備好我就開始。",
+        asking: "仔細聽，再選一個。",
       },
       timeline: {
         title: "發音軌跡",
@@ -2038,7 +2040,6 @@ const traditionalChinese: TranslationDictionary = {
       searching: "搜尋中…",
 
       newConversation: "建立新對話",
-      openConversation: "開啟與 {name} 的對話",
       archived: "封存",
       archivedTitle: "封存",
       archivedSubtitle: "你收起來的對話。",

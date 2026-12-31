@@ -1304,6 +1304,7 @@ const japanese: TranslationDictionary = {
     title: "聞く",
     subtitle: "今日の復習単語とニュースを、順番に読み上げます。",
     sources: "聞くもの",
+    all: "すべて（{count}）",
     words: "単語（{count}）",
     news: "ニュース（{count}）",
     wordKind: "単語",
@@ -1547,6 +1548,7 @@ const japanese: TranslationDictionary = {
         celebrating: "これでぜんぶだよ。",
         encouraging: "これは何回か練習が必要。みんなそうだよ。",
         waiting: "準備ができたらどうぞ。",
+        asking: "よく聞いて、選んでね。",
       },
       timeline: {
         title: "発音トレース",
@@ -1938,7 +1940,6 @@ const japanese: TranslationDictionary = {
       resultGroupLanguage: "ことば",
       searching: "検索中…",
       newConversation: "新しい会話",
-      openConversation: "{name}さんとの会話を開く",
       archived: "アーカイブ",
       archivedTitle: "アーカイブ",
       archivedSubtitle: "しまっておいた会話。",

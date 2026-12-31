@@ -38,6 +38,8 @@ const FAN_RIGHT = 9;
 export const BOOK_OPEN = 128;
 /** How far each page turned earlier stands behind the one after it. */
 const FAN_LEFT = 9;
+/** How thick a page is in the shut book, in px. */
+const SHEET = 0.7;
 /** The most a turning page lifts off the stack, in px. */
 const LIFT = 16;
 
@@ -415,13 +417,26 @@ export function openAt(k: number, t: number): string {
   const eased = 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
   const delta = (shut - pageAngle(a)) * (1 - eased);
   const lift = a < 0 ? Math.sin(Math.PI * Math.min(1, Math.max(0, t))) * 22 : 0;
-  return `rotateY(${delta.toFixed(2)}deg) translateZ(${lift.toFixed(1)}px)`;
+  // Shut, they lie one on another, the first to turn on top: never nine in one plane.
+  const stacked = (BOOK_PAGES - 1 - k) * SHEET * (1 - eased);
+  return `rotateY(${delta.toFixed(2)}deg) translateZ(${(lift + stacked).toFixed(1)}px)`;
 }
 
-/** When page `k` starts to turn in the opening, ms: leftmost first, the right-hand pages at once. */
+/* Its front board. It stands behind the pages turned, a book's thickness
+   off the spine; shut, it lies over them all, and it is turned back first. */
+const BOARD_OPEN = pageAngle(-(BOOK_RADIUS + 1.5)) - 6;
+export const FRONT_BOARD = `rotateY(${BOARD_OPEN.toFixed(1)}deg) translateZ(${(BOOK_PAGES * SHEET).toFixed(1)}px)`;
+
+/** How far the front board is from where it stands open: 0 shut over the pages, 1 turned back. */
+export function boardAt(t: number): string {
+  const left = 1 - Math.min(1, Math.max(0, t));
+  return `rotateY(${((pageAngle(BOOK_RADIUS + 0.5) - BOARD_OPEN) * left ** 2.4).toFixed(2)}deg)`;
+}
+
+/** When page `k` starts to turn in the opening, ms: once the board is off them, leftmost first. */
 export function openDelay(k: number): number {
   const a = k - BOOK_RADIUS;
-  return a < 0 ? 120 + (BOOK_RADIUS + a) * 85 : 0;
+  return a < 0 ? 120 + (BOOK_RADIUS + a) * 85 : 90;
 }
 
 export function flyInAt(k: number, seed: string, t: number): string {

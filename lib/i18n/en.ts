@@ -1402,6 +1402,7 @@ const english: TranslationDictionary = {
     title: "Listen",
     subtitle: "Today's due words and the news, read one after another.",
     sources: "What to listen to",
+    all: "All ({count})",
     words: "Words ({count})",
     news: "News ({count})",
     wordKind: "Word",
@@ -1656,6 +1657,7 @@ const english: TranslationDictionary = {
         celebrating: "That's the whole set.",
         encouraging: "This one takes a few goes. Everyone's does.",
         waiting: "Ready when you are.",
+        asking: "Listen closely, then choose.",
       },
       timeline: {
         title: "Pronunciation trace",
@@ -2053,7 +2055,6 @@ const english: TranslationDictionary = {
       searching: "Searching…",
 
       newConversation: "New conversation",
-      openConversation: "Open conversation with {name}",
       archived: "Archived",
       archivedTitle: "Archived",
       archivedSubtitle: "Conversations you have put away.",

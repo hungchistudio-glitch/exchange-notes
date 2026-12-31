@@ -1353,6 +1353,7 @@ const italian: TranslationDictionary = {
     title: "Ascolta",
     subtitle: "Le parole di oggi e le notizie, lette una dopo l’altra.",
     sources: "Cosa ascoltare",
+    all: "Tutto ({count})",
     words: "Parole ({count})",
     news: "Notizie ({count})",
     wordKind: "Parola",
@@ -1602,6 +1603,7 @@ const italian: TranslationDictionary = {
         celebrating: "Serie completata.",
         encouraging: "Questo richiede qualche tentativo. Vale per tutti.",
         waiting: "Quando vuoi.",
+        asking: "Ascolta bene, poi scegli.",
       },
       timeline: {
         title: "Traccia della pronuncia",
@@ -1990,7 +1992,6 @@ const italian: TranslationDictionary = {
       resultGroupLanguage: "Lingua",
       searching: "Ricerca…",
       newConversation: "Nuova conversazione",
-      openConversation: "Apri la conversazione con {name}",
       archived: "Archiviate",
       archivedTitle: "Archiviate",
       archivedSubtitle: "Le conversazioni che hai messo da parte.",

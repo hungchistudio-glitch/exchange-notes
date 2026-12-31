@@ -111,3 +111,22 @@ describe("tapping a swipeable row", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 });
+
+/* =========================================================
+   The row's own ground, only while it covers something
+
+   The moving layer carried a white ground at rest, a square of it behind
+   every message row in Standard. With none at all, a translucent row of
+   Yumi Cosmic showed the keys behind it as it was drawn aside.
+   ========================================================= */
+describe("What stands behind a row", () => {
+  it("is nothing at rest, and the row's own ground once it is moved", () => {
+    const { row } = renderRow(() => {});
+    const layer = row.parentElement!;
+    expect(layer.className).not.toContain("bg-white");
+    fireEvent.pointerDown(row, { pointerId: 1, clientX: 200, clientY: 100, button: 0 });
+    fireEvent.pointerMove(row, { pointerId: 1, clientX: 150, clientY: 100 });
+    fireEvent.pointerMove(row, { pointerId: 1, clientX: 120, clientY: 100 });
+    expect(layer.className).toContain("bg-white");
+  });
+});

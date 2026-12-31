@@ -84,6 +84,9 @@ export function unlockInterfaceSounds() {
   if (allowedHere()) wakeAudio();
 }
 
+/** Whether the context has been made: from then on, waking it costs nothing. */
+export const interfaceSoundsMade = () => context !== null;
+
 /**
  * A pet will be heard soon (its evolution says its new name in its own
  * voice, `petCall`): call inside the tap that asked for it. A phone lets a

@@ -113,7 +113,15 @@
     repeating-linear-gradient(35deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 5px),
     linear-gradient(160deg, #293649, #18202b);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-  transition: opacity 500ms ease;
+}
+
+/* What turns the front board back over the spine as the book opens (boardAt). */
+.board {
+  position: absolute;
+  inset: 0;
+  transform-origin: var(--spine-x) 50%;
+  transform-style: preserve-3d;
+  pointer-events: none;
 }
 
 /* The edges of the pages left on each side, stacked as thick as what is left. */
@@ -218,12 +226,14 @@
   opacity: 0;
 }
 
-/* Until the page has arrived the pages are away; they fly in (WordCardBook). */
-.book[data-assembling] .wobble,
-.book[data-assembling] .cover,
-.book[data-assembling] .edgeSheet,
-.book[data-assembling] .ribbon {
-  visibility: hidden;
+/* Shut, nothing has been turned yet: the pages behind on the left show once
+   the front board has come down on their side. */
+.edgeSheet[data-side="left"] {
+  transition: opacity 240ms ease 380ms;
+}
+
+.book[data-assembling] .edgeSheet[data-side="left"] {
+  opacity: 0;
 }
 
 /* The riffle's own stack (Chi: 拇指快速翻閱), moved by the script while the
@@ -1419,7 +1429,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .leaf,
-  .wheelCard {
+  .wheelCard,
+  .edgeSheet[data-side="left"] {
     transition: none;
   }
 

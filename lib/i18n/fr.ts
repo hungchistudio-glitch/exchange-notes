@@ -1353,6 +1353,7 @@ const french: TranslationDictionary = {
     title: "Écouter",
     subtitle: "Les mots du jour et l’actualité, lus l’un après l’autre.",
     sources: "Quoi écouter",
+    all: "Tout ({count})",
     words: "Mots ({count})",
     news: "Actualités ({count})",
     wordKind: "Mot",
@@ -1602,6 +1603,7 @@ const french: TranslationDictionary = {
         celebrating: "Toute la série est faite.",
         encouraging: "Celui-ci demande plusieurs essais. Pour tout le monde.",
         waiting: "Quand vous voulez.",
+        asking: "Écoutez bien, puis choisissez.",
       },
       timeline: {
         title: "Tracé de prononciation",
@@ -1990,7 +1992,6 @@ const french: TranslationDictionary = {
       resultGroupLanguage: "Langue",
       searching: "Recherche…",
       newConversation: "Nouvelle conversation",
-      openConversation: "Ouvrir la conversation avec {name}",
       archived: "Archivées",
       archivedTitle: "Archivées",
       archivedSubtitle: "Les conversations que vous avez rangées.",

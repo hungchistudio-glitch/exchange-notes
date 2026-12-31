@@ -297,17 +297,14 @@ html:not([data-interface-mode="yumi-cosmic"]) .settings-screen .settings-row[dat
    ===================================================================== */
 
 /*
-  The one card on the page rather than a row in a group, and this is what
-  says so without a shadow: the same 24px ruling as the progress tiles,
-  clipped, and a registration mark in the corner.
+  The one card on the page rather than a row in a group: a registration mark
+  in its corner says so. It was ruled every 24px as well, and once the card
+  took its soft ground from app/tactile.css that ground was cut into
+  24px tiles, like a tablecloth (2026-12-31).
 */
 html:not([data-interface-mode="yumi-cosmic"]) .settings-screen .settings-profile-card {
   position: relative;
   overflow: hidden;
-  background-image:
-    linear-gradient(to right, rgb(0 0 0 / 0.016) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(0 0 0 / 0.016) 1px, transparent 1px);
-  background-size: 24px 24px;
 }
 
 html:not([data-interface-mode="yumi-cosmic"]) .settings-screen .settings-profile-card::after {

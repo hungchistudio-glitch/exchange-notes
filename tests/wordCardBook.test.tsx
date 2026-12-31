@@ -5,7 +5,7 @@ import WordCardBook from "@/components/vocabulary/WordCardBook";
 import english from "@/lib/i18n/en";
 import { stopSpoken } from "@/lib/spokenWords";
 import type { VocabularyItem } from "@/lib/types/app";
-import { BOOK_OPEN, BOOK_PAGES, OUT_OF_LIGHT, bookKeyframes, cardColour, cardLayout, flashAt, flyInAt, isDue, openAt, openDelay, landingAt, nextOfKind, orderBook, pageAngle, pageBend, pageCast, pageGloss, pageLift, pageLight, pageShade, poolAt, riffleSettleStep, splitWord, unbrokenEms, wordSize } from "@/lib/vocabulary/cardBook";
+import { BOOK_OPEN, BOOK_PAGES, BOOK_RADIUS, FRONT_BOARD, OUT_OF_LIGHT, boardAt, bookKeyframes, cardColour, cardLayout, flashAt, flyInAt, isDue, openAt, openDelay, landingAt, nextOfKind, orderBook, pageAngle, pageBend, pageCast, pageGloss, pageLift, pageLight, pageShade, poolAt, riffleSettleStep, splitWord, unbrokenEms, wordSize } from "@/lib/vocabulary/cardBook";
 
 /*
  * The library's word cards as a fanned book (Chi, 2026-11-29: 扇形翻頁書,
@@ -137,6 +137,13 @@ describe("paper, light and the book's order (the second pass)", () => {
     // go over the spine leftmost first (Chi, 2026-12-01: 書本翻開).
     for (let k = 0; k < BOOK_PAGES; k += 1) expect(openAt(k, 1)).toBe("rotateY(0.00deg) translateZ(0.0px)");
     expect(openDelay(0)).toBeLessThan(openDelay(1));
+    // Shut, no two pages share a plane, the first to turn is on top, and the
+    // front board lies over them all; it is off them before any of them moves.
+    const lying = Array.from({ length: BOOK_PAGES }, (_, k) => Number(openAt(k, 0).match(/translateZ\((.+)px\)/)![1]));
+    for (let k = 1; k < BOOK_PAGES; k += 1) expect(lying[k]).toBeLessThan(lying[k - 1]);
+    expect(Number(FRONT_BOARD.match(/translateZ\((.+)px\)/)![1])).toBeGreaterThan(lying[0]);
+    expect(boardAt(1)).toBe("rotateY(0.00deg)");
+    expect(openDelay(BOOK_RADIUS)).toBeGreaterThan(0);
     expect(flyInAt(3, "book", 0)).not.toBe(flyInAt(3, "book", 1));
     expect(flyInAt(3, "book", 0)).toBe(flyInAt(3, "book", 0));
   });
@@ -356,5 +363,37 @@ describe("the book on the page", () => {
   it("says how to use it", () => {
     book();
     expect(screen.getByText(english.home.todayWord.bookHint)).toBeInTheDocument();
+  });
+
+  /* The library's book is reached by scrolling. It opened as soon as a third
+     of it was in view, its pages drawn and turned under the finger that was
+     still moving the page (2026-12-31): it lies shut till the page is still. */
+  it("lies shut while the page is moving, and opens once it is still", () => {
+    vi.useFakeTimers();
+    const observers: Array<(entries: Array<{ isIntersecting: boolean }>) => void> = [];
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(report: (entries: Array<{ isIntersecting: boolean }>) => void) { observers.push(report); }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    });
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = (() => ({ cancel() {}, finished: Promise.resolve() })) as unknown as typeof animate;
+    try {
+      const { container } = render(<WordCardBook items={items} copy={english.home.todayWord} vocabularyCopy={english.vocabulary} learningLanguage="en" supportLanguage="zh-TW" />);
+      const shut = () => container.querySelector("[data-assembling]") !== null;
+      expect(shut()).toBe(true);
+
+      act(() => observers.forEach((report) => report([{ isIntersecting: true }])));
+      for (let i = 0; i < 10; i += 1) { act(() => { vi.advanceTimersByTime(60); }); fireEvent.scroll(document); }
+      expect(shut()).toBe(true);
+
+      act(() => { vi.advanceTimersByTime(200); });
+      expect(shut()).toBe(false);
+    } finally {
+      Element.prototype.animate = animate;
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 });

@@ -197,8 +197,8 @@ export function PronunciationLabProvider({ children }: { children: ReactNode }) 
    * re-derived the zhuyin for the whole library on every answer.
    */
   const annotated = useMemo(
-    () => annotateVocabulary(pack, items),
-    [pack, items],
+    () => annotateVocabulary(pack, items, supportLanguage),
+    [pack, items, supportLanguage],
   );
 
   const words = useMemo(

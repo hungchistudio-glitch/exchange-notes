@@ -115,7 +115,7 @@ export default function RhythmModule() {
       backLabel={copy.backToLab}
     >
       <div className="space-y-5 pb-8">
-        <YumiCoach pack={pack} state={coachState} size={92} />
+        <YumiCoach pack={pack} state={coachState} size={72} compact />
 
         {pack.lessons.map((lesson) => (
           <section

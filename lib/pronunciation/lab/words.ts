@@ -30,7 +30,7 @@ export type VocabularyPronunciationTarget = {
   itemId: string;
   /** The word, in the language being learned. */
   text: string;
-  /** What it means, in whichever other language the row carries. */
+  /** What it means, in the reader's own language where the row has it. */
   meaning?: string;
   phonetic?: string;
   /** Units this word gives practice on. May be empty — see below. */
@@ -144,20 +144,22 @@ export function textInLanguage(
   return null;
 }
 
-/** Whatever the row says this word means, in some other language. */
-function meaningOutsideLanguage(
+/**
+ * What it means, in the reader's own language; where the row has nothing in
+ * it, in the one it was glossed in when it was kept, or the one it was kept in.
+ *
+ * Never simply the first language the row holds: `texts` is a map of all
+ * seven, and its first was Spanish as often as not, so a Chinese reader
+ * learning English was told that journey means viaje (2026-12-31).
+ */
+function meaningOf(
   item: VocabularyItem,
   language: LanguageCode,
+  support: LanguageCode,
 ): string | undefined {
-  for (const [code, text] of Object.entries(item.texts ?? {})) {
-    if (code !== language && text?.trim()) return text;
-  }
-
-  if (item.translation_language !== language && item.translation?.trim()) {
-    return item.translation;
-  }
-  if (item.word_language !== language && item.word?.trim()) {
-    return item.word;
+  for (const code of [support, item.translation_language, item.word_language]) {
+    const text = code && code !== language ? textInLanguage(item, code) : null;
+    if (text) return text;
   }
 
   return undefined;
@@ -214,6 +216,8 @@ export type AnnotatedWord = {
 export function annotateVocabulary(
   pack: PronunciationLanguagePack,
   items: VocabularyItem[],
+  /** The language it is glossed in: useDisplayLanguages' supportLanguage. */
+  support: LanguageCode,
 ): AnnotatedWord[] {
   const language = pack.language;
   const annotated: AnnotatedWord[] = [];
@@ -227,7 +231,7 @@ export function annotateVocabulary(
     annotated.push({
       item,
       text,
-      meaning: meaningOutsideLanguage(item, language),
+      meaning: meaningOf(item, language, support),
       phonetic,
       unitIds: unitsForWord(pack, text, phonetic),
     });
@@ -287,12 +291,13 @@ export function rankPronunciationWords(
 export function selectPronunciationWords(
   pack: PronunciationLanguagePack,
   items: VocabularyItem[],
+  support: LanguageCode,
   progress: ProgressByUnit,
   options: { limit?: number; now?: Date } = {},
 ): VocabularyPronunciationTarget[] {
   return rankPronunciationWords(
     pack,
-    annotateVocabulary(pack, items),
+    annotateVocabulary(pack, items, support),
     progress,
     options,
   );

@@ -1401,6 +1401,7 @@ const spanish: TranslationDictionary = {
     title: "Escuchar",
     subtitle: "Las palabras de hoy y las noticias, leídas una tras otra.",
     sources: "Qué escuchar",
+    all: "Todo ({count})",
     words: "Palabras ({count})",
     news: "Noticias ({count})",
     wordKind: "Palabra",
@@ -1655,6 +1656,7 @@ const spanish: TranslationDictionary = {
         celebrating: "Serie completa.",
         encouraging: "Este necesita varios intentos. A todo el mundo le pasa.",
         waiting: "Cuando quieras.",
+        asking: "Escucha bien y elige.",
       },
       timeline: {
         title: "Trazo de pronunciación",
@@ -2052,7 +2054,6 @@ const spanish: TranslationDictionary = {
       searching: "Buscando…",
 
       newConversation: "Conversación nueva",
-      openConversation: "Abrir la conversación con {name}",
       archived: "Archivadas",
       archivedTitle: "Archivadas",
       archivedSubtitle: "Conversaciones que has guardado.",

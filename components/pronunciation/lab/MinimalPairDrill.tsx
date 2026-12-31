@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import AudioButton from "@/components/pronunciation/lab/AudioButton";
 import usePronunciationPlayback from "@/hooks/pronunciation/usePronunciationPlayback";
+import useBringUp from "@/hooks/useBringUp";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { fill } from "@/lib/i18n/format";
 import { getLanguage, type LanguageCode } from "@/lib/languages";
@@ -130,6 +131,9 @@ export default function MinimalPairDrill({
     );
   }, [chosen, question, onCoachStateChange]);
 
+  const onwardRef = useRef<HTMLDivElement>(null);
+  useBringUp(onwardRef, chosen !== null);
+
   if (!question) return null;
 
   const meta = getLanguage(question.language);
@@ -242,7 +246,7 @@ export default function MinimalPairDrill({
       </div>
 
       {answered ? (
-        <div className="space-y-3" aria-live="polite">
+        <div ref={onwardRef} className="scroll-mb-28 space-y-3" aria-live="polite">
           <p
             className={`font-cjk text-[0.9375rem] font-semibold ${
               correct ? "text-emerald-700" : "text-red-700"

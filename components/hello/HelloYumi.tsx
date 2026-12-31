@@ -174,35 +174,38 @@ export default function HelloYumi({ outfit, complete = true, look, posterUrl, la
   };
 
   return (
-    <div className={styles.yumiFrame} data-live={live ? "true" : "false"}>
-      <span className={styles.arcs} aria-hidden="true" />
-      {posterUrl ? (
-        // A plain img: the poster is a public file with its own cache, and
-        // must show before anything else on the page has loaded.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img className={styles.poster} src={posterUrl} alt={live ? "" : label} decoding="async" />
-      ) : live ? null : (
-        <span className="sr-only">{label}</span>
-      )}
-      <canvas
-        ref={canvasRef}
-        className={styles.canvas}
-        role="img"
-        aria-label={live ? `${label}. ${dragHint}` : undefined}
-        aria-hidden={live ? undefined : true}
-        tabIndex={live ? 0 : -1}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerCancel}
-        onLostPointerCapture={onPointerUp}
-        onKeyDown={onKeyDown}
-      />
-      {live ? (
-        <p className={styles.dragHint} aria-hidden="true">
-          {dragHint}
-        </p>
-      ) : null}
-    </div>
+    <>
+      <div className={styles.yumiFrame} data-live={live ? "true" : "false"}>
+        <span className={styles.arcs} aria-hidden="true" />
+        {posterUrl ? (
+          // A plain img: the poster is a public file with its own cache, and
+          // must show before anything else on the page has loaded.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className={styles.poster} src={posterUrl} alt={live ? "" : label} decoding="async" />
+        ) : live ? null : (
+          <span className="sr-only">{label}</span>
+        )}
+        <canvas
+          ref={canvasRef}
+          className={styles.canvas}
+          role="img"
+          aria-label={live ? `${label}. ${dragHint}` : undefined}
+          aria-hidden={live ? undefined : true}
+          tabIndex={live ? 0 : -1}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerCancel}
+          onLostPointerCapture={onPointerUp}
+          onKeyDown={onKeyDown}
+        />
+      </div>
+      {/* Under the dial, not on it: its ticks ran through the words. The line
+          is there from the start and shown once she can be turned, so nothing
+          below it moves. */}
+      <p className={styles.dragHint} aria-hidden="true">
+        {dragHint}
+      </p>
+    </>
   );
 }

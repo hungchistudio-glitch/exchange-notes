@@ -21,8 +21,8 @@ describe("Discover featured-story audio languages", () => {
       />,
     );
 
-    const spanish = screen.getByRole("button", { name: "Español (Es)" });
-    const french = screen.getByRole("button", { name: "Français (Fr)" });
+    const spanish = screen.getByRole("button", { name: "Es, Español" });
+    const french = screen.getByRole("button", { name: "Fr, Français" });
 
     expect(spanish).toHaveTextContent("Es");
     expect(spanish).toHaveAttribute("aria-pressed", "true");

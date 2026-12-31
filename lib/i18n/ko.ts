@@ -1304,6 +1304,7 @@ const korean: TranslationDictionary = {
     title: "듣기",
     subtitle: "오늘 복습할 단어와 뉴스를 차례로 읽어 줘요.",
     sources: "들을 것",
+    all: "전체 ({count})",
     words: "단어 ({count})",
     news: "뉴스 ({count})",
     wordKind: "단어",
@@ -1547,6 +1548,7 @@ const korean: TranslationDictionary = {
         celebrating: "이걸로 전부야.",
         encouraging: "이건 몇 번 해 봐야 해. 다들 그래.",
         waiting: "준비되면 시작해.",
+        asking: "잘 듣고 골라 봐.",
       },
       timeline: {
         title: "발음 추적",
@@ -1938,7 +1940,6 @@ const korean: TranslationDictionary = {
       resultGroupLanguage: "표현",
       searching: "검색하는 중…",
       newConversation: "새 대화",
-      openConversation: "{name}님과의 대화 열기",
       archived: "보관됨",
       archivedTitle: "보관함",
       archivedSubtitle: "치워 둔 대화.",

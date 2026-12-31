@@ -681,7 +681,7 @@ export default function HangyumiGame({
 
   return (
     /* data-no-press: the games keep their own key feel (lib/motion/pressFeedback.ts). */
-    <div className={styles.page} data-game={game} data-rows={keyRows} data-status={status} data-entering={entering ? "true" : "false"} data-arrival={arrival} data-own-arrival="" data-no-press="">
+    <div role="main" className={styles.page} data-game={game} data-rows={keyRows} data-status={status} data-entering={entering ? "true" : "false"} data-arrival={arrival} data-own-arrival="" data-no-press="">
       {/* The language and level keys wait for what was saved, so they never
           show B1 for a moment on the way to the level last played. */}
       <header className={styles.bar} data-prefs={prefsRead ? "read" : "pending"}>
@@ -714,7 +714,7 @@ export default function HangyumiGame({
           type="button"
           className={styles.languageKey}
           onClick={() => setLanguageOpen(true)}
-          aria-label={`${fillLanguage(copy.language, languageName, interfaceLanguage)} (${getLanguage(shownLanguage).badge})`}
+          aria-label={`${getLanguage(shownLanguage).badge}, ${fillLanguage(copy.language, languageName, interfaceLanguage)}`}
           title={fillLanguage(copy.language, languageName, interfaceLanguage)}
         >
           <Globe size={16} strokeWidth={1.8} aria-hidden="true" />

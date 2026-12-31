@@ -97,7 +97,8 @@ export default function SpeakModule() {
           pack={pack}
           state={coachState}
           pose={unit?.features ? deriveRigPose(unit.features) : undefined}
-          size={92}
+          size={72}
+          compact
         />
 
         {!unit ? (

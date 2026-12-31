@@ -79,7 +79,7 @@ export default function HangyumiWordReview({ review: given }: { review?: WordRev
   }
 
   return (
-    <div className={styles.page}>
+    <div role="main" className={styles.page}>
       <header className={styles.bar}>
         <Link href="/hangyumi" className={styles.back} aria-label={copy.play} title={copy.play}>
           <ArrowLeft size={22} strokeWidth={1.9} aria-hidden="true" />

@@ -1118,7 +1118,7 @@ export default function YumiShop({
   }
 
   return (
-    <div ref={pageRef} className={styles.page} data-own-arrival="" data-holo={scanning ? "scan" : "done"}>
+    <div ref={pageRef} role="main" className={styles.page} data-own-arrival="" data-holo={scanning ? "scan" : "done"}>
       {scanning && <BoutiqueEntrance title={copy.title} cosmic={isCosmic} onDone={endHolo} />}
       <div ref={topRef} className={styles.top} data-shrunk="false">
         <header className={styles.header}>
