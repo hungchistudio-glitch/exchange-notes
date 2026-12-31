@@ -270,7 +270,8 @@ describe("whoever answers by the keyboard", () => {
     await give(2);
     fireEvent.keyDown(window, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(screen.getByRole("button", { name: "ciao" })).toHaveFocus();
+    // A moment after the card has gone, not with it.
+    await waitFor(() => expect(screen.getByRole("button", { name: "ciao" })).toHaveFocus());
   });
 });
 

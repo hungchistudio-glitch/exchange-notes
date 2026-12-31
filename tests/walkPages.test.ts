@@ -36,6 +36,8 @@ describe("the walk of every page", () => {
     expect(walked.filter(({ page }) => page === "/reports").map(({ who }) => who)).toEqual([OWNER]);
     expect(walked.some(({ page }) => page.split("/")[1].endsWith("-review"))).toBe(false);
     for (const page of Object.keys(GOES_TO)) expect(walked.some((each) => each.page === page)).toBe(true);
+    // Word Yumi's room has an address, and no page of its own: it had never been opened (until 2026-12-31).
+    expect(walked.filter(({ path }) => path === "/vocabulary?view=word-yumi")).toHaveLength(1);
   });
 
   it("knows what the app calls its opening, its tour and its tips", () => {

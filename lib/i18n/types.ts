@@ -1468,16 +1468,25 @@ export type TranslationDictionary = {
     subtitle: string;
     counts: string;
     countsAll: string;
+    countsOne: string;
     all: string;
     filterLabel: string;
     empty: string;
     emptyAction: string;
     reset: string;
     stageLabel: string;
+    stageLabelOne: string;
     search: string;
+    /** What a phone's search finds, as keys under it. */
+    matches: string;
+    nothingFound: string;
+    /** Under her (Chi, 2026-12-31): her tiles that are lit, and how many words are remembered well, or fading. */
+    lit: string;
+    litAll: string;
+    strong: string;
+    fading: string;
     listLabel: string;
     more: string;
-    notShown: string;
     partOfSpeech: string;
     status: string;
     noPartOfSpeech: string;
@@ -1492,8 +1501,11 @@ export type TranslationDictionary = {
     closeCard: string;
     /** Where the 3D view cannot be drawn: the list is the view. */
     fallback: string;
-    /** Cosmic's readouts on the stage (2026-11-29: 全像掃描). */
-    hud: { parts: string; scan: string; angle: string; lock: string; sync: string };
+    /** The device has taken the 3D view back, for now. */
+    lost: string;
+    retry: string;
+    /** On the reticle that closes on a word (2026-11-29: 選字鎖定). */
+    lock: string;
     /** Back from a review: the words it changed turn over (2026-11-29: 狀態波). */
     wave: string;
     waveOne: string;

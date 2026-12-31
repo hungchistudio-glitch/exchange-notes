@@ -1,12 +1,16 @@
 "use client";
 
 import { Pause, Play, SkipForward, Square, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { SpeakKey, SpokenText } from "@/components/speech/Spoken";
 import useTranslation from "@/hooks/i18n/useTranslation";
+import useChangedKeys from "@/hooks/useChangedKeys";
 import { fill, plural } from "@/lib/i18n/format";
-import type { SpeechTag } from "@/lib/languages";
+import { getLanguage } from "@/lib/languages";
+import { comesBack } from "@/lib/review/comesBack";
+import type { Scheduled } from "@/lib/review/schedule";
+import type { WordSides } from "@/lib/vocabulary/wordSides";
 import type { ReviewGrade } from "@/types/vocabulary";
 
 import styles from "./WordSculpture.module.css";
@@ -22,38 +26,52 @@ import styles from "./WordSculpture.module.css";
 
 const GRADES: ReviewGrade[] = ["again", "hard", "good", "easy"];
 
-/** One word of the quick quiz: the word first, its meaning only when asked for, then a grade. */
+/**
+ * One word of the quick quiz: the word alone, what it means only when asked
+ * for, then a grade. The one key and the four stand on the same spot, so a
+ * thumb never looks for them, and a second tap that was meant for the ones
+ * before is let go (hooks/useChangedKeys.ts): it answered the word unread
+ * (2026-12-31). Each grade says when the word comes back, as on the review
+ * page (components/review/ReviewKeys.tsx).
+ */
 export function QuizPanel({
-  word,
-  wordTag,
-  meaning,
-  meaningTag,
-  example,
+  item,
+  sides,
   index,
   total,
-  revealed,
+  revealedAt,
   saving,
   error,
   onReveal,
   onGrade,
   onStop,
 }: {
-  word: string;
-  wordTag: SpeechTag;
-  meaning: string;
-  meaningTag: SpeechTag;
-  example: string | null;
+  /** Its place in the schedule: what each grade's "in 6 days" is worked out from. */
+  item: Scheduled;
+  sides: WordSides;
   index: number;
   total: number;
-  revealed: boolean;
-  saving: boolean;
+  revealedAt: number | null;
+  /** The answer being saved. */
+  saving: ReviewGrade | null;
   error: boolean;
   onReveal: () => void;
   onGrade: (grade: ReviewGrade) => void;
   onStop: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const copy = t.wordYumi.quiz;
+  const revealed = revealedAt !== null;
+  const changedKeys = useChangedKeys(revealed);
+  const word = { text: sides.word, tag: getLanguage(sides.wordLang).speechTag };
+  const answer = { text: sides.answer, tag: getLanguage(sides.answerLang).speechTag };
+  /* The key just pressed is gone: the focus goes to what took its place, not to
+     the page. To the grades together, not to the first: Enter again is no answer. */
+  const reveal = useRef<HTMLButtonElement | null>(null);
+  const grades = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    (revealed ? grades.current : reveal.current)?.focus({ preventScroll: true });
+  }, [revealed]);
   return (
     <div className={styles.quiz} data-quiz-panel="">
       <div className={styles.quizHead}>
@@ -63,52 +81,85 @@ export function QuizPanel({
         </button>
       </div>
       <div className={styles.cardHead}>
-        <p className={`${styles.word} ${styles.quizWord}`} lang={wordTag} data-quiz-word="">
-          {word}
+        <p className={`${styles.word} ${styles.quizWord}`} lang={word.tag} data-quiz-word="">
+          {word.text}
         </p>
-        <SpeakKey text={word} lang={wordTag} iconSize={14} className={styles.key} />
+        <SpeakKey text={word.text} lang={word.tag} iconSize={14} className={styles.key} />
       </div>
       {revealed ? (
         <>
-          <p className={styles.meaning} lang={meaningTag} data-quiz-meaning="">
-            <SpokenText text={meaning} lang={meaningTag} />
+          <p className={styles.meaning} lang={answer.tag} data-quiz-meaning="">
+            <SpokenText text={answer.text} lang={answer.tag} />
           </p>
-          {example ? (
-            <p className={styles.example} lang={wordTag}>
-              <SpokenText text={example} lang={wordTag} />
+          {sides.example ? (
+            <p className={styles.example} lang={word.tag}>
+              <SpokenText text={sides.example} lang={word.tag} />
             </p>
           ) : null}
-          <div className={styles.grades} role="group">
+        </>
+      ) : (
+        <p className={styles.note}>{copy.think}</p>
+      )}
+      {error ? <p className={styles.error} role="alert">{copy.saveError}</p> : null}
+      <div {...changedKeys}>
+        {revealed ? (
+          <div ref={grades} tabIndex={-1} className={styles.grades} role="group" aria-label={t.review.gradesLabel}>
             {GRADES.map((grade) => (
-              <button key={grade} type="button" className={styles.grade} data-grade={grade} disabled={saving} onClick={() => onGrade(grade)}>
-                <span>{t.review.grades[grade].label}</span>
-                <small>{t.review.grades[grade].description}</small>
+              <button
+                key={grade}
+                type="button"
+                className={styles.grade}
+                data-grade={grade}
+                data-picked={saving === grade ? "" : undefined}
+                disabled={saving !== null}
+                onClick={() => onGrade(grade)}
+              >
+                <span>{t.review.grades[grade].label}</span>{" "}
+                <span className="sr-only">{t.review.grades[grade].description}</span>{" "}
+                <small data-comes-back="">{comesBack(item, grade, revealedAt, t.review.comesBack, locale)}</small>
               </button>
             ))}
           </div>
-        </>
-      ) : (
-        <>
-          <p className={styles.note}>{copy.think}</p>
-          <button type="button" className={styles.review} onClick={onReveal}>
+        ) : (
+          <button ref={reveal} type="button" className={`${styles.review} ${styles.reveal}`} data-quiz-reveal="" onClick={onReveal}>
             {copy.reveal}
           </button>
-        </>
-      )}
-      {error ? <p className={styles.error} role="alert">{copy.saveError}</p> : null}
+        )}
+      </div>
     </div>
   );
 }
 
-/** The quiz is over: how many, and how many it brought to mastered. */
-export function QuizDone({ count, mastered, onFinish }: { count: number; mastered: number; onFinish: () => void }) {
+/** The round is over: how many, how many it brought to mastered, and the next one when more are waiting. */
+export function QuizDone({
+  count,
+  mastered,
+  more,
+  onMore,
+  onFinish,
+}: {
+  count: number;
+  mastered: number;
+  /** The words of the next round. */
+  more: number;
+  onMore: () => void;
+  onFinish: () => void;
+}) {
   const { t, locale } = useTranslation();
   const copy = t.wordYumi.quiz;
+  const main = useRef<HTMLButtonElement | null>(null);
+  const changedKeys = useChangedKeys(true);
+  useEffect(() => main.current?.focus({ preventScroll: true }), []);
   return (
-    <div className={styles.quiz} data-quiz-done="">
-      <p className={styles.word}>{plural(count, locale, copy.doneOne, copy.done)}</p>
+    <div className={styles.quiz} data-quiz-done="" {...changedKeys}>
+      <p className={styles.word} role="status">{plural(count, locale, copy.doneOne, copy.done)}</p>
       {mastered > 0 ? <p className={styles.links}>{fill(copy.mastered, { count: String(mastered) })}</p> : null}
-      <button type="button" className={styles.review} onClick={onFinish}>
+      {more > 0 ? (
+        <button ref={main} type="button" className={`${styles.review} ${styles.reveal}`} onClick={onMore}>
+          {plural(more, locale, t.stay.restOne, t.stay.restOther)}
+        </button>
+      ) : null}
+      <button ref={more > 0 ? undefined : main} type="button" className={more > 0 ? styles.open : `${styles.review} ${styles.reveal}`} onClick={onFinish}>
         {copy.finish}
       </button>
     </div>

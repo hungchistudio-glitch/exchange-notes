@@ -280,6 +280,55 @@ function applyInertness() {
   }
 }
 
+/**
+ * Makes `panel` the one window in reach: what is behind it is inert, and the
+ * focus goes into it and, once it is let go, back to what had it (or to
+ * `opener`, where nothing had). Returns what lets it go. A sheet has this
+ * from the hook below; Word Yumi's room, which has a look and an entrance of
+ * its own, asks for it here (2026-12-31).
+ */
+export function holdPageBehind(panel: HTMLElement, opener?: () => HTMLElement | null): () => void {
+  /*
+   * body does not count as "where focus was".
+   *
+   * iOS does not focus a button when it is tapped, so for a reader on a
+   * phone document.activeElement is the document itself — and handing focus
+   * back to <body> is the same as dropping it. The control the finger was
+   * on is already known for the entrance, and it is the honest answer to
+   * "what was the reader using before this opened".
+   */
+  const previouslyFocused =
+    document.activeElement instanceof HTMLElement
+    && document.activeElement !== document.body
+      ? document.activeElement
+      : null;
+
+  openPanels.push(panel);
+  liftAboveOpenSheets(panel);
+  applyInertness();
+
+  if (!panel.contains(document.activeElement)) {
+    panel.focus({ preventScroll: true });
+  }
+
+  return () => {
+    const index = openPanels.indexOf(panel);
+    if (index !== -1) openPanels.splice(index, 1);
+    lowerLayer(panel);
+    applyInertness();
+
+    // Only if it is still on the page, and still somewhere focus can go.
+    const returnTo = previouslyFocused ?? opener?.() ?? null;
+
+    if (returnTo && returnTo.isConnected) {
+      returnTo.focus({ preventScroll: true });
+    }
+  };
+}
+
+/** Whether it is the window opened last, the one a key pressed now is meant for. */
+export const isTopWindow = (panel: HTMLElement | null) => panel !== null && openPanels[openPanels.length - 1] === panel;
+
 let bodyLockCount = 0;
 let previousBodyOverflow = "";
 let previousBodyOverscroll = "";
@@ -703,42 +752,7 @@ export default function useSheetMotion({
     const panel = panelRef.current;
     if (!panel) return;
 
-    /*
-     * body does not count as "where focus was".
-     *
-     * iOS does not focus a button when it is tapped, so for a reader on a
-     * phone document.activeElement is the document itself — and handing focus
-     * back to <body> is the same as dropping it. The control the finger was
-     * on is already known for the entrance, and it is the honest answer to
-     * "what was the reader using before this opened".
-     */
-    const previouslyFocused =
-      document.activeElement instanceof HTMLElement
-      && document.activeElement !== document.body
-        ? document.activeElement
-        : null;
-
-    openPanels.push(panel);
-    liftAboveOpenSheets(panel);
-    applyInertness();
-
-    if (!panel.contains(document.activeElement)) {
-      panel.focus({ preventScroll: true });
-    }
-
-    return () => {
-      const index = openPanels.indexOf(panel);
-      if (index !== -1) openPanels.splice(index, 1);
-      lowerLayer(panel);
-      applyInertness();
-
-      // Only if it is still on the page, and still somewhere focus can go.
-      const returnTo = previouslyFocused ?? originRef.current;
-
-      if (returnTo && returnTo.isConnected) {
-        returnTo.focus({ preventScroll: true });
-      }
-    };
+    return holdPageBehind(panel, () => originRef.current);
   }, [rendered]);
 
   /*
@@ -753,7 +767,7 @@ export default function useSheetMotion({
       if (event.key !== "Tab") return;
 
       const panel = panelRef.current;
-      if (!panel || openPanels[openPanels.length - 1] !== panel) return;
+      if (!panel || !isTopWindow(panel)) return;
 
       const stops = Array.from(
         panel.querySelectorAll<HTMLElement>(FOCUSABLE),

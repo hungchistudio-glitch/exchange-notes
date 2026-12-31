@@ -22,6 +22,11 @@ export const FIRST_LINK_ON: Record<string, string> = { "/pronunciation/sounds/[u
 /** Where a page sends this reader on purpose: "new" finds or makes the conversation with that friend. */
 export const GOES_TO: Record<string, RegExp> = { "/messages/new": /^\/messages\/[\da-f-]{36}$/ };
 
+/** What fills the screen over a page, at an address of its own, in the one look that has it: looked at as a page is. In French, whose keys are the longest. */
+const OVER_A_PAGE: { page: string; path: string; language: Language; look: Look }[] = [
+  { page: "/vocabulary, Word Yumi", path: "/vocabulary?view=word-yumi", language: "fr", look: "yumi-cosmic" },
+];
+
 /** The owner's own page, which nobody else is told exists. The owner is one account, in one look. */
 const OWNERS = "/reports";
 
@@ -53,8 +58,9 @@ export function opening(page: string, signedIn: boolean, language: Language, loo
  * that a walk goes through all seven; or every page in all of them.
  */
 export function openings(everyLanguage: boolean): Opening[] {
-  return pagesOf().flatMap(({ page, signedIn }, i) => page === OWNERS ? [{ page, path: page, who: OWNER, language: OWNER.language, look: OWNER.look }] : LOOKS.flatMap((look, l) => {
+  const over = OVER_A_PAGE.flatMap(({ language, ...each }) => (everyLanguage ? LANGUAGES : [language]).map((said) => ({ ...each, language: said, who: oneOf(READERS, said, each.look) })));
+  return [...pagesOf().flatMap(({ page, signedIn }, i) => page === OWNERS ? [{ page, path: page, who: OWNER, language: OWNER.language, look: OWNER.look }] : LOOKS.flatMap((look, l) => {
     const languages = everyLanguage ? LANGUAGES : [LANGUAGES[(i + l * 3) % LANGUAGES.length]];
     return languages.map((language) => opening(page, signedIn, language, look));
-  }));
+  })), ...over];
 }

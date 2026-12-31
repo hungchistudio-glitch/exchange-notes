@@ -30,16 +30,23 @@ type Ranked = { item: VocabularyItem; rank: number };
  * finding path, and a reader who types "ete" should still be shown "été".
  */
 function spellings(item: VocabularyItem): string[] {
+  const known = spelt.get(item);
+  if (known) return known;
   const values = [
     ...Object.values(item.texts ?? {}),
     item.word,
     item.translation,
   ];
 
-  return values
+  const keys = values
     .map((value) => matchKey(String(value ?? "")))
     .filter((value) => value.length > 0);
+  spelt.set(item, keys);
+  return keys;
 }
+
+/** Worked out once for each word: a search asks for them all on every letter typed. A word that changes is another object. */
+const spelt = new WeakMap<VocabularyItem, string[]>();
 
 /**
  * The reader's own words that match, best first.
