@@ -20,6 +20,7 @@ const state = vi.hoisted(() => ({
   loading: false,
   unread: 4,
   due: 12,
+  words: 1234,
 }));
 
 vi.mock("@/hooks/preferences/useInterfaceLanguage", () => ({ default: () => "english" }));
@@ -31,13 +32,19 @@ vi.mock("@/contexts/LearningLanguageContext", () => ({
   useLearningLanguageContext: () => ({ learningLanguage: "en" }),
 }));
 vi.mock("@/contexts/VocabularyContext", () => ({
-  useVocabulary: () => ({ items: Array.from({ length: 1234 }, (_, i) => ({ id: String(i) })), loading: state.loading }),
+  useVocabulary: () => ({ items: Array.from({ length: state.words }, (_, i) => ({ id: String(i) })), loading: state.loading }),
 }));
 vi.mock("@/hooks/useVocabularyStats", () => ({ default: () => ({ reviewStats: { due: state.due } }) }));
 vi.mock("@/hooks/messages/useUnreadMessageCount", () => ({ default: () => ({ unreadCount: state.unread }) }));
 vi.mock("@/components/cosmic/CosmicHomeYumi", () => ({
   default: ({ shrink, fit }: { shrink?: boolean; fit?: string }) => (
     <div data-testid="yumi" data-shrink={String(!!shrink)} data-fit={fit} />
+  ),
+}));
+/* They have their own test (deckCapsules.test.tsx). */
+vi.mock("@/components/cosmic/DeckCapsules", () => ({
+  default: ({ aside, library }: { aside: boolean; library: { items: unknown[] } }) => (
+    <div data-testid="cores" data-aside={String(aside)} data-words={library.items.length} />
   ),
 }));
 vi.mock("@/components/cosmic/OmniLexiconConsole", () => ({
@@ -67,6 +74,7 @@ beforeEach(() => {
   state.loading = false;
   state.unread = 4;
   state.due = 12;
+  state.words = 1234;
   try {
     window.localStorage.clear();
   } catch {
@@ -111,6 +119,34 @@ describe("today's cards, one tap away (Chi, 2026-12-28)", () => {
     expect(reviewKey()).toHaveAttribute("inert");
     fireEvent.click(key);
     expect(reviewKey()).not.toHaveAttribute("inert");
+  });
+});
+
+describe("the cores to feed her (Chi, 2026-12-30)", () => {
+  it("are on the stage once there is a word, and step aside for the six rooms and the console", async () => {
+    const { key, unmount } = deck();
+    const cores = await screen.findByTestId("cores");
+    expect(cores.closest("section")).toHaveAttribute("data-orbit", "closed");
+    expect(cores).toHaveAttribute("data-words", "1234");
+    expect(cores).toHaveAttribute("data-aside", "false");
+    fireEvent.click(key);
+    expect(cores).toHaveAttribute("data-aside", "true");
+    fireEvent.click(key);
+    expect(cores).toHaveAttribute("data-aside", "false");
+    fireEvent.click(screen.getByRole("button", { name: "listen" }));
+    expect(cores).toHaveAttribute("data-aside", "true");
+    unmount();
+
+    state.words = 0;
+    deck();
+    await act(async () => { await vi.dynamicImportSettled(); });
+    expect(screen.queryByTestId("cores")).toBeNull();
+  });
+
+  it("keep clear of every key on the stage", () => {
+    const { container, key } = deck();
+    expect(key).toHaveAttribute("data-yumi-protected");
+    expect(container.querySelector("[data-home-review]")).toHaveAttribute("data-yumi-protected");
   });
 });
 

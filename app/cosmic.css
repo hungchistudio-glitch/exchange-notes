@@ -694,6 +694,7 @@ html[data-interface-mode="yumi-cosmic"] .over-lens {
  * ice hairline pill, as Daily Focus's and Today's training's are.
  */
 html[data-interface-mode="yumi-cosmic"] .ob-slab {
+  --slab-foot: #101820;
   --color-white: #e4ecee;
   --color-black: #101820;
   --ink-invert-faint: #a9bac2;

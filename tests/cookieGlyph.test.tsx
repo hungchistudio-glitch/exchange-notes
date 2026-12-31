@@ -26,7 +26,7 @@ vi.mock("@/hooks/usePhonetics", () => ({
 }));
 
 import FloatingCookieField from "@/components/home/yumi/FloatingCookieField";
-import { buildAvailableCookies, cookieGlyph } from "@/lib/pet/moodEngine";
+import { buildCookies, cookieGlyph } from "@/lib/pet/moodEngine";
 import type { VocabularyItem } from "@/lib/types/app";
 
 function word(
@@ -47,13 +47,13 @@ function word(
 
 describe("the letter", () => {
   it("is the word's first letter, past any opening punctuation", () => {
-    const cookies = buildAvailableCookies([
+    const cookies = buildCookies([
       word("a", "¿Qué tal?", "你好", { word_language: "es", texts: { es: "¿Qué tal?", "zh-TW": "你好" } }),
       word("bb", "x", "y"),
       word("ccc", "l'eau", "水", { word_language: "fr", texts: { fr: "l'eau", "zh-TW": "水" } }),
       word("dddd", "x", "y"),
       word("eeeee", "éclair", "閃電泡芙", { word_language: "fr", texts: { fr: "éclair", "zh-TW": "閃電泡芙" } }),
-    ], []);
+    ]);
     expect(cookies[0].glyph).toBe("Q");
     expect(cookies[2].glyph).toBe("L");
     expect(cookies[4].glyph).toBe("É");
@@ -62,7 +62,7 @@ describe("the letter", () => {
 
 describe("the zhuyin", () => {
   it("is the first symbol of the Chinese word's reading, and its first character until then", () => {
-    const [, apple] = buildAvailableCookies([word("a", "bridge", "橋樑"), word("bb", "apple", "蘋果")], []);
+    const [, apple] = buildCookies([word("a", "bridge", "橋樑"), word("bb", "apple", "蘋果")]);
     expect(apple.type).toBe("zhuyin");
     expect(apple.glyph).toBe("蘋");
     expect(cookieGlyph(apple, null)).toBe("蘋");
@@ -71,7 +71,7 @@ describe("the zhuyin", () => {
   });
 
   it("is never ㄅ for a word that does not start with ㄅ", () => {
-    const [, shirt] = buildAvailableCookies([word("a", "x", "y"), word("bb", "T-shirt", "T恤")], []);
+    const [, shirt] = buildCookies([word("a", "x", "y"), word("bb", "T-shirt", "T恤")]);
     expect(shirt.glyph).toBe("T");
     expect(cookieGlyph(shirt, "T ㄒㄩˋ")).toBe("T");
   });
@@ -83,7 +83,7 @@ describe("the zhuyin", () => {
       word("a", "bridge", "橋樑", { texts: { en: "bridge", "zh-TW": "橋樑", es: "puente" } }),
       word("bb", "apple", "蘋果", { texts: { en: "apple", "zh-TW": "蘋果", es: "manzana" } }),
     ];
-    const cookies = buildAvailableCookies(items, [], { learningLanguage: "en", supportLanguage: "es" });
+    const cookies = buildCookies(items, { display: { learningLanguage: "en", supportLanguage: "es" } });
     expect(cookies.map(cookie => cookie.type)).toEqual(["letter", "letter"]);
     expect(cookies.map(cookie => cookie.glyph)).toEqual(["B", "A"]);
   });
@@ -93,10 +93,10 @@ describe("the floating home", () => {
   it("shows each Chinese cookie's real reading, not a placeholder", () => {
     const items = [word("a", "bridge", "橋樑"), word("bb", "apple", "蘋果"), word("ccc", "candle", "蠟燭")];
     const stageRef = createRef<HTMLDivElement>();
-    const cookies = buildAvailableCookies(items, [], { learningLanguage: "en", supportLanguage: "zh-TW" });
+    const cookies = buildCookies(items, { display: { learningLanguage: "en", supportLanguage: "zh-TW" } });
     render(
       <div ref={stageRef} data-yumi-mode="rest">
-        <FloatingCookieField stageRef={stageRef} cookies={cookies} items={items} onFeed={vi.fn()} />
+        <FloatingCookieField stageRef={stageRef} cookies={cookies} ask={vi.fn()} onFeed={vi.fn()} />
       </div>,
     );
     const faces = [...document.querySelectorAll("[data-floating-cookie] > span[aria-hidden]")].map(face => face.textContent);

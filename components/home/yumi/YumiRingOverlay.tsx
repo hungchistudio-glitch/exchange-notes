@@ -1189,18 +1189,12 @@ export default function YumiRingOverlay({
             if (openRef.current) retireHint();
           },
           onLungeArrive: () => {
-            /*
-             * The bite goes through the tray's own click path rather than
-             * through a second copy of it. Everything downstream — the
-             * cookie leaving the tray, the feeding sequence, the pet row,
-             * the mood reaction, the widget — then happens exactly as it
-             * does when a reader hands her one, and there is one feeding
-             * implementation rather than two that can drift.
-             */
-            const target = reachingFor.current;
+            /* What she reaches for by herself she only touches, and it gives
+               way (FloatingCookieField). She used to eat it, unasked: feeding
+               her is answering its word (Chi, 2026-12-30), and that is the
+               reader's. */
             if (!openRef.current && !answeringRef.current && !somethingElseIsUp()) {
-              if (target?.hasAttribute("data-floating-cookie")) target.dispatchEvent(new CustomEvent("yumi-cookie-feed", { bubbles: true }));
-              else target?.click();
+              reachingFor.current?.dispatchEvent(new CustomEvent("yumi-cookie-nudge", { bubbles: true }));
             }
             reachingFor.current = null;
             onLungeArrive?.();

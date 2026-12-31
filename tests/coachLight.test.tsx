@@ -328,8 +328,9 @@ describe("over the search sheet (Chi, 2026-10-18)", () => {
 
 describe("over a cookie's card (Chi, 2026-10-18)", () => {
   /* Tapping a cookie opens its card over Home, and the light stayed on the
-     cookie behind the backdrop while "Feed Yumi" went unlit. Feeding is a
-     one-time tip since the sixth edition (PageTip.tsx), with the same light. */
+     cookie behind the backdrop while the card's own key went unlit. Feeding is
+     a one-time tip since the sixth edition (PageTip.tsx), with the same light;
+     since 2026-12-30 the key is the one that shows what the word means. */
 
   function placed(tag: string, attributes: Record<string, string>, box: DOMRect, parent: Element = document.body) {
     const node = document.createElement(tag);
@@ -357,9 +358,9 @@ describe("over a cookie's card (Chi, 2026-10-18)", () => {
     render(<PageTip pathname="/home" interfaceMode="standard" />);
   }
 
-  it("moves from the cookie to “Feed Yumi” when the card opens", async () => {
+  it("moves from the cookie to the card's key when she asks its word", async () => {
     feedTip();
-    expect(screen.getByText(/Drag one onto me to feed me/)).toBeInTheDocument();
+    expect(screen.getByText(/Drag one onto me, or tap it/)).toBeInTheDocument();
     await waitFor(() => expect(light()?.style.transform).toBe("translate3d(37px, 297px, 0)"));
     expect(light()).not.toHaveAttribute("data-raised");
 

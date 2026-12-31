@@ -7,7 +7,7 @@ import HomeGatherStar from "@/components/home/yumi/HomeGatherStar";
 import { reviewWords } from "@/components/home/yumi/reviewWords";
 import { InterfaceModeProvider } from "@/contexts/InterfaceModeContext";
 import { onHomeReturnRequest } from "@/lib/home/homeMoments";
-import { buildAvailableCookies } from "@/lib/pet/moodEngine";
+import { buildCookies } from "@/lib/pet/moodEngine";
 import english from "@/lib/i18n/en";
 
 vi.mock("@/hooks/i18n/useTranslation", () => ({ default: () => ({ language: "english", t: english }) }));
@@ -40,7 +40,7 @@ function home(mode: "standard" | "yumi-cosmic") {
 function withField(initial: "rest" | "answering" | "open" = "rest") {
   const stageRef = createRef<HTMLDivElement>();
   const view = render(<div ref={stageRef} data-yumi-mode={initial}>
-    <FloatingCookieField stageRef={stageRef} cookies={buildAvailableCookies(reviewWords, [])} items={reviewWords} onFeed={vi.fn()} />
+    <FloatingCookieField stageRef={stageRef} cookies={buildCookies(reviewWords)} ask={vi.fn()} onFeed={vi.fn()} />
     <HomeGatherStar />
   </div>);
   return { ...view, stageRef };
@@ -66,7 +66,7 @@ describe("the home star", () => {
   it("stays on screen with no cookies at all, and a press then does nothing harmful", () => {
     const stageRef = createRef<HTMLDivElement>();
     render(<div ref={stageRef} data-yumi-mode="rest">
-      <FloatingCookieField stageRef={stageRef} cookies={[]} items={[]} onFeed={vi.fn()} />
+      <FloatingCookieField stageRef={stageRef} cookies={[]} ask={vi.fn()} onFeed={vi.fn()} />
       <HomeGatherStar />
     </div>);
     expect(star()).toBeInTheDocument();

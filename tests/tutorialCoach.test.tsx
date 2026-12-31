@@ -506,8 +506,24 @@ describe("first-visit tips, once the tour is over (Chi, 2026-12-01)", () => {
       screen.getByRole("button", { name: "Got it" }).click();
     });
     again("/home");
-    expect(screen.getByText(/Drag one onto me to feed me/)).toBeInTheDocument();
+    expect(screen.getByText(/Drag one onto me, or tap it/)).toBeInTheDocument();
     expect(getShownTip()).toBe("feed");
+  });
+
+  /* Its Home had nothing to feed her until 2026-12-30: whoever has not had
+     the words is told once, a reader of an earlier edition too. */
+  it("says it once on Cosmic's Home, whichever edition a reader started with", async () => {
+    setCoachStep(COACH_FINISHED);
+    const core = document.createElement("button");
+    core.setAttribute("data-yumi-cookie", "");
+    core.setAttribute("data-test-capsule", "");
+    document.body.append(core);
+    const { container, again } = coach("/home", "yumi-cosmic");
+    expect(container.querySelector("[data-page-tip]")).toHaveAttribute("data-page-tip", "feed");
+    await act(async () => { screen.getByRole("button", { name: "Got it" }).click(); });
+    again("/vocabulary", "yumi-cosmic");
+    again("/home", "yumi-cosmic");
+    expect(container.querySelector("[data-page-tip='feed']")).toBeNull();
   });
 });
 

@@ -556,7 +556,7 @@ const spanish: TranslationDictionary = {
           tag: "Guárdala",
         },
         feed: {
-          body: "Son las cápsulas de letra que ganan tus palabras guardadas. Arrastra una hasta mí para alimentarme, o tócala y pulsa «Alimentar a Yumi». No gasta cápsulas de energía.",
+          body: "En estas cápsulas de letra están las palabras que te esperan. Arrastra una hasta mí, o tócala: primero te pregunto qué significa y me como las que recuerdas. No gasta cápsulas de energía.",
         },
         voice: {
           body: "Cuando prefieras no escribir, pulsa el micrófono del buscador y di una palabra.",
@@ -2341,6 +2341,7 @@ const spanish: TranslationDictionary = {
       summaryStreak: "racha de {count} días",
       summaryStreakOne: "racha de {count} día",
       cookieTrayEmpty: "Añade una palabra para ganarle una cápsula de letra a Yumi.",
+      trayAllFed: "Ya no queda ninguna. Las palabras vuelven cuando les toca repaso.",
       reviewNeedsWord: "¡Dame una palabra primero y luego repasamos!",
       cookieTrayHint: "Arrastra una cápsula de letra hasta Yumi",
       cookieTrayMore: "+{count} más",
@@ -2704,6 +2705,18 @@ const spanish: TranslationDictionary = {
     },
   },
 
+  capsules: {
+    title: "Alimentar a Yumi",
+    think: "Piensa en su significado",
+    reveal: "Ver la respuesta",
+    answers: "¿La recordabas?",
+    forgot: "La olvidé",
+    remembered: "La recuerdo",
+    resting: "Esta se te acaba de escapar. Vuelve {when}.",
+    openWord: "Abrir palabra",
+    notSaved: "No se ha guardado, así que la cápsula ha vuelto.",
+  },
+
   scanner: {
     back: "Volver al puente",
 
@@ -2976,7 +2989,7 @@ const spanish: TranslationDictionary = {
         game: { title: "Juega una partida", line: "Ganes o pierdas, cuenta." },
         egg: { title: "Visita el huevo de la tienda", line: "Se abre con las palabras que guardas." },
         note: { title: "Escribe una nota corta", line: "Una frase es suficiente." },
-        feed: { title: "Dale a Yumi una cápsula de letra", line: "Arrastra una hasta ella en la pantalla de inicio." },
+        feed: { title: "Dale a Yumi una cápsula de letra", line: "Arrastra una hasta ella en la pantalla de inicio. Se come las palabras que recuerdas." },
       },
     },
   },

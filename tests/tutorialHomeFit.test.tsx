@@ -7,12 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
    "確定教學互動是否要更新更正")
 
    The home screen changed under the tour: the cookie tray became floating
-   cookies (a tap opens a card; feeding is a drag or the card's button), a
-   star took the top-right corner, and the search lifts Yumi to the top of
-   the screen — where the tour's card stands. Chi's choices: say how to
-   feed and show it with one cookie; put the search away for that step; and
-   shrink the card to a strip while the reader types. Since the sixth
-   edition (2026-12-09) feeding is a one-time tip, and the cookie shows it.
+   cookies, a star took the top-right corner, and the search lifts Yumi to
+   the top of the screen — where the tour's card stands. Chi's choices: say
+   how to feed and show it with one cookie; put the search away for that
+   step; and shrink the card to a strip while the reader types. Since the
+   sixth edition (2026-12-09) feeding is a one-time tip, and the cookie shows
+   it; since 2026-12-30 she asks a cookie's word before she eats it.
    ========================================================= */
 
 vi.mock("@/hooks/preferences/useInterfaceLanguage", () => ({ default: () => "english" }));
@@ -35,8 +35,9 @@ afterEach(() => {
 describe("the feed tip", () => {
   it("says how to feed with the cookies there are now", () => {
     expect(english.tutorial.coach.steps.feed.body).toMatch(/Drag one onto me/);
-    expect(english.tutorial.coach.steps.feed.body).toMatch(/Feed Yumi/);
+    expect(english.tutorial.coach.steps.feed.body).toMatch(/ask what it means first/);
     expect(zhTW.tutorial.coach.steps.feed.body).toMatch(/拖到我身上/);
+    expect(zhTW.tutorial.coach.steps.feed.body).toMatch(/先問你意思/);
   });
 
   it("leaves the search alone while the reader is keeping a word", () => {
@@ -76,14 +77,14 @@ vi.mock("@/hooks/usePhonetics", () => ({ default: () => () => null }));
 
 const { default: FloatingCookieField } = await import("@/components/home/yumi/FloatingCookieField");
 const { reviewWords } = await import("@/components/home/yumi/reviewWords");
-const { buildAvailableCookies } = await import("@/lib/pet/moodEngine");
+const { buildCookies } = await import("@/lib/pet/moodEngine");
 
-function cookies(mode = "rest") {
+function cookies(mode = "rest", words = reviewWords) {
   const stageRef = createRef<HTMLDivElement>();
-  const list = buildAvailableCookies(reviewWords, []);
+  const list = buildCookies(words);
   const view = render(
     <div ref={stageRef} data-yumi-mode={mode}>
-      <FloatingCookieField stageRef={stageRef} cookies={list} items={reviewWords} onFeed={vi.fn()} />
+      <FloatingCookieField stageRef={stageRef} cookies={list} ask={vi.fn()} onFeed={vi.fn()} />
     </div>,
   );
   return { ...view, list };
@@ -101,6 +102,20 @@ describe("the demonstrating cookie", () => {
     const hinted = document.querySelectorAll("[data-hint='feed']");
     expect(hinted).toHaveLength(1);
     expect(hinted[0]).toHaveAttribute("data-floating-cookie", list[0].id);
+    unmount();
+  });
+
+  it("is one that can be asked, never one that rests", () => {
+    act(() => setShownTip("feed"));
+    const forgotten = {
+      ...reviewWords[0],
+      last_review_grade: "again" as const,
+      last_reviewed_at: new Date().toISOString(),
+      next_review_at: new Date(Date.now() + 9 * 60_000).toISOString(),
+    };
+    const { list, unmount } = cookies("rest", [forgotten, ...reviewWords.slice(1)]);
+    expect(list[0].restsUntil).toBeDefined();
+    expect(document.querySelector("[data-hint='feed']")).toHaveAttribute("data-floating-cookie", list[1].id);
     unmount();
   });
 

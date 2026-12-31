@@ -670,6 +670,37 @@ html[data-frame-sea] body {
 }
 
 /*
+ * The last line of a dark slab (.ob-slab, padded 1.5rem, overflow-clip): its
+ * one action. While the slab is longer than the screen it waits over the dock,
+ * and the rest fades out as it goes by under it; in its own place it looks like
+ * nothing at all, its ground being what the slab ends in. Review's "Start"
+ * stood below the screen in Safari on an iPhone, in all seven languages
+ * (2026-12-30).
+ */
+.slab-foot {
+  position: sticky;
+  z-index: 0;
+  bottom: calc(env(safe-area-inset-bottom) + var(--dock-clearance));
+}
+
+.slab-foot::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -1.25rem -1.5rem -100vh;
+  background: linear-gradient(transparent, var(--slab-foot) 1.25rem);
+}
+
+/* The hairline over it: a border of its own would lie under that ground. */
+.slab-foot::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: color-mix(in oklab, var(--color-white) 10%, transparent);
+}
+
+/*
  * Stop iOS zooming the page when a field takes focus.
  *
  * Safari scales the viewport up whenever the focused control's computed

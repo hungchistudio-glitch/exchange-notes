@@ -548,7 +548,7 @@ const japanese: TranslationDictionary = {
           tag: "保存",
         },
         feed: {
-          body: "保存した単語でもらえる文字カプセルだよ。わたしにドラッグするか、タップして「Yumi にあげる」を押してね。エナジーカプセルは使いません。",
+          body: "この文字カプセルには、復習を待っている単語が入っているよ。わたしにドラッグするか、タップしてね。先に意味を聞いて、覚えていた単語を食べるよ。エナジーカプセルは使いません。",
         },
         voice: {
           body: "入力したくないときは、検索欄のマイクを押して単語を言ってみて。",
@@ -2200,6 +2200,7 @@ const japanese: TranslationDictionary = {
       summaryStreak: "{count}日連続",
       summaryStreakOne: "{count}日連続",
       cookieTrayEmpty: "単語を追加すると、Yumi に文字カプセルをあげられます。",
+      trayAllFed: "ぜんぶ食べました。復習の日が来た単語は、また戻ってきます。",
       reviewNeedsWord: "まず単語をひとつちょうだい。それから復習しよう！",
       cookieTrayHint: "文字カプセルを Yumi にドラッグ",
       cookieTrayMore: "ほか{count}個",
@@ -2532,6 +2533,18 @@ const japanese: TranslationDictionary = {
       },
     },
   },
+  capsules: {
+    title: "Yumi にあげる",
+    think: "意味を思い出してみましょう",
+    reveal: "答えを見る",
+    answers: "思い出せましたか？",
+    forgot: "忘れた",
+    remembered: "覚えていた",
+    resting: "さっき忘れた単語です。{when}にまた聞きます。",
+    openWord: "単語を開く",
+    notSaved: "保存できなかったので、カプセルを戻しました。",
+  },
+
   scanner: {
     back: "デッキに戻る",
     menu: {
@@ -2780,7 +2793,7 @@ const japanese: TranslationDictionary = {
         game: { title: "ゲームを1回遊ぶ", line: "勝っても負けても大丈夫。" },
         egg: { title: "ショップのたまごを見に行く", line: "保存した単語でかえります。" },
         note: { title: "短いノートを書く", line: "ひとことで大丈夫。" },
-        feed: { title: "Yumiに文字カプセルをあげる", line: "ホームでひとつ、Yumiまで運んでね。" },
+        feed: { title: "Yumiに文字カプセルをあげる", line: "ホームでひとつ、Yumiまで運んでね。覚えていた単語を食べてくれます。" },
       },
     },
   },

@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import YumiRingOverlay from "@/components/home/yumi/YumiRingOverlay";
 import { HomeFloor } from "@/components/home/yumi/YumiHomeStage";
 import ExchangeNotesMark from "@/components/ui/ExchangeNotesMark";
 import { VocabularyProvider } from "@/contexts/VocabularyContext";
 import CommandDeck from "@/components/cosmic/CommandDeck";
+import type { DeckLibrary } from "@/components/cosmic/DeckCapsules";
 import ModeTransitionStage from "@/components/cosmic/ModeTransitionStage";
 import HomeModePortal from "./HomeModePortal";
 import HomeOpening from "./HomeOpening";
@@ -19,12 +20,16 @@ import { LearningLanguageProvider } from "@/contexts/LearningLanguageContext";
 import FloatingCookieField from "./yumi/FloatingCookieField";
 import HomeGatherStar from "./yumi/HomeGatherStar";
 import { reviewWords } from "./yumi/reviewWords";
-import { buildAvailableCookies } from "@/lib/pet/moodEngine";
+import useCapsuleQuestion, { type SaveAnswer } from "@/components/pet/useCapsuleQuestion";
+import useCapsules from "@/hooks/pet/useCapsules";
+import { FLOATING } from "@/lib/pet/capsules";
+import { nextReview } from "@/lib/review/schedule";
 import homeStyles from "./StandardHome.module.css";
 import { HomeOrbits } from "./StandardHome";
 import { onHomeSearchDismiss } from "@/lib/home/homeMoments";
 import TutorialCoach from "@/components/tutorial/TutorialCoach";
 import { familyFromAddress } from "@/components/family/familyReview";
+import type { VocabularyItem } from "@/lib/types/app";
 import EggMoment from "@/components/family/EggMoment";
 import EvolutionCapsuleMount from "@/components/family/EvolutionCapsuleMount";
 
@@ -54,15 +59,26 @@ function ReviewSearch({ onAnswerChange }: { onAnswerChange: (value: boolean) => 
   </>;
 }
 
+/** No account here: an answer pays what the database would, and is kept nowhere. */
+const saveNothing: SaveAnswer = async (word, grade) => ({ update: nextReview(word, grade), energy: 3 });
+
+/** The words of this review, for whichever home is shown. */
+function useReviewLibrary(): DeckLibrary {
+  const [items, setItems] = useState(reviewWords);
+  const updateItem = useCallback((item: VocabularyItem) => setItems(rows => rows.map(row => row.id === item.id ? item : row)), []);
+  return { items, updateItem, save: saveNothing };
+}
+
 /** Local geometry and selection only; the review does not load an account. */
-function StandardPreview() {
+function StandardPreview({ library }: { library: DeckLibrary }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState("");
   const [fed, setFed] = useState<string[]>([]);
   /* Search opens the real sheet, as on Home, so the tour's steps in it can
      be reviewed; the other keys only say what was chosen. */
   const { openSearch } = useLexiconSearchSheet();
-  const cookies = useMemo(() => buildAvailableCookies(reviewWords, fed), [fed]);
+  const cookies = useCapsules(library.items, { places: FLOATING, learningLanguage: "es", supportLanguage: "zh-TW" });
+  const { ask, question } = useCapsuleQuestion(library);
   return <>
         <div ref={stageRef} className={`${homeStyles.surface} ${homeStyles.centre}`} style={{ position: "relative", minHeight: "100svh" }}>
           <HomeOrbits />
@@ -79,7 +95,8 @@ function StandardPreview() {
                 Home's gold horizon on it (YumiHomeStage.module.css). */}
             <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, height: 1, top: "calc(42svh + 75px)", pointerEvents: "none", visibility: "visible", background: "linear-gradient(90deg, #4a90c700, #4a90c799 18%, #5aa7e6e6 50%, #4a90c799 82%, #4a90c700)", boxShadow: "0 0 8px 1px #6bb9f940" }} />
             <HomeFloor style={{ top: "calc(42svh + 75px - 30px)" }} />
-            <FloatingCookieField cookies={cookies} items={reviewWords} stageRef={stageRef} onFeed={cookie => setFed(previous => [...previous, cookie.id])} />
+            <FloatingCookieField cookies={cookies} stageRef={stageRef} ask={ask} onFeed={cookie => setFed(previous => [...previous, cookie.id])} />
+            {question}
           </YumiRingOverlay>
           <HomeGatherStar />
           {selected && <output aria-live="polite" style={{ position: "fixed", bottom: 20, left: "50%", transform: "translateX(-50%)", zIndex: 60, padding: "10px 18px", border: "1px solid #ffffffb8", borderRadius: 20, background: "#eef5feeb", color: "#19326d", whiteSpace: "nowrap", pointerEvents: "none" }}>
@@ -92,8 +109,9 @@ function StandardPreview() {
 function PreviewShell({ opening }: { opening: boolean }) {
   const { isCosmic, interfaceMode, setInterfaceMode, modeTransition } = useInterfaceMode();
   const { open: searchOpen, closeSearch } = useLexiconSearchSheet();
+  const library = useReviewLibrary();
   return <>
-    <HomeHangyumiKey /><HomeShopKey /><HomeModePortal /><HomeWordYumiKey />{opening ? <HomeOpening review /> : null}{isCosmic ? <CommandDeck reviewDue={12} /> : <StandardPreview />}<ModeTransitionStage />
+    <HomeHangyumiKey /><HomeShopKey /><HomeModePortal /><HomeWordYumiKey />{opening ? <HomeOpening review /> : null}{isCosmic ? <CommandDeck reviewDue={12} reviewLibrary={library} /> : <StandardPreview library={library} />}<ModeTransitionStage />
     {/* The tour's card over this home, as if on /home. Draws nothing unless
         this browser is mid-tour, so set `yumi-coach-step` (and
         `yumi-coach-track`) in localStorage to review a step. */}

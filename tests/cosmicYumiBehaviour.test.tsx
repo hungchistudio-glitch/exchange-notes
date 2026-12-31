@@ -2,6 +2,7 @@ import { act, cleanup, render } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import CosmicHomeYumi from "@/components/cosmic/CosmicHomeYumi";
+import type { HerStage } from "@/lib/cosmic/coresRound";
 import { disposeParkedYumiScene, parkYumiScene } from "@/lib/yumi3d/sceneCache";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { resetVoiceSignal, voiceSignal } from "@/lib/voice/signal";
@@ -112,6 +113,66 @@ describe("Yumi on the bridge", () => {
     view.rerender(<CosmicHomeYumi paused={false} fit="stage" attention="idle" />);
     frame();
     expect(lastGaze()).toEqual([0, 0]);
+  });
+
+  /* The learning cores round her (Chi, 2026-12-30; components/cosmic/DeckCapsules.tsx). */
+  it("looks at a core that is given to her, with the question over the page too, and bites into the opening of her C", async () => {
+    const stage = document.createElement("section");
+    const glowRef = { current: stage as HTMLElement | null };
+    handle.eyeScreenPosition = vi.fn(() => ({ x: 200, y: 280 }));
+    handle.lungeAt = vi.fn(() => true);
+    const view = render(<CosmicHomeYumi paused={false} fit="stage" glowRef={glowRef} />);
+    await ready();
+    const say = (what: string, detail: unknown = null) => stage.dispatchEvent(new CustomEvent(`yumi-cookie-${what}`, { detail }));
+
+    say("gaze", { x: 290, y: 190 });
+    frame();
+    expect(lastGaze()).toEqual([0.5, -0.5]);
+    const card = document.createElement("div");
+    card.setAttribute("aria-modal", "true");
+    await act(async () => { document.body.append(card); });
+    frame();
+    expect(lastGaze()).toEqual([0.5, -0.5]);
+    say("gaze");
+    frame();
+    expect(lastGaze()).toEqual([0, 0]);
+    card.remove();
+
+    say("bite");
+    const [x, y] = handle.lungeAt.mock.calls[0] as [number, number];
+    expect(x).toBeGreaterThanOrEqual(200);
+    expect(y).toBe(280);
+    view.unmount();
+    say("bite");
+    expect(handle.lungeAt).toHaveBeenCalledTimes(1);
+  });
+
+  it("says who is on the stage with her, in the stage's own px, but not while she is in the hand", async () => {
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(358);
+    const height = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(303);
+    try {
+      const stageNow = { current: null as (() => HerStage | null) | null };
+      // In her canvas, which starts a margin (16) to the left of the stage and a sky above it.
+      handle.littleOnesAt = vi.fn(() => [{ x: 116, y: 232, halfWidth: 20, halfHeight: 30 }]);
+      const view = render(<CosmicHomeYumi paused={false} fit="stage" stageNow={stageNow} />);
+      await ready();
+      const now = stageNow.current!()!;
+      expect(now.her).toEqual({ x: 179, y: 303 * 0.47, r: 303 * 0.29 });
+      const sky = Math.ceil(303 * 0.29 * 1.5);
+      expect(now.littleOnes).toEqual([{ left: 80, right: 120, top: 202 - sky, bottom: 262 - sky }]);
+
+      const host = view.container.querySelector("canvas")!.parentElement!;
+      act(() => { host.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, isPrimary: true, bubbles: true })); });
+      expect(stageNow.current!()).toBeNull();
+      act(() => { host.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, isPrimary: true, bubbles: true })); });
+      // Nor until she has come back to rest.
+      expect(stageNow.current!()).toBeNull();
+      view.unmount();
+      expect(stageNow.current).toBeNull();
+    } finally {
+      width.mockRestore();
+      height.mockRestore();
+    }
   });
 
   it("follows the voice's real level on her eye and on the ring, and nothing without it", async () => {

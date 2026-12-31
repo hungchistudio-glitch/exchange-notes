@@ -12,16 +12,19 @@ import {
 
 import { Search } from "lucide-react";
 
+import useCapsuleQuestion, { type AskCapsule } from "@/components/pet/useCapsuleQuestion";
 import { useInterfaceMode } from "@/contexts/InterfaceModeContext";
+import { useOptionalVocabulary } from "@/contexts/VocabularyContext";
 import useInView from "@/hooks/useInView";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { plural } from "@/lib/i18n/format";
 import useDisplayLanguages from "@/hooks/useDisplayLanguages";
+import useCapsules from "@/hooks/pet/useCapsules";
 import useFeedPersistence from "@/hooks/pet/useFeedPersistence";
 import useYumiFeedingSequence from "@/hooks/pet/useYumiFeedingSequence";
 import useYumiOrbitMenu from "@/hooks/pet/useYumiOrbitMenu";
+import { announceHomeMoment } from "@/lib/home/homeMoments";
 import {
-  buildAvailableCookies,
   computeGrowthStage,
   computeMood,
   computeWordStreak,
@@ -40,7 +43,7 @@ import { createClient } from "@/lib/supabase/client";
 import { getSessionUser } from "@/lib/supabase/sessionUser";
 import type { VocabularyItem } from "@/lib/types/app";
 
-import CookieTray from "./CookieTray";
+import CookieTray, { TRAY_PLACES } from "./CookieTray";
 import YumiMark from "./YumiMark";
 import YumiOrbitMenu from "./YumiOrbitMenu";
 
@@ -118,7 +121,7 @@ function highlight(
 /*
  * How tall the capsule band stood when it was last seen on this device.
  *
- * What is on it is known only once her row and the words are read, and until
+ * What is on it is known only once the words are read, and until
  * then the band was folded away; it opened a moment after the page had, and
  * pushed everything under it down by 152 px (the 2026-12-27 audit). So the
  * room it had last time is held for it while it is being read. Nothing is
@@ -136,6 +139,9 @@ function lastBandHeight() {
     return 0;
   }
 }
+
+/** Without a library there is no row to give a new place to. */
+const noRow = () => undefined;
 
 const neverChanges = () => () => {};
 const noBand = () => 0;
@@ -176,10 +182,6 @@ export default function YumiCompanion({
   const nudgeShown = nudge > 0 && needsFirstWord;
 
   const [petState, setPetState] = useState<PetState | null>(null);
-  /* Which words she has already eaten is only known once her row is read.
-     Until then there are no cookies: "nothing fed" would put a cookie on
-     every saved word for a moment, then take them all away again. */
-  const [petLoaded, setPetLoaded] = useState(false);
   // A Core is inside Yumi's attraction zone. Held here rather than inside the
   // tray because it is Yumi that has to answer it, and the tray has no way to
   // reach across.
@@ -247,8 +249,6 @@ export default function YumiCompanion({
         // Not signed in yet, or yumi_pet_state hasn't been migrated on the
         // live database — Yumi still renders and reacts, it just won't
         // remember growth across visits until that resolves.
-      } finally {
-        if (!cancelled) setPetLoaded(true);
       }
     }
 
@@ -326,26 +326,14 @@ export default function YumiCompanion({
 
   const streak = useMemo(() => computeWordStreak(items), [items]);
 
-  /*
-   * Memoised because the identity matters as much as the work.
-   *
-   * A fresh array every render is a fresh prop for the tray below, so the
-   * tray re-rendered on every mood tick, blink and drag frame even when not
-   * one cookie had changed.
-   */
-  const fedWordIds = petState?.fed_word_ids;
-  /* With the languages the word cards show, so a cookie wears the start of
-     a word its card has on it. */
+  /* The words that are due (lib/pet/capsules.ts). In the languages the
+     question is asked in, so a capsule wears the start of a word it shows. */
   const { learningLanguage: cardLanguage, supportLanguage } = useDisplayLanguages();
-  const cookies: Cookie[] = useMemo(
-    () => petLoaded
-      ? buildAvailableCookies(items, fedWordIds ?? [], {
-        learningLanguage: cardLanguage,
-        supportLanguage,
-      })
-      : [],
-    [petLoaded, items, fedWordIds, cardLanguage, supportLanguage],
-  );
+  const cookies = useCapsules(items, {
+    places: TRAY_PLACES,
+    learningLanguage: cardLanguage,
+    supportLanguage,
+  });
   const growthStage = computeGrowthStage(petState?.total_cookies_fed ?? 0);
   const crownEarned = hasCrown(streak.currentStreak);
   const goalCompleted = dailyGoal > 0 && dailyProgress >= dailyGoal;
@@ -353,7 +341,8 @@ export default function YumiCompanion({
   const steadyMood = computeMood({
     wordsToday: dailyProgress,
     streakDays: streak.currentStreak,
-    cookiesAvailable: cookies.length,
+    // One forgotten a moment ago is nothing to be hungry for yet.
+    cookiesAvailable: cookies.filter((cookie) => !cookie.restsUntil).length,
     daysSinceLastOpen,
     goalCompleted,
   });
@@ -372,10 +361,17 @@ export default function YumiCompanion({
     onConsume: handleCookieConsumed,
   });
 
-  function handleFeedStart(cookie: Cookie) {
+  const updateItem = useOptionalVocabulary()?.updateItem ?? noRow;
+  const { ask, question } = useCapsuleQuestion({ items, updateItem });
+  /** Her mouth stays open while she asks. */
+  const askHer: AskCapsule = (cookie, done, mouth) => {
     orbit.close();
-    feeding.beginApproach(cookie);
-  }
+    feeding.beginAsking(cookie);
+    ask(cookie, (eaten) => {
+      if (!eaten) feeding.letGo();
+      done(eaten);
+    }, mouth);
+  };
 
   function handleYumiActivate() {
     if (feeding.isFeeding) return;
@@ -476,7 +472,7 @@ export default function YumiCompanion({
   const trayEmpty = cookies.length === 0 && feeding.phase === "idle";
 
   /* Until what is on the band is known, the room it had last time is kept. */
-  const bandKnown = petLoaded && !wordsLoading;
+  const bandKnown = !wordsLoading;
   const bandBefore = useSyncExternalStore(neverChanges, lastBandHeight, noBand);
   const heldBand = !bandKnown && trayEmpty ? bandBefore : 0;
   const bandRef = useRef<HTMLDivElement>(null);
@@ -520,7 +516,9 @@ export default function YumiCompanion({
   if (summaryParts.length === 0 && trayEmpty) {
     /* While the band's room is being held there are capsules on their way, so
        "add a word to earn one" would be wrong: the line is kept, empty. */
-    summaryParts.push({ text: heldBand ? "\u00a0" : isCosmic ? copy.coreTrayEmpty : copy.cookieTrayEmpty });
+    summaryParts.push({
+      text: heldBand ? "\u00a0" : items.length > 0 ? copy.trayAllFed : isCosmic ? copy.coreTrayEmpty : copy.cookieTrayEmpty,
+    });
   }
   const moodStatus = (() => {
     if (orbit.isOpen && feeding.phase === "idle") return copy.menuPrompt;
@@ -658,25 +656,20 @@ export default function YumiCompanion({
         <CookieTray
           cookies={cookies}
           yumiZoneRef={yumiZoneRef}
-          onFeed={feeding.consume}
-          onFeedStart={handleFeedStart}
+          ask={askHer}
+          onFeed={(cookie) => {
+            feeding.consume(cookie);
+            announceHomeMoment("word-fed");
+          }}
           feedTargetRef={feedTargetRef}
-          /* Not disabled while Yumi is eating.
-             A mouthful now runs ~1.6s, and gating the whole tray on it made
-             feeding a queue: the tray went inert the moment a cookie left it
-             and stayed inert until the chewing finished, so cookies had to be
-             handed over one at a time. Yumi's sequence restarts cleanly on
-             each bite, and each cookie flies on its own, so there is nothing
-             left for the lock to protect. */
-          disabled={!petState}
           copy={copy}
           onDragPoint={handleCookieDragPoint}
           cosmic={isCosmic}
           onAttractChange={handleCoreAttractChange}
-          hideEmpty
         />
       </div>
 
+      {question}
     </section>
   );
 }

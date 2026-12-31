@@ -15,14 +15,13 @@ import { getServerShownTip, getShownTip, subscribeToCoach } from "@/lib/home/tut
 import { deviceTilt, shakeReader, watchDeviceMotion } from "@/lib/home/deviceMotion";
 import { littleOnesNow, YUMI_FLOOR_RIPPLE } from "@/lib/home/floorRipple";
 import { onRestingBeat } from "@/lib/yumi3d/prepareWhenIdle";
-import { isDue } from "@/lib/review/analytics";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 import { sunlightAt } from "@/lib/home/sunlight";
 import type { CapsuleField, CapsuleView } from "@/lib/home/capsules3d";
+import { FLOATING } from "@/lib/pet/capsules";
 import { cookieGlyph } from "@/lib/pet/moodEngine";
 import type { Cookie } from "@/lib/pet/types";
-import type { VocabularyItem } from "@/lib/types/app";
-import FloatingWordCard from "./FloatingWordCard";
+import type { AskCapsule } from "@/components/pet/useCapsuleQuestion";
 import styles from "./FloatingCookies.module.css";
 
 /* `homing`: knocked about by a tilt or a shake, and drifting back to its
@@ -42,6 +41,14 @@ const NUDGE = 12;
 const TILT_PULL = 640;
 const WATER = 1.3;
 const SHAKE_PUSH = 950;
+/* Asked about (Chi, 2026-12-30: 嘴邊先問一次), one waits in the opening of
+   her C, this far to the right of her eye, and goes there at this pace. */
+const MOUTH = 58;
+const TO_MOUTH = 9;
+/** One she reaches for by herself gives way, px/s, and drifts back. */
+const NUDGED = 110;
+/** How much is seen of one that rests: forgotten a few minutes ago, not to be asked yet. */
+const RESTING = 0.45;
 /** How fast one flies out from between two things (keepOff): most of the way in a quarter of a second. */
 const FLIGHT_PACE = 7;
 /** After the last tilt or shake, how long before they start home. */
@@ -70,9 +77,11 @@ const DRIFTING = 45;
 // Feeding another word must not recolour or resize the remaining cookies.
 const variantFor = (id: string) => Array.from(id).reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 0) % SIZES.length;
 
-export default function FloatingCookieField({ cookies, items, stageRef, onFeed, disabled = false }: {
-  cookies: Cookie[]; items: VocabularyItem[]; stageRef: RefObject<HTMLElement | null>;
-  onFeed: (cookie: Cookie) => void; disabled?: boolean;
+export default function FloatingCookieField({ cookies, stageRef, ask, onFeed }: {
+  cookies: Cookie[]; stageRef: RefObject<HTMLElement | null>;
+  /** She asks the word before she eats it (components/pet/useCapsuleQuestion.tsx). */
+  ask: AskCapsule;
+  onFeed: (cookie: Cookie) => void;
 }) {
   const { language } = useTranslation();
   const copy = floatingCopy[language];
@@ -84,7 +93,8 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
   const markReadyRef = useRef(markHomeModeReady);
   useEffect(() => { markReadyRef.current = markHomeModeReady; }, [markHomeModeReady]);
   const [paused, setPaused] = useState(false);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  /* The one at her mouth, whose word she is asking. */
+  const [asking, setAsking] = useState<string | null>(null);
   const [mode, setMode] = useState("rest");
   const field = useRef<HTMLDivElement>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
@@ -105,18 +115,21 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
      render and then moves it into its portal, which is a new canvas. */
   const [capsuleCanvas, setCapsuleCanvas] = useState<HTMLCanvasElement | null>(null);
   const capsules = useRef<CapsuleField | null>(null);
-  const latest = useRef({ cookies, onFeed, disabled, paused, activeId, mode });
-  useEffect(() => { latest.current = { cookies, onFeed, disabled, paused, activeId, mode }; }, [cookies, onFeed, disabled, paused, activeId, mode]);
+  const latest = useRef({ cookies, onFeed, paused, asking, mode });
+  useEffect(() => { latest.current = { cookies, onFeed, paused, asking, mode }; }, [cookies, onFeed, paused, asking, mode]);
+  /* Where her mouth is, read with what the capsules keep clear of. */
+  const mouth = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => {
-    if (mode === "rest" && activeId === null) return;
+    if (mode === "rest" && asking === null) return;
     clearTimeout(gatherTimer.current);
     gather.current = null;
     drag.current = null;
     field.current?.removeAttribute("data-gathering");
     field.current?.removeAttribute("data-dragging");
-    stageRef.current?.dispatchEvent(new CustomEvent("yumi-cookie-gaze", { detail: null }));
-  }, [mode, activeId, stageRef]);
-  const visible = cookies.slice(0, 12);
+    // She goes on looking at the one she asks about; anything else is let out of her sight.
+    if (asking === null) stageRef.current?.dispatchEvent(new CustomEvent("yumi-cookie-gaze", { detail: null }));
+  }, [mode, asking, stageRef]);
+  const visible = cookies.slice(0, FLOATING);
   /* A zhuyin cookie wears its word's first zhuyin symbol, from the same
      batched reading every word card asks for (CookieTray does the same). */
   const phoneticsFor = usePhonetics(
@@ -127,35 +140,47 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
   /*
    * The feed tip shows which cookie to use (Chi, 2026-10-03: "餅乾示範"; a
    * one-time tip since the sixth edition of the tour, PageTip.tsx): the
-   * first one glows and leans toward Yumi, so "drag a capsule onto me"
-   * points at something. Only at rest — while the search is up the cookies
-   * are out of reach.
+   * first one she would eat glows and leans toward her, so "drag a capsule
+   * onto me" points at something. Only at rest — while the search is up the
+   * cookies are out of reach.
    */
   const shownTip = useSyncExternalStore(subscribeToCoach, getShownTip, getServerShownTip);
-  const hintId = shownTip === "feed" && mode === "rest" && !disabled ? visible[0]?.id ?? null : null;
+  const hintId = shownTip === "feed" && mode === "rest" ? visible.find(cookie => !cookie.restsUntil)?.id ?? null : null;
   const glyphOf = (cookie: Cookie) => cookieGlyph(cookie, cookie.type === "zhuyin"
     ? phoneticsFor({ text: cookie.sourceText, language: cookie.language })?.zhuyin
     : null);
   const glyphRef = useRef(glyphOf);
   useEffect(() => { glyphRef.current = glyphOf; });
-  /* Words already reviewed whose next review has come: "快忘的字" (Chi,
-     2026-11-22). A word never reviewed is new, not fading, and does not glow. */
-  const dueRef = useRef(new Set<string>());
-  useEffect(() => {
-    const now = Date.now();
-    dueRef.current = new Set(items.filter(row => (row.review_count ?? 0) > 0 && isDue(row, now)).map(row => row.id));
-  }, [items]);
   /* Where her eye was when each capsule was fed, for its letter's flight. */
   const feedTargets = useRef(new Map<string, { x: number; y: number }>());
   /* A fed capsule as it was at that moment: the page lets its word go at
      once, and the capsule still has its opening to play (capsules3d). */
   const farewells = useRef(new Map<string, CapsuleView>());
-  const item = items.find(row => row.id === activeId);
-  // A remotely deleted word must not leave an invisible modal locking the field.
-  if (activeId !== null && !item) setActiveId(null);
+  /** Whether this one can be had: still a capsule, and not on its way into her. */
+  const here = (cookie: Cookie) => !consumed.current.has(cookie.id)
+    && latest.current.cookies.some(row => row.id === cookie.id);
+
+  /* Given to her, or tapped: it goes to her mouth, and is hers once its word
+     has been remembered (Chi, 2026-12-30: 餵食就是複習). */
+  function give(cookie: Cookie) {
+    if (latest.current.asking !== null || !here(cookie)) return;
+    const figure = stageRef.current?.querySelector("[data-yumi-figure]")?.getBoundingClientRect();
+    mouth.current = figure ? { x: figure.left + figure.width / 2 + MOUTH, y: figure.top + figure.height / 2 } : null;
+    latest.current.asking = cookie.id;
+    setAsking(cookie.id);
+    if (mouth.current) stageRef.current?.dispatchEvent(new CustomEvent("yumi-cookie-gaze", { detail: mouth.current }));
+    ask(cookie, eaten => {
+      if (eaten) feed(cookie);
+      const body = bodies.current.get(cookie.id);
+      if (body) body.homing = true;
+      latest.current.asking = null;
+      setAsking(null);
+      stageRef.current?.dispatchEvent(new CustomEvent("yumi-cookie-gaze", { detail: null }));
+    }, mouth.current);
+  }
 
   function feed(cookie: Cookie) {
-    if (latest.current.disabled || consumed.current.has(cookie.id) || !latest.current.cookies.some(row => row.id === cookie.id)) return;
+    if (!here(cookie)) return;
     consumed.current.set(cookie.id, performance.now());
     const eye = stageRef.current?.querySelector("[data-yumi-figure]")?.getBoundingClientRect();
     const feedTo = eye ? { x: eye.left + eye.width / 2, y: eye.top + eye.height / 2 } : null;
@@ -175,8 +200,8 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
     latest.current.onFeed(cookie);
     stageRef.current?.dispatchEvent(new CustomEvent("yumi-cookie-bite"));
   }
-  const feedRef = useRef(feed);
-  useEffect(() => { feedRef.current = feed; });
+  const giveRef = useRef(give);
+  useEffect(() => { giveRef.current = give; });
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -241,8 +266,8 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
 
   /* The star (HomeGatherStar) asks; what it means depends on the screen. */
   useEffect(() => onCookieGatherRequest(() => {
-    const { mode: current, activeId: card } = latest.current;
-    if (card !== null) return;
+    const { mode: current, asking: held } = latest.current;
+    if (held !== null) return;
     if (current === "rest") {
       gatherAfterReturn.current = false;
       startGatherRef.current();
@@ -303,6 +328,9 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
     let hint: { id: string; x: number; y: number } | null = null;
     /* While nothing may move: what they were last placed for. */
     let settledFor: { things: string; size: string; inHand?: string } | null = null;
+    /* The one she asked about last. Where nothing moves by itself, it has to
+       be drawn going to her and back all the same. */
+    let lastAsked: string | null = null;
     /* The paper's light, by the reader's clock, read once a minute. */
     let lightMinute = -1;
     let lightField: CapsuleField | null = null;
@@ -334,6 +362,7 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
         .map(el => el.getBoundingClientRect());
       const figure = stageRef.current?.querySelector("[data-yumi-figure]")?.getBoundingClientRect();
       if (figure) obstacles.push(figure);
+      if (figure && mouth.current) mouth.current = { x: figure.left + figure.width / 2 + MOUTH, y: figure.top + figure.height / 2 };
       // The tour's demonstrating cookie leans toward her, wherever it is.
       const hinted = field.current?.querySelector<HTMLElement>("[data-hint='feed']");
       if (hinted && figure) {
@@ -385,7 +414,9 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
         lastMode = state.mode;
         easeUntil = now + 700;
       }
-      const blocked = document.hidden || state.activeId !== null || state.mode === "open" || !!document.querySelector("[aria-modal='true']");
+      /* Under a window nothing drifts, except under the one that asks about a
+         capsule: it goes to her mouth, and is eaten or floats back, in view. */
+      const blocked = document.hidden || state.mode === "open" || !!document.querySelector("[aria-modal='true']:not([data-capsule-question])");
       if (!blocked) {
         // Search parks the cookies once. Typing must not keep measuring the
         // page and rewriting twelve motion layers on every animation frame.
@@ -400,9 +431,14 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
           measureAt = now + 160;
           afterFrame.port2.postMessage(null);
         }
-        const rows = state.cookies.slice(0, 12);
+        const rows = state.cookies.slice(0, FLOATING);
         const ids = new Set(rows.map(row => row.id));
         const fixed = state.paused || reduced.matches;
+        if (state.asking !== lastAsked) {
+          lastAsked = state.asking;
+          activeAt = now;
+          if (state.paused && !reduced.matches) easeUntil = now + 700;
+        }
         const moving = idle && !fixed && !gather.current;
         const tilt = deviceTilt.live && Math.hypot(deviceTilt.x, deviceTilt.y) > 0.035 ? deviceTilt : null;
         const pull = moving && tilt ? { x: tilt.x, y: tilt.y } : null;
@@ -428,8 +464,15 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
             body = { x: PLACES[index][0] * width, y: PLACES[index][1] * height, vx: Math.cos(index * 2.4) * 8, vy: Math.sin(index * 2.4) * 8, radius: Math.max(22, SIZES[variantFor(cookie.id)] * 0.6), index };
             bodies.current.set(cookie.id, body);
           }
-          const held = drag.current?.cookie.id === cookie.id;
-          body.must = hint?.id === cookie.id || buttons.current.get(cookie.id) === document.activeElement;
+          const asked = state.asking === cookie.id;
+          const held = asked || drag.current?.cookie.id === cookie.id;
+          body.must = asked || hint?.id === cookie.id || buttons.current.get(cookie.id) === document.activeElement;
+          if (asked && mouth.current) {
+            const dx = mouth.current.x - body.x, dy = mouth.current.y - body.y;
+            const share = reduced.matches ? 1 : 1 - Math.exp(-dt * TO_MOUTH);
+            body.x += dx * share; body.y += dy * share;
+            body.vx = clamp(dx * TO_MOUTH, -450, 450); body.vy = clamp(dy * TO_MOUTH, -450, 450);
+          }
           if (!held && idle && !fixed && !body.out) {
             if (gather.current) {
               const angle = index * Math.PI * 2 / rows.length;
@@ -479,20 +522,23 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
         if (idle && fixed) {
           /* Nothing may be seen to move: looked at again only when something
              they keep clear of is somewhere else, or one has been let go. */
-          const little = littleOnesNow(), size = `${width} ${height}`, inHand = drag.current?.cookie.id;
+          const little = littleOnesNow(), size = `${width} ${height}`, inHand = drag.current?.cookie.id ?? state.asking ?? undefined;
           const things = `${size} ${inHand} ${little.length} ${particles.map(([id]) => id)} ${obstacles.map(({ left, top, right, bottom }) => [left, top, right, bottom].map(side => Math.round(side / 4)))}`;
           if (things !== settledFor?.things) {
             for (const [id, body] of particles) {
               if (settledFor && settledFor.size !== size) body.spot = { x: PLACES[body.index][0] * width, y: PLACES[body.index][1] * height };
+              else if (settledFor?.inHand === id && body.homing) body.spot = { x: PLACES[body.index][0] * width, y: PLACES[body.index][1] * height };
               else if (!settledFor || settledFor.inHand === id) body.spot = { x: body.x, y: body.y };
+              if (id !== inHand) body.homing = false;
             }
             settle(particles.map(([, body]) => body), [...obstacles, ...little.map(({ x, y, halfWidth, halfHeight }) => ({ left: x - halfWidth, right: x + halfWidth, top: y - halfHeight, bottom: y + halfHeight }))], width, height, bodies.current.get(inHand ?? ""));
             settledFor = { things, size, inHand };
           }
         } else settledFor = null;
         if (idle && !fixed) {
+          const inHand = drag.current?.cookie.id ?? state.asking;
           for (let i = 0; i < particles.length; i++) for (let j = i + 1; j < particles.length; j++) {
-            collide(particles[i][1], particles[j][1], drag.current?.cookie.id === particles[i][0], drag.current?.cookie.id === particles[j][0]);
+            collide(particles[i][1], particles[j][1], inHand === particles[i][0], inHand === particles[j][0]);
           }
         }
         /* The throw: hidden until it begins, then each one on its arc. */
@@ -507,7 +553,8 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
                 ? { x: figure.left + figure.width / 2, y: figure.top + figure.height * 0.42 }
                 : { x: width / 2, y: height * 0.42 };
               /* The words due for review last: they are what she has for you today. */
-              const order = [...particles].sort(([a], [b]) => Number(dueRef.current.has(a)) - Number(dueRef.current.has(b)));
+              const due = new Set(rows.filter(row => row.reviewDue).map(row => row.id));
+              const order = [...particles].sort(([a], [b]) => Number(due.has(a)) - Number(due.has(b)));
               thrown.from = from;
               thrown.startAt = now;
               thrown.flights = new Map(order.map(([id, body], rank) => [id, {
@@ -575,13 +622,15 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
               id, x, y, size: SIZES[variant], tone: variant % 4, glyph: glyphRef.current(cookie),
               /* The beads' own opacities: a little back for the far ones,
                  faint while a search answer is up, and only the first four. */
-              alpha: (idle ? (hint?.id === id ? 1 : variant > 6 ? 0.9 : 0.95) : body.index < 4 ? 0.15 : 0) * (throwAlpha.get(id) ?? 1) * body.shown,
+              alpha: (idle ? (hint?.id === id || state.asking === id ? 1 : cookie.restsUntil ? RESTING : variant > 6 ? 0.9 : 0.95) : body.index < 4 ? 0.15 : 0) * (throwAlpha.get(id) ?? 1) * body.shown,
               vx: idle ? body.vx : 0, vy: idle ? body.vy : 0,
               eatenAt: consumed.current.get(id),
               feedTo: feedTargets.current.get(id) ?? null,
-              due: dueRef.current.has(id),
+              /* Asked before, and its day has come: "快忘的字" (Chi, 2026-11-22).
+                 A word never asked is new, not fading, and does not glow. */
+              due: cookie.reviewDue,
               hint: idle && hint?.id === id ? hint : null,
-              held: drag.current?.cookie.id === id,
+              held: (drag.current?.cookie.id ?? state.asking) === id,
             });
           }
           const tilt = reduced.matches || state.paused ? 0 : clamp(body.vx * .08, -12, 12);
@@ -674,7 +723,7 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
     };
     const down = (event: PointerEvent) => {
       const state = latest.current;
-      if (event.isPrimary === false || event.button !== 0 || state.mode !== "rest" || state.activeId || state.paused) return;
+      if (event.isPrimary === false || event.button !== 0 || state.mode !== "rest" || state.asking || state.paused) return;
       const target = event.target as Element;
       if (target.closest("button, a, input, textarea, [role='dialog']")) return;
       const box = stageRef.current?.querySelector("[data-yumi-figure]")?.getBoundingClientRect();
@@ -714,24 +763,30 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
           const figure = stage?.querySelector("[data-yumi-figure]")?.getBoundingClientRect();
           const x = figure?.width ? figure.left + figure.width / 2 : parseFloat(stage?.style.getPropertyValue("--yumi-x") ?? "");
           const y = figure?.height ? figure.top + figure.height / 2 : parseFloat(stage?.style.getPropertyValue("--yumi-y") ?? "");
-          if (latest.current.mode === "rest" && Math.hypot(event.clientX - x, event.clientY - y) < 82) feedRef.current(pointer.cookie);
+          stageRef.current?.dispatchEvent(new CustomEvent("yumi-cookie-gaze", { detail: null }));
+          if (latest.current.mode === "rest" && Math.hypot(event.clientX - x, event.clientY - y) < 82) giveRef.current(pointer.cookie);
         }
         drag.current = null;
         field.current?.removeAttribute("data-dragging");
-        stageRef.current?.dispatchEvent(new CustomEvent("yumi-cookie-gaze", { detail: null }));
       }
       if (press?.id === event.pointerId) releaseGather(true);
     };
-    const autoFeed = (event: Event) => {
-      const id = (event.target as HTMLElement).dataset.floatingCookie;
-      const cookie = latest.current.cookies.find(row => row.id === id);
-      if (cookie && !drag.current && !gather.current && !latest.current.paused && !latest.current.activeId && latest.current.mode === "rest") feedRef.current(cookie);
+    /* She reaches for one by herself now and then. She used to eat it, unasked;
+       since feeding her is answering its word (Chi, 2026-12-30) she only
+       touches it: it gives way, and drifts back to its place. */
+    const nudged = (event: Event) => {
+      const body = bodies.current.get((event.target as HTMLElement).dataset.floatingCookie ?? "");
+      const figure = stageRef.current?.querySelector("[data-yumi-figure]")?.getBoundingClientRect();
+      if (!body || !figure || drag.current || gather.current || latest.current.paused || latest.current.asking || latest.current.mode !== "rest") return;
+      const dx = body.x - figure.left - figure.width / 2, dy = body.y - figure.top - figure.height / 2, away = Math.hypot(dx, dy) || 1;
+      body.vx += (dx / away) * NUDGED; body.vy += (dy / away) * NUDGED;
+      body.homing = true;
     };
     document.addEventListener("pointerdown", down, true);
     document.addEventListener("pointermove", move, true);
     document.addEventListener("pointerup", up, true);
     document.addEventListener("pointercancel", cancel, true);
-    document.addEventListener("yumi-cookie-feed", autoFeed);
+    document.addEventListener("yumi-cookie-nudge", nudged);
     document.addEventListener("visibilitychange", cancel);
     window.addEventListener("blur", cancel);
     return () => {
@@ -740,63 +795,59 @@ export default function FloatingCookieField({ cookies, items, stageRef, onFeed, 
       document.removeEventListener("pointermove", move, true);
       document.removeEventListener("pointerup", up, true);
       document.removeEventListener("pointercancel", cancel, true);
-      document.removeEventListener("yumi-cookie-feed", autoFeed);
+      document.removeEventListener("yumi-cookie-nudge", nudged);
       document.removeEventListener("visibilitychange", cancel);
       window.removeEventListener("blur", cancel);
     };
   }, [stageRef]);
 
-  return <>
-    <OverlayPortal>
-      <div ref={field} className={styles.field} data-floating-field="" data-mode={mode} data-paused={paused}
-        data-crossing={crossing ? "true" : undefined}
-        inert={mode !== "rest" || activeId !== null} aria-hidden={mode !== "rest" || undefined}>
-        <canvas ref={setCapsuleCanvas} className={styles.capsules} data-capsule-canvas="" aria-hidden="true" />
-        {visible.map(cookie => <button type="button" key={cookie.id}
-          ref={node => { if (node) buttons.current.set(cookie.id, node); else buttons.current.delete(cookie.id); }}
-          className={styles.cookie} data-yumi-cookie="" data-floating-cookie={cookie.id}
-          data-hint={cookie.id === hintId ? "feed" : undefined}
-          data-tone={variantFor(cookie.id) % 4} data-depth={variantFor(cookie.id) > 6 ? "back" : "front"}
-          style={{ "--size": `${SIZES[variantFor(cookie.id)]}px` } as CSSProperties}
-          aria-label={cookie.word} disabled={disabled}
-          onPointerDown={event => {
-            if (event.isPrimary === false || event.button !== 0 || drag.current) return;
-            suppressClick.current = null;
-            event.currentTarget.setPointerCapture?.(event.pointerId);
-            drag.current = { id: event.pointerId, cookie, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY, time: performance.now(), moved: false };
-            field.current?.setAttribute("data-dragging", "true");
-          }}
-          onLostPointerCapture={event => {
-            if (drag.current?.id !== event.pointerId) return;
-            drag.current = null;
-            field.current?.removeAttribute("data-dragging");
-        stageRef.current?.dispatchEvent(new CustomEvent("yumi-cookie-gaze", { detail: null }));
-          }}
-          onClick={event => {
-            if (event.detail !== 0 && suppressClick.current === cookie.id) { suppressClick.current = null; return; }
-            /* Over one of her little ones a tap is for it, the pet's close-up
-               (YumiRingOverlay, yumi-piece-tap; Chi, 2026-12-13). A key on
-               the capsule is for its word. */
-            const tap = new CustomEvent("yumi-piece-tap", { cancelable: true, detail: { x: event.clientX, y: event.clientY } });
-            if (event.detail !== 0 && stageRef.current && !stageRef.current.dispatchEvent(tap)) return;
-            setActiveId(cookie.id);
-          }}>
-          <span aria-hidden="true">{cookieGlyph(cookie, cookie.type === "zhuyin"
-            ? phoneticsFor({ text: cookie.sourceText, language: cookie.language })?.zhuyin
-            : null)}</span>
-        </button>)}
-        <span className={styles.gatherRipple} aria-hidden="true" />
-        {visible.length > 0 && <div className={styles.controls} data-yumi-protected="">
-          <button type="button" className={styles.icon} aria-label={paused ? copy.resume : copy.pause} aria-pressed={paused} onClick={() => {
-            clearTimeout(gatherTimer.current);
-            gather.current = null;
-            field.current?.removeAttribute("data-gathering");
-            setPaused(value => !value);
-          }}>{paused ? <Play size={16} /> : <Pause size={16} />}</button>
-        </div>}
-      </div>
-    </OverlayPortal>
-    {item && <FloatingWordCard key={item.id} item={item} canFeed={!disabled && cookies.some(cookie => cookie.id === item.id)}
-      onClose={() => setActiveId(null)} onFeed={() => { const cookie = cookies.find(row => row.id === item.id); if (cookie) feed(cookie); }} />}
-  </>;
+  return <OverlayPortal>
+    <div ref={field} className={styles.field} data-floating-field="" data-mode={mode} data-paused={paused}
+      data-crossing={crossing ? "true" : undefined}
+      inert={mode !== "rest" || asking !== null} aria-hidden={mode !== "rest" || undefined}>
+      <canvas ref={setCapsuleCanvas} className={styles.capsules} data-capsule-canvas="" aria-hidden="true" />
+      {visible.map(cookie => <button type="button" key={cookie.id}
+        ref={node => { if (node) buttons.current.set(cookie.id, node); else buttons.current.delete(cookie.id); }}
+        className={styles.cookie} data-yumi-cookie="" data-floating-cookie={cookie.id}
+        data-hint={cookie.id === hintId ? "feed" : undefined} data-resting={cookie.restsUntil && cookie.id !== asking ? "" : undefined}
+        data-tone={variantFor(cookie.id) % 4} data-depth={variantFor(cookie.id) > 6 ? "back" : "front"}
+        style={{ "--size": `${SIZES[variantFor(cookie.id)]}px` } as CSSProperties}
+        aria-label={cookie.word}
+        onPointerDown={event => {
+          if (event.isPrimary === false || event.button !== 0 || drag.current) return;
+          suppressClick.current = null;
+          event.currentTarget.setPointerCapture?.(event.pointerId);
+          drag.current = { id: event.pointerId, cookie, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY, time: performance.now(), moved: false };
+          field.current?.setAttribute("data-dragging", "true");
+        }}
+        onLostPointerCapture={event => {
+          if (drag.current?.id !== event.pointerId) return;
+          drag.current = null;
+          field.current?.removeAttribute("data-dragging");
+          stageRef.current?.dispatchEvent(new CustomEvent("yumi-cookie-gaze", { detail: null }));
+        }}
+        onClick={event => {
+          if (event.detail !== 0 && suppressClick.current === cookie.id) { suppressClick.current = null; return; }
+          /* Over one of her little ones a tap is for it, the pet's close-up
+             (YumiRingOverlay, yumi-piece-tap; Chi, 2026-12-13). A key on
+             the capsule is for its word. */
+          const tap = new CustomEvent("yumi-piece-tap", { cancelable: true, detail: { x: event.clientX, y: event.clientY } });
+          if (event.detail !== 0 && stageRef.current && !stageRef.current.dispatchEvent(tap)) return;
+          give(cookie);
+        }}>
+        <span aria-hidden="true">{cookieGlyph(cookie, cookie.type === "zhuyin"
+          ? phoneticsFor({ text: cookie.sourceText, language: cookie.language })?.zhuyin
+          : null)}</span>
+      </button>)}
+      <span className={styles.gatherRipple} aria-hidden="true" />
+      {visible.length > 0 && <div className={styles.controls} data-yumi-protected="">
+        <button type="button" className={styles.icon} aria-label={paused ? copy.resume : copy.pause} aria-pressed={paused} onClick={() => {
+          clearTimeout(gatherTimer.current);
+          gather.current = null;
+          field.current?.removeAttribute("data-gathering");
+          setPaused(value => !value);
+        }}>{paused ? <Play size={16} /> : <Pause size={16} />}</button>
+      </div>}
+    </div>
+  </OverlayPortal>;
 }

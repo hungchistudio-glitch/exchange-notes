@@ -53,7 +53,7 @@ import styles from "./CoachLight.module.css";
    above every key outside it, and a key under it cannot be pressed. So
    while one is open only the targets inside it count, and the light rises
    over it; with none inside, it goes dark rather than glow through the
-   backdrop (Chi, 2026-10-18: Save in the search sheet, "Feed Yumi" on a
+   backdrop (Chi, 2026-10-18: Save in the search sheet, the key on a
    cookie's card). The card, which it otherwise keeps clear of and goes
    dark with, is under the dialog and left out of it. A `tag` beside the
    lock then says in a few words what the card would: a heads-up label, on
@@ -262,7 +262,7 @@ export default function CoachLight({ targets, avoid, done = false, tag }: CoachL
       element.dataset.tagSide = halo.top < TAG_ROOM ? "below" : "above";
 
       /* Centred over the key, unless that would run it off the screen — a
-         key near the edge, like "Feed Yumi" in a cookie's card. Then it
+         key near the edge, like one in a cookie's card. Then it
          slides in, and its leader line still meets the key. */
       const label = element.querySelector<HTMLElement>("[data-coach-tag]");
       if (label) {

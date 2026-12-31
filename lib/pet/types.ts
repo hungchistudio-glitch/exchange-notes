@@ -68,4 +68,10 @@ export type Cookie = {
   // queue counts it: everything would be, and a signal everything has is not
   // a signal.
   reviewDue: boolean;
+  /**
+   * Only on a word forgotten a few minutes ago: when it is asked again. Its
+   * capsule rests until then, dimmed, and opens to be read and not to be fed
+   * (Chi, 2026-12-30: 忘了，膠囊浮回去，十分鐘後再來; lib/pet/capsules.ts).
+   */
+  restsUntil?: string;
 };

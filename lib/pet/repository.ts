@@ -58,20 +58,22 @@ export async function getOrCreatePetState(
  *
  * Feeding is now continuous — a hand can put four cookies in Yumi's mouth
  * inside a second — so the tray has to update from this, immediately, rather
- * than from whatever the network eventually agrees to. Pure and idempotent:
- * feeding the same word twice is the same state, which is what makes it safe
- * to call from an optimistic path that may also be replayed.
+ * than from whatever the network eventually agrees to.
+ *
+ * Every mouthful counts, the same word's too: a word is a capsule again
+ * whenever its day comes (Chi, 2026-12-30; lib/pet/capsules.ts), and until
+ * then a word eaten once changed nothing, not even when she was last fed.
+ * What must not count twice is one release told twice, and that is
+ * useFeedPersistence's to know: only it can tell one from the other.
  */
 export function applyFedCookie(current: PetState, wordId: string): PetState {
-  if (current.fed_word_ids.includes(wordId)) {
-    return current;
-  }
-
   const now = new Date().toISOString();
 
   return {
     ...current,
-    fed_word_ids: [...current.fed_word_ids, wordId],
+    fed_word_ids: current.fed_word_ids.includes(wordId)
+      ? current.fed_word_ids
+      : [...current.fed_word_ids, wordId],
     total_cookies_fed: current.total_cookies_fed + 1,
     last_fed_at: now,
     updated_at: now,

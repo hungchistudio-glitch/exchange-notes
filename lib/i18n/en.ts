@@ -556,7 +556,7 @@ const english: TranslationDictionary = {
           tag: "Save it",
         },
         feed: {
-          body: "These are the letter capsules your saved words earn. Drag one onto me to feed me, or tap it and press “Feed Yumi”. It costs no energy capsules.",
+          body: "Inside these letter capsules are the words waiting for you. Drag one onto me, or tap it: I’ll ask what it means first, and eat the ones you remember. It costs no energy capsules.",
         },
         voice: {
           body: "When you’d rather not type, press the microphone in the search field and say a word.",
@@ -2342,7 +2342,8 @@ const english: TranslationDictionary = {
       summaryStreak: "{count} day streak",
       summaryStreakOne: "{count} day streak",
       cookieTrayEmpty: "Add a word to earn Yumi a letter capsule.",
-      reviewNeedsWord: "Feed me a word first, then we can review!",
+      trayAllFed: "All fed. Words come back as they fall due.",
+      reviewNeedsWord: "Give me a word first, then we can review!",
       cookieTrayHint: "Drag a letter capsule onto Yumi",
       cookieTrayMore: "+{count} more",
       feedAriaLabel: "Feed {word} to Yumi",
@@ -2708,6 +2709,18 @@ const english: TranslationDictionary = {
     },
   },
 
+  capsules: {
+    title: "Feeding Yumi",
+    think: "Think of what it means",
+    reveal: "See the answer",
+    answers: "Did it come back to you?",
+    forgot: "I forgot",
+    remembered: "I remember",
+    resting: "You just missed this one. It comes back {when}.",
+    openWord: "Open word",
+    notSaved: "That wasn’t saved, so the capsule is back.",
+  },
+
   scanner: {
     back: "Back to the deck",
 
@@ -2980,7 +2993,7 @@ const english: TranslationDictionary = {
         game: { title: "Play one round", line: "Win or lose, it counts." },
         egg: { title: "Visit the egg in the shop", line: "It hatches with the words you save." },
         note: { title: "Write a short note", line: "One sentence is fine." },
-        feed: { title: "Feed Yumi a letter capsule", line: "Drag one to her on the home screen." },
+        feed: { title: "Feed Yumi a letter capsule", line: "Drag one to her on the home screen. She eats the words you remember." },
       },
     },
   },

@@ -9,6 +9,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
+import type { AskCapsule } from "@/components/pet/useCapsuleQuestion";
 import usePhonetics from "@/hooks/usePhonetics";
 import { cookieGlyph, cosmicCoreTone } from "@/lib/pet/moodEngine";
 import type { Cookie, CookieType } from "@/lib/pet/types";
@@ -22,10 +23,14 @@ type MascotCopy = TranslationDictionary["vocabulary"]["mascot"];
 type CookieTrayProps = {
   cookies: Cookie[];
   yumiZoneRef: RefObject<HTMLDivElement | null>;
+  /**
+   * Given one, she asks its word before she eats it (Chi, 2026-12-30: 餵食就是
+   * 複習 · 嘴邊先問一次; components/pet/useCapsuleQuestion.tsx). It waits at
+   * her mouth meanwhile.
+   */
+  ask: AskCapsule;
   onFeed: (cookie: Cookie) => void;
-  onFeedStart?: (cookie: Cookie) => void;
   feedTargetRef?: RefObject<HTMLElement | null>;
-  disabled?: boolean;
   copy: MascotCopy;
   maxVisible?: number;
   hideHint?: boolean;
@@ -52,28 +57,18 @@ type CookieTrayProps = {
    * opts out; the vocabulary page's full tray is where the inventory lives.
    */
   expandable?: boolean;
+  /** What an empty tray says; nothing, for a screen that says so itself (the library's line under Yumi). */
+  emptyText?: string;
   /**
-   * Draws nothing when the tray is empty, for a screen that says so itself
-   * (the library's line under Yumi).
+   * Set out by the screen itself instead of in a row (Cosmic's Home, round
+   * her: components/cosmic/DeckCapsules.tsx): the middle of each one shown,
+   * in px of the box the tray is laid in. One without a place is not there.
    */
-  hideEmpty?: boolean;
-  /*
-   * Float the cookies around the 3D Yumi instead of stacking them in a row.
-   *
-   * The Standard Mode home screen hides the whole 2D stage behind the live
-   * WebGL scene, and this tray is inside that stage — so the cookies were
-   * still in the document, still reachable by her lunge, and invisible. She
-   * spent the day reaching for biscuits nobody could see.
-   *
-   * The tray stays where it is rather than moving into the overlay, because
-   * everything it needs — the pet state, the feeding sequence, the economy,
-   * the widget bridge — is in the stage with it. It finds her through two
-   * custom properties the scene's frame loop writes on the stage element.
-   */
-  orbit?: boolean;
+  places?: readonly (Readonly<{ x: number; y: number }> | null)[];
 };
 
-const DEFAULT_VISIBLE_LIMIT = 8;
+/** How many the library's tray shows before it is opened out. */
+export const TRAY_PLACES = 8;
 const DRAG_THRESHOLD = 10;
 
 /*
@@ -128,7 +123,7 @@ function coreAriaLabel(copy: MascotCopy, cookie: Cookie) {
     .replace("{state}", state);
 }
 
-type GhostPhase = "pending" | "dragging" | "releasing" | "returning";
+type GhostPhase = "pending" | "dragging" | "asking" | "eaten" | "returning";
 
 /*
  * One cookie between the tray and Yumi's mouth.
@@ -157,9 +152,12 @@ type Ghost = {
 };
 
 // How long to wait for a flight's transition before settling it anyway. These
-// sit just past the CSS durations (0.5s for the feed, 0.3s for the return).
-const FEED_FLIGHT_MS = 700;
+// sit just past the CSS durations (0.22s into her mouth, 0.3s for the return).
+const EATEN_MS = 300;
 const RETURN_FLIGHT_MS = 520;
+/* Where one waits while she asks: in front of her mouth, off to the open side
+   of her C, so the mouth it is for is still seen. */
+const BESIDE_HER_MOUTH = { x: 30, y: 2 };
 // With transitions off there is nothing to wait for, and 700ms of nothing is
 // exactly the stall the reduced-motion path is supposed to avoid.
 const REDUCED_FLIGHT_MS = 60;
@@ -175,19 +173,18 @@ function prefersReducedMotion() {
 export default function CookieTray({
   cookies,
   yumiZoneRef,
+  ask,
   onFeed,
-  onFeedStart,
   feedTargetRef,
-  disabled,
   copy,
-  maxVisible = DEFAULT_VISIBLE_LIMIT,
+  maxVisible = TRAY_PLACES,
   hideHint = false,
-  orbit = false,
   onDragPoint,
   cosmic = false,
   onAttractChange,
   expandable = true,
-  hideEmpty = false,
+  emptyText,
+  places,
 }: CookieTrayProps) {
   const [ghosts, setGhosts] = useState<Ghost[]>([]);
   const [expanded, setExpanded] = useState(false);
@@ -236,6 +233,8 @@ export default function CookieTray({
   }
 
   const liveDrag = ghosts.find((ghost) => ghost.phase === "dragging") ?? null;
+  /** The one she looks at: in the hand, or waiting at her mouth while she asks. */
+  const watched = liveDrag ?? ghosts.find((ghost) => ghost.phase === "asking") ?? null;
   /*
    * Yumi's eyes follow the cookie, and this is reported by value.
    *
@@ -247,8 +246,8 @@ export default function CookieTray({
    * keeping up with it. Depending on the coordinates means this fires when
    * the cookie actually moves and not once per render.
    */
-  const dragX = liveDrag?.x ?? null;
-  const dragY = liveDrag?.y ?? null;
+  const dragX = watched?.x ?? null;
+  const dragY = watched?.y ?? null;
   const onDragPointRef = useRef(onDragPoint);
   const onAttractChangeRef = useRef(onAttractChange);
 
@@ -339,7 +338,7 @@ export default function CookieTray({
     const ghost = ghostsRef.current.find((entry) => entry.id === id);
     updateGhosts((prev) => prev.filter((entry) => entry.id !== id));
 
-    if (!ghost || ghost.phase !== "releasing") return;
+    if (!ghost || ghost.phase !== "eaten") return;
 
     const fedId = ghost.cookie.id;
     const recentlyFed = recentlyFedRef.current;
@@ -351,16 +350,16 @@ export default function CookieTray({
   }
 
   // Second half of a release: on the next frame, move the ghost's target
-  // position — Yumi's mouth for a feed, the slot it came from for a cancel —
-  // so the CSS transition on the ghost animates it there, then settle when
-  // that finishes.
-  function beginFlight(id: number, phase: "releasing" | "returning") {
+  // position — into Yumi's mouth for a feed, the slot it came from for a
+  // cancel — so the CSS transition on the ghost animates it there, then settle
+  // when that finishes.
+  function beginFlight(id: number, phase: "eaten" | "returning") {
     const raf = requestAnimationFrame(() => {
       const ghost = ghostsRef.current.find((entry) => entry.id === id);
       if (!ghost || ghost.phase !== phase) return;
 
       const destination =
-        phase === "releasing"
+        phase === "eaten"
           ? feedPoint()
           : { x: ghost.originX, y: ghost.originY };
 
@@ -378,18 +377,43 @@ export default function CookieTray({
       () => finishFlight(id),
       prefersReducedMotion()
         ? REDUCED_FLIGHT_MS
-        : phase === "releasing"
-          ? FEED_FLIGHT_MS
+        : phase === "eaten"
+          ? EATEN_MS
           : RETURN_FLIGHT_MS,
     );
 
     flightTimersRef.current.set(id, { raf, fallback });
   }
 
+  /*
+   * Given to her: it flies to her mouth and waits there while she asks its
+   * word. Remembered, it goes in, and only then is it eaten; forgotten, or
+   * not answered, it travels home like one let go in the wrong place.
+   */
+  function offer(id: number, cookie: Cookie) {
+    const mouth = feedPoint();
+    const beside = mouth && { x: mouth.x + BESIDE_HER_MOUTH.x, y: mouth.y + BESIDE_HER_MOUTH.y };
+
+    haptic(18);
+    if (beside) {
+      // From where it was let go, on the next frame, or there is no journey.
+      requestAnimationFrame(() => {
+        if (ghostsRef.current.some((ghost) => ghost.id === id && ghost.phase === "asking")) {
+          patchGhost(id, beside);
+        }
+      });
+    }
+
+    ask(cookie, (eaten) => {
+      const phase = eaten ? "eaten" : "returning";
+      patchGhost(id, { phase });
+      beginFlight(id, phase);
+    }, beside);
+  }
+
   // On release: either let go inside Yumi's zone, or a plain tap (never
-  // dragged past the threshold) — both count as feeding, and both play the
-  // same "fly to Yumi" transition for a consistent, satisfying finish. A drag
-  // released anywhere else travels back to where it came from.
+  // dragged past the threshold) — both give it to her, and both fly to her
+  // mouth. A drag released anywhere else travels back to where it came from.
   function releaseGhost(ghost: Ghost, clientX: number, clientY: number) {
     if (ghost.phase === "dragging" && !isOverYumi(clientX, clientY)) {
       /*
@@ -411,23 +435,20 @@ export default function CookieTray({
       return;
     }
 
-    haptic(18);
-    onFeedStart?.(ghost.cookie);
     patchGhost(ghost.id, {
       x: ghost.phase === "dragging" ? clientX : ghost.originX,
       y: ghost.phase === "dragging" ? clientY : ghost.originY,
-      phase: "releasing",
+      phase: "asking",
       attracted: false,
       pointerId: null,
     });
-    beginFlight(ghost.id, "releasing");
+    offer(ghost.id, ghost.cookie);
   }
 
   function handlePointerDown(
     event: React.PointerEvent<HTMLButtonElement>,
     cookie: Cookie,
   ) {
-    if (disabled) return;
     // One hand at a time. A second contact landing mid-drag would fight the
     // first for Yumi's gaze and for the attraction zone. Read from the ref,
     // not from rendered state: two presses can land in the same batch.
@@ -515,11 +536,9 @@ export default function CookieTray({
   /*
    * Interrupted, not dropped.
    *
-   * This used to delete the drag outright. That is fine while nothing has been
-   * promised, but a cancel arriving after the feed had been announced left
-   * Yumi mouth-open, waiting for a cookie that had ceased to exist, with the
-   * tray disabled off exactly that wait — a lock that lasted until reload.
-   * Sending it home is a complete outcome from any phase.
+   * This used to delete the drag outright, which could leave Yumi waiting,
+   * mouth open, for a cookie that had ceased to exist. Sending it home is a
+   * complete outcome from any phase.
    */
   function handleDragCancel(event: PointerEvent) {
     const ghost = heldGhost(event.pointerId);
@@ -533,15 +552,6 @@ export default function CookieTray({
     beginFlight(ghost.id, "returning");
   }
 
-  /*
-   * The window listeners, attached the instant a finger goes down.
-   *
-   * Deliberately imperative rather than an effect keyed on "is something being
-   * dragged": an effect only runs after React has committed, so every pointer
-   * event between the press and that commit would be missed — and the press is
-   * exactly when the gesture starts. Attaching here means the drag is being
-   * listened for before `pointerdown` has even finished returning.
-   */
   /*
    * The window listeners, attached the instant a finger goes down.
    *
@@ -654,7 +664,6 @@ export default function CookieTray({
     event: React.MouseEvent<HTMLButtonElement>,
     cookie: Cookie,
   ) {
-    if (disabled) return;
     // Still in the air from this same gesture's pointer release.
     if (ghostsRef.current.some((ghost) => ghost.cookie.id === cookie.id)) return;
     /*
@@ -670,7 +679,6 @@ export default function CookieTray({
     const originY = rect.top + rect.height / 2;
     const id = ghostSeqRef.current++;
 
-    onFeedStart?.(cookie);
     updateGhosts((prev) => [
       ...prev,
       {
@@ -681,11 +689,11 @@ export default function CookieTray({
         originY,
         x: originX,
         y: originY,
-        phase: "releasing",
+        phase: "asking",
         attracted: false,
       },
     ]);
-    beginFlight(id, "releasing");
+    offer(id, cookie);
   }
 
   /*
@@ -749,15 +757,11 @@ export default function CookieTray({
 
   const slotClass = cosmic ? styles.slot : styles.cookie;
   const hint = cosmic ? copy.coreTrayHint : copy.cookieTrayHint;
-  const empty = cosmic ? copy.coreTrayEmpty : copy.cookieTrayEmpty;
 
   return (
-    <div
-      className={`${styles.wrap} ${orbit ? styles.orbit : ""}`}
-      data-cosmic={cosmic ? "true" : "false"}
-    >
+    <div className={styles.wrap} data-cosmic={cosmic ? "true" : "false"} data-set-out={places ? "" : undefined}>
       {visible.length === 0 ? (
-        hideEmpty ? null : <p className={styles.empty}>{empty}</p>
+        emptyText ? <p className={styles.empty}>{emptyText}</p> : null
       ) : (
         <>
           <div className={styles.tray}>
@@ -765,6 +769,8 @@ export default function CookieTray({
               const lifted = ghosts.some(
                 (ghost) => ghost.cookie.id === cookie.id,
               );
+              const place = places?.[index];
+              if (places && !place) return null;
 
               return (
                 <button
@@ -774,7 +780,7 @@ export default function CookieTray({
                      A data hook rather than a ref, because the tray is shared
                      with screens that have no 3D Yumi on them. */
                   data-yumi-cookie=""
-                  disabled={disabled}
+                  data-resting={cookie.restsUntil ? "" : undefined}
                   aria-label={
                     cosmic
                       ? coreAriaLabel(copy, cookie)
@@ -784,6 +790,7 @@ export default function CookieTray({
                   className={`${slotClass} ${
                     cosmic ? "" : styles[`cookie--${cookie.type}`]
                   } ${lifted ? styles.cookieHidden : ""}`}
+                  style={place ? ({ "--at-x": `${place.x}px`, "--at-y": `${place.y}px` } as CSSProperties) : undefined}
                   onPointerDown={(event) => handlePointerDown(event, cookie)}
                   onClick={(event) => handleClick(event, cookie)}
                 >
@@ -836,11 +843,13 @@ export default function CookieTray({
                   className={`${cosmic ? styles.ghostCore : styles.ghost} ${
                     cosmic ? "" : styles[`cookie--${ghost.cookie.type}`]
                   } ${
-                    ghost.phase === "releasing"
-                      ? styles.ghostFlying
-                      : ghost.phase === "returning"
-                        ? styles.ghostReturning
-                        : styles.ghostDragging
+                    ghost.phase === "asking"
+                      ? styles.ghostAsking
+                      : ghost.phase === "eaten"
+                        ? styles.ghostEaten
+                        : ghost.phase === "returning"
+                          ? styles.ghostReturning
+                          : styles.ghostDragging
                   }`}
                   data-attracted={ghost.attracted ? "true" : "false"}
                   /*
@@ -863,7 +872,7 @@ export default function CookieTray({
                     } as CSSProperties
                   }
                   onTransitionEnd={(event) => {
-                    if (ghost.phase !== "releasing" && ghost.phase !== "returning") {
+                    if (ghost.phase !== "eaten" && ghost.phase !== "returning") {
                       return;
                     }
 
@@ -885,7 +894,7 @@ export default function CookieTray({
                   {face(
                     ghost.cookie,
                     0,
-                    ghost.phase === "releasing"
+                    ghost.phase === "eaten"
                       ? "absorbing"
                       : ghost.attracted
                         ? "attracted"
