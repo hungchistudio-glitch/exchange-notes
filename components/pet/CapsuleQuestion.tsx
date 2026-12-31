@@ -156,6 +156,9 @@ function Question({ asked, onAnswer, onGone }: { asked: AskedCapsule; onAnswer: 
   const told = revealedAt !== null || resting !== null;
   const motion = useSheetMotion({ onClose: onGone });
   const changedKeys = useChangedKeys(told);
+  /* Nor does the second tap of a double tap on the capsule put away what has
+     just come up over it. */
+  const justCome = useChangedKeys(true);
   const titleId = useId();
   const wordId = useId();
   const meaningRef = useRef<HTMLDivElement>(null);
@@ -186,7 +189,7 @@ function Question({ asked, onAnswer, onGone }: { asked: AskedCapsule; onAnswer: 
 
   return (
     <OverlayPortal>
-      <div className={styles.modal} style={mouth ? { "--at-x": `${mouth.x}px`, "--at-y": `${mouth.y}px` } as CSSProperties : undefined}>
+      <div className={styles.modal} style={mouth ? { "--at-x": `${mouth.x}px`, "--at-y": `${mouth.y}px` } as CSSProperties : undefined} {...justCome}>
         <div className={`${styles.veil} ${motion.backdropClassName}`} {...motion.backdropProps} onClick={motion.requestClose} />
         <section
           className={`${styles.card} ${motion.panelClassName}`}

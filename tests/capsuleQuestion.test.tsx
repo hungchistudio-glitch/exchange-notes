@@ -62,6 +62,13 @@ function home(save: SaveAnswer = async (word, grade) => ({ update: nextReview(wo
 const card = () => screen.getByRole("dialog");
 const reveal = () => fireEvent.click(screen.getByRole("button", { name: copy.reveal }));
 const answer = (name: string) => fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${name}`) }));
+/** A finger on it, at that time (performance.now()). */
+const tap = (on: Element, at: number) => {
+  const down = new Event("pointerdown", { bubbles: true });
+  Object.defineProperty(down, "timeStamp", { value: at });
+  fireEvent(on, down);
+  fireEvent.click(on);
+};
 
 beforeEach(() => { vi.mocked(speak).mockClear(); });
 afterEach(() => { vi.restoreAllMocks(); });
@@ -220,17 +227,25 @@ describe("what a capsule at her mouth asks", () => {
     const done = await give(0);
     reveal();
     const good = screen.getByRole("button", { name: /^I remember/ });
-    const tap = (after: number) => {
-      const down = new Event("pointerdown", { bubbles: true });
-      Object.defineProperty(down, "timeStamp", { value: performance.now() + after });
-      fireEvent(good, down);
-      fireEvent.click(good);
-    };
-    tap(0);
+    tap(good, performance.now());
     expect(done).not.toHaveBeenCalled();
-    tap(600);
+    tap(good, performance.now() + 600);
     expect(done).toHaveBeenCalledExactlyOnceWith(true);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  /* And one on the capsule itself: its second tap comes down on the veil, and
+     the card was gone as soon as it had come. */
+  it("is not put away by the second tap of a double tap on the capsule", async () => {
+    const { give } = home();
+    const first = performance.now();
+    const done = await give(0);
+    const veil = card().previousElementSibling!;
+    tap(veil, first + 120);
+    expect(card()).toHaveAttribute("data-closing", "false");
+    tap(veil, performance.now() + 600);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(done).toHaveBeenCalledExactlyOnceWith(false);
   });
 });
 
