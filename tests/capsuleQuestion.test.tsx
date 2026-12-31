@@ -129,6 +129,30 @@ describe("what a capsule at her mouth asks", () => {
     expect(row(0)).toEqual(reviewWords[0]);
   });
 
+  /* The card is there a moment longer as it leaves, and so are its keys: a
+     quick second tap was a second review, or forgot what she had just eaten. */
+  it("hears one answer, and none once the card is being put away", async () => {
+    const { give, saved, row } = home();
+    const done = await give(0);
+    reveal();
+    answer(copy.remembered);
+    answer(copy.remembered);
+    answer(copy.forgot);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(done).toHaveBeenCalledExactlyOnceWith(true);
+    expect(saved).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: reviewWords[0].id }), "good");
+    expect(row(0)).toMatchObject({ review_count: 1, last_review_grade: "good" });
+
+    const letGo = await give(1);
+    reveal();
+    fireEvent.click(screen.getByRole("button", { name: english.common.close }));
+    answer(copy.remembered);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(letGo).toHaveBeenCalledExactlyOnceWith(false);
+    expect(saved).toHaveBeenCalledTimes(1);
+    expect(row(1)).toEqual(reviewWords[1]);
+  });
+
   it("not saved: the word is as it was, a capsule again, and the reader is told", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { give, row } = home(async () => { throw new Error("refused"); });

@@ -41,7 +41,8 @@ export type AskedCapsule = {
   /** The word as it was when she asked: answering it changes the row under the card. */
   item: VocabularyItem;
   mouth: Point | null;
-  done: (eaten: boolean) => void;
+  /** True for the first who says it, and only that one is heard: none is once the card is being put away. */
+  done: (eaten: boolean) => boolean;
 };
 
 type Card = typeof import("./CapsuleQuestion").default;
@@ -108,9 +109,10 @@ export default function useCapsuleQuestion({ items, updateItem, save }: {
       item,
       mouth,
       done: (eaten) => {
-        if (heard) return;
+        if (heard) return false;
         heard = true;
         done(eaten);
+        return true;
       },
     };
     put(next);

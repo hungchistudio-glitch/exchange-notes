@@ -88,7 +88,10 @@ export default function CapsuleQuestion({ asked, rows, updateItem, save = gradeC
     const moved = nextReview(item, grade);
     const before = Object.fromEntries(Object.keys(moved).map((key) => [key, item[key as keyof VocabularyItem]]));
 
-    done(grade !== "again");
+    /* One answer each. The card is there a moment longer as it leaves, and a
+       second tap still finds its keys: the word would be answered twice, or
+       eaten and forgotten at once. */
+    if (!done(grade !== "again")) return;
     updateItem({ ...row(), ...moved });
 
     /* What it pays is said here, at her mouth, and not by the card at the top. */
