@@ -35,7 +35,7 @@ import { reducedMotion, takeFullArrival } from "@/lib/discover/newsWindDay";
 import { deviceTilt, watchDeviceMotion } from "@/lib/home/deviceMotion";
 import { fill, plural } from "@/lib/i18n/format";
 import { getLanguage, type LanguageCode } from "@/lib/languages";
-import { searchPersonal } from "@/lib/lexicon/personal";
+import { searchPersonal, spellAhead } from "@/lib/lexicon/personal";
 import { decodeElement, decodeElements } from "@/lib/motion/pageArrival";
 import { readOutbox, subscribeToOutbox } from "@/lib/offline/vocabulary";
 import { ROUND_CARDS } from "@/lib/review/today";
@@ -285,6 +285,20 @@ export default function WordSculpture({
      turns, so the word is always read where it is, never a blank strip. */
   const calloutRef = useRef<HTMLDivElement | null>(null);
   const calloutBoxRef = useRef<HTMLDivElement | null>(null);
+  /** The panel's own size, told by the browser as it changes. */
+  const calloutSize = useRef<{ width: number; height: number } | null>(null);
+  const holdCalloutBox = useCallback((element: HTMLDivElement) => {
+    calloutBoxRef.current = element;
+    const observer = new ResizeObserver(() => {
+      calloutSize.current = { width: element.offsetWidth, height: element.offsetHeight };
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      calloutBoxRef.current = null;
+      calloutSize.current = null;
+    };
+  }, []);
   const leaderRef = useRef<SVGPathElement | null>(null);
   const leaderDotRef = useRef<SVGCircleElement | null>(null);
   const liveRef = useRef<HTMLParagraphElement | null>(null);
@@ -352,12 +366,20 @@ export default function WordSculpture({
         reticle.style.setProperty("--lock-size", `${Math.round(info.lock.size + 14)}px`);
       } else reticle.dataset.on = "false";
     }
+    /* Nothing is measured here once it is known: read after a write, it has the page laid out again on every frame. */
+    const stage = stageRef.current;
+    if (stage && !layoutRef.current) {
+      const keep = [keysRef.current]
+        .filter((element): element is HTMLDivElement => Boolean(element))
+        .map((element) => ({ l: element.offsetLeft, r: element.offsetLeft + element.offsetWidth, t: element.offsetTop, b: element.offsetTop + element.offsetHeight }));
+      layoutRef.current = { width: stage.clientWidth, height: stage.clientHeight, keep };
+    }
+    const layout = layoutRef.current;
     const callout = calloutRef.current;
     const box = calloutBoxRef.current;
-    const host = callout?.parentElement;
-    if (callout && box && host) {
-      const seen = { width: host.clientWidth, height: host.clientHeight - coveredRef.current };
-      const place = info.lock ? placeCallout(info.lock, seen, { width: box.offsetWidth, height: box.offsetHeight }) : null;
+    const panel = calloutSize.current;
+    if (callout && box) {
+      const place = info.lock && layout && panel ? placeCallout(info.lock, { width: layout.width, height: layout.height - coveredRef.current }, panel) : null;
       callout.dataset.on = place ? "true" : "false";
       if (place) {
         box.style.transform = `translate3d(${Math.round(place.x)}px, ${Math.round(place.y)}px, 0)`;
@@ -368,14 +390,6 @@ export default function WordSculpture({
     }
     /* Each group's name, where the stage says, inside it, clear of the keys,
        and never over a name already placed. */
-    const stage = stageRef.current;
-    if (stage && !layoutRef.current) {
-      const keep = [keysRef.current]
-        .filter((element): element is HTMLDivElement => Boolean(element))
-        .map((element) => ({ l: element.offsetLeft, r: element.offsetLeft + element.offsetWidth, t: element.offsetTop, b: element.offsetTop + element.offsetHeight }));
-      layoutRef.current = { width: stage.clientWidth, height: stage.clientHeight, keep };
-    }
-    const layout = layoutRef.current;
     const shown: Array<{ l: number; r: number; t: number; b: number }> = [...(layout?.keep ?? [])];
     const seen = new Set<string>();
     for (const label of [...info.labels].sort((a, b) => b.alpha - a.alpha)) {
@@ -863,6 +877,8 @@ export default function WordSculpture({
     const hits = searchPersonal(words, needle, words.length);
     return filter === null ? hits : [...hits.filter(matches), ...hits.filter((item) => !matches(item))];
   }, [needle, matching, words, filter, matches]);
+  /* Spelt out ahead, once she has come: the first letter is then answered as fast as the next. */
+  useEffect(() => spellAhead(words, 4000), [words]);
   const flyToBest = useEffectEvent(() => {
     putAway();
     setSelected(found[0]?.id ?? null);
@@ -1391,7 +1407,7 @@ export default function WordSculpture({
                       <path ref={leaderRef} d="" />
                       <circle ref={leaderDotRef} r="2.5" />
                     </svg>
-                    <div ref={calloutBoxRef} className={styles.calloutBox} data-status={chosen.status}>
+                    <div ref={holdCalloutBox} className={styles.calloutBox} data-status={chosen.status}>
                       <i className={styles.calloutCorner} />
                       <div key={chosen.id}>
                         <p className={styles.calloutWord} lang={getLanguage(sides.wordLang).speechTag} data-callout-word="">{sides.word}</p>

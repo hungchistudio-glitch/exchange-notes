@@ -24,6 +24,14 @@ export const CELL_W = 192;
 export const CELL_H = 80;
 /** Clear on either side, so a word never touches the card's edge, nor the next cell. */
 const MARGIN = 9;
+/**
+ * Every word is written at one size and made smaller by the pen. A new size
+ * has the browser find its faces again among some four hundred: a slow
+ * phone stood still 15 ms for each, all through her arrival (2026-12-31).
+ */
+const SIZE = 42;
+/** Smaller than this it is cut instead. */
+const SMALLEST = 21 / SIZE;
 
 export type Written = { label: string; lang: string };
 
@@ -82,30 +90,30 @@ export function createWordAtlas(
 
   const write = ({ label, lang }: Written) => {
     if (!pen) return;
+    pen.setTransform(1, 0, 0, 1, 0, 0);
     pen.clearRect(0, 0, CELL_W, CELL_H);
-    // Its whole word, never split into code units; smaller to fit, then cut.
-    const face = `${cjkSansFor(label, lang)}, ui-sans-serif, system-ui, sans-serif`;
+    // The Latin face first, as everywhere in the app: a Chinese one gives the apostrophe of aujourd’hui a whole character's width.
+    pen.font = `650 ${SIZE}px "Noto Sans", ${cjkSansFor(label, lang)}, ui-sans-serif, system-ui, sans-serif`;
     const room = CELL_W - MARGIN * 2;
-    let size = 42;
-    pen.font = `650 ${size}px ${face}`;
-    const across = pen.measureText(label).width;
-    if (across > room) {
-      size = Math.max(21, Math.floor((size * room) / across));
-      pen.font = `650 ${size}px ${face}`;
-    }
+    const scale = Math.min(1, Math.max(SMALLEST, room / Math.max(1, pen.measureText(label).width)));
+    // Its whole word, never split into code units; smaller to fit, then cut.
     let letters = Array.from(label);
     let text = label;
-    while (letters.length > 1 && pen.measureText(text).width > room) {
+    while (letters.length > 1 && pen.measureText(text).width * scale > room + 0.5) {
       letters = letters.slice(0, -1);
       text = `${letters.join("")}…`;
     }
     pen.fillStyle = "#fff";
     pen.textAlign = "center";
     pen.textBaseline = "middle";
-    pen.fillText(text, CELL_W / 2, CELL_H / 2 + 1);
+    pen.setTransform(scale, 0, 0, scale, CELL_W / 2, CELL_H / 2 + 1);
+    pen.fillText(text, 0, 0);
     const drawn = pen.getImageData(0, 0, CELL_W, CELL_H).data;
     for (let i = 0; i < cellPixels.length; i += 1) cellPixels[i] = drawn[i * 4 + 3];
   };
+  /* The first thing a page ever draws this way costs a slow phone a fifth of a second:
+     paid here, before she is there to be seen, and not in her first moments (2026-12-31). */
+  write({ label: "Yumi", lang: "en" });
 
   /** An empty cell, else the one longest unwanted; -1 when every one of them is wanted now. */
   const room = () => {

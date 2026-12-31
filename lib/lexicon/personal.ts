@@ -32,13 +32,14 @@ type Ranked = { item: VocabularyItem; rank: number };
 function spellings(item: VocabularyItem): string[] {
   const known = spelt.get(item);
   if (known) return known;
-  const values = [
+  // A card's own two words are among its texts as well: each is spelt once.
+  const values = new Set([
     ...Object.values(item.texts ?? {}),
     item.word,
     item.translation,
-  ];
+  ]);
 
-  const keys = values
+  const keys = [...values]
     .map((value) => matchKey(String(value ?? "")))
     .filter((value) => value.length > 0);
   spelt.set(item, keys);
@@ -47,6 +48,22 @@ function spellings(item: VocabularyItem): string[] {
 
 /** Worked out once for each word: a search asks for them all on every letter typed. A word that changes is another object. */
 const spelt = new WeakMap<VocabularyItem, string[]>();
+
+/**
+ * Works them out before anything is asked, a few milliseconds at a time: for
+ * a thousand words the first letter typed waited a tenth of a second for it
+ * on a slow phone. What it answers with stops it.
+ */
+export function spellAhead(items: readonly VocabularyItem[], afterMs = 0): () => void {
+  let next = 0;
+  const some = () => {
+    const until = performance.now() + 4;
+    while (next < items.length && performance.now() < until) spellings(items[next++]);
+    if (next < items.length) timer = setTimeout(some, 50);
+  };
+  let timer = setTimeout(some, afterMs);
+  return () => clearTimeout(timer);
+}
 
 /**
  * The reader's own words that match, best first.
