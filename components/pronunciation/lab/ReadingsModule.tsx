@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import AudioButton from "@/components/pronunciation/lab/AudioButton";
 import LabScreen from "@/components/pronunciation/lab/LabScreen";
@@ -9,6 +9,7 @@ import { LabEmpty } from "@/components/pronunciation/lab/StateViews";
 import YumiCoach from "@/components/pronunciation/lab/YumiCoach";
 import { usePronunciationLab } from "@/contexts/PronunciationLabContext";
 import useTranslation from "@/hooks/i18n/useTranslation";
+import useBringUp from "@/hooks/useBringUp";
 import usePronunciationPlayback from "@/hooks/pronunciation/usePronunciationPlayback";
 import { fill } from "@/lib/i18n/format";
 import { heteronymsFor, type Heteronym, type HeteronymReading } from "@/lib/pronunciation/heteronyms";
@@ -70,6 +71,8 @@ export default function ReadingsModule() {
   const [current, setCurrent] = useState(0);
   const [chosen, setChosen] = useState<number | null>(null);
   const [score, setScore] = useState(0);
+  const onwardRef = useRef<HTMLDivElement>(null);
+  useBringUp(onwardRef, chosen !== null);
 
   useEffect(() => {
     queueMicrotask(() => setRound(buildRound(heteronymsFor(pack.language))));
@@ -160,14 +163,22 @@ export default function ReadingsModule() {
       backLabel={t.pronunciation.lab.backToLab}
     >
       <div className="space-y-5 pb-8">
-        <YumiCoach pack={pack} state={coachState} size={92} />
-
+        {/* Above her: she is shorter in the quiz, and the keys that switch to it stay put. */}
         {words.length > 0 ? (
           <div className="flex gap-1 rounded-full border border-line bg-white p-1">
             {tab("compare", copy.compare)}
             {tab("quiz", copy.quiz)}
           </div>
         ) : null}
+
+        <YumiCoach
+          pack={pack}
+          state={coachState}
+          size={72}
+          compact
+          trace={mode !== "quiz"}
+          asking={coachState === "listening"}
+        />
 
         {words.length === 0 ? (
           <LabEmpty title={copy.empty} />
@@ -242,7 +253,7 @@ export default function ReadingsModule() {
               </ul>
 
               {chosen !== null ? (
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3" aria-live="polite">
+                <div ref={onwardRef} className="scroll-mb-28 mt-4 flex flex-wrap items-center justify-between gap-3" aria-live="polite">
                   <p className="font-cjk text-[0.875rem] text-ink-strong">
                     {fill(chosen === question.answer ? copy.correct : copy.incorrect, {
                       example: question.heteronym.readings[question.answer].example,

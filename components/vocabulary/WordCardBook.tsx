@@ -35,7 +35,9 @@ import type { VocabularyCollection, VocabularyItem } from "@/lib/types/app";
 import {
   BOOK_PAGES,
   BOOK_RADIUS,
+  FRONT_BOARD,
   SEGMENTS,
+  boardAt,
   bookKeyframes,
   cardColour,
   cardLayout,
@@ -662,6 +664,9 @@ function drawPages(pages: Array<HTMLDivElement | null>, ground: HTMLElement | nu
   }
 }
 
+/** How long the page is still before the shut book on it opens. */
+const STILL_MS = 140;
+
 /** Where the page's arrival is: the stones' stage, while it still holds the page. */
 function arrivalStage(element: HTMLElement | null) {
   for (let node = element?.parentElement; node; node = node.parentElement) {
@@ -694,6 +699,7 @@ export default function WordCardBook({
   const tiltRef = useRef<HTMLDivElement>(null);
   const flashRef = useRef<HTMLSpanElement>(null);
   const groundRef = useRef<HTMLSpanElement>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
   const pagesRef = useRef<Array<HTMLDivElement | null>>([]);
   const lastRound = useRef(BOOK_RADIUS);
   const riffling = useRef(false);
@@ -873,11 +879,17 @@ export default function WordCardBook({
     };
   }, [count, timelines, scriptLights, wheel]);
 
-  /* The book comes together once the page has arrived (Chi: 打開字彙頁動畫
-     定位後書卡從四面八方飛進來組合再一起): when the stones have landed and
-     the book is in view, each page flies in from its own side and settles
-     into place, the nearest first. The pages wait hidden until then, and
-     are shown after a while whatever happens. */
+  /* The book lies shut until the page has arrived and it is seen; then it
+     opens (Chi, 2026-12-01: 書本翻開): the front board and the left-hand
+     pages turned over the spine one after another, the current page
+     uncovered last (openAt).
+
+     It opens once the page is still. The library is longer than a phone,
+     so the book was reached by scrolling: its nine pages were hidden till a
+     third of it was in view, then drawn and turned all in that moment,
+     under the finger still moving the page, which stopped for up to four
+     tenths of a second on a slow phone (2026-12-31). Shut, it is drawn long
+     before it is reached, and moves with the page like everything else. */
   const [assembling, setAssembling] = useState(true);
   useIsomorphicLayoutEffect(() => {
     const book = bookRef.current;
@@ -888,17 +900,16 @@ export default function WordCardBook({
       return;
     }
     let cancelled = false;
+    let seen = false;
+    let still = 0;
+    let patience = 0;
     let observer: IntersectionObserver | null = null;
     let watcher: MutationObserver | null = null;
-    const safety = window.setTimeout(() => setAssembling(false), 9000);
-    const fly = () => {
+    const open = () => {
       if (cancelled) return;
-      window.clearTimeout(safety);
+      stopWaiting();
       const jobs: TransformJob[] = [];
-      /* It opens (Chi, 2026-12-01: 書本翻開): shut on the right, the left-hand
-         pages turned over the spine one after another, the current page
-         uncovered last (openAt). It used to come together from pages flying
-         in from every side. */
+      if (boardRef.current) jobs.push({ element: boardRef.current, delay: 0, duration: 640, at: boardAt });
       pagesRef.current.forEach((page, k) => {
         const wobble = page?.querySelector<HTMLElement>(`.${styles.wobble}`);
         if (wobble) jobs.push({
@@ -908,27 +919,42 @@ export default function WordCardBook({
           at: (t) => openAt(k, t),
         });
       });
-      // Placed away before they are shown, so none is seen in its place first.
-      jobs.forEach((job) => { job.element.style.transform = job.at(0); });
       flushSync(() => setAssembling(false));
+      // Shut still as it is first drawn: the jobs write where each page starts at once.
       stopSettle.current = runTransforms(jobs);
       // A leaf for each page turned over the spine.
       Array.from({ length: BOOK_RADIUS }, (_, n) => n).forEach((n) => window.setTimeout(() => interfaceSounds.leaf(0.5 - n * 0.06), openDelay(n) + 260));
     };
+    const whenStill = () => {
+      window.clearTimeout(still);
+      if (seen) still = window.setTimeout(open, STILL_MS);
+    };
+    /* Any scroller's scroll but the book's own, which is a page being turned. */
+    const onScroll = (event: Event) => { if (event.target !== scrollerRef.current) whenStill(); };
     const whenSeen = () => {
+      window.clearTimeout(patience);
+      watcher?.disconnect();
+      if (cancelled || observer) return;
       observer = new IntersectionObserver((entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        observer?.disconnect();
-        fly();
+        seen = entries[entries.length - 1].isIntersecting;
+        whenStill();
       }, { threshold: 0.3 });
       observer.observe(book);
+      document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    };
+    // An arrival that never says it is over is waited for no longer than this.
+    patience = window.setTimeout(whenSeen, 9000);
+    const stopWaiting = () => {
+      window.clearTimeout(patience);
+      window.clearTimeout(still);
+      observer?.disconnect();
+      watcher?.disconnect();
+      document.removeEventListener("scroll", onScroll, true);
     };
     const stage = arrivalStage(book);
     if (stage) {
       watcher = new MutationObserver(() => {
-        if (stage.hasAttribute("data-stones")) return;
-        watcher?.disconnect();
-        whenSeen();
+        if (!stage.hasAttribute("data-stones")) whenSeen();
       });
       watcher.observe(stage, { attributes: true, attributeFilter: ["data-stones"] });
     } else {
@@ -936,9 +962,7 @@ export default function WordCardBook({
     }
     return () => {
       cancelled = true;
-      window.clearTimeout(safety);
-      observer?.disconnect();
-      watcher?.disconnect();
+      stopWaiting();
     };
   }, []);
 
@@ -1347,7 +1371,9 @@ export default function WordCardBook({
                   stacked edges of what is left to read and what has been read,
                   the stitched spine, and its ribbon. */}
               <span className={styles.cover} data-side="right" style={{ transform: `rotateY(${(pageAngle(BOOK_RADIUS + 0.5) + 6).toFixed(1)}deg)` }} aria-hidden="true" />
-              <span className={styles.cover} data-side="left" style={{ transform: `rotateY(${(pageAngle(-(BOOK_RADIUS + 1.5)) - 6).toFixed(1)}deg)` }} aria-hidden="true" />
+              <div ref={boardRef} className={styles.board} style={assembling ? { transform: boardAt(0) } : undefined} aria-hidden="true">
+                <span className={styles.cover} data-side="left" style={{ transform: FRONT_BOARD }} />
+              </div>
               {Array.from({ length: ghosts(ahead) }, (_, n) => (
                 <span key={`r${n}`} className={styles.edgeSheet} style={{ transform: `rotateY(${(pageAngle(BOOK_RADIUS + 0.5) + 1 + n * 0.8).toFixed(2)}deg)` }} aria-hidden="true" />
               ))}
@@ -1399,7 +1425,7 @@ export default function WordCardBook({
                     onPointerCancel={isCurrent ? () => { if (press.current) window.clearTimeout(press.current.timer); press.current = null; } : undefined}
                     onContextMenu={isCurrent ? (event) => event.preventDefault() : undefined}
                   >
-                    <div className={styles.wobble}>
+                    <div className={styles.wobble} style={assembling ? { transform: openAt(k, 0) } : undefined}>
                       <BookWordCard
                         item={item}
                         index={index}

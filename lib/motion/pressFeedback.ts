@@ -11,6 +11,8 @@
      in a top layer over it, and a soft circle of the thing's own ink grows
      out of the finger inside it and fades. Nothing is inserted into the
      element, so no `overflow` or `position` is changed under anyone.
+     A key that is more than it looks (a disc with its name under it) marks
+     the part that is seen with [data-press-face], and the clip is that.
 
    Skipped: the games, which keep their own feel and sounds; anything inside
    [data-no-press]; text fields; disabled controls; inline text links;
@@ -45,7 +47,8 @@ export function pressTarget(from: EventTarget | null): HTMLElement | null {
   return element;
 }
 
-export function ripple(element: HTMLElement, x: number, y: number) {
+export function ripple(key: HTMLElement, x: number, y: number) {
+  const element = key.querySelector<HTMLElement>("[data-press-face]") ?? key;
   const box = element.getBoundingClientRect();
   if (box.width < 28 || box.height < 20) return;
   /* A whole-screen surface pressed is not a key. */

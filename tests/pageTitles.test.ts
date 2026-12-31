@@ -17,6 +17,7 @@ import zh from "@/lib/i18n/zh-TW";
  */
 const ROUTES: Record<string, string> = {
   "app/(protected)/review/layout.tsx": "navigation.review",
+  "app/(protected)/review/sort/page.tsx": "quickSort.title",
   "app/(protected)/discover/layout.tsx": "navigation.discover",
   "app/(protected)/friends/layout.tsx": "navigation.friends",
   "app/(protected)/profile/layout.tsx": "navigation.settings",

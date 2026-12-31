@@ -1390,6 +1390,7 @@ const traditionalChinese: TranslationDictionary = {
     title: "收聽模式",
     subtitle: "今天要複習的字和新聞，一個接一個念給你聽。",
     sources: "要聽什麼",
+    all: "全部（{count}）",
     words: "單字（{count}）",
     news: "新聞（{count}）",
     wordKind: "單字",
@@ -1644,6 +1645,7 @@ const traditionalChinese: TranslationDictionary = {
         celebrating: "整組都完成了。",
         encouraging: "這個音本來就要練幾次，每個人都是。",
         waiting: "你準備好我就開始。",
+        asking: "仔細聽，再選一個。",
       },
       timeline: {
         title: "發音軌跡",
@@ -2038,7 +2040,6 @@ const traditionalChinese: TranslationDictionary = {
       searching: "搜尋中…",
 
       newConversation: "建立新對話",
-      openConversation: "開啟與 {name} 的對話",
       archived: "封存",
       archivedTitle: "封存",
       archivedSubtitle: "你收起來的對話。",
@@ -2683,6 +2684,28 @@ const traditionalChinese: TranslationDictionary = {
         description: "非常熟悉",
       },
     },
+  },
+  quickSort: {
+    title: "快速分類",
+    intro: "還有 {count} 個字沒看過。一張張滑過去，先挑出早就會的。",
+    hint: "左右滑、往下滑，或按下面的鍵",
+    choices: {
+      learn: { label: "要學", then: "明天先出來" },
+      later: { label: "先不要", then: "先收著" },
+      known: { label: "會了", then: "一個月後確認" },
+    },
+    progress: "已分類的字",
+    undo: "復原",
+    next: "{choice}。下一個：{word}",
+    saveError: "這個字沒存起來，請再試一次。",
+    doneTitle: "都分好了",
+    done: "要學的字明天開始出來，每天最多 {perDay} 個。\n會了的字，一個月後只確認一次。",
+    nothingTitle: "現在沒有要分類的字",
+    nothing: "新存的字，可以在這裡分類。",
+    asideAgain: "再看一次先不要的 {count} 個",
+    otherLanguages: "其他語言還有 {count} 個",
+    backToReview: "回到複習",
+    putBack: "重新分類",
   },
 
   capsules: {

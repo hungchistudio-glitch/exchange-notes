@@ -144,7 +144,6 @@ export default function LabLanding() {
           trace={false}
           state={coachTapped ? "demonstrating" : "idle"}
           onTap={() => setCoachTapped((tapped) => !tapped)}
-          tapLabel={copy.coach.eyebrow}
         />
         </div>
 

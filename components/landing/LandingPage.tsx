@@ -186,7 +186,7 @@ function LandingLanguagePicker({
         className={styles.languageToggle}
         aria-expanded={open}
         aria-controls={menuId}
-        aria-label={`${copy.label}: ${current.endonym}`}
+        aria-label={`${copy.label}: ${current.badge} ${current.endonym}`}
         onClick={() => setOpen(value => !value)}
       >
         <Languages size={15} strokeWidth={1.8} aria-hidden="true" />

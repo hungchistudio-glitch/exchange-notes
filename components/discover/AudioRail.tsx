@@ -94,7 +94,7 @@ export default function AudioRail({
               key={option.value}
               type="button"
               onClick={() => onModeChange(option.value)}
-              aria-label={`${language.endonym} (${language.badge})`}
+              aria-label={`${language.badge}, ${language.endonym}`}
               aria-pressed={active}
               className="hit-44 relative flex h-7 w-7 items-center justify-center rounded-full text-[0.65625rem] font-semibold transition-colors"
               style={{

@@ -10,7 +10,7 @@ export type ReviewAnalytics = {
   retention: number;
   mastered: number;
   weak: number;
-  /** Words answered today that are no longer due: today's queue, cleared. */
+  /** Words answered today that are no longer due: today's queue, cleared. Sorting one is no answer. */
   clearedToday: number;
 };
 
@@ -49,6 +49,7 @@ export function buildReviewAnalytics(items: VocabularyItem[]): ReviewAnalytics {
     ).length,
     clearedToday: items.filter(
       (item) =>
+        (item.review_count ?? 0) > 0 &&
         Boolean(item.last_reviewed_at) &&
         new Date(item.last_reviewed_at as string).toDateString() === today &&
         !isDue(item, now),

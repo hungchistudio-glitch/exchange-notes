@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import YumiFace from "@/components/pronunciation/YumiFace";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import useArticulation from "@/hooks/pronunciation/useArticulation";
+import useHoldBelow from "@/hooks/useHoldBelow";
 import { fill } from "@/lib/i18n/format";
 import { describeMoment, type MomentDescription } from "@/lib/pronunciation/articulationNotes";
 import type { ArticulationTimeline } from "@/lib/pronunciation/articulationTimeline";
@@ -33,6 +34,17 @@ type YumiCoachProps = {
   className?: string;
   /** The pronunciation trace under her. Off on screens that play nothing. */
   trace?: boolean;
+  /**
+   * On an exercise: a row at every width, as on a wide screen. Stacked and
+   * centred, she and the trace filled a phone's first screen, and the
+   * exercise itself began below the dock (2026-12-31).
+   */
+  compact?: boolean;
+  /**
+   * A question by ear is open, and what is playing is its answer: she keeps
+   * her mouth still and says only to listen.
+   */
+  asking?: boolean;
 };
 
 type CoachCopy = ReturnType<typeof useTranslation>["t"]["pronunciation"]["lab"]["coach"];
@@ -103,12 +115,15 @@ function MomentCaption({
   syllable,
   copy,
   announce,
+  compact,
 }: {
   moment: MomentDescription;
   /** The zhuyin syllable the sound is in, for Mandarin. */
   syllable?: string;
   copy: TimelineCopy;
   announce: boolean;
+  /** Beside her rather than under her; and while a word plays, always as tall. */
+  compact: boolean;
 }) {
   const title =
     moment.kind === "shape" && moment.shape
@@ -120,6 +135,8 @@ function MomentCaption({
       ? `${copy.vowel[moment.vowel.height]} · ${copy.vowel[moment.vowel.backness]}`
       : null;
 
+  const aligned = compact ? "justify-start" : "justify-center sm:justify-start";
+
   return (
     <div
       className="mt-1"
@@ -127,7 +144,7 @@ function MomentCaption({
       aria-live={announce ? "polite" : "off"}
       data-moment={moment.kind}
     >
-      <p className="flex flex-wrap items-baseline justify-center gap-x-2 sm:justify-start">
+      <p className={`flex flex-wrap items-baseline gap-x-2 ${aligned}`}>
         {moment.symbol ? (
           <span className="font-phonetic text-xl font-semibold text-ink-strong">
             {syllable ? `${syllable} ` : ""}/{moment.symbol}/
@@ -137,11 +154,13 @@ function MomentCaption({
       </p>
       {where ? <p className="font-cjk mt-0.5 text-xs text-ink-soft">{where}</p> : null}
       {moment.notes.length ? (
-        <ul className="mt-2 flex flex-wrap justify-center gap-1.5 sm:justify-start">
+        /* A moment is a tenth of a second while it plays: one line of these is
+           plenty, and the card does not grow and shrink with every sound. */
+        <ul className={`mt-2 flex gap-1.5 ${compact && !announce ? "flex-nowrap overflow-hidden" : "flex-wrap"} ${aligned}`}>
           {moment.notes.map((note) => (
             <li
               key={note}
-              className="font-cjk rounded-full bg-[#51a7eb]/[0.12] px-2.5 py-1 text-[0.75rem] leading-4 text-ink-strong"
+              className="font-cjk shrink-0 rounded-full bg-[#51a7eb]/[0.12] px-2.5 py-1 text-[0.75rem] leading-4 text-ink-strong"
             >
               {copy.notes[note]}
             </li>
@@ -176,6 +195,8 @@ export default function YumiCoach({
   tapLabel,
   className = "",
   trace: showTrace = true,
+  compact = false,
+  asking = false,
 }: YumiCoachProps) {
   const { t, language } = useTranslation();
   useLabText(language);
@@ -195,8 +216,8 @@ export default function YumiCoach({
   const studying =
     chosen && chosen.id === articulation.id && !articulation.playing ? chosen.step : null;
   const momentIndex = articulation.playing ? articulation.step : studying;
-  const moment = timeline && momentIndex !== null ? timeline.steps[momentIndex] : undefined;
-  const description = timeline && moment ? describeMoment(timeline, moment, pack.language) : null;
+  const moment = !asking && timeline && momentIndex !== null ? timeline.steps[momentIndex] : undefined;
+  const description = showTrace && timeline && moment ? describeMoment(timeline, moment, pack.language) : null;
   const tonal = Boolean(timeline?.utterance.syllables.some((syllable) => syllable.tone !== undefined));
   const syllableText =
     tonal && moment && moment.syllable >= 0
@@ -216,7 +237,15 @@ export default function YumiCoach({
     choose(timeline.steps.findIndex((step) => step.phone === phone));
   };
 
-  const line = message ?? lineFor(state, copy);
+  /* The trace opens above the key that was pressed: what is below stays put. */
+  const traceRef = useRef<HTMLElement>(null);
+  const [drawn, setDrawn] = useState(false);
+  if (timeline && !drawn) setDrawn(true);
+  useHoldBelow(traceRef, compact && showTrace && drawn);
+
+  const aside = compact ? "text-left" : "text-center sm:text-left";
+
+  const line = message ?? (asking ? copy.asking : lineFor(state, copy));
   const instrumentName = localize(pack.yumiCalibration.label, language);
 
   const facePose = moment ? moment.pose : (pose ?? YUMI_IDLE_POSE);
@@ -244,7 +273,7 @@ export default function YumiCoach({
   );
 
   const words = (
-    <div className="min-w-0 flex-1 text-center sm:text-left">
+    <div className={`min-w-0 flex-1 ${aside} ${compact && showTrace ? "flex min-h-[6.25rem] flex-col justify-center" : ""}`}>
       <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-ink-faint">
         {copy.eyebrow}
       </p>
@@ -255,6 +284,7 @@ export default function YumiCoach({
           syllable={syllableText}
           copy={timelineCopy}
           announce={!articulation.playing}
+          compact={compact}
         />
       ) : (
         /*
@@ -270,9 +300,11 @@ export default function YumiCoach({
         </p>
       )}
 
-      <p className="mt-1.5 text-xs text-ink-faint">
-        {fill(copy.calibratedFor, { instrument: instrumentName })}
-      </p>
+      {compact && description ? null : (
+        <p className="mt-1.5 text-xs text-ink-faint">
+          {fill(copy.calibratedFor, { instrument: instrumentName })}
+        </p>
+      )}
     </div>
   );
 
@@ -281,8 +313,8 @@ export default function YumiCoach({
    * Outside the tap target on purpose — its sounds are buttons of their own.
    */
   const trace = (
-    <section aria-label={timelineCopy.title} className="w-full border-t border-black/[0.06] pt-3">
-      <p className="text-center text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-ink-faint sm:text-left">
+    <section ref={traceRef} aria-label={timelineCopy.title} className="w-full border-t border-black/[0.06] pt-3">
+      <p className={`text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-ink-faint ${aside}`}>
         {timelineCopy.title}
       </p>
 
@@ -333,12 +365,12 @@ export default function YumiCoach({
             </button>
           </div>
 
-          <p className="font-cjk mt-2 text-center text-[0.6875rem] text-ink-faint sm:text-left">
+          <p className={`font-cjk mt-2 text-[0.6875rem] text-ink-faint ${aside}`}>
             {timelineCopy.estimated}
           </p>
         </>
       ) : (
-        <p className="font-cjk mt-2 text-center text-xs text-ink-faint sm:text-left">
+        <p className={`font-cjk mt-2 text-xs text-ink-faint ${aside}`}>
           {timelineCopy.empty}
         </p>
       )}
@@ -346,14 +378,16 @@ export default function YumiCoach({
   );
 
   const shell = [
-    "flex w-full flex-col items-center gap-4 rounded-[26px] p-5 text-center ring-1 transition-colors duration-300",
+    `flex w-full flex-col items-center rounded-[26px] text-center ring-1 transition-colors duration-300 ${compact ? "gap-3 p-4" : "gap-4 p-5"}`,
     VERDICT_RING[state] ?? "bg-white ring-black/[0.06]",
     className,
   ]
     .filter(Boolean)
     .join(" ");
 
-  const row = "flex w-full flex-col items-center gap-4 sm:flex-row sm:items-center sm:gap-5 sm:text-left";
+  const row = compact
+    ? "flex w-full items-center gap-4 text-left sm:gap-5"
+    : "flex w-full flex-col items-center gap-4 sm:flex-row sm:items-center sm:gap-5 sm:text-left";
 
   return (
     <div className={shell}>
@@ -361,11 +395,12 @@ export default function YumiCoach({
         <button
           type="button"
           onClick={onTap}
-          aria-label={tapLabel ?? t.pronunciation.yumi.tapToHear}
           className={`${row} rounded-[20px] active:bg-black/[0.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black`}
         >
           {face}
           {words}
+          {/* Named by her line, and then by what a tap does. */}
+          {tapLabel ? <span className="sr-only">{tapLabel}</span> : null}
         </button>
       ) : (
         <div className={row}>

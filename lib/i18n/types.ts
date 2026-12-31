@@ -1411,6 +1411,7 @@ export type TranslationDictionary = {
     title: string;
     subtitle: string;
     sources: string;
+    all: string;
     words: string;
     news: string;
     wordKind: string;
@@ -1648,6 +1649,8 @@ export type TranslationDictionary = {
         celebrating: string;
         encouraging: string;
         waiting: string;
+        /** A question by ear: what plays is its answer, so she only says to listen. */
+        asking: string;
       };
       /**
        * Yumi's articulation timeline (lib/pronunciation/articulationTimeline.ts):
@@ -1948,7 +1951,6 @@ export type TranslationDictionary = {
       searching: string;
 
       newConversation: string;
-      openConversation: string;
       archived: string;
       archivedTitle: string;
       archivedSubtitle: string;
@@ -2624,6 +2626,38 @@ export type TranslationDictionary = {
         description: string;
       };
     };
+  };
+  /** Sorting words never asked: known, to learn, or for later (Chi, 2026-12-31: 快速分類). */
+  quickSort: {
+    title: string;
+    /** On the way in, "{count}" words never asked. */
+    intro: string;
+    /** How to sort, until the first card has been. */
+    hint: string;
+    /** The three keys: what the word is, and what becomes of it. */
+    choices: {
+      learn: { label: string; then: string };
+      later: { label: string; then: string };
+      known: { label: string; then: string };
+    };
+    /** The progress bar's name. */
+    progress: string;
+    undo: string;
+    /** For a screen reader, after a card: "{choice}" and the next "{word}". */
+    next: string;
+    saveError: string;
+    doneTitle: string;
+    /** What happens now, "{perDay}" new words a day. */
+    done: string;
+    nothingTitle: string;
+    nothing: string;
+    /** Once more through the "{count}" put aside. */
+    asideAgain: string;
+    /** "{count}" left in other languages, when one was being sorted. */
+    otherLanguages: string;
+    backToReview: string;
+    /** On a sorted word's own card: back among those to sort. */
+    putBack: string;
   };
 
   /**

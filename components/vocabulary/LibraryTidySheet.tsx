@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronRight, FolderHeart, Languages, X } from "lucide-react";
+import { Check, ChevronRight, FolderHeart, Languages, Layers, X } from "lucide-react";
 import { useCallback, useRef } from "react";
 
 import { Pill } from "@/components/foundation-legacy";
@@ -37,7 +37,7 @@ type QuickFilter = {
 };
 
 /* Where the sheet hands over once it has closed: another sheet, or a page. */
-type Then = "language" | "collections";
+type Then = "language" | "collections" | "quick-sort";
 
 type LibraryTidySheetProps = {
   sortMode: SortMode;
@@ -53,6 +53,9 @@ type LibraryTidySheetProps = {
   languageFilter: readonly LanguageCode[];
   onOpenLanguageFilter: () => void;
   onOpenCollections: () => void;
+  /** How many words have never been asked nor sorted; null when there is nothing to sort. */
+  unsorted: number | null;
+  onOpenQuickSort: () => void;
   onClose: () => void;
 };
 
@@ -66,9 +69,9 @@ type LibraryTidySheetProps = {
    behind the sheet the moment it is chosen; the sheet stays until it is put
    away, so a status and a sort can be set together.
 
-   The language filter and Collections are their own sheet and page, so
-   choosing either puts this one away first and then opens them — one sheet
-   at a time.
+   The language filter, quick sort (Chi, 2026-12-31: 快速分類) and
+   Collections are their own sheet and pages, so choosing one puts this away
+   first and then opens it — one sheet at a time.
    ========================================================= */
 export default function LibraryTidySheet({
   sortMode,
@@ -82,9 +85,11 @@ export default function LibraryTidySheet({
   languageFilter,
   onOpenLanguageFilter,
   onOpenCollections,
+  unsorted,
+  onOpenQuickSort,
   onClose,
 }: LibraryTidySheetProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const search = t.vocabulary.search;
   const language = t.vocabulary.language;
   const thenRef = useRef<Then | null>(null);
@@ -95,7 +100,8 @@ export default function LibraryTidySheet({
     onClose();
     if (then === "language") onOpenLanguageFilter();
     if (then === "collections") onOpenCollections();
-  }, [onClose, onOpenCollections, onOpenLanguageFilter]);
+    if (then === "quick-sort") onOpenQuickSort();
+  }, [onClose, onOpenCollections, onOpenLanguageFilter, onOpenQuickSort]);
 
   const motion = useSheetMotion({ onClose: handleClosed });
 
@@ -246,6 +252,19 @@ export default function LibraryTidySheet({
               </span>
               <span className="flex min-w-0 items-center gap-1 text-[0.8125rem] text-ink-soft">
                 <span className="truncate">{languageValue}</span>
+                <ChevronRight size={16} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
+              </span>
+            </button>
+          ) : null}
+
+          {unsorted !== null ? (
+            <button type="button" onClick={() => closeThen("quick-sort")} className={row} data-tidy-sort="">
+              <span className="flex items-center gap-3">
+                <Layers size={17} strokeWidth={1.8} aria-hidden="true" />
+                {t.quickSort.title}
+              </span>{" "}
+              <span className="flex min-w-0 items-center gap-1 text-[0.8125rem] text-ink-soft">
+                {unsorted > 0 ? <span>{unsorted.toLocaleString(locale)}</span> : null}
                 <ChevronRight size={16} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
               </span>
             </button>

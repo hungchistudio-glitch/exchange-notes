@@ -60,6 +60,24 @@ describe("a day with hundreds of words due", () => {
     expect(screen.queryByRole("button", { name: /Go on with/ })).toBeNull();
   }, 20_000);
 
+  /* Chi, 2026-12-31: 快速分類. */
+  it("offers to sort them first, while more are waiting than a day brings out", async () => {
+    words.due = [...many(13, "old", false), ...many(960, "new", true)];
+    words.all = [...words.due, { ...word("sorted", true), sorted: "later" }];
+    const page = render(<ReviewPage />);
+    const way = await screen.findByRole("link", { name: /^Quick sort/ });
+    expect(way).toHaveTextContent("960 words have never come up yet.");
+    expect(way).toHaveAttribute("href", "/review/sort?from=review");
+    page.unmount();
+
+    // Ten come out today anyway: there is nothing to gain.
+    words.due = many(10, "new", true);
+    words.all = words.due;
+    render(<ReviewPage />);
+    await waitFor(() => expect(screen.getByRole("button", { name: /Start review/ })).toBeEnabled());
+    expect(screen.queryByRole("link", { name: /^Quick sort/ })).toBeNull();
+  });
+
   it("deals free practice twenty at a time too, what has gone unasked longest first", async () => {
     words.due = [];
     words.all = [word("today", false, 9_000), ...many(30, "old", false), word("never", true)];

@@ -7,6 +7,7 @@ import {
   Clock3,
   FolderPlus,
   Gift,
+  Layers,
   Pencil,
   Send,
   Share2,
@@ -23,6 +24,7 @@ import AppButton from "@/components/ui/AppButton";
 import PronunciationBlock from "@/components/pronunciation/PronunciationBlock";
 import VocabularyCopyButton from "@/components/vocabulary/ui/VocabularyCopyButton";
 import { getLanguage } from "@/lib/languages";
+import { sortedAs } from "@/lib/review/quickSort";
 import { getVocabularyCardSides } from "@/lib/vocabulary/cardSides";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { vocabularyImageUrl } from "@/lib/media/imageUrl";
@@ -101,6 +103,7 @@ export default function VocabularyDetailSheet({
   onOpenCollections,
   onEdit,
   onChangeLanguage,
+  onSortAgain,
 }: {
   item: VocabularyItem;
   open: boolean;
@@ -115,12 +118,15 @@ export default function VocabularyDetailSheet({
   onOpenCollections: () => void;
   onEdit: () => void;
   onChangeLanguage: () => void;
+  /** Takes back what was said of the word in quick sort. */
+  onSortAgain: () => void;
 }) {
   const cardImage = vocabularyImageUrl(item);
   const { t, locale, language: interfaceLanguage } = useTranslation();
   const { learningLanguage, supportLanguage } = useDisplayLanguages();
   const sides = getVocabularyCardSides(item, learningLanguage, supportLanguage);
   const detail = t.vocabulary.detail;
+  const sorted = sortedAs(item);
   const motion = useSheetMotion({ open, onClose });
 
   if (!motion.rendered) return null;
@@ -373,6 +379,23 @@ export default function VocabularyDetailSheet({
                 {t.vocabulary.language.change}
               </span>
             </button>
+
+            {/* Never asked, but the reader has said how well they know it (Chi, 2026-12-31: 快速分類).
+                Put aside, it comes out no more: this is the way back. */}
+            {sorted ? (
+              <button
+                type="button"
+                onClick={onSortAgain}
+                data-word-sorted={sorted}
+                className="mt-2 flex min-h-[52px] w-full items-center gap-3 rounded-[18px] bg-black/[0.035] px-3 py-2.5 text-left transition active:scale-[0.99]"
+              >
+                <Layers size={17} strokeWidth={1.8} aria-hidden="true" className="mx-1.5 shrink-0 text-ink-soft" />
+                <span className="min-w-0 flex-1 text-[0.75rem] text-ink-soft">
+                  <span className="font-semibold text-black">{t.quickSort.choices[sorted].label}</span>{` · ${t.quickSort.title}`}
+                </span>{" "}
+                <span className="shrink-0 text-[0.6875rem] font-semibold text-ink-soft">{t.quickSort.putBack}</span>
+              </button>
+            ) : null}
 
             <div className="mt-5 grid grid-cols-4 gap-2">
               <AppButton

@@ -1401,6 +1401,7 @@ const spanish: TranslationDictionary = {
     title: "Escuchar",
     subtitle: "Las palabras de hoy y las noticias, leídas una tras otra.",
     sources: "Qué escuchar",
+    all: "Todo ({count})",
     words: "Palabras ({count})",
     news: "Noticias ({count})",
     wordKind: "Palabra",
@@ -1655,6 +1656,7 @@ const spanish: TranslationDictionary = {
         celebrating: "Serie completa.",
         encouraging: "Este necesita varios intentos. A todo el mundo le pasa.",
         waiting: "Cuando quieras.",
+        asking: "Escucha bien y elige.",
       },
       timeline: {
         title: "Trazo de pronunciación",
@@ -2052,7 +2054,6 @@ const spanish: TranslationDictionary = {
       searching: "Buscando…",
 
       newConversation: "Conversación nueva",
-      openConversation: "Abrir la conversación con {name}",
       archived: "Archivadas",
       archivedTitle: "Archivadas",
       archivedSubtitle: "Conversaciones que has guardado.",
@@ -2706,6 +2707,28 @@ const spanish: TranslationDictionary = {
         description: "Muy fácil",
       },
     },
+  },
+  quickSort: {
+    title: "Clasificación rápida",
+    intro: "Palabras que aún no han salido: {count}. Deslízalas y aparta las que ya sabes.",
+    hint: "Desliza la tarjeta o usa los botones",
+    choices: {
+      learn: { label: "Por aprender", then: "Mañana, primero" },
+      later: { label: "Ahora no", then: "Apartada" },
+      known: { label: "Ya la sé", then: "Se comprueba en un mes" },
+    },
+    progress: "Palabras clasificadas",
+    undo: "Deshacer",
+    next: "{choice}. Siguiente: {word}",
+    saveError: "No se ha podido guardar esa palabra. Inténtalo de nuevo.",
+    doneTitle: "Todo clasificado",
+    done: "Las palabras por aprender salen desde mañana, hasta {perDay} al día.\nLas que ya sabes se comprueban una sola vez, dentro de un mes.",
+    nothingTitle: "Ahora no hay nada que clasificar",
+    nothing: "Aquí podrás clasificar las palabras nuevas que guardes.",
+    asideAgain: "Volver a ver las apartadas ({count})",
+    otherLanguages: "En otros idiomas: {count} más",
+    backToReview: "Volver al repaso",
+    putBack: "Clasificar de nuevo",
   },
 
   capsules: {

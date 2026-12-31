@@ -212,7 +212,16 @@ export default function SwipeActionRow({
          * travelled far enough to move the row, so the guard is in place for
          * the whole of any gesture that turns out to be a swipe.
          */
-        className={`relative z-10 bg-white ${isDragging ? "select-none" : ""}`}
+        /*
+         * A ground only once the row has moved, and in the row's own shape.
+         *
+         * It is there for a row that is itself translucent (an unread
+         * conversation in Yumi Cosmic), so that the actions do not show
+         * through it. Standing behind every row at rest, it was a white
+         * square whose corners showed round the card's own on any page that
+         * is not white (2026-12-31).
+         */
+        className={`relative z-10 ${translateX === 0 ? "" : "rounded-[inherit] bg-white"} ${isDragging ? "select-none" : ""}`}
       >
         {children}
       </div>

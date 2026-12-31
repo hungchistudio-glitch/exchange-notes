@@ -6,6 +6,8 @@ import type {
 import type { ReviewGrade } from "@/types/vocabulary";
 
 export type VocabularyStatus = "new" | "learning" | "mastered";
+/** What the reader said of a word before it was ever asked (lib/review/quickSort.ts). */
+export type SortedAs = "known" | "learn" | "later";
 
 export type VocabularyCategory = "people" | "objects" | "actions" | "other";
 
@@ -97,4 +99,7 @@ export type VocabularyItem = {
   /** What it was last answered with: the weak-spot radar's (lib/review/weakSpots.ts). */
   last_review_grade?: ReviewGrade | null;
   difficulty?: "easy" | "medium" | "hard" | null;
+  /** Sorted before it was ever asked: known, to learn, or for later. Null for one not sorted, or taken back. */
+  sorted_as?: SortedAs | null;
+  sorted_at?: string | null;
 };

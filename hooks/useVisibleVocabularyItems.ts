@@ -98,11 +98,11 @@ export default function useVisibleVocabularyItems({
     }
 
     if (sortMode === "recently-reviewed") {
-      return [...filtered].sort(
-        (a, b) =>
-          new Date(b.last_reviewed_at ?? 0).getTime() -
-          new Date(a.last_reviewed_at ?? 0).getTime(),
-      );
+      /* A word only sorted as known (lib/review/quickSort.ts) has a date too, and no review. */
+      const reviewed = (item: VocabularyItem) =>
+        (item.review_count ?? 0) > 0 ? new Date(item.last_reviewed_at ?? 0).getTime() : 0;
+
+      return [...filtered].sort((a, b) => reviewed(b) - reviewed(a));
     }
 
     if (sortMode === "least-reviewed") {

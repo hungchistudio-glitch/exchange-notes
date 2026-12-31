@@ -35,8 +35,6 @@ export default function ProfileSummaryCard({
     <button
       type="button"
       onClick={onOpen}
-      /* What the card says is part of its name, so it is heard, and can be asked for by voice. */
-      aria-label={[editLabel, displayName, exchangeId ? `@${exchangeId}` : "", loading ? "" : email].filter(Boolean).join(", ")}
       className="settings-profile-card @container flex w-full flex-wrap items-center gap-4 rounded-[18px] border border-black/[0.06] bg-white px-4 py-4 text-left transition-colors duration-100 ease-out hover:bg-black/[0.015] active:bg-black/[0.03]"
     >
       <Avatar src={avatarUrl} fallback={displayName} size="lg" />
@@ -86,6 +84,8 @@ export default function ProfileSummaryCard({
       >
         <Pencil size={15} strokeWidth={1.8} />
       </span>
+      {/* The card is named by what it says, and then by what a tap does. */}
+      <span className="sr-only">{editLabel}</span>
     </button>
   );
 }

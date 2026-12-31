@@ -131,6 +131,7 @@ describe("selectPronunciationWords", () => {
         }),
         vocabularyItem({ id: "weak", word: "perro", texts: { es: "perro" } }),
       ],
+      "en",
       weakProgress,
       { now },
     );
@@ -143,6 +144,7 @@ describe("selectPronunciationWords", () => {
     const targets = selectPronunciationWords(
       spanish,
       [vocabularyItem({ texts: { fr: "chien" }, word_language: "fr", translation_language: "en" })],
+      "en",
       {},
       { now },
     );
@@ -162,6 +164,7 @@ describe("selectPronunciationWords", () => {
           created_at: "2026-01-01T00:00:00Z",
         }),
       ],
+      "en",
       {},
       { now },
     );
@@ -174,7 +177,45 @@ describe("selectPronunciationWords", () => {
       vocabularyItem({ id: `item-${index}`, texts: { es: "perro" }, status: "new" }),
     );
 
-    expect(selectPronunciationWords(spanish, items, {}, { now, limit: 5 })).toHaveLength(5);
+    expect(selectPronunciationWords(spanish, items, "en", {}, { now, limit: 5 })).toHaveLength(5);
+  });
+
+  /* A row holds its word in up to seven languages, and the first of them is
+     whichever was written first: journey was shown to a Chinese reader as
+     viaje, for about half of the words (2026-12-31). */
+  it("says what a word means in the reader's own language, whatever the row holds first", () => {
+    const english = getPronunciationPack("en");
+    const journey = vocabularyItem({
+      word: "journey",
+      word_language: "en",
+      translation: "旅程",
+      translation_language: "zh-TW",
+      texts: { es: "viaje", fr: "voyage", en: "journey", "zh-TW": "旅程" },
+      status: "new",
+    });
+    const meaning = (support: "zh-TW" | "fr" | "ko") =>
+      selectPronunciationWords(english, [journey], support, {}, { now })[0].meaning;
+
+    expect(meaning("zh-TW")).toBe("旅程");
+    expect(meaning("fr")).toBe("voyage");
+    /* Nothing in Korean: the language it was glossed in when it was kept, never just the first. */
+    expect(meaning("ko")).toBe("旅程");
+  });
+
+  it("falls back to the language the word was kept in, and never repeats the word itself", () => {
+    const english = getPronunciationPack("en");
+    const kept = vocabularyItem({
+      word: "voyage",
+      word_language: "fr",
+      translation: "journey",
+      translation_language: "en",
+      texts: { fr: "voyage", en: "journey" },
+      status: "new",
+    });
+    expect(selectPronunciationWords(english, [kept], "ko", {}, { now })[0]).toMatchObject({ text: "journey", meaning: "voyage" });
+
+    const alone = vocabularyItem({ word: "hello", word_language: "en", translation: "", translation_language: "en", texts: { en: "hello" }, status: "new" });
+    expect(selectPronunciationWords(english, [alone], "ko", {}, { now })[0].meaning).toBeUndefined();
   });
 });
 

@@ -1,0 +1,426 @@
+/*
+  Quick sort (QuickSort.tsx, SortDeck.tsx; Chi, 2026-12-31: 快速分類): three
+  cards on a stack, what was said of the last one, and the three keys.
+
+  Colours: ice for what is known, ink for what is to be learned, grey for
+  what is put aside. Transforms and opacities are the only things that move;
+  where letting go sorts the card, its stamp is filled in.
+*/
+.page {
+  /* A card thrown off its side of the screen does not make the page wider. */
+  overflow-x: clip;
+  --sort-known: color-mix(in oklab, var(--accent-amber) 58%, var(--accent-amber-ink));
+  --sort-learn: var(--color-black);
+  --sort-later: var(--ink-faint);
+  /* What a stamp is printed on: the card's own face, so nothing reads through it. */
+  --sort-paper: #f7fbff;
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .page {
+  --sort-known: var(--cosmic-cyan-lit);
+  --sort-learn: var(--cosmic-blue-lit);
+  --sort-later: var(--cosmic-muted);
+  --sort-paper: var(--color-white);
+}
+
+.page [data-lean="known"], .page [data-stamp="known"] { --lean: var(--sort-known); }
+.page [data-lean="learn"], .page [data-stamp="learn"] { --lean: var(--sort-learn); }
+.page [data-lean="later"], .page [data-stamp="later"] { --lean: var(--sort-later); }
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: calc(env(safe-area-inset-top) + 0.75rem) 1.25rem 0 0.75rem;
+}
+
+.title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.left {
+  flex: none;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  height: 6px;
+  margin: 0.625rem 1.25rem 0;
+  overflow: hidden;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--color-black) 9%, transparent);
+}
+
+.fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sort-known);
+  transition: transform 500ms var(--ease-out);
+}
+
+/* The stack, its line and the keys: together, in the middle of what a tall screen leaves. */
+.table {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  padding: 1.25rem 0 calc(env(safe-area-inset-bottom) + var(--dock-lift));
+}
+
+/* Over the line below it, and behind the keys: a card on its way down goes under them. */
+.stage {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 14rem;
+  width: min(100% - 3rem, 22rem);
+  max-height: 27rem;
+  margin-inline: auto;
+  touch-action: none;
+}
+
+/* A phone on its side: the page scrolls under the finger, and "not now" has its key. */
+@media (max-height: 480px) {
+  .stage { touch-action: pan-y; }
+}
+
+.card {
+  position: absolute;
+  inset: 0 0 1.5rem;
+  container-type: size;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  will-change: transform, opacity;
+  transition:
+    transform var(--spring-settle-duration) var(--spring-settle),
+    opacity 220ms var(--ease-out);
+}
+.card[data-place="out"] { pointer-events: none; }
+.stage[data-held] .card { cursor: grabbing; transition: none; }
+
+/* A new last card is not there from one moment to the next. */
+@starting-style {
+  .card { opacity: 0 !important; }
+}
+
+.face {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1.25rem 1.375rem 1.125rem;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.kind {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.5rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+/* The next card's words wait until the one over it is plain again: they would read through it. */
+.face { transition: opacity 160ms var(--ease-out) 200ms; }
+@starting-style {
+  .card[data-place="1"] .face { opacity: 0; }
+}
+
+/* Room over the word, which a long example or a large type size takes back. */
+.air {
+  flex: 0 1 3.25rem;
+  min-height: 0.5rem;
+}
+
+.wordRow {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+/* Its longest unbroken run fits beside the speaker, whatever the word (unbrokenEms, lib/vocabulary/cardBook.ts). */
+.word {
+  min-width: 0;
+  font-size: min(var(--size, 2.5rem), (100cqw - 6.25rem) / var(--ems, 1));
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.word[data-size="huge"] { --size: 2.875rem; }
+.word[data-size="large"] { --size: 2.5rem; }
+.word[data-size="medium"] { --size: 2rem; }
+.word[data-size="small"] { --size: 1.5rem; }
+
+.speak { margin-top: 0.375rem; }
+
+.reading {
+  flex: none;
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.rule {
+  flex: none;
+  height: 1px;
+  margin: clamp(0.625rem, 5cqh, 1.25rem) 0 clamp(0.5rem, 4cqh, 1rem);
+  background: var(--line);
+}
+
+.meaning,
+.example {
+  display: -webkit-box;
+  flex: none;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+}
+
+.meaning {
+  font-size: 1.4375rem;
+  font-weight: 600;
+  line-height: 1.32;
+  -webkit-line-clamp: 3;
+}
+
+.example {
+  margin-top: 0.625rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  -webkit-line-clamp: 3;
+}
+
+/* A small screen, or large type: the word and its meaning come first. */
+@container (max-height: 17rem) {
+  .word[data-size="huge"] { --size: 2.25rem; }
+  .word[data-size="large"] { --size: 2rem; }
+  .word[data-size="medium"] { --size: 1.625rem; }
+  .word[data-size="small"] { --size: 1.25rem; }
+  .meaning { font-size: 1.1875rem; -webkit-line-clamp: 2; }
+  .example { margin-top: 0.375rem; font-size: 0.8125rem; -webkit-line-clamp: 2; }
+}
+@container (max-height: 13.5rem) {
+  .example { display: none; }
+}
+
+/* What letting go would say: round the edge, and stamped in the corner it is going to. */
+.edge {
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--lean, transparent);
+  border-radius: inherit;
+  box-shadow: 0 0 34px -10px var(--lean, transparent), inset 0 0 44px -30px var(--lean, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stamp {
+  position: absolute;
+  top: 1.125rem;
+  max-width: calc(100% - 2.25rem);
+  padding: 0.1875rem 0.75rem;
+  border: 2px solid var(--lean);
+  border-radius: 10px;
+  background: var(--sort-paper);
+  color: var(--lean);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.4;
+  opacity: 0;
+  pointer-events: none;
+}
+.stamp[data-stamp="known"] { right: 1.125rem; rotate: 9deg; }
+.stamp[data-stamp="learn"] { left: 1.125rem; rotate: -9deg; }
+.stamp[data-stamp="later"] {
+  inset-inline: 0;
+  width: max-content;
+  margin-inline: auto;
+}
+
+.card[data-place="0"] :is(.edge, .stamp, .kind),
+.card[data-place="out"] :is(.edge, .stamp, .kind) { will-change: opacity, translate; }
+
+.card:not([data-sorts]) .stamp { transition: scale 220ms var(--ease-out); }
+.card[data-sorts] .stamp { scale: 1.08; transition: scale 160ms var(--ease-out); }
+/* An outline until then: a finger sees whether letting go here counts. */
+.card:is([data-sorts], [data-place="out"]) .stamp {
+  border-color: transparent;
+  background: linear-gradient(var(--lean), var(--lean)) var(--sort-paper);
+  color: var(--sort-paper);
+}
+
+/* Sorted by its key, it says so as it goes. */
+.card[data-place="out"] .edge,
+.card[data-place="out"][data-lean="known"] .stamp[data-stamp="known"],
+.card[data-place="out"][data-lean="learn"] .stamp[data-stamp="learn"],
+.card[data-place="out"][data-lean="later"] .stamp[data-stamp="later"] {
+  opacity: 1;
+  transition: opacity 90ms var(--ease-out);
+}
+.card[data-place="out"][data-lean="learn"] .kind {
+  opacity: 0;
+  transition: opacity 60ms var(--ease-out);
+}
+
+/* How to, and from the first card on what was said of the last one, in the same room. */
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3.25rem;
+  padding: 0.25rem 1.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--ink-soft);
+  text-wrap: balance;
+}
+
+.last {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.last > b {
+  flex: none;
+  padding: 0.0625rem 0.5rem;
+  border: 1.5px solid var(--lean);
+  border-radius: 7px;
+  color: var(--lean);
+  font-weight: 700;
+}
+.last > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.undo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--color-black);
+  touch-action: manipulation;
+}
+
+.keys {
+  display: grid;
+  position: relative;
+  z-index: 2;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+  width: min(100% - 1.5rem, 24rem);
+  margin-inline: auto;
+}
+
+.key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 0.25rem 0.125rem 0.375rem;
+  border-radius: 20px;
+  text-align: center;
+  touch-action: manipulation;
+}
+.key:disabled { opacity: 0.45; }
+
+.disc {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background-image: var(--key-face);
+  box-shadow: var(--btn-paper-shadow);
+  color: var(--color-black);
+  transition: scale 260ms var(--ease-out);
+}
+.disc[data-disc="later"] { color: var(--ink-faint); }
+.disc[data-disc="known"] {
+  background-image: var(--btn-ink-face);
+  box-shadow: var(--btn-ink-shadow);
+  color: var(--color-white);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .disc {
+  border: 1px solid var(--line);
+  background: var(--cosmic-surface-control);
+  box-shadow: var(--cosmic-sheen);
+}
+:global(html[data-interface-mode="yumi-cosmic"]) .disc[data-disc="known"] {
+  border-color: transparent;
+  background: var(--cosmic-cyan);
+  box-shadow: 0 0 26px -10px var(--cosmic-cyan);
+  color: var(--cosmic-on-mint);
+}
+
+.label {
+  max-width: 100%;
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.then {
+  max-width: 100%;
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--ink-soft);
+  text-wrap: balance;
+}
+
+/* A phone on its side: the keys lie down, icon and words side by side. */
+@media (max-height: 480px) {
+  .key { flex-direction: row; justify-content: center; gap: 0.5rem; }
+  .disc { width: 44px; height: 44px; }
+  .label { margin-top: 0; }
+  .then { display: none; }
+}
+
+/* The figures at the end: how many went where. */
+.tally {
+  display: flex;
+  justify-content: center;
+  gap: 1.75rem;
+  margin-top: 1.5rem;
+}
+.tally > div { min-width: 3.5rem; }
+.tally dt {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+.tally dd {
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--lean);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .face, .kind, .fill, .disc, .stamp { transition: none !important; }
+}

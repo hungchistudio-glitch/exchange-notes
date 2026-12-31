@@ -251,10 +251,10 @@ export async function replaceMatching(
   });
 }
 
-/** Appends to the outbox, which assigns its own key. */
+/** Appends to the outbox, which assigns its own key. Whether it was kept. */
 export async function appendRecord(
   store: StoreName,
   record: Record<string, unknown>,
-): Promise<void> {
-  await withStore(store, "readwrite", (s) => s.add(record));
+): Promise<boolean> {
+  return (await withStore(store, "readwrite", (s) => s.add(record))) !== null;
 }

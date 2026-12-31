@@ -25,6 +25,7 @@ import { ENERGY_LANDED_EVENT } from "@/lib/shop/energy";
 import {
   SOUNDING,
   interfaceSounds,
+  interfaceSoundsMade,
   unlockInterfaceSounds,
 } from "@/lib/sound/interfaceSounds";
 
@@ -70,6 +71,8 @@ import {
 /** How dim the page being left goes, and how quickly. */
 const LEAVING_OPACITY = 0.7;
 const LEAVING_MS = 140;
+/** After a tap, before the sounds' context is made: once what the tap did has been drawn. */
+const SOUNDS_WAKE_MS = 80;
 /** A tap whose page never came (an error, a cancelled navigation) lets go. */
 const LEAVING_GIVE_UP_MS = 3000;
 /** The outline brightening back as it goes up. */
@@ -153,22 +156,38 @@ export default function RouteStage({ children }: { children: ReactNode }) {
 
   /*
    * The interface's sounds (lib/sound/interfaceSounds.ts; Chi,
-   * 2026-11-14): a tick for whatever a finger presses, made inside the
-   * press (iOS starts audio nowhere else), and two notes up when cookies
-   * land. Each checks the switch and the screen itself.
+   * 2026-11-14): a tick for whatever a finger presses, and two notes up when
+   * cookies land. Each checks the switch and the screen itself.
+   *
+   * They wake after the first tap, not as the first finger lands. Making the
+   * audio context takes a tenth of a second at a phone's speed, and a page's
+   * first touch is most often the start of a scroll: in Yumi Cosmic, where
+   * the sounds are on, the page stood still under it (2026-12-31). A scroll
+   * is no click, so it wakes nothing; a tap does, once what it did is drawn.
+   * iOS starts audio only in a tap, or in a timer set by one. A mouse button
+   * scrolls nothing, and still wakes them as it goes down.
    */
   useEffect(() => {
+    let waking = 0;
+    const onTap = () => {
+      if (interfaceSoundsMade()) return;
+      window.clearTimeout(waking);
+      waking = window.setTimeout(unlockInterfaceSounds, SOUNDS_WAKE_MS);
+    };
     const onPress = (event: PointerEvent) => {
       if (event.button !== 0) return;
-      unlockInterfaceSounds();
+      if (event.pointerType === "mouse" || interfaceSoundsMade()) unlockInterfaceSounds();
       const control = (event.target as Element | null)?.closest?.(SOUNDING);
       if (!control || control.matches(":disabled, [aria-disabled='true']")) return;
       interfaceSounds.tap();
     };
     const onReward = () => interfaceSounds.reward();
     document.addEventListener("pointerdown", onPress, true);
+    document.addEventListener("click", onTap, true);
     window.addEventListener(ENERGY_LANDED_EVENT, onReward);
     return () => {
+      window.clearTimeout(waking);
+      document.removeEventListener("click", onTap, true);
       document.removeEventListener("pointerdown", onPress, true);
       window.removeEventListener(ENERGY_LANDED_EVENT, onReward);
     };

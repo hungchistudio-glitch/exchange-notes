@@ -803,10 +803,8 @@ export default function CookieTray({
               <button
                 type="button"
                 className={cosmic ? styles.moreCore : styles.moreButton}
-                aria-label={copy.coreTrayShowAllAriaLabel.replace(
-                  "{count}",
-                  String(cookies.length),
-                )}
+                /* The words on it first, so that it can be asked for by them. */
+                aria-label={`${copy.cookieTrayMore.replace("{count}", String(overflowCount))}, ${copy.coreTrayShowAllAriaLabel.replace("{count}", String(cookies.length))}`}
                 onClick={() => setExpanded(true)}
               >
                 {copy.cookieTrayMore.replace("{count}", String(overflowCount))}

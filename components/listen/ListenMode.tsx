@@ -1,6 +1,6 @@
 "use client";
 
-import { Headphones, Newspaper, Pause, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
+import { BookOpen, Headphones, Newspaper, Pause, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -45,6 +45,12 @@ import type { DailyNewsCard } from "@/lib/types/dailyNews";
  */
 const NewsWind = dynamic(() => import("@/components/discover/NewsWind"), { ssr: false });
 
+/*
+ * One of three. They were two switches, both on, that looked like a choice:
+ * pressing 單字 to hear the words turned the words off (2026-12-31).
+ */
+type Source = "all" | "words" | "news";
+
 /** The breath between two items. */
 const GAP_MS = 900;
 const RUN = "listen";
@@ -69,8 +75,7 @@ export default function ListenMode() {
     if (windStage.current) prepareNewsWind(windStage.current, "listen");
   }, []);
 
-  const [withWords, setWithWords] = useState(params.get("from") !== "news");
-  const [withNews, setWithNews] = useState(true);
+  const [source, setSource] = useState<Source>(params.get("from") === "news" ? "news" : "all");
   const [cards, setCards] = useState<DailyNewsCard[] | null>(null);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -92,8 +97,8 @@ export default function ListenMode() {
   );
   const news = useMemo(() => newsItems(cards ?? [], learningLanguage), [cards, learningLanguage]);
   const list = useMemo<ListenItem[]>(
-    () => [...(withWords ? words : []), ...(withNews ? news : [])],
-    [withWords, words, withNews, news],
+    () => [...(source === "news" ? [] : words), ...(source === "words" ? [] : news)],
+    [source, words, news],
   );
   const current = list[Math.min(index, Math.max(0, list.length - 1))];
 
@@ -192,12 +197,12 @@ export default function ListenMode() {
     [list],
   );
 
-  const toggle = (which: "words" | "news") => {
+  const choose = (which: Source) => {
+    if (which === source) return;
     pause();
     setIndex(0);
     setDone(false);
-    if (which === "words") setWithWords((on) => !on);
-    else setWithNews((on) => !on);
+    setSource(which);
   };
 
   return (
@@ -212,29 +217,33 @@ export default function ListenMode() {
       <div ref={windStage} data-news-stage="" data-own-arrival="">
       <NewsWind stageRef={windStage} ready={!waiting} glyphs={windGlyphs} gustKey={0} cosmic={cosmic} />
       <div data-wind-content="" className="space-y-4 px-4 pb-10 sm:px-6">
-        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={copy.sources}>
+        {/* The three fit on one row of a phone in Chinese, Japanese and Korean. */}
+        <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label={copy.sources}>
           {(
             [
-              ["words", withWords, words.length, copy.words, Headphones],
-              ["news", withNews, news.length, copy.news, Newspaper],
+              ["all", words.length + news.length, copy.all, Headphones],
+              ["words", words.length, copy.words, BookOpen],
+              ["news", news.length, copy.news, Newspaper],
             ] as const
-          ).map(([which, on, count, label, Icon]) => (
-            <button
-              key={which}
-              type="button"
-              role="switch"
-              aria-checked={on}
-              data-wind-part="light"
-              onClick={() => toggle(which)}
-              className={`listen-source hit-44 relative flex h-9 items-center gap-2 rounded-full border px-3.5 text-[0.8125rem] font-semibold transition-colors ${
-                on ? "border-black bg-black text-white" : "border-black/15 bg-white text-ink-soft"
-              }`}
-              data-on={on ? "" : undefined}
-            >
-              <Icon size={14} strokeWidth={1.9} aria-hidden="true" />
-              {fill(label, { count })}
-            </button>
-          ))}
+          ).map(([which, count, label, Icon]) => {
+            const on = which === source;
+            return (
+              <button
+                key={which}
+                type="button"
+                aria-pressed={on}
+                data-wind-part="light"
+                onClick={() => choose(which)}
+                className={`listen-source hit-44 relative flex h-9 items-center gap-1.5 rounded-full border px-[0.6875rem] text-[0.8125rem] font-semibold transition-colors ${
+                  on ? "border-black bg-black text-white" : "border-black/15 bg-white text-ink-soft"
+                }`}
+                data-on={on ? "" : undefined}
+              >
+                <Icon size={14} strokeWidth={1.9} aria-hidden="true" />
+                {fill(label, { count })}
+              </button>
+            );
+          })}
         </div>
 
         <section data-wind-piece="heavy" className="hud-panel listen-deck rounded-[28px] border border-line bg-white p-6" aria-live="polite">

@@ -259,7 +259,14 @@ export default function TrainModule() {
           />
         </div>
 
-        <YumiCoach pack={pack} state={coachState} size={92} />
+        <YumiCoach
+          pack={pack}
+          state={coachState}
+          size={72}
+          compact
+          trace={item.kind !== "minimal-pair"}
+          asking={item.kind === "minimal-pair" && coachState !== "correct" && coachState !== "incorrect"}
+        />
 
         {/*
           Keyed by item id so moving to the next step tears the previous one

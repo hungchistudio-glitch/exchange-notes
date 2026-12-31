@@ -54,7 +54,8 @@ export default function Avatar({
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt={alt} className="h-full w-full object-cover" />
       ) : fallbackText ? (
-        <span className="font-semibold">{fallbackText}</span>
+        /* In place of a photo, beside the name it begins: seen, not said. */
+        <span className="font-semibold" aria-hidden="true">{fallbackText}</span>
       ) : (
         <UserRound
           size={size === "xl" ? 28 : size === "lg" ? 22 : 17}

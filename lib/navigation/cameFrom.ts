@@ -47,6 +47,9 @@ export function recapFromReview(door: ReviewDoor | null): string {
   return door ? `review-${door}` : "review";
 }
 
+/** Where quick sort's back key goes (Chi, 2026-12-31: 快速分類): the library, or the review page it was opened on. */
+export const sortBackHref = (from: string | null) => (from === "vocabulary" ? "/vocabulary" : recapBackHref(from));
+
 /**
  * Where the weekly recap's back key goes. Settings → Settings; the review
  * page → the review page, opened from wherever it was. Anything else (a

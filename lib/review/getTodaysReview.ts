@@ -1,13 +1,14 @@
 import { DEFAULT_LEARNING_PAIR, isLanguageCode, type LanguageCode } from "@/lib/languages";
 import { applyPending, readOutbox } from "@/lib/offline/vocabulary";
 import { hardness, type AskedWord } from "@/lib/review/hardness";
+import { sortedAs } from "@/lib/review/quickSort";
 import { scheduleOf, type Scheduled } from "@/lib/review/schedule";
 import { dueInOrder, isNewWord, metToday } from "@/lib/review/today";
 import { readAllRows } from "@/lib/supabase/allRows";
 import { createClient } from "@/lib/supabase/client";
 import { getSessionUser } from "@/lib/supabase/sessionUser";
 import { lastDeviceUser, noSessionOffline } from "@/lib/supabase/deviceUser";
-import type { VocabularyItem } from "@/lib/types/app";
+import type { SortedAs, VocabularyItem } from "@/lib/types/app";
 
 /* =========================================================
    Review words carry their own languages
@@ -41,6 +42,8 @@ export type ReviewWord = {
   fresh?: boolean;
   /** When it was last answered, in milliseconds; 0 for never. */
   lastAsked?: number;
+  /** What the reader said of it before it was ever asked (lib/review/quickSort.ts). */
+  sorted?: SortedAs | null;
   /** Its place in the schedule: what each grade would make of it (lib/review/schedule.ts). */
   schedule?: Scheduled;
 };
@@ -134,6 +137,7 @@ export function mapReviewWord(
     hard: hardness(row as AskedWord, term),
     fresh: isNewWord(row as ScheduledRow),
     lastAsked: Date.parse(optionalString(row.last_reviewed_at) ?? "") || 0,
+    sorted: sortedAs(row as unknown as VocabularyItem),
     schedule: scheduleOf(row as Scheduled),
   };
 }

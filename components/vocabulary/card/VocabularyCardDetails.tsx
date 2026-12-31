@@ -60,7 +60,8 @@ export default function VocabularyCardDetails({ item }: Props) {
   const added = useSyncExternalStore(subscribeNever, () => formatDate(item.created_at, locale) ?? "", onServer);
   const reviewed = useSyncExternalStore(subscribeNever, () => formatDate(item.last_reviewed_at, locale) ?? "", onServer);
   const hasAdded = dateOf(item.created_at) !== null;
-  const hasReviewed = dateOf(item.last_reviewed_at) !== null;
+  // One sorted as known (lib/review/quickSort.ts) has a date and no review.
+  const hasReviewed = (item.review_count ?? 0) > 0 && dateOf(item.last_reviewed_at) !== null;
 
   return (
     <div className="border-t border-black/[0.055] px-5 pb-5 pt-1">

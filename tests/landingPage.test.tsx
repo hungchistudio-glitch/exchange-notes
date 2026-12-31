@@ -17,8 +17,9 @@ import * as i18n from "@/lib/i18n";
 import { resetNotebookForTests } from "@/lib/landing/trialNotebook";
 import { getInterfaceLanguageMeta } from "@/lib/languages";
 
-/* One chip says which language is on and opens the seven (Chi, 2026-11-21). */
-function openPicker(current = "English") {
+/* One chip says which language is on and opens the seven (Chi, 2026-11-21).
+   Its spoken name holds the letters drawn on it: "En English". */
+function openPicker(current = "En English") {
   fireEvent.click(screen.getByRole("button", { name: `Interface language: ${current}` }));
   return screen.getByRole("group", { name: "Read this introduction in" });
 }

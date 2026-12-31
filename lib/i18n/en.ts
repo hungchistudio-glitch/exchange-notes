@@ -1402,6 +1402,7 @@ const english: TranslationDictionary = {
     title: "Listen",
     subtitle: "Today's due words and the news, read one after another.",
     sources: "What to listen to",
+    all: "All ({count})",
     words: "Words ({count})",
     news: "News ({count})",
     wordKind: "Word",
@@ -1656,6 +1657,7 @@ const english: TranslationDictionary = {
         celebrating: "That's the whole set.",
         encouraging: "This one takes a few goes. Everyone's does.",
         waiting: "Ready when you are.",
+        asking: "Listen closely, then choose.",
       },
       timeline: {
         title: "Pronunciation trace",
@@ -2053,7 +2055,6 @@ const english: TranslationDictionary = {
       searching: "Searching…",
 
       newConversation: "New conversation",
-      openConversation: "Open conversation with {name}",
       archived: "Archived",
       archivedTitle: "Archived",
       archivedSubtitle: "Conversations you have put away.",
@@ -2710,6 +2711,28 @@ const english: TranslationDictionary = {
         description: "Very easy",
       },
     },
+  },
+  quickSort: {
+    title: "Quick sort",
+    intro: "{count} words have never come up yet. Swipe through and pick out the ones you already know.",
+    hint: "Swipe the card, or use the keys below",
+    choices: {
+      learn: { label: "To learn", then: "First tomorrow" },
+      later: { label: "Not now", then: "Kept aside" },
+      known: { label: "I know it", then: "Checked in a month" },
+    },
+    progress: "Words sorted",
+    undo: "Undo",
+    next: "{choice}. Next: {word}",
+    saveError: "That word could not be saved. Try again.",
+    doneTitle: "All sorted",
+    done: "The words to learn come out from tomorrow, up to {perDay} a day.\nThe ones you know are checked once, a month from now.",
+    nothingTitle: "Nothing to sort right now",
+    nothing: "New words you save can be sorted here.",
+    asideAgain: "Go through the {count} kept aside",
+    otherLanguages: "{count} more in other languages",
+    backToReview: "Back to review",
+    putBack: "Sort it again",
   },
 
   capsules: {

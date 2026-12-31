@@ -393,10 +393,16 @@ describe("what the heaviest tabs drag in with them", () => {
    * takes the one she is given. The card she asks on, its review and its
    * speakers come behind import(), in a quiet moment. The library also says
    * that a word was fed (lib/home/homeMoments.ts, no imports), as Home did.
+   *
+   * Raised vocabulary 210 → 211 and home 229 → 230 (2026-12-31):
+   * lib/review/quickSort.ts, sums over lib/review/today.ts (Chi: 快速分類). A
+   * word sorted a moment ago is waiting to be sent, and both tabs read the
+   * library with what is waiting laid over it (applyPending). The page it is
+   * sorted on, and saving one (lib/review/saveSort.ts), are not here.
    */
   it.each([
-    ["vocabulary", TABS.vocabulary, 210],
-    ["home", TABS.home, 229],
+    ["vocabulary", TABS.vocabulary, 211],
+    ["home", TABS.home, 230],
   ] as const)(
     "keeps %s's static graph inside its ceiling",
     (_tab, entry, ceiling) => {

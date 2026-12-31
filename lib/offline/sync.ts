@@ -4,10 +4,12 @@ import {
   forgetMutation,
   isUnreachable,
   mirrorReview,
+  mirrorRows,
   readOutbox,
   type PendingMutation,
 } from "@/lib/offline/vocabulary";
 import { reportNetworkFailure, reportNetworkSuccess } from "@/hooks/useOnline";
+import { sortedReplies } from "@/lib/review/quickSort";
 import { isReviewUpdate, scheduleIn } from "@/lib/review/sm2";
 import { refreshEnergyRewards } from "@/lib/shop/energy";
 import { createClient } from "@/lib/supabase/client";
@@ -62,6 +64,34 @@ export function isTerminal(error: SupabaseError): boolean {
 export async function hasSession(supabase: ReturnType<typeof createClient>): Promise<boolean> {
   const { data } = await supabase.auth.getSession();
   return Boolean(data.session);
+}
+
+type PendingSort = Extract<PendingMutation, { kind: "sort" }>;
+
+/** As many sorted words as go in one request; the database takes two hundred. */
+const SORTS_AT_ONCE = 100;
+
+/** The sorts waiting one after another from here. A hundred words sorted in a tunnel are one request, not a hundred. */
+function sortsFrom(pending: readonly PendingMutation[], index: number): PendingSort[] {
+  const sorts: PendingSort[] = [];
+  for (const each of pending.slice(index, index + SORTS_AT_ONCE)) {
+    if (each.kind !== "sort") break;
+    sorts.push(each);
+  }
+  return sorts;
+}
+
+async function sendSorts(
+  supabase: ReturnType<typeof createClient>,
+  sorts: readonly PendingSort[],
+): Promise<SupabaseError> {
+  const { data, error } = await supabase.rpc("sort_words", {
+    p_sorts: sorts.map(({ itemId, as, at, tomorrow }) => ({ id: itemId, as, at, tomorrow })),
+  });
+  // Before they leave the queue, which until now has been saying so for them.
+  if (!error) await mirrorRows(sortedReplies(data));
+
+  return error;
 }
 
 async function send(
@@ -163,6 +193,9 @@ async function send(
       return error;
     }
 
+    case "sort":
+      return sendSorts(supabase, [mutation]);
+
     case "round": {
       const { error } = await supabase.rpc("begin_yumi_review_round", {
         p_round_id: mutation.roundId,
@@ -222,6 +255,8 @@ export type FlushResult = {
  * answer to "is it flushed yet" is the same answer for both of them.
  */
 let inFlight: Promise<FlushResult> | null = null;
+/** Whether this run has sent anything that may have paid: a sorted word does not. */
+let mayHavePaid = false;
 
 /*
  * What did not go is tried again in a while, for as long as something is
@@ -244,7 +279,8 @@ export function flushOutbox(): Promise<FlushResult> {
   inFlight ??= drainOutbox()
     .then(result => {
       // Words saved and cards answered offline earn their cookies as they reach the server.
-      if (result.sent > 0) refreshEnergyRewards();
+      if (mayHavePaid) refreshEnergyRewards();
+      mayHavePaid = false;
       if (result.remaining > 0) tryAgainLater();
       return result;
     })
@@ -299,14 +335,17 @@ async function runFlush(): Promise<FlushResult> {
   let sent = 0;
   let dropped = 0;
 
-  for (const [index, mutation] of pending.entries()) {
+  for (let index = 0; index < pending.length; ) {
+    const mutation = pending[index];
+    const sorts = sortsFrom(pending, index);
+    const together: readonly PendingMutation[] = sorts.length > 0 ? sorts : [mutation];
     let error: SupabaseError;
 
     try {
       if (!(await hasSession(supabase))) {
         return { sent, dropped, remaining: pending.length - index };
       }
-      error = await send(supabase, mutation);
+      error = sorts.length > 0 ? await sendSorts(supabase, sorts) : await send(supabase, mutation);
     } catch {
       error = {};
     }
@@ -331,12 +370,14 @@ async function runFlush(): Promise<FlushResult> {
         `Dropped an offline change the server refused (${error.code}):`,
         error.message,
       );
-      dropped += 1;
+      dropped += together.length;
     } else {
-      sent += 1;
+      sent += together.length;
+      if (mutation.kind !== "sort") mayHavePaid = true;
     }
 
-    if (typeof mutation.id === "number") await forgetMutation(mutation.id);
+    await forgetMutation(...together.flatMap(({ id }) => (typeof id === "number" ? [id] : [])));
+    index += together.length;
   }
 
   return { sent, dropped, remaining: 0 };

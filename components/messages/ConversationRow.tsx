@@ -86,7 +86,8 @@ export default function ConversationRow({
     <Link
       href={href}
       onClick={onOpen}
-      aria-label={insertValues(copy.hub.openConversation, { name })}
+      /* Named by what it says: who, when, the last line and what is unread.
+         A label of its own stood in for all of it, so none of it was heard. */
       data-liquid-option=""
       className="ob-edge flex min-h-[76px] items-center gap-3.5 rounded-[20px] border px-4 py-3.5 transition-colors sm:min-h-[88px] sm:gap-4 sm:px-5"
       style={{
@@ -139,6 +140,7 @@ export default function ConversationRow({
               <BellOff
                 size={12}
                 strokeWidth={2}
+                role="img"
                 aria-label={copy.muted}
                 className="shrink-0"
                 style={{ color: "var(--msg-ink-faint)" }}
@@ -210,6 +212,7 @@ export default function ConversationRow({
 
             {hasUnread && (
               <span
+                role="img"
                 aria-label={insertValues(copy.hub.unreadLabel, {
                   count: String(summary.unreadCount),
                 })}
