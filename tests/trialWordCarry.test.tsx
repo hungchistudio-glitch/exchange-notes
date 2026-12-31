@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import TrialWordCarry from "@/components/foundation/TrialWordCarry";
+import { rememberGift, waitingGift } from "@/lib/hello/keptWord";
 import { metPet, rememberMetPet } from "@/lib/landing/metPet";
 import { rememberTrialWord, trialWordWaiting } from "@/lib/landing/trialCarry";
 import { keepPhrase, resetNotebookForTests, setNotebook } from "@/lib/landing/trialNotebook";
@@ -20,6 +21,9 @@ vi.mock("@/lib/shop/family", () => ({ tellFamily: door.tell }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({}) }));
 vi.mock("@/components/stay/LandingPetNote", () => ({
   default: ({ id, left }: { id: string; left: number }) => <p>{`${id} ${left}`}</p>,
+}));
+vi.mock("@/components/stay/GiftWordNote", () => ({
+  default: ({ from, word }: { from: string; word: string }) => <p>{`${from}: ${word}`}</p>,
 }));
 vi.mock("@/hooks/useDisplayLanguages", () => ({
   default: () => ({ learningLanguage: "fr", supportLanguage: "ja", pair: ["fr", "ja"] }),
@@ -119,5 +123,42 @@ describe("who was met on the landing page", () => {
     expect(metPet()).toBeNull();
     rememberMetPet("hatch-parrot");
     expect(metPet(Date.now() + 8 * 24 * 60 * 60 * 1000)).toBeNull();
+  });
+});
+
+describe("the word a friend's Yumi brought", () => {
+  const gift = {
+    id: "walk-hello-3", from: "Geneviève", pair: ["ko", "it"] as const,
+    sense: { ko: { text: "여행" }, it: { text: "viaggio" }, fr: { text: "voyage", partOfSpeech: "noun" }, ja: { text: "旅行" } },
+  };
+
+  it("goes into the library in the reader's own two languages, and is said once", async () => {
+    rememberGift(gift);
+    render(<TrialWordCarry userId="reader" />);
+    expect(await screen.findByText("Geneviève: voyage")).toBeTruthy();
+    expect(door.create).toHaveBeenCalledTimes(1);
+    expect(door.create.mock.calls[0][0]).toMatchObject({
+      userId: "reader", term: "voyage", translation: "旅行", partOfSpeech: "noun",
+      language: { stated: { term: "fr", translation: "ja" } },
+    });
+    expect(waitingGift()).toBeNull();
+  });
+
+  it("says nothing of a word the library already had, and does not ask again", async () => {
+    door.create.mockRejectedValue(new door.DuplicateVocabularyError());
+    rememberGift(gift);
+    render(<TrialWordCarry userId="reader" />);
+    await waitFor(() => expect(waitingGift()).toBeNull());
+    expect(screen.queryByText(/voyage/)).toBeNull();
+  });
+
+  it("waits for another opening when it could not be saved", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    door.create.mockRejectedValue(new Error("no signal"));
+    rememberGift(gift);
+    render(<TrialWordCarry userId="reader" />);
+    await waitFor(() => expect(quiet).toHaveBeenCalled());
+    expect(waitingGift()?.id).toBe("walk-hello-3");
+    quiet.mockRestore();
   });
 });

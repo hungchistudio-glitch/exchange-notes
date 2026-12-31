@@ -4107,5 +4107,23 @@ export type TranslationDictionary = {
     previewBadge: string;
     /** Sent with the link: who it is from and the word itself. */
     shareText: string;
+    /** The page's heading, over the word Yumi holds. `greeting` and `gift` are the shared picture's. */
+    bringsWord: string;
+    keepWord: string;
+    keeping: string;
+    /** Which word it was saved as: the reader's own language may not be one of the two shown. */
+    kept: string;
+    keptAlready: string;
+    keepFailed: string;
+    seeWords: string;
+    /** Opened inside another app (lib/hello/outside.ts): on an iPhone, and on Android. */
+    outsideSafari: string;
+    outsideAndroid: string;
+    outsideOpen: string;
+    /** ...when the key did not take them out of it. */
+    outsideHelp: string;
+    /** On Home, once the word taken before signing in is in the library. */
+    giftKeptTitle: string;
+    giftKeptLine: string;
   };
 };

@@ -5,7 +5,7 @@ import { AlertCircle, ArrowLeftRight, LoaderCircle, RotateCcw } from "lucide-rea
 import { SpeakGlyph, SpokenText } from "@/components/speech/Spoken";
 import { useSyncExternalStore } from "react";
 
-import useHelloSpeech, { type SpeakerPhase } from "@/hooks/hello/useHelloSpeech";
+import type { HelloSpeech, SpeakerPhase } from "@/hooks/hello/useHelloSpeech";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { fillLanguage } from "@/lib/i18n/format";
 import {
@@ -48,6 +48,8 @@ type HelloCardProps = {
   sense: HelloSense;
   pair: ViewerPairState;
   onPair: (action: ViewerPairAction) => void;
+  /** The page's one voice, shared with the word Yumi holds. */
+  speech: HelloSpeech;
   /** Ask for a language that is missing, where the screen allows it. */
   onRetryMissing?: (language: LanguageCode) => void;
   /** Languages being asked for right now. */
@@ -62,6 +64,7 @@ export default function HelloCard({
   sense,
   pair,
   onPair,
+  speech,
   onRetryMissing,
   retrying,
   missingNote,
@@ -69,7 +72,6 @@ export default function HelloCard({
 }: HelloCardProps) {
   const { t, language: interfaceLanguage } = useTranslation();
   const copy = t.hello;
-  const speech = useHelloSpeech();
   const nameOf = (code: LanguageCode) => getLanguageName(code, interfaceLanguage);
 
   /* Every change to what is shown is a different sound: stop first. */

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import HelloPage from "@/components/hello/HelloPage";
 import { getServerInterfaceLanguage } from "@/lib/preferences/serverPreferences";
 import { loadHello } from "@/lib/hello/load";
+import { outsideWay } from "@/lib/hello/outside";
 import { isLiveOrigin } from "@/lib/hello/url";
 import { loadTranslations } from "@/lib/i18n";
 import { fill } from "@/lib/i18n/format";
@@ -54,5 +55,5 @@ export default async function HelloRoute({ params }: { params: Promise<{ id: str
   const protocol = headerList.get("x-forwarded-proto") ?? "https";
   const test = !isLiveOrigin(`${protocol}://${host}`);
 
-  return <HelloPage lookup={lookup} test={test} />;
+  return <HelloPage lookup={lookup} test={test} outside={outsideWay(headerList.get("user-agent"))} />;
 }

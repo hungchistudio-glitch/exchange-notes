@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 
 import type { InterfaceMode } from "@/lib/appPreferences";
 import type { YumiOutfit } from "@/lib/shop/catalog";
@@ -43,9 +43,11 @@ type HelloYumiProps = {
   /** What she is, for a screen reader: "Jean's Yumi, dressed as…". */
   label: string;
   dragHint: string;
+  /** What she holds out: the card over her lower half, which a drag on her does not move. */
+  held?: ReactNode;
 };
 
-export default function HelloYumi({ outfit, complete = true, look, posterUrl, label, dragHint }: HelloYumiProps) {
+export default function HelloYumi({ outfit, complete = true, look, posterUrl, label, dragHint, held }: HelloYumiProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const handleRef = useRef<YumiSceneHandle | null>(null);
   const activeUntil = useRef(0);
@@ -200,6 +202,7 @@ export default function HelloYumi({ outfit, complete = true, look, posterUrl, la
           onKeyDown={onKeyDown}
         />
       </div>
+      {held}
       {/* Under the dial, not on it: its ticks ran through the words. The line
           is there from the start and shown once she can be turned, so nothing
           below it moves. */}

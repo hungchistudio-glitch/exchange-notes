@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /* =========================================================
@@ -22,7 +22,7 @@ vi.mock("@/lib/speech", async (original) => ({
 }));
 
 /* Yumi herself is WebGL; the page around her is what is under test. */
-vi.mock("@/components/hello/HelloYumi", () => ({ default: () => null }));
+vi.mock("@/components/hello/HelloYumi", () => ({ default: ({ held }: { held?: React.ReactNode }) => <>{held}</> }));
 
 /* The account code's link, readable: what it encodes is the point. */
 vi.mock("qrcode.react", () => ({
@@ -30,6 +30,7 @@ vi.mock("qrcode.react", () => ({
 }));
 
 const { default: HelloInvitation } = await import("@/components/hello/HelloInvitation");
+const { default: HelloKeep } = await import("@/components/hello/HelloKeep");
 const { default: HelloActions } = await import("@/components/hello/HelloActions");
 const { FIXTURE_LIBRARY, FIXTURE_STAR_COSMIC } = await import("@/lib/hello/fixtures");
 
@@ -45,13 +46,16 @@ afterEach(() => {
 const selects = () => screen.getAllByRole("combobox") as HTMLSelectElement[];
 /* The two sides, in order: each is an article in its own language. */
 const sides = () => [...document.querySelectorAll<HTMLElement>("article[lang]")];
+/* The card Yumi holds out: the first of the two, over her. */
+const held = () => document.querySelector<HTMLElement>("[data-hello-held]")!;
+const playOf = (side: number) => within(sides()[side]).getByRole("button", { name: /Play/ });
 
 describe("the visitor's languages", () => {
   it("open on the sharer's pair, with both words", () => {
     render(<HelloInvitation hello={FIXTURE_LIBRARY} />);
     expect(selects().map((select) => select.value)).toEqual(["en", "zh-TW"]);
-    expect(screen.getByText("library")).toBeTruthy();
-    expect(screen.getByText("圖書館")).toBeTruthy();
+    expect(within(sides()[0]).getByText("library")).toBeTruthy();
+    expect(within(sides()[1]).getByText("圖書館")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /original pair/i })).toBeNull();
   });
 
@@ -62,7 +66,7 @@ describe("the visitor's languages", () => {
 
     fireEvent.change(selects()[1], { target: { value: "fr" } });
     expect(selects().map((select) => select.value)).toEqual(["zh-TW", "fr"]);
-    expect(screen.getByText("bibliothèque")).toBeTruthy();
+    expect(within(sides()[1]).getByText("bibliothèque")).toBeTruthy();
     expect(screen.queryByText("library")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: /original pair/i }));
@@ -80,6 +84,65 @@ describe("the visitor's languages", () => {
   });
 });
 
+describe("the word Yumi holds out", () => {
+  it("is the first of the sharer's two, with its meaning and what language it is in", () => {
+    render(<HelloInvitation hello={FIXTURE_LIBRARY} />);
+    expect(held().textContent).toContain("library");
+    expect(held().textContent).toContain("圖書館 · English");
+    expect(held().compareDocumentPosition(sides()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("changes with the languages chosen under it, and speaks as they do", () => {
+    render(<HelloInvitation hello={FIXTURE_LIBRARY} />);
+    fireEvent.click(screen.getByRole("button", { name: "Swap the two languages" }));
+    expect(held().textContent).toContain("library · Traditional Chinese");
+    fireEvent.click(within(held()).getByRole("button", { name: "Play the Traditional Chinese pronunciation" }));
+    expect(speech.speak).toHaveBeenLastCalledWith("圖書館", "zh-TW", expect.any(Object));
+  });
+
+  it("is not there for a language the word has not been put into", () => {
+    render(<HelloInvitation hello={FIXTURE_STAR_COSMIC} />);
+    fireEvent.change(selects()[0], { target: { value: "it" } });
+    expect(held()).toBeNull();
+  });
+});
+
+describe("opened inside another app", () => {
+  it("says where to go to sign in, and by hand when the key did not take them there", async () => {
+    vi.useFakeTimers();
+    render(<HelloInvitation hello={FIXTURE_LIBRARY} outside="line" />);
+    expect(screen.getByText("To sign in, open this in Safari")).toBeTruthy();
+    expect(screen.queryByText(/Still here/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
+    act(() => { vi.advanceTimersByTime(2_000); });
+    expect(screen.getByText(/Still here/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy link" })).toBeTruthy();
+    vi.useRealTimers();
+  });
+
+  it("says nothing in a browser of its own", () => {
+    render(<HelloInvitation hello={FIXTURE_LIBRARY} />);
+    expect(document.querySelector("[data-hello-outside]")).toBeNull();
+  });
+});
+
+describe("taking the word", () => {
+  it("is one key, then the way to it, by the word it was saved as", () => {
+    const onKeep = vi.fn();
+    const view = render(<HelloKeep state={{ is: "idle" }} onKeep={onKeep} wordsHref="/vocabulary" />);
+    fireEvent.click(screen.getByRole("button", { name: "Keep this word" }));
+    expect(onKeep).toHaveBeenCalledTimes(1);
+    view.rerender(<HelloKeep state={{ is: "keeping" }} onKeep={onKeep} wordsHref="/vocabulary" />);
+    expect((screen.getByRole("button") as HTMLButtonElement).disabled).toBe(true);
+    view.rerender(<HelloKeep state={{ is: "kept", word: "trip" }} onKeep={onKeep} wordsHref="/vocabulary" />);
+    expect(screen.getByRole("status").textContent).toBe("“trip” is in your vocabulary now.");
+    expect(screen.getByRole("link", { name: "See my words" }).getAttribute("href")).toBe("/vocabulary");
+    view.rerender(<HelloKeep state={{ is: "failed" }} onKeep={onKeep} wordsHref="/vocabulary" />);
+    expect(screen.getByRole("button", { name: "Keep this word" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("Try again");
+  });
+});
+
 describe("pronunciation", () => {
   it("never plays by itself", () => {
     render(<HelloInvitation hello={FIXTURE_LIBRARY} />);
@@ -88,9 +151,9 @@ describe("pronunciation", () => {
 
   it("speaks each side in its own language, and follows a swap", () => {
     render(<HelloInvitation hello={FIXTURE_LIBRARY} />);
-    fireEvent.click(screen.getByRole("button", { name: /Play the English pronunciation/ }));
+    fireEvent.click(playOf(0));
     expect(speech.speak).toHaveBeenLastCalledWith("library", "en-US", expect.any(Object));
-    fireEvent.click(screen.getByRole("button", { name: /Play the Traditional Chinese pronunciation/ }));
+    fireEvent.click(playOf(1));
     expect(speech.speak).toHaveBeenLastCalledWith("圖書館", "zh-TW", expect.any(Object));
 
     fireEvent.click(screen.getByRole("button", { name: "Swap the two languages" }));
@@ -100,7 +163,7 @@ describe("pronunciation", () => {
 
   it("stops whatever is playing whenever the pair changes", () => {
     render(<HelloInvitation hello={FIXTURE_LIBRARY} />);
-    fireEvent.click(screen.getByRole("button", { name: /Play the English pronunciation/ }));
+    fireEvent.click(playOf(0));
     const before = speech.stopSpeech.mock.calls.length;
 
     fireEvent.click(screen.getByRole("button", { name: "Swap the two languages" }));
@@ -113,7 +176,7 @@ describe("pronunciation", () => {
 
   it("ignores a late callback from a sound that has been replaced", () => {
     render(<HelloInvitation hello={FIXTURE_LIBRARY} />);
-    fireEvent.click(screen.getByRole("button", { name: /Play the English pronunciation/ }));
+    fireEvent.click(playOf(0));
     const first = speech.speak.mock.calls[0][2] as { onError: () => void };
     fireEvent.click(screen.getByRole("button", { name: "Swap the two languages" }));
     first.onError();
