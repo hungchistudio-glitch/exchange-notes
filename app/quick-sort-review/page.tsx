@@ -18,7 +18,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const { mode, words, round } = await searchParams;
   return (
     <Suspense fallback={null}>
-      <QuickSortReview cosmic={mode === "cosmic"} count={Math.max(1, Math.min(2_000, Number(words) || 24))} round={Number(round) || 0} />
+      <QuickSortReview cosmic={mode === "cosmic"} words={Number(words) > 0 ? Math.min(2_000, Math.ceil(Number(words))) : null} round={Number(round) || 0} />
     </Suspense>
   );
 }
