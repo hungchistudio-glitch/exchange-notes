@@ -196,8 +196,10 @@ const fed: Flow[] = LOOKS.map((look) => ({
     await until("her meal in the database", async () => (await count(db, "select count(*)::int as n from public.yumi_pet_state where user_id = $1 and last_fed_at > now() - interval '2 minutes'", [who.id])) === 1);
     await until("the card to go", async () => !await there(tab, question, false));
 
-    // The next is tapped, and not remembered.
+    // The next is tapped, twice as a quick hand does: its question comes up and stays. It is not remembered.
     const { x, y } = await inTheOpen(tab, capsule);
+    await tab.tap(x, y);
+    await sleep(110);
     await tab.tap(x, y);
     wrong.push(...await press(tab, reveal), ...await press(tab, "[data-capsule-answer=again]"));
     await until("the forgotten one in the database", async () => await answered("again") === 1);
