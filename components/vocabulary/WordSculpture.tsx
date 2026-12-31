@@ -544,6 +544,7 @@ export default function WordSculpture({
   const standing = useRef<{ scene: SculptureScene; words: ReadonlyMap<string, boolean> } | null>(null);
   const laidAnew = useRef(0);
   const arrived = useRef(false);
+  const stopDecoding = useRef<() => void>(() => undefined);
   useEffect(() => {
     if (!scene || !sculpture) return;
     if (scene.setTiles(sculpture)) laidAnew.current += 1;
@@ -577,7 +578,7 @@ export default function WordSculpture({
     // Every word round her scrambled in as it arrives (Chi: 文字應該一樣要亂碼開場動畫), all measured
     // before any is put in (decodeElements), and before the wind has hold of the piece it is on.
     if (!reducedMotion()) {
-      decodeElements(Array.from(root.querySelectorAll<HTMLElement>("[data-scramble]")).filter((element) => !away(element)).map((element) => {
+      stopDecoding.current = decodeElements(Array.from(root.querySelectorAll<HTMLElement>("[data-scramble]")).filter((element) => !away(element)).map((element) => {
         const order = orderOf(element.closest<HTMLElement>("[data-condense]"));
         // In the cyclone nothing round her is on the screen before the wind lets go of it.
         return { element, delayMs: cyclone ? first + order * step + 90 : order * 18, unseen: cyclone };
@@ -594,6 +595,15 @@ export default function WordSculpture({
     // Read only for the first arrival; later changes are the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, sculpture]);
+
+  /* The reader has begun before the wind is over: what is still on its way is there at once. A row
+     brought in by a filter, or moved by one, waited its turn unseen, and the list was empty for two seconds. */
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root?.dataset.arrival?.startsWith("cyclone")) return;
+    root.dataset.arrival = "done";
+    stopDecoding.current();
+  }, [filter, query]);
 
   /* How far each word has come: a card whose word an answer brought further turns over, there and then. */
   const turned = useRef<{ scene: SculptureScene; sculpture: typeof sculpture; statuses: VocabularyStatus[] } | null>(null);

@@ -1058,7 +1058,7 @@
 .view[data-cosmic="true"] .calloutBox {
   border-radius: 4px 14px 4px 14px;
   /* Nearly solid: her words lie behind it everywhere now, and where a blur is not drawn they were read
-     through it. A blur that follows her frame by frame was also the dearest thing on the screen. */
+     through it. And a blur would be worked out again for every frame that she moves. */
   background: rgb(10 18 24 / 0.94);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;

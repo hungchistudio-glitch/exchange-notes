@@ -352,6 +352,19 @@ describe("the stage", () => {
     expect(turns[25] - turns[0]).toBeLessThan(17);
   });
 
+  it("has everything there at once when the reader begins before the wind is over", async () => {
+    render(<App />);
+    await waitFor(() => expect(mocks.scene.arrive).toHaveBeenCalledWith("cyclone"));
+    const room = document.querySelector<HTMLElement>("[data-arrival]")!;
+    expect(room.dataset.arrival).toBe("cyclone");
+    const scrambled = () => document.querySelectorAll("[data-condense] [data-decoding]").length;
+    expect(scrambled()).toBeGreaterThan(0);
+    fireEvent.click(filterKey(/^To review/));
+    expect(room.dataset.arrival).toBe("done");
+    expect(scrambled()).toBe(0);
+    expect(list()).toHaveLength(5);
+  });
+
   it("comes back when the system gives the picture back, looked at from where she was", async () => {
     render(<App />);
     await waitFor(() => expect(mocks.stage.made).toBe(1));
