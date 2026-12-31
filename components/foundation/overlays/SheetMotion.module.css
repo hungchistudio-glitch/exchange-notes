@@ -24,21 +24,27 @@
   transition: opacity 200ms var(--ease-out);
 }
 
+/* Out of sight it has no transition: where it is put is where it waits. It
+   had one until 2026-12-30, so being put over the row that was tapped was a
+   journey of its own, which had hardly begun when the sheet was let in: every
+   sheet came in at its own place, and only faded. */
 .panel {
   --sheet-drag-y: 0px;
+  --sheet-fade: 260ms ease;
   opacity: 0;
   transform: translate3d(0, calc(100% + 24px), 0);
-  /* Arriving on the sheet spring (app/globals.css, Chi 2026-11-22): it is
-     placed and settles, with the faintest give at the end. */
-  transition:
-    transform var(--spring-sheet-duration) var(--spring-sheet),
-    opacity 260ms ease;
   will-change: transform, opacity;
 }
 
+/* Arriving on the sheet spring (app/globals.css, Chi 2026-11-22): it is
+   placed, and settles. */
 .panel[data-visible="true"] {
   opacity: 1;
   transform: translate3d(0, var(--sheet-drag-y), 0);
+  transition:
+    transform var(--spring-sheet-duration) var(--spring-sheet),
+    opacity var(--sheet-fade),
+    border-radius 120ms ease 220ms;
 }
 
 /* A long sheet half way (useSheetMotion: data-detent): shorter, so its
@@ -53,7 +59,8 @@
 .panel[data-detent]:where([data-visible="true"]) {
   transition:
     transform var(--spring-sheet-duration) var(--spring-sheet),
-    opacity 260ms ease,
+    opacity var(--sheet-fade),
+    border-radius 120ms ease 220ms,
     max-height 360ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
@@ -64,11 +71,9 @@
  * the spatial meaning of the drag gesture.
  */
 .panel[data-presentation="fullscreen"] {
+  --sheet-fade: 180ms ease-out;
   transform: translate3d(0, 20px, 0) scale(0.995);
   transform-origin: center bottom;
-  transition:
-    transform var(--spring-sheet-duration) var(--spring-sheet),
-    opacity 180ms ease-out;
 }
 
 .panel[data-presentation="fullscreen"][data-visible="true"] {
@@ -101,10 +106,26 @@
  * bottom as it always did.
  */
 .panel[data-origin="true"] {
+  /* Solid while it is still small: of two pages of words, one showing
+     through the other, neither can be read. */
+  --sheet-fade: 120ms ease-out;
   opacity: 0;
   transform:
     translate3d(var(--sheet-from-x, 0px), var(--sheet-from-y, 0px), 0)
     scale(var(--sheet-from-scale, 0.9));
+  transform-origin: 50% 100%;
+}
+
+/* On the way it stands clear of the foot of the screen, with the page to be
+   seen beneath it: a card, round at its lower corners too, and square there
+   again as it lands. One that covers the screen is round at all four. */
+.panel[data-origin="true"]:not([data-visible="true"]) {
+  border-bottom-right-radius: 30px;
+  border-bottom-left-radius: 30px;
+}
+
+.panel[data-origin="true"][data-presentation="fullscreen"]:not([data-visible="true"]) {
+  border-radius: 30px;
 }
 
 .panel[data-origin="true"][data-visible="true"] {
@@ -119,7 +140,8 @@
     scale(var(--sheet-from-scale, 0.9));
   transition:
     transform 240ms var(--ease-out),
-    opacity 150ms ease 90ms;
+    opacity 150ms ease 90ms,
+    border-radius 80ms ease;
 }
 
 /*
@@ -135,7 +157,7 @@
 /*
  * Leaving is not entering backwards.
  *
- * A sheet arrives on a decelerating curve over 380ms: it is being placed, and
+ * A sheet arrives on a decelerating curve over 360ms: it is being placed, and
  * it settles. It leaves sooner, because a dismissal is the reader having
  * already moved on: 260ms on the drawer curve, which is moving from the first
  * frame. Until 2026-11-21 it left on an accelerating curve (0.4, 0, 1, 1),
@@ -198,15 +220,16 @@
   }
 }
 
+/* Nothing travels, out of a row or from the foot of the screen. Said over
+   every rule above: most of them are more specific than these. */
 @media (prefers-reduced-motion: reduce) {
   .backdrop,
   .panel {
-    transition-duration: 1ms;
+    transition-duration: 1ms !important;
+    transition-delay: 0s !important;
   }
 
-  /* Nothing travels, including out of a row. */
-  .panel[data-origin="true"],
-  .panel[data-origin="true"][data-closing="true"] {
-    transform: none;
+  .panel:not([data-visible="true"]) {
+    transform: none !important;
   }
 }

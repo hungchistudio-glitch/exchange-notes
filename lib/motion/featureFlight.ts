@@ -143,6 +143,19 @@ function settled(target: Element): Promise<void> {
   ]);
 }
 
+/**
+ * Where a mark will be once the sheet it is in has opened. It is found as the
+ * sheet is put in the page: out of sight, and not in its place yet, but lower,
+ * or small and over a key (useSheetMotion, which measures it this way too).
+ */
+function restingRect(target: Element): DOMRect {
+  const waiting = target.closest('[data-presentation][data-visible="false"]');
+  waiting?.setAttribute("data-measuring", "true");
+  const rect = target.getBoundingClientRect();
+  waiting?.removeAttribute("data-measuring");
+  return rect;
+}
+
 function findTarget(feature: string): HTMLElement | null {
   for (const element of document.querySelectorAll<HTMLElement>(`[data-feature-mark="${feature}"]`)) {
     if (element.getClientRects().length > 0) return element;
@@ -260,7 +273,7 @@ export function flyIntoFeature({
     if (done) return;
     breathing?.cancel();
     liftVeil();
-    const to = target.getBoundingClientRect();
+    const to = restingRect(target);
     const scale = to.width / Math.max(1, from.width);
     const dx = to.left - from.left;
     const dy = to.top - from.top;

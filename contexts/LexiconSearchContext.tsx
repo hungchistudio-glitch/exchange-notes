@@ -36,9 +36,12 @@ const loadLexiconSearchSheet = () =>
 const LexiconSearchSheet = dynamic(
   loadLexiconSearchSheet,
   {
+    /* Nothing to be seen: the sheet grows out of the key that was tapped, and
+       this was a white screen that came and went before it (until 2026-12-30).
+       It keeps a second tap off the page until the sheet is here. */
     loading: () => (
       <div
-        className="fixed inset-0 z-[130] touch-none overscroll-none bg-white"
+        className="fixed inset-0 z-[130] touch-none overscroll-none"
         aria-hidden="true"
       />
     ),

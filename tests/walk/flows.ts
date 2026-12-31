@@ -250,6 +250,42 @@ const halfWay: Flow = {
   },
 };
 
+/* A window is put over the row or key that was tapped, and grows out of it.
+   Its styles always said so, and yet every one came in at its own place, where
+   it had just been measured (until 2026-12-30). So the browser is asked where a
+   window is as it is let in; a slow machine changes nothing about the answer. */
+const grown: Flow = {
+  name: "a window grows out of what was tapped",
+  async play({ visit }) {
+    const wrong: string[] = [];
+    const places: [look: Look, path: string, ...keys: string[]][] = [
+      ["standard", "/notes", "button:has(.lucide-plus)", "button[aria-label=Search]"],
+      ["yumi-cosmic", "/profile", "button:has(.lucide-pencil)"],
+    ];
+    for (const [look, path, ...keys] of places) {
+      const tab = await visit(oneOf(READERS, "en", look), path);
+      await tab.run(() => {
+        new MutationObserver((changes) => changes.forEach(({ target }) => {
+          if (!(target instanceof HTMLElement) || !target.matches("[data-presentation][data-visible=true]")) return;
+          const { left, top, width } = target.getBoundingClientRect();
+          document.documentElement.dataset.from = JSON.stringify([Math.round(left), Math.round(top), width / target.offsetWidth]);
+        })).observe(document.body, { subtree: true, attributeFilter: ["data-visible"] });
+      });
+      for (const key of keys) {
+        wrong.push(...await toHand(tab, key));
+        const row = await tab.run((of: string) => document.querySelector(of)!.getBoundingClientRect().top, key);
+        await tapOn(tab, key);
+        const [left, top, size] = JSON.parse(await until("the window", () => tab.run(() => document.documentElement.dataset.from))) as number[];
+        // It gives a little under the finger, and is still coming back from that.
+        if (Math.abs(top - row) > 4 || left < 0 || size > 0.93) wrong.push(`${key} is ${Math.round(row)} from the top, and its window came in at ${left}, ${top}, at ${Math.round(size * 100)}% of its size`);
+        await tab.key("Escape", 27);
+        await until("the window to go", async () => !await tab.run(() => { delete document.documentElement.dataset.from; return !!document.querySelector("[data-presentation]"); }));
+      }
+    }
+    return wrong;
+  },
+};
+
 /* The worker is in charge from the second opening on, and gave a computer the
    whole page across its screen instead of the column (until 2026-12-29). */
 const onAComputer: Flow = {
@@ -273,4 +309,4 @@ const onAComputer: Flow = {
   },
 };
 
-export const FLOWS: Flow[] = [...setUps, throughTheSetUp, ...homesAtHand, ...hatched, ...keptWords, reviewed, said, veiled, halfWay, onAComputer];
+export const FLOWS: Flow[] = [...setUps, throughTheSetUp, ...homesAtHand, ...hatched, ...keptWords, reviewed, said, veiled, halfWay, grown, onAComputer];
