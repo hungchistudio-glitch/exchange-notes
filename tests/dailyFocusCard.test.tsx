@@ -112,13 +112,15 @@ describe("today's cleared words", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 10, 12, 15, 0));
     try {
-      const word = (id: string, last: Date | null, next: Date | null) =>
-        ({ id, last_reviewed_at: last?.toISOString() ?? null, next_review_at: next?.toISOString() ?? null }) as never;
+      const word = (id: string, last: Date | null, next: Date | null, answers = last ? 1 : 0) =>
+        ({ id, review_count: answers, last_reviewed_at: last?.toISOString() ?? null, next_review_at: next?.toISOString() ?? null }) as never;
       const stats = buildReviewAnalytics([
         word("cleared", new Date(2026, 10, 12, 9), new Date(2026, 10, 15)),
         word("missed-again", new Date(2026, 10, 12, 10), new Date(2026, 10, 12, 14)),
         word("yesterday", new Date(2026, 10, 11, 20), new Date(2026, 10, 14)),
         word("never", null, null),
+        // Said to be known in quick sort, never asked: its first check is a month on.
+        word("sorted", new Date(2026, 10, 12, 11), new Date(2026, 11, 12), 0),
       ]);
       expect(stats.clearedToday).toBe(1);
       expect(stats.due).toBe(2);
