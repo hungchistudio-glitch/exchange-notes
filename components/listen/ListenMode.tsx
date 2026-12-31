@@ -12,6 +12,7 @@ import useTranslation from "@/hooks/i18n/useTranslation";
 import useCosmicMode from "@/hooks/useCosmicMode";
 import useDisplayLanguages from "@/hooks/useDisplayLanguages";
 import useVocabulary from "@/hooks/useVocabulary";
+import useWakeLock from "@/hooks/useWakeLock";
 import { prepareNewsWind } from "@/lib/discover/newsWindDay";
 import { fill } from "@/lib/i18n/format";
 import { MAX_NEWS, newsItems, wordItems, type ListenItem } from "@/lib/listen/playlist";
@@ -48,8 +49,6 @@ const NewsWind = dynamic(() => import("@/components/discover/NewsWind"), { ssr: 
 const GAP_MS = 900;
 const RUN = "listen";
 
-type WakeLockSentinelLike = { release: () => Promise<void> };
-
 async function fetchNews(signal: AbortSignal): Promise<DailyNewsCard[]> {
   const response = await fetch("/api/daily-news", { cache: "no-store", signal, headers: { Accept: "application/json" } });
   if (!response.ok) return [];
@@ -80,7 +79,6 @@ export default function ListenMode() {
   /* Each item played gets a number, so the callbacks of one that has been
      replaced (by the next, or by a skip) change nothing. */
   const playing_ = useRef(0);
-  const wake = useRef<WakeLockSentinelLike | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -154,30 +152,8 @@ export default function ListenMode() {
     stopSpoken();
   }, []);
 
-  /* Awake while playing; asked again when the page comes back to the front,
-     since the platform lets a hidden page's lock go. */
-  useEffect(() => {
-    const nav = navigator as Navigator & { wakeLock?: { request: (type: "screen") => Promise<WakeLockSentinelLike> } };
-    if (!playing || !nav.wakeLock) return;
-    let released = false;
-    const take = () => {
-      nav.wakeLock?.request("screen").then((lock) => {
-        if (released) void lock.release();
-        else wake.current = lock;
-      }).catch(() => undefined);
-    };
-    const onVisible = () => {
-      if (document.visibilityState === "visible") take();
-    };
-    take();
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      released = true;
-      document.removeEventListener("visibilitychange", onVisible);
-      void wake.current?.release().catch(() => undefined);
-      wake.current = null;
-    };
-  }, [playing]);
+  /* Awake while playing. */
+  useWakeLock(playing);
 
   /* The phone's own controls, where the platform shows them for a page. */
   useEffect(() => {

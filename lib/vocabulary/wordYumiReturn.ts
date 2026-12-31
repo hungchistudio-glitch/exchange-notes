@@ -16,8 +16,8 @@ import type { VocabularyItem, VocabularyStatus } from "@/lib/types/app";
 /** How each word stood: its status, and when it was last reviewed. */
 export type StatusSnapshot = Record<string, [VocabularyStatus, string | null]>;
 
-/** The most words a snapshot keeps: a group bigger than this is a big review, not a bigger note. */
-export const SNAPSHOT_LIMIT = 600;
+/** The most words a snapshot keeps: every one that can be on her (MAX_TILES, lib/vocabulary/wordSculpture.ts). */
+export const SNAPSHOT_LIMIT = 2_000;
 
 export function snapshotOf(items: readonly VocabularyItem[], ids: ReadonlySet<string> | null): StatusSnapshot {
   const snapshot: StatusSnapshot = {};

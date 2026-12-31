@@ -380,6 +380,64 @@ const grown: Flow = {
   },
 };
 
+/* Nothing had ever opened this room. Closed half way through its quiz, it left
+   Home asking the same words again; Esc on a word's card threw the whole room
+   away; and in French its quiz stood below the screen (until 2026-12-31). The
+   browser draws no 3D, as this one: the list is the view, and what needs no
+   picture is still there. */
+const inHerRoom: Flow = {
+  name: "Word Yumi asks a word, Home does not ask it again, and Esc goes one step back at a time",
+  async play({ db, visit }) {
+    const who = oneOf(READERS, "fr", "yumi-cosmic");
+    const answers = () => count(db, "select coalesce(sum(review_count), 0)::int as n from public.vocabulary_items where user_id = $1", [who.id]);
+    const before = await answers();
+    const tab = await visit(who, "/home");
+    const cards = () => tab.run(() => Number(/\d+/.exec(document.querySelector<HTMLElement>("[data-home-review]")?.innerText ?? "")?.[0]));
+    // The library behind it has a book of cards, with grades of its own.
+    const [start, reveal, good, search, found, first] = ["[data-quiz-start]", "[data-quiz-reveal]", "[data-grade=good]", "[data-word-yumi-search]", "button[aria-pressed=true] [lang]", "ul button [lang]"]
+      .map((selector) => `.word-yumi-room ${selector}`);
+    const back = () => tab.key("Escape", 27);
+
+    const due = await until("how many cards Home has", cards);
+    const wrong = await press(tab, "[data-word-yumi-entry]");
+    wrong.push(...await toHand(tab, search), ...await press(tab, start), ...await toHand(tab, reveal));
+    // Twice, as a quick hand does. The second comes down on a grade, with the word unread.
+    const { x, y } = await tab.run((of: string) => {
+      const { left, top, width, height } = document.querySelector(of)!.getBoundingClientRect();
+      return { x: left + width * 0.62, y: top + height / 2 };
+    }, reveal);
+    await tab.tap(x, y);
+    await sleep(110);
+    await tab.tap(x, y);
+    await sleep(600);
+    if (await answers() !== before) wrong.push("the second of two taps on its key answered the word");
+    wrong.push(...await press(tab, good));
+    await until("the answer in the database", async () => (await answers()) === before + 1);
+    wrong.push(...await toHand(tab, reveal));
+
+    // The quiz, what was searched for, the word that was found; then the room.
+    await back();
+    await until("the quiz to go", async () => !await there(tab, reveal, false));
+    if (!await there(tab, start)) return [...wrong, "Esc in the quiz closed more than the quiz"];
+    await write(tab, search, await tab.run((of: string) => document.querySelector<HTMLElement>(of)!.innerText, first));
+    await until("the word found", () => there(tab, found));
+    await back();
+    const field = await until("the field to be empty", () => tab.run((of: string) => {
+      const typed = document.querySelector<HTMLInputElement>(of)?.value;
+      return typed ? null : { stands: typed === "" };
+    }, search));
+    if (!field.stands) return [...wrong, "Esc in the search closed the room"];
+    for (let steps = 0; steps < 2 && await there(tab, search, false); steps++) {
+      await back();
+      await sleep(400);
+    }
+    await until("Home", () => tab.run(() => location.pathname === "/home"));
+    const now = await until("how many cards Home has left", cards);
+    if (now !== due - 1) wrong.push(`Home had ${due} cards, and has ${now} after one of them was answered in the room`);
+    return wrong;
+  },
+};
+
 /* The worker is in charge from the second opening on, and gave a computer the
    whole page across its screen instead of the column (until 2026-12-29). */
 const onAComputer: Flow = {
@@ -403,4 +461,4 @@ const onAComputer: Flow = {
   },
 };
 
-export const FLOWS: Flow[] = [...setUps, throughTheSetUp, ...homesAtHand, ...hatched, ...keptWords, ...fed, ...startInView, reviewed, said, atTheNewest, veiled, halfWay, grown, onAComputer];
+export const FLOWS: Flow[] = [...setUps, throughTheSetUp, ...homesAtHand, ...hatched, ...keptWords, ...fed, ...startInView, reviewed, said, atTheNewest, veiled, halfWay, grown, inHerRoom, onAComputer];

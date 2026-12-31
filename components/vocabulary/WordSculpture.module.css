@@ -7,23 +7,61 @@
   min-height: 0;
   flex: 1;
   flex-direction: column;
+}
+
+/* The search and the keys that filter stand at the top and never scroll away:
+   typed into under the stage, the field was covered by the sheet of the word
+   it had found (2026-12-31). */
+.toolbar {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  transition: opacity 200ms ease;
+}
+/* A quiz has the room to itself. */
+.toolbar[inert] { opacity: 0.35; }
+.scroll {
+  min-height: 0;
+  flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-bottom: max(env(safe-area-inset-bottom), 16px);
 }
 
+.finder { padding: 0 12px; }
 .filters {
   display: flex;
+  min-width: 0;
   flex-shrink: 0;
+  align-items: center;
   gap: 6px;
   overflow-x: auto;
-  padding: 2px 20px 10px;
+  padding: 8px 12px 10px;
   scrollbar-width: none;
 }
 .filters::-webkit-scrollbar { display: none; }
+/* What a phone's search finds takes the filters' place, at their height, each with what it means. */
+.gloss {
+  max-width: 9em;
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 500;
+  opacity: 0.65;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nothing {
+  min-height: 34px;
+  align-content: center;
+  font-size: 0.8125rem;
+  opacity: 0.75;
+}
 
 .chip {
+  display: inline-flex;
   flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
   min-height: 34px;
   padding: 0 12px;
   border: 1px solid rgb(0 0 0 / 0.1);
@@ -39,19 +77,16 @@
 }
 .chip:active { transform: scale(0.95); }
 
-.layout {
+/* She takes what her readouts and the tools under them leave of the screen:
+   a longer line in French put the key that starts a quiz under its edge. */
+.stageColumn {
   display: flex;
-  flex-shrink: 0;
   flex-direction: column;
-  gap: 12px;
 }
-
-.stageColumn { padding: 0 12px; }
-
 .stage {
   position: relative;
-  height: min(56dvh, 520px);
-  min-height: 280px;
+  min-height: 256px;
+  flex: 1 1 auto;
   border-radius: 24px;
   overflow: hidden;
   background: radial-gradient(ellipse at 50% 42%, #f8fbfe, #ddebff 75%);
@@ -106,6 +141,20 @@
   text-align: center;
   font-size: 0.875rem;
 }
+/* The 3D taken back by the system: said where she was, the list below. */
+.lost {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  font-size: 0.875rem;
+  text-align: center;
+}
+.stage[data-drawn="lost"] > :not(.lost) { visibility: hidden; }
 .emptyAction {
   display: inline-flex;
   min-height: 40px;
@@ -119,8 +168,9 @@
 }
 
 .counts {
-  padding: 8px 8px 0;
+  padding: 0 12px;
   font-size: 0.75rem;
+  font-weight: 600;
   opacity: 0.7;
 }
 
@@ -171,6 +221,11 @@
 }
 .facts dt { opacity: 0.6; }
 .facts dd { font-weight: 600; }
+.fact {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .example {
   margin-top: 8px;
   font-size: 0.8125rem;
@@ -248,21 +303,38 @@
 .rowWord { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .rowGloss { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.65; }
 .rowPending { font-size: 0.6875rem; opacity: 0.6; }
+/* How far a word has come, in the colour its card has on her (lib/vocabulary/wordYumiColours.ts). */
 .dot {
+  --light: var(--wy-new);
   width: 8px;
   height: 8px;
+  flex-shrink: 0;
   border-radius: 999px;
-  border: 1px solid #a2abb7;
+  background: var(--light);
+  box-shadow: 0 0 0 1px rgb(13 27 46 / 0.28);
 }
-.dot[data-status="learning"] { background: #bde5f9; border-color: #51a7eb; }
-.dot[data-status="mastered"] { background: #60b6fa; border-color: #3a85be; }
+.dot[data-status="learning"] { --light: var(--wy-learning); }
+.dot[data-status="mastered"] { --light: var(--wy-mastered); }
 
 /* Wide screens: the stage on the left, the word and the list on the right. */
 @media (min-width: 1024px) {
-  .layout { flex-direction: row; align-items: flex-start; padding: 0 12px; }
-  .stageColumn { flex: 1.4; padding: 0; position: sticky; top: 0; }
-  .stage { height: min(72dvh, 680px); }
+  .toolbar { flex-direction: row; align-items: flex-start; }
+  .finder { width: 320px; flex-shrink: 0; padding: 0 0 10px 12px; }
+  .filters { flex: 1; padding: 4px 12px 10px; }
+  .scroll { container-type: size; }
+  .layout { display: flex; align-items: flex-start; gap: 12px; padding: 0 12px; }
+  .stageColumn { position: sticky; top: 0; height: 100cqh; flex: 1.4; }
+  .stage { max-height: 680px; }
   .side { flex: 1; padding: 0; max-width: 440px; }
+}
+@media (max-width: 1023px) {
+  .layout { display: contents; }
+  .stageColumn { min-height: 100%; padding: 0 12px; }
+  .stage { max-height: min(56dvh, 520px); }
+  .side { margin-top: 12px; }
+  /* Not drawn, she leaves her place to the list: "your words are below" was said over half an empty screen. */
+  .stageColumn:has(.fallback, .lost) { min-height: 0; }
+  .stage[data-drawn="lost"] { min-height: 168px; flex: none; }
 }
 
 /* ---- Yumi Cosmic: obsidian, ice, precise ---- */
@@ -286,12 +358,13 @@
   transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .view[data-cosmic="true"] .stage {
-  background: radial-gradient(ellipse at 50% 42%, #142230, #070b10 75%);
+  background: radial-gradient(ellipse at 50% 42%, #142230, #0a121a 75%);
   border-color: var(--hud-line, #34444e);
 }
 .view[data-cosmic="true"] .canvas:focus-visible { box-shadow: inset 0 0 0 2px #7ed6ff; }
+/* Whole, not a pane of glass: it lies over the list, and the rows that ran under it were read through it. */
 .view[data-cosmic="true"] .card {
-  background: rgb(16 24 32 / 0.94);
+  background: #101820;
   border-color: var(--hud-line, #34444e);
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(126 214 255 / 0.12);
   transform-origin: 50% 50%;
@@ -303,9 +376,7 @@
   color: #b8e8e5;
 }
 .view[data-cosmic="true"] .row[aria-current="true"] { background: rgb(126 214 255 / 0.12); }
-.view[data-cosmic="true"] .dot { border-color: #34444e; }
-.view[data-cosmic="true"] .dot[data-status="learning"] { background: #1b2c35; border-color: #86d8d2; }
-.view[data-cosmic="true"] .dot[data-status="mastered"] { background: #b8e8e5; border-color: #b8e8e5; }
+.view[data-cosmic="true"] .dot { box-shadow: 0 0 6px color-mix(in srgb, var(--light) 60%, transparent); }
 
 /* =========================================================
    The second pass (Chi, 2026-11-29: 更酷更科幻)
@@ -313,6 +384,11 @@
 
 /* Where the stage cannot be drawn: said once, and the list below is the view. */
 .fallback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   margin: 4px 8px 0;
   padding: 14px 16px;
   border-radius: 18px;
@@ -398,23 +474,72 @@
   white-space: nowrap;
 }
 
-/* ---- Cosmic's readouts ---- */
-.hud {
-  position: absolute;
-  top: 10px;
-  left: 12px;
-  display: grid;
-  gap: 2px;
-  pointer-events: none;
-  color: #97adcb;
-  font: 600 0.625rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+/* ---- under her: how much of her is lit, and how much of it is remembered (Chi, 2026-12-31) ---- */
+.readouts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 14px;
+  padding: 10px 8px 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
-.hud p:nth-child(2)[data-scanning="true"] { color: #b8e8e5; text-shadow: 0 0 8px rgb(126 214 255 / 0.6); }
-.hudAngle {
-  opacity: 0.7;
-  white-space: nowrap;
+.lit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.litBar {
+  position: relative;
+  width: 64px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(13 27 46 / 0.12);
+}
+.litBar::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #2a5bd7;
+  content: "";
+  transform: scaleX(var(--lit));
+  transform-origin: 0 50%;
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.memory {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.memory span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* A tile of hers, bright or all but out: what the words beside it say. */
+.memory span::before {
+  width: 11px;
+  height: 7px;
+  border-radius: 2px;
+  background: #2a5bd7;
+  content: "";
+}
+.memory span[data-light="fading"]::before { background: rgb(42 91 215 / 0.22); }
+.view[data-cosmic="true"] .litBar { background: rgb(126 214 255 / 0.16); }
+.view[data-cosmic="true"] .litBar::before {
+  background: #7ed6ff;
+  box-shadow: 0 0 6px rgb(126 214 255 / 0.7);
+}
+.view[data-cosmic="true"] .memory span::before {
+  background: #c9eefc;
+  box-shadow: 0 0 7px rgb(126 214 255 / 0.9);
+}
+.view[data-cosmic="true"] .memory span[data-light="fading"]::before {
+  background: #1f3a4a;
+  box-shadow: 0 0 0 1px rgb(126 214 255 / 0.28);
 }
 
 /* ---- the chosen word's lines, said in its card ---- */
@@ -516,6 +641,12 @@
   will-change: transform, opacity;
 }
 .groupLabel[data-on="true"] { pointer-events: auto; }
+/* A long name ends in "…": whole, it was wider than a phone's stage and cut at both edges of it. */
+.groupLabel [data-label-name] {
+  max-width: 13em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .groupLabel i {
   font-style: normal;
   font-weight: 600;
@@ -560,10 +691,7 @@
     transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
   }
   .view[data-cosmic="true"] .card {
-    /* Over the list: nothing of it may show through. */
-    background: rgb(11 17 23 / 0.97);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
+    background: #0b1117;
     box-shadow: 0 -12px 40px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(126 214 255 / 0.12);
   }
   .card[data-expanded="false"] .cardMore,
@@ -591,7 +719,7 @@
   }
   .view[data-cosmic="true"] .grip::before { border-radius: 0; height: 3px; background: rgb(126 214 255 / 0.55); }
   /* Room under the list, so its end is never under the sheet. */
-  .view[data-sheet="true"] { padding-bottom: calc(var(--sheet-h, 200px) + 24px); }
+  .view[data-sheet="true"] .side { padding-bottom: calc(var(--sheet-h, 200px) + 24px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -603,18 +731,19 @@
    ========================================================= */
 
 /* ---- today's words: their chip, and the tools under the stage ---- */
-.dueChip { display: inline-flex; align-items: center; gap: 6px; }
+/* A frame, as a card due today has on her. */
 .dueDot {
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: #c2335a;
-  box-shadow: 0 0 0 3px rgb(194 51 90 / 0.18);
+  width: 11px;
+  height: 8px;
+  border: 1.5px solid var(--wy-due);
+  border-radius: 2px;
 }
-.view[data-cosmic="true"] .dueDot { background: #f29bb0; box-shadow: 0 0 8px rgb(242 155 176 / 0.7); }
+.view[data-cosmic="true"] .dueDot { box-shadow: 0 0 7px color-mix(in srgb, var(--wy-due) 60%, transparent); }
 
 .tools {
   display: flex;
+  /* Kept while a quiz has the room to itself, or she would grow into it. */
+  min-height: 48px;
   gap: 6px;
   overflow-x: auto;
   padding: 10px 0 0;
@@ -709,18 +838,31 @@
   letter-spacing: 0.08em;
   opacity: 0.7;
 }
-.quizWord { font-size: 1.75rem; }
+.quizWord {
+  min-width: 0;
+  flex: 1;
+  font-size: 1.75rem;
+}
+/* The one key and the four that take its place are as tall as each other: nothing moves under the thumb. */
+.reveal {
+  width: 100%;
+  min-height: 58px;
+  margin-top: 4px;
+}
 .grades {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
   margin-top: 4px;
+  outline: none;
 }
 .grade {
   display: grid;
-  min-height: 52px;
+  min-height: 58px;
   place-content: center;
   gap: 2px;
+  padding: 0 2px;
+  text-align: center;
   border: 1px solid rgb(0 0 0 / 0.1);
   border-radius: 14px;
   background: #fff;
@@ -730,7 +872,8 @@
 }
 .grade small { font-size: 0.625rem; font-weight: 500; opacity: 0.65; }
 .grade:active { transform: scale(0.95); }
-.grade:disabled { opacity: 0.5; }
+.grade:disabled { opacity: 0.45; }
+.grade[data-picked] { opacity: 1; border-color: currentColor; }
 .grade[data-grade="again"] { color: #b4321f; }
 .grade[data-grade="hard"] { color: #b4661f; }
 .grade[data-grade="good"] { color: #2f7a43; }
@@ -749,7 +892,21 @@
 
 /* ---- the search and its microphone ---- */
 .searchRow { display: flex; gap: 6px; align-items: center; }
-.searchRow .search { flex: 1; }
+.searchField { position: relative; min-width: 0; flex: 1; }
+.searchField .search { padding-right: 42px; }
+/* Its own key clears it, in every browser. */
+.search::-webkit-search-cancel-button { display: none; }
+.clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  width: 42px;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.65;
+}
 
 @media (max-width: 1023px) {
   /* The sheet scrolls by itself; dragging it (useSheetBodyDrag) takes over only when it should. */
@@ -868,25 +1025,6 @@
   gap: 5px;
 }
 
-/* The status light, in the same colour as the cards of that status. */
-.calloutStatus b {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #5bb8e0;
-  box-shadow: 0 0 6px rgb(91 184 224 / 0.7);
-}
-
-.calloutBox[data-status="learning"] .calloutStatus b {
-  background: #60b6fa;
-  box-shadow: 0 0 6px rgb(96 182 250 / 0.7);
-}
-
-.calloutBox[data-status="mastered"] .calloutStatus b {
-  background: #ffffff;
-  box-shadow: 0 0 0 1px rgb(32 47 69 / 0.25), 0 0 6px rgb(255 255 255 / 0.9);
-}
-
 /* How often it has been right: a small ring filled that far round. */
 .calloutRing {
   position: relative;
@@ -919,7 +1057,11 @@
 
 .view[data-cosmic="true"] .calloutBox {
   border-radius: 4px 14px 4px 14px;
-  background: rgb(10 18 24 / 0.74);
+  /* Nearly solid: her words lie behind it everywhere now, and where a blur is not drawn they were read
+     through it. And a blur would be worked out again for every frame that she moves. */
+  background: rgb(10 18 24 / 0.94);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   box-shadow:
     inset 0 1px 0 rgb(184 232 229 / 0.14),
     0 0 0 1px rgb(126 214 255 / 0.28),

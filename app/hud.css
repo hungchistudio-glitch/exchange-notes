@@ -500,6 +500,12 @@ html[data-interface-mode="yumi-cosmic"] .weak-radar-dot-weakest {
   color: #141c27;
 }
 
+/* A phone's keyboard leaves half a screen: while its search is typed into, the head keeps to its title. */
+@media (max-width: 1023px) {
+  .word-yumi-room:has([data-word-yumi-search]:focus) .word-yumi-head { padding-bottom: 8px; }
+  .word-yumi-room:has([data-word-yumi-search]:focus) .word-yumi-head [data-quiet] { display: none; }
+}
+
 .word-yumi-key,
 .word-yumi-entry {
   border: 1px solid rgb(0 0 0 / 0.1);

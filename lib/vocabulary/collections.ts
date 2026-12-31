@@ -103,6 +103,25 @@ export async function addItemToCollection(
   if (error) throw error;
 }
 
+/**
+ * Many words at once, in one request: all of them are in it, or none. Those
+ * already there are left as they are, so trying again after a lost answer is
+ * harmless.
+ */
+export async function addItemsToCollection(
+  supabase: SupabaseClient,
+  collectionId: string,
+  vocabularyItemIds: readonly string[],
+): Promise<void> {
+  if (vocabularyItemIds.length === 0) return;
+  const { error } = await supabase.from("vocabulary_collection_items").upsert(
+    vocabularyItemIds.map((id) => ({ collection_id: collectionId, vocabulary_item_id: id })),
+    { onConflict: "collection_id,vocabulary_item_id", ignoreDuplicates: true },
+  );
+
+  if (error) throw error;
+}
+
 export async function removeItemFromCollection(
   supabase: SupabaseClient,
   collectionId: string,
