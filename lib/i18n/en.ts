@@ -2712,6 +2712,28 @@ const english: TranslationDictionary = {
       },
     },
   },
+  quickSort: {
+    title: "Quick sort",
+    intro: "{count} words have never come up yet. Swipe through and pick out the ones you already know.",
+    hint: "Swipe the card, or use the keys below",
+    choices: {
+      learn: { label: "To learn", then: "First tomorrow" },
+      later: { label: "Not now", then: "Kept aside" },
+      known: { label: "I know it", then: "Checked in a month" },
+    },
+    progress: "Words sorted",
+    undo: "Undo",
+    next: "{choice}. Next: {word}",
+    saveError: "That word could not be saved. Try again.",
+    doneTitle: "All sorted",
+    done: "The words to learn come out from tomorrow, up to {perDay} a day.\nThe ones you know are checked once, a month from now.",
+    nothingTitle: "Nothing to sort right now",
+    nothing: "New words you save can be sorted here.",
+    asideAgain: "Go through the {count} kept aside",
+    otherLanguages: "{count} more in other languages",
+    backToReview: "Back to review",
+    putBack: "Sort it again",
+  },
 
   capsules: {
     title: "Feeding Yumi",

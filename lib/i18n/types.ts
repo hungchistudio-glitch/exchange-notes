@@ -2627,6 +2627,38 @@ export type TranslationDictionary = {
       };
     };
   };
+  /** Sorting words never asked: known, to learn, or for later (Chi, 2026-12-31: 快速分類). */
+  quickSort: {
+    title: string;
+    /** On the way in, "{count}" words never asked. */
+    intro: string;
+    /** How to sort, until the first card has been. */
+    hint: string;
+    /** The three keys: what the word is, and what becomes of it. */
+    choices: {
+      learn: { label: string; then: string };
+      later: { label: string; then: string };
+      known: { label: string; then: string };
+    };
+    /** The progress bar's name. */
+    progress: string;
+    undo: string;
+    /** For a screen reader, after a card: "{choice}" and the next "{word}". */
+    next: string;
+    saveError: string;
+    doneTitle: string;
+    /** What happens now, "{perDay}" new words a day. */
+    done: string;
+    nothingTitle: string;
+    nothing: string;
+    /** Once more through the "{count}" put aside. */
+    asideAgain: string;
+    /** "{count}" left in other languages, when one was being sorted. */
+    otherLanguages: string;
+    backToReview: string;
+    /** On a sorted word's own card: back among those to sort. */
+    putBack: string;
+  };
 
   /**
    * A letter capsule at Yumi's mouth: she asks the word before she eats it

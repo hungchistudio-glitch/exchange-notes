@@ -191,6 +191,8 @@ function Library({ empty, due }: { empty: boolean; due: number }) {
           languageFilter={[]}
           onOpenLanguageFilter={noop}
           onOpenCollections={noop}
+          unsorted={12}
+          onOpenQuickSort={noop}
           onClose={() => setTidyOpen(false)}
         />
       ) : null}

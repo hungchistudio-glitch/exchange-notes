@@ -50,15 +50,25 @@ export const toSort = (rows: readonly VocabularyItem[]): VocabularyItem[] =>
 export const putAside = (rows: readonly VocabularyItem[]): VocabularyItem[] =>
   rows.filter((row) => sortedAs(row) === "later").sort((a, b) => time(a.sorted_at) - time(b.sorted_at));
 
+/** How many cards there are to sort; null when there is not even one put aside to look at again. */
+export function leftToSort(rows: readonly VocabularyItem[]): number | null {
+  const left = rows.filter(isUnsorted).length;
+  return left > 0 || rows.some((row) => sortedAs(row) === "later") ? left : null;
+}
+
 /** When the reader's next day begins. */
 export function nextDay(now: number): number {
   const day = new Date(now);
   return new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime();
 }
 
-/** A word's row once it is sorted as `as` at `at`, or taken back (null). One asked since, or sorted later than that, stays as it is. */
+/**
+ * A word's row once it is sorted as `as` at `at`, or taken back (null). One
+ * asked since stays as it is, and so does one sorted later, or at that very
+ * moment: that is this sort, back from the database with the day it gave.
+ */
 export function sortedRow(row: VocabularyItem, as: SortedAs | null, at: number, tomorrow = nextDay(at)): VocabularyItem {
-  if (!unasked(row) || time(row.sorted_at) > at) return row;
+  if (!unasked(row) || time(row.sorted_at) >= at) return row;
   const known = as === "known";
   const due =
     known ? tomorrow + (KNOWN_DAYS - 1) * DAY
@@ -79,6 +89,21 @@ export function sortedRow(row: VocabularyItem, as: SortedAs | null, at: number, 
       : !known && row.sorted_as === "known" && row.status === "learning" ? "new"
       : row.status,
   };
+}
+
+/** What has been said of words on this page, by id, and when. */
+export type Sorts = ReadonlyMap<string, { as: SortedAs | null; at: number }>;
+
+/** The library with those sorts in it: itself, if they are in it already. */
+export function withSorts(rows: VocabularyItem[], sorts: Sorts): VocabularyItem[] {
+  let changed = false;
+  const next = rows.map((row) => {
+    const sort = sorts.get(row.id);
+    const now = sort ? sortedRow(row, sort.as, sort.at) : row;
+    changed ||= now !== row;
+    return now;
+  });
+  return changed ? next : rows;
 }
 
 /** Where the database says a sorted word now stands: the part of its row that sorting or an answer changes. */

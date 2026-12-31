@@ -187,6 +187,31 @@ describe("the language origin badge", () => {
    And its example, wherever it came from
    ========================================================= */
 
+/* Chi, 2026-12-31: 快速分類. */
+describe("a word sorted before it was ever asked", () => {
+  const open = (item: VocabularyItem, onSortAgain = vi.fn()) => {
+    render(
+      <VocabularyDetailSheet item={item} open updating={false} onClose={() => {}} onChangeStatus={() => {}} onSendToPartner={() => {}} onShare={() => {}}
+        onDelete={() => {}} onOpenCollections={() => {}} onEdit={() => {}} onChangeLanguage={() => {}} onSortAgain={onSortAgain} />,
+    );
+    return onSortAgain;
+  };
+  const never = { ...library[0], review_count: 0, sorted_at: "2026-12-31T12:00:00Z" };
+
+  it("says what was said of it, and has the way back", async () => {
+    const again = open({ ...never, sorted_as: "later" });
+    await userEvent.click(screen.getByRole("button", { name: "Not now · Quick sort Sort it again" }));
+    expect(again).toHaveBeenCalledTimes(1);
+  });
+
+  it("says nothing of it once it has been asked, nor of one never sorted", () => {
+    open({ ...never, sorted_as: "known", review_count: 1 });
+    expect(document.querySelector("[data-word-sorted]")).toBeNull();
+    open({ ...never, sorted_as: null });
+    expect(document.querySelector("[data-word-sorted]")).toBeNull();
+  });
+});
+
 describe("the example on a word's page", () => {
   const open = (item: VocabularyItem) =>
     render(
@@ -202,6 +227,7 @@ describe("the example on a word's page", () => {
         onOpenCollections={() => {}}
         onEdit={() => {}}
         onChangeLanguage={() => {}}
+        onSortAgain={() => {}}
       />,
     );
 
@@ -258,6 +284,7 @@ describe("pronunciation follows the card, not the settings", () => {
           onOpenCollections={() => {}}
           onEdit={() => {}}
           onChangeLanguage={() => {}}
+          onSortAgain={() => {}}
         />,
       );
 

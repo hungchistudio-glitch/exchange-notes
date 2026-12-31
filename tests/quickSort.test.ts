@@ -4,7 +4,7 @@ import { STORES, clearStore } from "@/lib/offline/db";
 import { applyPending, queueMutation, readMirror, readOutbox, writeMirror } from "@/lib/offline/vocabulary";
 import { buildReviewAnalytics } from "@/lib/review/analytics";
 import { reviewWordsOf } from "@/lib/review/getTodaysReview";
-import { isUnsorted, nextDay, putAside, sortedAs, sortedReplies, sortedRow, toSort } from "@/lib/review/quickSort";
+import { isUnsorted, leftToSort, nextDay, putAside, sortedAs, sortedReplies, sortedRow, toSort, withSorts } from "@/lib/review/quickSort";
 import { metToday, resetFirstAnswersForTests, todaysCards } from "@/lib/review/today";
 import type { SortedAs, VocabularyItem } from "@/lib/types/app";
 import { NEW_LIGHT, wordLight } from "@/lib/vocabulary/wordLight";
@@ -71,6 +71,13 @@ describe("the cards to sort", () => {
     expect(sortedAs(rows[2])).toBeNull();
     expect(sortedAs(rows[3])).toBe("known");
   });
+
+  it("are counted for the library: none is still something while there are some put aside", () => {
+    expect(leftToSort([word("a"), word("b"), asked("c"), sorted("d", "later")])).toBe(2);
+    expect(leftToSort([asked("c"), sorted("d", "later")])).toBe(0);
+    expect(leftToSort([asked("c"), sorted("d", "known")])).toBeNull();
+    expect(leftToSort([])).toBeNull();
+  });
 });
 
 describe("a sorted word", () => {
@@ -120,12 +127,24 @@ describe("what the day makes of them", () => {
     expect(buildReviewAnalytics([...many, asked("answered", { last_reviewed_at: ago(0.01), next_review_at: new Date(NOW + DAY).toISOString() })]).clearedToday).toBe(1);
   });
 
-  it("leaves those put aside out of free practice, until they are asked", () => {
-    const of = (row: VocabularyItem) => reviewWordsOf([row], NOW).all[0]?.aside;
-    expect(of(sorted("w", "later"))).toBe(true);
-    expect(of({ ...sorted("w", "later"), review_count: 1 })).toBe(false);
-    expect(of(sorted("w", "known"))).toBe(false);
-    expect(of(word("w"))).toBe(false);
+  it("tells the review page what was said of each, until it is asked", () => {
+    const of = (row: VocabularyItem) => reviewWordsOf([row], NOW).all[0]?.sorted;
+    expect(of(sorted("w", "later"))).toBe("later");
+    expect(of({ ...sorted("w", "later"), review_count: 1 })).toBeNull();
+    expect(of(sorted("w", "known"))).toBe("known");
+    expect(of(word("w"))).toBeNull();
+  });
+
+  it("puts what was sorted on the page into the library, and leaves the library alone once it is there", () => {
+    const rows = [word("a"), word("b")];
+    const sorts = new Map([["a", { as: "known" as const, at: NOW }]]);
+    const once = withSorts(rows, sorts);
+    expect(once.map((row) => row.sorted_as)).toEqual(["known", undefined]);
+    expect(once[1]).toBe(rows[1]);
+    expect(withSorts(once, sorts)).toBe(once);
+    // The database's answer to that very sort, its check on another day, is not put back.
+    const answered = [{ ...once[0], next_review_at: "2027-02-05T16:00:00+00:00" }, once[1]];
+    expect(withSorts(answered, sorts)).toBe(answered);
   });
 
   it("shines nearly as a word known, until its check says more", () => {

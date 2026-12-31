@@ -23,6 +23,7 @@ import useVocabularySearchTracking from "@/hooks/useVocabularySearchTracking";
 import useVisibleVocabularyItems from "@/hooks/useVisibleVocabularyItems";
 import useVocabularyViewMode from "@/hooks/useVocabularyViewMode";
 
+import { leftToSort, sortedRow } from "@/lib/review/quickSort";
 import { recordInteraction } from "@/lib/vocabulary/helpers";
 import { shareVocabularyItem } from "@/lib/vocabulary/share";
 import {
@@ -43,6 +44,8 @@ export const FEATURE_PAGES = {
   pronunciation: "/pronunciation?from=vocabulary",
   collections: "/vocabulary/collections",
 } as const;
+/** Where Organize leads to sort the words never asked. */
+const QUICK_SORT = "/review/sort?from=vocabulary";
 
 type UseVocabularyPageOptions = {
   openAddWord?: boolean;
@@ -346,6 +349,11 @@ export default function useVocabularyPage({
   const searchHasNoResults =
     query.trim().length > 0 && !loading && visibleItems.length === 0;
 
+  /* Fetched while the sheet that leads there is read. */
+  useEffect(() => {
+    if (sortOpen) router.prefetch(QUICK_SORT);
+  }, [sortOpen, router]);
+
   /* One destination, two doors: the search toolbar's folder button and the
      Command Halo's Collect node. Shared so they can never drift apart. */
   const openCollections = () => router.push(FEATURE_PAGES.collections);
@@ -486,6 +494,8 @@ export default function useVocabularyPage({
       languageFilter,
       onOpenLanguageFilter: () => setLanguageFilterOpen(true),
       onOpenCollections: openCollections,
+      unsorted: sortOpen ? leftToSort(items) : null,
+      onOpenQuickSort: () => router.push(QUICK_SORT),
       onClose: () => setSortOpen(false),
     },
 
@@ -552,6 +562,16 @@ export default function useVocabularyPage({
       },
       onChangeLanguage: () => {
         if (detailItem) setLanguageItem(detailItem);
+      },
+      onSortAgain: () => {
+        if (!detailItem) return;
+        const now = Math.max(Date.now(), (Date.parse(detailItem.sorted_at ?? "") || 0) + 1);
+        // Only a word that was sorted has this key: how one is saved comes with the press.
+        void import("@/lib/review/saveSort")
+          .then(({ saveSort }) => saveSort(detailItem.id, null, now))
+          .then((kept) => {
+            if (kept) updateItem(sortedRow(detailItem, null, now));
+          }, () => undefined);
       },
     },
 

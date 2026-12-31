@@ -74,7 +74,7 @@ const NO_WORDS: ReviewWords = { due: [], all: [], met: 0 };
 const isFresh = (word: ReviewWord) => Boolean(word.fresh);
 /** Free practice: never asked first (newest kept first), then what was asked longest ago. What the reader put aside is left alone. */
 const practiceOf = (words: readonly ReviewWord[]) =>
-  words.filter((word) => !word.aside).sort((a, b) => (a.lastAsked ?? 0) - (b.lastAsked ?? 0));
+  words.filter((word) => word.sorted !== "later").sort((a, b) => (a.lastAsked ?? 0) - (b.lastAsked ?? 0));
 
 /** A collection read for a scoped review: found, gone, or not readable right now. */
 type CollectionScope = {
@@ -333,6 +333,8 @@ export default function ReviewPage() {
   const today = planToday(dueWords.filter(inReviewLanguage), isFresh, metToday);
   const dueInLanguage = today.cards;
   const practice = practiceOf(allWords.filter(inReviewLanguage));
+  /* Never asked, and nothing said of them yet (Chi, 2026-12-31: 快速分類). */
+  const unsorted = allWords.filter((word) => word.fresh && !word.sorted && inReviewLanguage(word)).length;
 
   /* The collection behind a collection scope: its name, and which words are in it. */
   useEffect(() => {
@@ -1189,6 +1191,24 @@ export default function ReviewPage() {
                 </span>
               </div>
             </button>
+
+            {/* More new words than a day brings out: the reader may know many of them already. */}
+            {!loading && unsorted > NEW_A_DAY ? (
+              <Link
+                href={`/review/sort?from=${recapFromReview(door)}${reviewLanguage ? `&lang=${reviewLanguage}` : ""}`}
+                data-flip=""
+                data-review-sort=""
+                className="hud-panel mt-4 flex items-center justify-between gap-4 rounded-[22px] border border-line bg-white px-5 py-4"
+              >
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold">{t.quickSort.title}</span>{" "}
+                  <span className="mt-0.5 block text-pretty text-[0.8125rem] leading-5 text-ink-soft">
+                    {insertValues(t.quickSort.intro, { count: unsorted.toLocaleString(locale) })}
+                  </span>
+                </span>
+                <span className="shrink-0"><ArrowRightIcon /></span>
+              </Link>
+            ) : null}
 
             <div className="hud-panel mt-4 rounded-[28px] border border-line bg-white p-6" data-flip="">
               <div className="flex items-center gap-3">

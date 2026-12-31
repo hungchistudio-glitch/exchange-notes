@@ -38,6 +38,7 @@ import { getLanguage, type LanguageCode } from "@/lib/languages";
 import { searchPersonal, spellAhead } from "@/lib/lexicon/personal";
 import { decodeElement, decodeElements } from "@/lib/motion/pageArrival";
 import { readOutbox, subscribeToOutbox } from "@/lib/offline/vocabulary";
+import { sortedAs } from "@/lib/review/quickSort";
 import { ROUND_CARDS } from "@/lib/review/today";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 import { stopSpeech } from "@/lib/speech";
@@ -1256,7 +1257,9 @@ export default function WordSculpture({
   const places = Math.max(lit, FIRST_PLACES);
   const onHer = useMemo(() => found.filter((item) => !sculpture || tileIndex.has(item.id)).length, [found, sculpture, tileIndex]);
   const nextAt = chosen?.next_review_at ? Date.parse(chosen.next_review_at) : NaN;
-  const comesBackIn = Number.isFinite(nextAt)
+  const putAside = chosen && sortedAs(chosen) === "later";
+  const comesBackIn = putAside ? t.quickSort.choices.later.label
+    : Number.isFinite(nextAt)
     ? new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(Math.max(0, Math.round((nextAt - now) / 86_400_000)), "day")
     : null;
   const accuracy = chosen && (chosen.review_count ?? 0) > 0 ? Math.round(((chosen.correct_count ?? 0) / (chosen.review_count ?? 1)) * 100) : null;

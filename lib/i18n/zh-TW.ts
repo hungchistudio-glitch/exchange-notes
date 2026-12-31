@@ -2685,6 +2685,28 @@ const traditionalChinese: TranslationDictionary = {
       },
     },
   },
+  quickSort: {
+    title: "快速分類",
+    intro: "還有 {count} 個字沒看過。一張張滑過去，先挑出早就會的。",
+    hint: "左右滑、往下滑，或按下面的鍵",
+    choices: {
+      learn: { label: "要學", then: "明天先出來" },
+      later: { label: "先不要", then: "先收著" },
+      known: { label: "會了", then: "一個月後確認" },
+    },
+    progress: "已分類的字",
+    undo: "復原",
+    next: "{choice}。下一個：{word}",
+    saveError: "這個字沒存起來，請再試一次。",
+    doneTitle: "都分好了",
+    done: "要學的字明天開始出來，每天最多 {perDay} 個。\n會了的字，一個月後只確認一次。",
+    nothingTitle: "現在沒有要分類的字",
+    nothing: "新存的字，可以在這裡分類。",
+    asideAgain: "再看一次先不要的 {count} 個",
+    otherLanguages: "其他語言還有 {count} 個",
+    backToReview: "回到複習",
+    putBack: "重新分類",
+  },
 
   capsules: {
     title: "餵 Yumi",

@@ -110,6 +110,8 @@ function renderTidy(
       languageFilter={[]}
       onOpenLanguageFilter={onOpenLanguageFilter}
       onOpenCollections={() => {}}
+      unsorted={null}
+      onOpenQuickSort={() => {}}
       onClose={onClose}
       {...overrides}
     />,
@@ -222,6 +224,29 @@ describe("the language row in Organize", () => {
     renderTidy({ languageCount: 1 });
 
     expect(screen.queryByRole("button", { name: /^Language/ })).toBeNull();
+  });
+});
+
+/* Chi, 2026-12-31: 快速分類. */
+describe("the quick sort row in Organize", () => {
+  it("says how many words there are to sort, and opens the page once the sheet has closed", async () => {
+    const onOpenQuickSort = vi.fn();
+    const { onClose } = renderTidy({ unsorted: 1018, onOpenQuickSort });
+
+    await userEvent.click(screen.getByRole("button", { name: "Quick sort 1,018" }));
+
+    await waitFor(() => expect(onOpenQuickSort).toHaveBeenCalledTimes(1));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays, without a number, while there are only words put aside", () => {
+    renderTidy({ unsorted: 0 });
+    expect(screen.getByRole("button", { name: "Quick sort" })).toBeInTheDocument();
+  });
+
+  it("is not there when there is nothing to sort", () => {
+    renderTidy({ unsorted: null });
+    expect(screen.queryByRole("button", { name: /Quick sort/ })).toBeNull();
   });
 });
 
