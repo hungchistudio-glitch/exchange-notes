@@ -317,6 +317,27 @@ describe("the stage", () => {
     expect(mocks.scene.arrive).toHaveBeenCalledTimes(1);
   });
 
+  it("brings in only what is on the screen: the list under a phone's edge, and a group past its side, are there already", async () => {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const [left, top] = this.closest("li") ? [16, window.innerHeight + 22] : /^Things/.test(this.closest("button")?.textContent ?? "") ? [window.innerWidth, 40] : [16, 40];
+      return { left, top, right: left + 60, bottom: top + 20, width: 60, height: 20, x: left, y: top, toJSON: () => ({}) };
+    });
+    render(<App />);
+    await waitFor(() => expect(mocks.scene.arrive).toHaveBeenCalled());
+    const pieces = Array.from(document.querySelectorAll<HTMLElement>("[data-condense]"));
+    const still = pieces.filter((piece) => piece.style.animation.includes("none"));
+    const rows = pieces.filter((piece) => piece.tagName === "LI");
+    expect(rows).toHaveLength(6);
+    expect(still).toEqual(expect.arrayContaining(rows));
+    expect(still).toContain(filterKey(/^Things/));
+    expect(still).toHaveLength(7);
+    // The rest comes in on the wind, its words scrambled until its turn; none of the others is.
+    const scrambled = Array.from(document.querySelectorAll("[data-decoding]"));
+    expect(scrambled.length).toBeGreaterThan(0);
+    expect(scrambled.some((element) => still.some((piece) => piece.contains(element)))).toBe(false);
+    expect(filterKey(/^To review/).querySelector("[data-decoding]")).not.toBeNull();
+  });
+
   it("comes back when the system gives the picture back, looked at from where she was", async () => {
     render(<App />);
     await waitFor(() => expect(mocks.stage.made).toBe(1));

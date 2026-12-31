@@ -565,17 +565,25 @@ export default function WordSculpture({
     const first = kind === "cyclone" ? 750 + ms * 0.42 : 360 + ms * 0.4;
     const step = kind === "cyclone" ? 38 : 22;
     root.style.setProperty("--wy-delay", `${Math.round(first)}ms`);
-    root.dataset.arrival = cyclone ? kind : "none";
-    // Every word round her scrambled in as it arrives (Chi: 文字應該一樣要亂碼開場動畫),
-    // all measured before any is put in (decodeElements).
+    // Below a phone's screen or past its side (the list, the far groups), a piece is there already:
+    // nobody would see it come, and two thirds of them cost her frames as she forms.
+    const away = (element: Element) => {
+      const { left, top } = element.getBoundingClientRect();
+      return left >= window.innerWidth || top >= window.innerHeight;
+    };
+    const still = Array.from(root.querySelectorAll<HTMLElement>("[data-condense]")).filter(away);
+    // Every word round her scrambled in as it arrives (Chi: 文字應該一樣要亂碼開場動畫), all measured
+    // before any is put in (decodeElements), and before the wind has hold of the piece it is on.
     if (!reducedMotion()) {
-      decodeElements(Array.from(root.querySelectorAll<HTMLElement>("[data-scramble]"), (element) => {
+      decodeElements(Array.from(root.querySelectorAll<HTMLElement>("[data-scramble]")).filter((element) => !away(element)).map((element) => {
         const piece = element.closest<HTMLElement>("[data-condense]");
         const order = Number(piece?.style.getPropertyValue("--i") || 0);
         // In the cyclone nothing round her is on the screen before the wind lets go of it.
         return { element, delayMs: cyclone ? first + order * step + 90 : order * 18, unseen: cyclone };
       }));
     }
+    still.forEach((piece) => { piece.style.animation = "none"; });
+    root.dataset.arrival = cyclone ? kind : "none";
     if (!cyclone) return;
     // Once she has formed, what mounts later (a filtered list) just appears.
     window.setTimeout(() => root.isConnected && (root.dataset.arrival = "done"), ms + 900);
