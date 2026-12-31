@@ -18,8 +18,14 @@ import styles from "./WordSculpture.module.css";
    ========================================================= */
 
 const LIST_LIMIT = 60;
-/** The rows the cyclone's wind lets go of; the ones past these just appear. */
-const CONDENSED_ROWS = 10;
+/**
+ * The rows the cyclone's wind lets go of: as many as the tallest screen shows.
+ * What is not on the screen costs nothing (WordSculpture leaves it be), while a
+ * row past these stood at the foot of an empty panel before the wind was over.
+ */
+const CONDENSED_ROWS = 28;
+/** One after another, and the ones past the tenth closer together: a tall screen's list is no slower to come. */
+const turnOf = (row: number) => (row < 10 ? row : 10 + (row - 10) * 0.35);
 
 function WordYumiList({
   words,
@@ -63,7 +69,7 @@ function WordYumiList({
           const sides = sidesOf(item, learningLanguage, supportLanguage);
           const scrambled = row < CONDENSED_ROWS ? "" : undefined;
           return (
-            <li key={item.id} {...(row < CONDENSED_ROWS ? piece(row + 1) : {})}>
+            <li key={item.id} {...(row < CONDENSED_ROWS ? piece(turnOf(row) + 1) : {})}>
               <button type="button" className={styles.row} aria-current={current === item.id ? "true" : undefined} onClick={() => onChoose(item.id)}>
                 <span className={styles.dot} data-status={item.status} aria-hidden="true" />
                 <span className={styles.rowWord} lang={getLanguage(sides.wordLang).speechTag} data-scramble={scrambled}>{sides.word}</span>

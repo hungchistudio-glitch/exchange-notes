@@ -338,6 +338,20 @@ describe("the stage", () => {
     expect(filterKey(/^To review/).querySelector("[data-decoding]")).not.toBeNull();
   });
 
+  it("has every row a tall screen shows come with the wind, none standing there before it", async () => {
+    library.set({ items: Array.from({ length: 40 }, (_, n) => ({ ...sixWords()[n % 6], id: `word-${n}` })) });
+    render(<App />);
+    await waitFor(() => expect(mocks.scene.arrive).toHaveBeenCalled());
+    const rows = within(screen.getByRole("list", { name: copy.listLabel })).getAllByRole("listitem");
+    expect(rows).toHaveLength(40);
+    // A screen 1,440 high shows twenty-six.
+    const shown = rows.slice(0, 26);
+    expect(shown.every((item) => item.hasAttribute("data-condense") && item.querySelectorAll("[data-decoding]").length === 2)).toBe(true);
+    const turns = shown.map((item) => Number(item.style.getPropertyValue("--i")));
+    expect(turns.every((turn, at) => at === 0 || turn > turns[at - 1])).toBe(true);
+    expect(turns[25] - turns[0]).toBeLessThan(17);
+  });
+
   it("comes back when the system gives the picture back, looked at from where she was", async () => {
     render(<App />);
     await waitFor(() => expect(mocks.stage.made).toBe(1));

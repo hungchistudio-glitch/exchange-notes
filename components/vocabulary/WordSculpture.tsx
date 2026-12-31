@@ -571,13 +571,14 @@ export default function WordSculpture({
       const { left, top } = element.getBoundingClientRect();
       return left >= window.innerWidth || top >= window.innerHeight;
     };
-    const still = Array.from(root.querySelectorAll<HTMLElement>("[data-condense]")).filter(away);
+    const orderOf = (piece: HTMLElement | null) => Number(piece?.style.getPropertyValue("--i") || 0);
+    const pieces = Array.from(root.querySelectorAll<HTMLElement>("[data-condense]"));
+    const still = new Set(pieces.filter(away));
     // Every word round her scrambled in as it arrives (Chi: 文字應該一樣要亂碼開場動畫), all measured
     // before any is put in (decodeElements), and before the wind has hold of the piece it is on.
     if (!reducedMotion()) {
       decodeElements(Array.from(root.querySelectorAll<HTMLElement>("[data-scramble]")).filter((element) => !away(element)).map((element) => {
-        const piece = element.closest<HTMLElement>("[data-condense]");
-        const order = Number(piece?.style.getPropertyValue("--i") || 0);
+        const order = orderOf(element.closest<HTMLElement>("[data-condense]"));
         // In the cyclone nothing round her is on the screen before the wind lets go of it.
         return { element, delayMs: cyclone ? first + order * step + 90 : order * 18, unseen: cyclone };
       }));
@@ -585,8 +586,9 @@ export default function WordSculpture({
     still.forEach((piece) => { piece.style.animation = "none"; });
     root.dataset.arrival = cyclone ? kind : "none";
     if (!cyclone) return;
-    // Once she has formed, what mounts later (a filtered list) just appears.
-    window.setTimeout(() => root.isConnected && (root.dataset.arrival = "done"), ms + 900);
+    // Once she has formed and the last piece is in, what mounts later (a filtered list) just appears.
+    const last = Math.max(0, ...pieces.filter((piece) => !still.has(piece)).map(orderOf));
+    window.setTimeout(() => root.isConnected && (root.dataset.arrival = "done"), Math.max(ms + 900, first + last * step + 700));
     // The core gathering: a low hum rising (the wind starts at the burst).
     interfaceSounds.scan();
     // Read only for the first arrival; later changes are the effects below.
