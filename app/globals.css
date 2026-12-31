@@ -382,14 +382,20 @@
  * together: `transform var(--spring-pop-duration) var(--spring-pop)`. A
  * browser without linear() (Safari before 17.2) gets the strong ease-out
  * over a shorter time instead. Entering only; leaving stays on --ease-out.
+ *
+ * The sheet's is written as an ordinary curve, within a hundredth of its
+ * spring all the way. Safari plays linear() on the page's own thread: while
+ * the page is busy a sheet would stand still over the row it grows out of, and
+ * then jump. An ordinary curve goes on without the page (seen in WebKit,
+ * 2026-12-30).
  */
 :root {
   --spring-pop: var(--ease-out);
   --spring-pop-duration: 533ms;
   --spring-settle: var(--ease-out);
   --spring-settle-duration: 449ms;
-  --spring-sheet: var(--ease-out);
-  --spring-sheet-duration: 305ms;
+  --spring-sheet: cubic-bezier(0.251, 0.113, 0.296, 1);
+  --spring-sheet-duration: 360ms;
 }
 
 @supports (transition-timing-function: linear(0, 1)) {
@@ -398,8 +404,6 @@
     --spring-pop-duration: 889ms;
     --spring-settle: linear(0, 0.0004 0.32%, 0.0037 0.98%, 0.0131 1.88%, 0.0315 2.97%, 0.0613 4.25%, 0.1037 5.69%, 0.1591 7.28%, 0.2270 9.01%, 0.3057 10.88%, 0.3927 12.88%, 0.4852 15.00%, 0.5796 17.24%, 0.6724 19.60%, 0.7605 22.07%, 0.8407 24.64%, 0.9108 27.32%, 0.9692 30.10%, 1.0151 32.99%, 1.0484 35.97%, 1.0700 39.04%, 1.0811 42.22%, 1.0834 45.48%, 1.0789 48.83%, 1.0697 52.27%, 1.0576 55.80%, 1.0444 59.41%, 1.0315 63.11%, 1.0199 66.89%, 1.0103 70.75%, 1.0029 74.70%, 0.9978 78.72%, 0.9946 82.82%, 0.9932 87.00%, 0.9931 91.26%, 0.9938 95.59%, 1);
     --spring-settle-duration: 749ms;
-    --spring-sheet: linear(0, 0.0003 0.32%, 0.0023 0.98%, 0.0081 1.88%, 0.0195 2.97%, 0.0378 4.25%, 0.0640 5.69%, 0.0984 7.28%, 0.1408 9.01%, 0.1906 10.88%, 0.2468 12.88%, 0.3080 15.00%, 0.3726 17.24%, 0.4391 19.60%, 0.5057 22.07%, 0.5711 24.64%, 0.6337 27.32%, 0.6925 30.10%, 0.7466 32.99%, 0.7954 35.97%, 0.8384 39.04%, 0.8757 42.22%, 0.9073 45.48%, 0.9334 48.83%, 0.9545 52.27%, 0.9711 55.80%, 0.9837 59.41%, 0.9930 63.11%, 0.9995 66.89%, 1.0037 70.75%, 1.0062 74.70%, 1.0074 78.72%, 1.0077 82.82%, 1.0074 87.00%, 1.0066 91.26%, 1.0057 95.59%, 1);
-    --spring-sheet-duration: 509ms;
   }
 }
 

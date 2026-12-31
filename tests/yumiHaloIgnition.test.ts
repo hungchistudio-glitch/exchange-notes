@@ -127,6 +127,28 @@ describe("Yumi leading the way into a feature", () => {
     expect(flights().at(-1)?.keyframes).toHaveLength(3);
   });
 
+  it("flies to where the field will be, not to where Create's sheet waits", async () => {
+    const box = (left: number, top: number, size: number) => ({ left, top, width: size, height: size, right: left + size, bottom: top + size, x: left, y: top, toJSON: () => null });
+    const sheet = document.createElement("section");
+    sheet.dataset.presentation = "fullscreen";
+    sheet.dataset.visible = "false";
+    const glass = document.createElement("span");
+    glass.setAttribute("data-feature-mark", "add");
+    sheet.appendChild(glass);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      if (this !== glass) return box(180, 400, 40);
+      // Small, and over the key, until it is let in; asked to be measured, it is where it belongs.
+      return "measuring" in sheet.dataset ? box(30, 50, 20) : box(130, 420, 8);
+    });
+    flyIntoFeature({ source, feature: "add", go: () => { document.body.appendChild(sheet); }, into: "sheet" });
+    vi.advanceTimersByTime(FLIGHT_LIFT_MS);
+    await flush();
+    expect(flights().at(-1)?.keyframes.at(-1)?.transform).toBe("translate(-150px, -350px) scale(0.5)");
+    // Measured, and left as it was.
+    expect("measuring" in sheet.dataset).toBe(false);
+    vi.restoreAllMocks();
+  });
+
   it("navigates at once, with nothing in the air, when motion is reduced", () => {
     window.matchMedia = ((query: string) => ({ matches: query.includes("reduce"), media: query, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
     const go = vi.fn();

@@ -11,9 +11,9 @@
 
    Sampled into CSS `linear()`, a spring is an easing like any other: a
    transition or a Web Animation of transform or opacity still runs on the
-   compositor, and the curve may pass 1 and come back, which is the
-   overshoot. The duration is the time it takes to settle within half a
-   percent, so nothing ends on a visible jump.
+   compositor (but not in Safari, see below), and the curve may pass 1 and
+   come back, which is the overshoot. The duration is the time it takes to
+   settle within half a percent, so nothing ends on a visible jump.
 
    Three, so the app has one vocabulary:
    - pop: a chip, a badge, a toast arriving. Visible overshoot.
@@ -23,6 +23,11 @@
    The same values are written out in app/globals.css as --spring-*; a test
    keeps the two equal. Browsers without linear() (Safari before 17.2) get
    the strong ease-out instead.
+
+   Safari plays linear() on the page's own thread, not on the compositor: it
+   stands still for as long as the page is busy (seen in WebKit, 2026-12-30).
+   A sheet has the farthest to go, out of the row that was tapped, so its
+   token is an ordinary curve instead, within a hundredth of this spring.
    ========================================================= */
 
 export type Spring = {

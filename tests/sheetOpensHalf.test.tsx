@@ -44,6 +44,13 @@ function Window({ open, drawn = true, ...kind }: { open: boolean; drawn?: boolea
   return <div role="dialog" {...motion.panelProps}>Which language is this?</div>;
 }
 
+/** Where its top edge is before it sets out, for one that comes to stand at the foot of the screen. */
+const topBefore = (height: number) => {
+  const { style } = screen.getByRole("dialog");
+  const [from, scale] = ["--sheet-from-y", "--sheet-from-scale"].map((name) => Number.parseFloat(style.getPropertyValue(name)));
+  return SCREEN.innerHeight + from - height * scale;
+};
+
 const standing = () => {
   const window = screen.queryByRole("dialog");
   return window && { shown: window.dataset.visible, height: window.dataset.detent ?? "whole" };
@@ -124,8 +131,8 @@ describe("a long window", () => {
     view.rerender(page(true));
     act(frame);
     act(frame);
-    // The row's middle is at 258, the window's at 478.
-    expect(screen.getByRole("dialog").style.getPropertyValue("--sheet-from-y")).toBe("-220px");
+    // On the row's top edge with the height it has, 372, and not the 532 it could have.
+    expect(topBefore(372)).toBeCloseTo(240);
   });
 
   it("changes its height by degrees only once it is in", () => {
@@ -146,20 +153,24 @@ describe("a long window", () => {
 });
 
 describe("any window", () => {
-  it("comes to rest so long after it is seen, not after it was asked for", () => {
+  it("comes to rest when it has stopped, however late it set out", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    let moving = ["opacity", "transform"];
+    HTMLElement.prototype.getAnimations = () => moving.map((transitionProperty) => ({ transitionProperty }) as unknown as Animation);
     try {
       const resting = () => screen.getByRole("dialog").dataset.settled;
       pressed();
       act(frame);
-      // Let in, and drawn only a fifth of a second later.
-      act(() => { frame(); vi.advanceTimersByTime(200); });
+      act(frame);
       expect(standing()?.shown).toBe("true");
-      act(() => { vi.advanceTimersByTime(370); });
+      // Long enough for the way in, had the phone not been busy.
+      act(() => { vi.advanceTimersByTime(400); });
       expect(resting()).toBe("false");
-      act(() => { vi.advanceTimersByTime(10); });
+      moving = ["opacity"];
+      act(() => { vi.advanceTimersByTime(50); });
       expect(resting()).toBe("true");
     } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, "getAnimations");
       vi.useRealTimers();
     }
   });
@@ -182,6 +193,24 @@ describe("any window", () => {
     act(() => { frame(); frame(); });
     act(frame);
     expect(standing()).toEqual({ shown: "true", height: "whole" });
+  });
+
+  it("grows out of its row too when its page has it ready only later", () => {
+    tall = 300;
+    const box = (top: number, height: number) => ({ top, height, left: 0, width: 390, right: 390, bottom: top + height, x: 0, y: top, toJSON: () => null });
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return this.tagName === "BUTTON" ? box(240, 36) : box(364, 300);
+    });
+    const page = (open: boolean, drawn: boolean) => <><button type="button">Install</button><Window open={open} drawn={drawn} /></>;
+    const view = render(page(false, false));
+    screen.getByRole("button").focus();
+    view.rerender(page(true, false));
+    for (let passed = 0; passed < 5; passed++) act(frame);
+    view.rerender(page(true, true));
+    act(frame);
+    expect(standing()).toEqual({ shown: "true", height: "whole" });
+    expect(screen.getByRole("dialog").dataset.origin).toBe("true");
+    expect(topBefore(300)).toBeCloseTo(240);
   });
 
   it("whose page has gone is not waited for", () => {

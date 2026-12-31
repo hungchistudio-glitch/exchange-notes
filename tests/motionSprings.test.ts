@@ -43,13 +43,40 @@ describe("the CSS tokens", () => {
   const css = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
   const supported = css.slice(css.indexOf("@supports (transition-timing-function: linear(0, 1))"));
 
-  it.each(Object.keys(SPRINGS))("--spring-%s is the same curve and duration", (name) => {
+  const sampled = Object.keys(SPRINGS).filter((name) => name !== "sheet");
+
+  it.each(sampled)("--spring-%s is the same curve and duration", (name) => {
     const { easing, durationMs } = springEasing(SPRINGS[name as keyof typeof SPRINGS]);
     expect(supported).toContain(`--spring-${name}: ${easing};`);
     expect(supported).toContain(`--spring-${name}-duration: ${durationMs}ms;`);
   });
 
   it("falls back to the strong ease-out where linear() is missing", () => {
-    for (const name of Object.keys(SPRINGS)) expect(css).toContain(`--spring-${name}: var(--ease-out);`);
+    for (const name of sampled) expect(css).toContain(`--spring-${name}: var(--ease-out);`);
+  });
+
+  /* Safari stops linear() while the page is busy, and a sheet has the farthest
+     to go: its token is an ordinary curve, which goes on without the page. */
+  it("--spring-sheet is an ordinary curve that keeps to its spring", () => {
+    const written = [...css.matchAll(/--spring-sheet: cubic-bezier\(([^)]*)\);\s*--spring-sheet-duration: (\d+)ms;/g)];
+    expect(written).toHaveLength(1);
+    expect(css).not.toMatch(/--spring-sheet: (?!cubic-bezier)/);
+    const [x1, y1, x2, y2] = written[0][1].split(",").map(Number);
+    const seconds = Number(written[0][2]) / 1000;
+    const along = (t: number, a: number, b: number) => 3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t ** 2 * b + t ** 3;
+    const curveAt = (time: number) => {
+      let [low, high] = [0, 1];
+      for (let halved = 0; halved < 40; halved++) {
+        const middle = (low + high) / 2;
+        if (along(middle, x1, x2) < Math.min(1, time / seconds)) low = middle;
+        else high = middle;
+      }
+      return along(low, y1, y2);
+    };
+    for (let time = 0; time <= 0.6; time += 0.005) {
+      expect(Math.abs(curveAt(time) - springAt(time, SPRINGS.sheet))).toBeLessThan(0.01);
+      // Never past its place: a sheet standing on the foot of the screen would lift off it.
+      expect(curveAt(time)).toBeLessThanOrEqual(1);
+    }
   });
 });

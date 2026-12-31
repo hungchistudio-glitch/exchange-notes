@@ -16,6 +16,7 @@ import {
 import styles from "./SheetMotion.module.css";
 
 const EXIT_DURATION_MS = 380;
+const ASKED_AGAIN_MS = 50;
 
 /** How many frames a window that has been opened is waited for, two seconds at sixty a second; then it is let in without being measured. */
 const MOST_FRAMES_WAITED = 120;
@@ -94,6 +95,9 @@ function findOrigin(fallback: HTMLElement | null): HTMLElement | null {
 
   const candidate = tapped?.closest(ORIGIN_CANDIDATE) ?? fallback;
   if (!(candidate instanceof HTMLElement) || !candidate.isConnected) return null;
+  /* What has the focus when nothing has it is the page itself. Nobody tapped
+     for this sheet: it rises, rather than grow from the middle of the page. */
+  if (candidate === document.body) return null;
 
   return candidate;
 }
@@ -131,15 +135,28 @@ function originTransform(panel: HTMLElement, origin: HTMLElement) {
     Math.max(0.42, originRect.width / panelRect.width),
   );
 
+  /*
+   * Its top edge on the top edge of what was tapped, and its middle on that
+   * one's middle, moved in as far as keeps both its sides on the screen.
+   *
+   * Not middle on middle up and down as well: a sheet is several times as
+   * tall as a row, so half of it stood above the row, off the screen for one
+   * near the top, and it came in like a card dropped from there (seen on
+   * film, 2026-12-30).
+   */
+  const half = (panelRect.width * scale) / 2;
+  const middle = Math.max(
+    half,
+    Math.min(originRect.left + originRect.width / 2, window.innerWidth - half),
+  );
+
   return {
-    x:
-      originRect.left
-      + originRect.width / 2
-      - (panelRect.left + panelRect.width / 2),
-    y:
-      originRect.top
-      + originRect.height / 2
-      - (panelRect.top + panelRect.height / 2),
+    x: middle - (panelRect.left + panelRect.width / 2),
+    /* Counted from its lower edge, about which it is scaled (the stylesheet's
+       transform-origin): that is the edge it stands on. A line that comes to
+       it on its way, a word's pronunciation, makes it taller upwards, as it
+       does at rest; counted from the top one, all of it jumped up the page. */
+    y: Math.max(0, originRect.top) + panelRect.height * scale - panelRect.bottom,
     scale,
   };
 }
@@ -149,15 +166,22 @@ function applyOrigin(panel: HTMLElement | null, origin: HTMLElement | null) {
 
   const placement = origin ? originTransform(panel, origin) : null;
 
-  if (!placement) {
+  if (placement) {
+    panel.style.setProperty("--sheet-from-x", `${placement.x}px`);
+    panel.style.setProperty("--sheet-from-y", `${placement.y}px`);
+    panel.style.setProperty("--sheet-from-scale", `${placement.scale}`);
+    panel.setAttribute("data-origin", "true");
+  } else {
     panel.removeAttribute("data-origin");
-    return;
   }
 
-  panel.style.setProperty("--sheet-from-x", `${placement.x}px`);
-  panel.style.setProperty("--sheet-from-y", `${placement.y}px`);
-  panel.style.setProperty("--sheet-from-scale", `${placement.scale}`);
-  panel.setAttribute("data-origin", "true");
+  /*
+   * Read, so that this is what the browser has settled last: a movement
+   * begins from there. Measuring had it settled at its own place, so that is
+   * where every sheet began, and none was seen to grow; and one pulled down
+   * and let go jumped back up before it left (until 2026-12-30).
+   */
+  void panel.offsetWidth;
 }
 
 const openPanels: HTMLElement[] = [];
@@ -386,6 +410,8 @@ export default function useSheetMotion({
   const pointerRef = useRef<DragPointer | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
   const originRef = useRef<HTMLElement | null>(null);
+  /** Let in, and neither there yet nor taken hold of. */
+  const arrivingRef = useRef(false);
   /*
    * Two heights for a long sheet (Chi, 2026-11-29: 長內容的視窗改兩段): one
    * taller than most of the screen opens half way, is pulled up to its
@@ -434,6 +460,7 @@ export default function useSheetMotion({
         return;
       }
 
+      arrivingRef.current = false;
       if (panel) panel.style.transform = `translate3d(0, ${drag.y}px, 0)`;
       backdrop?.style.setProperty("--sheet-drag-progress", `${drag.progress}`);
     },
@@ -494,26 +521,52 @@ export default function useSheetMotion({
   }, []);
 
   const settleAfterMotion = useCallback(() => {
-    if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
-    settleTimerRef.current = setTimeout(() => {
+    /* On a busy phone it sets out late. Told that it has arrived while it is on
+       its way, it sets out again from there, slowly at first, and is seen to
+       falter: so it is asked, and not only timed. */
+    const rest = () => {
+      const moving = panelRef.current?.getAnimations?.()
+        .some((each) => (each as CSSTransition).transitionProperty === "transform");
+      if (moving) {
+        settleTimerRef.current = setTimeout(rest, ASKED_AGAIN_MS);
+        return;
+      }
       settleTimerRef.current = null;
+      arrivingRef.current = false;
       setSettled(true);
-    }, animationDuration());
+    };
+
+    if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+    settleTimerRef.current = setTimeout(rest, animationDuration());
   }, [animationDuration]);
+
+  /*
+   * Where it goes back to: measured again rather than reused. The page behind
+   * is frozen while a sheet is up, but it need not be where it was when the
+   * sheet opened — a new sheet may have replaced the list, the row may have
+   * been the last one and since been removed, or the sheet itself has been
+   * pulled up to its whole height. If the row is gone, applyOrigin drops the
+   * attribute and the sheet leaves the ordinary way.
+   *
+   * Not while it is still on its way in, nor when it is leaving already and
+   * its page closes it too. To be measured it has to stop, and it stops at its
+   * own place; what was measured a moment ago still holds, and it goes there
+   * from wherever it has got to.
+   */
+  const aimBack = useCallback(() => {
+    const panel = panelRef.current;
+    if (!arrivingRef.current && panel?.dataset.visible === "true") {
+      applyOrigin(panel, originRef.current);
+    }
+    arrivingRef.current = false;
+  }, []);
 
   const requestClose = useCallback(() => {
     if (closingRef.current || closeDisabled) return;
 
     closingRef.current = true;
     pointerRef.current = null;
-    /*
-     * Re-measured rather than reused. The page behind is frozen while a sheet
-     * is up, but it need not be where it was when the sheet opened — a new
-     * sheet may have replaced the list, or the row may have been the last one
-     * and since been removed. If it is gone, applyOrigin drops the attribute
-     * and the sheet leaves the ordinary way.
-     */
-    applyOrigin(panelRef.current, originRef.current);
+    aimBack();
     setClosing(true);
     setSettled(false);
     setDragging(false);
@@ -529,7 +582,7 @@ export default function useSheetMotion({
       closingRef.current = false;
       setClosing(false);
     }, animationDuration());
-  }, [animationDuration, clearMotionTimers, closeDisabled, onClose, writeDrag]);
+  }, [aimBack, animationDuration, clearMotionTimers, closeDisabled, onClose, writeDrag]);
 
   /* For the finger below, whose gesture must outlive a render. A window that
      belongs to the screen it opened over (the conversation's "delete?") is
@@ -562,8 +615,10 @@ export default function useSheetMotion({
               return;
             }
             measureDetents();
-            // Half way, its middle is lower, and so is its way there from the row it grows out of.
-            if (hasHalfRef.current) applyOrigin(panelRef.current, originRef.current);
+            /* Half way it stands lower, and so is its way there from the row
+               it grows out of; and one drawn late has not been over it yet. */
+            applyOrigin(panelRef.current, originRef.current);
+            arrivingRef.current = true;
             setVisible(true);
             settleAfterMotion();
           });
@@ -575,6 +630,7 @@ export default function useSheetMotion({
 
     frameRef.current = requestAnimationFrame(() => {
       frameRef.current = null;
+      aimBack();
       setClosing(true);
       setSettled(false);
       setVisible(false);
@@ -585,13 +641,7 @@ export default function useSheetMotion({
         setClosing(false);
       }, animationDuration());
     });
-  }, [animationDuration, clearMotionTimers, measureDetents, open, settleAfterMotion, writeDrag]);
-
-  /* Counted again from when it is really in: React may be late, and a window
-     told that it has arrived while it is on its way stops in the air. */
-  useEffect(() => {
-    if (visible) settleAfterMotion();
-  }, [settleAfterMotion, visible]);
+  }, [aimBack, animationDuration, clearMotionTimers, measureDetents, open, settleAfterMotion, writeDrag]);
 
   useEffect(() => {
     if (!rendered) return;
