@@ -85,11 +85,17 @@ export default function QuickSortReview({ cosmic, words, round }: QuickSortRevie
   const count = words ?? WORDS.length;
   const at = (look: boolean, again: number) => `/quick-sort-review?${new URLSearchParams({ ...(look ? { mode: "cosmic" } : {}), words: String(count), round: String(again) })}`;
 
-  /* RouteStage wakes the interface's sounds on every press in the app; this page has none. */
+  /* A reader comes to the real page with a tap, which woke the sounds, and with their
+     language's type fetched ahead. Here both are seen to while the first card is read. */
   useEffect(() => {
-    const onPress = () => unlockInterfaceSounds();
-    document.addEventListener("pointerdown", onPress, true);
-    return () => document.removeEventListener("pointerdown", onPress, true);
+    const wake = () => unlockInterfaceSounds();
+    const made = window.setTimeout(wake, 700);
+    void document.fonts?.load(`16px ${getComputedStyle(document.body).fontFamily}`, WORDS.flat().join(""))?.catch(() => undefined);
+    document.addEventListener("pointerup", wake, true);
+    return () => {
+      window.clearTimeout(made);
+      document.removeEventListener("pointerup", wake, true);
+    };
   }, []);
 
   return (

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ComponentProps, ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /* Quick sort on the screen (Chi, 2026-12-31: 快速分類 · 右邊「會了」、左邊「要學」、往下「先不要」). */
 
@@ -165,6 +165,73 @@ describe("a finger on the card", () => {
     await act(async () => { fireEvent.click(speaker(), { detail: 1 }); });
     expect(asked.spoken).toEqual(["apple"]);
     expect(saved).toEqual([]);
+  });
+});
+
+describe("a card on its way", () => {
+  /* Told first, React dealt the next card, and the browser set its words, before the one let go had moved. */
+  const flights: { card: string | undefined; told: number }[] = [];
+  const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 120)); });
+  beforeEach(() => {
+    flights.length = 0;
+    Object.assign(HTMLElement.prototype, {
+      animate(this: HTMLElement) {
+        if (this.dataset.sortCard) flights.push({ card: this.dataset.sortCard, told: saved.length });
+        return { finished: new Promise(() => {}), cancel: () => {} };
+      },
+    });
+  });
+  afterEach(() => { Reflect.deleteProperty(HTMLElement.prototype, "animate"); });
+
+  it("has left before the next one is dealt, by the finger and by the key, and flies once", async () => {
+    show();
+    await drag(140, 10);
+    expect(flights).toEqual([{ card: "apple", told: 0 }]);
+    await settle();
+    expect(top()).toBe("bread");
+    expect(saved.map(([id, as]) => [id, as])).toEqual([["apple", "known"]]);
+    later(400);
+    await press(say.learn);
+    await settle();
+    expect(top()).toBe("candle");
+    expect(flights).toEqual([{ card: "apple", told: 0 }, { card: "bread", told: 1 }]);
+  });
+
+  it("goes by itself: another press before the page has heard of it takes nothing with it", async () => {
+    show();
+    await act(async () => {
+      fireEvent.click(key(say.known));
+      fireEvent.click(key(say.later));
+    });
+    await settle();
+    expect(saved.map(([id, as]) => [id, as])).toEqual([["apple", "known"]]);
+    expect(top()).toBe("bread");
+  });
+
+  it("is saved when the page is left in that very moment", async () => {
+    const page = show();
+    act(() => { fireEvent.click(key(say.later)); });
+    page.unmount();
+    expect(saved.map(([id, as]) => [id, as])).toEqual([["apple", "later"]]);
+    await settle();
+    expect(saved).toHaveLength(1);
+  });
+
+  it("is out of a finger's hand once its key is pressed", async () => {
+    show();
+    const card = document.querySelector('[data-place="0"]')!;
+    const at = (x: number) => ({ clientX: 200 + x, clientY: 200, pointerId: 1, isPrimary: true, button: 0 });
+    await act(async () => {
+      fireEvent.pointerDown(card, at(0));
+      fireEvent.pointerMove(card, at(-10));
+      fireEvent.pointerMove(card, at(-160));
+      fireEvent.click(key(say.known));
+      fireEvent.pointerMove(card, at(-170));
+      fireEvent.pointerUp(card, at(-170));
+    });
+    await settle();
+    expect(saved.map(([id, as]) => [id, as])).toEqual([["apple", "known"]]);
+    expect(top()).toBe("bread");
   });
 });
 

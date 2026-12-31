@@ -25,7 +25,7 @@ import { insertValues } from "@/lib/utils";
 import { getVocabularyCardSides } from "@/lib/vocabulary/cardSides";
 
 import styles from "./QuickSort.module.css";
-import SortDeck, { BlankDeck, CHOICES, type Leaving } from "./SortDeck";
+import SortDeck, { BlankDeck, CHOICES, type Deck, type Leaving } from "./SortDeck";
 
 /* =========================================================
    Quick sort (Chi, 2026-12-31: 快速分類 · 還沒看過的字，一張張滑過去。右邊
@@ -79,6 +79,7 @@ export default function QuickSort({ items, loading, failed, onRetry, language, a
   const [leaving, setLeaving] = useState<readonly Leaving[]>([]);
   const [said, setSaid] = useState("");
   const [unsaved, setUnsaved] = useState(false);
+  const deck = useRef<Deck>(null);
   const keys = useRef<HTMLDivElement>(null);
   const cameUp = useRef(0);
 
@@ -157,7 +158,7 @@ export default function QuickSort({ items, loading, failed, onRetry, language, a
   }, [cards, session, save, copy, learningLanguage, supportLanguage]);
 
   const press = (as: SortedAs) => {
-    if (front && performance.now() - cameUp.current >= TOO_SOON) sort(front.id, as, 0);
+    if (front && performance.now() - cameUp.current >= TOO_SOON) deck.current?.send(as);
   };
 
   const gone = useCallback((id: string) => setLeaving((cards) => cards.filter(({ item }) => item.id !== id)), []);
@@ -219,6 +220,7 @@ export default function QuickSort({ items, loading, failed, onRetry, language, a
 
         <div className={styles.table}>
           {waiting ? <BlankDeck /> : <SortDeck
+            deck={deck}
             cards={cards}
             leaving={leaving}
             back={session.back}

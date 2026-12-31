@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent, type Ref, type RefObject } from "react";
 
 import LanguageOriginBadge from "@/components/language/LanguageOriginBadge";
 import PronunciationBlock from "@/components/pronunciation/PronunciationBlock";
@@ -31,8 +31,11 @@ import styles from "./QuickSort.module.css";
 
    While a finger is down everything is written straight to the elements,
    transforms and opacities only, and React hears of it once: when a card is
-   sorted. The cards are in the page back to front, so that sorting one moves
-   no element in the document and nothing that is moving starts over.
+   sorted, and is already on its way. Told first, it dealt the next card, and
+   the browser set its words, before the one let go moved at all: a tenth of
+   a second on a slow phone, at every card. The cards are in the page back to
+   front, so that sorting one moves no element in the document and nothing
+   that is moving starts over.
    ========================================================= */
 
 /** A finger that has gone this far is dragging; before that it is a press. */
@@ -42,7 +45,11 @@ const EASE_OUT = "cubic-bezier(0.22, 0.72, 0.36, 1)";
 
 export type Leaving = { item: VocabularyItem; as: SortedAs; /** As it was let go, pixels a millisecond. */ speed: number };
 
+/** For the keys below the cards. */
+export type Deck = { /** Sorts the card on top. */ send: (as: SortedAs) => void };
+
 type SortDeckProps = {
+  deck: Ref<Deck>;
   /** What is left to sort, the first on top. */
   cards: readonly VocabularyItem[];
   /** Sorted, and still on their way out. */
@@ -103,6 +110,37 @@ function keyFrom(card: HTMLElement, keys: HTMLElement | null): { x: number; y: n
   return { x: key.left + key.width / 2 - (stage.left + stage.width / 2), y: key.top + key.height / 2 - (stage.top + card.offsetHeight / 2) };
 }
 
+const sizeOf = (card: HTMLElement): Size => ({ width: card.offsetWidth, height: card.offsetHeight });
+
+/** Cards that left before React heard of it, and how: SortCard takes over from here. */
+const sentOff = new WeakMap<HTMLElement, Animation>();
+
+/** On its way, from where the finger left it or from where it lay. */
+function sendOff(card: HTMLElement, as: SortedAs, speed: number, size: Size, keys: HTMLElement | null): Animation {
+  const at = whereIs(card);
+  const away = wayOut(as, size, window.innerWidth, keyFrom(card, keys));
+  const to = { ...away, y: away.y + (as === "later" ? 0 : at.y) };
+  return card.animate(
+    [{ transform: getComputedStyle(card).transform, opacity: 1 }, { opacity: 1, offset: 0.7 }, { transform: transformOf(to), opacity: 0 }],
+    { duration: flightOf(Math.hypot(to.x - at.x, to.y - at.y), speed), easing: EASE_OUT, fill: "forwards" },
+  );
+}
+
+/** Does it once the next frame is on the screen, or soon if none comes; what it returns does it now. */
+function oncePainted(run: () => void): () => void {
+  let done = false;
+  const now = () => {
+    if (done) return;
+    done = true;
+    window.cancelAnimationFrame(frame);
+    window.clearTimeout(limit);
+    run();
+  };
+  const frame = window.requestAnimationFrame(() => { window.setTimeout(now); });
+  const limit = window.setTimeout(now, 80);
+  return now;
+}
+
 /** The key of the side a card leans to swells with it. */
 function leanKey(keys: HTMLElement | null, as: SortedAs | null, reach: number) {
   for (const key of keys?.querySelectorAll<HTMLElement>("[data-disc]") ?? []) {
@@ -110,8 +148,11 @@ function leanKey(keys: HTMLElement | null, as: SortedAs | null, reach: number) {
   }
 }
 
-export default function SortDeck({ cards, leaving, back, teach, mixed, keys, onSort, onGone }: SortDeckProps) {
+export default function SortDeck({ deck, cards, leaving, back, teach, mixed, keys, onSort, onGone }: SortDeckProps) {
   const stage = useRef<HTMLDivElement>(null);
+  /** A card on its way that React has not heard of: called, it hears now. */
+  const untold = useRef<(() => void) | null>(null);
+  const tell = useRef(onSort);
   const held = useRef<Held | null>(null);
   const dragged = useRef(false);
   const lesson = useRef<Animation[]>([]);
@@ -125,15 +166,29 @@ export default function SortDeck({ cards, leaving, back, teach, mixed, keys, onS
     lesson.current = [];
   }, []);
 
+  /** The finger's hold is over, whatever the finger still does. */
+  const release = useCallback(() => {
+    const hold = held.current;
+    if (!hold) return;
+    held.current = null;
+    dragged.current = hold.moving;
+    stage.current?.removeAttribute("data-held");
+    leanKey(keys.current, null, 0);
+  }, [keys]);
+
+  useLayoutEffect(() => {
+    tell.current = onSort;
+  });
+  // The page is left with one in the air: it is sorted all the same.
+  useLayoutEffect(() => () => untold.current?.(), []);
+
   /* A card that came back onto the top (it could not be saved) takes the place of the one in hand. */
   useLayoutEffect(() => {
     const hold = held.current;
     if (!hold || hold.id === front) return;
-    held.current = null;
-    stage.current?.removeAttribute("data-held");
+    release();
     clearMarks(hold.card);
-    leanKey(keys.current, null, 0);
-  }, [front, keys]);
+  }, [front, release]);
 
   /* The first card of a reader who has sorted nothing yet sways right and left, and shows what each would say. */
   useEffect(() => {
@@ -193,14 +248,51 @@ export default function SortDeck({ cards, leaving, back, teach, mixed, keys, onS
     if (sorts) interfaceSounds.tap();
   }
 
-  /** Everything as the page draws it, for a card that goes back. */
-  function settle({ card, behind }: Held) {
-    [card, ...behind].forEach((each, at) => {
+  /** Each in its place, the first of them on top. */
+  function put(cards: readonly HTMLElement[]) {
+    cards.forEach((each, at) => {
       each.style.transform = transformOf(PLACES[at]);
       each.style.opacity = String(PLACES[at].seen);
     });
+  }
+
+  /** Everything as the page draws it, for a card that goes back. */
+  function settle({ card, behind }: Held) {
+    put([card, ...behind]);
     clearMarks(card);
   }
+
+  const cardsBehind = () => ["1", "2"].flatMap((place) => stage.current?.querySelector<HTMLElement>(`[data-place="${place}"]`) ?? []);
+
+  /** Sorted: the card goes, the ones under it come up, and then React is told. */
+  function goes(card: HTMLElement, as: SortedAs, speed: number, size: Size, behind: readonly HTMLElement[]) {
+    const id = card.dataset.sortCard;
+    if (!id || untold.current) return;
+    if (!canAnimate()) {
+      onSort(id, as, speed);
+      return;
+    }
+    sentOff.set(card, sendOff(card, as, speed, size, keys.current));
+    // As React will have it, a moment from now.
+    card.dataset.place = "out";
+    card.dataset.lean = as;
+    clearMarks(card, true);
+    put(behind);
+    untold.current = oncePainted(() => {
+      untold.current = null;
+      tell.current(id, as, speed);
+    });
+  }
+
+  useImperativeHandle(deck, () => ({
+    send(as) {
+      const card = stage.current?.querySelector<HTMLElement>('[data-place="0"]');
+      if (!card) return;
+      release();
+      goes(card, as, 0, sizeOf(card), cardsBehind());
+      stopLesson();
+    },
+  }));
 
   function down(event: ReactPointerEvent<HTMLDivElement>) {
     dragged.current = false;
@@ -213,8 +305,8 @@ export default function SortDeck({ cards, leaving, back, teach, mixed, keys, onS
       id: card.dataset.sortCard,
       pointer: event.pointerId,
       card,
-      behind: ["1", "2"].flatMap((place) => stage.current?.querySelector<HTMLElement>(`[data-place="${place}"]`) ?? []),
-      size: { width: card.offsetWidth, height: card.offsetHeight },
+      behind: cardsBehind(),
+      size: sizeOf(card),
       from: { x: event.clientX, y: event.clientY },
       at: { x: 0, y: 0 },
       x: 0,
@@ -246,14 +338,11 @@ export default function SortDeck({ cards, leaving, back, teach, mixed, keys, onS
   function up(event: ReactPointerEvent<HTMLDivElement>) {
     const hold = held.current;
     if (!hold || hold.pointer !== event.pointerId) return;
-    held.current = null;
-    stage.current?.removeAttribute("data-held");
+    release();
     if (!hold.moving) return;
-    dragged.current = true;
-    leanKey(keys.current, null, 0);
     const { vx, vy } = speedOf(hold.trail, event.timeStamp);
     const as = event.type === "pointerup" ? letGo(hold.x, hold.y, vx, vy, hold.size) : null;
-    if (as) onSort(hold.id, as, Math.hypot(vx, vy));
+    if (as) goes(hold.card, as, Math.hypot(vx, vy), hold.size, hold.behind);
     else settle(hold);
   }
 
@@ -317,25 +406,17 @@ const SortCard = memo(function SortCard({ item, place, mixed, out, speed = 0, ba
       if (out) onGone(item.id);
       return;
     }
-    const size = { width: card.offsetWidth, height: card.offsetHeight };
-    const away = wayOut(out ?? back!, size, window.innerWidth, keyFrom(card, keys.current));
-
     if (out) {
-      // From where the finger left it, or from where it lay; the stamp stays where it was read.
-      const from = getComputedStyle(card).transform;
-      const at = whereIs(card);
+      // The stamp stays where it was read.
+      flight.current = sentOff.get(card) ?? sendOff(card, out, speed, sizeOf(card), keys.current);
+      sentOff.delete(card);
       clearMarks(card, true);
-      const to = { ...away, y: away.y + (out === "later" ? 0 : at.y) };
-      flight.current = card.animate(
-        [{ transform: from, opacity: 1 }, { opacity: 1, offset: 0.7 }, { transform: transformOf(to), opacity: 0 }],
-        { duration: flightOf(Math.hypot(to.x - at.x, to.y - at.y), speed), easing: EASE_OUT, fill: "forwards" },
-      );
       flight.current.finished.then(() => onGone(item.id), () => undefined);
       return;
     }
 
     // Taken back: in again from where it went, or from as far as it had got.
-    const from = flight.current ? getComputedStyle(card).transform : transformOf(away);
+    const from = flight.current ? getComputedStyle(card).transform : transformOf(wayOut(back!, sizeOf(card), window.innerWidth, keyFrom(card, keys.current)));
     flight.current?.cancel();
     flight.current = null;
     clearMarks(card);
