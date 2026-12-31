@@ -108,6 +108,7 @@ function Trial({ count, again }: { count: number; again: string }) {
       items={items}
       loading={false}
       failed={false}
+      onRetry={() => undefined}
       language={null}
       allHref={again}
       back={{ href: again, label: t.quickSort.backToReview }}

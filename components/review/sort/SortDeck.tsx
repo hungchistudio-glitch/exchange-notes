@@ -150,8 +150,8 @@ export default function SortDeck({ cards, leaving, back, teach, mixed, keys, onS
           sway,
         ),
         ...(known ? [known.animate([{ opacity: 0 }, { opacity: 1, offset: 0.22 }, { opacity: 1, offset: 0.38 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }], sway)] : []),
-        ...(learn ? [learn.animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.64 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], sway)] : []),
-        ...(kind ? [kind.animate([{ opacity: 1 }, { opacity: 1, offset: 0.42 }, { opacity: 0, offset: 0.52 }, { opacity: 0, offset: 0.9 }, { opacity: 1 }], sway)] : []),
+        ...(learn ? [learn.animate([{ opacity: 0 }, { opacity: 0, offset: 0.52 }, { opacity: 1, offset: 0.64 }, { opacity: 1, offset: 0.78 }, { opacity: 0, offset: 0.88 }, { opacity: 0 }], sway)] : []),
+        ...(kind ? [kind.animate([{ opacity: 1 }, { opacity: 1, offset: 0.42 }, { opacity: 0, offset: 0.52 }, { opacity: 0, offset: 0.88 }, { opacity: 1 }], sway)] : []),
       ];
     }, 1_300);
     return () => {

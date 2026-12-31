@@ -217,7 +217,8 @@ export default function ListenMode() {
       <div ref={windStage} data-news-stage="" data-own-arrival="">
       <NewsWind stageRef={windStage} ready={!waiting} glyphs={windGlyphs} gustKey={0} cosmic={cosmic} />
       <div data-wind-content="" className="space-y-4 px-4 pb-10 sm:px-6">
-        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={copy.sources}>
+        {/* The three fit on one row of a phone in Chinese, Japanese and Korean. */}
+        <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label={copy.sources}>
           {(
             [
               ["all", words.length + news.length, copy.all, Headphones],
@@ -233,7 +234,7 @@ export default function ListenMode() {
                 aria-pressed={on}
                 data-wind-part="light"
                 onClick={() => choose(which)}
-                className={`listen-source hit-44 relative flex h-9 items-center gap-2 rounded-full border px-3.5 text-[0.8125rem] font-semibold transition-colors ${
+                className={`listen-source hit-44 relative flex h-9 items-center gap-1.5 rounded-full border px-[0.6875rem] text-[0.8125rem] font-semibold transition-colors ${
                   on ? "border-black bg-black text-white" : "border-black/15 bg-white text-ink-soft"
                 }`}
                 data-on={on ? "" : undefined}

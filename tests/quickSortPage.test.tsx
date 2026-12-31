@@ -36,6 +36,7 @@ const base = (over: Partial<ComponentProps<typeof QuickSort>> = {}): ComponentPr
   items: words("apple", "bread", "candle"),
   loading: false,
   failed: false,
+  onRetry: () => undefined,
   language: null,
   allHref: "/review/sort?from=review",
   back: { href: "/review", label: "Back to review" },
@@ -259,11 +260,14 @@ describe("the library behind it", () => {
   });
 
   it("shows the shape of the cards while it is on its way, says when it cannot be read, and what to do when it is empty", async () => {
-    const page = show({ items: [], loading: true });
+    const retried = vi.fn();
+    const page = show({ items: [], loading: true, onRetry: retried });
     expect(key(say.known)).toBeDisabled();
     expect(document.querySelector("[data-quick-sort]")).toHaveAttribute("aria-busy", "true");
     page.again({ items: [], loading: false, failed: true });
     expect(screen.getByRole("heading")).toHaveTextContent("Could not load your vocabulary. Try again.");
+    await press(/^Try again$/);
+    expect(retried).toHaveBeenCalledTimes(1);
     page.again({ items: [], loading: false, failed: false });
     expect(screen.getByText("first word: Nothing to sort right now")).toBeInTheDocument();
     page.again({ items: [word("asked", 1, { review_count: 3 })] });

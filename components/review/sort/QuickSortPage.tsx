@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { useVocabulary } from "@/contexts/VocabularyContext";
 import useTranslation from "@/hooks/i18n/useTranslation";
@@ -15,7 +15,8 @@ import QuickSort from "./QuickSort";
 /** Quick sort over the reader's own library (Chi, 2026-12-31: 快速分類). `?from=` is the way back, `?lang=` the language chosen on the review page. */
 export default function QuickSortPage() {
   const { t } = useTranslation();
-  const { items, setItems, loading, error } = useVocabulary();
+  const { items, setItems, loading, error, refresh } = useVocabulary();
+  const [again, setAgain] = useState(false);
   const params = useSearchParams();
   const from = params.get("from");
   const lang = params.get("lang");
@@ -32,12 +33,18 @@ export default function QuickSortPage() {
     return () => document.removeEventListener("visibilitychange", onHide);
   }, []);
 
+  const retry = () => {
+    setAgain(true);
+    void refresh().finally(() => setAgain(false));
+  };
+
   return (
     <QuickSort
       key={lang ?? "all"}
       items={items}
-      loading={loading}
+      loading={loading || again}
       failed={error === "load-failed"}
+      onRetry={retry}
       language={isLanguageCode(lang) ? lang : null}
       allHref={`/review/sort${from ? `?from=${encodeURIComponent(from)}` : ""}`}
       back={{ href: sortBackHref(from), label: from === "vocabulary" ? t.review.backToVocabulary : t.quickSort.backToReview }}

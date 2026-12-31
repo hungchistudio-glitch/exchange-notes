@@ -237,6 +237,52 @@ const reviewed: Flow = {
   },
 };
 
+/* Words never asked, sorted with a thumb (Chi, 2026-12-31: 快速分類): one each
+   way, the last taken back, and its key pressed twice as a quick hand does,
+   which is still one card. It is all in the database, and pays nothing. */
+const sortedByThumb: Flow[] = LOOKS.map((look) => ({
+  name: `words never asked are sorted by a swipe · ${named(look)}`,
+  async play({ db, visit }) {
+    const who = oneOf(READERS, "ko", look);
+    const [front, key] = ["[data-sort-card][data-place='0']", "[data-sort-key=later]"];
+    const middle = (of: string) => tab.run((selector: string) => {
+      const { left, top, width, height } = document.querySelector(selector)!.getBoundingClientRect();
+      return { x: left + width / 2, y: top + height / 2 };
+    }, of);
+    const saidOfTheLast = (as: string) => until(`the last one to be ${as}`, () => there(tab, `[data-sort-last][data-lean=${as}]`));
+    const left = () => tab.run(() => Number(/\d+/.exec(document.querySelector<HTMLElement>("[data-sort-left]")?.innerText ?? "")?.[0]));
+    const paid = () => count(db, "select coalesce(sum(amount), 0)::int as n from public.yumi_energy_ledger where user_id = $1", [who.id]);
+    const before = await paid();
+
+    const tab = await visit(who, "/review/sort?from=review");
+    const wrong = await toHand(tab, key);
+    const all = await until("how many there are to sort", left);
+    for (const [as, across, down] of [["known", 150, 0], ["learn", -150, 0], ["later", 0, 150]] as const) {
+      const from = await middle(front);
+      await tab.drag(from, { x: from.x + across, y: from.y + down });
+      await saidOfTheLast(as);
+      await still(tab, front);
+    }
+    wrong.push(...await press(tab, "[data-sort-undo]"));
+    await saidOfTheLast("learn");
+    await still(tab, front);
+    const { x, y } = await middle(key);
+    await tab.tap(x, y);
+    await sleep(110);
+    await tab.tap(x, y);
+    await saidOfTheLast("later");
+    await still(tab, front);
+    const now = await left();
+    if (now !== all - 3) wrong.push(`${now} of ${all} cards are left after three were sorted`);
+    await until("all three in the database", async () => {
+      const { rows } = await db.query<{ kind: string; n: number }>("select sorted_as as kind, count(*)::int as n from public.vocabulary_items where user_id = $1 and sorted_as is not null group by 1 order by 1", [who.id]);
+      return rows.map(({ kind, n }) => `${kind} ${n}`).join() === "known 1,later 1,learn 1";
+    });
+    if (await paid() !== before) wrong.push("sorting was paid for");
+    return wrong;
+  },
+}));
+
 const said: Flow = {
   name: "a message is sent",
   async play({ db, visit }) {
@@ -461,4 +507,4 @@ const onAComputer: Flow = {
   },
 };
 
-export const FLOWS: Flow[] = [...setUps, throughTheSetUp, ...homesAtHand, ...hatched, ...keptWords, ...fed, ...startInView, reviewed, said, atTheNewest, veiled, halfWay, grown, inHerRoom, onAComputer];
+export const FLOWS: Flow[] = [...setUps, throughTheSetUp, ...homesAtHand, ...hatched, ...keptWords, ...fed, ...startInView, reviewed, ...sortedByThumb, said, atTheNewest, veiled, halfWay, grown, inHerRoom, onAComputer];

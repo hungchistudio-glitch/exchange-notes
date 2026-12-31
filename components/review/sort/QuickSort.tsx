@@ -56,6 +56,7 @@ type QuickSortProps = {
   loading: boolean;
   /** The library could not be read, and there is no copy of it here. */
   failed: boolean;
+  onRetry: () => void;
   /** Only the words of this language; null for every one. */
   language: LanguageCode | null;
   /** Where every language is sorted, offered when this one is done. */
@@ -67,7 +68,7 @@ type QuickSortProps = {
   onLeave: (sorts: Sorts) => void;
 };
 
-export default function QuickSort({ items, loading, failed, language, allHref, back, save, onLeave }: QuickSortProps) {
+export default function QuickSort({ items, loading, failed, onRetry, language, allHref, back, save, onLeave }: QuickSortProps) {
   const { t, locale } = useTranslation();
   const copy = t.quickSort;
   const { isCosmic } = useInterfaceMode();
@@ -287,6 +288,7 @@ export default function QuickSort({ items, loading, failed, language, allHref, b
       eyebrow={copy.title}
       text={unread ? "" : sorted ? insertValues(copy.done, { perDay: NEW_A_DAY }) : copy.nothing}
       back={back}
+      retry={unread ? { label: t.wordYumi.retry, press: onRetry } : undefined}
       figures={sorted ? (
         <dl className={styles.tally} data-sort-tally="">
           {CHOICES.map((as) => (
@@ -299,12 +301,12 @@ export default function QuickSort({ items, loading, failed, language, allHref, b
       ) : null}
     >
       {aside > 0 ? (
-        <button type="button" onClick={again} data-sort-aside="" className="mt-3 flex min-h-12 items-center justify-center rounded-full border border-line px-6 py-2 text-sm font-semibold">
+        <button type="button" onClick={again} data-sort-aside="" className={SIDE_KEY}>
           {insertValues(copy.asideAgain, { count: aside.toLocaleString(locale) })}
         </button>
       ) : null}
       {elsewhere > 0 ? (
-        <Link href={allHref} data-sort-elsewhere="" className="mt-3 flex min-h-12 items-center justify-center rounded-full border border-line px-6 py-2 text-sm font-semibold">
+        <Link href={allHref} data-sort-elsewhere="" className={SIDE_KEY}>
           {insertValues(copy.otherLanguages, { count: elsewhere.toLocaleString(locale) })}
         </Link>
       ) : null}
@@ -327,12 +329,16 @@ type EndingProps = {
   /** Not one word kept yet. */
   empty: boolean;
   back: { href: string; label: string };
+  retry?: { label: string; press: () => void };
   figures: ReactNode;
   children: ReactNode;
 };
 
+const MAIN_KEY = "flex h-12 items-center justify-center rounded-full bg-black px-6 text-sm font-semibold text-white";
+const SIDE_KEY = "mt-3 flex min-h-12 items-center justify-center rounded-full border border-line px-6 py-2 text-sm font-semibold";
+
 /** When there is nothing left to sort: what was said, what happens now, and the ways on. */
-function Ending({ title, eyebrow, text, celebrate, cosmic, empty, back, figures, children }: EndingProps) {
+function Ending({ title, eyebrow, text, celebrate, cosmic, empty, back, retry, figures, children }: EndingProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   /* The key that was pressed last is gone with the cards. */
   useEffect(() => {
@@ -348,10 +354,11 @@ function Ending({ title, eyebrow, text, celebrate, cosmic, empty, back, figures,
     <>
       {celebrate && !cosmic ? <ReviewCelebration /> : null}
       <p {...rise(0, "mt-5 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink-faint")}>{eyebrow}</p>
-      <h1 ref={heading} tabIndex={-1} {...rise(1, "mt-1 text-2xl font-bold outline-none")}>{title}</h1>
+      <h1 ref={heading} tabIndex={-1} {...rise(1, "mt-1 text-balance text-2xl font-bold outline-none")}>{title}</h1>
       {text ? <p {...rise(2, "mt-2 max-w-xs whitespace-pre-line text-pretty text-ink-soft")}>{text}</p> : null}
       {figures ? <div {...rise(3, "")}>{figures}</div> : null}
-      <Link href={back.href} {...rise(4, "mt-6 flex h-12 items-center justify-center rounded-full bg-black px-6 text-sm font-semibold text-white")}>
+      {retry ? <button type="button" onClick={retry.press} data-sort-retry="" className={`mt-6 ${MAIN_KEY}`}>{retry.label}</button> : null}
+      <Link href={back.href} {...rise(4, retry ? SIDE_KEY : `mt-6 ${MAIN_KEY}`)}>
         {back.label}
       </Link>
       <div {...rise(5, "flex flex-col items-center")}>{children}</div>
