@@ -9,6 +9,7 @@ import { STATUS_COLOURS } from "@/lib/vocabulary/wordYumiColours";
 
 import { ARM_ROOT, EYE_REST } from "./actor";
 import { ARM_RADIUS, EYE_RADIUS, GAP_HALF, SHELL_DEPTH, SHELL_RADIUS, TUBE_RADIUS } from "./anatomy";
+import { stepAside } from "./stepAside";
 import { CELL_H, CELL_W, createWordAtlas } from "./wordAtlas";
 import {
   BACKDROP_FRAGMENT,
@@ -439,6 +440,9 @@ export function createWordSculptureScene(
     uSelectAt: { value: 0 },
     uSelPos: { value: new THREE.Vector3(99, 99, 99) },
     uPart: { value: 0 },
+    uWas: { value: -1 },
+    uWasPos: { value: new THREE.Vector3(99, 99, 99) },
+    uWasPart: { value: 0 },
     uFilter: { value: 0 },
     uScanY: { value: -99 },
     uBreath: { value: 0 },
@@ -681,6 +685,7 @@ export function createWordSculptureScene(
   };
   /** Where the card last asked about is on the canvas (CSS px); how far it faces the reader (1: straight at them); how many px a unit is there; and half its width and its height there, as ways to go from its middle. */
   const seen = { x: 0, y: 0, facing: 0, unit: 0, ax: 0, ay: 0, bx: 0, by: 0 };
+  const room = { x: 0, y: 0, z: 0 };
   /** Asks about card `i`, `lift` of her units off her: the answer is in `seen`. */
   const see = (i: number, lift = 0) => {
     const o = i * FACTS;
@@ -696,6 +701,13 @@ export function createWordSculptureScene(
       z = eyeCentre.z + t[2] * dx + t[6] * dy + t[10] * dz;
       [nx, ny, nz] = [t[0] * nx + t[4] * ny + t[8] * nz, t[1] * nx + t[5] * ny + t[9] * nz, t[2] * nx + t[6] * ny + t[10] * nz];
       [sx, sy, sz] = [t[0] * sx + t[4] * sy + t[8] * sz, t[1] * sx + t[5] * sy + t[9] * sz, t[2] * sx + t[6] * sy + t[10] * sz];
+    }
+    if (selected !== null && i !== selected) {
+      // The words round the chosen one have stepped aside for it.
+      stepAside(x, y, z, nx, ny, nz, uniforms.uSelPos.value, uniforms.uNear.value, room);
+      x += room.x * uniforms.uPart.value;
+      y += room.y * uniforms.uPart.value;
+      z += room.z * uniforms.uPart.value;
     }
     x += nx * lift;
     y += ny * lift;
@@ -757,7 +769,7 @@ export function createWordSculptureScene(
     if (!formed || anchors.length === 0) return [];
     const rotation = new THREE.Matrix3().setFromMatrix4(group.matrixWorld);
     const zoomFade = 1 - THREE.MathUtils.smoothstep(view.zoom, 1.3, 1.75);
-    const lockFade = 1 - uniforms.uPart.value;
+    const lockFade = 1 - Math.min(1, uniforms.uPart.value + uniforms.uWasPart.value);
     if (zoomFade * lockFade <= 0.01) return [];
     return anchors.map((anchor) => {
       const world = anchor.position.clone().applyMatrix4(group.matrixWorld);
@@ -807,6 +819,7 @@ export function createWordSculptureScene(
     given = giving ? given + (inset - given) * soft : inset;
     if (giving) toAsk = true;
     uniforms.uPart.value += (partTarget - uniforms.uPart.value) * soft;
+    uniforms.uWasPart.value = uniforms.uWasPart.value < 0.002 ? 0 : uniforms.uWasPart.value * (1 - soft);
     uniforms.uFilter.value += (filterTarget - uniforms.uFilter.value) * soft;
 
     // Her eye: toward the finger, else the microphone while it listens, else the phone's tilt, else ahead.
@@ -825,7 +838,7 @@ export function createWordSculptureScene(
     const looking = Math.abs(lookTarget.x - look.x) + Math.abs(lookTarget.y - look.y) > 0.002;
     if (looking) toAsk = true;
 
-    const tweening = Math.abs(partTarget - uniforms.uPart.value) + Math.abs(filterTarget - uniforms.uFilter.value) > 0.002 || looking || giving;
+    const tweening = Math.abs(partTarget - uniforms.uPart.value) + uniforms.uWasPart.value + Math.abs(filterTarget - uniforms.uFilter.value) > 0.002 || looking || giving;
 
     // Breathing: in after the last movement, out at the end of its few seconds.
     const breath = options.reducedMotion
@@ -953,26 +966,22 @@ export function createWordSculptureScene(
     if (moving || breathing) frame = requestAnimationFrame(draw);
   };
 
+  /** A movement that begins, begins now: the time since she was last drawn is no part of it. */
+  const wake = () => {
+    if (resting || !frame) lastFrame = performance.now();
+    resting = false;
+    if (!frame) frame = requestAnimationFrame(draw);
+  };
   /** Something moves for `forMs`: draw until then, and breathe after it. */
   const invalidate = (forMs = 0) => {
     const now = performance.now();
-    resting = false;
     animateUntil = Math.max(animateUntil, now + forMs);
     lastActive = Math.max(lastActive, now + forMs);
     breathEnd = lastActive + BREATH_MS;
-    if (!frame) {
-      lastFrame = now;
-      frame = requestAnimationFrame(draw);
-    }
+    wake();
   };
   /* A glance (the eye, the tilt) draws without starting her breathing again. */
-  const glance = () => {
-    resting = false;
-    if (!frame) {
-      lastFrame = performance.now();
-      frame = requestAnimationFrame(draw);
-    }
-  };
+  const glance = wake;
 
   const onLost = (event: Event) => {
     event.preventDefault();
@@ -1018,6 +1027,17 @@ export function createWordSculptureScene(
     if (changed) attribute.needsUpdate = true;
   };
 
+  /** The chosen card is let go: it and the words round it go back to their places while the next one's make room. */
+  const letGo = () => {
+    if (selected === null) return;
+    uniforms.uWas.value = selected;
+    uniforms.uWasPos.value.copy(uniforms.uSelPos.value);
+    uniforms.uWasPart.value = uniforms.uPart.value;
+    uniforms.uPart.value = 0;
+    uniforms.uSelected.value = -1;
+    partTarget = 0;
+    selected = null;
+  };
   const clearLinks = () => {
     links.visible = false;
     uniforms.uLinkOn.value = 0;
@@ -1133,9 +1153,9 @@ export function createWordSculptureScene(
         focusTarget.copy(lockedFrom.focus);
         lockedFrom = null;
       }
-      selected = null;
-      uniforms.uSelected.value = -1;
-      partTarget = 0;
+      letGo();
+      // Another card may have its number now.
+      uniforms.uWas.value = -1;
       invalidate(moves.some(Boolean) ? 950 : 0);
       return true;
     },
@@ -1163,6 +1183,8 @@ export function createWordSculptureScene(
     },
     setSelected(index) {
       const tile = index === null ? null : tiles[index];
+      // Whatever else is moving: the page was busy showing the word's card, and a third of the way went in one frame.
+      lastFrame = performance.now();
       if (!tile || index === null) {
         if (selected !== null) {
           // Let go: back to where the reader was looking from before the lock.
@@ -1172,15 +1194,14 @@ export function createWordSculptureScene(
           }
           lockedFrom = null;
         }
-        selected = null;
-        uniforms.uSelected.value = -1;
-        partTarget = 0;
+        letGo();
         writeAll("link", null, 0);
         clearLinks();
         invalidate(500);
         return;
       }
       if (selected === null) lockedFrom = { view: { ...target }, focus: focusTarget.clone() };
+      if (selected !== index) letGo();
       selected = index;
       toAsk = true;
       uniforms.uSelected.value = index;
@@ -1220,7 +1241,11 @@ export function createWordSculptureScene(
       const lines = others.flatMap((entry) => {
         const other = tiles[entry.i];
         linked[entry.i] = 1;
-        const end = new THREE.Vector3().fromArray(other.position).addScaledVector(new THREE.Vector3().fromArray(other.normal), 0.03);
+        const facing = new THREE.Vector3().fromArray(other.normal);
+        const end = new THREE.Vector3().fromArray(other.position);
+        // Where it stands now: it has made room, too.
+        const moved = stepAside(end.x, end.y, end.z, facing.x, facing.y, facing.z, uniforms.uSelPos.value, uniforms.uNear.value, room);
+        end.add(moved).addScaledVector(facing, 0.03);
         const way = end.clone().sub(from);
         const across = way.dot(side);
         const over = way.dot(up);

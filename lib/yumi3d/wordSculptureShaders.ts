@@ -10,6 +10,8 @@
    no per-frame work on the main thread beyond writing them.
    ========================================================= */
 
+import { STEP_ASIDE } from "./stepAside";
+
 const EASING = /* glsl */ `
   const float PI = 3.141592653589793;
   float easeOut(float t) { return 1.0 - pow(1.0 - t, 3.0); }
@@ -49,6 +51,10 @@ export const CARD_VERTEX = /* glsl */ `
   uniform float uSelectAt;
   uniform vec3 uSelPos;
   uniform float uPart;
+  /* The one let go last: which, where, and how far it still is from being back in its place. */
+  uniform float uWas;
+  uniform vec3 uWasPos;
+  uniform float uWasPart;
   uniform float uNear;
   uniform float uFilter;
   uniform float uScanY;
@@ -83,6 +89,7 @@ export const CARD_VERTEX = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vView;
   ${EASING}
+  ${STEP_ASIDE}
 
   void main() {
     vUv = uv;
@@ -175,7 +182,9 @@ export const CARD_VERTEX = /* glsl */ `
     float arrive = easeOut(clamp((uArrive - aMeta.y * 0.4) / 0.6, 0.0, 1.0));
     float born = aTimes.z < 0.0 ? 1.0 : clamp((uTime - aTimes.z) / 0.7, 0.0, 1.0);
     float chosen = abs(aMeta.x - uSelected) < 0.5 ? clamp((uTime - uSelectAt) / 0.25, 0.0, 1.0) : 0.0;
-    vSelect = chosen;
+    // Let go, it comes down as the next one rises.
+    float leaving = abs(aMeta.x - uWas) < 0.5 ? uWasPart : 0.0;
+    vSelect = max(chosen, leaving);
 
     /* A place lights as its word is saved; in the growth timeline, as the time passes the day it was. */
     float there = uGrowth >= 1.0 ? 1.0 : smoothstep(aExtra.x - 0.012, aExtra.x, uGrowth);
@@ -184,16 +193,19 @@ export const CARD_VERTEX = /* glsl */ `
     vDue = aExtra.y * (1.0 - vBlank);
     vLasso = aExtra.z;
 
-    /* The lock-on: the chosen card rises, its neighbours step aside along
-       her surface, and the rest fall out of focus with distance from it.
-       How near is near goes by the size of a card (uNear). */
-    vec3 away = home - uSelPos;
-    float dist = length(away) / uNear;
-    bool locked = uSelected >= 0.0 && chosen <= 0.0;
-    float near = (locked && dist > 0.0001) ? (1.0 - smoothstep(0.0, 0.62, dist)) * uPart : 0.0;
-    vec3 push = dist > 0.0001 ? away / (dist * uNear) : vec3(0.0);
-    pos += (push - nrm * dot(push, nrm)) * near * 0.16 * uNear;
-    vBlur = locked ? smoothstep(0.45, 2.0, dist) * uPart : 0.0;
+    /* The lock-on: the chosen card rises, the words round it step aside
+       along her surface (stepAside.ts), and the rest fall out of focus with
+       distance from it. How near is near goes by the size of a card (uNear).
+       The places no word has stay where they are, a little lower: pushed
+       along with the words, one of them stood over the next word's first
+       letters. Round the one let go, all of it goes back the same way. */
+    float toIt = length(home - uSelPos) / uNear;
+    float toWas = length(home - uWasPos) / uNear;
+    vec3 aside = stepAside(home, nrm, uSelPos, uNear) * uPart + stepAside(home, nrm, uWasPos, uNear) * uWasPart;
+    float near = toIt < 0.0001 || toWas < 0.0001 ? 0.0
+      : (1.0 - smoothstep(0.0, 0.62, toIt)) * uPart + (1.0 - smoothstep(0.0, 0.62, toWas)) * uWasPart;
+    pos += aside * (1.0 - empty);
+    vBlur = smoothstep(0.45, 2.0, toIt) * uPart + smoothstep(0.45, 2.0, toWas) * uWasPart;
 
     /* The scan: a band of light passing down her, each card lifted as it passes. */
     float band = 1.0 - smoothstep(0.0, 0.18, abs(home.y - uScanY));
@@ -202,10 +214,11 @@ export const CARD_VERTEX = /* glsl */ `
     float lift = (1.0 - arrive) * 0.32
       + (born < 1.0 ? (1.0 - easeBack(born)) * 0.3 : 0.0)
       + going * 0.35
-      + easeOut(chosen) * 0.16 * uNear
+      + max(easeOut(chosen), leaving) * 0.16 * uNear
       + aState.z * uFilter * 0.08 * uNear * (1.0 - empty)
       + aExtra.z * 0.07 * uNear
-      + near * 0.04 * uNear
+      + near * 0.04 * uNear * (1.0 - empty)
+      - length(aside) * 0.5 * empty
       + band * 0.03
       + pulse * 0.06
       + lately * 0.05
