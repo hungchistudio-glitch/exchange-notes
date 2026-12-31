@@ -3,7 +3,8 @@
   cards on a stack, what was said of the last one, and the three keys.
 
   Colours: ice for what is known, ink for what is to be learned, grey for
-  what is put aside. Transforms and opacities are the only things that move.
+  what is put aside. Transforms and opacities are the only things that move;
+  where letting go sorts the card, its stamp is filled in.
 */
 .page {
   /* A card thrown off its side of the screen does not make the page wider. */
@@ -254,6 +255,12 @@
 
 .card:not([data-sorts]) .stamp { transition: scale 220ms var(--ease-out); }
 .card[data-sorts] .stamp { scale: 1.08; transition: scale 160ms var(--ease-out); }
+/* An outline until then: a finger sees whether letting go here counts. */
+.card:is([data-sorts], [data-place="out"]) .stamp {
+  border-color: transparent;
+  background: linear-gradient(var(--lean), var(--lean)) var(--sort-paper);
+  color: var(--sort-paper);
+}
 
 /* Sorted by its key, it says so as it goes. */
 .card[data-place="out"] .edge,
