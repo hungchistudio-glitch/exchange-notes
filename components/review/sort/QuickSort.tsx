@@ -7,6 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import MissionCompleteStage from "@/components/cosmic/MissionCompleteStage";
 import { TitleText } from "@/components/foundation/layout/PageTitle";
 import Screen from "@/components/foundation/layout/Screen";
+import Phrased from "@/components/foundation/text/Phrased";
 import ReviewCelebration, { riseClassName } from "@/components/review/ReviewCelebration";
 import FirstWordCard from "@/components/vocabulary/FirstWordCard";
 import { useInterfaceMode } from "@/contexts/InterfaceModeContext";
@@ -356,7 +357,7 @@ function Ending({ title, eyebrow, text, celebrate, cosmic, empty, back, retry, f
     <>
       {celebrate && !cosmic ? <ReviewCelebration /> : null}
       <p {...rise(0, "mt-5 text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink-faint")}>{eyebrow}</p>
-      <h1 ref={heading} tabIndex={-1} {...rise(1, "mt-1 text-balance text-2xl font-bold outline-none")}>{title}</h1>
+      <h1 ref={heading} tabIndex={-1} {...rise(1, "mt-1 text-balance text-2xl font-bold outline-none")}><Phrased text={title} /></h1>
       {text ? <p {...rise(2, "mt-2 max-w-xs whitespace-pre-line text-pretty text-ink-soft")}>{text}</p> : null}
       {figures ? <div {...rise(3, "")}>{figures}</div> : null}
       {retry ? <button type="button" onClick={retry.press} data-sort-retry="" className={`mt-6 ${MAIN_KEY}`}>{retry.label}</button> : null}
