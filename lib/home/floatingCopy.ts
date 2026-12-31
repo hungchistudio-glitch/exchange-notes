@@ -1,12 +1,12 @@
 import type { InterfaceLanguage } from "@/lib/appPreferences";
 
-type Copy = { pause: string; resume: string; gather: string; hint: string; feed: string; listen: string; stop: string; loading: string; error: string; library: string; collection: string };
+type Copy = { pause: string; resume: string; gather: string };
 export const floatingCopy: Record<InterfaceLanguage, Copy> = {
-  english: { pause: "Pause floating capsules", resume: "Resume floating capsules", gather: "Gather and scatter capsules", hint: "Tap a capsule to discover a word. Drag it to Yumi to feed her. Hold the background to gather them.", feed: "Feed Yumi", listen: "Listen", stop: "Stop", loading: "Preparing audio", error: "Audio is unavailable. Tap to try again.", library: "Open word", collection: "From your collection" },
-  "traditional-chinese": { pause: "暫停漂浮膠囊", resume: "繼續漂浮膠囊", gather: "聚集並散開膠囊", hint: "點膠囊看字卡，拖給 Yumi 餵食。長按空白處讓膠囊聚集。", feed: "餵給 Yumi", listen: "聽發音", stop: "停止發音", loading: "準備發音中", error: "目前無法播放，請再點一次。", library: "打開單字", collection: "來自你的收藏" },
-  spanish: { pause: "Pausar cápsulas", resume: "Reanudar cápsulas", gather: "Reunir y dispersar cápsulas", hint: "Toca una cápsula para ver la palabra. Arrástrala a Yumi para alimentarla. Mantén pulsado el fondo para reunirlas.", feed: "Alimentar a Yumi", listen: "Escuchar", stop: "Detener", loading: "Preparando audio", error: "Audio no disponible. Toca para reintentar.", library: "Abrir palabra", collection: "De tu colección" },
-  french: { pause: "Suspendre les capsules", resume: "Animer les capsules", gather: "Rassembler et disperser les capsules", hint: "Touchez une capsule pour voir le mot. Glissez-la vers Yumi pour la nourrir. Maintenez le fond pour les rassembler.", feed: "Nourrir Yumi", listen: "Écouter", stop: "Arrêter", loading: "Préparation audio", error: "Audio indisponible. Touchez pour réessayer.", library: "Ouvrir le mot", collection: "Votre collection" },
-  italian: { pause: "Ferma le capsule", resume: "Anima le capsule", gather: "Riunisci e spargi le capsule", hint: "Tocca una capsula per vedere la parola. Trascinala verso Yumi per nutrirla. Tieni premuto lo sfondo per riunirle.", feed: "Nutri Yumi", listen: "Ascolta", stop: "Ferma", loading: "Preparazione audio", error: "Audio non disponibile. Tocca per riprovare.", library: "Apri parola", collection: "Dalla tua raccolta" },
-  japanese: { pause: "浮かぶカプセルを止める", resume: "浮かぶカプセルを動かす", gather: "カプセルを集める・散らす", hint: "カプセルをタップすると単語が見られます。Yumi にドラッグするとごはんをあげられます。背景を長押しすると集まります。", feed: "Yumi にあげる", listen: "聞く", stop: "停止", loading: "音声を準備中", error: "音声を再生できません。タップしてもう一度お試しください。", library: "単語を開く", collection: "あなたのコレクションから" },
-  korean: { pause: "떠다니는 캡슐 멈추기", resume: "떠다니는 캡슐 다시 움직이기", gather: "캡슐 모으기와 흩뜨리기", hint: "캡슐을 탭하면 단어를 볼 수 있어요. Yumi에게 끌어다 놓으면 먹이를 줄 수 있어요. 배경을 길게 누르면 모여요.", feed: "Yumi에게 주기", listen: "듣기", stop: "정지", loading: "소리 준비 중", error: "소리를 재생할 수 없어요. 탭해서 다시 시도해 주세요.", library: "단어 열기", collection: "내 컬렉션에서" },
+  english: { pause: "Pause floating capsules", resume: "Resume floating capsules", gather: "Gather and scatter capsules" },
+  "traditional-chinese": { pause: "暫停漂浮膠囊", resume: "繼續漂浮膠囊", gather: "聚集並散開膠囊" },
+  spanish: { pause: "Pausar cápsulas", resume: "Reanudar cápsulas", gather: "Reunir y dispersar cápsulas" },
+  french: { pause: "Suspendre les capsules", resume: "Animer les capsules", gather: "Rassembler et disperser les capsules" },
+  italian: { pause: "Ferma le capsule", resume: "Anima le capsule", gather: "Riunisci e spargi le capsule" },
+  japanese: { pause: "浮かぶカプセルを止める", resume: "浮かぶカプセルを動かす", gather: "カプセルを集める・散らす" },
+  korean: { pause: "떠다니는 캡슐 멈추기", resume: "떠다니는 캡슐 다시 움직이기", gather: "캡슐 모으기와 흩뜨리기" },
 };

@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  lazy,
+  Suspense,
   useEffect,
   useId,
   useLayoutEffect,
@@ -22,6 +24,7 @@ import OmniLexiconConsole, {
   type OmniLexiconState,
 } from "@/components/cosmic/OmniLexiconConsole";
 import CosmicHomeYumi, { type YumiAttention } from "./CosmicHomeYumi";
+import type { DeckLibrary } from "./DeckCapsules";
 import NotesHomeModule from "@/components/notes/NotesHomeModule";
 import { useInterfaceMode } from "@/contexts/InterfaceModeContext";
 import { useLearningLanguageContext } from "@/contexts/LearningLanguageContext";
@@ -33,6 +36,7 @@ import useUnreadMessageCount from "@/hooks/messages/useUnreadMessageCount";
 import useVocabularyStats from "@/hooks/useVocabularyStats";
 import type { TranslationDictionary } from "@/lib/i18n/types";
 import { useVocabulary } from "@/contexts/VocabularyContext";
+import type { HerStage } from "@/lib/cosmic/coresRound";
 import { announceOpened, closeWhenOtherOpens } from "@/lib/cosmic/disclosure";
 import {
   HOME_RETURN_MS,
@@ -45,6 +49,9 @@ import { rippleFloorUnder } from "@/lib/home/floorRipple";
 import { isLaunching, subscribeToLaunching } from "@/lib/launchState";
 
 import styles from "./CommandDeck.module.css";
+
+/* The cores to feed her (Chi, 2026-12-30), once the library has a word. */
+const DeckCapsules = lazy(() => import("./DeckCapsules"));
 
 type RoomKey = keyof TranslationDictionary["cosmic"]["rooms"];
 
@@ -132,15 +139,18 @@ function OrbitGlyph() {
  * set on the root rather than React state, so it never re-renders the deck
  * and a hydrated page keeps what the server painted.
  */
-export default function CommandDeck({ reviewDue }: {
+export default function CommandDeck({ reviewDue, reviewLibrary }: {
   /** The review screen's own count of cards due; the app's comes from the library. */
   reviewDue?: number;
+  /** And its own words to feed her, whose answers are kept nowhere. */
+  reviewLibrary?: DeckLibrary;
 } = {}) {
   // Which language is being learned, not which one the interface is in.
   const { learningLanguage } = useLearningLanguageContext();
 
   /* The app-wide library, not a second fetch of it. */
-  const { items, loading: itemsLoading } = useVocabulary();
+  const { items, loading: itemsLoading, updateItem } = useVocabulary();
+  const library = reviewLibrary ?? { items, updateItem };
   const { reviewStats } = useVocabularyStats(items);
   const due = reviewDue ?? reviewStats.due;
   const { unreadCount } = useUnreadMessageCount();
@@ -161,6 +171,7 @@ export default function CommandDeck({ reviewDue }: {
   const rootRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLSpanElement>(null);
   const stageRef = useRef<HTMLElement>(null);
+  const stageNow = useRef<(() => HerStage | null) | null>(null);
   const pulseTimer = useRef(0);
   const keyRef = useRef<HTMLButtonElement>(null);
   const roomsRef = useRef<HTMLElement>(null);
@@ -409,8 +420,20 @@ export default function CommandDeck({ reviewDue }: {
               attention={attention}
               holdRest={open || searchFocused}
               glowRef={stageRef}
+              stageNow={stageNow}
             />
           </div>
+
+          {library.items.length > 0 ? (
+            <Suspense fallback={null}>
+              <DeckCapsules
+                library={library}
+                stageRef={stageRef}
+                stageNow={stageNow}
+                aside={open || omniState !== "idle"}
+              />
+            </Suspense>
+          ) : null}
 
           <nav
             ref={roomsRef}
@@ -459,6 +482,7 @@ export default function CommandDeck({ reviewDue }: {
             ref={keyRef}
             type="button"
             className={styles.orbitKey}
+            data-yumi-protected=""
             aria-expanded={open}
             aria-controls={roomsId}
             aria-label={open ? copy.deck.orbitClose : copy.deck.orbitOpen}
@@ -469,7 +493,7 @@ export default function CommandDeck({ reviewDue }: {
             <OrbitGlyph />
           </button>
           {hint ? (
-            <p className={styles.hint} role="status">
+            <p className={styles.hint} role="status" data-yumi-protected="">
               {copy.deck.orbitHint}
             </p>
           ) : null}
@@ -478,7 +502,7 @@ export default function CommandDeck({ reviewDue }: {
               2026-12-28: 首頁放明顯的複習鍵). While the six are out round
               her it steps aside: two of them stand where it is. */}
           {!itemsLoading && due > 0 ? (
-            <Link href="/review" className={styles.reviewKey} data-arrive="text" data-home-review="" inert={open}>
+            <Link href="/review" className={styles.reviewKey} data-arrive="text" data-home-review="" data-yumi-protected="" inert={open}>
               <i className={styles.reviewCapsule} aria-hidden="true" />
               <span>
                 <strong>{plural(due, locale, t.home.reviewKeyOne, t.home.reviewKeyOther, { count: due.toLocaleString(locale) })}</strong>

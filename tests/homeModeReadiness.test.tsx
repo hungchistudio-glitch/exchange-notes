@@ -9,7 +9,7 @@ import HomeGatherStar from "@/components/home/yumi/HomeGatherStar";
 import YumiRingOverlay from "@/components/home/yumi/YumiRingOverlay";
 import { reviewWords } from "@/components/home/yumi/reviewWords";
 import { InterfaceModeProvider, useInterfaceMode } from "@/contexts/InterfaceModeContext";
-import { buildAvailableCookies } from "@/lib/pet/moodEngine";
+import { buildCookies } from "@/lib/pet/moodEngine";
 import { setCoachStep, COACH_FINISHED } from "@/lib/home/tutorialCoach";
 import { disposeParkedYumiScene } from "@/lib/yumi3d/sceneCache";
 import english from "@/lib/i18n/en";
@@ -43,7 +43,7 @@ function Standard() {
   return <div ref={stageRef}>
     <YumiRingOverlay stageRef={stageRef} field={() => null}>
       <div data-yumi-figure />
-      <FloatingCookieField stageRef={stageRef} cookies={buildAvailableCookies(reviewWords, [])} items={reviewWords} onFeed={vi.fn()} />
+      <FloatingCookieField stageRef={stageRef} cookies={buildCookies(reviewWords)} ask={vi.fn()} onFeed={vi.fn()} />
     </YumiRingOverlay>
     <HomeGatherStar />
   </div>;

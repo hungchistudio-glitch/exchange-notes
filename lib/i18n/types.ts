@@ -2228,6 +2228,8 @@ export type TranslationDictionary = {
       summaryStreak: string;
       summaryStreakOne: string;
       cookieTrayEmpty: string;
+      /** Nothing is due: no capsules (Standard) or cores (Cosmic) until a word comes back. */
+      trayAllFed: string;
       reviewNeedsWord: string;
       cookieTrayHint: string;
       cookieTrayMore: string;
@@ -2610,6 +2612,28 @@ export type TranslationDictionary = {
         description: string;
       };
     };
+  };
+
+  /**
+   * A letter capsule at Yumi's mouth: she asks the word before she eats it
+   * (components/pet/CapsuleQuestion.tsx; Chi, 2026-12-30: 餵食就是複習).
+   */
+  capsules: {
+    /** The card's name, for a screen reader. */
+    title: string;
+    /** Under the word, while its meaning is not shown. */
+    think: string;
+    reveal: string;
+    /** The two keys under the meaning, and what they are together. */
+    answers: string;
+    forgot: string;
+    remembered: string;
+    /** On one that rests after being forgotten. "{when}" is review.comesBack's: "in 8 min". */
+    resting: string;
+    /** To the word's own page. */
+    openWord: string;
+    /** The answer was refused: what became of the capsule. */
+    notSaved: string;
   };
 
   /*

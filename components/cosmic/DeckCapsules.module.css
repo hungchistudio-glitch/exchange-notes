@@ -1,0 +1,46 @@
+/*
+ * The learning cores on her orbit (DeckCapsules.tsx): over her and the egg,
+ * under the six rooms and the keys. The stage is a container
+ * (CommandDeck.module.css), and her shell's radius on it is `--r`, as
+ * anchorFor in CosmicHomeYumi.tsx has it.
+ */
+.cores {
+  --r: min(25cqw, 29cqh);
+
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.cores[data-aside] {
+  opacity: 0;
+}
+
+/* The tray's pull reaches 1.4 times half of this: a little past her shell,
+   and short of where the cores stand. */
+.zone {
+  position: absolute;
+  top: 47%;
+  left: 50%;
+  width: calc(1.5 * var(--r));
+  aspect-ratio: 1;
+  translate: -50% -50%;
+}
+
+/* What she is given goes in here, at her eye; while she asks it waits a
+   little to the right of this, in the opening of her C. */
+.mouth {
+  position: absolute;
+  top: 47%;
+  left: calc(50% + 0.25 * var(--r));
+  width: 0;
+  height: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cores {
+    transition: none;
+  }
+}

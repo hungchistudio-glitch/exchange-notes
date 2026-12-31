@@ -384,10 +384,19 @@ describe("what the heaviest tabs drag in with them", () => {
    * the library's provider and brings nothing with it; which words lack one
    * and how they are asked for (lib/vocabulary/askForExamples.ts) come behind
    * import(), ten seconds later.
+   *
+   * Raised vocabulary 206 → 210 and home 226 → 229 (2026-12-30, later):
+   * feeding her is reviewing (Chi: 餵食就是複習 · 嘴邊先問一次). Which words are
+   * capsules is worked out from what is due (lib/pet/capsules.ts, sums over
+   * lib/review/today.ts, and hooks/pet/useCapsules.ts), so the capsules are
+   * there with the words themselves; and components/pet/useCapsuleQuestion.tsx
+   * takes the one she is given. The card she asks on, its review and its
+   * speakers come behind import(), in a quiet moment. The library also says
+   * that a word was fed (lib/home/homeMoments.ts, no imports), as Home did.
    */
   it.each([
-    ["vocabulary", TABS.vocabulary, 206],
-    ["home", TABS.home, 226],
+    ["vocabulary", TABS.vocabulary, 210],
+    ["home", TABS.home, 229],
   ] as const)(
     "keeps %s's static graph inside its ceiling",
     (_tab, entry, ceiling) => {

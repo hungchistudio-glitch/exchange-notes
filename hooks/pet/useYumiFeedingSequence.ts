@@ -57,10 +57,6 @@ const REDUCED_TIMELINE = {
   end: 620,
 } as const;
 
-// Longest a cookie may credibly still be in the air. The flight itself is
-// 500ms and its own fallback fires at 700ms; this sits well behind both.
-const APPROACH_TIMEOUT_MS = 1_200;
-
 export default function useYumiFeedingSequence({
   onConsume,
 }: YumiFeedingSequenceOptions) {
@@ -114,26 +110,26 @@ export default function useYumiFeedingSequence({
   );
 
   /*
-   * Mouth open, waiting for the cookie that was just let go.
-   *
-   * The timeout is a lock-breaker, not a beat. Anticipation is meant to end
-   * when `consume` arrives, but the thing that calls `consume` is a CSS
-   * transition on a floating element, and a transition that never fires — a
-   * cancelled pointer, a backgrounded tab, an element torn down mid-flight —
-   * used to leave Yumi open-mouthed and `isFeeding` stuck true for the rest of
-   * the session. The tray was disabled off that flag, so the whole feature
-   * died until reload. Nothing downstream should be able to wedge this.
+   * Mouth open for as long as she asks about the one in front of it (Chi,
+   * 2026-12-30: 嘴邊先問一次). A reader may think for a minute, so no timer
+   * ends this one: `consume` does, or `letGo` where she is not given it.
    */
-  const beginApproach = useCallback(
+  const beginAsking = useCallback(
     (cookie: Cookie) => {
       clearTimers();
       setActiveCookieId(cookie.id);
       setChewBeat(0);
       setPhase("anticipating");
-      schedulePhase("idle", APPROACH_TIMEOUT_MS);
     },
-    [clearTimers, schedulePhase],
+    [clearTimers],
   );
+
+  const letGo = useCallback(() => {
+    clearTimers();
+    setPhase("idle");
+    setActiveCookieId(null);
+    setChewBeat(0);
+  }, [clearTimers]);
 
   const consume = useCallback(
     (cookie: Cookie) => {
@@ -180,7 +176,8 @@ export default function useYumiFeedingSequence({
     activeCookieId,
     chewBeat,
     isFeeding: phase !== "idle",
-    beginApproach,
+    beginAsking,
+    letGo,
     consume,
   };
 }

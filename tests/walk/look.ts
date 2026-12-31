@@ -113,7 +113,8 @@ export async function pressable(most: number) {
        them, and a skip link stands off the screen until it has the focus. */
     for (let ask = 0; ask < 2; ask++) {
       if (ask) key.focus({ preventScroll: true });
-      await new Promise((next) => requestAnimationFrame(() => setTimeout(next, ask * 350)));
+      // A tab that Chrome takes for hidden draws no frame: not waited for past a moment.
+      await new Promise((next) => { for (const later of [requestAnimationFrame, (then: () => void) => setTimeout(then, 250)]) later(() => setTimeout(next, ask * 350)); });
       const box = key.getClientRects()[0];
       if (!box) break;
       const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];

@@ -29,6 +29,8 @@ const card = vi.hoisted(() => ({
   drawn: [] as Array<{ canvas: boolean; into: "canvas" | "mirror" | "screen" | "floor"; on: string[]; warm: boolean; stands: number }>,
   /** Whatever has been compiled so far. */
   known: new Set<unknown>(),
+  /** What the canvas was last said to be, in its own px. */
+  size: [0, 0],
 }));
 vi.mock("three", async importOriginal => {
   const three = await importOriginal<typeof import("three")>();
@@ -43,7 +45,7 @@ vi.mock("three", async importOriginal => {
     private target: import("three").WebGLRenderTarget | null = null;
     constructor({ canvas }: { canvas: HTMLCanvasElement }) { this.domElement = canvas; }
     setPixelRatio() {}
-    setSize() {}
+    setSize(width: number, height: number) { card.size = [width, height]; }
     getPixelRatio() { return 1; }
     getClearColor(color: unknown) { return color; }
     getClearAlpha() { return 0; }
@@ -473,6 +475,23 @@ describe("what a stage has ready", () => {
     here.scene.add(piece);
     await madeReady(here, piece, () => true);
     expect(card.drawn).toEqual([]);
+  });
+});
+
+/* About springs its Yumi up from half her size. Made while it did, she stayed that small, and cut off (2026-12-30). */
+describe("her canvas while what holds it is still growing", () => {
+  const springing = () => {
+    const at = canvas();
+    Object.defineProperties(at, { offsetWidth: { value: 136 }, offsetHeight: { value: 136 } });
+    vi.spyOn(at, "getBoundingClientRect").mockReturnValue(new DOMRect(30, 30, 75, 75));
+    return at;
+  };
+
+  it("is as large as its box in a page, and as it is seen on the homes, which place her by the screen", () => {
+    createYumiScene(springing(), { embedded: true })!.dispose();
+    expect(card.size).toEqual([136, 136]);
+    createYumiScene(springing())!.dispose();
+    expect(card.size).toEqual([75, 75]);
   });
 });
 

@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { AskCapsule } from "@/components/pet/useCapsuleQuestion";
 import CookieTray from "@/components/vocabulary/pet/CookieTray";
 import english from "@/lib/i18n/en";
 import { applyFedCookie } from "@/lib/pet/repository";
@@ -21,6 +22,9 @@ import type { Cookie, PetState } from "@/lib/pet/types";
       lost or refused capture froze the cookie mid-air with no release ever
       arriving; a pointercancel deleted the drag outright, after the feed had
       already been announced, leaving Yumi waiting forever.
+
+   Since 2026-12-30 (Chi: 餵食就是複習 · 嘴邊先問一次) she asks a cookie's word
+   before she eats it, and it waits at her mouth for the answer.
 
    These cover the interaction, not the drawing: what a hand does, and which
    cookies end up eaten.
@@ -74,7 +78,10 @@ function pointer(type: string, init: PointerInit) {
   return event;
 }
 
-function renderTray(cookies: Cookie[], onFeed: (cookie: Cookie) => void) {
+/** She is answered at once, and right: what is left is the hand's part. */
+const remembered: AskCapsule = (_, done) => done(true);
+
+function renderTray(cookies: Cookie[], onFeed: (cookie: Cookie) => void, ask: AskCapsule = remembered) {
   const zoneRef = createRef<HTMLDivElement>();
 
   const view = render(
@@ -83,6 +90,7 @@ function renderTray(cookies: Cookie[], onFeed: (cookie: Cookie) => void) {
       <CookieTray
         cookies={cookies}
         yumiZoneRef={zoneRef}
+        ask={ask}
         onFeed={onFeed}
         copy={copy}
       />
@@ -201,23 +209,12 @@ describe("feeding Yumi one cookie after another", () => {
   });
 
   it("does not strand a cookie when the gesture is cancelled mid-drag", () => {
-    const started: string[] = [];
+    const asked: string[] = [];
     const fed: string[] = [];
-
-    const zoneRef = createRef<HTMLDivElement>();
-    render(
-      <div>
-        <div ref={zoneRef} data-testid="zone" />
-        <CookieTray
-          cookies={[cookie("a", "apple")]}
-          yumiZoneRef={zoneRef}
-          onFeed={(c) => fed.push(c.id)}
-          onFeedStart={(c) => started.push(c.id)}
-          copy={copy}
-        />
-      </div>,
-    );
-    stubZone(screen.getByTestId("zone"), { x: 300, y: 300, size: 200 });
+    renderTray([cookie("a", "apple")], (c) => fed.push(c.id), (c, done) => {
+      asked.push(c.id);
+      done(true);
+    });
 
     const slot = slotFor("apple");
 
@@ -237,8 +234,8 @@ describe("feeding Yumi one cookie after another", () => {
       vi.advanceTimersByTime(1_000);
     });
 
-    // Nothing was promised to Yumi, and nothing is left floating over the page.
-    expect(started).toEqual([]);
+    // Nothing was given to Yumi, and nothing is left floating over the page.
+    expect(asked).toEqual([]);
     expect(fed).toEqual([]);
     expect(flyingGhosts()).toHaveLength(0);
   });
@@ -259,6 +256,65 @@ describe("feeding Yumi one cookie after another", () => {
     });
 
     expect(fed).toEqual(["a"]);
+  });
+});
+
+describe("asking before she eats", () => {
+  function waiting() {
+    const fed: string[] = [];
+    const asked: { id: string; mouth: unknown; answer: (eaten: boolean) => void }[] = [];
+    renderTray([cookie("a", "apple"), cookie("b", "bridge")], (c) => fed.push(c.id), (c, done, mouth) => {
+      asked.push({ id: c.id, mouth, answer: (eaten) => act(() => done(eaten)) });
+    });
+    const wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+    return { fed, asked, wait };
+  }
+  const ghostAt = () => {
+    const [ghost] = flyingGhosts() as unknown as HTMLElement[];
+    return [ghost.style.getPropertyValue("--ghost-x"), ghost.style.getPropertyValue("--ghost-y")];
+  };
+
+  it("holds the cookie at her mouth for as long as the reader thinks", () => {
+    const { fed, asked, wait } = waiting();
+    dragToYumi("apple", 1);
+    expect(asked.map(({ id }) => id)).toEqual(["a"]);
+
+    wait(60_000);
+    expect(fed).toEqual([]);
+    expect(flyingGhosts()).toHaveLength(1);
+    // Beside her mouth, which is at the middle of her zone (400, 400), and where the card is told it is.
+    expect(ghostAt()).toEqual(["430px", "402px"]);
+    expect(asked[0].mouth).toEqual({ x: 430, y: 402 });
+    // Not to be had from the tray meanwhile.
+    expect(slotFor("apple").className).toMatch(/cookieHidden/);
+  });
+
+  it("eats it only once its word has been remembered", () => {
+    const { fed, asked, wait } = waiting();
+    dragToYumi("apple", 1);
+    wait(2_000);
+    asked[0].answer(true);
+    expect(fed).toEqual([]);
+    wait(1_000);
+    expect(fed).toEqual(["a"]);
+    expect(flyingGhosts()).toHaveLength(0);
+  });
+
+  it("sends it home when the word was forgotten, and asks again when it is given again", () => {
+    const { fed, asked, wait } = waiting();
+    dragToYumi("apple", 1);
+    wait(2_000);
+    asked[0].answer(false);
+    wait(20);
+    // Back to where it was picked up.
+    expect(ghostAt()).toEqual(["10px", "500px"]);
+    wait(1_000);
+    expect(fed).toEqual([]);
+    expect(flyingGhosts()).toHaveLength(0);
+    expect(slotFor("apple").className).not.toMatch(/cookieHidden/);
+
+    dragToYumi("apple", 2);
+    expect(asked.map(({ id }) => id)).toEqual(["a", "a"]);
   });
 });
 
@@ -283,10 +339,13 @@ describe("recording what Yumi ate", () => {
     expect(afterTwo.total_cookies_fed).toBe(2);
   });
 
-  it("is a no-op for a word already eaten", () => {
-    const once = applyFedCookie(base, "a");
+  it("counts a word every time it is eaten, and lists it once", () => {
+    // It is a cookie again whenever its day comes, so she has it again.
+    const twice = applyFedCookie(applyFedCookie(base, "a"), "a");
 
-    expect(applyFedCookie(once, "a")).toBe(once);
+    expect(twice.fed_word_ids).toEqual(["a"]);
+    expect(twice.total_cookies_fed).toBe(2);
+    expect(twice.last_fed_at).not.toBeNull();
   });
 });
 

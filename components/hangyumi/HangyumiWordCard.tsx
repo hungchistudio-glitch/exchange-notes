@@ -22,7 +22,7 @@ const ReportProblem = lazy(() => import("@/components/reports/ReportProblem"));
 /* =========================================================
    A finished round's word, as a word card
 
-   The app's own card (components/home/yumi/FloatingWordCard): the word
+   The app's own card (components/pet/CapsuleQuestion): the word
    in the language being learnt with its readings, under it the same word
    in the reader's language, each with its own speaker (Chi, 2026-10-26).
 

@@ -555,7 +555,7 @@ const french: TranslationDictionary = {
           tag: "Garde-le",
         },
         feed: {
-          body: "Ce sont les capsules-lettres que te rapportent tes mots gardés. Glisse-en une jusqu’à moi pour me nourrir, ou touche-la et appuie sur « Nourrir Yumi ». Ça ne coûte aucune capsule d’énergie.",
+          body: "Dans ces capsules-lettres, il y a les mots qui t’attendent. Glisse-en une jusqu’à moi, ou touche-la : je te demande d’abord son sens, et je mange ceux dont tu te souviens. Ça ne coûte aucune capsule d’énergie.",
         },
         voice: {
           body: "Quand tu préfères ne pas taper, appuie sur le micro de la barre de recherche et dis un mot.",
@@ -2252,6 +2252,7 @@ const french: TranslationDictionary = {
       summaryStreak: "{count} jours d’affilée",
       summaryStreakOne: "{count} jour d’affilée",
       cookieTrayEmpty: "Ajoutez un mot pour offrir une capsule-lettre à Yumi.",
+      trayAllFed: "Tout est mangé. Les mots reviennent quand il faut les revoir.",
       reviewNeedsWord: "Donnez-moi d’abord un mot, puis on révise !",
       cookieTrayHint: "Faites glisser une capsule-lettre sur Yumi",
       cookieTrayMore: "+{count} de plus",
@@ -2588,6 +2589,18 @@ const french: TranslationDictionary = {
       },
     },
   },
+  capsules: {
+    title: "Nourrir Yumi",
+    think: "Pensez d’abord à son sens",
+    reveal: "Voir la réponse",
+    answers: "Vous en souveniez-vous ?",
+    forgot: "Oublié",
+    remembered: "Je m’en souviens",
+    resting: "Vous venez d’oublier ce mot. Il revient {when}.",
+    openWord: "Ouvrir le mot",
+    notSaved: "Ce n’est pas enregistré : la capsule est revenue.",
+  },
+
   scanner: {
     back: "Retour au poste",
     menu: {
@@ -2842,7 +2855,7 @@ const french: TranslationDictionary = {
         game: { title: "Jouez une partie", line: "Gagnée ou perdue, elle compte." },
         egg: { title: "Allez voir l’œuf à la boutique", line: "Il éclôt avec les mots que vous gardez." },
         note: { title: "Écrivez une courte note", line: "Une phrase suffit." },
-        feed: { title: "Donnez à Yumi une capsule-lettre", line: "Glissez-en une vers elle sur l’accueil." },
+        feed: { title: "Donnez à Yumi une capsule-lettre", line: "Glissez-en une vers elle sur l’accueil. Elle mange les mots dont vous vous souvenez." },
       },
     },
   },

@@ -108,13 +108,22 @@ export const PAGE_TIPS: readonly Tip[] = [
     mode: "standard",
     newcomer: true,
     present: "[data-floating-cookie]",
-    /* "Feed Yumi" once a capsule's card is open over Home (only a dialog's
-       own targets count then), else the capsule the nudge leans. */
+    /* The keys of what she asks, once a capsule is at her mouth (only a
+       dialog's own targets count then), else the capsule the nudge leans. */
     point: [
       '[data-coach-target="feed-yumi"]',
       '[data-floating-cookie][data-hint="feed"]',
       "[data-floating-cookie]",
     ],
+  },
+  /* The same words on the bridge, once, for whoever has not had them: it had
+     nothing to feed her until 2026-12-30 (components/cosmic/DeckCapsules.tsx). */
+  {
+    key: "feed",
+    route: "/home",
+    mode: "yumi-cosmic",
+    present: "[data-yumi-cookie]",
+    point: ['[data-coach-target="feed-yumi"]', "[data-yumi-cookie]"],
   },
   { key: "voice", route: "/home", newcomer: true, point: ['[data-coach-target="voice-key"]'] },
   { key: "pocket", route: "/home", iphoneApp: true },

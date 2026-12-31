@@ -586,7 +586,7 @@
     var(--ob-panel);
   color: var(--ob-ice);
   cursor: pointer;
-  transition: border-color 180ms ease, transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .orbitKey svg {
@@ -629,9 +629,22 @@
   animation: hintIn 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-/* Over the review key, when there is one: that is as wide as its words. */
+/* Over the review key, when there is one: that is as wide as its words, and
+   on the narrowest phones two lines of them high. */
 .stage:has(.reviewKey) .hint {
-  bottom: 60px;
+  bottom: 66px;
+}
+
+/* Left of the egg, when one stands over the orbit key: her radius from her
+   middle is where the egg begins (EggAtHome, anchorFor in CosmicHomeYumi). */
+.stage:has([data-coach-target="egg"]) .hint {
+  right: calc(50% - min(25cqw, 29cqh));
+}
+
+/* The key it speaks of is lit while it does: they are not always side by side. */
+.stage:has(.hint) .orbitKey {
+  border-color: var(--ob-ice);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--ob-ice) 16%, transparent), 0 0 22px color-mix(in oklab, var(--ob-ice) 42%, transparent);
 }
 
 /* ------------------------------------------------------ today's cards */

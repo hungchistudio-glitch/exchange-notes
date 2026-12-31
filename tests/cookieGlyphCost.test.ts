@@ -3,16 +3,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 /* =========================================================
    What the cookie tray costs to build
 
-   buildAvailableCookies produced a glyph for every word in the library, and
+   Building the tray produced a glyph for every word in the library, and
    a zhuyin glyph is a dictionary conversion of the word's Chinese reading.
    The home tray shows three cookies and the vocabulary tray eight, so on a
    300-word library that was 150 conversions per render — including every
    frame of a drag — to draw a handful of characters. Measured at 12.8ms a
    call, against 0.5ms now.
 
-   It also mapped before it filtered, so words Yumi had already eaten were
-   given glyphs and then thrown away: the longer you played, the more work
-   the tray did for cookies nobody would ever see.
+   It also mapped before it filtered, so words that were no cookies were
+   given glyphs and then thrown away: the more a reader kept, the more work
+   the tray did for cookies nobody would ever see. Which words are cookies is
+   lib/pet/capsules.ts's to say since 2026-12-30; only those are built.
 
    These assert the cost, not the drawing — the glyphs themselves must come
    out exactly as before, which is what the last test is for.
@@ -32,7 +33,7 @@ vi.mock("@/lib/pronunciation", async (importOriginal) => {
   };
 });
 
-const { buildAvailableCookies } = await import("@/lib/pet/moodEngine");
+const { buildCookies } = await import("@/lib/pet/moodEngine");
 type VocabularyItem = import("@/lib/types/app").VocabularyItem;
 
 const CHINESE = ["蘋果", "橋樑", "蠟燭", "漂流", "餘燼", "鍛造"];
@@ -68,13 +69,13 @@ beforeEach(() => {
 
 describe("building the tray", () => {
   it("converts nothing until a glyph is actually read", () => {
-    buildAvailableCookies(library(300), []);
+    buildCookies(library(300));
 
     expect(conversions.count).toBe(0);
   });
 
   it("converts only for the cookies the tray shows", () => {
-    const cookies = buildAvailableCookies(library(300), []);
+    const cookies = buildCookies(library(300));
 
     // The home tray shows three, and reading `.glyph` is what a render does.
     const shown = cookies.slice(0, 3).map((cookie) => cookie.glyph);
@@ -87,7 +88,7 @@ describe("building the tray", () => {
   });
 
   it("reads a glyph once, however many times it is rendered", () => {
-    const [cookie] = buildAvailableCookies(library(4), []);
+    const [cookie] = buildCookies(library(4));
 
     const first = cookie.glyph;
     const repeats = Array.from({ length: 20 }, () => cookie.glyph);
@@ -98,18 +99,16 @@ describe("building the tray", () => {
     expect(conversions.count).toBeLessThanOrEqual(1);
   });
 
-  it("does not build a cookie for a word Yumi has already eaten", () => {
+  it("builds only the words it is asked for, in the order they are asked in", () => {
     const items = library(10);
-    const fed = items.slice(0, 6).map((item) => item.id);
 
-    const cookies = buildAvailableCookies(items, fed);
+    const cookies = buildCookies(items, { words: [items[8], items[2], items[5]] });
 
-    expect(cookies).toHaveLength(4);
-    expect(cookies.map((c) => c.id)).toEqual(["w6", "w7", "w8", "w9"]);
+    expect(cookies.map((c) => c.id)).toEqual(["w8", "w2", "w5"]);
   });
 
   it("alternates real Latin and Zhuyin sources when the row has both", () => {
-    const cookies = buildAvailableCookies(library(6), []);
+    const cookies = buildCookies(library(6));
 
     // Earned order, oldest first, alternating letter/zhuyin — and the start
     // of the word, never a placeholder: a zhuyin cookie wears its word's
@@ -125,7 +124,7 @@ describe("building the tray", () => {
   });
 
   it("never invents Zhuyin for a pair with no Chinese side", () => {
-    const cookies = buildAvailableCookies(library(6, ["es", "fr"]), []);
+    const cookies = buildCookies(library(6, ["es", "fr"]));
 
     expect(cookies.every((cookie) => cookie.type === "letter")).toBe(true);
     expect(cookies.map((cookie) => cookie.language)).toEqual([
@@ -137,7 +136,7 @@ describe("building the tray", () => {
   });
 
   it("uses the Chinese side only for a genuine Zhuyin cookie", () => {
-    const cookies = buildAvailableCookies(library(2), []);
+    const cookies = buildCookies(library(2));
 
     expect(cookies[0]).toMatchObject({
       type: "letter",
@@ -151,15 +150,15 @@ describe("building the tray", () => {
     });
   });
 
-  it("keeps the type cycle stable as words are fed", () => {
+  it("keeps a word's shape whichever words are asked for with it", () => {
     const items = library(6);
-    const all = buildAvailableCookies(items, []);
-    const afterFeeding = buildAvailableCookies(items, ["w0", "w1", "w2"]);
+    const all = buildCookies(items);
+    const afterFeeding = buildCookies(items, { words: [items[5], items[3], items[4]] });
 
     // w3's shape must not change just because earlier words were eaten —
     // the cycle is keyed on earned order, not on what is left.
     expect(afterFeeding.map((c) => c.type)).toEqual(
-      all.slice(3).map((c) => c.type),
+      [all[5], all[3], all[4]].map((c) => c.type),
     );
   });
 });

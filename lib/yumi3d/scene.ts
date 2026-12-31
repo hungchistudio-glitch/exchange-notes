@@ -1005,11 +1005,14 @@ export function createYumiScene(
      scales its whole stand as the catalogue scrolls (Chi, 2026-10-13); the
      on-screen rect shrinks with it, but the drawing buffer and Yumi's place
      in it must not, or every frame of the scale would resize the renderer.
-     Only the stand: everywhere else anchors arrive in on-screen pixels.
+     The stand, and a canvas embedded in a page, whose callers give her place
+     in its own px: About springs its Yumi up from half her size, and made
+     while it did she stayed that small, cut off (2026-12-30). On the homes
+     the anchors arrive in on-screen pixels.
      Untransformed, the two agree and the rect's fractions are kept. */
   let layoutSize: { width: number; height: number } = measuredRect;
   const settleLayout = () => {
-    if (!options.inspect) { layoutSize = measuredRect; return; }
+    if (!options.inspect && !options.embedded) { layoutSize = measuredRect; return; }
     const width = canvas.offsetWidth;
     const height = canvas.offsetHeight;
     layoutSize = Math.abs(measuredRect.width - width) < 1 && Math.abs(measuredRect.height - height) < 1

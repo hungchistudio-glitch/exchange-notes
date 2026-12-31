@@ -555,7 +555,7 @@ const italian: TranslationDictionary = {
           tag: "Salvala",
         },
         feed: {
-          body: "Sono le capsule-lettera che ti fanno guadagnare le parole salvate. Trascinane una su di me per nutrirmi, oppure toccala e premi «Nutri Yumi». Non costa capsule energia.",
+          body: "In queste capsule-lettera ci sono le parole che ti aspettano. Trascinane una su di me, o toccala: prima ti chiedo che cosa significa, poi mangio quelle che ricordi. Non costa capsule energia.",
         },
         voice: {
           body: "Quando preferisci non scrivere, premi il microfono nella barra di ricerca e di' una parola.",
@@ -2252,6 +2252,7 @@ const italian: TranslationDictionary = {
       summaryStreak: "{count} giorni di fila",
       summaryStreakOne: "{count} giorno di fila",
       cookieTrayEmpty: "Aggiungi una parola per far guadagnare una capsula-lettera a Yumi.",
+      trayAllFed: "Finite tutte. Le parole tornano quando è ora di ripassarle.",
       reviewNeedsWord: "Dammi prima una parola, poi ripassiamo!",
       cookieTrayHint: "Trascina una capsula-lettera su Yumi",
       cookieTrayMore: "+{count} altri",
@@ -2587,6 +2588,18 @@ const italian: TranslationDictionary = {
       },
     },
   },
+  capsules: {
+    title: "Nutrire Yumi",
+    think: "Pensa al suo significato",
+    reveal: "Mostra la risposta",
+    answers: "Te la ricordavi?",
+    forgot: "Dimenticata",
+    remembered: "Me la ricordo",
+    resting: "L’hai appena dimenticata. Torna {when}.",
+    openWord: "Apri parola",
+    notSaved: "Non è stato salvato, quindi la capsula è tornata.",
+  },
+
   scanner: {
     back: "Torna alla plancia",
     menu: {
@@ -2841,7 +2854,7 @@ const italian: TranslationDictionary = {
         game: { title: "Gioca una partita", line: "Vinta o persa, conta." },
         egg: { title: "Vai a vedere l’uovo nel negozio", line: "Si schiude con le parole che salvi." },
         note: { title: "Scrivi una breve nota", line: "Basta una frase." },
-        feed: { title: "Dai a Yumi una capsula-lettera", line: "Trascinane una verso di lei nella Home." },
+        feed: { title: "Dai a Yumi una capsula-lettera", line: "Trascinane una verso di lei nella Home. Mangia le parole che ricordi." },
       },
     },
   },

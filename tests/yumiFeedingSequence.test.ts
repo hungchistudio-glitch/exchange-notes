@@ -99,24 +99,25 @@ describe("one mouthful", () => {
     expect(result.current.phase).toBe("idle");
   });
 
-  it("does not stay stuck waiting for a cookie that never lands", () => {
-    // beginApproach opens Yumi's mouth. If the cookie's flight transition
-    // never fires — cancelled pointer, backgrounded tab, torn-down element —
-    // isFeeding used to stay true for the rest of the session, and the tray
-    // was disabled off exactly that flag.
+  it("keeps her mouth open for as long as she is asking, and closes it when she lets go", () => {
     const { result } = renderHook(() =>
       useYumiFeedingSequence({ onConsume: () => {} }),
     );
 
     act(() => {
-      result.current.beginApproach(cookie("a"));
+      result.current.beginAsking(cookie("a"));
+    });
+    expect(result.current.phase).toBe("anticipating");
+
+    // A reader may think for a minute.
+    act(() => {
+      vi.advanceTimersByTime(60_000);
     });
     expect(result.current.phase).toBe("anticipating");
 
     act(() => {
-      vi.advanceTimersByTime(2_000);
+      result.current.letGo();
     });
-
     expect(result.current.phase).toBe("idle");
     expect(result.current.isFeeding).toBe(false);
   });

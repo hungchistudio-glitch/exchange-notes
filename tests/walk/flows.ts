@@ -3,7 +3,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { sleep } from "./browser.ts";
 import { arrived, atHand } from "./look.ts";
 import { BEGINNERS, HATCHERS, LANGUAGES, LOOKS, NEWCOMERS, READERS, oneOf, samplesOf, type Look, type Reader } from "./readers.ts";
-import type { Manner, Visit } from "./visit.ts";
+import { APP, type Manner, type Visit } from "./visit.ts";
 
 /* =========================================================
    What a reader does, done (Chi, 2026-12-29)
@@ -67,6 +67,16 @@ async function press(tab: Visit, selector: string, which = 0): Promise<string[]>
   await tapOn(tab, selector, which);
   return wrong;
 }
+
+/** The middle of the first of them with nothing over it: where there are several, some stand behind others. */
+const inTheOpen = (tab: Visit, selector: string) => until(`${selector} with nothing over it`, () => tab.run((of: string) => {
+  for (const each of document.querySelectorAll(of)) {
+    const { left, top, width, height } = each.getBoundingClientRect();
+    const [x, y] = [left + width / 2, top + height / 2];
+    if (each.contains(document.elementFromPoint(x, y))) return { x, y };
+  }
+  return null;
+}, selector));
 
 /** Puts the cursor in a field and types, as a keyboard would. */
 async function write(tab: Visit, selector: string, text: string) {
@@ -153,6 +163,61 @@ const keptWords: Flow[] = BEGINNERS.map((who) => ({
   },
 }));
 
+/* A capsule is a word waiting to be asked (Chi, 2026-12-30: 餵食就是複習). Put on
+   her, it is asked before she eats, and what it means is not said ahead of its
+   key; remembered, it is an answer like any other and she has had her meal;
+   forgotten, she lets go of it, and it is asked again in ten minutes. Cosmic's
+   Home had none to give her until then. */
+const fed: Flow[] = LOOKS.map((look) => ({
+  name: `a capsule given to her is asked first · ${named(look)}`,
+  async play({ db, visit }) {
+    const who = oneOf(READERS, "it", look);
+    const [capsule, her] = ["[data-yumi-cookie]:not([data-out], [data-resting])", look === "standard" ? "[data-yumi-figure]" : "[data-cosmic-yumi-live]"];
+    const [question, reveal] = ["[data-capsule-question]", "[data-capsule-reveal]"];
+    const answered = (grade: string) => count(db, "select count(*)::int as n from public.vocabulary_items where user_id = $1 and last_review_grade = $2 and last_reviewed_at > now() - interval '2 minutes'", [who.id, grade]);
+    const energy = () => count(db, "select coalesce(sum(amount), 0)::int as n from public.yumi_energy_ledger where user_id = $1 and kind = 'review'", [who.id]);
+    const before = await energy();
+    const tab = await visit(who, "/home");
+    const wrong: string[] = [];
+
+    const from = await inTheOpen(tab, capsule);
+    await tab.drag(from, await tab.run((of: string) => {
+      const { left, top, width, height } = document.querySelector(of)!.getBoundingClientRect();
+      return { x: left + width / 2, y: top + height / 2 };
+    }, her));
+    await until("her question", () => there(tab, reveal));
+    const asked = await tab.run((of: string) => document.querySelector<HTMLElement>(of)!.innerText, question);
+    wrong.push(...await press(tab, reveal));
+    const meaning = await until("what it means", () => tab.run((of: string) => document.querySelector<HTMLElement>(`${of} p[lang=it]`)?.innerText.trim(), question));
+    if (asked.includes(meaning)) wrong.push(`“${meaning}” was there to read before its key was pressed`);
+    if (await answered("good")) wrong.push("it was answered before a key was pressed");
+    wrong.push(...await press(tab, "[data-capsule-answer=good]"));
+    await until("the answer in the database, and what it pays", async () => await answered("good") === 1 && await energy() === before + 3);
+    await until("her meal in the database", async () => (await count(db, "select count(*)::int as n from public.yumi_pet_state where user_id = $1 and last_fed_at > now() - interval '2 minutes'", [who.id])) === 1);
+    await until("the card to go", async () => !await there(tab, question, false));
+
+    // The next is tapped, twice as a quick hand does: its question comes up and stays. It is not remembered.
+    const { x, y } = await inTheOpen(tab, capsule);
+    await tab.tap(x, y);
+    await sleep(110);
+    await tab.tap(x, y);
+    wrong.push(...await press(tab, reveal), ...await press(tab, "[data-capsule-answer=again]"));
+    await until("the forgotten one in the database", async () => await answered("again") === 1);
+    const minutes = await count(db, "select round(extract(epoch from max(next_review_at) - now()) / 60)::int as n from public.vocabulary_items where user_id = $1 and last_review_grade = 'again' and last_reviewed_at > now() - interval '2 minutes'", [who.id]);
+    if (minutes < 9 || minutes > 10) wrong.push(`a word forgotten just now comes back in ${minutes} minutes`);
+    await until("the forgotten one, resting beside her", () => there(tab, "[data-yumi-cookie][data-resting]", false));
+    return wrong;
+  },
+}));
+
+/* The card is one large key and starts the round wherever it is tapped, but its
+   last line is what says so, and that was below the screen in all seven
+   languages (until 2026-12-30). */
+const startInView: Flow[] = (["zh-TW", "es"] as const).flatMap((language) => LOOKS.map((look) => ({
+  name: `the review page shows where to start · ${language}, ${named(look)}`,
+  play: async ({ visit }) => toHand(await visit(oneOf(READERS, language, look), "/review"), "[data-review-start-line]"),
+})));
+
 const reviewed: Flow = {
   name: "a card is turned over and answered",
   async play({ db, visit }) {
@@ -160,7 +225,7 @@ const reviewed: Flow = {
     const answers = () => count(db, "select coalesce(sum(review_count), 0)::int as n from public.vocabulary_items where user_id = $1", [who.id]);
     const before = await answers();
     const tab = await visit(who, "/review");
-    const wrong = await press(tab, "[data-coach-target=review-start]");
+    const wrong = await press(tab, "[data-review-start-line]");
     wrong.push(...await press(tab, "[data-review-reveal]"));
     await until("the four keys", () => there(tab, "[data-review-grade]"));
     const said = await tab.run(() => [...document.querySelectorAll("[data-review-grade] [data-comes-back]")].map((each) => each.textContent?.trim() ?? ""));
@@ -184,6 +249,35 @@ const said: Flow = {
     await sleep(1500); // Told again by the live channel: it must not be drawn twice.
     const drawn = await tab.run((body: string) => document.querySelector("main")!.innerText.split(body).length - 1, text);
     return drawn === 1 ? wrong : [...wrong, `the message stands ${drawn} times in the conversation`];
+  },
+};
+
+/* It was drawn at its oldest message and ran down to the newest, for most of a
+   second (until 2026-12-30). So every frame is looked at, from the first with a
+   message in it. */
+const atTheNewest: Flow = {
+  name: "a conversation opens at its newest message",
+  async play({ visit }) {
+    const who = oneOf(READERS, "en", "standard");
+    const tab = await visit(who, "/messages");
+    const watch = () => {
+      let [furthest, frames] = [0, 0];
+      const look = () => {
+        const lines = document.querySelector("section[aria-live=polite]");
+        const room = lines ? lines.scrollHeight - lines.clientHeight : 0;
+        if (room > 0) {
+          furthest = Math.max(furthest, room - lines!.scrollTop);
+          if (++frames === 30) document.documentElement.dataset.opened = JSON.stringify([Math.round(furthest), room]);
+        }
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    };
+    await tab.send("Page.addScriptToEvaluateOnNewDocument", { source: `(${watch.toString()})()` });
+    await tab.open(`${APP}/messages/${samplesOf(who)["/messages/[conversationId]"]}`);
+    const [furthest, room] = JSON.parse(await until("the conversation", () => tab.run(() => document.documentElement.dataset.opened))) as number[];
+    if (room < 300) return [`it has only ${room}px to scroll, too little to tell by`];
+    return furthest > 60 ? [`it was seen ${furthest}px above its newest message`] : [];
   },
 };
 
@@ -309,4 +403,4 @@ const onAComputer: Flow = {
   },
 };
 
-export const FLOWS: Flow[] = [...setUps, throughTheSetUp, ...homesAtHand, ...hatched, ...keptWords, reviewed, said, veiled, halfWay, grown, onAComputer];
+export const FLOWS: Flow[] = [...setUps, throughTheSetUp, ...homesAtHand, ...hatched, ...keptWords, ...fed, ...startInView, reviewed, said, atTheNewest, veiled, halfWay, grown, onAComputer];

@@ -1108,7 +1108,7 @@ export default function ReviewPage() {
               /* The tour's review step starts here, or at free practice
                  when nothing is due (TutorialCoach). */
               data-coach-target={dueInLanguage.length > 0 ? "review-start" : undefined}
-              className="ob-slab ob-edge mt-6 block w-full rounded-[28px] bg-black p-6 text-left text-white transition active:scale-[0.99] disabled:opacity-50"
+              className="ob-slab ob-edge mt-6 block w-full overflow-clip rounded-[28px] bg-black p-6 text-left text-white transition active:scale-[0.99] disabled:opacity-50"
             >
               <div className="flex items-start justify-between gap-3">
                 <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink-invert-faint">
@@ -1180,7 +1180,8 @@ export default function ReviewPage() {
                 </p>
               ) : null}
 
-              <div className="mt-5 flex items-center justify-between gap-3 border-t border-white/10 pt-4 text-sm font-semibold">
+              {/* In view however short the screen and however much stands above it (app/globals.css). */}
+              <div className="slab-foot mt-5 flex items-center justify-between gap-3 pt-4 text-sm font-semibold" data-review-start-line="">
                 <span>{copy.startReview}</span>
                 <span className="flex items-center gap-2">
                   {dueInLanguage.length > ROUND_CARDS ? roundSize("text-ink-invert-faint") : null}

@@ -11,6 +11,7 @@ import { parkYumiScene, relayedOptions, takeParkedYumiScene, type YumiSceneRelay
 import { openMicGuide, voiceSignal, voiceStage } from "@/lib/voice/signal";
 import type { YumiFeeling } from "@/lib/home/yumiFeel";
 import { createFloorFloat, YUMI_FLOOR_RIPPLE, type FloorRippleDetail } from "@/lib/home/floorRipple";
+import type { HerStage } from "@/lib/cosmic/coresRound";
 
 const CALM: YumiFeeling = { gaze: null, lean: 0, dizzy: false };
 import YumiLoading from "@/components/yumi3d/YumiLoading";
@@ -42,8 +43,15 @@ const SHRUNK = 0.92;
  *   (lib/voice/signal.ts), smoothed, lifts her eye a little and lights a
  *   faint ring (the page's glow element). Nothing is drawn without it.
  * - Reading a picture: she faces the reader and waits.
+ * - A core in the reader's hand, or at her mouth while she asks its word: she
+ *   looks at it, and reaches for the one she eats (DeckCapsules says both, on
+ *   the stage, with the events the Standard home's capsules do).
  */
 const REST = { view: "three-quarter", afterMs: 3000, seconds: 1.4 } as const;
+/** From letting go of her until she is back at rest. */
+const BACK_AT_REST_MS = REST.afterMs + REST.seconds * 1000 + 300;
+/** How far she reaches for what she eats, in her radii: into the opening of her C. */
+const REACH = 0.58;
 const FLOAT_PX = 2.5;
 const FLOAT_MS = 6200;
 const LEAN_RAD = 0.028;
@@ -117,6 +125,7 @@ export default function CosmicHomeYumi({
   attention = "idle",
   holdRest = false,
   glowRef,
+  stageNow,
 }: {
   paused: boolean;
   fit?: "square" | "stage";
@@ -128,13 +137,15 @@ export default function CosmicHomeYumi({
   holdRest?: boolean;
   /** Given the voice's level as --voice-level while she listens, for a faint ring. */
   glowRef?: RefObject<HTMLElement | null>;
+  /** Filled in with who is on the stage and where, for the cores that stand round her; null while she is being turned. */
+  stageNow?: RefObject<(() => HerStage | null) | null>;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const mode = useOptionalInterfaceMode();
   /* At most three of her little ones here, the rest at home (lib/shop/besideHer.ts). */
   const home = useBesideHer();
   const outfit = home.outfit;
-  const stateRef = useRef({ paused, mode, outfit, shrink, fit, attention, holdRest, glowRef });
+  const stateRef = useRef({ paused, mode, outfit, shrink, fit, attention, holdRest, glowRef, stageNow });
   const [live, setLive] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   /* The camera close to one piece she wears (components/family/PieceCloseUp.tsx):
@@ -147,8 +158,8 @@ export default function CosmicHomeYumi({
   const sceneRef = useRef<YumiSceneHandle | null>(null);
   const sceneNow = useCallback(() => sceneRef.current, []);
   useEffect(() => {
-    stateRef.current = { paused, mode, outfit, shrink, fit, attention, holdRest, glowRef };
-  }, [paused, mode, outfit, shrink, fit, attention, holdRest, glowRef]);
+    stateRef.current = { paused, mode, outfit, shrink, fit, attention, holdRest, glowRef, stageNow };
+  }, [paused, mode, outfit, shrink, fit, attention, holdRest, glowRef, stageNow]);
   /* The souls of what she wears, and what friends do together, before she is dressed (sendAheadFor). */
   useEffect(() => { sendAheadFor(outfit); }, [outfit]);
 
@@ -193,6 +204,7 @@ export default function CosmicHomeYumi({
        console; only the stage itself takes a touch, so the host (the
        stage's own box) listens and the canvas lets every touch through. */
     const surface = host;
+    let letGoAt = Number.NEGATIVE_INFINITY;
     const down = (event: PointerEvent) => {
       if (!handle || blocked() || !event.isPrimary || event.button !== 0 || pointer !== null) return;
       pointer = event.pointerId;
@@ -205,6 +217,7 @@ export default function CosmicHomeYumi({
     const finish = (event: PointerEvent) => {
       if (pointer !== event.pointerId) return;
       pointer = null;
+      letGoAt = performance.now();
       if (event.type === "pointerup") handle?.pointerUp();
       else handle?.pointerCancel?.();
       if (surface.hasPointerCapture?.(event.pointerId)) surface.releasePointerCapture(event.pointerId);
@@ -286,6 +299,25 @@ export default function CosmicHomeYumi({
     };
     const sizeObserver = new ResizeObserver(resize);
     sizeObserver.observe(host);
+    /* Who is on the stage, as she stands at rest: turned by hand she sweeps
+       everyone beside her round, and she comes back to it by herself. */
+    const onStage = () => {
+      const width = host.clientWidth, height = host.clientHeight;
+      if (!width || !height || lent || pointer !== null || performance.now() - letGoAt < BACK_AT_REST_MS) return null;
+      return {
+        width,
+        height,
+        her: anchorFor("stage", width, height),
+        littleOnes: (handle?.littleOnesAt?.() ?? []).map(({ x, y, halfWidth, halfHeight }) => ({
+          left: x - halfWidth - corner.x,
+          top: y - halfHeight - corner.y,
+          right: x + halfWidth - corner.x,
+          bottom: y + halfHeight - corner.y,
+        })),
+      };
+    };
+    const { stageNow: told } = stateRef.current;
+    if (told) told.current = onStage;
     /* From one canvas box to the other she does not move on the screen: the
        new place is taken at once, not flown to, and drawn before the paint. */
     const settle = () => {
@@ -347,6 +379,21 @@ export default function CosmicHomeYumi({
       wake();
     };
     window.addEventListener(YUMI_FLOOR_RIPPLE, onFloorRipple);
+    /** Her eye, in the window. */
+    const eyeNow = () => {
+      if (!handle) return null;
+      const { left, top } = canvas.getBoundingClientRect(), { x, y } = handle.eyeScreenPosition();
+      return { x: left + x, y: top + y };
+    };
+    let watched: { x: number; y: number } | null = null;
+    const onWatch = (event: Event) => { watched = (event as CustomEvent<{ x: number; y: number } | null>).detail; };
+    const onBite = () => {
+      const eye = eyeNow();
+      if (eye) handle?.lungeAt(eye.x + anchorFor(stateRef.current.fit, box.width, box.height).r * REACH, eye.y);
+    };
+    const stage = stateRef.current.glowRef?.current;
+    stage?.addEventListener("yumi-cookie-gaze", onWatch);
+    stage?.addEventListener("yumi-cookie-bite", onBite);
     /* The last touch, scroll, wheel or key on the page (prepareWhenIdle.ts). */
     let lastInput = Number.NEGATIVE_INFINITY;
     const onInput = () => { lastInput = performance.now(); };
@@ -396,14 +443,15 @@ export default function CosmicHomeYumi({
       const feeling = feel?.step(now, dt) ?? CALM;
       const felt = state.attention === "idle" && !quiet ? feeling.gaze : null;
       /* At the key that was pressed while it listens, the pupil opening
-         with the voice; earmuffs with no microphone (Chi, 2026-11-27). */
+         with the voice; earmuffs with no microphone (Chi, 2026-11-27). Else
+         at the core that is given to her. */
       const hearing = voiceStage.phase === "listening";
       handle.setListening?.(hearing ? voiceSignal.level : null);
       handle.setEarmuffs?.(voiceStage.deaf);
-      const mic = hearing && !reduced ? voiceStage.mic : null;
-      const eye = mic ? handle.eyeScreenPosition() : null;
-      const gaze = mic && eye
-        ? { x: (mic.x - eye.x) / 180 + 0.05 * Math.sin(now / 480) * voice, y: (mic.y - eye.y) / 180 }
+      const lookAt = reduced ? null : hearing ? voiceStage.mic : watched;
+      const eye = lookAt && eyeNow();
+      const gaze = lookAt && eye
+        ? { x: (lookAt.x - eye.x) / 180 + 0.05 * Math.sin(now / 480) * voice, y: (lookAt.y - eye.y) / 180 }
         : felt ?? gazeFor(state.attention, voice, now);
       handle.setGaze?.(gaze.x, gaze.y);
 
@@ -489,6 +537,9 @@ export default function CosmicHomeYumi({
       window.removeEventListener("blur", cancel);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener(YUMI_FLOOR_RIPPLE, onFloorRipple);
+      stage?.removeEventListener("yumi-cookie-gaze", onWatch);
+      stage?.removeEventListener("yumi-cookie-bite", onBite);
+      if (told) told.current = null;
       for (const type of RESTLESS_EVENTS) window.removeEventListener(type, onInput, { capture: true });
       floorFloat.settle();
       cancel();

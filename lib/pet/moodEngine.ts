@@ -2,12 +2,13 @@ import type { LanguageCode } from "@/lib/languages";
 import type { VocabularyItem } from "@/lib/types/app";
 import { getVocabularyCardSides } from "@/lib/vocabulary/cardSides";
 
+import { isResting } from "./capsules";
 import type { Cookie, CookieType, YumiMood } from "./types";
 
 const COOKIE_CYCLE: CookieType[] = ["letter", "zhuyin"];
 const ZHUYIN_SYMBOL_PATTERN = /[ㄅ-ㄯ]/;
 
-// Earned order still asks for visual variety. buildAvailableCookies then
+// Earned order still asks for visual variety. buildCookies then
 // resolves that preference against the languages the row really contains:
 // only a zh-TW side may become a Zhuyin cookie, while every Latin-language
 // side becomes a letter cookie.
@@ -191,50 +192,43 @@ export function cookieReactionMood(type: CookieType): YumiMood {
   }
 }
 
+/** The reader's languages, as the word card resolves them. */
+export type CardLanguages = { learningLanguage: LanguageCode; supportLanguage?: LanguageCode };
+
 /*
- * Builds the full earned-order cookie list (oldest word first) so a cookie's
- * shape/type stays stable regardless of feed order, then filters down to the
- * ones not yet fed to Yumi.
+ * The cookies of `words`, in the order they are given; of the whole library,
+ * oldest word first, when none are named. Which words are capsules just now
+ * is lib/pet/capsules.ts's to say.
  *
- * Two things here are about cost rather than about cookies.
+ * `items` is the library all the same: a cookie's shape and type come from
+ * its word's place in the earned order, so they stay what they were however
+ * the words are asked for.
  *
- * The fed ones are dropped before the cookie is built, not after. It used to
- * map first and filter second, which meant every word Yumi had already eaten
- * still had a glyph computed for it — the longer you played, the more work the
- * tray did for cookies nobody would ever see. The index the type cycles on
- * still comes from the full earned order, so what a surviving cookie looks
- * like is unchanged.
- *
- * And the glyph is resolved on first read rather than up front. See below.
+ * Only what is wanted is built, and its glyph is resolved on first read
+ * rather than up front. See below.
  */
-export function buildAvailableCookies(
-  items: VocabularyItem[],
-  fedWordIds: string[],
-  /**
-   * The reader's languages, as the word card resolves them. A cookie wears
-   * the start of a word its card shows: a card glossed in Spanish today
-   * must not open from a cookie wearing the zhuyin of a Chinese gloss it
-   * no longer shows. Without it, the row's own pair.
-   */
-  display?: { learningLanguage: LanguageCode; supportLanguage?: LanguageCode },
+export function buildCookies(
+  items: readonly VocabularyItem[],
+  { words, display, now = Date.now() }: {
+    words?: readonly VocabularyItem[];
+    /**
+     * A cookie wears the start of a word its card shows: a card glossed in
+     * Spanish today must not open from a cookie wearing the zhuyin of a
+     * Chinese gloss it no longer shows. Without it, the row's own pair.
+     */
+    display?: CardLanguages;
+    now?: number;
+  } = {},
 ): Cookie[] {
-  const fedSet = new Set(fedWordIds);
   const sorted = [...items].sort(
     (a, b) =>
       new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
   );
+  const earned = new Map(sorted.map((item, index) => [item.id, index]));
+  const todayKey = toLocalDateKey(new Date(now));
 
-  const todayKey = toLocalDateKey(new Date());
-  const now = Date.now();
-  const cookies: Cookie[] = [];
-
-  sorted.forEach((item, index) => {
-    if (fedSet.has(item.id)) return;
-
-    cookies.push(buildCookie(item, cookieTypeForIndex(index), todayKey, now, display));
-  });
-
-  return cookies;
+  return (words ?? sorted).map((item) =>
+    buildCookie(item, cookieTypeForIndex(earned.get(item.id) ?? 0), todayKey, now, display));
 }
 
 /*
@@ -257,7 +251,7 @@ function buildCookie(
   preferredType: CookieType,
   todayKey: string,
   now: number,
-  display?: { learningLanguage: LanguageCode; supportLanguage?: LanguageCode },
+  display?: CardLanguages,
 ): Cookie {
   const primaryLanguage = item.word_language ?? "en";
   const secondaryLanguage = item.translation_language ?? "zh-TW";
@@ -312,6 +306,7 @@ function buildCookie(
         && item.next_review_at
         && new Date(item.next_review_at).getTime() <= now,
     ),
+    ...(isResting(item, now) ? { restsUntil: item.next_review_at! } : {}),
   };
 }
 

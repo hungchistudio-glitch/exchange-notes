@@ -553,7 +553,7 @@ const traditionalChinese: TranslationDictionary = {
           tag: "存起來",
         },
         feed: {
-          body: "這是存字送你的字母膠囊。把它拖到我身上餵我，或點開它按「餵給 Yumi」。不會用掉能量膠囊。",
+          body: "這些字母膠囊裡，是等你複習的字。把一顆拖到我身上，或點它一下：我先問你意思，記得的我就吃掉。不會用掉能量膠囊。",
         },
         voice: {
           body: "不想打字的時候，按搜尋列裡的麥克風，說出一個字就能查。",
@@ -2322,7 +2322,8 @@ const traditionalChinese: TranslationDictionary = {
       summaryStreak: "連續 {count} 天",
       summaryStreakOne: "連續 {count} 天",
       cookieTrayEmpty: "新增一個單字，讓 Yumi 得到一顆字母膠囊。",
-      reviewNeedsWord: "先餵我一個單字，我們再來複習！",
+      trayAllFed: "都餵完了。到期的字會再變回膠囊。",
+      reviewNeedsWord: "先給我一個單字，我們再來複習！",
       cookieTrayHint: "把字母膠囊拖到 Yumi 身上",
       cookieTrayMore: "還有 {count} 個",
       feedAriaLabel: "餵 Yumi 吃 {word}",
@@ -2681,6 +2682,18 @@ const traditionalChinese: TranslationDictionary = {
     },
   },
 
+  capsules: {
+    title: "餵 Yumi",
+    think: "想一下它的意思",
+    reveal: "看答案",
+    answers: "想起來了嗎？",
+    forgot: "忘了",
+    remembered: "記得",
+    resting: "剛才忘了這個字，{when}再問你。",
+    openWord: "打開單字",
+    notSaved: "沒有存到，膠囊放回去了。",
+  },
+
   scanner: {
     back: "回到指揮艙",
 
@@ -2945,7 +2958,7 @@ const traditionalChinese: TranslationDictionary = {
         game: { title: "玩一局遊戲", line: "輸贏都算。" },
         egg: { title: "去商店看看那顆蛋", line: "它會隨著你存的字孵化。" },
         note: { title: "寫一則短筆記", line: "一句話就好。" },
-        feed: { title: "餵 Yumi 一顆字母膠囊", line: "在首頁拖一顆給她。" },
+        feed: { title: "餵 Yumi 一顆字母膠囊", line: "在首頁拖一顆給她，記得的字她就吃掉。" },
       },
     },
   },

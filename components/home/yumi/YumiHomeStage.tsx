@@ -14,11 +14,14 @@ import {
 
 import YumiLoading from "@/components/yumi3d/YumiLoading";
 import dynamic from "next/dynamic";
+import useCapsuleQuestion, { type AskCapsule } from "@/components/pet/useCapsuleQuestion";
 import CookieTray from "@/components/vocabulary/pet/CookieTray";
 import YumiFeedingFace from "@/components/vocabulary/pet/YumiFeedingFace";
 import { useLearningLanguageContext } from "@/contexts/LearningLanguageContext";
+import { useOptionalVocabulary } from "@/contexts/VocabularyContext";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import useDailyGoalWords from "@/hooks/preferences/useDailyGoalWords";
+import useCapsules from "@/hooks/pet/useCapsules";
 import useFeedPersistence from "@/hooks/pet/useFeedPersistence";
 import usePhonetics from "@/hooks/usePhonetics";
 import useDisplayLanguages from "@/hooks/useDisplayLanguages";
@@ -31,7 +34,7 @@ import {
   type HomeMood,
   type HomeReactionMood,
 } from "@/lib/pet/homeMoodEngine";
-import { buildAvailableCookies } from "@/lib/pet/moodEngine";
+import { FLOATING } from "@/lib/pet/capsules";
 import { announceHomeMoment } from "@/lib/home/homeMoments";
 import { subscribeToWordSaved } from "@/lib/pet/wordSaved";
 import {
@@ -55,6 +58,11 @@ import { postYumiWidgetUpdate } from "@/lib/widget/yumiWidgetBridge";
 import styles from "./YumiHomeStage.module.css";
 
 const FloatingCookieField = dynamic(() => import("./FloatingCookieField"));
+
+/** The corner tray, where her scene is not drawn. */
+const TRAY_PLACES = 3;
+/** Without a library there is no row to give a new place to. */
+const NO_ROW = () => undefined;
 
 type YumiCopy = TranslationDictionary["home"]["yumi"];
 
@@ -252,10 +260,6 @@ export default function YumiHomeStage({
   const dailyGoal = useDailyGoalWords();
 
   const [petState, setPetState] = useState<PetState | null>(null);
-  /* Which words she has already eaten is only known once her row is read.
-     Until then there are no cookies: "nothing fed" would put a cookie on
-     every saved word for a moment, then take them all away again. */
-  const [petLoaded, setPetLoaded] = useState(false);
   const [isWaking, setIsWaking] = useState(true);
   const [introMood, setIntroMood] = useState<HomeMood | null>(null);
   const [reaction, setReaction] = useState<HomeReactionMood | null>(null);
@@ -384,11 +388,11 @@ export default function YumiHomeStage({
         const initial = await getOrCreatePetState(supabase, user.id);
         if (cancelled) return;
 
-        /* The tray needs the row, not the stamp: show her cookies now, and
-           write "opened" behind them — and only when it has gone stale, so
-           going Home → Vocabulary → Home is one read, not two reads and two
-           writes. Only the stamp is taken from the write's answer, so a
-           cookie fed meanwhile is never overwritten by an older row. */
+        /* "Opened" is written behind the read, and only when it has gone
+           stale, so going Home → Vocabulary → Home is one read, not two
+           reads and two writes. Only the stamp is taken from the write's
+           answer, so a cookie fed meanwhile is never overwritten by an
+           older row. */
         setPetState(initial);
         noteLastOpened(initial.last_opened_at);
 
@@ -405,8 +409,6 @@ export default function YumiHomeStage({
       } catch {
         // Not signed in yet, or yumi_pet_state hasn't been migrated on
         // the live database — Yumi still renders and reacts.
-      } finally {
-        if (!cancelled) setPetLoaded(true);
       }
     }
 
@@ -505,25 +507,24 @@ export default function YumiHomeStage({
     setIsWaking(false);
   }
 
-  /*
-   * Memoised because the identity matters as much as the work.
-   *
-   * A fresh array every render is a fresh prop for the tray below, so the
-   * tray re-rendered on every mood tick, blink and drag frame even when not
-   * one cookie had changed.
-   */
-  const fedWordIds = petState?.fed_word_ids;
-  /* With the languages the word card shows (FloatingWordCard), so a cookie
-     wears the start of a word its card has on it. */
-  const cookies: Cookie[] = useMemo(
-    () => petLoaded
-      ? buildAvailableCookies(items, fedWordIds ?? [], {
-        learningLanguage: cardLanguage,
-        supportLanguage,
-      })
-      : [],
-    [petLoaded, items, fedWordIds, cardLanguage, supportLanguage],
-  );
+  /* The words that are due, her row read or not. In the languages the
+     question is asked in, so a capsule wears the start of a word it shows. */
+  const floating = ringLive && !!floatingStageRef;
+  const cookies = useCapsules(items, {
+    places: floating ? FLOATING : TRAY_PLACES,
+    learningLanguage: cardLanguage,
+    supportLanguage,
+  });
+  const updateItem = useOptionalVocabulary()?.updateItem ?? NO_ROW;
+  const { ask, question } = useCapsuleQuestion({ items, updateItem });
+  /** Her mouth stays open while she asks. */
+  const askHer: AskCapsule = (cookie, done, mouth) => {
+    feeding.beginAsking(cookie);
+    ask(cookie, (eaten) => {
+      if (!eaten) feeding.letGo();
+      done(eaten);
+    }, mouth);
+  };
 
   const persistFeed = useFeedPersistence(petState, setPetState);
 
@@ -781,35 +782,16 @@ export default function YumiHomeStage({
         </div>
 
         {/*
-          No corner while she is orbiting.
-
-          `.trayCorner` carries `transform: scale(0.8)`, and a transformed
-          ancestor becomes the containing block for `position: fixed`
-          descendants — so the orbiting tray was being placed against a small
-          box pinned to this stage's bottom-right corner instead of against
-          the viewport. On a 390x844 screen that put the three cookies at
-          (458, 1128), (625, 1179) and (464, 1201): off the screen entirely,
-          and scaled to 37px on the way out.
-
-          The corner is exactly what the orbit replaces, so it is not
-          neutralised, it is simply not applied.
+          The corner is the small tray's alone. It carries a transform, and a
+          transformed ancestor is what `position: fixed` is measured from: the
+          floating field, laid over the window, would be shut into that corner.
         */}
         <div className={ringLive ? undefined : styles.trayCorner}>
           {ringLive && floatingStageRef ? <FloatingCookieField
-            cookies={cookies} items={items} stageRef={floatingStageRef} disabled={!petState}
+            cookies={cookies} stageRef={floatingStageRef} ask={askHer}
             onFeed={cookie => { feeding.consume(cookie); announceHomeMoment("word-fed"); }}
           /> : <CookieTray
-            /*
-             * Around her once the 3D scene has her, in the corner until then.
-             *
-             * This whole stage is hidden behind the live scene, and the tray
-             * was hidden with it: the cookies stayed in the document, stayed
-             * reachable by her lunge, and were invisible — she spent the day
-             * reaching for biscuits nobody could see. In orbit they come back
-             * out and place themselves on her, from the two custom properties
-             * the scene's frame loop writes on the stage element.
-             */
-            orbit={ringLive}
+            ask={askHer}
             cookies={cookies}
             yumiZoneRef={yumiZoneRef}
             /* The bite, and the fact that it happened. `consume` is what
@@ -819,19 +801,11 @@ export default function YumiHomeStage({
               feeding.consume(cookie);
               announceHomeMoment("word-fed");
             }}
-            onFeedStart={feeding.beginApproach}
             feedTargetRef={feedTargetRef}
             onDragPoint={handleDragPoint}
-            /* Not disabled while Yumi is eating.
-               A mouthful now runs ~1.6s, and gating the whole tray on it made
-               feeding a queue: the tray went inert the moment a cookie left it
-               and stayed inert until the chewing finished, so cookies had to be
-               handed over one at a time. Yumi's sequence restarts cleanly on
-               each bite, and each cookie flies on its own, so there is nothing
-               left for the lock to protect. */
-            disabled={!petState}
             copy={cookieCopy}
-            maxVisible={3}
+            emptyText={items.length ? cookieCopy.trayAllFed : cookieCopy.cookieTrayEmpty}
+            maxVisible={TRAY_PLACES}
             hideHint
             /* The corner tray is three cookies wide and has a stage beside
                it; opening the full inventory in place would push Yumi off
@@ -841,12 +815,17 @@ export default function YumiHomeStage({
         </div>
       </div>
 
+      {question}
+
       <div className={styles.textBlock}>
         <p className={styles.primaryText}>{primaryText}</p>
 
-        {secondaryText ? (
-          <Link href={REVIEW_HREF} className={styles.secondaryText}>
-            {secondaryText}
+        {/* Unsaid while she is fed or reacts, with its room kept: she stands
+            in the middle of what this block leaves, and without it the whole
+            of Home sank by half a line for as long as she asked (2026-12-30). */}
+        {lines.secondary ? (
+          <Link href={REVIEW_HREF} className={styles.secondaryText} data-unsaid={secondaryText ? undefined : ""}>
+            {lines.secondary}
           </Link>
         ) : null}
       </div>

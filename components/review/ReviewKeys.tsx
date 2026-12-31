@@ -1,12 +1,14 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 
 import useTranslation from "@/hooks/i18n/useTranslation";
-import { plural } from "@/lib/i18n/format";
-import { nextReview, waitFor, type Scheduled } from "@/lib/review/schedule";
+import useChangedKeys from "@/hooks/useChangedKeys";
+import { comesBack } from "@/lib/review/comesBack";
+import type { Scheduled } from "@/lib/review/schedule";
 import type { ReviewGrade } from "@/types/vocabulary";
 
+import { GRADE_LOOK } from "./gradeLook";
 import styles from "./ReviewKeys.module.css";
 
 /* =========================================================
@@ -28,19 +30,7 @@ import styles from "./ReviewKeys.module.css";
    card always ends above it.
    ========================================================= */
 
-const GRADES: readonly { value: ReviewGrade; className: string }[] = [
-  { value: "again", className: "border-red-100 bg-red-50 text-red-600" },
-  { value: "hard", className: "border-orange-100 bg-orange-50 text-orange-700" },
-  { value: "good", className: "border-emerald-100 bg-emerald-50 text-emerald-700" },
-  { value: "easy", className: "border-blue-100 bg-blue-50 text-blue-700" },
-];
-
-/**
- * The key that turns the card over gives way to four on the same spot, and
- * a second tap on it would have graded the word unread. A finger that comes
- * down this soon after the keys changed was meant for the ones before them.
- */
-const TOO_SOON_MS = 320;
+const GRADES: readonly ReviewGrade[] = ["again", "hard", "good", "easy"];
 
 type ReviewKeysProps = {
   /** The word's place in the schedule: what each key's "in 6 days" is worked out from. */
@@ -62,23 +52,8 @@ export default function ReviewKeys({ word, revealedAt, busy, error, note, onReve
   const copy = t.review;
   /* The key pressed stays lit while its answer is saved; the others stand back. */
   const [picked, setPicked] = useState<ReviewGrade | null>(null);
-  const changedAt = useRef(0);
-  const tooSoon = useRef(false);
   const revealed = revealedAt !== null;
-
-  useLayoutEffect(() => {
-    changedAt.current = performance.now();
-  }, [revealed]);
-
-  const comesBack = (grade: ReviewGrade) => {
-    const { count, unit } = waitFor(nextReview(word ?? {}, grade, revealedAt ?? 0).review_interval);
-    const said = { count: count.toLocaleString(locale) };
-    const back = copy.comesBack;
-    if (unit === "minutes") return plural(count, locale, back.minutes, back.minutes, said);
-    if (unit === "days") return plural(count, locale, back.day, back.days, said);
-    if (unit === "months") return plural(count, locale, back.month, back.months, said);
-    return plural(count, locale, back.year, back.years, said);
-  };
+  const changedKeys = useChangedKeys(revealed);
 
   return (
     <div className={styles.foot}>
@@ -87,22 +62,10 @@ export default function ReviewKeys({ word, revealedAt, busy, error, note, onReve
       ) : note ? (
         <p role="status" className={`${styles.said} text-ink-soft`}>{note}</p>
       ) : null}
-      <div
-        className={styles.bar}
-        data-review-keys=""
-        onPointerDownCapture={(event) => {
-          tooSoon.current = event.timeStamp - changedAt.current < TOO_SOON_MS;
-        }}
-        onClickCapture={(event) => {
-          if (!tooSoon.current) return;
-          tooSoon.current = false;
-          event.preventDefault();
-          event.stopPropagation();
-        }}
-      >
+      <div className={styles.bar} data-review-keys="" {...changedKeys}>
         {revealed ? (
           <div className={styles.grades} role="group" aria-label={copy.gradesLabel} data-review-grades="">
-            {GRADES.map(({ value, className }, at) => (
+            {GRADES.map((value, at) => (
               <button
                 key={value}
                 type="button"
@@ -114,12 +77,12 @@ export default function ReviewKeys({ word, revealedAt, busy, error, note, onReve
                   setPicked(value);
                   onGrade(value, event.currentTarget);
                 }}
-                className={`${styles.grade} border ${className}`}
+                className={`${styles.grade} ${GRADE_LOOK[value]}`}
               >
                 <span className={styles.label}>{copy.grades[value].label}</span>{" "}
                 {/* What the grade means, for a screen reader: there is no room for it on the key. */}
                 <span className="sr-only">{copy.grades[value].description}</span>{" "}
-                <span className={styles.back} data-comes-back="">{comesBack(value)}</span>
+                <span className={styles.back} data-comes-back="">{comesBack(word ?? {}, value, revealedAt ?? 0, copy.comesBack, locale)}</span>
               </button>
             ))}
           </div>

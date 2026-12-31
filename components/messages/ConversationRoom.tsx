@@ -5,6 +5,7 @@ import {
   KeyboardEvent,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -328,6 +329,8 @@ export default function ConversationRoom({
   const [isNearBottom, setIsNearBottom] = useState(true);
   const [hasUnseenBelow, setHasUnseenBelow] = useState(false);
   const isNearBottomRef = useRef(true);
+  /** Until the server's answer is on the screen: the room is still opening. */
+  const openingRef = useRef(true);
 
   const timelineRef = useRef<HTMLDivElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -429,9 +432,11 @@ export default function ConversationRoom({
     }
   }
 
+  /* "instant" and never "auto", which is what the stylesheet says: every
+     scroller of the app is smooth there (.overflow-y-auto, app/globals.css). */
   const scrollToBottom = useCallback((behavior: ScrollBehavior = "smooth") => {
     bottomRef.current?.scrollIntoView({
-      behavior: prefersReducedMotion() ? "auto" : behavior,
+      behavior: prefersReducedMotion() ? "instant" : behavior,
       block: "end",
     });
     setHasUnseenBelow(false);
@@ -478,6 +483,8 @@ export default function ConversationRoom({
       setConversationReady(false);
       closeReading();
       setSavedPhraseIds(new Set());
+      openingRef.current = true;
+      isNearBottomRef.current = true;
 
       const user = await getSessionUser(supabase);
       if (cancelled) return;
@@ -514,9 +521,6 @@ export default function ConversationRoom({
         // A read that failed before the copy arrived said so; the copy is the answer.
         setErrorMessage("");
         setLoading(false);
-        window.requestAnimationFrame(() => {
-          scrollToBottom("auto");
-        });
       });
 
       try {
@@ -590,10 +594,6 @@ export default function ConversationRoom({
         setLoading(false);
         setConversationReady(true);
 
-        window.requestAnimationFrame(() => {
-          scrollToBottom("auto");
-        });
-
         const ownMessageIds = visibleMessages
           .filter((message) => message.sender_id === user.id)
           .map((message) => message.id);
@@ -636,7 +636,6 @@ export default function ConversationRoom({
   }, [
     closeReading,
     conversationId,
-    scrollToBottom,
     supabase,
     copy.errors.conversationNotFound,
     copy.errors.openConversation,
@@ -820,15 +819,25 @@ export default function ConversationRoom({
    * The old thread scrolled on every render that added a message, which is
    * fine until someone scrolls up to re-read something and the page yanks
    * them back down mid-sentence.
+   *
+   * A room that opens is already at its newest message when it is first
+   * painted: it used to show the oldest and run down past all of them, for
+   * most of a second (2026-12-30).
    */
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const opening = openingRef.current;
+    if (conversationReady) openingRef.current = false;
     if (messages.length === 0) return;
     if (!isNearBottomRef.current) return;
 
+    if (opening) {
+      scrollToBottom("instant");
+      return;
+    }
     window.requestAnimationFrame(() => {
       scrollToBottom();
     });
-  }, [messages, scrollToBottom]);
+  }, [messages, conversationReady, scrollToBottom]);
 
   useEffect(() => {
     if (!friendIsTyping || !isNearBottomRef.current) return;

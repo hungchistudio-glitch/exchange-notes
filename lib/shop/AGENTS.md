@@ -206,6 +206,8 @@
   A saved word played in a game is a word reviewed and pays the same three
   (`paid.review`, `*_games_deal_own_words.sql`), beside what the game pays and
   outside its 333; the game shows it, so its ledger row is written as told.
+  So is a letter capsule answered at her mouth (Chi, 2026-12-30: 餵食就是複習):
+  one of the day's 333, said there (`components/pet/CapsuleQuestion.tsx`).
 - **Ids are permanent.** Ownership, the worn outfit and the database's price
   list are all stored by id. Names are display text, never keys.
 - **The database charges, not the client.** Prices live in

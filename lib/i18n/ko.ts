@@ -548,7 +548,7 @@ const korean: TranslationDictionary = {
           tag: "저장",
         },
         feed: {
-          body: "저장한 단어로 받은 글자 캡슐이야. 나에게 끌어다 놓거나, 탭하고 'Yumi에게 주기'를 눌러 줘. 에너지 캡슐은 쓰지 않아.",
+          body: "이 글자 캡슐 안에는 복습을 기다리는 단어가 있어. 나에게 끌어다 놓거나 탭해 봐. 먼저 뜻을 물어보고, 네가 기억하는 단어는 내가 먹을게. 에너지 캡슐은 쓰지 않아.",
         },
         voice: {
           body: "타이핑하기 싫을 때는 검색창의 마이크를 누르고 단어를 말해 봐.",
@@ -2200,6 +2200,7 @@ const korean: TranslationDictionary = {
       summaryStreak: "{count}일 연속",
       summaryStreakOne: "{count}일 연속",
       cookieTrayEmpty: "단어를 추가하면 Yumi에게 줄 글자 캡슐이 생겨요.",
+      trayAllFed: "모두 먹었어요. 복습할 때가 된 단어는 다시 돌아와요.",
       reviewNeedsWord: "먼저 단어 하나 주세요. 그다음에 복습해요!",
       cookieTrayHint: "글자 캡슐을 Yumi에게 끌어다 놓기",
       cookieTrayMore: "+{count}개 더",
@@ -2532,6 +2533,18 @@ const korean: TranslationDictionary = {
       },
     },
   },
+  capsules: {
+    title: "Yumi에게 주기",
+    think: "뜻을 떠올려 보세요",
+    reveal: "정답 보기",
+    answers: "기억났나요?",
+    forgot: "잊었어요",
+    remembered: "기억나요",
+    resting: "방금 잊은 단어예요. {when}에 다시 물어볼게요.",
+    openWord: "단어 열기",
+    notSaved: "저장하지 못해서 캡슐을 돌려놓았어요.",
+  },
+
   scanner: {
     back: "덱으로 돌아가기",
     menu: {
@@ -2780,7 +2793,7 @@ const korean: TranslationDictionary = {
         game: { title: "게임 한 판 하기", line: "이겨도 져도 괜찮아요." },
         egg: { title: "상점의 알 보러 가기", line: "저장한 단어로 알이 깨어나요." },
         note: { title: "짧은 노트 쓰기", line: "한 문장이면 돼요." },
-        feed: { title: "Yumi에게 글자 캡슐 주기", line: "홈에서 하나를 Yumi에게 끌어다 주세요." },
+        feed: { title: "Yumi에게 글자 캡슐 주기", line: "홈에서 하나를 Yumi에게 끌어다 주세요. 기억하는 단어를 먹어요." },
       },
     },
   },

@@ -7,6 +7,9 @@ import { createClient } from "@/lib/supabase/client";
 import { applyFedCookie, saveFedProgress } from "@/lib/pet/repository";
 import type { Cookie, PetState } from "@/lib/pet/types";
 
+/** One release told twice comes well within this; the same word is not a capsule again for ten minutes at the least. */
+const SAME_RELEASE_MS = 2_000;
+
 /*
  * Recording a fed cookie, at the speed a hand can actually feed them.
  *
@@ -26,6 +29,10 @@ import type { Cookie, PetState } from "@/lib/pet/types";
  * The queue is a promise chain rather than anything cleverer because the
  * ordering requirement is exactly "one at a time, latest wins", and a rejected
  * link must not poison the ones behind it — hence the catch inside each step.
+ *
+ * She can be fed before her row has been read, since the capsules are the
+ * words that are due and no longer wait for it (2026-12-30): those mouthfuls
+ * are kept here, and counted once it has.
  */
 export default function useFeedPersistence(
   petState: PetState | null,
@@ -33,21 +40,15 @@ export default function useFeedPersistence(
 ) {
   const stateRef = useRef<PetState | null>(petState);
   const queueRef = useRef<Promise<void>>(Promise.resolve());
+  const eatenAt = useRef(new Map<string, number>());
+  const early = useRef<string[]>([]);
 
-  useEffect(() => {
-    stateRef.current = petState;
-  }, [petState]);
-
-  return useCallback(
-    (cookie: Cookie) => {
+  const count = useCallback(
+    (ids: readonly string[]) => {
       const current = stateRef.current;
       if (!current) return;
 
-      const next = applyFedCookie(current, cookie.id);
-      // Already fed — a duplicate release, or a replayed accessibility
-      // activation. Nothing to show and nothing to write.
-      if (next === current) return;
-
+      const next = ids.reduce(applyFedCookie, current);
       stateRef.current = next;
       setPetState(next);
 
@@ -71,5 +72,24 @@ export default function useFeedPersistence(
       });
     },
     [setPetState],
+  );
+
+  useEffect(() => {
+    stateRef.current = petState;
+    if (petState && early.current.length) count(early.current.splice(0));
+  }, [petState, count]);
+
+  return useCallback(
+    (cookie: Cookie) => {
+      // Eaten this moment already — a duplicate release, or a replayed
+      // accessibility activation. Nothing to show and nothing to write.
+      const now = Date.now();
+      if (now - (eatenAt.current.get(cookie.id) ?? -Infinity) < SAME_RELEASE_MS) return;
+      eatenAt.current.set(cookie.id, now);
+
+      if (stateRef.current) count([cookie.id]);
+      else early.current.push(cookie.id);
+    },
+    [count],
   );
 }

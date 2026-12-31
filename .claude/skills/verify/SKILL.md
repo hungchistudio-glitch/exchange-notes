@@ -130,8 +130,9 @@ and nothing leaves the machine: the names in `.env.local` are blanked. A page
 fails when it goes elsewhere, says an error, asks for something no migration
 makes, is wider than the phone, cuts its words, has a key nobody can press or
 a colour nobody can read. Then it does what a reader does (`flows.ts`: the
-set-up, a word kept, a card reviewed, a message sent, the column on a
-computer) and looks in the database for what came of it.
+set-up, a word kept, a capsule given to her and answered, a card reviewed, a
+message sent, the column on a computer) and looks in the database for what
+came of it.
 
 ```bash
 npm run walk                                  # ~30 s of building, then ~6 min

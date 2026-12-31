@@ -18,12 +18,16 @@ const CHROMES = [process.env.CHROME, "/usr/bin/google-chrome", "/usr/bin/chromiu
 const COMPUTER = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1";
 
+/** How long a page is given to answer one question: the longest, every key of it pressed, takes half of this. */
+const PATIENCE = 90_000;
+
 /** 3D not at all, worked out by the processor (slowly, anywhere), or drawn by the graphics card there is. */
 export type Graphics = "none" | "soft" | "card";
 
 type Params = Record<string, unknown>;
 type Heard = { method: string; params: Params };
 
+type Point = { x: number; y: number };
 export type Tab = Awaited<ReturnType<Awaited<ReturnType<typeof openBrowser>>["tab"]>>;
 
 /** An iPhone's browser, or a computer's. */
@@ -66,6 +70,10 @@ export async function openBrowser({ graphics = "none" as Graphics, phone = true 
     const page = await connect(`${address.replace("http:", "ws:")}/devtools/page/${targetId}`);
     for (const domain of ["Page", "Runtime", "Network"]) await page.send(`${domain}.enable`);
     await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: phone });
+    /* Taken for the tab in front, as it is for its reader. Beside others Chrome
+       may take it for hidden, and then it draws no frame and answers nothing
+       that waits for one: the walk stood still for good (2026-12-30). */
+    await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
     /* Nothing leaves the machine: whatever asks for another address fails there. */
     await page.send("Network.setBlockedURLs", { urls: ["https://*", "wss://*"] });
 
@@ -80,9 +88,10 @@ export async function openBrowser({ graphics = "none" as Graphics, phone = true 
 
     /** Runs a function of ours in the page and brings back what it says. */
     async function run<A extends unknown[], R>(work: (...args: A) => R | Promise<R>, ...args: A): Promise<R> {
-      const { result, exceptionDetails } = await page.send("Runtime.evaluate", {
+      const asked = page.send("Runtime.evaluate", {
         expression: `(${work.toString()})(${args.map((arg) => JSON.stringify(arg) ?? "undefined").join(", ")})`, awaitPromise: true, returnByValue: true, userGesture: true,
-      }) as { result: { value: R }; exceptionDetails?: { exception?: { description?: string }; text: string } };
+      }) as Promise<{ result: { value: R }; exceptionDetails?: { exception?: { description?: string }; text: string } }>;
+      const { result, exceptionDetails } = await inTime(asked, `the page did not answer in ${PATIENCE / 1000} seconds`);
       if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
       return result.value;
     }
@@ -110,6 +119,16 @@ export async function openBrowser({ graphics = "none" as Graphics, phone = true 
       async tap(x: number, y: number) {
         for (const type of ["mousePressed", "mouseReleased"]) await page.send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
       },
+      /** A finger that takes hold, goes there, and lets go. */
+      async drag(from: Point, to: Point, steps = 14) {
+        const finger = (type: string, { x, y }: Point) => page.send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 });
+        await finger("mousePressed", from);
+        for (let step = 1; step <= steps; step++) {
+          await finger("mouseMoved", { x: from.x + ((to.x - from.x) * step) / steps, y: from.y + ((to.y - from.y) * step) / steps });
+          await sleep(16);
+        }
+        await finger("mouseReleased", to);
+      },
       async type(text: string) { await page.send("Input.insertText", { text }); },
       async key(key: string, code: number) {
         for (const type of ["keyDown", "keyUp"]) await page.send("Input.dispatchKeyEvent", { type, key, code: key, windowsVirtualKeyCode: code, ...(type === "keyDown" && key === "Enter" ? { text: "\r" } : {}) });
@@ -127,6 +146,12 @@ export async function openBrowser({ graphics = "none" as Graphics, phone = true 
   }
 
   return { tab, close };
+}
+
+async function inTime<T>(work: Promise<T>, otherwise: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, failed) => { timer = setTimeout(() => failed(new Error(otherwise)), PATIENCE); });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
 
 async function connect(url: string) {

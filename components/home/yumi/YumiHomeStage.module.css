@@ -787,6 +787,10 @@
   cursor: pointer;
 }
 
+.secondaryText[data-unsaid] {
+  visibility: hidden;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .figure,
   .figure[data-mood="waiting"] .pupil,
