@@ -157,6 +157,57 @@ describe("a scramble's own clock", () => {
     expect(title.hasAttribute("data-decoding")).toBe(false);
   });
 
+  /** How many letters have changed since this was last asked. */
+  const changes = () => {
+    const observer = new MutationObserver(() => undefined);
+    observer.observe(document.body, { characterData: true, childList: true, attributes: true, subtree: true });
+    return () => observer.takeRecords().length;
+  };
+
+  it("changes nothing until its turn when it is not on the screen, and waits by the clock on the wall", () => {
+    document.body.innerHTML = "<p><span id='seen'>Shop</span></p><p><span id='unseen'>Shop</span></p>";
+    const waiting = (id: string, unseen: boolean) => {
+      const stop = decodeElements([{ element: document.getElementById(id)!, delayMs: 900, unseen }]);
+      const since = changes();
+      frame(16);
+      for (let i = 0; i < 40; i += 1) frame(16);
+      return { stop, since, while: since() };
+    };
+    // One that can be seen shimmers while it waits (Word Yumi, 2026-11-29).
+    const seen = waiting("seen", false);
+    expect(seen.while).toBeGreaterThan(0);
+    seen.stop();
+
+    const unseen = waiting("unseen", true);
+    expect(unseen.while).toBe(0);
+    // A page that stood still for a while is no reason to come late: what it is on has been shown meanwhile.
+    frame(300);
+    for (let i = 0; i < 8; i += 1) frame(16);
+    expect(unseen.since()).toBeGreaterThan(0);
+    unseen.stop();
+  });
+
+  it("moves a crowd on every other frame, and has it done as soon", () => {
+    const framesOf = (count: number) => {
+      document.body.innerHTML = Array.from({ length: count }, () => "<p><span>Shop</span></p>").join("");
+      decodeElements(Array.from(document.querySelectorAll<HTMLElement>("p > span"), (element) => ({ element })));
+      const since = changes();
+      const drawn: number[] = [];
+      for (let i = 0; i < 90 && document.querySelector("[data-title-decode]"); i += 1) {
+        frame(16);
+        drawn.push(since());
+      }
+      return drawn;
+    };
+    const few = framesOf(3);
+    const many = framesOf(30);
+    // Its first frame starts the clock; from then on, one frame of two asks nothing of the page.
+    expect(many.filter((_, i) => i % 2 === 1).every((changed) => changed === 0)).toBe(true);
+    expect(many.some((changed) => changed > 0)).toBe(true);
+    expect(few.filter((changed, i) => i % 2 === 1 && changed > 0).length).toBeGreaterThan(0);
+    expect(Math.abs(many.length - few.length)).toBeLessThanOrEqual(3);
+  });
+
   it("ends anyway when no frames come (a hidden tab)", () => {
     document.body.innerHTML = "<h1><span data-title-text>Shop</span></h1>";
     const title = document.querySelector<HTMLElement>("[data-title-text]")!;

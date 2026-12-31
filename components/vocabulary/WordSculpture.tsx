@@ -572,7 +572,8 @@ export default function WordSculpture({
       decodeElements(Array.from(root.querySelectorAll<HTMLElement>("[data-scramble]"), (element) => {
         const piece = element.closest<HTMLElement>("[data-condense]");
         const order = Number(piece?.style.getPropertyValue("--i") || 0);
-        return { element, delayMs: cyclone ? first + order * step + 90 : order * 18 };
+        // In the cyclone nothing round her is on the screen before the wind lets go of it.
+        return { element, delayMs: cyclone ? first + order * step + 90 : order * 18, unseen: cyclone };
       }));
     }
     if (!cyclone) return;

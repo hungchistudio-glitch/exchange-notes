@@ -250,6 +250,14 @@ const DECODE_MOST_STEP_MS = 34;
 const DECODE_GRACE_MS = 1400;
 /** A resolved letter's rise into place. */
 const DECODE_RISE_MS = 190;
+/**
+ * More of them at once than this move on every other frame. A glyph stays
+ * for four frames anyway, and each frame that changes one has the page lay
+ * out, paint and sort its layers again: forty scrambles round Word Yumi took
+ * more of a slow phone's time than she did (2026-12-31).
+ */
+const DECODE_CROWD = 8;
+const DECODE_CROWD_BEAT_MS = 24;
 
 /*
  * One frame loop for every scramble on the screen (Word Yumi decodes forty
@@ -261,6 +269,10 @@ let decodeFrameId = 0;
 let decodeLast = 0;
 function decodeTick(now: number) {
   const dt = decodeLast ? now - decodeLast : 0;
+  if (decodeSteps.size > DECODE_CROWD && decodeLast && dt < DECODE_CROWD_BEAT_MS) {
+    decodeFrameId = requestAnimationFrame(decodeTick);
+    return;
+  }
   decodeLast = now;
   decodeFrameId = 0;
   decodeSteps.forEach((step) => step(dt));
@@ -333,7 +345,12 @@ function paintLike(overlay: HTMLElement, target: HTMLElement) {
   }
 }
 
-type DecodeOptions = { delayMs?: number; text?: string };
+type DecodeOptions = {
+  delayMs?: number;
+  text?: string;
+  /** It is not on the screen until its turn: nothing of it changes before. */
+  unseen?: boolean;
+};
 
 /**
  * Decodes one title in place, once: an overlay scrambles and resolves over
@@ -366,7 +383,7 @@ export function decodeElement(
  * lay the page out again: two hundred milliseconds as Word Yumi opened on a
  * slowed phone (2026-11-29).
  */
-export function decodeElements(list: ReadonlyArray<{ element: HTMLElement; delayMs?: number; text?: string }>): () => void {
+export function decodeElements(list: ReadonlyArray<DecodeOptions & { element: HTMLElement }>): () => void {
   const seen = new Set<HTMLElement>();
   const plans = list.flatMap(({ element, ...options }) => {
     if (seen.has(element)) return [];
@@ -482,6 +499,11 @@ function planDecode(target: HTMLElement, options: DecodeOptions) {
       stopTicking = decodeTicker((dt) => {
         if (finished || !overlay.isConnected) {
           finish();
+          return;
+        }
+        /* Unseen, it waits by the clock on the wall, as the page's own delays do. */
+        if (options.unseen && elapsed < 0) {
+          elapsed += dt;
           return;
         }
         elapsed += Math.min(dt, DECODE_MOST_STEP_MS);
