@@ -72,9 +72,9 @@ type Mode = "due" | "all" | "weak" | "scope";
 
 const NO_WORDS: ReviewWords = { due: [], all: [], met: 0 };
 const isFresh = (word: ReviewWord) => Boolean(word.fresh);
-/** Never asked first (newest kept first), then what was asked longest ago. */
-const unaskedFirst = (words: readonly ReviewWord[]) =>
-  words.toSorted((a, b) => (a.lastAsked ?? 0) - (b.lastAsked ?? 0));
+/** Free practice: never asked first (newest kept first), then what was asked longest ago. What the reader put aside is left alone. */
+const practiceOf = (words: readonly ReviewWord[]) =>
+  words.filter((word) => !word.aside).sort((a, b) => (a.lastAsked ?? 0) - (b.lastAsked ?? 0));
 
 /** A collection read for a scoped review: found, gone, or not readable right now. */
 type CollectionScope = {
@@ -332,7 +332,7 @@ export default function ReviewPage() {
   /* What is due, told apart: to review, and the day's few new words. */
   const today = planToday(dueWords.filter(inReviewLanguage), isFresh, metToday);
   const dueInLanguage = today.cards;
-  const allInLanguage = allWords.filter(inReviewLanguage);
+  const practice = practiceOf(allWords.filter(inReviewLanguage));
 
   /* The collection behind a collection scope: its name, and which words are in it. */
   useEffect(() => {
@@ -399,11 +399,11 @@ export default function ReviewPage() {
       /* Free practice asks what has gone unasked longest first, so its
          rounds move through the library instead of dealing one twenty again. */
       const source = chosen
-        ? inLanguage(selectedMode === "due" ? dueWords : selectedMode === "all" ? unaskedFirst(allWords) : allWords)
+        ? inLanguage(selectedMode === "due" ? dueWords : selectedMode === "all" ? practiceOf(allWords) : allWords)
             .filter((word) => chosen.has(word.id))
         : selectedMode === "due"
           ? planToday(inLanguage(dueWords), isFresh, metToday).cards
-          : unaskedFirst(inLanguage(allWords));
+          : practiceOf(inLanguage(allWords));
       /* One round, whatever it is a round of (Chi, 2026-12-27: 每輪最多 20 張). */
       const round = source.slice(0, ROUND_CARDS);
 
@@ -1206,14 +1206,14 @@ export default function ReviewPage() {
                 type="button"
                 aria-busy={starting}
                 onClick={() => void startSession("all")}
-                disabled={loading || starting || allInLanguage.length === 0}
+                disabled={loading || starting || practice.length === 0}
                 data-coach-target={dueInLanguage.length === 0 ? "review-start" : undefined}
                 className="ob-key mt-4 flex h-14 w-full items-center justify-between rounded-2xl bg-black px-5 text-sm font-semibold text-white transition active:scale-[0.99] disabled:opacity-50"
               >
                 {copy.practiceAllWords}
-                <span>{loading ? "…" : allInLanguage.length}</span>
+                <span>{loading ? "…" : practice.length}</span>
               </button>
-              {allInLanguage.length > ROUND_CARDS ? <p className="mt-2 text-right">{roundSize("text-ink-soft")}</p> : null}
+              {practice.length > ROUND_CARDS ? <p className="mt-2 text-right">{roundSize("text-ink-soft")}</p> : null}
             </div>
 
             {/* Where the reader is weakest, and a key for just those words. */}
@@ -1239,7 +1239,7 @@ export default function ReviewPage() {
                 <div className="flex items-center justify-between py-3 text-sm">
                   <span className="text-ink-soft">{copy.freePractice}</span>
                   <span className="font-bold">
-                    {loading ? "…" : allInLanguage.length}
+                    {loading ? "…" : practice.length}
                   </span>
                 </div>
                 <Link href={recapHref} className="flex items-center justify-between py-3 text-sm">

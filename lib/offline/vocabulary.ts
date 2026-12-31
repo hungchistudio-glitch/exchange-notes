@@ -11,8 +11,9 @@ import {
   writeRecord,
 } from "@/lib/offline/db";
 import type { ByLanguage, LanguageCode } from "@/lib/languages";
+import { sortedRow, type SortedReply } from "@/lib/review/quickSort";
 import { nextReview } from "@/lib/review/schedule";
-import type { VocabularyItem } from "@/lib/types/app";
+import type { SortedAs, VocabularyItem } from "@/lib/types/app";
 import type { LanguageMetadataSource } from "@/lib/vocabulary/languageIdentity";
 import type { VocabularyEditFields } from "@/lib/vocabulary/editFields";
 import type { ReviewGrade, ReviewUpdate } from "@/lib/review/sm2";
@@ -99,9 +100,16 @@ export function writeMirror(
  * opens: a round done on the platform was dealt again in the tunnel.
  */
 export function mirrorReview(id: string, update: ReviewUpdate): Promise<void> {
+  return mirrorRows([{ id, ...update }]);
+}
+
+/** The same for several words at once: sorted ones are answered for together. */
+export function mirrorRows(rows: readonly ({ id: string } & (ReviewUpdate | SortedReply))[]): Promise<void> {
   return serializeMirror(async () => {
-    const record = await readRecord<MirrorRecord>(STORES.vocabulary, id);
-    if (record?.item) await writeRecord(STORES.vocabulary, { ...record, item: { ...record.item, ...update } });
+    for (const row of rows) {
+      const record = await readRecord<MirrorRecord>(STORES.vocabulary, row.id);
+      if (record?.item) await writeRecord(STORES.vocabulary, { ...record, item: { ...record.item, ...row } });
+    }
   });
 }
 
@@ -173,6 +181,12 @@ export type PendingMutation =
     }
   | { id?: number; kind: "delete"; at: string; itemId: string }
   /**
+   * A word sorted before it was ever asked, or taken back (`as` null). Always
+   * put here first and sent a moment later, several together
+   * (lib/review/saveSort.ts); `tomorrow` is when the reader's next day began.
+   */
+  | { id?: number; kind: "sort"; at: string; itemId: string; as: SortedAs | null; tomorrow: string }
+  /**
    * A card answered with nobody to tell (Chi, 2026-12-29: 沒訊號也能複習).
    * `at` is when it was answered, and the word is scheduled from then however
    * late it is sent; `answerId` makes it one answer however often it is.
@@ -236,13 +250,15 @@ function announceOutboxChange() {
   for (const listener of outboxListeners) listener();
 }
 
+/** Whether it is kept: false where the browser gives the app nowhere to keep it. */
 export async function queueMutation(
   mutation: NewMutation,
   at: string = new Date().toISOString(),
-): Promise<void> {
-  await appendRecord(STORES.outbox, { ...mutation, at });
+): Promise<boolean> {
+  const kept = await appendRecord(STORES.outbox, { ...mutation, at });
 
   announceOutboxChange();
+  return kept;
 }
 
 export async function readOutbox(): Promise<PendingMutation[]> {
@@ -253,8 +269,8 @@ export async function readOutbox(): Promise<PendingMutation[]> {
   return queued.sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
 }
 
-export async function forgetMutation(id: number): Promise<void> {
-  await deleteRecord(STORES.outbox, id);
+export async function forgetMutation(...ids: number[]): Promise<void> {
+  for (const id of ids) await deleteRecord(STORES.outbox, id);
   announceOutboxChange();
 }
 
@@ -324,6 +340,12 @@ export function applyPending(
         if (item && !(Date.parse(item.last_reviewed_at ?? "") >= at)) {
           byId.set(item.id, { ...item, ...nextReview(item, mutation.grade, at) });
         }
+        break;
+      }
+
+      case "sort": {
+        const item = byId.get(mutation.itemId);
+        if (item) byId.set(item.id, sortedRow(item, mutation.as, Date.parse(mutation.at), Date.parse(mutation.tomorrow)));
         break;
       }
 

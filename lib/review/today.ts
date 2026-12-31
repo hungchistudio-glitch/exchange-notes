@@ -8,9 +8,11 @@
 
    - to review: answered before, and its day has come. All of these, the
      longest waiting first.
-   - new: never answered. The newest kept first, while where it came from is
-     still fresh, and at most NEW_A_DAY of them a day. The rest wait, and the
-     review page says how many.
+   - new: never answered. Those the reader has sorted to be learned
+     (lib/review/quickSort.ts; Chi, 2026-12-31: 明天先出來), the first sorted
+     first; then the newest kept first, while where it came from is still
+     fresh; and at most NEW_A_DAY of them a day. The rest wait, and the review
+     page says how many.
 
    And a round is at most ROUND_CARDS, whatever it is a round of; the next
    one is offered when it is done.
@@ -19,7 +21,8 @@
    row does not say when its first answer was, only how many there have
    been, so one answered again the same day would look like an old word and
    free its place for another new one. This device remembers the first
-   answers it saved today (noteFirstAnswer), which covers that.
+   answers it saved today (noteFirstAnswer), which covers that. A word the
+   reader had sorted as known is only being checked, and is no new word.
    ========================================================= */
 
 export const ROUND_CARDS = 20;
@@ -31,6 +34,8 @@ type Scheduled = {
   next_review_at?: string | null;
   last_reviewed_at?: string | null;
   review_count?: number | null;
+  sorted_as?: string | null;
+  sorted_at?: string | null;
 };
 
 const at = (value: string | null | undefined) => Date.parse(value ?? "") || 0;
@@ -75,6 +80,7 @@ export function metToday(rows: readonly Scheduled[], now: number): number {
   const first = firstAnswers(now);
   return rows.filter((row) =>
     Boolean(row.last_reviewed_at)
+    && row.sorted_as !== "known"
     && localDay(at(row.last_reviewed_at)) === day
     && (row.review_count === 1 || first.has(row.id)),
   ).length;
@@ -82,12 +88,14 @@ export function metToday(rows: readonly Scheduled[], now: number): number {
 
 /* ---- the day's cards ---- */
 
-/** What is due, in the order it is asked: to review, longest waiting first; then new, newest kept first. */
+/** What is due, in the order it is asked: to review, longest waiting first; then new, those sorted to be learned before the newest kept. */
 export function dueInOrder<Row extends Scheduled>(rows: readonly Row[], now: number): Row[] {
   const due = rows.filter((row) => isDueAt(row, now));
+  const fresh = due.filter(isNewWord);
   return [
     ...due.filter((row) => !isNewWord(row)).sort((a, b) => at(a.next_review_at) - at(b.next_review_at)),
-    ...due.filter(isNewWord).sort((a, b) => at(b.created_at) - at(a.created_at)),
+    ...fresh.filter((row) => row.sorted_as === "learn").sort((a, b) => at(a.sorted_at) - at(b.sorted_at)),
+    ...fresh.filter((row) => row.sorted_as !== "learn").sort((a, b) => at(b.created_at) - at(a.created_at)),
   ];
 }
 

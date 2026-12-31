@@ -1,3 +1,4 @@
+import { sortedAs } from "@/lib/review/quickSort";
 import { todaysCards } from "@/lib/review/today";
 import type { VocabularyItem } from "@/lib/types/app";
 
@@ -12,6 +13,8 @@ import type { VocabularyItem } from "@/lib/types/app";
    How bright it starts is how it was answered: "again" is a word that was
    forgotten, and hard is less sure than good or easy. A word never answered
    has a light of its own, neither bright nor dim: nobody has been asked it.
+   One the reader has sorted as known (lib/review/quickSort.ts) shines by
+   what they said of it, until its check says more.
    ========================================================= */
 
 /** Never answered. */
@@ -22,15 +25,17 @@ export const DUE_LIGHT = 0.45;
 export const LEAST_LIGHT = 0.14;
 
 const BEST: Record<string, number> = { again: 0.35, hard: 0.75, good: 1, easy: 1 };
+/** Said to be known, never asked. */
+const KNOWN_BEST = 0.9;
 const DAY = 86_400_000;
 
-type Reviewed = Pick<VocabularyItem, "last_reviewed_at" | "next_review_at" | "review_count" | "correct_count" | "last_review_grade">;
+type Reviewed = Pick<VocabularyItem, "last_reviewed_at" | "next_review_at" | "review_count" | "correct_count" | "last_review_grade" | "sorted_as">;
 
 export function wordLight(word: Reviewed, now: number): number {
   const answered = Date.parse(word.last_reviewed_at ?? "");
   if (!Number.isFinite(answered)) return NEW_LIGHT;
   // Rows from before grades were kept: right at least once, or not.
-  const best = BEST[word.last_review_grade ?? ""] ?? ((word.correct_count ?? 0) > 0 ? 1 : 0.6);
+  const best = sortedAs(word) === "known" ? KNOWN_BEST : BEST[word.last_review_grade ?? ""] ?? ((word.correct_count ?? 0) > 0 ? 1 : 0.6);
   const due = Date.parse(word.next_review_at ?? "");
   // At least half a day: a word asked again in ten minutes is not forgotten in twenty.
   const until = Math.max(DAY / 2, Number.isFinite(due) ? due - answered : DAY);
