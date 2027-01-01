@@ -178,6 +178,9 @@ export async function writeReaders(db: PGlite, address: string) {
 
     // Two little ones, grown a while; the games' third egg still waits.
     await db.query("update public.yumi_wardrobe set owned_item_ids = array(select distinct unnest(owned_item_ids || array['hatch-forest-fawn', 'pal-chameleon'])), outfit = '{\"necklace\": \"hatch-forest-fawn\", \"head\": \"pal-chameleon\"}' where user_id = $1", [id]);
+    // How they came: without it the account says nothing of their days, and their cards have only a name.
+    await db.query("insert into private.yumi_eggs (user_id, bought_at, hatched_at, item_id) values ($1, $2, $3, 'hatch-forest-fawn')", [id, ago(24 * 41), ago(24 * 40)]);
+    await db.query("insert into public.yumi_energy_ledger (user_id, kind, amount, source_key, created_at) values ($1, 'purchase', -1, 'pal-chameleon', $2)", [id, ago(24 * 30)]);
   }
 
   await put("public.word_phonetics", LANGUAGES.flatMap((language) => known[language].map(({ answer, card }) => ({ language, text: answer, ipa: (card?.kana ?? card?.ipa) as string | undefined, source: "sample", created_at: ago(1) })).filter((row) => row.ipa)));

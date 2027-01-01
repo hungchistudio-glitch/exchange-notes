@@ -140,6 +140,8 @@ describe("好幾天沒來", () => {
     const [{ default: HomeCare }, { careForPreview }, { dayThingForPreview }] = await Promise.all([import("@/components/family/HomeCare"), import("@/lib/shop/petCare"), import("@/lib/shop/petSituations")]);
     careForPreview({ day: "2026-12-31", pets: { "pal-fox": { name: "Mochi", bond: 1, helped: null, helpedWith: null, stroked: null, spots: [] } } });
     dayThingForPreview("pal-fox", "wet");
+    const { familyForPreview } = await import("@/lib/shop/family");
+    familyForPreview({ companions: { "pal-fox": { since: NOON - 30 * DAY, words: 4 } } });
     const onHelp = vi.fn(), { scene, get } = home(() => true);
     render(<HomeCare beside={["pal-fox"]} resting={[]} scene={get} shown onHelp={onHelp} />);
     expect(scene.setMoods).toHaveBeenCalledWith({ "pal-fox": "shiver" });

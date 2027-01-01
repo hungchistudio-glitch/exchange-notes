@@ -67,19 +67,21 @@ export default function HomeCare({ beside, resting, scene, shown, onHelp }: {
   const heartsRef = useRef<HTMLDivElement>(null);
   const thoughtRef = useRef<HTMLButtonElement>(null);
   const names = beside.join();
+  // Whose card can hold it: one the account does not say the days of has nothing but a name there.
+  const theirs = beside.filter(id => family.companions[id]).join();
   const { known } = keeps;
 
   /* The day's small thing. */
   useEffect(() => {
-    if (!known || !shown || !names) return;
+    if (!known || !shown || !theirs) return;
     const timer = window.setTimeout(() => {
       const { rain, snow } = soulWorld();
-      chooseDayThing(names.split(","), { hour: new Date().getHours(), rain, snow });
+      chooseDayThing(theirs.split(","), { hour: new Date().getHours(), rain, snow });
     }, SETTLED);
     return () => window.clearTimeout(timer);
-  }, [known, shown, names]);
+  }, [known, shown, theirs]);
   const day = today();
-  const waiting = known && thing && thing.day === day && beside.includes(thing.id) && careOf(keeps, thing.id).helped !== day ? thing : null;
+  const waiting = known && thing && thing.day === day && beside.includes(thing.id) && family.companions[thing.id] && careOf(keeps, thing.id).helped !== day ? thing : null;
   const who = waiting?.id ?? "", mood = waiting ? SITUATION[waiting.kind].mood : undefined;
   useEffect(() => {
     scene?.()?.setMoods?.(who && mood ? { [who]: mood } : {});
