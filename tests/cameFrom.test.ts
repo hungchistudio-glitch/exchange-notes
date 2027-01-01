@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isWordYumiDoor, recapBackHref, recapFromReview, reviewDoor, reviewExitHref } from "@/lib/navigation/cameFrom";
+import { isWordYumiDoor, recapBackHref, recapFromReview, reviewDoor, reviewExitHref, sortBackHref } from "@/lib/navigation/cameFrom";
 
 /* =========================================================
    Back to the door a page was opened from (Chi, 2026-11-20: 從哪進來就回哪)
@@ -31,6 +31,16 @@ describe("the weekly recap's back key", () => {
   it("never takes a destination from the query string", () => {
     for (const from of [null, "", "https://evil.example", "//evil.example", "/admin", "review-admin"]) {
       expect(recapBackHref(from)).toBe("/review");
+    }
+  });
+});
+
+describe("the story and the quick sort, opened from Home (Chi, 2027-01-01)", () => {
+  it("go back to Home, and from the review page to the review page", () => {
+    for (const back of [recapBackHref, sortBackHref]) {
+      expect(back("home")).toBe("/home");
+      expect(back("review")).toBe("/review");
+      expect(back("home?next=https://evil.example")).toBe("/review");
     }
   });
 });

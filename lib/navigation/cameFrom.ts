@@ -47,12 +47,13 @@ export function recapFromReview(door: ReviewDoor | null): string {
   return door ? `review-${door}` : "review";
 }
 
-/** Where quick sort's back key goes (Chi, 2026-12-31: 快速分類): the library, or the review page it was opened on. */
+/** Where quick sort's back key goes (Chi, 2026-12-31: 快速分類): the library, Home, or the review page it was opened on. */
 export const sortBackHref = (from: string | null) => (from === "vocabulary" ? "/vocabulary" : recapBackHref(from));
 
 /**
- * Where the weekly recap's back key goes. Settings → Settings; the review
- * page → the review page, opened from wherever it was. Anything else (a
+ * Where the weekly recap's back key goes, and the day's story's. Settings →
+ * Settings; Home → Home (the story, Chi, 2027-01-01); the review page → the
+ * review page, opened from wherever it was. Anything else (a
  * bookmark, a reload of an old link) goes to the review page, which is
  * where the recap has always gone back to.
  */
@@ -60,6 +61,8 @@ export function recapBackHref(from: string | null): string {
   switch (from) {
     case "settings":
       return "/profile";
+    case "home":
+      return "/home";
     case "review-settings":
       return "/review?from=settings";
     case "review-vocabulary":

@@ -1202,6 +1202,12 @@ const traditionalChinese: TranslationDictionary = {
     reviewKeyOther: "複習今天的 {count} 個字",
     reviewPays: "每字 +{amount}",
     reviewFeeds: "寵物也會長大",
+    ways: {
+      story: "今日故事",
+      storyReady: "寫好了，可以讀",
+      storyFrom: "用 {count} 個字寫一篇",
+      sortLeft: "還有 {count} 個字",
+    },
 
     hero: {
       title: "繼續學習",

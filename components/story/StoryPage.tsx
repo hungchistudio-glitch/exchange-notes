@@ -43,7 +43,8 @@ export default function StoryPage() {
   const { items, loading, error, updateItem } = useVocabulary();
   const { learningLanguage } = useDisplayLanguages();
   const openSearch = useOptionalLexiconSearchSheet()?.openSearch;
-  const back = { href: recapBackHref(useSearchParams().get("from")), label: t.quickSort.backToReview };
+  const from = useSearchParams().get("from");
+  const back = { href: recapBackHref(from), label: from === "home" ? t.review.backToHome : t.quickSort.backToReview };
 
   const [story, setStory] = useState<DailyStory | null>(null);
   const [failed, setFailed] = useState<WriteFailure | null>(null);

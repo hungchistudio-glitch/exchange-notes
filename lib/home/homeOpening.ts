@@ -152,8 +152,8 @@ export function playHomeOpening({ word, afterRelay = false }: Options): () => vo
   /* The counts under her, once the console is up. */
   const noticesAt = afterRelay ? shift + 500 : 60 + keys.length * KEY_GAP + 260;
   document.querySelectorAll<HTMLElement>("[data-home-notice]").forEach((el, i) => {
-    /* A chip pops up; the review key, as wide as the column, only settles. */
-    const [small, over] = el.hasAttribute("data-home-review") ? ["0.92", "1.015"] : ["0.6", "1.12"];
+    /* A chip pops up; today's card, as wide as the column, only settles. */
+    const [small, over] = el.hasAttribute("data-home-today") ? ["0.92", "1.015"] : ["0.6", "1.12"];
     play(
       el,
       [

@@ -1175,6 +1175,12 @@ const french: TranslationDictionary = {
     reviewKeyOther: "Réviser {count} mots aujourd’hui",
     reviewPays: "+{amount} par mot",
     reviewFeeds: "nourrit vos compagnons",
+    ways: {
+      story: "Histoire du jour",
+      storyReady: "Prête à lire",
+      storyFrom: "Avec {count} mots",
+      sortLeft: "{count} mots à trier",
+    },
     hero: {
       title: "Continuez d’apprendre",
       description: "Construisez un vocabulaire utile à partir du monde qui vous entoure.",

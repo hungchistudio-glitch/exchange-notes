@@ -151,18 +151,28 @@ const FOOT_GAP = 8;
 const ON_HER = 36;
 
 /*
+ * What steps aside, a little more each time, while there is still no room
+ * (StandardHome.module.css). The line on how Yumi feels goes before the story
+ * and the quick sort do, and is back once they have made the room instead.
+ */
+const ASIDE = ["words", "words hint", "words hint mood", "words hint ways", "words hint ways mood"];
+
+/*
  * And with cards to review she rises clear of the foot's own keys
  * (2026-12-29).
  *
- * The review key is the last thing under her, and the column ended where the
+ * The review key's card (the story and the quick sort are its lower half
+ * since 2027-01-01) is the last thing under her, and the column ended where the
  * foot begins or below the screen: measured at the two heights an iPhone gives
  * this page, its two ends lay under the pets' key and the capsules' pause on
  * the Home Screen, and in Safari a third of it was cut off by the screen's
  * edge. So she goes up by what is missing, as far as the date over her. Where
  * that is not enough (Safari's short screen, the largest text) today's five
  * words step aside, as they do for the tour, until the cards are done; then
- * she hardly has to rise. On the narrowest phone with the largest text the
- * line at the foot that says what a tap on her does goes as well.
+ * she hardly has to rise. On the narrowest phone, or with the largest text,
+ * the line at the foot that says what a tap on her does goes as well, and
+ * then what `ASIDE` lists: with a French review key on four lines, the card
+ * lay over the messages' key (2027-01-01).
  *
  * Worked out from the page's layout and never from where she is drawn, with
  * its own last answer taken back first, so it is right at once and nothing is
@@ -229,7 +239,7 @@ export function useRiseClearOfFoot(
 
     const measure = () => {
       frame = 0;
-      const key = stage.querySelector<HTMLElement>("[data-home-review]");
+      const key = stage.querySelector<HTMLElement>("[data-home-today]");
       if (busy() || !key || key.offsetHeight === 0) return;
 
       giveBack();
@@ -246,7 +256,7 @@ export function useRiseClearOfFoot(
         eye + BELOW_OFFSET + key.offsetTop + key.offsetHeight + FOOT_GAP - foot.getBoundingClientRect().top;
 
       let rise = missing();
-      for (const aside of ["words", "hint"]) {
+      for (const aside of ASIDE) {
         if (rise <= room) break;
         stage.dataset.homeFull = aside;
         rise = missing();
@@ -264,7 +274,7 @@ export function useRiseClearOfFoot(
        words and a line that wraps; the foot with who is waiting in it. */
     const observer =
       typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
-    const column = stage.querySelector("[data-home-review]")?.parentElement;
+    const column = stage.querySelector("[data-home-today]")?.parentElement;
     const foot = stage.querySelector("[data-home-foot]");
     if (column) observer?.observe(column);
     if (foot) observer?.observe(foot);

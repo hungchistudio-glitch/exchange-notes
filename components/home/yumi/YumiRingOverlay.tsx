@@ -23,6 +23,8 @@ import { useLexiconSearchSheet } from "@/contexts/LexiconSearchContext";
 import { useOptionalInterfaceMode } from "@/contexts/InterfaceModeContext";
 import type { CSSProperties, ReactNode } from "react";
 
+import TodaysWays from "@/components/home/TodaysWays";
+import type { TodaysWays as Ways } from "@/hooks/home/useTodaysWays";
 import PrecisionDial from "./PrecisionDial";
 import { leaseInlineStyles } from "@/lib/ui/inlineStyleLease";
 import {
@@ -532,6 +534,8 @@ export type YumiRingOverlayProps = {
     friendRequests: number;
     reviewDue: number;
   } | null;
+  /** What else today's words are good for: the story and the quick sort, in the review key's card. */
+  ways?: Ways | null;
   /**
    * The one control that comes back to this screen.
    *
@@ -575,7 +579,7 @@ function ReviewKey({ due }: { due: number }) {
   const [before, after = ""] = plural(due, locale, t.home.reviewKeyOne, t.home.reviewKeyOther, { count: "{count}" }).split("{count}");
   const pays = fill(t.home.reviewPays, { amount: ENERGY_PER_REVIEWED_WORD });
   return (
-    <Link href="/review" className={styles.reviewKey} data-home-notice="" data-home-review="">
+    <Link href="/review" className={styles.reviewKey} data-home-review="">
       <span className={styles.reviewWords}>
         <strong>
           {before}
@@ -637,6 +641,7 @@ export default function YumiRingOverlay({
   lines = null,
   meta = null,
   notices = null,
+  ways,
   field,
   children,
 }: YumiRingOverlayProps) {
@@ -2245,7 +2250,7 @@ export default function YumiRingOverlay({
             }}
           >
             {lines?.primary ? (
-              <p className={styles.voice}>{lines.primary}</p>
+              <p className={styles.voice} data-home-mood="">{lines.primary}</p>
             ) : null}
 
             {field ? (
@@ -2254,7 +2259,14 @@ export default function YumiRingOverlay({
               </div>
             ) : null}
 
-            {notices && notices.reviewDue > 0 ? <ReviewKey due={notices.reviewDue} /> : null}
+            {/* One card for what today's words ask: the review, and under it
+                the story and the quick sort (Chi, 2027-01-01). */}
+            {notices && (notices.reviewDue > 0 || ways) ? (
+              <div className={styles.today} data-home-notice="" data-home-today="">
+                {notices.reviewDue > 0 ? <ReviewKey due={notices.reviewDue} /> : null}
+                {ways ? <TodaysWays ways={ways} /> : null}
+              </div>
+            ) : null}
 
           </div>
         </div>

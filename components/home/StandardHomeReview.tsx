@@ -59,6 +59,9 @@ function ReviewSearch({ onAnswerChange }: { onAnswerChange: (value: boolean) => 
   </>;
 }
 
+/** What else the day's words are good for (Chi, 2027-01-01). */
+const WAYS = { story: { ready: false, words: 6 }, sort: 1124 };
+
 /** No account here: an answer pays what the database would, and is kept nowhere. */
 const saveNothing: SaveAnswer = async (word, grade) => ({ update: nextReview(word, grade), energy: 3 });
 
@@ -86,6 +89,7 @@ function StandardPreview({ library }: { library: DeckLibrary }) {
             onChooseDestination={destination => destination.action === "search" ? openSearch() : setSelected(destination.label)}
             meta={{ greeting: "Good afternoon", place: "New York", date: "Thu, October 1", time: "4:05 PM" }}
             notices={{ unread: 0, friendRequests: 0, reviewDue: 12 }}
+            ways={WAYS}
             field={({ onAnswerChange }) => <ReviewSearch onAnswerChange={onAnswerChange} />}
             lines={{ primary: fed.length ? `Yumi · ${fed.length} capsules` : "Yumi is curious.", secondary: "Preview" }}>
             <div data-yumi-figure style={{ position: "absolute", width: 144, height: 144, left: "calc(50% - 72px)", top: "calc(42svh - 72px)" }}>
@@ -111,7 +115,7 @@ function PreviewShell({ opening }: { opening: boolean }) {
   const { open: searchOpen, closeSearch } = useLexiconSearchSheet();
   const library = useReviewLibrary();
   return <>
-    <HomeHangyumiKey /><HomeShopKey /><HomeModePortal /><HomeWordYumiKey />{opening ? <HomeOpening review /> : null}{isCosmic ? <CommandDeck reviewDue={12} reviewLibrary={library} /> : <StandardPreview library={library} />}<ModeTransitionStage />
+    <HomeHangyumiKey /><HomeShopKey /><HomeModePortal /><HomeWordYumiKey />{opening ? <HomeOpening review /> : null}{isCosmic ? <CommandDeck reviewDue={12} reviewLibrary={library} reviewWays={WAYS} /> : <StandardPreview library={library} />}<ModeTransitionStage />
     {/* The tour's card over this home, as if on /home. Draws nothing unless
         this browser is mid-tour, so set `yumi-coach-step` (and
         `yumi-coach-track`) in localStorage to review a step. */}
