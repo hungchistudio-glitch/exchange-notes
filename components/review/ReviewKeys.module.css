@@ -67,6 +67,22 @@
 }
 .reveal:active { scale: 0.985; }
 
+/* Beside a question the key to turn the card over is the way out of it, not
+   the next step: words, where the bar would be. */
+.bar[data-quiet] {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+.giveUp {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
 .grades {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -92,6 +108,11 @@
 }
 .grade:disabled { opacity: 0.45; }
 .grade[data-picked] { opacity: 1; }
+/* The one the answer looks like: ringed in its own colour. */
+.grade[data-suggested] {
+  outline: 2px solid currentColor;
+  outline-offset: -1px;
+}
 
 .label {
   max-width: 100%;

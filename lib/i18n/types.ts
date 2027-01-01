@@ -2593,6 +2593,23 @@ export type TranslationDictionary = {
     };
     /** Over a round's keys while there is no signal. */
     keptOnPhone: string;
+    /** The ways a card asks its word (components/review/ways). */
+    ways: {
+      label: string;
+      names: { flip: string; listen: string; spell: string; blank: string };
+      ask: { listen: string; spell: string; blank: string };
+      show: string;
+      hear: string;
+      gap: string;
+      /** {letters}: the word so far, an underscore for each empty place. */
+      places: string;
+      letters: string;
+      /** {letter} */
+      takeBack: string;
+      suggested: string;
+      result: { first: string; later: string; wrong: string; shown: string };
+      instead: { fewWords: string; noVoice: string; noExample: string; tooLong: string };
+    };
     /** On its last screen, while answers wait to be sent. */
     keptUntilSignalOne: string;
     keptUntilSignal: string;

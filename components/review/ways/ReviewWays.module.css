@@ -1,0 +1,340 @@
+/*
+  The ways a review card asks its word (Chi, 2026-12-31: 翻牌｜聽音｜拼字｜填空).
+  Everything in rem, so it grows with the reader's text; both looks from the
+  app's own tokens.
+*/
+
+/* ── How to be asked ───────────────────────────────────────────────── */
+
+.chips {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.375rem;
+  margin-top: 1rem;
+}
+
+.chip {
+  position: relative;
+  min-width: 0;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.375rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card-ground, rgb(255 255 255 / 0.7));
+  color: var(--ink-soft);
+  font-size: min(0.875rem, 3.9vw);
+  font-weight: 600;
+  line-height: 1.2;
+  touch-action: manipulation;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+/* A thumb's height, whatever is drawn. */
+.chip::after {
+  content: "";
+  position: absolute;
+  inset: -0.25rem 0;
+}
+
+.chip[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--way-key, #0f1e36);
+  color: var(--way-on-key, #f5f9fe);
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .chips,
+:global(html[data-interface-mode="yumi-cosmic"]) .question {
+  --card-ground: var(--cosmic-surface-control);
+  --way-key: var(--cosmic-cyan);
+  --way-on-key: var(--cosmic-on-mint);
+}
+
+/* ── The card ──────────────────────────────────────────────────────── */
+
+.question {
+  --right: #0f7a5a;
+  --wrong: #b3372f;
+  --right-ground: rgb(16 122 90 / 0.1);
+  --capsule-cap: #c3dff6;
+  --capsule-body: #ffffff;
+  --capsule-ink: #14243c;
+  --capsule-shine: rgb(255 255 255 / 0.9);
+  --gap-line: #6f9bd8;
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .question {
+  --right: var(--cosmic-cyan-lit);
+  --wrong: var(--cosmic-violet-lit);
+  --right-ground: color-mix(in srgb, var(--cosmic-cyan) 14%, transparent);
+  --capsule-cap: color-mix(in srgb, var(--cosmic-cyan) 38%, var(--cosmic-surface-control));
+  --capsule-body: var(--cosmic-surface-control);
+  --capsule-ink: var(--cosmic-ink);
+  --capsule-shine: color-mix(in srgb, var(--cosmic-ink) 30%, transparent);
+  --gap-line: var(--cosmic-cyan);
+}
+
+.instead {
+  margin: 0 0 0.625rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.asked {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.heading {
+  margin: 0;
+  outline: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+/* ── Heard ─────────────────────────────────────────────────────────── */
+
+.sound {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 5rem;
+  height: 5rem;
+  margin: 1rem auto 1.125rem;
+  border-radius: 999px;
+  background: var(--way-key, #0f1e36);
+  color: var(--way-on-key, #f5f9fe);
+  touch-action: manipulation;
+  transition: scale 160ms var(--ease-out, ease-out);
+}
+.sound:active { scale: 0.96; }
+
+/* The sound going out, while there is one. */
+.sound::before,
+.sound::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--way-key, #0f1e36);
+  border-radius: inherit;
+  opacity: 0;
+}
+
+.silent {
+  margin: -0.5rem 0 0.75rem;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.choices {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.choice {
+  min-height: 3rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--card-ground, #ffffff);
+  text-align: start;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+  transition: opacity 200ms ease, border-color 200ms ease, background-color 200ms ease;
+}
+
+.choice[data-review-choice="right"] {
+  border-color: var(--right);
+  background: var(--right-ground);
+  color: var(--right);
+}
+.choice[data-review-choice="wrong"] {
+  border-color: var(--wrong);
+  color: var(--wrong);
+}
+.choice[data-review-choice="other"] { opacity: 0.45; }
+
+/* ── Spelled ───────────────────────────────────────────────────────── */
+
+.sentence {
+  margin: 0.75rem 0 0;
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.55;
+  overflow-wrap: break-word;
+}
+
+.gap {
+  display: inline-block;
+  min-width: 5.5rem;
+  margin-inline: 0.125rem;
+  border-bottom: 2px solid var(--gap-line);
+  text-align: center;
+  line-height: 1.2;
+}
+.gap[data-filled] {
+  color: var(--right);
+  font-weight: 700;
+}
+
+.meaning {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+.meaningAlone {
+  margin: 0.75rem 0 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.places {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.3125rem;
+  margin-top: 1.25rem;
+}
+.places[data-wide="words"] { flex-wrap: wrap; row-gap: 0.5rem; }
+
+.place {
+  position: relative;
+  flex: 0 1 2.125rem;
+  min-width: 0;
+  height: 2.5rem;
+  border-bottom: 2px solid color-mix(in srgb, currentColor 34%, transparent);
+  font-size: min(1.5rem, calc(68vw / var(--places, 8)));
+  font-weight: 700;
+  line-height: 1;
+  touch-action: manipulation;
+}
+.places[data-wide] .place { font-size: 1.125rem; }
+.places[data-wide="words"] .place {
+  flex: 0 0 auto;
+  min-width: 3.25rem;
+  padding-inline: 0.375rem;
+}
+.places[data-wide="pieces"] .place { flex: 0 1 3.25rem; }
+.place > span { display: inline-block; }
+.place[data-full] { border-bottom-color: currentColor; }
+.place[data-out] { color: var(--wrong); }
+.spell[data-said="right"] .place { color: var(--right); }
+
+.written {
+  flex: none;
+  padding-bottom: 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.written[data-space] { width: 0.5rem; }
+
+.tray {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 0.375rem;
+  margin-top: 1rem;
+}
+
+/* What is pressed, clear of the key at the foot of the screen. */
+.tray,
+.choices { scroll-margin-bottom: 7rem; }
+
+/*
+  A letter capsule: a clear ice cap on a white body, as the ones on the
+  homes are (lib/home/capsules3d.ts), flat enough to draw a dozen of. Taken,
+  its place in the tray stays, so the others do not move under the thumb.
+*/
+.capsule {
+  position: relative;
+  min-width: 2.875rem;
+  height: 2.625rem;
+  padding: 0;
+  touch-action: manipulation;
+}
+
+.capsule > span {
+  display: grid;
+  place-items: center;
+  height: 2.125rem;
+  padding-inline: 0.375rem;
+  border-radius: 999px;
+  position: relative;
+  background: linear-gradient(to right, var(--capsule-cap) 50%, var(--capsule-body) 50%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--capsule-ink) 14%, transparent),
+    0 1px 2px color-mix(in srgb, var(--capsule-ink) 14%, transparent),
+    0 5px 10px -5px color-mix(in srgb, var(--capsule-ink) 38%, transparent);
+  color: var(--capsule-ink);
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1;
+  transition: scale 140ms var(--ease-out, ease-out);
+}
+/* The light along its top, round at both ends as it is. */
+.capsule > span::before {
+  content: "";
+  position: absolute;
+  inset: 3px 0.5rem auto;
+  height: 34%;
+  border-radius: inherit;
+  background: linear-gradient(to bottom, var(--capsule-shine), transparent);
+  pointer-events: none;
+}
+.tray[data-wide] .capsule > span { padding-inline: 1rem; font-size: 1.0625rem; }
+.capsule:active > span { scale: 0.94; }
+.capsule:disabled > span { opacity: 0.16; box-shadow: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .question { animation: asked 260ms cubic-bezier(0, 0, 0.2, 1) backwards; }
+
+  .sound[data-playing]::before { animation: goingOut 1.5s ease-out infinite; }
+  .sound[data-playing]::after { animation: goingOut 1.5s ease-out 0.5s infinite; }
+
+  .choice[data-review-choice="wrong"],
+  .spell[data-said="wrong"] .places { animation: not 380ms ease-in-out; }
+
+  .spell[data-said="right"] .place > span { animation: there 420ms cubic-bezier(0.2, 0.9, 0.25, 1) backwards; }
+}
+
+@keyframes asked {
+  from { opacity: 0; transform: translateY(0.375rem); }
+}
+
+@keyframes goingOut {
+  from { opacity: 0.55; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.5); }
+}
+
+@keyframes not {
+  20%, 60% { transform: translateX(-5px); }
+  40%, 80% { transform: translateX(5px); }
+}
+
+@keyframes there {
+  40% { transform: translateY(-0.3rem); }
+}
+
+/* A small screen: the sentence gives way before the capsules do. */
+@media (max-height: 43rem) {
+  .sentence { font-size: 1.125rem; margin-top: 0.5rem; }
+  .meaning { font-size: 0.8125rem; line-height: 1.5; margin-top: 0.375rem; }
+  .meaningAlone { font-size: 1.5rem; margin-top: 0.5rem; }
+  .places { margin-top: 0.875rem; }
+  .tray { margin-top: 1rem; }
+  .sound { width: 4.25rem; height: 4.25rem; margin-block: 0.75rem 0.875rem; }
+  .choice { min-height: 2.75rem; }
+}
