@@ -16,6 +16,7 @@ import ReviewKeys from "@/components/review/ReviewKeys";
 import ReviewQuestion from "@/components/review/ways/ReviewQuestion";
 import WayChips from "@/components/review/ways/WayChips";
 import useCardMotion, { NEXT_CARD, TURN_OVER } from "@/components/review/useCardMotion";
+import StoryDoor from "@/components/story/StoryDoor";
 import { useInterfaceMode } from "@/contexts/InterfaceModeContext";
 import { useOptionalVocabulary } from "@/contexts/VocabularyContext";
 import FirstWordCard from "@/components/vocabulary/FirstWordCard";
@@ -1115,6 +1116,9 @@ export default function ReviewPage() {
                 </span>
               </div>
             </button>
+
+            {/* A short story out of the same words (Chi, 2026-12-31: 今天的小故事). */}
+            {!loading && !scopeRequested ? <StoryDoor words={{ due: dueWords, all: allWords, met: metToday }} href={`/review/story?from=${recapFromReview(door)}`} /> : null}
 
             {/* More new words than a day brings out: the reader may know many of them already. */}
             {!loading && unsorted > NEW_A_DAY ? (

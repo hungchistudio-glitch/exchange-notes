@@ -63,6 +63,8 @@ const ACCOUNT_STORAGE_KEYS = [
   "exchange-notes:examples-asked",
   /** lib/journey/journey — how far this account's first seven days have come. */
   "exchange-notes:journey",
+  /** lib/story/todaysStory — the day's story, for reading with no signal. */
+  "exchange-notes:story",
   /** lib/supabase/deviceUser — whose copy this device holds. */
   "exchange-notes:device-user",
 ] as const;

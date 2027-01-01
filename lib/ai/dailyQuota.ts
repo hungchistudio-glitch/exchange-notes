@@ -106,7 +106,9 @@ export type AiOperation =
   /** IPA model call after the shared pronunciation cache misses. */
   | "phonetic_transcription"
   /** /api/hello — one word put into the five languages for a Yumi hello. */
-  | "hello_sense";
+  | "hello_sense"
+  /** /api/story — the day's short story out of the words due (Chi, 2026-12-31). */
+  | "daily_story";
 
 type Window = { count: number; resetsAt: number };
 
