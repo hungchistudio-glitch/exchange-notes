@@ -2850,6 +2850,7 @@ export type TranslationDictionary = {
       title: string;
       fine: string;
       backup: string;
+      uncopied: string;
       fell: string;
       reminders: string;
       news: string;

@@ -107,6 +107,20 @@ begin
  s := public.care_for_yumi_pet('pal-fox', 'stroke', null, v_today + 9);
  perform pg_temp.check(not (s ->> 'closer')::boolean, 'not next week');
 
+ -- Days with no signal, told in order once there is one: each is a step (*_yumi_pet_care_told_late.sql).
+ update private.yumi_pet_care set stroked_on = v_today - 5, helped_on = v_today - 5 where user_id = a;
+ perform public.care_for_yumi_pet('pal-fox', 'stroke', null, v_today - 3);
+ perform public.care_for_yumi_pet('pal-fox', 'stroke', null, v_today - 3);
+ perform public.care_for_yumi_pet('pal-fox', 'help', 'towel', v_today - 2);
+ perform public.care_for_yumi_pet('pal-fox', 'stroke', null, v_today - 2);
+ s := public.care_for_yumi_pet('pal-fox', 'stroke', null);
+ perform pg_temp.check((s -> 'care' -> 'pets' -> 'pal-fox' ->> 'bond')::int = 13 and (s -> 'care' -> 'pets' -> 'pal-fox' ->> 'stroked')::date = v_today, 'four steps for three days, and it never goes back');
+ s := public.care_for_yumi_pet('pal-fox', 'stroke', null, v_today - 2);
+ perform pg_temp.check(not (s ->> 'closer')::boolean, 'a day already passed is not counted again');
+ s := public.care_for_yumi_pet('pal-fox', 'help', 'comb', v_today - 40);
+ perform pg_temp.check((s -> 'care' -> 'pets' -> 'pal-fox' ->> 'helped')::date = v_today, 'last month is today');
+ perform pg_temp.check(not has_function_privilege('authenticated', 'private.yumi_deed_day(uuid,date)', 'execute'), 'nobody asks it');
+
  -- Another reader's are another's.
  perform set_config('request.jwt.claim.sub', b::text, true);
  perform pg_temp.check(private.get_yumi_wardrobe() -> 'care' -> 'pets' = '{}'::jsonb, 'b sees none of it');

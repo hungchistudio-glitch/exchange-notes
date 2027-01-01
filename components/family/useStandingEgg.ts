@@ -11,6 +11,19 @@ import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 /** Where it stands, to her right, and how tall it is: in her radii. */
 const STANDS_AT = 1.55, STANDS_TALL = 1.2;
 
+/* Her scene has one place beside her, and the two hand it over within one
+   frame: as the last word goes in, the ready egg is stood there, and then the
+   one in care is taken away. It took the ready one with it, and the tour asked
+   for a tap on an egg that was gone until the page was opened again
+   (2027-01-01). So whoever stood one there last is known, and nobody takes
+   away another's. */
+const stoodBy = new WeakMap<YumiSceneHandle, object>();
+function takeAway(handle: YumiSceneHandle, by: object) {
+  if (stoodBy.get(handle) !== by) return;
+  stoodBy.delete(handle);
+  handle.setBeside?.(null);
+}
+
 export type StandingEgg = {
   keyRef: RefObject<HTMLButtonElement | null>;
   /** The layer her canvas is in, once her scene has the egg: the key goes in it. */
@@ -51,9 +64,15 @@ export function useStandingEgg({ standing, shown, scene, size = 1, onPress }: {
       const handle = scene?.() ?? null;
       // Her scene is not here yet (the homes make it after their parts mount); not waited for past a moment.
       if (!handle?.setBeside) { if (performance.now() < until) frame = requestAnimationFrame(step); return; }
+      if (!want) {
+        takeAway(placed.handle ?? handle, placed);
+        placed.handle = null;
+        setInScene(null);
+        return;
+      }
       placed.handle = handle;
+      stoodBy.set(handle, placed);
       handle.setBeside(want);
-      if (!want) { placed.handle = null; setInScene(null); return; }
       // Her photo has room for the egg and nothing to draw it with: its picture, at once.
       if (handle.still) { setNoScene(true); return; }
       if (!shown) return;
@@ -68,7 +87,7 @@ export function useStandingEgg({ standing, shown, scene, size = 1, onPress }: {
   }, [scene, standing, shown, size, placed]);
   // Gone with the home: nothing is left standing in a scene that is parked.
   useEffect(() => () => {
-    try { placed.handle?.setBeside?.(null); } catch { /* A scene already disposed has nothing left to take. */ }
+    try { if (placed.handle) takeAway(placed.handle, placed); } catch { /* A scene already disposed has nothing left to take. */ }
   }, [placed]);
 
   /* Laid over the egg wherever the scene drew it this frame: she floats, and

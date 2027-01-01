@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fillLanguage } from "@/lib/i18n/format";
+import { fill, fillLanguage } from "@/lib/i18n/format";
 import { getLanguageName } from "@/lib/languages";
 import es from "@/lib/i18n/es";
 import fr from "@/lib/i18n/fr";
@@ -57,5 +57,28 @@ describe("a language named inside a sentence", () => {
     };
     for (const [name, dictionary] of Object.entries(dictionaries)) walk(dictionary, name);
     expect(offenders).toEqual([]);
+  });
+});
+
+describe("a Korean particle", () => {
+  it.each([
+    ["{word}을(를) 추가", "곰", "곰을 추가"],
+    ["{word}을(를) 추가", "여우", "여우를 추가"],
+    ["‘{word}’이(가) 없어요", "물", "‘물’이 없어요"],
+    ["{word}은(는) 이미 있어요", "사과", "사과는 이미 있어요"],
+    ["{word}와(과) 예문", "책", "책과 예문"],
+    ["{word}와(과) 예문", "나무", "나무와 예문"],
+    ["{word}(으)로 나와요", "한국어", "한국어로 나와요"],
+    ["{word}(으)로 저장됨", "연필", "연필로 저장됨"],
+    ["{word}(으)로 저장됨", "집", "집으로 저장됨"],
+    ["{word}은(는) 3보다", "7", "7은 3보다"],
+    ["{word}이(가) 있어요", "2", "2가 있어요"],
+  ])("%s with %s", (template, word, said) => {
+    expect(fill(template, { word })).toBe(said);
+  });
+
+  it("keeps both after a word whose sound cannot be read off it", () => {
+    expect(fill("{word}을(를) 추가", { word: "bella" })).toBe("bella을(를) 추가");
+    expect(fill("{word}을(를) 추가", {})).toBe("{word}을(를) 추가");
   });
 });

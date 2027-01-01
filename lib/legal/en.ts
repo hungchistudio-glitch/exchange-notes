@@ -36,7 +36,7 @@ const legal: LegalCopy = {
           "Your profile: display name, Exchange ID, profile photo, native and learning languages, and app preferences such as interface language, mode and daily goal.",
           "Notes and vocabulary: words, translations, examples, notes, sources, tags, pictures you save with them, collections and review history.",
           "Messages and sharing: messages, attachments and words you send, notes you share, invitations you make with Yumi, friend requests and friendships.",
-          "Learning and Yumi: pronunciation scores (we keep scores, not recordings), review results, Yumi’s state, energy capsules and the items she wears.",
+          "Learning and Yumi: pronunciation scores (we keep scores, not recordings), review results, Yumi’s state, energy capsules and the items she wears, the names you give her pets, how you look after them and the postcards they bring, and the day’s short story.",
           "Reports and blocks: what you report to us and the note you add, which only the app’s team reads, and the list of people you have blocked, which only you can see.",
         ],
       },
@@ -67,6 +67,7 @@ const legal: LegalCopy = {
         title: "AI features and Google Gemini",
         body: [
           "Features such as recognising objects and menus, translating, explaining words, notes and messages, voice lookup and Yumi’s interpretations send the relevant text, note context, image or audio from our server to Google’s Gemini API. Some camera recognition runs entirely on your device and sends nothing. Speech recognition in your browser or operating system may be handled by Apple, Google or another provider under their own terms.",
+          "When you open the day’s short story, up to six of your saved words that are due for review, with their meanings, are sent to Gemini to write it. The names you give Yumi’s pets are never sent. Stories more than a week old are deleted when a new one is written.",
           "When a word you’ve saved has no translation in one of your languages, or no example sentence, the app sends that word in the background, with its meanings, its part of speech and any examples it already has, so that AI can fill in what’s missing.",
           "AI doesn’t read a friend’s messages on its own. When you ask Yumi what a message means, that message and up to five before it are sent; when you ask for help with a reply, up to seven before it. Her explanation of a message is kept with your account, so that the same message isn’t sent twice.",
           "Exchange Notes currently uses Gemini’s unpaid tier. Under Google’s terms for unpaid services, Google may use the content it receives, and the responses it generates, to provide, improve and develop its products and machine-learning technologies, and human reviewers may read, annotate and process it. Please don’t send sensitive information — such as health details, identity documents, passwords, financial data or private details about other people — to AI features.",

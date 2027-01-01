@@ -2786,6 +2786,7 @@ const french: TranslationDictionary = {
       title: "Quelque chose demande votre attention",
       fine: "Tout fonctionne.",
       backup: "Aucune copie n’a été faite la nuit dernière",
+      uncopied: "Aucune copie n’a encore été faite : créez votre clé de restauration dans « {tab} »",
       fell: "La copie de la nuit dernière contient bien moins que la précédente",
       reminders: "Les rappels ne partent pas à l’heure",
       news: "Actualités de la nuit dernière : seulement {count}",

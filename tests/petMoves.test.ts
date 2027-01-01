@@ -73,6 +73,20 @@ describe("Moves", () => {
       }
     }
   });
+  it("one on her ring dozes where it lies, and does not fall over on a floor it has not got", () => {
+    const pose = {} as Pose;
+    let asleep = 1;
+    for (let k = 0; k <= 1; k += 0.01) {
+      moveAt("doze", k, k * 4, pose, false, true);
+      expect(Math.abs(pose.rz)).toBeLessThan(0.2);
+      expect(Math.abs(pose.y)).toBeLessThan(0.25);
+      expect(pose.tall).toBeGreaterThan(0.8);
+      asleep = Math.min(asleep, pose.awake);
+    }
+    expect(asleep).toBeLessThan(0.05);
+    moveAt("doze", 1, 4, pose, false, true);
+    expect(Math.abs(pose.rx) + Math.abs(pose.rz) + Math.abs(pose.y) + Math.abs(pose.tall - 1)).toBeLessThan(0.03);
+  });
   it("the seven the bond teaches are all there, and a mood is small and awake", () => {
     for (const move of MOVES) expect(ALL).toContain(move);
     const pose = rest({} as Pose);

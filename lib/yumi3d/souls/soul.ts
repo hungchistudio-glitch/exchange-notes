@@ -595,7 +595,7 @@ export class Soul {
   private readonly pose: Pose = atRest({} as Pose);
   private readonly under: Pose = atRest({} as Pose);
   /* What the pose was laid on, to be taken off before its soul moves it anew. */
-  private bodies: Array<{ part: THREE.Object3D; middle: THREE.Vector3; foot: number; top: number; half: number; hung: boolean; p: THREE.Vector3; q: THREE.Quaternion; s: THREE.Vector3 }> | null = null;
+  private bodies: Array<{ part: THREE.Object3D; middle: THREE.Vector3; foot: number; top: number; half: number; hung: boolean; perched: boolean; p: THREE.Vector3; q: THREE.Quaternion; s: THREE.Vector3 }> | null = null;
   private posed = false;
   private posedRest = 0;
 
@@ -609,7 +609,7 @@ export class Soul {
     if (this.blissNow < 0.004 && !this.strokeWanted) this.blissNow = 0;
     if (!this.move && !this.mood && !this.blissNow) return false;
     const bodies = (this.bodies ??= this.findBodies());
-    if (this.move) moveAt(this.move, (t - this.movedAt) / MOVE_SECONDS[this.move], t, pose, bodies[0]?.hung);
+    if (this.move) moveAt(this.move, (t - this.movedAt) / MOVE_SECONDS[this.move], t, pose, bodies[0]?.hung, bodies[0]?.perched);
     else atRest(pose);
     if (this.mood) {
       moodAt(this.mood, t, under);
@@ -652,7 +652,7 @@ export class Soul {
       if (box.isEmpty()) box.setFromCenterAndSize(part.position, new THREE.Vector3(0.6, 0.6, 0.6));
       const size = box.getSize(new THREE.Vector3());
       return {
-        part, middle: box.getCenter(new THREE.Vector3()), foot: box.min.y, top: box.max.y, half: Math.min(size.x, size.y) / 2, hung: this.hangs(part),
+        part, middle: box.getCenter(new THREE.Vector3()), foot: box.min.y, top: box.max.y, half: Math.min(size.x, size.y) / 2, hung: this.hangs(part), perched: this.perches(part),
         p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(),
       };
     });
@@ -663,6 +663,15 @@ export class Soul {
     for (let at: THREE.Object3D | null = part; at; at = at.parent) {
       if (at.userData.lifeHang) return true;
       if (this.piece.roots.includes(at)) break;
+    }
+    return false;
+  }
+
+  /** Along the top of her ring (forms/crystal.ts, onRing). */
+  private perches(part: THREE.Object3D) {
+    for (let at: THREE.Object3D | null = part; at; at = at.parent) {
+      const place = at.userData.place as { kind?: string } | undefined;
+      if (place) return place.kind === "ring";
     }
     return false;
   }

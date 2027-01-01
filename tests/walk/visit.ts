@@ -64,7 +64,7 @@ export const blanked = Object.fromEntries([".env", ".env.local", ".env.productio
 
 export type Browser = Awaited<ReturnType<typeof openBrowser>>;
 export type Visit = Tab & { heard: string[] };
-export type Manner = { width?: number; height?: number; /** Which step of the tour they are on; past the last one unless said. */ step?: number };
+export type Manner = { width?: number; height?: number; density?: number; /** Which step of the tour they are on; past the last one unless said. */ step?: number };
 
 export async function visit(browser: Browser, who: Reader | null, { language, look }: { language: Language; look: Look }, path: string, { step = MARKS.step, ...screen }: Manner = {}): Promise<Visit> {
   const tab = await browser.tab(screen);

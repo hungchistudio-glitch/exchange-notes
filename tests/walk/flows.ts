@@ -2,7 +2,7 @@ import type { PGlite } from "@electric-sql/pglite";
 
 import { sleep } from "./browser.ts";
 import { arrived, atHand } from "./look.ts";
-import { BEGINNERS, HATCHERS, LANGUAGES, LOOKS, NEWCOMERS, READERS, oneOf, samplesOf, type Look, type Reader } from "./readers.ts";
+import { BEGINNERS, HATCHERS, HATCHER_IN_3D, LANGUAGES, LOOKS, NEWCOMERS, READERS, oneOf, samplesOf, type Look, type Reader } from "./readers.ts";
 import { APP, type Manner, type Visit } from "./visit.ts";
 
 /* =========================================================
@@ -18,7 +18,7 @@ import { APP, type Manner, type Visit } from "./visit.ts";
    where the reader's thumb is.
    ========================================================= */
 
-export type Place = { db: PGlite; /** On a phone, unless said. */ visit: (who: Reader, path: string, manner?: Manner & { computer?: boolean }) => Promise<Visit> };
+export type Place = { db: PGlite; /** On a phone, unless said; with no 3D, unless said. */ visit: (who: Reader, path: string, manner?: Manner & { computer?: boolean; solid?: boolean }) => Promise<Visit> };
 export type Flow = { name: string; play: (place: Place) => Promise<string[]> };
 
 /** Asks until there is an answer. */
@@ -152,6 +152,34 @@ const hatched: Flow[] = HATCHERS.map((who) => ({
     return wrong;
   },
 }));
+
+/* The same egg where she is drawn in 3D, as on every reader's phone. The one
+   in the page and the one in the scene change places as the last word goes
+   in, and the one that left took the other away with it: a full egg that
+   nobody saw, and every check was green, since the browser of this walk draws
+   no 3D (until 2027-01-01). Drawn by the processor her scene takes half a
+   minute to come, and until then the egg is a picture, which was never gone:
+   nothing is kept before it stands in the scene. No more than this is done. */
+const hatchedIn3D: Flow = {
+  name: "the first egg is there to open, in 3D",
+  async play({ db, visit }) {
+    const who = HATCHER_IN_3D;
+    const tab = await visit(who, "/home", { step: 0, solid: true });
+    const inHerScene = (egg: string) => there(tab, `:has(> canvas) > ${egg}`);
+    await until("the egg in her scene", () => inHerScene("[data-in-care]"), 180);
+    for (const word of [1, 2, 3]) {
+      await until("a word to keep", () => there(tab, "[data-coach-word]:not([data-state])"), 60);
+      await tapOn(tab, "[data-coach-word]:not([data-state])");
+      await until(`word ${word} in the library`, async () => (await count(db, "select count(*)::int as n from public.vocabulary_items where user_id = $1", [who.id])) === word, 60);
+    }
+    // Long enough for the two to have changed places.
+    await sleep(4000);
+    await until("the full egg, seen", () => inHerScene("[data-coach-target=egg]"), 60);
+    await tapOn(tab, "[data-coach-target=egg]");
+    await until("who was in it", () => there(tab, "[data-collection=companion]"), 60);
+    return [];
+  },
+};
 
 /* One of those beside her has a small thing today (Chi, 2026-12-31:
    今天的小狀況). Helped, the account knows, and nothing is left over its head
@@ -616,4 +644,4 @@ const onAComputer: Flow = {
   },
 };
 
-export const FLOWS: Flow[] = [...setUps, throughTheSetUp, ...homesAtHand, ...hatched, ...lentAHand, ...aCard, ...keptWords, ...fed, ...startInView, reviewed, spelled, ...readThrough, ...sortedByThumb, keptFromAnInvitation, said, atTheNewest, veiled, halfWay, grown, inHerRoom, onAComputer];
+export const FLOWS: Flow[] = [...setUps, throughTheSetUp, ...homesAtHand, ...hatched, hatchedIn3D, ...lentAHand, ...aCard, ...keptWords, ...fed, ...startInView, reviewed, spelled, ...readThrough, ...sortedByThumb, keptFromAnInvitation, said, atTheNewest, veiled, halfWay, grown, inHerRoom, onAComputer];

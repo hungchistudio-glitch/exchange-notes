@@ -8,6 +8,7 @@ import useDisplayLanguages from "@/hooks/useDisplayLanguages";
 import useReducedMotion from "@/hooks/useReducedMotion";
 import { homeAgain, MISSED_DAYS } from "@/lib/home/lastHome";
 import { fill } from "@/lib/i18n/format";
+import { keepCarePictures } from "@/lib/shop/carePictures";
 import { shopItem } from "@/lib/shop/catalog";
 import { sentence } from "@/lib/shop/companionCollection";
 import { useFamily } from "@/lib/shop/family";
@@ -77,6 +78,7 @@ export default function HomeCare({ beside, resting, scene, shown, onHelp }: {
     const timer = window.setTimeout(() => {
       const { rain, snow } = soulWorld();
       chooseDayThing(theirs.split(","), { hour: new Date().getHours(), rain, snow });
+      keepCarePictures();
     }, SETTLED);
     return () => window.clearTimeout(timer);
   }, [known, shown, theirs]);

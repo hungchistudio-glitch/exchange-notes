@@ -3,7 +3,16 @@
 const CACHE_NAME = "exchange-notes-v6";
 const OFFLINE_URL = "/offline.html";
 const CORE_ASSETS = [OFFLINE_URL];
-const SAFE_ASSET_PREFIXES = ["/_next/static/", "/brand/", "/audio/", "/shop-thumbs/", "/landing-pets/", "/skins/", "/pet-shadows/"];
+/*
+ * Answered from the device first, and kept as they are first seen: a picture
+ * drawn again under one of these needs a new name or a new `?v=`. Looking
+ * after the little ones works with no signal, so what it is drawn with is
+ * here too (2027-01-01: the towel and the postcards were missing).
+ */
+const SAFE_ASSET_PREFIXES = [
+  "/_next/static/", "/brand/", "/audio/", "/shop-thumbs/", "/landing-pets/", "/skins/", "/pet-shadows/",
+  "/pets/", "/pet-care/", "/postcards/", "/egg-shell.webp",
+];
 
 /*
  * The camera's on-device runtime (public/mediapipe), answered from the

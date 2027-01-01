@@ -484,114 +484,115 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve, he
 
       <div ref={heartsRef} className={`${care.layer} ${care.hearts}`} aria-hidden="true" />
       <div ref={setCareLayer} className={care.layer} />
-      {told && !leaving && !book && <p key={`told:${told.n}`} className={care.told} data-hint={told.hint || undefined} role="status">{told.text}</p>}
-
-      <div className={styles.panel} inert={book || cards}>
-        {/* A little one is called what its form is (Chi, 2026-12-13: 形態名稱), or by the name it was given (2026-12-31). */}
-        <div className={showing === "all" ? care.titled : "sr-only"}>
-          <h2 id={nameId} className={styles.name} key={`${item.id}@${one ? shownStage : 0}:${ownName ?? ""}`}>{one ? ownName ?? formName(item.id, shownStage, language) : item.names[language]}</h2>
-          {one && keeps.known && showing === "all" && (
-            <button type="button" className={care.rename} aria-label={ownName ? petCopy.renameKey : petCopy.nameKey} onClick={() => setView("name")}>
-              <Pencil size={16} strokeWidth={2} aria-hidden="true" />
-            </button>
+      <div className={styles.foot}>
+        {told && !leaving && !book && <p key={`told:${told.n}`} className={care.told} data-hint={told.hint || undefined} role="status">{told.text}</p>}
+        <div className={styles.panel} inert={book || cards}>
+          {/* A little one is called what its form is (Chi, 2026-12-13: 形態名稱), or by the name it was given (2026-12-31). */}
+          <div className={showing === "all" ? care.titled : "sr-only"}>
+            <h2 id={nameId} className={styles.name} key={`${item.id}@${one ? shownStage : 0}:${ownName ?? ""}`}>{one ? ownName ?? formName(item.id, shownStage, language) : item.names[language]}</h2>
+            {one && keeps.known && showing === "all" && (
+              <button type="button" className={care.rename} aria-label={ownName ? petCopy.renameKey : petCopy.nameKey} onClick={() => setView("name")}>
+                <Pencil size={16} strokeWidth={2} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+          {one && showing !== "all" ? (
+            <Suspense fallback={null}>
+              {showing === "moves" && <PetMoves care={careOf(keeps, item.id)} onPerform={perform} onStroke={petting.byItself} onBack={() => setView("all")} />}
+              {showing === "name" && (
+                <PetName pet={item.id} name={ownName} onBack={() => setView("all")} onNamed={name => {
+                  setView("all");
+                  if (name) { tell(fill(petCopy.nameLoved, { name })); glad(); }
+                }} />
+              )}
+              {showing === "help" && helpKind && (
+                <PetHelp
+                  key={helpKind}
+                  pet={item.id}
+                  kind={helpKind}
+                  scene={() => lentRef.current?.handle ?? null}
+                  layer={careLayer}
+                  onHelped={() => cared("help", SITUATION[helpKind].tool)}
+                  onSyllable={(strength, mouth) => lentRef.current?.handle.speakPiece?.(item.id, strength, mouth)}
+                  onGlad={() => setJoy(count => count + 1)}
+                  onKept={kept}
+                  onBack={() => setView("all")}
+                />
+              )}
+            </Suspense>
+          ) : one ? (
+            <>
+              <p className={styles.days}>
+                {ownName && <span>{formName(item.id, shownStage, language)}</span>}
+                <span>{days === 1 ? copy.dayOne : fill(copy.day, { count: number(days) })}</span>
+                {!ownName && <span>{plural(one.words, locale, copy.wordsOne, copy.wordsOther, { count: number(one.words) })}</span>}
+                {one.reviewed && !ownName ? <span>{plural(one.reviewed, locale, copy.reviewedOne, copy.reviewedOther, { count: number(one.reviewed) })}</span> : null}
+              </p>
+              {favor && <Favor kind={favor} onHelp={() => { setHelpKind(favor); setView("help"); }} />}
+              {/* Its five forms, the way to the next filling as it grows, and
+                  the next one a shadow of what it becomes (Chi, 2026-12-13). */}
+              {(!favor || ready) && <div className={styles.growth}>
+                <ol className={styles.ladder} aria-label={copy.formsLabel}>
+                  {copy.stages.map((label, i) => {
+                    const step = i < shownStage ? "past" : i === shownStage ? "now" : i === shownStage + 1 ? "next" : "later";
+                    const reach = i <= shownStage ? 1 : step === "next" ? Math.min(1, (grownBy - from) / (GROWS_AT[shownStage as 0 | 1 | 2 | 3] - from)) : 0;
+                    return (
+                      <li key={label} data-step={step} aria-current={step === "now" ? "step" : undefined} style={{ "--reach": reach } as CSSProperties}>
+                        <span className={styles.rung} aria-hidden="true">
+                          {step === "next" && shadowUrl && <i className={styles.shadow} style={{ maskImage: `url(${shadowUrl})`, WebkitMaskImage: `url(${shadowUrl})` }} />}
+                        </span>
+                        <span className={styles.rungName}>{label}</span>
+                        {step === "next" && <span className="sr-only">{copy.nextForm}</span>}
+                      </li>
+                    );
+                  })}
+                </ol>
+                <span>{growLine ?? copy.grown}</span>
+                {/* Reviewing feeds it too (Chi, 2026-12-28). */}
+                {left !== null && <small className={styles.growsBy}>{fill(copy.growsByReview, { count: number(REVIEWS_A_WORD) })}</small>}
+                {/* The database has counted them too: it may evolve now. */}
+                {ready && onEvolve && stageOf(growthOf(one)) > stage && (
+                  <button type="button" className={styles.evolveKey} style={{ "--element": ELEMENT_ACCENT[element], "--element-day": ELEMENT_DAY[element] } as CSSProperties} onClick={() => onEvolve(item.id)}>{copy.evolveKey}</button>
+                )}
+              </div>}
+              {/* The word it is asking first, under it the wish in one row and the
+                  way into its diary (Chi, 2026-12-11: A). */}
+              <CompanionWord
+                key={item.id}
+                ref={wordRef}
+                pet={item.id}
+                stage={stage}
+                name={called}
+                growth={growLine}
+                onSay={call => {
+                  lentRef.current?.handle.attendPiece?.(item.id);
+                  // A new word: it greets the reader first, as its call plays.
+                  if (call) lentRef.current?.handle.greetPiece?.(item.id);
+                }}
+                onSyllable={(strength, mouth) => lentRef.current?.handle.speakPiece?.(item.id, strength, mouth)}
+                onAttend={attend}
+                onGlad={glad}
+                onKind={kind}
+                onKept={kept}
+              />
+              <PetWish key={`wish:${item.id}`} pet={item.id} stage={stage} name={called} growth={growLine} onSyllable={(strength, mouth) => lentRef.current?.handle.speakPiece?.(item.id, strength, mouth)} onGlad={glad} onKept={kept} />
+              {keeps.known
+                ? <PetDoors key={`doors:${item.id}`} pet={item.id} diaryOpen={book} diaryRef={diaryKeyRef} movesRef={movesKeyRef} onMoves={() => setView("moves")} onCards={openCards} onDiary={() => setBook(true)} />
+                : <DiaryKey ref={diaryKeyRef} key={`diary:${item.id}`} pet={item.id} open={book} onOpen={() => setBook(true)} />}
+            </>
+          ) : <p className={styles.hint}>{sentence(copy.lookHint)}</p>}
+          {pieces.length > 1 && showing === "all" && (
+            <ul className={styles.pieces} aria-label={copy.pieces}>
+              {pieces.map(id => (
+                <li key={id}>
+                  <button ref={id === shown ? shownKeyRef : undefined} type="button" aria-pressed={id === shown} aria-label={shopItem(id)!.names[language]} onClick={() => { setShown(id); setTold(null); }}>
+                    <PiecePicture id={id} />
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
-        {one && showing !== "all" ? (
-          <Suspense fallback={null}>
-            {showing === "moves" && <PetMoves care={careOf(keeps, item.id)} onPerform={perform} onStroke={petting.byItself} onBack={() => setView("all")} />}
-            {showing === "name" && (
-              <PetName pet={item.id} name={ownName} onBack={() => setView("all")} onNamed={name => {
-                setView("all");
-                if (name) { tell(fill(petCopy.nameLoved, { name })); glad(); }
-              }} />
-            )}
-            {showing === "help" && helpKind && (
-              <PetHelp
-                key={helpKind}
-                pet={item.id}
-                kind={helpKind}
-                scene={() => lentRef.current?.handle ?? null}
-                layer={careLayer}
-                onHelped={() => cared("help", SITUATION[helpKind].tool)}
-                onSyllable={(strength, mouth) => lentRef.current?.handle.speakPiece?.(item.id, strength, mouth)}
-                onGlad={() => setJoy(count => count + 1)}
-                onKept={kept}
-                onBack={() => setView("all")}
-              />
-            )}
-          </Suspense>
-        ) : one ? (
-          <>
-            <p className={styles.days}>
-              {ownName && <span>{formName(item.id, shownStage, language)}</span>}
-              <span>{days === 1 ? copy.dayOne : fill(copy.day, { count: number(days) })}</span>
-              {!ownName && <span>{plural(one.words, locale, copy.wordsOne, copy.wordsOther, { count: number(one.words) })}</span>}
-              {one.reviewed && !ownName ? <span>{plural(one.reviewed, locale, copy.reviewedOne, copy.reviewedOther, { count: number(one.reviewed) })}</span> : null}
-            </p>
-            {favor && <Favor kind={favor} onHelp={() => { setHelpKind(favor); setView("help"); }} />}
-            {/* Its five forms, the way to the next filling as it grows, and
-                the next one a shadow of what it becomes (Chi, 2026-12-13). */}
-            {(!favor || ready) && <div className={styles.growth}>
-              <ol className={styles.ladder} aria-label={copy.formsLabel}>
-                {copy.stages.map((label, i) => {
-                  const step = i < shownStage ? "past" : i === shownStage ? "now" : i === shownStage + 1 ? "next" : "later";
-                  const reach = i <= shownStage ? 1 : step === "next" ? Math.min(1, (grownBy - from) / (GROWS_AT[shownStage as 0 | 1 | 2 | 3] - from)) : 0;
-                  return (
-                    <li key={label} data-step={step} aria-current={step === "now" ? "step" : undefined} style={{ "--reach": reach } as CSSProperties}>
-                      <span className={styles.rung} aria-hidden="true">
-                        {step === "next" && shadowUrl && <i className={styles.shadow} style={{ maskImage: `url(${shadowUrl})`, WebkitMaskImage: `url(${shadowUrl})` }} />}
-                      </span>
-                      <span className={styles.rungName}>{label}</span>
-                      {step === "next" && <span className="sr-only">{copy.nextForm}</span>}
-                    </li>
-                  );
-                })}
-              </ol>
-              <span>{growLine ?? copy.grown}</span>
-              {/* Reviewing feeds it too (Chi, 2026-12-28). */}
-              {left !== null && <small className={styles.growsBy}>{fill(copy.growsByReview, { count: number(REVIEWS_A_WORD) })}</small>}
-              {/* The database has counted them too: it may evolve now. */}
-              {ready && onEvolve && stageOf(growthOf(one)) > stage && (
-                <button type="button" className={styles.evolveKey} style={{ "--element": ELEMENT_ACCENT[element], "--element-day": ELEMENT_DAY[element] } as CSSProperties} onClick={() => onEvolve(item.id)}>{copy.evolveKey}</button>
-              )}
-            </div>}
-            {/* The word it is asking first, under it the wish in one row and the
-                way into its diary (Chi, 2026-12-11: A). */}
-            <CompanionWord
-              key={item.id}
-              ref={wordRef}
-              pet={item.id}
-              stage={stage}
-              name={called}
-              growth={growLine}
-              onSay={call => {
-                lentRef.current?.handle.attendPiece?.(item.id);
-                // A new word: it greets the reader first, as its call plays.
-                if (call) lentRef.current?.handle.greetPiece?.(item.id);
-              }}
-              onSyllable={(strength, mouth) => lentRef.current?.handle.speakPiece?.(item.id, strength, mouth)}
-              onAttend={attend}
-              onGlad={glad}
-              onKind={kind}
-              onKept={kept}
-            />
-            <PetWish key={`wish:${item.id}`} pet={item.id} stage={stage} name={called} growth={growLine} onSyllable={(strength, mouth) => lentRef.current?.handle.speakPiece?.(item.id, strength, mouth)} onGlad={glad} onKept={kept} />
-            {keeps.known
-              ? <PetDoors key={`doors:${item.id}`} pet={item.id} diaryOpen={book} diaryRef={diaryKeyRef} movesRef={movesKeyRef} onMoves={() => setView("moves")} onCards={openCards} onDiary={() => setBook(true)} />
-              : <DiaryKey ref={diaryKeyRef} key={`diary:${item.id}`} pet={item.id} open={book} onOpen={() => setBook(true)} />}
-          </>
-        ) : <p className={styles.hint}>{sentence(copy.lookHint)}</p>}
-        {pieces.length > 1 && showing === "all" && (
-          <ul className={styles.pieces} aria-label={copy.pieces}>
-            {pieces.map(id => (
-              <li key={id}>
-                <button ref={id === shown ? shownKeyRef : undefined} type="button" aria-pressed={id === shown} aria-label={shopItem(id)!.names[language]} onClick={() => { setShown(id); setTold(null); }}>
-                  <PiecePicture id={id} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
       {one && (
         <PetBubble

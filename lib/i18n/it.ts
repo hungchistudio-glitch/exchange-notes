@@ -2785,6 +2785,7 @@ const italian: TranslationDictionary = {
       title: "C’è qualcosa da controllare",
       fine: "Tutto funziona.",
       backup: "La scorsa notte non è stata fatta nessuna copia",
+      uncopied: "Nessuna copia è mai stata fatta: crea la tua chiave di ripristino in «{tab}»",
       fell: "La copia della scorsa notte contiene molto meno della precedente",
       reminders: "I promemoria non partono in orario",
       news: "Notizie della scorsa notte: solo {count}",

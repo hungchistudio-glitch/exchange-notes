@@ -27,6 +27,8 @@ import { APP, APP_PORT, BASE, BASE_PORT, blanked, cookiesOf, visit, type Browser
      … -- --stay                     opens nothing: leaves the app up, with a
                                      way in for each reader, to look oneself
      … -- --3d                       draws in 3D, where there is a graphics card
+                                     (a flow that says `solid` is always in 3D,
+                                     drawn by the processor where there is none)
 
    The tests hold the parts; this holds the whole: the production build, over
    a database made from the migrations, opened in a real Chrome by readers who
@@ -149,7 +151,7 @@ async function main() {
   }
   const graphics = asked["3d"] ? "card" : "none";
   const browser = await openBrowser({ graphics });
-  let aComputer: Browser | undefined;
+  let aComputer: Browser | undefined, inTheRound: Browser | undefined;
 
   const wanted = (name: string) => !asked.only || new RegExp(asked.only).test(name);
   const all = openings(asked.languages).filter(({ page }) => wanted(page));
@@ -172,8 +174,10 @@ async function main() {
   const failed: [string, string[]][] = [];
   for (const [i, { name, play }] of flows.entries()) {
     const tabs: Visit[] = [];
-    const comeIn: Place["visit"] = async (who, path, { computer = false, ...manner } = {}) => {
-      const tab = await visit(computer ? (aComputer ??= await openBrowser({ graphics, phone: false })) : browser, who, who, path, manner);
+    const comeIn: Place["visit"] = async (who, path, { computer = false, solid = false, ...manner } = {}) => {
+      const from = solid && graphics === "none" ? (inTheRound ??= await openBrowser({ graphics: "soft" }))
+        : computer ? (aComputer ??= await openBrowser({ graphics, phone: false })) : browser;
+      const tab = await visit(from, who, who, path, from === inTheRound ? { density: 1, ...manner } : manner);
       tabs.push(tab);
       return tab;
     };

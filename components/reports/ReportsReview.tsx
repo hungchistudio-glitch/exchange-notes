@@ -68,7 +68,7 @@ function HowThingsStand({ matters, devices }: OwnerWatch) {
   const { t, language } = useTranslation();
   const copy = t.reports.watch;
   const locale = INTERFACE_LANGUAGE_CODE[language];
-  const lines = matterLines(matters, copy, locale);
+  const lines = matterLines(matters, t.reports, locale);
 
   return (
     <StatusMessage tone={lines.length ? "danger" : "info"}>

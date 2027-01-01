@@ -63,9 +63,19 @@ const air = (k: number, a: number, b: number) => (k <= a || k >= b ? 0 : 4 * ((k
  * Where a move is, `k` 0..1 through it, `t` seconds on her clock. `hung`: one
  * on a chain, a thread or a swing, which has no floor to jump from: what the
  * others do with a leap it does by swinging, about the point it hangs from.
+ * `perched`: one along the top of her ring, which has no floor to fall over on
+ * (turned on its side there it stood on end in the air, 2027-01-01): it sinks
+ * where it is, and leans.
  */
-export function moveAt(move: PetMove, k: number, t: number, out: Pose, hung = false): Pose {
+export function moveAt(move: PetMove, k: number, t: number, out: Pose, hung = false, perched = false): Pose {
   onFeet(move, k, t, out);
+  if (perched && !hung && move === "doze") {
+    const down = out.rz / 1.22;
+    out.rz *= 0.06;
+    out.rx = 0.1 * down;
+    out.y = Math.max(0, out.y) * 0.4 - 0.03 * down;
+    out.tall = 1 + (out.tall - 1) * 0.6 - 0.07 * down;
+  }
   if (!hung) return out;
   out.y *= 0.1;
   out.x *= 0.3;

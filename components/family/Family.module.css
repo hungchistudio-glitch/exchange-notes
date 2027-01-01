@@ -124,10 +124,16 @@
   animation: family-in 300ms 240ms ease-out both;
 }
 
-.panel {
+/* The card, and right over it the line that says how the two are getting on: under the piece, however tall the card is. */
+.foot {
   position: absolute;
-  left: 50%;
-  bottom: max(16px, env(safe-area-inset-bottom));
+  inset: auto 0 max(16px, env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.panel {
   display: grid;
   justify-items: center;
   gap: 12px;
@@ -141,7 +147,7 @@
   background: var(--f-card);
   box-shadow: var(--f-shadow);
   text-align: center;
-  translate: -50% 0;
+  pointer-events: auto;
   animation: family-rise 460ms 160ms var(--spring-soft, cubic-bezier(0.2, 0.9, 0.3, 1)) both;
 }
 

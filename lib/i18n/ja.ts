@@ -2724,6 +2724,7 @@ const japanese: TranslationDictionary = {
       title: "確認が必要なことがあります",
       fine: "すべて正常です。",
       backup: "昨夜の控えが作られていません",
+      uncopied: "控えがまだ一つもありません。「{tab}」で復元キーを作ってください",
       fell: "昨夜の控えは、その前の夜よりずっと少なくなっています",
       reminders: "リマインダーが時間どおりに届いていません",
       news: "昨夜のニュースは {count} 件だけです",

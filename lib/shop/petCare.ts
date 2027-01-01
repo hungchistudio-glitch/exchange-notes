@@ -219,6 +219,8 @@ export function careForPreview(next: Partial<CareState>) {
   become({ account: { ...NO_CARE, ...next }, unsent: [], known: true });
 }
 
+/** Two weeks with no signal, with three of them looked after every day: as long as the account believes a day (private.yumi_deed_day). */
+const MOST_UNSENT = 120;
 let sending = 0;
 let busy = false;
 /** Tells the account what was done here, in order; what does not reach it is tried with its next answer. */
@@ -233,11 +235,12 @@ function send(soon = 300) {
       const wallet = createSupabaseWallet(createClient());
       while (kept.unsent.length) {
         const deed = kept.unsent[0];
-        // A day's care belongs to that day: one that could not be told in time is let go.
-        const late = (deed.kind === "help" || deed.kind === "stroke") && deed.day < today();
+        /* Told for the day it was done, however late: the bond was seen to grow
+           by it, and never goes back (2027-01-01: a day's care with no signal
+           was let go the next morning). */
         try {
-          const account = late ? null : deed.kind === "name" ? await wallet.name(deed.item, deed.detail) : (await wallet.care(deed.item, deed.kind, deed.detail || null, deed.day)).care;
-          become({ ...(account ? { account } : {}), unsent: kept.unsent.filter(one => one !== deed) });
+          const account = deed.kind === "name" ? await wallet.name(deed.item, deed.detail) : (await wallet.care(deed.item, deed.kind, deed.detail || null, deed.day)).care;
+          become({ account, unsent: kept.unsent.filter(one => one !== deed) });
         } catch (error) {
           // No signal, or a database that does not know of it yet: kept for later. Anything else it refuses for good.
           if (error instanceof ShopClosedError || !navigator.onLine || error instanceof TypeError) return;
@@ -258,7 +261,7 @@ function act(deed: Deed): boolean {
   }
   // Only the last of several names given in a row is told.
   const unsent = deed.kind === "name" ? kept.unsent.filter(one => one.kind !== "name" || one.item !== deed.item) : kept.unsent;
-  become({ unsent: [...unsent, deed].slice(-40) });
+  become({ unsent: [...unsent, deed].slice(-MOST_UNSENT) });
   send();
   return closer;
 }

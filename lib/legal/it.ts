@@ -36,7 +36,7 @@ const legal: LegalCopy = {
           "Il tuo profilo: nome visualizzato, Exchange ID, foto del profilo, lingua madre e lingua di studio, e preferenze come lingua dell’interfaccia, modalità e obiettivo giornaliero.",
           "Note e vocabolario: parole, traduzioni, esempi, note, fonti, etichette, immagini salvate con esse, raccolte e cronologia dei ripassi.",
           "Messaggi e condivisioni: messaggi, allegati e parole che invii, note che condividi, inviti che crei con Yumi, richieste di amicizia e amicizie.",
-          "Apprendimento e Yumi: punteggi di pronuncia (conserviamo i punteggi, non le registrazioni), risultati dei ripassi, lo stato di Yumi, le capsule energia e gli oggetti che indossa.",
+          "Apprendimento e Yumi: punteggi di pronuncia (conserviamo i punteggi, non le registrazioni), risultati dei ripassi, lo stato di Yumi, le capsule energia e gli oggetti che indossa, i nomi che dai ai suoi animali, come te ne prendi cura e le cartoline che portano, e il raccontino del giorno.",
           "Segnalazioni e blocchi: ciò che ci segnali e la nota che aggiungi, letta solo dal team dell’app, e l’elenco delle persone che hai bloccato, visibile solo a te.",
         ],
       },
@@ -67,6 +67,7 @@ const legal: LegalCopy = {
         title: "Funzioni di IA e Google Gemini",
         body: [
           "Funzioni come il riconoscimento di oggetti e menu, la traduzione, la spiegazione di parole, note e messaggi, la ricerca vocale e le interpretazioni di Yumi inviano dal nostro server il testo, il contesto della nota, l’immagine o l’audio pertinenti all’API Gemini di Google. Parte del riconoscimento tramite fotocamera avviene interamente sul tuo dispositivo e non invia nulla. Il riconoscimento vocale del browser o del sistema operativo può essere gestito da Apple, Google o da un altro fornitore secondo le proprie condizioni.",
+          "Quando apri il raccontino del giorno, fino a sei delle tue parole salvate da ripassare, con il loro significato, vengono inviate a Gemini per scriverlo. I nomi che dai agli animali di Yumi non vengono mai inviati. I racconti più vecchi di una settimana vengono eliminati quando ne viene scritto uno nuovo.",
           "Quando a una parola che hai salvato manca la traduzione in una delle tue lingue o una frase di esempio, l’app invia quella parola in background, con i suoi significati, la categoria grammaticale e gli esempi che ha già, perché l’IA completi ciò che manca.",
           "L’IA non legge da sola i messaggi dei tuoi amici. Quando chiedi a Yumi che cosa significa un messaggio, vengono inviati quel messaggio e fino a cinque precedenti; quando chiedi aiuto per rispondere, fino a sette precedenti. La sua spiegazione di un messaggio resta con il tuo account, così lo stesso messaggio non viene inviato due volte.",
           "Al momento Exchange Notes usa il livello gratuito di Gemini. In base alle condizioni di Google per i servizi gratuiti, Google può usare i contenuti che riceve e le risposte che genera per fornire, migliorare e sviluppare i propri prodotti e le tecnologie di apprendimento automatico, e delle persone possono leggerli, annotarli ed elaborarli. Non inviare informazioni sensibili — come dati sanitari, documenti d’identità, password, dati finanziari o informazioni private su altre persone — alle funzioni di IA.",

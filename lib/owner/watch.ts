@@ -19,7 +19,8 @@ import { sendWebPushToUser } from "@/lib/push/sendToUser";
 
      a crash on a reader's screen, a report from a reader   still open
      the news                    a night that ended thin (THIN_DAY)
-     the nightly copy            not made, or made with half the rows gone
+     the nightly copy            not made, or made with half the rows gone;
+                                 and, once a month, that there has never been one
      the reminders               not going out, or no longer every hour
 
    What it finds is told once: public.owner_watch keeps what has been said,
@@ -87,7 +88,9 @@ async function lookRound(supabase: SupabaseClient, now: number, marks: Marks): P
 
   const found: Found[] = [];
   const copied = marks.get("done:backup");
-  // Never copied is a store not opened yet. A copy made by hand that day counts for the night, as it does to the night's own run.
+  // Never copied: the restore key is still to be made, and only the owner can. Said once a month, not each night (Chi, 2027-01-01: 從沒備份過就提醒你).
+  if (copied === undefined) found.push({ kind: "uncopied", name: `uncopied:${date.slice(0, 7)}` });
+  // A copy made by hand that day counts for the night, as it does to the night's own run.
   if (copied !== undefined && copied < night - MADE_HOURS * HOUR) found.push({ kind: "backup", name: `backup:${date}` });
   if (copied !== undefined && marks.get("odd:backup") === copied) found.push({ kind: "fell", name: `fell:${iso(copied)}` });
   const reminded = marks.get("done:reminders");
@@ -117,18 +120,18 @@ function stale(marks: Marks, found: readonly Found[], now: number): string[] {
 }
 
 /** Where a notice leads: the tab that has the first thing it says. */
-const TAB: Partial<Record<MatterKind, string>> = { backup: "backup", fell: "backup", crash: "crashes" };
+const TAB: Partial<Record<MatterKind, string>> = { backup: "backup", uncopied: "backup", fell: "backup", crash: "crashes" };
 
 async function tell(supabase: SupabaseClient, owner: string, matters: Matters, silent: boolean): Promise<boolean> {
   const [{ interfaceLanguage }] = await readerLanguages(supabase, [owner]);
-  const { watch } = (await loadTranslations(interfaceLanguage)).reports;
+  const { reports } = await loadTranslations(interfaceLanguage);
   const tab = TAB[MATTERS.find((kind) => matters[kind] !== undefined)!];
   const { delivered } = await sendWebPushToUser(
     supabase,
     owner,
     {
-      title: watch.title,
-      body: matterLines(matters, watch, INTERFACE_LANGUAGE_CODE[interfaceLanguage]).join(" · "),
+      title: reports.watch.title,
+      body: matterLines(matters, reports, INTERFACE_LANGUAGE_CODE[interfaceLanguage]).join(" · "),
       url: tab ? `/reports?tab=${tab}` : "/reports",
       tag: "owner-notice",
       renotify: true,

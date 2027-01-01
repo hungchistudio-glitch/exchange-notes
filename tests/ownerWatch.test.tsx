@@ -62,7 +62,8 @@ beforeEach(() => {
     daily_news_items: [25, 26, 27, 28, 29, 30].flatMap((day) => news(day)),
     client_crashes: [],
     content_reports: [],
-    owner_watch: [],
+    // There are no copies yet, and that has been said this month.
+    owner_watch: [{ name: "uncopied:2026-12", at: "2026-12-26T02:00:00Z" }],
     web_push_subscriptions: [{ id: "phone", user_id: OWNER, enabled: true }, { id: "old", user_id: OWNER, enabled: false }],
   };
   mocks.db = heldTables(tables, { owner_watch: "name" });
@@ -172,9 +173,21 @@ describe("what is wrong", () => {
     expect(notices()[1].body).toBe("News stories last night: only 3");
   });
 
+  it("is that there has never been a copy, once a month, until there is one", async () => {
+    tables.owner_watch = [];
+    expect(await run("27T01:00")).toBe("told");
+    expect(notices()[0]).toMatchObject({ body: "No copy has ever been made: make your restore key under Backups", url: "/reports?tab=backup" });
+    expect((await howThingsStand(mocks.db as never, OWNER, at("27T05:00"))).matters).toEqual({ uncopied: 1 });
+    expect(await run("28T01:00")).toBe("quiet");
+    tables.daily_news_items.push(...Array.from({ length: 12 }, (_, i) => ({ id: `n${i}`, created_at: `2027-01-01T20:${String(i + 10)}:00.000Z` })));
+    const january = Date.parse("2027-01-02T09:00:00Z");
+    await noteRun(mocks.db as never, "reminders", january - 3_600_000, false);
+    expect(await watchForOwner(mocks.db as never, january, true)).toBe("told");
+    await noteRun(mocks.db as never, "backup", january, false);
+    expect((await howThingsStand(mocks.db as never, OWNER, january)).matters).toEqual({});
+  });
+
   it("is a night without a copy, every night until there is one", async () => {
-    // No store yet: nothing to miss.
-    expect(await run("27T01:00")).toBe("quiet");
     await noteRun(mocks.db as never, "backup", at("27T18:12"), false);
     expect(await run("28T01:00")).toBe("quiet");
     expect(await run("29T01:00")).toBe("told");
@@ -202,6 +215,7 @@ describe("what is wrong", () => {
   });
 
   it("is an hourly run that has become a daily one", async () => {
+    await noteRun(mocks.db as never, "backup", at("28T18:12"), false);
     await run("28T00:00");
     // Only Vercel's own: a day later, and it says so while it is there to.
     expect(await alone("29T00:20")).toBe("told");
@@ -223,7 +237,7 @@ describe("what is wrong", () => {
     tables.owner_watch.push({ name: "news:2026-11-10", at: "2026-11-11T01:00:00Z" }, { name: "day:2026-11-11", at: "2026-11-11T01:00:00Z" });
     tables.owner_watch.push({ name: "done:backup", at: "2026-12-28T18:12:00Z" }, { name: "report:closed", at: "2026-12-27T01:00:00Z" });
     await run("29T02:00");
-    expect(names().sort()).toEqual(["done:backup", "done:reminders"]);
+    expect(names().sort()).toEqual(["done:backup", "done:reminders", "uncopied:2026-12"]);
   });
 });
 
@@ -285,6 +299,7 @@ describe("the owner's page", () => {
 
   it("says that all is well, and when no device can be told, where to change that", async () => {
     tables.web_push_subscriptions = [];
+    await noteRun(mocks.db as never, "backup", at("28T18:12"), false);
     render(<ReportsReview start="nowhere" watch={await howThingsStand(mocks.db as never, OWNER, at("29T05:00"))} />);
     expect(screen.getByText(en.reports.watch.fine)).toBeInTheDocument();
     expect(screen.getByText(/Turn notifications on in Settings/)).toBeInTheDocument();

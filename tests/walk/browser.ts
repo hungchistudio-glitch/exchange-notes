@@ -63,13 +63,13 @@ export async function openBrowser({ graphics = "none" as Graphics, phone = true 
   });
 
   /** One tab, in a store of its own: nobody else's cookies, storage or worker. */
-  async function tab({ width = phone ? 390 : 1280, height = phone ? 664 : 800 } = {}) {
+  async function tab({ width = phone ? 390 : 1280, height = phone ? 664 : 800, /** Points to a pixel: fewer where the processor draws. */ density = 2 } = {}) {
     const control = await connect((await (await fetch(`${address}/json/version`)).json()).webSocketDebuggerUrl);
     const { browserContextId } = await control.send("Target.createBrowserContext") as { browserContextId: string };
     const { targetId } = await control.send("Target.createTarget", { url: "about:blank", browserContextId }) as { targetId: string };
     const page = await connect(`${address.replace("http:", "ws:")}/devtools/page/${targetId}`);
     for (const domain of ["Page", "Runtime", "Network"]) await page.send(`${domain}.enable`);
-    await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: phone });
+    await page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: density, mobile: phone });
     /* Taken for the tab in front, as it is for its reader. Beside others Chrome
        may take it for hidden, and then it draws no frame and answers nothing
        that waits for one: the walk stood still for good (2026-12-30). */

@@ -47,6 +47,12 @@ export function languageOfAddress(path: string): InterfaceLanguage | null {
   return LANGUAGE_BY_ADDRESS.get(path) ?? null;
 }
 
+/** An address of these typed in other letters, /zh-TW above all: as it is written. Null for one already so, and for every other page. */
+export function tidyAddress(path: string): string | null {
+  const written = path.toLowerCase();
+  return written !== path && LANGUAGE_BY_ADDRESS.has(written) ? written : null;
+}
+
 /*
  * By primary subtag. Every Chinese reads as Traditional: it is the Chinese
  * this app is written in, and nearer to a reader of Simplified than English.
