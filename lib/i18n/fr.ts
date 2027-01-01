@@ -3747,7 +3747,7 @@ const french: TranslationDictionary = {
       dark: { is: "Il voudrait de la lumière", ask: "Allumer la lanterne", how: "Apportez-lui la lanterne.", done: "Quelle belle lumière !" },
       hot: { is: "Il a un peu chaud", ask: "L’éventer", how: "Agitez l’éventail devant lui.", done: "Quel bon air frais !" },
       bored: { is: "Il a envie de jouer", ask: "Lui donner la balle", how: "Apportez-lui la balle.", done: "Encore, encore !" },
-      sleepy: { is: "Il a envie d’une sieste", ask: "Lui donner un oreiller", how: "Apportez-lui l’oreiller.", done: "Comme c’est moelleux !" },
+      sleepy: { is: "Il commence à avoir sommeil", ask: "Lui donner un oreiller", how: "Apportez-lui l’oreiller.", done: "Comme c’est moelleux !" },
     },
     messages: {
       morning: "Je suis arrivé très tôt, au lever du soleil. Tout était calme, et j’ai pensé à vous.",

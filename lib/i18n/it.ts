@@ -3746,7 +3746,7 @@ const italian: TranslationDictionary = {
       dark: { is: "Vorrebbe un po’ di luce", ask: "Accendi la lanterna", how: "Portagli la lanterna.", done: "Che bella luce!" },
       hot: { is: "Oggi ha un po’ caldo", ask: "Fagli aria", how: "Muovi il ventaglio avanti e indietro davanti a lui.", done: "Che frescura!" },
       bored: { is: "Ha voglia di giocare", ask: "Dagli la palla", how: "Portagli la palla.", done: "Ancora, ancora!" },
-      sleepy: { is: "Ha voglia di un pisolino", ask: "Dagli un cuscino", how: "Portagli il cuscino.", done: "Che morbido!" },
+      sleepy: { is: "Gli sta venendo sonno", ask: "Dagli un cuscino", how: "Portagli il cuscino.", done: "Che morbido!" },
     },
     messages: {
       morning: "Sono arrivato prestissimo, al sorgere del sole. Era tutto tranquillo e ho pensato a te.",

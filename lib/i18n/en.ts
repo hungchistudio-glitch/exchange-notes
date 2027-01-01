@@ -3954,7 +3954,7 @@ const english: TranslationDictionary = {
       dark: { is: "It wants a light on", ask: "Light the lantern", how: "Bring the lantern over to it.", done: "Nice and bright!" },
       hot: { is: "It feels warm today", ask: "Fan it", how: "Wave the fan back and forth in front of it.", done: "What a breeze!" },
       bored: { is: "It wants to play", ask: "Get the ball", how: "Toss the ball over to it.", done: "Again, again!" },
-      sleepy: { is: "It's ready for a nap", ask: "Bring a pillow", how: "Bring the pillow over to it.", done: "So comfy!" },
+      sleepy: { is: "It's getting sleepy", ask: "Bring a pillow", how: "Bring the pillow over to it.", done: "So comfy!" },
     },
     messages: {
       morning: "I got here early, just as the sun came up. Everything was quiet, and I thought of you.",

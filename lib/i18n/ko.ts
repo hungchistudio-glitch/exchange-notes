@@ -3696,7 +3696,7 @@ const korean: TranslationDictionary = {
       dark: { is: "불빛이 있으면 좋겠대요", ask: "랜턴 켜 주기", how: "랜턴을 가져다주세요.", done: "환해졌어요!" },
       hot: { is: "오늘은 조금 덥대요", ask: "부채질해 주기", how: "얼굴 앞에서 부채를 흔들어 주세요.", done: "시원해요!" },
       bored: { is: "놀고 싶대요", ask: "공 주기", how: "공을 가져다주세요.", done: "한 번 더!" },
-      sleepy: { is: "낮잠을 자고 싶대요", ask: "베개 주기", how: "베개를 가져다주세요.", done: "폭신폭신해요!" },
+      sleepy: { is: "졸음이 온대요", ask: "베개 주기", how: "베개를 가져다주세요.", done: "폭신폭신해요!" },
     },
     messages: {
       morning: "아침 일찍 도착하니 막 해가 뜨고 있었어요. 아주 조용해서 당신 생각이 났어요.",

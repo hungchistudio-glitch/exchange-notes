@@ -3913,7 +3913,7 @@ const traditionalChinese: TranslationDictionary = {
       dark: { is: "牠想要一盞燈", ask: "幫牠點燈", how: "把提燈拿到牠身邊。", done: "好亮！" },
       hot: { is: "牠今天有點熱", ask: "幫牠搧風", how: "拿扇子在牠面前來回搧。", done: "好涼快！" },
       bored: { is: "牠想玩", ask: "丟球給牠", how: "把球拿到牠面前。", done: "再玩一次！" },
-      sleepy: { is: "牠想睡午覺了", ask: "給牠枕頭", how: "把枕頭拿到牠身邊。", done: "好軟好舒服！" },
+      sleepy: { is: "牠想睡了", ask: "給牠枕頭", how: "把枕頭拿到牠身邊。", done: "好軟好舒服！" },
     },
     messages: {
       morning: "一大早就到了，太陽才剛出來。四周好安靜，我想到了你。",

@@ -3950,7 +3950,7 @@ const spanish: TranslationDictionary = {
       dark: { is: "Quiere una luz", ask: "Encender el farol", how: "Acércale el farol.", done: "¡Cuánta luz!" },
       hot: { is: "Hoy tiene calor", ask: "Abanicarlo", how: "Mueve el abanico de un lado a otro delante de él.", done: "¡Qué fresquito!" },
       bored: { is: "Tiene ganas de jugar", ask: "Darle la pelota", how: "Acércale la pelota.", done: "¡Otra vez, otra vez!" },
-      sleepy: { is: "Le apetece una siesta", ask: "Darle una almohada", how: "Acércale la almohada.", done: "¡Qué blandita!" },
+      sleepy: { is: "Le está entrando sueño", ask: "Darle una almohada", how: "Acércale la almohada.", done: "¡Qué blandita!" },
     },
     messages: {
       morning: "Llegué muy temprano, cuando salía el sol. Todo estaba en silencio y me acordé de ti.",
