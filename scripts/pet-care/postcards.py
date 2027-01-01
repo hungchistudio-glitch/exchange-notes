@@ -674,7 +674,8 @@ def fuji():
     water(-12, 22, (0.02, 0.10, 0.18), 0.22, 1.1)
     def cone(x, y):
         r = math.hypot((x + 0.8) * 0.9, (y - 26) * 0.9); z = 7.6 * math.exp(-r / 4.6) - 0.55; crater = 5.35 + 0.12 * rough(x, y, 0.6, 3)
-        return min(z, crater) + 0.1 * rough(x, y, 0.9, 5) * min(1, max(0, z))
+        # Its foot goes down behind the far shore, and never through it.
+        return min(z, crater) + 0.1 * rough(x, y, 0.9, 5) * min(1, max(0, z)) - 2.4 * max(0, min(1, (20 - y) / 3.2))
     m = surface("mountain", (0.07, 0.13, 0.24), 0.9, bump=("noise", 6, 0.8))
     n, l = m.node_tree.nodes, m.node_tree.links
     where, parts, wander, add, ramp = (n.new(k) for k in ("ShaderNodeTexCoord", "ShaderNodeSeparateXYZ", "ShaderNodeTexNoise", "ShaderNodeMath", "ShaderNodeValToRGB"))
@@ -684,7 +685,7 @@ def fuji():
     reach = n.new("ShaderNodeMapRange"); reach.inputs["From Min"].default_value, reach.inputs["From Max"].default_value = 4.0, 4.5; l.new(add.outputs[0], reach.inputs["Value"]); l.new(reach.outputs["Result"], ramp.inputs[0])
     ramp.color_ramp.elements[0].color, ramp.color_ramp.elements[1].color = ((0.085, 0.15, 0.27, 1) if HOUR != "night" else (0.05, 0.08, 0.14, 1)), (0.86, 0.91, 0.97, 1); l.new(ramp.outputs[0], n["Principled BSDF"].inputs["Base Color"])
     land(-19, 17, 15, 34, 300, cone, m)
-    shore = lambda x, y: 0.55 * math.exp(-((y - 16) / 1.4) ** 2) * (0.8 + 0.6 * rough(x, y, 2, 6)) + 0.06
+    shore = lambda x, y: 0.55 * math.exp(-((y - 16) / 1.4) ** 2) * (0.8 + 0.6 * rough(x, y, 2, 6)) + 0.06 - 0.3 * math.exp(-(y - 13) * 4)
     land(-20, 20, 13, 19, 160, shore, surface("far shore", (0.05, 0.11, 0.07), 0.95, bump=("voronoi", 4, 1), vary=0.5, vary_scale=3))
     if LIT():
         lit = surface("lit", WALL_LIGHT, glow=9, glow_color=WALL_LIGHT); random.seed(2)
