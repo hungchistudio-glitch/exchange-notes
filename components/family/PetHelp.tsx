@@ -254,7 +254,7 @@ export default function PetHelp({ pet, kind, scene, layer, onHelped, onSyllable,
             <p className={styles.line}>{lines.how}</p>
             <div ref={meterRef} className={styles.bond} aria-hidden="true" style={{ "--reach": 0 } as CSSProperties}><i /></div>
             <div className={styles.keys}>
-              <button type="button" className={styles.quiet} onClick={() => { wakeForPetVoice(); at.current.auto = performance.now(); at.current.held = -1; }}>{copy.helpForMe}</button>
+              <button type="button" className={styles.quiet} data-help-for-me="" onClick={() => { wakeForPetVoice(); at.current.auto = performance.now(); at.current.held = -1; }}>{copy.helpForMe}</button>
             </div>
           </>
         ) : (
