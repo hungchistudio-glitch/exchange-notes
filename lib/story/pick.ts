@@ -17,7 +17,7 @@ import { FEWEST_WORDS, MOST_WORDS } from "./types";
 const LONGEST = 40;
 const sameDay = (time: number, now: number) => time > 0 && new Date(time).toDateString() === new Date(now).toDateString();
 
-export function storyWords({ due, all, met }: ReviewWords, learning: LanguageCode, now = Date.now()): ReviewWord[] {
+export function storyWords({ due, all, met }: ReviewWords, learning: LanguageCode | undefined, now = Date.now()): ReviewWord[] {
   const today = planToday(due, (word) => Boolean(word.fresh), met).cards;
   const chosen = new Set(today.map((word) => word.id));
   const done = all.filter((word) => !chosen.has(word.id) && sameDay(word.lastAsked ?? 0, now)).sort((a, b) => (b.lastAsked ?? 0) - (a.lastAsked ?? 0));

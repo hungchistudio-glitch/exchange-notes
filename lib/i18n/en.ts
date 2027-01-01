@@ -2741,7 +2741,7 @@ const english: TranslationDictionary = {
     writing: "Yumi is writing a story with these words…",
     play: "Read it to me",
     show: "Show in {language}",
-    hide: "Hide {language}",
+    hide: "Hide the translation",
     lookUp: "Look this word up",
     counts: "When you finish, this word counts as {grade} and comes back sooner.",
     finish: "I’ve read it",

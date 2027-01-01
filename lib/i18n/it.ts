@@ -2621,7 +2621,7 @@ const italian: TranslationDictionary = {
     writing: "Yumi sta scrivendo una storia con queste parole…",
     play: "Leggimela",
     show: "Mostra in {language}",
-    hide: "Nascondi {language}",
+    hide: "Nascondi la traduzione",
     lookUp: "Cerca questa parola",
     counts: "Alla fine questa parola vale {grade} e torna prima.",
     finish: "L’ho letta",

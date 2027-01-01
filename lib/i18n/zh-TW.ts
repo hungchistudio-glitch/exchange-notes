@@ -2714,7 +2714,7 @@ const traditionalChinese: TranslationDictionary = {
     writing: "Yumi 正在用這些字寫故事…",
     play: "念給我聽",
     show: "看{language}",
-    hide: "收起{language}",
+    hide: "收起翻譯",
     lookUp: "查這個字",
     counts: "點過的字，讀完後會算「{grade}」，早一點再見。",
     finish: "讀完了",

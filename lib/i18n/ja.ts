@@ -2566,7 +2566,7 @@ const japanese: TranslationDictionary = {
     writing: "Yumi がこの単語でお話を書いています…",
     play: "読み上げる",
     show: "{language}を見る",
-    hide: "{language}を隠す",
+    hide: "訳を隠す",
     lookUp: "この単語を調べる",
     counts: "調べた単語は、読み終えると「{grade}」になり、早めにまた出ます。",
     finish: "読み終えた",

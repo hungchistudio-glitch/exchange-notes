@@ -3,7 +3,7 @@
 import { ArrowRight, BookOpenText } from "lucide-react";
 import Link from "next/link";
 
-import useDisplayLanguages from "@/hooks/useDisplayLanguages";
+import { useOptionalLearningLanguageContext } from "@/contexts/LearningLanguageContext";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { aiOffHereOnDevice } from "@/lib/ai/regionClient";
 import { insertValues } from "@/lib/utils";
@@ -22,9 +22,9 @@ import styles from "./Story.module.css";
 export default function StoryDoor({ words, href }: { words: ReviewWords; href: string }) {
   const { t } = useTranslation();
   const copy = t.story;
-  const { learningLanguage } = useDisplayLanguages();
+  const learning = useOptionalLearningLanguageContext()?.learningLanguage;
   const kept = keptStory();
-  const chosen = kept ? [] : storyWords(words, learningLanguage);
+  const chosen = kept ? [] : storyWords(words, learning);
   if (!kept && (chosen.length < FEWEST_WORDS || aiOffHereOnDevice())) return null;
   return (
     <Link href={href} data-flip="" data-review-story="" className={`hud-panel ${styles.door}`}>

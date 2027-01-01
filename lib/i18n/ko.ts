@@ -2566,7 +2566,7 @@ const korean: TranslationDictionary = {
     writing: "Yumi가 이 단어들로 이야기를 쓰고 있어요…",
     play: "읽어 주기",
     show: "{language}로 보기",
-    hide: "{language} 숨기기",
+    hide: "번역 숨기기",
     lookUp: "이 단어 찾아보기",
     counts: "찾아본 단어는 다 읽으면 ‘{grade}’로 기록되어 더 빨리 다시 나와요.",
     finish: "다 읽었어요",

@@ -283,6 +283,80 @@ const sortedByThumb: Flow[] = LOOKS.map((look) => ({
   },
 }));
 
+/* A card that asks for the word itself (Chi, 2026-12-31: 複習換花樣): spelled
+   out of its letters, first try, which marks the key for it; the reader still
+   presses one. The way chosen is the one the next card asks. */
+const spelled: Flow = {
+  name: "a word is spelled out of its letters",
+  async play({ db, visit }) {
+    const who = oneOf(READERS, "fr", "yumi-cosmic");
+    const tab = await visit(who, "/review");
+    const wrong = await press(tab, "[data-review-start-line]");
+    wrong.push(...await press(tab, "[data-review-way=spell]"));
+    const meaning = await until("what the word means", () => tab.run(() => document.querySelector<HTMLElement>("[data-review-question] p[lang=fr]")?.innerText.trim()));
+    const { rows } = await db.query<{ id: string; word: string }>("select id, word from public.vocabulary_items where user_id = $1 and translation = $2", [who.id, meaning]);
+    wrong.push(...await toHand(tab, "[data-spell-tile]:not(:disabled)"));
+    for (let places = -1; ; places += 1) {
+      const next = await tab.run((word: string) => {
+        const place = document.querySelector<HTMLButtonElement>("[data-spell-place]:not([data-full])");
+        if (!place) return null;
+        const letter = [...new Intl.Segmenter("ko").segment(word)][[...place.parentElement!.children].indexOf(place)].segment;
+        const tile = [...document.querySelectorAll<HTMLButtonElement>("[data-spell-tile]:not(:disabled)")].find((each) => each.innerText.trim() === letter);
+        return tile ? `[data-spell-tile="${tile.dataset.spellTile}"]` : letter;
+      }, rows[0].word);
+      if (!next || places > 12) break;
+      if (!next.startsWith("[")) return [...wrong, `there is no “${next}” to spell “${rows[0].word}” with`];
+      await tapOn(tab, next);
+      await sleep(120);
+    }
+    await until("the key for it, marked", () => there(tab, "[data-review-grade][data-suggested]"));
+    wrong.push(...await press(tab, "[data-review-grade][data-suggested]"));
+    await until("the answer in the database", async () => await count(db, "select count(*)::int as n from public.vocabulary_items where id = $1 and last_review_grade = 'good' and last_reviewed_at > now() - interval '2 minutes'", [rows[0].id]) === 1);
+    await until("the next one to spell", () => there(tab, "[data-spell-tile]:not(:disabled)"));
+    return wrong;
+  },
+};
+
+/* Read to its end, the day's story has answered its words: Hard for the one
+   that was looked up on the way, Good for the rest, each paid once (Chi,
+   2026-12-31: 讀完就算複習過). */
+const readThrough: Flow[] = LOOKS.map((look) => ({
+  name: `today's story is read to its end · ${named(look)}`,
+  async play({ db, visit }) {
+    const who = oneOf(READERS, "es", look);
+    const answered = (grade: string) => count(db, "select count(*)::int as n from public.vocabulary_items where user_id = $1 and last_review_grade = $2 and last_reviewed_at > now() - interval '2 minutes'", [who.id, grade]);
+    const paid = () => count(db, "select coalesce(sum(amount), 0)::int as n from public.yumi_energy_ledger where user_id = $1 and kind = 'review'", [who.id]);
+    const before = await paid();
+    const tab = await visit(who, "/review/story?from=review");
+    const wrong = await toHand(tab, "[data-story-finish]");
+    const words = await tab.run(() => new Set([...document.querySelectorAll<HTMLElement>("[data-story-word]")].map((each) => each.dataset.storyWord)).size);
+    await tapOn(tab, "[data-story-word]");
+    await until("what it means", () => there(tab, "[data-story-card=mine]", false));
+    await sleep(900);
+    wrong.push(...await press(tab, "[data-story-finish]"), ...await toHand(tab, "[data-story-leave]"));
+    const [hard, good] = [await answered("hard"), await answered("good")];
+    if (words < 3 || hard !== 1 || good !== words - 1) wrong.push(`of the ${words} words in it ${hard} were answered Hard and ${good} Good`);
+    if (await paid() !== before + 3 * words) wrong.push(`${words} words paid ${await paid() - before}`);
+    await until("it to be read in the database", async () => await count(db, "select count(*)::int as n from public.daily_stories where user_id = $1 and read_at is not null", [who.id]) === 1);
+    return wrong;
+  },
+}));
+
+/* An invitation opens on its word, and the one large key keeps it (Chi,
+   2026-12-31: 第一眼就是那個字). */
+const keptFromAnInvitation: Flow = {
+  name: "the word of an invitation is kept",
+  async play({ db, visit }) {
+    const [who, sender] = [oneOf(READERS, "en", "yumi-cosmic"), oneOf(READERS, "fr", "standard")];
+    const library = () => count(db, "select count(*)::int as n from public.vocabulary_items where user_id = $1", [who.id]);
+    const before = await library();
+    const tab = await visit(who, `/a-word-to-invite-you/${samplesOf(sender)["/a-word-to-invite-you/[id]"]}`);
+    const wrong = await press(tab, "[data-hello-keep]");
+    await until("the word in the library", async () => (await library()) === before + 1);
+    return wrong;
+  },
+};
+
 const said: Flow = {
   name: "a message is sent",
   async play({ db, visit }) {
@@ -507,4 +581,4 @@ const onAComputer: Flow = {
   },
 };
 
-export const FLOWS: Flow[] = [...setUps, throughTheSetUp, ...homesAtHand, ...hatched, ...keptWords, ...fed, ...startInView, reviewed, ...sortedByThumb, said, atTheNewest, veiled, halfWay, grown, inHerRoom, onAComputer];
+export const FLOWS: Flow[] = [...setUps, throughTheSetUp, ...homesAtHand, ...hatched, ...keptWords, ...fed, ...startInView, reviewed, spelled, ...readThrough, ...sortedByThumb, keptFromAnInvitation, said, atTheNewest, veiled, halfWay, grown, inHerRoom, onAComputer];

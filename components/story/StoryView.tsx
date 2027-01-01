@@ -9,7 +9,7 @@ import PronunciationBlock from "@/components/pronunciation/PronunciationBlock";
 import EnergyCookie from "@/components/shop/EnergyCookie";
 import { SpeakGlyph, SpeakKey, SpokenText, useSpeakToggle, useSpokenProgress } from "@/components/speech/Spoken";
 import useTranslation from "@/hooks/i18n/useTranslation";
-import { plural } from "@/lib/i18n/format";
+import { fillLanguage, plural } from "@/lib/i18n/format";
 import { getLanguage, getLanguageName } from "@/lib/languages";
 import { canAnimate } from "@/lib/motion/canAnimate";
 import { setInRound } from "@/lib/review/inRound";
@@ -107,7 +107,7 @@ export default function StoryView({ story, finish, onFinish, onLookUp, back }: S
         <h2 className={styles.title} lang={htmlLang}><Phrased text={story.title} /></h2>
         {meaning && story.titleMeaning ? <p className={styles.titleMeaning} lang={getLanguage(meaningLanguage).htmlLang}>{story.titleMeaning}</p> : null}
         <button type="button" className={styles.show} aria-expanded={meaning} data-story-meaning="" onClick={() => setMeaning((now) => !now)}>
-          {insertValues(meaning ? copy.hide : copy.show, { language: getLanguageName(meaningLanguage, interfaceLanguage) })}
+          {meaning ? copy.hide : fillLanguage(copy.show, getLanguageName(meaningLanguage, interfaceLanguage), interfaceLanguage)}
           <ChevronDown size={16} strokeWidth={2} aria-hidden="true" />
         </button>
         <div className={styles.lines}>

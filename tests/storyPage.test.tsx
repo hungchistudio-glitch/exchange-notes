@@ -135,7 +135,7 @@ describe("reading today's story", () => {
     expect(said.playSpoken.mock.calls[0][0].parts.map((part: { text: string }) => part.text)).toEqual(sample.sentences.map(({ text }) => text));
     fireEvent.click(screen.getByRole("button", { name: /^Show in Traditional Chinese/ }));
     expect(screen.getByText("藍色的雨傘")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Hide Traditional Chinese/, expanded: true })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hide the translation", expanded: true })).toBeInTheDocument();
   });
 });
 

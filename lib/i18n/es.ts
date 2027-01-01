@@ -2737,7 +2737,7 @@ const spanish: TranslationDictionary = {
     writing: "Yumi está escribiendo un cuento con estas palabras…",
     play: "Léemelo",
     show: "Ver en {language}",
-    hide: "Ocultar {language}",
+    hide: "Ocultar la traducción",
     lookUp: "Buscar esta palabra",
     counts: "Al terminar, esta palabra cuenta como {grade} y vuelve antes.",
     finish: "Ya lo leí",

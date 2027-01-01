@@ -27,7 +27,7 @@ export default function HelloKeep({ state, onKeep, wordsHref }: { state: KeepSta
           {copy.seeWords}
         </Link>
       ) : (
-        <button type="button" className={styles.primary} onClick={onKeep} disabled={state.is === "keeping"}>
+        <button type="button" className={styles.primary} data-hello-keep="" onClick={onKeep} disabled={state.is === "keeping"}>
           {state.is === "keeping" ? copy.keeping : copy.keepWord}
         </button>
       )}

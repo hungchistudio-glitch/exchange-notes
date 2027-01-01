@@ -2645,7 +2645,7 @@ export type TranslationDictionary = {
     };
   };
   /** Sorting words never asked: known, to learn, or for later (Chi, 2026-12-31: 快速分類). */
-  /** Today's short story (components/story). used, door, words, done: {count}. show, hide: {language}. counts: {grade}. saving: {done}, {count}. */
+  /** Today's short story (components/story). used, door, words, done: {count}. show: {language}. counts: {grade}. saving: {done}, {count}. */
   story: {
     title: string;
     used: string;
