@@ -42,6 +42,20 @@ beforeEach(() => {
   clearCookies();
 });
 
+describe("an address typed in capitals", () => {
+  it("is led to the one that is written small, with what was asked along", async () => {
+    const answer = await proxy(visit("/zh-TW?from=instagram"));
+    expect(answer.status).toBe(308);
+    expect(answer.headers.get("location")).toBe(`${SITE}/zh-tw?from=instagram`);
+    expect((await proxy(visit("/EN"))).headers.get("location")).toBe(`${SITE}/en`);
+  });
+
+  it("is left alone where it is no landing page's", async () => {
+    expect((await proxy(visit("/Home"))).headers.get("location")).toBeNull();
+    expect((await proxy(visit("/zh-tw", { accept: "zh-TW" }))).headers.get("location")).toBeNull();
+  });
+});
+
 describe("the language a browser asks for", () => {
   it.each([
     ["ja,en-US;q=0.9", "japanese"],

@@ -2924,6 +2924,7 @@ const english: TranslationDictionary = {
       title: "Something needs a look",
       fine: "Everything is running.",
       backup: "No copy was made last night",
+      uncopied: "No copy has ever been made: make your restore key under {tab}",
       fell: "Last night’s copy holds far less than the one before",
       reminders: "Readers’ reminders are not going out on time",
       news: "News stories last night: only {count}",

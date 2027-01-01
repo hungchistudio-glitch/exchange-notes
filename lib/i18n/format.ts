@@ -15,9 +15,34 @@ export function fill(
   template: string,
   values: Record<string, string | number>,
 ): string {
-  return template.replace(/\{(\w+)\}/g, (whole, key: string) =>
-    key in values ? String(values[key]) : whole,
+  return template.replace(SLOT, (whole, key: string, closing = "", particle = "") =>
+    key in values ? `${values[key]}${closing}${particle && particleAfter(String(values[key]), particle)}` : whole,
   );
+}
+
+/*
+ * A Korean particle goes by the sound the word before it ends on, and that
+ * word is only known here: a dictionary writes both, 을(를), and the right one
+ * is chosen as the word is put in (여우를, 곰을). After a word whose last sound
+ * cannot be read off it, a Latin one above all, both stay, as Koreans write it.
+ */
+const SLOT = /\{(\w+)\}(?:(['’"”)]?)(을\(를\)|이\(가\)|은\(는\)|와\(과\)|\(으\)로))?/g;
+/** After a consonant, after a vowel. */
+const PARTICLES: Record<string, readonly [string, string]> = {
+  "을(를)": ["을", "를"], "이(가)": ["이", "가"], "은(는)": ["은", "는"], "와(과)": ["과", "와"], "(으)로": ["으로", "로"],
+};
+/** What the digits end on, read aloud (영 일 이 삼 사 오 육 칠 팔 구): a vowel, ㄹ, or another consonant. */
+const DIGIT_ENDS = "clvcvvcllv";
+
+function particleAfter(word: string, both: string): string {
+  const last = word.charCodeAt(word.length - 1);
+  const syllable = last - 0xac00;
+  const end = syllable >= 0 && syllable < 11_172
+    ? (syllable % 28 === 0 ? "v" : syllable % 28 === 8 ? "l" : "c")
+    : last >= 48 && last <= 57 ? DIGIT_ENDS[last - 48] : null;
+  if (!end) return both;
+  // ㄹ takes 로, as a vowel does, and every other particle as a consonant.
+  return PARTICLES[both][end === "v" || (end === "l" && both === "(으)로") ? 1 : 0];
 }
 
 /**

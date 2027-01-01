@@ -9,7 +9,7 @@ import {
   PREFERENCE_COOKIE_MAX_AGE,
   isInterfaceLanguage,
 } from "@/lib/appPreferences";
-import { GUESSED_LANGUAGE_COOKIE, answerFirstVisit } from "@/lib/i18n/firstVisit";
+import { GUESSED_LANGUAGE_COOKIE, answerFirstVisit, tidyAddress } from "@/lib/i18n/firstVisit";
 import { updateSession } from "@/lib/supabase/proxy";
 
 /*
@@ -24,6 +24,13 @@ import { updateSession } from "@/lib/supabase/proxy";
 export async function proxy(request: NextRequest) {
   const canonical = canonicalPageUrl(request.nextUrl, request.method);
   if (canonical) return NextResponse.redirect(canonical, 307);
+
+  const tidy = tidyAddress(request.nextUrl.pathname);
+  if (tidy) {
+    const address = request.nextUrl.clone();
+    address.pathname = tidy;
+    return NextResponse.redirect(address, 308);
+  }
 
   /* A computer or a tablet sees every page in a phone's proportions: the
      page is answered with the frame, which loads it again as an iframe

@@ -135,13 +135,15 @@ export default function ShareStudio({
     const timer = window.setTimeout(() => {
       void (async () => {
         try {
-          await prepareRef.current?.();
+          await Promise.all([prepareRef.current?.(), camera.current?.steady()]);
           if (cancelled) return;
           const canvas = document.createElement("canvas");
           const ctx = canvas.getContext("2d");
           if (!ctx) throw new Error("No 2D canvas");
-          camera.current?.draw();
-          drawRef.current(ctx, { format, progress: 1, spin: 0, tick: 0 });
+          const paint = () => drawRef.current(ctx, { format, progress: 1, spin: 0, tick: 0 });
+          camera.current?.compose();
+          if (camera.current) camera.current.shoot(paint);
+          else paint();
           const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
           if (!blob) throw new Error("No image");
           if (cancelled) return;
@@ -180,10 +182,12 @@ export default function ShareStudio({
     setNotice("");
     const recordedKey = key;
     try {
-      await prepareRef.current?.();
+      await Promise.all([prepareRef.current?.(), camera.current?.steady()]);
       const canvas = document.createElement("canvas");
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("No 2D canvas");
+      // One size for all of the turn, with room for whoever comes round to the side.
+      camera.current?.compose(TURN_PX);
       camera.current?.draw();
       drawRef.current(ctx, { format, progress: 0, spin: 0, tick: 0 });
       const stream = canvas.captureStream(30);
@@ -224,7 +228,7 @@ export default function ShareStudio({
       });
       /* Back to the angle she was left at, for the picture and the next video. */
       camera.current?.rotateBy(TURN_PX - turned, 0);
-      camera.current?.draw();
+      camera.current?.compose();
 
       /* The recorder trails the canvas by a few frames; stopped at once, it
          loses the end of the turn and the loop jumps. */

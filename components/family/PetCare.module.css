@@ -26,13 +26,9 @@
 
 /* One short line under it: closer, a move learned, a place found. */
 .told {
-  position: absolute;
-  top: calc(var(--piece-y) + var(--piece-r) - 30px);
-  inset-inline: 0;
-  width: fit-content;
   max-width: min(23rem, calc(100% - 32px));
   min-height: 36px;
-  margin-inline: auto;
+  margin: 0;
   padding: 7px 16px;
   border: 1px solid var(--f-line);
   border-radius: 20px;

@@ -10,7 +10,7 @@ import type { TranslationDictionary } from "@/lib/i18n/types";
    ========================================================= */
 
 /** In the order they are said. */
-export const MATTERS = ["backup", "fell", "reminders", "news", "report", "crash"] as const;
+export const MATTERS = ["backup", "uncopied", "fell", "reminders", "news", "report", "crash"] as const;
 
 export type MatterKind = (typeof MATTERS)[number];
 
@@ -23,9 +23,10 @@ export type OwnerWatch = {
   devices: number;
 };
 
-export function matterLines(matters: Matters, copy: TranslationDictionary["reports"]["watch"], locale: string): string[] {
+export function matterLines(matters: Matters, { watch: copy, tabs }: Pick<TranslationDictionary["reports"], "watch" | "tabs">, locale: string): string[] {
   const say: Record<MatterKind, (count: number) => string> = {
     backup: () => copy.backup,
+    uncopied: () => fill(copy.uncopied, { tab: tabs.backup }),
     fell: () => copy.fell,
     reminders: () => copy.reminders,
     news: (count) => fill(copy.news, { count }),

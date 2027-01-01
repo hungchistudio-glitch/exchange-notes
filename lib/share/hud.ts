@@ -21,6 +21,8 @@
    Paper and ink in Standard, obsidian and ice in Cosmic, as the app is.
    ========================================================= */
 
+import { CARD_CROP } from "@/lib/yumi3d/framing";
+
 export type ShareFormat = "story" | "square";
 
 export const SHARE_SIZES: Record<ShareFormat, { width: number; height: number }> = {
@@ -441,9 +443,10 @@ export function fittedLine(
 
 /**
  * Yumi, from the middle of her canvas into a square box. The page draws her
- * with room around her to be turned in; the card wants her filling it.
+ * with room around her to be turned in; the card wants her filling it. She is
+ * stood so that her pets are in that box with her (framing.ts).
  */
-export function drawYumi(ctx: CanvasRenderingContext2D, image: CanvasImageSource, x: number, y: number, size: number, crop = 0.92) {
+export function drawYumi(ctx: CanvasRenderingContext2D, image: CanvasImageSource, x: number, y: number, size: number, crop = CARD_CROP) {
   const source = image as { width: number; height: number };
   const w = source.width || size;
   const h = source.height || size;

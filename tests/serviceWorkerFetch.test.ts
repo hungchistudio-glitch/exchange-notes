@@ -276,6 +276,14 @@ describe("service worker cache boundaries", () => {
     expect(putCalls[0].status).toBe(200);
   });
 
+  it.each(["/pet-care/towel.webp", "/postcards/kyoto-dawn.webp", "/pets/pal-fox-2.webp?v=1", "/egg-shell.webp"])(
+    "keeps what the little ones are looked after with: %s", async (path) => {
+      const result = await handle(request(`https://app.test${path}`));
+      expect(result.tookOver).toBe(true);
+      await vi.waitFor(() => expect(putCalls).toHaveLength(1));
+    },
+  );
+
   it("serves an immutable asset from cache without a network request", async () => {
     seed(STATIC_CACHE, "/_next/static/chunks/app.js", new Response("cached", { status: 200 }));
 

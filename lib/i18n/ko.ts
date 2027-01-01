@@ -2724,6 +2724,7 @@ const korean: TranslationDictionary = {
       title: "확인이 필요한 일이 있어요",
       fine: "모두 정상이에요.",
       backup: "어젯밤 백업이 만들어지지 않았어요",
+      uncopied: "아직 백업이 하나도 없어요. ‘{tab}’에서 복원 키를 만들어 주세요",
       fell: "어젯밤 백업이 그 전날보다 훨씬 적어요",
       reminders: "독자 알림이 제시간에 나가지 않아요",
       news: "어젯밤 뉴스가 {count}개뿐이에요",

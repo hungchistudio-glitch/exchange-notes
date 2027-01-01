@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type MutableRefObject, type RefObject } from "react";
 
+import { both, reachOf, standFor, type Reach, type Stand } from "@/lib/yumi3d/framing";
 import { idleWorkHeld, prepareWhenIdle, whenQuiet } from "@/lib/yumi3d/prepareWhenIdle";
 import type { YumiOutfit } from "@/lib/shop/catalog";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
@@ -31,6 +32,17 @@ import styles from "./Yumi3DFigure.module.css";
  * saying "still nothing" forever. A late arrival still takes over.
  */
 const FIGURE_GIVE_UP_MS = 15_000;
+
+/* For a picture that is shared (cameraRef). It waits for her pets, which come
+   one at a time after her, but not for ever; and for a turn to have died down
+   (the stand's damping, scene.ts), so that she is shared as she is seen. */
+const DRESSED_BY_MS = 12_000;
+const TAKEN_PLACES_MS = 700;
+const TURN_DIES_DOWN_MS = 800;
+/** How many ways she is looked at for a picture of her whole turn. */
+const WAYS_ROUND = 12;
+/** Small enough, of the box's shorter side, for the tallest of them to be inside the first time she is looked at. */
+const SMALL = 0.11;
 
 export type Yumi3DFigureProps = {
   /** Turn her and pull her eye. Off where she is illustration, not subject. */
@@ -62,7 +74,7 @@ export type Yumi3DFigureProps = {
    * now and read the canvas in the same task, and turn her.
    */
   cameraRef?: MutableRefObject<YumiCamera | null>;
-  /** Fired once she is live: a card drawn with her can be drawn again. */
+  /** Fired once she is live, and whenever she is given something else to wear: a card drawn with her can be drawn again. */
   onLive?: () => void;
   /** Lit as on the Cosmic deck rather than on paper (the news page's key). */
   cosmic?: boolean;
@@ -78,8 +90,18 @@ export type Yumi3DFigureProps = {
 
 export type YumiCamera = {
   canvas: HTMLCanvasElement;
+  /** Settles once all she wears is on her and she has come to rest. */
+  steady: () => Promise<void>;
+  /**
+   * Stands her as large as she can be with all she has on inside the square
+   * the cards cut out (lib/yumi3d/framing.ts): as she is turned now, or, given
+   * how many pixels are one turn, all the way round.
+   */
+  compose: (wholeTurnPx?: number) => void;
   /** Draws her now, so the canvas can be read before the next frame clears it. */
   draw: (nowMs?: number) => void;
+  /** Draws her for `copy` to read, and then as the page has her, so that it does not jump. */
+  shoot: (copy: () => void) => void;
   rotateBy: (dxPx: number, dyPx: number) => void;
 };
 
@@ -115,6 +137,9 @@ export default function Yumi3DFigure({
   const dressedFirstRef = useRef(dressedFirst);
   /* Made, and waiting for her outfit to be known (dressedFirst). */
   const awaitOutfitRef = useRef<((outfit: YumiOutfit) => void) | null>(null);
+  /* What she was last given to wear, being put on; and when a finger last let go of her. */
+  const dressingRef = useRef<Promise<void> | null>(null);
+  const turnedAtRef = useRef(-Infinity);
   const cameraRefRef = useRef(cameraRef);
   const onLiveRef = useRef(onLive);
   useEffect(() => {
@@ -128,8 +153,15 @@ export default function Yumi3DFigure({
   /* Dressed when she is live, and again whenever the outfit changes. */
   useEffect(() => {
     outfitRef.current = outfit;
-    if (outfit && live) sceneRef.current?.setOutfit?.(outfit);
+    const scene = live ? sceneRef.current : null;
+    if (outfit && live) scene?.setOutfit?.(outfit);
     else if (outfit) awaitOutfitRef.current?.(outfit);
+    if (!outfit || !scene || !cameraRefRef.current) return;
+    // (Each of her pets is put in its own place as the next comes.)
+    dressingRef.current = (scene.outfitReady?.() ?? Promise.resolve())
+      .catch(() => undefined)
+      .then(() => new Promise<void>(resolve => { window.setTimeout(resolve, TAKEN_PLACES_MS); }));
+    onLiveRef.current?.();
   }, [outfit, live]);
 
   /* Lit for the mode she is shown in, from her first frame. */
@@ -172,6 +204,16 @@ export default function Yumi3DFigure({
        scrolls. */
     const size = { width: canvas.clientWidth, height: canvas.clientHeight };
 
+    /* Where she stands: in the middle, at `fill`; moved and made smaller for a
+       picture of all of her (compose). The page's own follows it in its time. */
+    let reach: Reach | null = null;
+    let shown: Stand | null = null;
+    const wanted = () => standFor(reach, size, Math.min(size.width, size.height) * fillRef.current);
+    const stand = (now: number, at: Stand) => {
+      handle?.setScreenAnchor(at.x, at.y, at.r);
+      handle?.frame(now);
+    };
+
     /*
      * Nothing is drawn while she is scrolled away: the loop stops, rather
      * than spinning to skip frames. A WebGL loop running for a figure nobody
@@ -184,15 +226,60 @@ export default function Yumi3DFigure({
       // 60 a second at most: a 120Hz screen gains nothing from twice the
       // draws of a figure that blinks and turns slowly.
       if (now - lastDraw < 1000 / 60 - 2) return;
+      const to = wanted();
+      if (shown && reach && !reduced) {
+        const k = 1 - Math.exp(-Math.min(0.1, (now - lastDraw) / 1000) * 7);
+        shown = { x: shown.x + (to.x - shown.x) * k, y: shown.y + (to.y - shown.y) * k, r: shown.r + (to.r - shown.r) * k };
+      } else shown = to;
       lastDraw = now;
-      handle.setScreenAnchor(
-        size.width / 2,
-        size.height / 2,
-        Math.min(size.width, size.height) * fillRef.current,
-      );
       // Eased inside the scene, so it is set every frame; null eases home.
       handle.setGaze?.(gazeRef.current?.x ?? 0, gazeRef.current?.y ?? 0);
-      handle.frame(now);
+      stand(now, shown);
+    };
+
+    /* All that is drawn of her, standing at `at`: read from the picture itself. */
+    const glass = document.createElement("canvas");
+    const look = (now: number, at: Stand): Reach | null => {
+      const width = Math.round(size.width), height = Math.round(size.height);
+      if (!width || !height) return null;
+      if (glass.width !== width) glass.width = width;
+      if (glass.height !== height) glass.height = height;
+      const ctx = glass.getContext("2d", { willReadFrequently: true });
+      if (!ctx) return null;
+      stand(now, at);
+      ctx.clearRect(0, 0, width, height);
+      ctx.drawImage(canvas, 0, 0, width, height);
+      return reachOf(ctx.getImageData(0, 0, width, height).data, { width, height }, at);
+    };
+    const compose = (wholeTurnPx?: number) => {
+      const now = performance.now();
+      const round = (at: Stand) => {
+        if (!wholeTurnPx) return look(now, at);
+        let all: Reach | null = null;
+        for (let way = 0; way < WAYS_ROUND; way++) {
+          all = both(all, look(now, at));
+          handle?.rotateBy?.(wholeTurnPx / WAYS_ROUND, 0);
+        }
+        return all;
+      };
+      try {
+        // Small first, all of it in sight; then as she will stand, where what is near is larger than it was.
+        reach = round({ x: size.width / 2, y: size.height / 2, r: Math.min(size.width, size.height) * SMALL }) ?? reach;
+        reach = round(wanted()) ?? reach;
+      } catch {
+        /* A picture that cannot be read: she stands as she did. */
+      }
+    };
+    const steady = async () => {
+      const over = performance.now() + DRESSED_BY_MS;
+      const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
+      for (let dressing = dressingRef.current; dressing; ) {
+        await Promise.race([dressing, wait(Math.max(0, over - performance.now()))]);
+        // Given something else meanwhile: that too.
+        dressing = dressingRef.current !== dressing && performance.now() < over ? dressingRef.current : null;
+      }
+      const turning = turnedAtRef.current + TURN_DIES_DOWN_MS - performance.now();
+      if (turning > 0) await wait(turning);
     };
     const run = () => {
       if (!raf && handle && visible && !cancelled) raf = requestAnimationFrame(loop);
@@ -240,6 +327,8 @@ export default function Yumi3DFigure({
             const made = createYumiScene(canvas, {
               reducedMotion: reduced,
               embedded: true,
+              // Stood where she is asked to be (the page eases her there itself), or the first look at her is at the size she had.
+              exactAnchor: Boolean(cameraRefRef.current),
               inspect: inspectRef.current,
               onPullOpen: () => onPullOpenRef.current?.(),
             });
@@ -267,13 +356,17 @@ export default function Yumi3DFigure({
                 if (camera) {
                   camera.current = {
                     canvas,
+                    steady,
+                    compose,
                     draw: (nowMs = performance.now()) => {
-                      made.setScreenAnchor(
-                        size.width / 2,
-                        size.height / 2,
-                        Math.min(size.width, size.height) * fillRef.current,
-                      );
-                      made.frame(nowMs);
+                      shown = wanted();
+                      stand(nowMs, shown);
+                    },
+                    shoot: copy => {
+                      const now = performance.now();
+                      stand(now, wanted());
+                      copy();
+                      if (shown) stand(now, shown);
                     },
                     rotateBy: (dx, dy) => made.rotateBy?.(dx, dy),
                   };
@@ -385,7 +478,11 @@ export default function Yumi3DFigure({
           if (!interactive) return;
           sceneRef.current?.pointerMove(event.clientX, event.clientY);
         }}
-        onPointerUp={() => interactive && sceneRef.current?.pointerUp()}
+        onPointerUp={() => {
+          if (!interactive) return;
+          turnedAtRef.current = performance.now();
+          sceneRef.current?.pointerUp();
+        }}
         onPointerCancel={() => interactive && sceneRef.current?.pointerUp()}
       />
     </div>

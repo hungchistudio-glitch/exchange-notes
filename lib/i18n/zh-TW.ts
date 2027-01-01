@@ -2889,6 +2889,7 @@ const traditionalChinese: TranslationDictionary = {
       title: "有事需要你看一下",
       fine: "一切正常。",
       backup: "昨晚沒有備份",
+      uncopied: "還沒有任何備份：請到「{tab}」建立還原金鑰",
       fell: "昨晚的備份比前一晚少很多",
       reminders: "讀者的提醒沒有準時送出",
       news: "昨晚的新聞只有 {count} 則",

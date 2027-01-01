@@ -72,6 +72,32 @@ describe("what was done here", () => {
   beforeEach(() => { vi.resetModules(); window.localStorage.clear(); wallet.care.mockReset(); wallet.name.mockReset(); });
   afterEach(() => vi.restoreAllMocks());
 
+  it("is told for its own day after days with no signal, in order, and the bond never goes back", async () => {
+    const line = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    const care = await import("@/lib/shop/petCare");
+    const { follow } = care;
+    let account = { ...NO_CARE, pets: { "pal-fox": { name: null, bond: 7, helped: null, helpedWith: null, stroked: null, spots: [] } } };
+    wallet.care.mockImplementation(async (item: string, kind: "help" | "stroke", detail: string | null, day: string) => {
+      const next = follow(account, { item, kind, detail: detail ?? "", day });
+      account = next.state as typeof account;
+      return { closer: next.closer, care: account };
+    });
+    care.tellCare(account);
+    const now = Date.now(), DAY_MS = 86_400_000;
+    care.careFor("pal-fox", "help", "towel", now - 2 * DAY_MS);
+    care.careFor("pal-fox", "stroke", "", now - 2 * DAY_MS);
+    care.careFor("pal-fox", "stroke", "", now - DAY_MS);
+    expect(care.getCare().pets["pal-fox"].bond).toBe(10);
+
+    line.mockReturnValue(true);
+    const seen: number[] = [];
+    care.tellCare(account);
+    await vi.waitFor(() => { seen.push(care.getCare().pets["pal-fox"].bond); expect(JSON.parse(window.localStorage.getItem("exchange-notes:pet-care")!).unsent).toEqual([]); });
+    expect(wallet.care.mock.calls.map(call => call[3])).toEqual([care.today(now - 2 * DAY_MS), care.today(now - 2 * DAY_MS), care.today(now - DAY_MS)]);
+    expect(care.getCare().pets["pal-fox"].bond).toBe(10);
+    expect(Math.min(...seen)).toBe(10);
+  });
+
   it("shows at once, is told to the account, and outlives a page closed before it was", async () => {
     let answer: (value: unknown) => void = () => {};
     wallet.care.mockImplementation(() => new Promise(resolve => { answer = resolve; }));

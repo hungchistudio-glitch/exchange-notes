@@ -19,8 +19,9 @@ export type { LegalCopy, LegalDocument, LegalSection } from "./types";
    UK and Switzerland, blocking, and exporting.
    2026-12-30: a friend's message goes to AI only when its reader asks,
    encrypted nightly copies, where visits come from, Yumi's invitations, no
-   web fonts for a reader's phone, and what is filled in for a kept word. */
-export const LEGAL_EFFECTIVE_DATE = "2026-12-30";
+   web fonts for a reader's phone, and what is filled in for a kept word.
+   2027-01-01: the day's short story, and how her pets are looked after. */
+export const LEGAL_EFFECTIVE_DATE = "2027-01-01";
 
 /* Five literal imports, so the bundler makes five chunks rather than one. */
 const LOADERS: Record<InterfaceLanguage, () => Promise<{ default: LegalCopy }>> = {

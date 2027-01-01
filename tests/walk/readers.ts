@@ -47,6 +47,8 @@ export const NEWCOMERS = each("2", "newcomer");
 export const BEGINNERS: Reader[] = LOOKS.map((look, n) => ({ id: uuid("3", n), email: `beginner-${n}@example.test`, language: "zh-TW", look }));
 /** As new as they are, with longer words on the screen: these open their first egg (flows.ts). */
 export const HATCHERS: Reader[] = LOOKS.map((look, n) => ({ id: uuid("4", n), email: `hatcher-${n}@example.test`, language: "es", look }));
+/** And one more, for the same egg where she is drawn in 3D. */
+export const HATCHER_IN_3D: Reader = { id: uuid("5", 0), email: "hatcher-3d@example.test", language: "es", look: "standard" };
 export const OWNER = READERS[0];
 /** The one of them who reads in this language, in this look. */
 export const oneOf = (readers: Reader[], language: Language, look: Look) => readers.find((reader) => reader.language === language && reader.look === look)!;
@@ -105,7 +107,7 @@ export async function writeReaders(db: PGlite, address: string) {
   const known = Object.fromEntries(LANGUAGES.map((language) => [language, wordsOf(language, 60)])) as Record<Language, Word[]>;
   const friend = (n: number) => uuid("a", 0, n);
 
-  const everyone = [...READERS, ...NEWCOMERS, ...BEGINNERS, ...HATCHERS];
+  const everyone = [...READERS, ...NEWCOMERS, ...BEGINNERS, ...HATCHERS, HATCHER_IN_3D];
   await put("auth.users", [...everyone.map(({ id, email }) => ({ id, email })), ...FRIENDS.map(([, name], n) => ({ id: friend(n), email: `${name}@example.test` }))]
     .map((user) => ({ ...user, raw_user_meta_data: {}, raw_app_meta_data: { provider: "google" }, created_at: ago(24 * 60), is_anonymous: false })));
 
@@ -118,6 +120,7 @@ export async function writeReaders(db: PGlite, address: string) {
   await put("private.hangyumi_reviewers", READERS.map(({ id }) => ({ user_id: id })));
   for (const [i, { id, language, look }] of BEGINNERS.entries()) await settle(id, "新讀者", `beginner_${i}`, language, LEARNS[language], look);
   for (const [i, { id, language, look }] of HATCHERS.entries()) await settle(id, "Lucía", `hatcher_${i}`, language, LEARNS[language], look);
+  await settle(HATCHER_IN_3D.id, "Lucía", "hatcher_3d", HATCHER_IN_3D.language, LEARNS[HATCHER_IN_3D.language], HATCHER_IN_3D.look);
   await db.query("update public.profiles set avatar_url = $2 where id = $1", [friend(0), `${address}/storage/v1/object/public/avatars/mia.jpg`]);
 
   for (const [i, { id, language, look }] of READERS.entries()) {

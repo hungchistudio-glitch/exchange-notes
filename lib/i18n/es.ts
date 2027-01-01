@@ -2920,6 +2920,7 @@ const spanish: TranslationDictionary = {
       title: "Hay algo que revisar",
       fine: "Todo funciona.",
       backup: "Anoche no se hizo la copia",
+      uncopied: "Nunca se ha hecho una copia: crea tu clave de restauración en «{tab}»",
       fell: "La copia de anoche tiene mucho menos que la anterior",
       reminders: "Los recordatorios no salen a su hora",
       news: "Noticias de anoche: solo {count}",

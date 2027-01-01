@@ -16,6 +16,8 @@
   `LanguageCode` in `lib/languages.ts`). Don't mix them up.
 - **Placeholders, not concatenation.** Use `fill()` and `plural()` from
   `format.ts`, because word order differs between languages.
+  A Korean particle after a placeholder is written both ways, `{name}을(를)`,
+  and `fill()` keeps the right one for the word put in (2027-01-01).
 - **One dictionary per reader.** `index.ts` loads them with dynamic imports,
   and `useTranslation()` is synchronous. Never import a dictionary statically
   from app code: that ships all seven on every page. Tests get all seven from
