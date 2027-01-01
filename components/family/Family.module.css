@@ -1055,6 +1055,10 @@
   visibility: hidden;
 }
 .eggStanding[data-shown="false"] { display: none; }
+/* Still being looked after (EggInCare.tsx): a finger strokes it, and its picture is smaller than it will be. */
+:is(.egg, .eggStanding)[data-in-care] { touch-action: none; }
+.egg[data-in-care] .eggShell { scale: 0.86; transform-origin: 50% 100%; }
+:is(.egg, .eggStanding)[data-in-care] .eggLabel { animation: family-in 220ms ease-out both; }
 :is(.egg, .eggStanding) .eggLabel {
   position: absolute;
   left: 50%;

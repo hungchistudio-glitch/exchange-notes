@@ -7,8 +7,9 @@ import useTranslation from "@/hooks/i18n/useTranslation";
 import { fill, plural } from "@/lib/i18n/format";
 import { littleOnes } from "@/lib/shop/besideHer";
 import { shopItem } from "@/lib/shop/catalog";
-import { littleName, sentence } from "@/lib/shop/companionCollection";
+import { sentence } from "@/lib/shop/companionCollection";
 import { formOf } from "@/lib/shop/family";
+import { useCalled } from "@/lib/shop/petCare";
 import { growthOf, GROWS_AT, LAST_STAGE, REVIEWS_A_WORD, stageFrom, stageOf, wordsToGrow, type Companionship } from "@/lib/shop/growth";
 import { getWornOutfit } from "@/lib/shop/wornOutfit";
 
@@ -32,6 +33,7 @@ export default function RoundPet({ companions, counted, className = "", style }:
   style?: CSSProperties;
 }) {
   const { t, language, locale } = useTranslation();
+  const called = useCalled();
   const worn = littleOnes(getWornOutfit());
   const id = [...worn, ...Object.keys(companions).filter(one => !worn.includes(one))].find(one => companions[one] && shopItem(one) && formOf(one) < LAST_STAGE);
   const item = shopItem(id);
@@ -42,7 +44,7 @@ export default function RoundPet({ companions, counted, className = "", style }:
   // In thirds of a word, so every answer moves it.
   const along = (answers: number) => Math.max(0, Math.min(1, (words + answers / REVIEWS_A_WORD - start) / way));
   const now = growthOf({ words, reviewed: reviewed + counted }), left = wordsToGrow(now), ripe = stageOf(now) > form || left === null;
-  const name = littleName(item, language);
+  const name = called(item, language);
   const line = ripe
     ? `${sentence(fill(t.family.ripeCall, { name }))} ${t.family.ripeLine}`
     : sentence(plural(left, locale, t.review.petGrewOne, t.review.petGrewOther, { name, count: left.toLocaleString(locale) }));

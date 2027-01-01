@@ -52,7 +52,7 @@ type Props = {
   onClose: () => void;
   /** The egg has opened: from now on the page behind may say who it is. */
   onHatched?: () => void;
-  /** In place of the keys, once Wear it is pressed with every seat beside her taken: who goes home (components/family/SeatChooser.tsx). */
+  /** In place of the keys, once Wear it is pressed with every seat beside her taken: who goes home (components/family/SeatChooser.tsx). Or, before it goes home, what it will be called (NameNew.tsx). */
   choose?: ReactNode;
 };
 
@@ -167,7 +167,7 @@ export default function RelicReveal({ item, collection, language, labels, wear, 
         return;
       }
       if (event.key !== "Tab" || !dialogRef.current) return;
-      const focusable = [...dialogRef.current.querySelectorAll<HTMLElement>("button:not([disabled])")];
+      const focusable = [...dialogRef.current.querySelectorAll<HTMLElement>("button:not([disabled]), input")];
       if (!focusable.length) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
@@ -210,7 +210,7 @@ export default function RelicReveal({ item, collection, language, labels, wear, 
        brought into view (Chi, 2026-12-19: 選擇時縮小寶寶). Measured before
        the shrink, it scrolled by the room the shrink was about to give. */
     const bring = () => {
-      const seats = dialog?.querySelector<HTMLElement>("[data-seats]");
+      const seats = dialog?.querySelector<HTMLElement>("[data-seats], [data-naming]");
       if (!seats || !dialog) return;
       const below = seats.getBoundingClientRect().bottom - dialog.getBoundingClientRect().bottom;
       if (below > 0) dialog.scrollBy({ top: below + 16, behavior: reducedMotion ? "auto" : "smooth" });

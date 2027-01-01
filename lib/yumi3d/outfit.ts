@@ -2217,6 +2217,8 @@ export type OutfitRig = {
    * its middle and half its size. -1 if she is not wearing it.
    */
   mouthOf(id: string, mouth: THREE.Vector3, head: THREE.Vector3): number;
+  /** On her and drawn: a piece just put on is there, unseen, until it has been made ready. */
+  drawn(id: string): boolean;
   /** Those with a place of their own by her (crowd.ts), as they are this frame: each one's middle in her frame, and half its size there. */
   littleOnes(): Array<{ middle: THREE.Vector3; half: { x: number; y: number } }>;
   /** How she is seen as she rests: those beside her are arranged for it (crowd.ts); null from the front, with all the room there is. */
@@ -3366,6 +3368,11 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
         added.push(light.group);
       }
       return added;
+    },
+
+    drawn(id) {
+      const piece = [...worn.values()].find(one => one.id === id);
+      return !!piece && piece.objects.some(object => object.visible);
     },
 
     mouthOf(id, mouth, head) {

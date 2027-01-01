@@ -677,7 +677,7 @@ export class Soul {
 
   private poseNow() {
     const { pose } = this;
-    const wide = 1 / Math.sqrt(pose.tall);
+    const wide = pose.big / Math.sqrt(pose.tall), tall = pose.big * pose.tall;
     turning.setFromEuler(angles.set(pose.rx, pose.ry, pose.rz, "YXZ"));
     for (const { part, middle, foot, top, hung, half, p, q, s } of this.bodies!) {
       p.copy(part.position); q.copy(part.quaternion); s.copy(part.scale);
@@ -685,13 +685,13 @@ export class Soul {
       pivot.copy(middle);
       if (hung) pivot.y = top;
       offset.copy(part.position);
-      offset.y = foot + (offset.y - foot) * pose.tall;
+      offset.y = foot + (offset.y - foot) * tall;
       offset.x = middle.x + (offset.x - middle.x) * wide;
       offset.z = middle.z + (offset.z - middle.z) * wide;
       part.position.copy(offset.sub(pivot).applyQuaternion(turning).add(pivot));
       part.position.x += pose.x * half; part.position.y += pose.y * half; part.position.z += pose.z * half;
       part.quaternion.premultiply(turning);
-      part.scale.set(s.x * wide, s.y * pose.tall, s.z * wide);
+      part.scale.set(s.x * wide, s.y * tall, s.z * wide);
     }
     this.posed = true;
     this.posedRest = this.piece.rested;

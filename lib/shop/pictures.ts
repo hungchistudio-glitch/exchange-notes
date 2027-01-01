@@ -10,12 +10,13 @@ export function shippedThumbnail(id: string): string {
   return `/shop-thumbs/${id}.webp?v=${THUMBNAIL_VERSION}`;
 }
 
-/** Bump when a hatchling's form gets its picture in public/landing-pets taken again. */
+/** Bump when a form gets its picture taken again: the hatchlings' are in public/landing-pets, the companions' in public/pets (/pet-skin-review, `clear=1`). */
 const FORM_VERSION = 1;
 
-/** A little one by itself in the form it has: a hatchling's five, and a companion as the shop shows it. */
+/** A little one by itself, off Yumi, in the form it has: five for each. The locket and the egg have only the shop's. */
 export function formPicture(id: string, form: number): string {
-  return id.startsWith("hatch-") ? `/landing-pets/${id}-${form}.webp?v=${FORM_VERSION}` : shippedThumbnail(id);
+  const shelf = id.startsWith("hatch-") ? "landing-pets" : id.startsWith("pal-") ? "pets" : null;
+  return shelf ? `/${shelf}/${id}-${form}.webp?v=${FORM_VERSION}` : shippedThumbnail(id);
 }
 
 /** The outline of a piece not won yet, and nothing else of it (tests/shopSealedPictures.test.ts draws them). `night`: a hatchling's in Yumi Cosmic. */

@@ -612,6 +612,57 @@ export function petCall(call: PetCall): number {
   return Math.round(Math.min(0.7, CALL_LENGTH[call]) * 1000);
 }
 
+/** Asked for by a touch on a little one, like its call: heard whether or not the interface's sounds are on. */
+function asked(score: () => void) {
+  wakeAudio();
+  const audio = context;
+  if (!audio) return;
+  const safely = () => { try { score(); } catch { /* A sound is never worth an error. */ } };
+  if (audio.state === "running") safely();
+  else void audio.resume().then(safely).catch(() => undefined);
+}
+
+/**
+ * Stroked (components/family/usePetting.ts; Chi, 2026-12-31: 摸摸牠): a hum in
+ * its own voice (`pitch`, petVoices.ts) that flutters as a purr does, high and
+ * quick for the small ones, low and slow for the whale. `love`: a place it
+ * likes best.
+ */
+export function petPurr(pitch: number, love = false) {
+  asked(() => {
+    const base = 150 + 120 * pitch, beats = love ? 15 : 9, each = 0.05 + 0.02 / pitch;
+    for (let i = 0; i < beats; i += 1) {
+      // Swells and falls away; up a little at the end where it likes it.
+      const swell = Math.sin(Math.PI * (i + 0.5) / beats), up = love ? 1 + 0.16 * (i / beats) ** 2 : 1;
+      tone(base * up, i * each, each * 0.9, 0.026 * swell + 0.002, "triangle", base * up * 0.94);
+      if (i % 2 === 0) tone(base * 2 * up, i * each, each * 0.8, 0.007 * swell + 0.001);
+    }
+  });
+}
+
+const SCALE = [0, 2, 4, 7, 9, 12, 14, 16];
+/**
+ * Its own song: eight beats in the five-note scale, the same each time and
+ * nobody else's (`seed`). `part` 1 and 2 are those who join in, above it.
+ * The beat is the move's (souls/moves.ts, "sing"). Returns its notes' times, ms.
+ */
+export function petSong(pitch: number, seed: number, part = 0): number[] {
+  const beat = 0.625, times: number[] = [];
+  const root = 262 * Math.max(0.8, Math.min(1.7, pitch));
+  asked(() => {
+    for (let i = 0; i < 8; i += 1) {
+      const step = (Math.floor(seed / (i * i + 3)) + i * (seed % 3 + 1)) % 5;
+      // Home at the end.
+      const degree = (i === 7 ? 0 : step) + part * 2, hz = root * 2 ** (SCALE[degree] / 12);
+      const long = i === 3 || i === 7;
+      tone(hz, i * beat, long ? 0.62 : 0.4, part ? 0.012 : 0.022, "triangle", hz * (long ? 1.004 : 0.995));
+      tone(hz * 2, i * beat + 0.01, 0.26, part ? 0.003 : 0.006);
+    }
+  });
+  for (let i = 0; i < 8; i += 1) times.push(i * beat * 1000);
+  return times;
+}
+
 /** One opening of a little one's mouth in its call: ms from the call's start. */
 export type CallNote = { at: number; ms: number; loud: number; pitch: number };
 

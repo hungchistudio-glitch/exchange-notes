@@ -8,6 +8,7 @@ import { fill } from "@/lib/i18n/format";
 import { pointAtEgg } from "@/lib/shop/eggMoment";
 import { formOf, readyEgg, ripePets, useFamily } from "@/lib/shop/family";
 import { formName } from "@/lib/shop/formNames";
+import { useOwnName } from "@/lib/shop/petCare";
 import { pawNews, useLookedAtHome } from "@/lib/shop/pawNews";
 
 import type { FanOrigin } from "./BesideHerFan";
@@ -50,6 +51,7 @@ export default function BesideHer({ beside, resting, ripe, shown, place = "home"
   className?: string;
 }) {
   const { t, language, locale } = useTranslation();
+  const ownName = useOwnName();
   const copy = t.family;
   const family = useFamily();
   const egg = !!readyEgg(family.egg);
@@ -73,7 +75,7 @@ export default function BesideHer({ beside, resting, ripe, shown, place = "home"
     resting.length
       ? fill(copy.besideKey, { here: beside.length.toLocaleString(locale), home: resting.length.toLocaleString(locale) })
       : copy.besideTitle,
-    news && fill(news.kind === "ripe" ? copy.besideNewsRipe : copy.besideNewsNew, { name: formName(news.id, formOf(news.id), language) }),
+    news && fill(news.kind === "ripe" ? copy.besideNewsRipe : copy.besideNewsNew, { name: ownName(news.id) ?? formName(news.id, formOf(news.id), language) }),
     egg && copy.eggOnPaw,
   ].filter(Boolean).join(" · ");
 

@@ -12,10 +12,11 @@ import { announceHomeMoment } from "@/lib/home/homeMoments";
 import { fill, plural } from "@/lib/i18n/format";
 import { saidWhoCameHome, useCameHome } from "@/lib/landing/metPet";
 import { announceWordSaved } from "@/lib/pet/wordSaved";
-import { eggNeeds, HATCHLING_ITEMS, isHatchling, littleName, sentence } from "@/lib/shop/companionCollection";
+import { eggNeeds, HATCHLING_ITEMS, isHatchling, sentence } from "@/lib/shop/companionCollection";
 import { inLibrary } from "@/lib/shop/companionWords";
 import { pointAtEgg } from "@/lib/shop/eggMoment";
 import { askFamily, familyIsPreview, getFamily, readyEgg, useFamily } from "@/lib/shop/family";
+import { useCalled } from "@/lib/shop/petCare";
 import type { GrowthStage } from "@/lib/shop/growth";
 import type { BroughtWord } from "@/lib/shop/petWordLevels";
 import { fetchBrought, keptInPreview } from "@/lib/shop/petWords";
@@ -99,6 +100,7 @@ export default function CoachWords({ label, keys }: {
   keys?: ReactNode;
 }) {
   const { t, language, locale } = useTranslation();
+  const called = useCalled();
   const copy = t.tutorial.coach.steps.words;
   const { learningLanguage: learning, supportLanguage: support } = useDisplayLanguages();
   const library = useOptionalVocabulary()?.items;
@@ -241,7 +243,7 @@ export default function CoachWords({ label, keys }: {
           : begun || left === 1
             ? plural(left, locale, copy.leftOne, copy.leftOther, count)
             : met && first
-              ? sentence(plural(left, locale, copy.metOne, copy.metOther, { ...count, name: littleName(met, language) }))
+              ? sentence(plural(left, locale, copy.metOne, copy.metOther, { ...count, name: called(met, language) }))
               : fill(copy.body, count);
 
   const harderKey = full || opened ? null : (

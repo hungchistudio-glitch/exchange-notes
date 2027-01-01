@@ -12,9 +12,10 @@ import { COACH_FINISHED, getCoachStep, getServerCoachStep, getShownTip, subscrib
 import { fill } from "@/lib/i18n/format";
 import { getInRound, getServerInRound, subscribeToRound } from "@/lib/review/inRound";
 import { shopItem } from "@/lib/shop/catalog";
-import { littleName, sentence } from "@/lib/shop/companionCollection";
+import { sentence } from "@/lib/shop/companionCollection";
 import { ELEMENT_ACCENT, ELEMENT_DAY, elementOf } from "@/lib/shop/elements";
 import { ripePets, useFamily, type Grew } from "@/lib/shop/family";
+import { useCalled } from "@/lib/shop/petCare";
 import { petShadow } from "@/lib/shop/petShadows";
 import { useKeptOutfit } from "@/lib/shop/wornOutfit";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
@@ -143,6 +144,7 @@ const nobodySpeaking = () => null;
 
 export default function EvolutionCapsule() {
   const { t, language } = useTranslation();
+  const called = useCalled();
   const copy = t.family;
   const router = useRouter();
   const pathname = usePathname() ?? "";
@@ -265,7 +267,7 @@ export default function EvolutionCapsule() {
   const item = shopItem(one.id);
   if (!item) return null;
   const element = elementOf(one.id) ?? "divine";
-  const name = littleName(item, language);
+  const name = called(item, language);
   const call = sentence(fill(copy.ripeCall, { name }));
   const here = worn.includes(one.id) ? copy.ripeHere : copy.ripeHereOff;
   // 「…進化了！點牠一下…」: a full-width mark is its own space.

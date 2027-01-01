@@ -1,0 +1,198 @@
+/*
+  The postcards the little ones bring home (Chi, 2026-12-31): a page of its
+  own over everything, the card first and its word under it. Navy and ice by
+  day, obsidian and ice in Yumi Cosmic; the card itself is paper in both.
+*/
+.cards {
+  --p-ink: #0d1b2e;
+  --p-muted: #55606f;
+  --p-line: #d5dde8;
+  --p-well: #f7f9fc;
+  --p-accent: #2a57c2;
+  --p-on: #f7f9fc;
+  --p-ground: radial-gradient(90% 60% at 50% 26%, #fdfeff 0%, #e6eef7 60%, #d6e1ee 100%);
+  /* As wide as the page lets it be, and never so tall that its word is off a small phone. */
+  --wide: min(26rem, calc(100vw - 32px), calc((100dvh - 22rem) * 1.5));
+  position: fixed;
+  inset: 0;
+  z-index: 96;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom));
+  overflow: hidden;
+  background: var(--p-ground);
+  color: var(--p-ink);
+  animation: cards-in 260ms ease-out both;
+}
+:global(html[data-interface-mode="yumi-cosmic"]) .cards {
+  --p-ink: var(--cosmic-ink, #e4ecee);
+  --p-muted: var(--cosmic-muted, #a9b7bd);
+  --p-line: var(--cosmic-hairline, #34444e);
+  --p-well: #101820;
+  --p-accent: #b8e8e5;
+  --p-on: #0b1418;
+  --p-ground: radial-gradient(90% 60% at 50% 26%, #1a2832 0%, #0d141a 58%, #07090b 100%);
+}
+@keyframes cards-in { from { opacity: 0; } }
+
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  column-gap: 8px;
+  width: min(27rem, 100%);
+  margin-inline: auto;
+}
+.top h2 { margin: 0; font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; line-height: 1.3; }
+.top > span { grid-row: 2; color: var(--p-muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.top .round { grid-column: 2; grid-row: 1 / span 2; border: 1px solid var(--p-line); background: var(--p-well); color: var(--p-ink); }
+
+.round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--p-accent);
+}
+.round:disabled { opacity: 0.3; }
+.none { align-self: center; max-width: 22rem; margin: 0 auto; color: var(--p-muted); font-size: 0.9375rem; line-height: 1.65; text-align: center; text-wrap: pretty; }
+
+.page {
+  display: grid;
+  align-content: safe center;
+  justify-items: center;
+  gap: 12px;
+  min-height: 0;
+  padding-block: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: cards-page 380ms var(--spring-soft, cubic-bezier(0.2, 0.9, 0.3, 1)) both;
+}
+@keyframes cards-page { from { opacity: 0; transform: translateY(16px) rotate(-1.2deg); } }
+
+/* ------------------------------------------------- the card */
+
+.card {
+  position: relative;
+  width: max(15rem, var(--wide));
+  max-width: 100%;
+  aspect-ratio: 3 / 2;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #16233a;
+  font: inherit;
+  text-align: start;
+  touch-action: pan-y;
+}
+/* Not the key itself: a key's own box lays what is in it flat, and the back never showed. */
+.turning {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform: perspective(1200px) rotateY(0deg);
+  transform-style: preserve-3d;
+  transition: transform 620ms cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.card[data-turned] .turning { transform: perspective(1200px) rotateY(180deg); }
+.card[data-still] .turning { transition: none; }
+.face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 7px;
+  background: #fbfcfd;
+  box-shadow: 0 1px 1px #0d1b2e26, 0 20px 34px -18px #0d1b2e80;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.front { position: absolute; inset: 3.2%; display: block; overflow: hidden; border-radius: 3px; container-type: size; }
+.front[data-small] { inset: 0; }
+.view { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+/* Whoever went, in front of it: on its own shadow, in the light of the hour. */
+.stands { position: absolute; right: 4%; bottom: 3%; width: 50cqh; height: 50cqh; }
+.stands::before {
+  content: "";
+  position: absolute;
+  inset: auto 6% -3% 10%;
+  height: 20%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #050c17a6, transparent);
+}
+.who { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; object-fit: contain; object-position: 50% 100%; }
+.front[data-light="dusk"] .who { filter: brightness(0.94) saturate(1.08) sepia(0.12); }
+.front[data-light="night"] .who { filter: brightness(0.74) saturate(0.9) contrast(1.05); }
+.place {
+  position: absolute;
+  left: 4.5%;
+  bottom: 5%;
+  max-width: 50%;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 9.5cqh, 1.75rem);
+  font-weight: 700;
+  line-height: 1.15;
+  text-shadow: 0 1px 10px #06101f99, 0 0 2px #06101f66;
+}
+
+.back {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  gap: 4px 7%;
+  padding: 6% 6% 5%;
+  background: linear-gradient(90deg, transparent calc(60.4% - 0.5px), #c9d5e3 60.4%, transparent calc(60.4% + 0.5px)) 0 50% / 100% 82% no-repeat, #fbfcfd;
+  transform: rotateY(180deg);
+}
+.wrote { grid-area: 1 / 1 / 3 / 2; font-size: 0.875rem; line-height: 1.55; text-wrap: pretty; }
+.signed { grid-area: 3 / 1; align-self: end; font-size: 0.875rem; font-weight: 700; }
+.stamp {
+  grid-area: 1 / 2;
+  justify-self: end;
+  width: 4.1rem;
+  padding: 4px;
+  background: radial-gradient(circle at 3px 3px, transparent 1.6px, #fff 1.8px) -3px -3px / 6px 6px;
+  filter: drop-shadow(0 1px 1px #0d1b2e40);
+}
+.stamp img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+.mark { grid-area: 2 / 2 / 4 / 3; align-self: end; display: grid; color: #47607f; font-size: 0.75rem; line-height: 1.4; }
+.mark b { font-size: 0.875rem; }
+
+.from { margin: 0; color: var(--p-muted); font-size: 0.8125rem; line-height: 1.5; text-align: center; }
+
+/* ------------------------------------------------- its word */
+
+.word { display: grid; justify-items: center; gap: 4px; width: min(26rem, 100%); }
+.term,
+.there { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 8px; margin: 0; overflow-wrap: anywhere; }
+.term { font-size: 1.625rem; font-weight: 700; line-height: 1.35; }
+.meaning { margin: 0; font-size: 1rem; line-height: 1.5; text-align: center; }
+.there { color: var(--p-muted); font-size: 0.875rem; }
+.there b { color: var(--p-ink); font-size: 1rem; }
+.keep {
+  min-height: 46px;
+  margin-top: 8px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 23px;
+  background: var(--p-accent);
+  color: var(--p-on);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.keep:disabled { opacity: 0.55; }
+.keep:active { scale: 0.97; }
+
+.turns { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--p-muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+
+/* On the home's note: a small one, a little askew. */
+.mini { position: relative; display: block; flex: none; width: 66px; height: 44px; overflow: hidden; border: 3px solid #fff; border-radius: 4px; box-shadow: 0 4px 9px -3px #0d1b2e8c; rotate: -4deg; }
+
+.cards :is(button):focus-visible { outline: 2px solid var(--p-accent); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) { .cards, .page { animation: none; } }

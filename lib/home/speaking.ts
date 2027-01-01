@@ -26,7 +26,7 @@ import { useEffect, useSyncExternalStore } from "react";
    (the 2026-12-29 audit); the others wait for the next.
    ========================================================= */
 
-export type Speaker = "family-note" | "egg-note" | "landing-pet" | "welcome-back" | "reminder-invite" | "journey-note" | "install" | "home-screen-invite" | "evolution-capsule";
+export type Speaker = "family-note" | "egg-note" | "landing-pet" | "welcome-back" | "postcard" | "reminder-invite" | "journey-note" | "install" | "home-screen-invite" | "evolution-capsule";
 
 /** Lower first: what is said once in a pet's life before what waits. */
 const ORDER: Record<Speaker, number> = {
@@ -34,7 +34,10 @@ const ORDER: Record<Speaker, number> = {
   // Whoever was met on the landing page came home (2026-12-25).
   "landing-pet": 1,
   // What brings a reader back (components/stay, 2026-12-21).
-  "welcome-back": 2, "reminder-invite": 3, "journey-note": 4,
+  "welcome-back": 2,
+  // One of them is back from a trip with a postcard (2026-12-31).
+  postcard: 2,
+  "reminder-invite": 3, "journey-note": 4,
   // The app on the Home Screen, and the reminder that needs it there (2026-12-29).
   install: 5, "home-screen-invite": 6,
   "evolution-capsule": 7,

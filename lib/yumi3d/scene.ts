@@ -426,6 +426,8 @@ export type YumiSceneHandle = {
    * close-up's bubble, Chi 2026-12-13: 對話泡泡從嘴巴出來).
    */
   mouthOf?(id: string): { x: number; y: number; hx: number; hy: number; r: number } | null;
+  /** True once a piece she has on is to be seen: one just put on is made ready first, out of sight. */
+  pieceDrawn?(id: string): boolean;
 
   /**
    * A piece standing beside her on her floor (Chi, 2026-12-11: 3D 蛋站在 Yumi
@@ -2217,6 +2219,8 @@ export function createYumiScene(
     async drawAhead() {
       if (!disposed && covered) await drawnFirst(oneOfEach(scene), 1000);
     },
+
+    pieceDrawn: id => outfit.drawn(id),
 
     mouthOf(id) {
       const r = outfit.mouthOf(id, mouthPoint, headPoint);

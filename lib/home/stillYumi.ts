@@ -273,6 +273,13 @@ export async function createStillYumi(canvas: HTMLCanvasElement, options: YumiSc
     stirPiece: (_, strength = 1) => hop(strength),
     greetPiece: () => hop(1),
     speakPiece: (_, strength) => hop(strength * 0.5),
+    // Looked after (Chi, 2026-12-31): a picture can hop, and turn over; no more.
+    performPiece(_, move) {
+      if (!near) return false;
+      if (moves && (move === "spin" || move === "flip")) close.animate([{ transform: "none" }, { transform: `translateY(${-near.r * 0.2}px) rotate${move === "spin" ? "Y" : "X"}(180deg)` }, { transform: `rotate${move === "spin" ? "Y" : "X"}(360deg)` }], { duration: 900, easing: "ease-in-out" });
+      else hop(1);
+      return true;
+    },
     mouthOf(id) {
       if (near?.id !== id) return null;
       const { left, top } = canvas.getBoundingClientRect(), x = left + near.x, y = top + near.y - near.r * 0.35;

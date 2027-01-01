@@ -284,6 +284,12 @@ export const getCare = read;
 export const useCare = (): Care => useSyncExternalStore(subscribe, read, () => UNKNOWN);
 export const careOf = (state: Care, id: string): PetCare => state.pets[id] ?? NOTHING;
 
+/** The name the reader gave it, where the app would otherwise say which form it is in. */
+export function useOwnName(): (id: string) => string | null {
+  const { pets } = useCare();
+  return useCallback(id => pets[id]?.name ?? null, [pets]);
+}
+
 /** What it is called in the middle of a sentence: the name the reader gave it, or what it is ("the fox"). */
 export function useCalled(): (item: ShopItem, language: InterfaceLanguage) => string {
   const { pets } = useCare();

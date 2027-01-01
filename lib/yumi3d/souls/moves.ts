@@ -24,7 +24,7 @@ export type PetMove = "hand" | "spin" | "flip" | "doze" | "sing" | "watch" | "st
 export type Mood = "shiver" | "sneezy" | "hiccups" | "pant" | "droop" | "fidget";
 
 export const MOVE_SECONDS: Readonly<Record<PetMove, number>> = {
-  hand: 3.2, spin: 1.9, flip: 1.5, doze: 4.2, sing: 5, watch: 5.2, stars: 3.8, leap: 1.5, dry: 1.3, hop: 1.1, sneeze: 1.25, hiccup: 0.5,
+  hand: 3.2, spin: 1.9, flip: 1.5, doze: 4.2, sing: 5, watch: 5.2, stars: 3.8, leap: 2.1, dry: 1.3, hop: 1.1, sneeze: 1.25, hiccup: 0.5,
 };
 
 export type Pose = {
@@ -34,6 +34,8 @@ export type Pose = {
   rx: number; ry: number; rz: number;
   /** Drawn up (over 1) or squashed about its feet; its width gives way. */
   tall: number;
+  /** All of it larger, from its feet: how near it has come. What it stands on is far from the camera for its size, so `z` alone hardly shows. */
+  big: number;
   /** How awake it has to look, 0..1; -1 leaves it. */
   awake: number;
   /** Its form's own gesture held this far up, 0..1. */
@@ -43,7 +45,7 @@ export type Pose = {
 
 export function rest(out: Pose): Pose {
   out.x = out.y = out.z = out.rx = out.ry = out.rz = out.greet = out.joy = 0;
-  out.tall = 1;
+  out.tall = out.big = 1;
   out.awake = -1;
   return out;
 }
@@ -69,6 +71,7 @@ export function moveAt(move: PetMove, k: number, t: number, out: Pose, hung = fa
   out.x *= 0.3;
   out.z *= 0.45;
   out.tall = 1 + (out.tall - 1) * 0.4;
+  out.big = 1 + (out.big - 1) * 0.6;
   out.rx *= 0.6;
   if (move === "flip") {
     // Higher, and higher, and a last one as high as it goes.
@@ -150,13 +153,15 @@ function onFeet(move: PetMove, k: number, t: number, out: Pose): Pose {
       break;
     }
     case "leap": {
-      // At the reader: gathered, off, big and close, and back with a bounce or two.
-      const a = 0.17, b = 0.56, c = 0.8, out1 = air(k, a, b), near = smooth((k - a) / 0.2) * (1 - smooth((k - b) / 0.26));
-      out.y = 0.95 * out1 + 0.3 * air(k, b, c) + 0.1 * air(k, c, 0.97);
+      // At the reader: gathered, off, and there, big and close; a bounce for joy right in front of them, and back.
+      const a = 0.12, b = 0.4, c = 0.6, d = 0.84, near = smooth((k - a) / 0.22) * (1 - smooth((k - c) / 0.22));
+      const landed = (at: number) => (k < at ? 0 : Math.exp(-(k - at) * 16) * Math.cos((k - at) * 34));
+      out.y = 0.85 * air(k, a, b) + 0.46 * air(k, b, c) + 0.42 * air(k, c, d) + 0.08 * air(k, d, 0.97);
       out.z = 1.5 * near;
-      out.rx = 0.24 * near - 0.12 * (k < a ? smooth(k / a) : 0);
-      out.rz = 0.1 * Math.sin(k * 26) * (1 - k) * (k > b ? 1 : 0);
-      out.tall = k < b ? spring(k, a, b, 0.2) : 1 - 0.14 * Math.exp(-(k - b) * 11) * Math.cos((k - b) * 30);
+      out.big = 1 + 0.55 * near;
+      out.rx = 0.2 * near - 0.12 * (k < a ? smooth(k / a) : 0);
+      out.rz = 0.1 * Math.sin((k - a) * 30) * near;
+      out.tall = k < b ? spring(k, a, b, 0.2) : 1 - 0.15 * landed(b) - 0.12 * landed(c) - 0.1 * landed(d);
       out.greet = near;
       out.joy = 1 - k * 0.5;
       break;

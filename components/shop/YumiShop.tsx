@@ -90,9 +90,11 @@ import { ShopClosedError, type HatchResult, type ShopWallet, type WardrobeState 
 import { setWornOutfit } from "@/lib/shop/wornOutfit";
 import { after as seatAfter, seat, seatInTurn, seatsFor, type Seat, useBesideFor, withoutResting } from "@/lib/shop/besideHer";
 import BesideHer from "@/components/family/BesideHer";
+import NameNew from "@/components/family/NameNew";
 import SeatChooser, { replacesNote } from "@/components/family/SeatChooser";
 import { familyForPreview, formOf, FRIENDSHIPS_IN_ALL, getFamily, tellFamily, useFamily } from "@/lib/shop/family";
 import { formName } from "@/lib/shop/formNames";
+import { useOwnName } from "@/lib/shop/petCare";
 import { tellSky } from "@/lib/shop/soulSigns";
 
 import EnergyCookie from "./EnergyCookie";
@@ -232,6 +234,8 @@ export default function YumiShop({
      one just hatched (`hatchedSeat`, before it is put on) and in a sheet for
      the rest (`seating`, once it is on: closing it keeps the new one home). */
   const [hatchedSeat, setHatchedSeat] = useState<Seat | null>(null);
+  const [naming, setNaming] = useState(false);
+  const ownName = useOwnName();
   const [seating, setSeating] = useState<Seat[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -715,6 +719,19 @@ export default function YumiShop({
     setDraft(current => Object.fromEntries(Object.entries(current).filter(([, id]) => id !== EGG_ID)));
     if (!preview) setWornOutfit(result.state.outfit);
     if (result.item) setSelectedId(result.item);
+  }
+  function leaveHatched() {
+    tellHatched();
+    setNaming(false);
+    setHatchedSeat(null);
+    setHatchedId(null);
+  }
+  /* On its way home: what it will be called, asked once (Chi, 2026-12-31: 幫牠取名字). */
+  function nameHatched() {
+    if (!hatchedId || naming || ownName(hatchedId)) { leaveHatched(); return; }
+    tellHatched();
+    setHatchedSeat(null);
+    setNaming(true);
   }
   function wearHatched(goingHome?: string | null) {
     const item = shopItem(hatchedId);
@@ -1668,7 +1685,7 @@ export default function YumiShop({
           <SeatChooser
             key={seating[0].id}
             seat={seating[0]}
-            name={formName(seating[0].id, formOf(seating[0].id), language)}
+            name={ownName(seating[0].id) ?? formName(seating[0].id, formOf(seating[0].id), language)}
             on="sheet"
             onPick={goingHome => seatChosen(goingHome)}
             onKeepHome={() => seatChosen(null)}
@@ -1691,18 +1708,19 @@ export default function YumiShop({
               seal: fill(copy.egg.revealSeal, { count: (hatched.length + (owned.has(item.id) ? 0 : 1)).toLocaleString(locale), total: HATCHLING_ITEMS.length }),
               wear: words.wear, wearing: words.wearing, worn: words.worn, wearFailed: words.wearFailed, carryOn: words.carryOn,
               close: copy.egg.close,
-              wearNote: replacesNote(worn, item, { replaces: t.family.replaces, slots: copy.browse.departments }, language),
+              wearNote: replacesNote(worn, item, { replaces: t.family.replaces, slots: copy.browse.departments }, language, ownName),
             }}
             wear={hatchedWear}
             isWorn={hatchedWear === "worn" || worn[item.slot] === item.id}
             onWear={() => wearHatched()}
             onHatched={tellHatched}
-            onCarryOn={() => { setHatchedSeat(null); setHatchedId(null); }}
-            onClose={() => { tellHatched(); setHatchedSeat(null); setHatchedId(null); }}
-            choose={hatchedSeat && (
+            onCarryOn={nameHatched}
+            // It goes by itself once it has been put on; closed before that, it is closed.
+            onClose={hatchedWear === "worn" ? nameHatched : leaveHatched}
+            choose={naming ? <NameNew pet={item.id} onDone={leaveHatched} /> : hatchedSeat && (
               <SeatChooser
                 seat={hatchedSeat}
-                name={formName(item.id, formOf(item.id), language)}
+                name={ownName(item.id) ?? formName(item.id, formOf(item.id), language)}
                 on="reveal"
                 busy={busy}
                 onPick={goingHome => wearHatched(goingHome)}
