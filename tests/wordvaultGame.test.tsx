@@ -80,7 +80,7 @@ const WORDS: PracticeWord[] = [
 ];
 
 function play(service: HangyumiService = createPreviewHangyumi({ words: WORDS, delayMs: 0 })) {
-  const loadWallet = vi.fn(async () => ({ outfit: { head: "beret" }, balance: 240 }));
+  const loadWallet = vi.fn(async () => ({ outfit: { head: "beret", neck: "pal-fox", charm: "hatch-dragon" }, balance: 240 }));
   render(<HangyumiGame service={service} defaultLanguage="fr" loadWallet={loadWallet} game="wordvault" />);
   return { service };
 }

@@ -57,7 +57,7 @@ const WORDS: PracticeWord[] = [
 
 function play(options: { language?: "fr" | "zh-TW"; earnedToday?: number; saveWord?: SaveWord } = {}) {
   const service = createPreviewHangyumi({ words: WORDS, delayMs: 0, earnedToday: options.earnedToday });
-  const loadOutfit = vi.fn(async () => ({ outfit: { head: "beret" }, balance: 240 }));
+  const loadOutfit = vi.fn(async () => ({ outfit: { head: "beret", neck: "pal-fox", charm: "hatch-dragon" }, balance: 240 }));
   render(
     <HangyumiGame
       service={service}
@@ -408,7 +408,7 @@ describe("the game's finish", () => {
 describe("Nightscale in Hangyumi", () => {
   function playToward(wins: number) {
     const service = createPreviewHangyumi({ words: WORDS, delayMs: 0, wins, pick: () => "ns-fang-drop" });
-    const loadWallet = vi.fn(async () => ({ outfit: { head: "beret" }, balance: 240 }));
+    const loadWallet = vi.fn(async () => ({ outfit: { head: "beret", neck: "pal-fox", charm: "hatch-dragon" }, balance: 240 }));
     const wearPiece = vi.fn(async (id: string) => ({ head: "beret", earrings: id }));
     render(<HangyumiGame service={service} defaultLanguage="fr" loadWallet={loadWallet} wearPiece={wearPiece} />);
     return { wearPiece };

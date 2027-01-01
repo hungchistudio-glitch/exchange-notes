@@ -62,7 +62,7 @@ const service = (options: Parameters<typeof createPreviewHangyumi>[0] = {}) =>
   createPreviewHangyumi({ words: WORDS, delayMs: 0, ...options });
 
 function play(svc: HangyumiService, wearPiece = vi.fn(async (id: string) => ({ earrings: id }))) {
-  const loadWallet = vi.fn(async () => ({ outfit: { head: "beret" }, balance: 240 }));
+  const loadWallet = vi.fn(async () => ({ outfit: { head: "beret", neck: "pal-fox", charm: "hatch-dragon" }, balance: 240 }));
   render(<HangyumiGame service={svc} defaultLanguage="en" loadWallet={loadWallet} game="starweaver" wearPiece={wearPiece} />);
   return { wearPiece };
 }
