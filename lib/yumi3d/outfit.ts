@@ -28,6 +28,7 @@ import { arrange, Seat, type Place, type Stage, type Taken } from "./crowd";
 import { Gathering, shake, tremor, type Ripe } from "./ripe";
 import { End } from "./souls/ends";
 import { friendsAmong, hasFriend, type Friendship } from "./souls/friends";
+import { MOVE_SECONDS, type Mood, type PetMove } from "./souls/moves";
 import { hasSoul } from "./souls/registry";
 import { buildLivingSkin, isLivingSkin, LIVING_SKIN_IDS, type LivingSkin } from "./livingSkins";
 import {
@@ -2199,6 +2200,14 @@ export type OutfitRig = {
   attend(id: string | null): void;
   /** A piece she wears (or the one beside her) greets the reader: its own gesture. */
   greet(id: string): void;
+  /** Does a move now, `after` so many seconds (souls/moves.ts); false if she does not wear it. */
+  perform(id: string, move: PetMove, after?: number): boolean;
+  /** What each has until it is helped, by what it is; whoever is not named has nothing. */
+  setMoods(moods: Readonly<Record<string, Mood>>): void;
+  /** A hand on it: how much it likes the place (0: the hand is gone), and where that is from the middle of its head, in its radius. */
+  stroke(id: string, k: number, u?: number, v?: number): void;
+  /** In the middle of a move: the camera in front of it waits. */
+  moving(id: string): boolean;
   /** Those waiting to evolve (ripe.ts): they tremble, and their element's light gathers at their feet. What is new, to compile. */
   setRipe(ripe: readonly Ripe[]): THREE.Object3D[];
   /**
@@ -2664,6 +2673,9 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
   let attending = false;
   const lively = (seconds: number) => { livelyUntil = Math.max(livelyUntil, motionTime + seconds); };
   const hops: Array<{ seat: Seat; at: number; height: number }> = [];
+  /* Looked after (souls/moves.ts): what each has until it is helped, and moves asked for a moment from now. */
+  let moods: Readonly<Record<string, Mood>> = {};
+  const asked: Array<{ id: string; move: PetMove; at: number }> = [];
   let nextNuzzle = 14 + Math.random() * 10;
   let nextNap = 70 + Math.random() * 50;
   const crowdScratch = { a: new THREE.Vector3(), b: new THREE.Vector3(), d: new THREE.Vector3(), her: new THREE.Matrix4() };
@@ -2982,6 +2994,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
   const wear = (slot: ShopSlot, piece: Worn) => {
     if (slot === "pupil") pupil.visible = false;
     worn.set(slot, piece);
+    piece.life?.feel(moods[piece.id] ?? null);
     // In its own place before it is seen, the others making room for it.
     if (piece.seat) arrangeCrowd();
     // Brought over from home by the paw key: it walks in from there, or hops on where it is worn (walks.ts).
@@ -3097,7 +3110,7 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       // Mid-swap (the paw key's fan): walking over or home, hopping on or off, still springing into its place.
       if (goingHome.length > 0 || hopping.length > 0) return true;
       for (const seat of seats) if (seat.walking || seat.velocity.lengthSq() > 1e-4) return true;
-      for (const piece of worn.values()) if (piece.rouseAt > 0) return true;
+      for (const piece of worn.values()) if (piece.rouseAt > 0 || piece.life?.moving || piece.life?.stroked) return true;
       for (const tie of ties) if (tie.bond?.playing) return true;
       return false;
     },
@@ -3105,6 +3118,11 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
     sync(dt = 0, reducedMotion = false, shellPx?: number) {
       motionTime += Math.max(0, Math.min(dt, 1 / 30));
       settleRipe();
+      for (let i = asked.length - 1; i >= 0; i -= 1) {
+        if (motionTime < asked[i].at) continue;
+        const [{ id, move }] = asked.splice(i, 1);
+        for (const piece of worn.values()) if (piece.id === id) piece.life?.perform(move);
+      }
       const openBefore = company.eye.pupil;
       company.eye.pupil = 1;
       for (const piece of worn.values()) {
@@ -3314,6 +3332,27 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       const piece = beside?.id === id ? beside : [...worn.values()].find(one => one.id === id);
       if (piece?.life) lively(3);
       piece?.life?.greet();
+    },
+
+    perform(id, move, after = 0) {
+      if (!this.wears(id)) return false;
+      asked.push({ id, move, at: motionTime + after });
+      lively(after + MOVE_SECONDS[move] + 0.4);
+      return true;
+    },
+
+    setMoods(next) {
+      moods = next;
+      for (const piece of worn.values()) piece.life?.feel(next[piece.id] ?? null);
+    },
+
+    stroke(id, k, u, v) {
+      for (const piece of worn.values()) if (piece.id === id) piece.life?.stroke(k, u, v);
+    },
+
+    moving(id) {
+      for (const piece of worn.values()) if (piece.id === id) return piece.life?.moving ?? false;
+      return false;
     },
 
     setRipe(next) {

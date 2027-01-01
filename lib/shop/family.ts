@@ -4,6 +4,7 @@ import { soulWorld, tellSouls } from "@/lib/yumi3d/souls/world";
 
 import { daysTogether, growthOf, isAnniversary, LAST_STAGE, stageOf, type Companionship, type GrowthStage } from "./growth";
 import { noteEgg } from "./eggMoment";
+import { tellCare } from "./petCare";
 import { tellEgg } from "./soulSigns";
 import type { EggState, WardrobeState } from "./wallet";
 
@@ -124,8 +125,9 @@ function become(next: Partial<Family>) {
 }
 
 /** What the database says, whenever it has been asked. */
-export function tellFamily(state: Pick<WardrobeState, "companions" | "friends" | "egg"> & Partial<Pick<WardrobeState, "formsSeen">>) {
+export function tellFamily(state: Pick<WardrobeState, "companions" | "friends" | "egg"> & Partial<Pick<WardrobeState, "formsSeen" | "care">>) {
   hydrate();
+  tellCare(state.care);
   const friends = [...new Set([...state.friends.filter(id => isPair(id)), ...family.friends])];
   const unsent = friends.filter(id => !state.friends.includes(id));
   const kept = state.formsSeen ?? {};

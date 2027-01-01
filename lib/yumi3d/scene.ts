@@ -25,6 +25,7 @@ import { IN_MIRROR, ON_FLOOR, programByProgram } from "./realism/layers";
 import type { Room } from "./realism/light";
 import { spinning } from "./realism/yarn";
 import type { Ripe } from "./ripe";
+import type { Mood, PetMove } from "./souls/moves";
 import { createSpinBlur, likeTheCanvas } from "./spinBlur";
 import { drawFormShadow } from "./formShadow";
 
@@ -374,6 +375,12 @@ export type YumiSceneHandle = {
    * and its form's own gesture (a knight salutes, a guardian opens its wings).
    */
   greetPiece?(id: string): void;
+  /** One of her little ones does a move (souls/moves.ts), `after` so many seconds; false if she does not wear it (Chi, 2026-12-31: 默契). */
+  performPiece?(id: string, move: PetMove, after?: number): boolean;
+  /** What each little one has until it is helped (今天的小狀況), by what it is. */
+  setMoods?(moods: Readonly<Record<string, Mood>>): void;
+  /** A hand on one of them (摸摸牠): how much it likes the place, 0 when the hand is gone, and where that is from the middle of its head, in its radius. */
+  strokePiece?(id: string, k: number, u?: number, v?: number): void;
   /**
    * Those ready to evolve (ripe.ts; Chi, 2026-12-15: 點牠才進化): worn, each
    * trembles in the form it has, its element's light gathering at its feet.
@@ -1352,10 +1359,9 @@ export function createYumiScene(
       idleSince = lastTouchedAt = performance.now();
       return;
     }
-    /* Its own swing and steps stay in the picture: only where it has really gone is followed. */
-    closeTo.read(closeAt);
+    /* Its own swing and steps stay in the picture: only where it has really gone is followed, and a move (souls/moves.ts) is not gone anywhere. */
     const follow = options.reducedMotion ? 1 : Math.min(1, dt * 2.6);
-    closeMiddle.lerp(closeAt, follow);
+    if (!outfit.moving(closeId!)) { closeTo.read(closeAt); closeMiddle.lerp(closeAt, follow); }
     closeHalf *= (closeTo.half / closeHalf) ** Math.min(1, follow * 1.4);
     if (!leavingClose) {
       /* A guardian behind her is seen over her shoulder (Chi, 2026-12-13):
@@ -2138,6 +2144,18 @@ export function createYumiScene(
 
     greetPiece(id) {
       outfit.greet(id);
+    },
+
+    performPiece(id, move, after) {
+      return outfit.perform(id, move, after);
+    },
+
+    setMoods(next) {
+      outfit.setMoods(next);
+    },
+
+    strokePiece(id, k, u, v) {
+      outfit.stroke(id, k, u, v);
     },
 
     setRipe(next) {
