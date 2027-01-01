@@ -96,6 +96,8 @@
   -webkit-box-decoration-break: clone;
   color: var(--lit-ink);
   font-weight: 650;
+  /* A phrase may go over two lines; a Chinese or Japanese word stays whole. */
+  word-break: keep-all;
   touch-action: manipulation;
   transition: background-color 160ms ease;
 }

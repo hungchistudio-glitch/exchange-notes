@@ -77,7 +77,7 @@ export default function ListenQuestion({ word, choices, sayAfter, onAnswered }: 
       >
         <SpeakGlyph playing={playing} size={30} />
       </button>
-      {silent ? <p className={styles.silent} role="status">{t.hello.playFailed}</p> : null}
+      {silent && !playing ? <p className={styles.silent} role="status">{t.hello.playFailed}</p> : null}
       <div ref={list} className={styles.choices} role="group" aria-label={copy.ask.listen}>
         {choices.map((choice) => (
           <button
