@@ -3,17 +3,21 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import useDisplayLanguages from "@/hooks/useDisplayLanguages";
+import { forgetGift, saveGift, waitingGift } from "@/lib/hello/keptWord";
 import { cameHome, forgetMetPet, metPet } from "@/lib/landing/metPet";
 import { rememberTrialWord, trialWordIn, trialWordWaiting } from "@/lib/landing/trialCarry";
 
 const LandingPetNote = lazy(() => import("@/components/stay/LandingPetNote"));
+const GiftWordNote = lazy(() => import("@/components/stay/GiftWordNote"));
 
 /** The words a first egg takes (private.yumi_egg_needs), should the answer not say. */
 const FIRST_EGG = 3;
 
 /**
- * Brings what a visitor did on the landing page into their account, once,
- * the first time they are inside the app.
+ * Brings what a visitor did before they had an account into it, once, the
+ * first time they are inside the app: on the landing page, or on the page of
+ * a word a friend's Yumi brought them (lib/hello/keptWord.ts; Chi,
+ * 2026-12-31: 收下這個字).
  *
  * Whoever they hatched there first (lib/landing/metPet.ts; Chi, 2026-12-25:
  * 孵出的夥伴等你回家): the reader's first egg is given with that one in it, so
@@ -22,17 +26,19 @@ const FIRST_EGG = 3;
  * other save, so it is checked for a duplicate, earns what a first word
  * earns, and shows up in the list that is already open.
  *
- * It draws nothing itself but the note that says who came home, for a reader
- * the tour's first step has not told (tutorial/CoachWords.tsx).
+ * It draws nothing itself but the notes: who came home, for a reader the
+ * tour's first step has not told (tutorial/CoachWords.tsx), and that the
+ * friend's word is in the library.
  */
 export default function TrialWordCarry({ userId }: { userId: string }) {
   const { learningLanguage, supportLanguage } = useDisplayLanguages();
   const started = useRef(false);
   const [home, setHome] = useState<{ id: string; left: number } | null>(null);
+  const [given, setGiven] = useState<{ from: string; word: string } | null>(null);
 
   useEffect(() => {
     const pet = metPet();
-    if (started.current || (!pet && !trialWordWaiting())) return;
+    if (started.current || (!pet && !trialWordWaiting() && !waitingGift())) return;
     started.current = true;
 
     const bringPet = async () => {
@@ -78,6 +84,15 @@ export default function TrialWordCarry({ userId }: { userId: string }) {
       return saved;
     };
 
+    /** The friend's word, saved now: nothing to say of one already there. */
+    const bringGift = async () => {
+      const gift = waitingGift();
+      if (!gift) return null;
+      const { outcome, word } = await saveGift({ gift, userId, learning: learningLanguage, support: supportLanguage });
+      forgetGift();
+      return outcome === "saved" ? { from: gift.from, word } : null;
+    };
+
     void (async () => {
       /* An egg that could not be asked for stays for the next opening, and
          does not keep the word waiting with it. */
@@ -89,13 +104,19 @@ export default function TrialWordCarry({ userId }: { userId: string }) {
         console.error("The word kept on the landing page could not be saved yet.", error);
         return false;
       });
-      if (came) setHome({ id: came.id, left: Math.max(1, came.needed - (saved ? 1 : 0)) });
+      const gift = await bringGift().catch((error: unknown) => {
+        console.error("The word a friend sent could not be saved yet.", error);
+        return null;
+      });
+      if (came) setHome({ id: came.id, left: Math.max(1, came.needed - (saved ? 1 : 0) - (gift ? 1 : 0)) });
+      if (gift) setGiven(gift);
     })();
   }, [learningLanguage, supportLanguage, userId]);
 
-  return home ? (
+  return home || given ? (
     <Suspense fallback={null}>
-      <LandingPetNote id={home.id} left={home.left} onOver={() => setHome(null)} />
+      {home ? <LandingPetNote id={home.id} left={home.left} onOver={() => setHome(null)} /> : null}
+      {given ? <GiftWordNote from={given.from} word={given.word} onOver={() => setGiven(null)} /> : null}
     </Suspense>
   ) : null;
 }

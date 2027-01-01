@@ -849,6 +849,12 @@ export function speechSupported(): boolean {
   return typeof window !== "undefined" && "speechSynthesis" in window;
 }
 
+/** Whether a word of this language can be heard here. A list of voices still empty says neither. */
+export function canHear(lang: SpeechLanguage): boolean {
+  if (!speechSupported()) return false;
+  return getAvailableVoices().length === 0 || listVoicesForLanguage(lang).length > 0;
+}
+
 const stopListeners = new Set<() => void>();
 
 /**

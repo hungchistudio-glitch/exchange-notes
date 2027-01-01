@@ -12,8 +12,8 @@ import styles from "./Hello.module.css";
 
    Depends only on who is looking, and says only what is true:
 
-     guest     make their own Yumi, or meet the sender — both through
-               sign-in, which returns here; nothing is sent on the way
+     guest     meet the sender, or make their own Yumi — both through
+               sign-in; nothing is sent on the way
      own       it is theirs: open the app, or manage their invitations
      member    one explicit button sends a friend request; if one is
                already waiting either way, or they are already friends,
@@ -39,11 +39,12 @@ export default function HelloActions({ viewer, name }: { viewer: HelloViewer; na
   if (viewer.kind === "guest") {
     return (
       <>
-        <Link className={styles.primary} href={viewer.startHref}>
-          {copy.createYours}
-        </Link>
+        {/* Taking the word is the page's main key (HelloKeep). */}
         <Link className={styles.secondary} href={viewer.meetHref}>
           {fill(copy.meet, { name })}
+        </Link>
+        <Link className={styles.secondary} href={viewer.startHref}>
+          {copy.createYours}
         </Link>
       </>
     );

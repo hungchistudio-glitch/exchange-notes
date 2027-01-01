@@ -49,6 +49,8 @@ export type AskTextOptions = {
   maxAttemptMs?: number;
   /** No attempt is started with less time left than this. */
   minAttemptMs?: number;
+  /** How long it may think first (lib/ai/modelRequest.ts). */
+  thinking?: "LOW" | "HIGH";
   /** Defaults to the text list in lib/ai/modelConfig.ts. */
   candidates?: readonly string[];
   /**
@@ -107,6 +109,7 @@ export async function askText(
     candidates = getTextModelCandidates(),
     background = false,
     secondAsk = true,
+    thinking,
   }: AskTextOptions,
 ): Promise<AskTextResult> {
   if (background && !(await backgroundAllowed(candidates))) {
@@ -124,7 +127,7 @@ export async function askText(
     firstAnswer(
       from,
       (model, timeoutMs, signal) =>
-        generateJson(client, { model, input, schema, timeoutMs, purpose, signal }),
+        generateJson(client, { model, input, schema, timeoutMs, purpose, signal, thinking }),
       {
         hedgeAfterMs: background ? Number.POSITIVE_INFINITY : hedgeAfterMs,
         deadline,

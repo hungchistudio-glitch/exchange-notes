@@ -43,11 +43,15 @@ type ReviewKeysProps = {
   error?: string;
   /** Said there too, quietly: the answers are being kept on the phone. */
   note?: string;
+  /** The card asks something itself (components/review/ways): the first key only gives up on it, and stands back. */
+  quiet?: boolean;
+  /** What the answer given on the card looks like: that key is marked, and still the reader's to press. */
+  suggested?: ReviewGrade;
   onReveal: () => void;
   onGrade: (grade: ReviewGrade, key: HTMLElement) => void;
 };
 
-export default function ReviewKeys({ word, revealedAt, busy, error, note, onReveal, onGrade }: ReviewKeysProps) {
+export default function ReviewKeys({ word, revealedAt, busy, error, note, quiet = false, suggested, onReveal, onGrade }: ReviewKeysProps) {
   const { t, locale } = useTranslation();
   const copy = t.review;
   /* The key pressed stays lit while its answer is saved; the others stand back. */
@@ -62,7 +66,7 @@ export default function ReviewKeys({ word, revealedAt, busy, error, note, onReve
       ) : note ? (
         <p role="status" className={`${styles.said} text-ink-soft`}>{note}</p>
       ) : null}
-      <div className={styles.bar} data-review-keys="" {...changedKeys}>
+      <div className={styles.bar} data-review-keys="" data-quiet={quiet && !revealed ? "" : undefined} {...changedKeys}>
         {revealed ? (
           <div className={styles.grades} role="group" aria-label={copy.gradesLabel} data-review-grades="">
             {GRADES.map((value, at) => (
@@ -71,6 +75,7 @@ export default function ReviewKeys({ word, revealedAt, busy, error, note, onReve
                 type="button"
                 data-review-grade=""
                 data-picked={busy && picked === value ? "" : undefined}
+                data-suggested={suggested === value ? "" : undefined}
                 style={{ "--key": at } as CSSProperties}
                 disabled={busy}
                 onClick={(event) => {
@@ -81,7 +86,7 @@ export default function ReviewKeys({ word, revealedAt, busy, error, note, onReve
               >
                 <span className={styles.label}>{copy.grades[value].label}</span>{" "}
                 {/* What the grade means, for a screen reader: there is no room for it on the key. */}
-                <span className="sr-only">{copy.grades[value].description}</span>{" "}
+                <span className="sr-only">{copy.grades[value].description}{suggested === value ? ` · ${copy.ways.suggested}` : ""}</span>{" "}
                 <span className={styles.back} data-comes-back="">{comesBack(word ?? {}, value, revealedAt ?? 0, copy.comesBack, locale)}</span>
               </button>
             ))}
@@ -92,9 +97,9 @@ export default function ReviewKeys({ word, revealedAt, busy, error, note, onReve
             onClick={onReveal}
             data-review-reveal=""
             data-coach-target="review-reveal"
-            className={`${styles.reveal} bg-black text-white`}
+            className={quiet ? `${styles.reveal} ${styles.giveUp}` : `${styles.reveal} bg-black text-white`}
           >
-            {copy.revealAnswer}
+            {quiet ? copy.ways.show : copy.revealAnswer}
           </button>
         )}
       </div>

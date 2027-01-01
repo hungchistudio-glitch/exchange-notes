@@ -11,8 +11,12 @@ import PageTitle, { PAGE_TITLE_CLASS, TitleText } from "@/components/foundation/
 import Screen from "@/components/foundation/layout/Screen";
 import ReviewCelebration, { riseClassName } from "@/components/review/ReviewCelebration";
 import { EarnedCount, flyCapsule, NOTHING_EARNED, RoundEarned, withAnswer, type Earned } from "@/components/review/ReviewEarned";
+import ReviewFace from "@/components/review/ReviewFace";
 import ReviewKeys from "@/components/review/ReviewKeys";
+import ReviewQuestion from "@/components/review/ways/ReviewQuestion";
+import WayChips from "@/components/review/ways/WayChips";
 import useCardMotion, { NEXT_CARD, TURN_OVER } from "@/components/review/useCardMotion";
+import StoryDoor from "@/components/story/StoryDoor";
 import { useInterfaceMode } from "@/contexts/InterfaceModeContext";
 import { useOptionalVocabulary } from "@/contexts/VocabularyContext";
 import FirstWordCard from "@/components/vocabulary/FirstWordCard";
@@ -24,9 +28,11 @@ import {
 } from "@/lib/review/getTodaysReview";
 import { beginReviewRound, gradeCard } from "@/lib/review/saveReviewResult";
 import { setInRound } from "@/lib/review/inRound";
+import { chooseWay, useReviewWay } from "@/lib/review/chosenWay";
+import { gradeOf, questionFor, type Answered, type ReviewWay } from "@/lib/review/question";
+import { canHear, unlockSpeech } from "@/lib/speech";
 import { NEW_A_DAY, planToday, ROUND_CARDS } from "@/lib/review/today";
 import type { ReviewGrade } from "@/types/vocabulary";
-import { SpeakKey, SpokenText } from "@/components/speech/Spoken";
 import MilestoneBanner from "@/components/review/MilestoneBanner";
 import { isWordYumiDoor, recapFromReview, reviewDoor, reviewExitHref } from "@/lib/navigation/cameFrom";
 import { forgetAway, useAway } from "@/lib/review/away";
@@ -37,7 +43,6 @@ import { canAnimate } from "@/lib/motion/canAnimate";
 import WeakSpotRadar from "@/components/review/WeakSpotRadar";
 import FlipArrival from "@/components/motion/FlipArrival";
 import LanguageOriginBadge from "@/components/language/LanguageOriginBadge";
-import PronunciationBlock from "@/components/pronunciation/PronunciationBlock";
 import { getLanguage, isLanguageCode, type LanguageCode } from "@/lib/languages";
 import FeatureMark from "@/components/features/FeatureMark";
 import { insertValues } from "@/lib/utils";
@@ -63,6 +68,12 @@ const loadRoundPet = () => import("@/components/review/RoundPet").catch(() => no
 const RoundPet = lazy(loadRoundPet);
 
 type Phase = "landing" | "session" | "complete";
+
+/* A card that is heard says its word once it is there: after the lamp and
+   the deal on a round's first (Cosmic's rings go before them), as soon as it
+   has slid in on the rest. */
+const OPENING_MS = { standard: 2_400, cosmic: 2_900 };
+const NEXT_CARD_MS = 420;
 
 /** How many of today's due words the slab names before "+N more". */
 const DUE_WORDS_SHOWN = 6;
@@ -227,6 +238,14 @@ export default function ReviewPage() {
   /* When the card on screen was turned over, or null while it is face down. */
   const [revealedAt, setRevealedAt] = useState<number | null>(null);
   const revealed = revealedAt !== null;
+  /* How the reader is asked, and how the card on screen was answered (Chi,
+     2026-12-31: 複習換花樣). The way chosen holds for the next card too. */
+  const way = useReviewWay();
+  const [changedWay, setChangedWay] = useState(false);
+  const [answered, setAnswered] = useState<Answered | null>(null);
+  /* The words a question draws on, as they were when the round began: what is
+     read of them meanwhile must not change the capsules under a thumb. */
+  const [pool, setPool] = useState<readonly ReviewWord[]>([]);
   const roundRef = useRef<string | undefined>(undefined);
   const startingRef = useRef(false);
   /* The card on screen, which turns over to show its answer and slides
@@ -395,6 +414,8 @@ export default function ReviewPage() {
   const startSession = useCallback(
     async (selectedMode: Mode, only?: readonly string[]) => {
       if (startingRef.current) return;
+      // In the tap itself: the first card may be one that is heard.
+      unlockSpeech();
       const inLanguage = (words: readonly ReviewWord[]) =>
         words.filter((word) => !reviewLanguage || word.termLanguage === reviewLanguage);
       const chosen = only ? new Set(only) : null;
@@ -435,9 +456,12 @@ export default function ReviewPage() {
       setEarned(NOTHING_EARNED);
       if (Object.keys(getFamily().companions).length > 0) void loadRoundPet().catch(() => undefined);
       setQueue(round);
+      setPool(allWords);
       setLater(source.slice(ROUND_CARDS));
       setIndex(0);
       setRevealedAt(null);
+      setAnswered(null);
+      setChangedWay(false);
       setPhase("session");
       setLaunchToken((token) => token + 1);
     },
@@ -479,6 +503,10 @@ export default function ReviewPage() {
 
   const currentWord = queue[index] as ReviewWord | undefined;
   /* The library's row, when it has heard of a later answer than the queue. */
+  const asking = useMemo(
+    () => (currentWord ? questionFor(currentWord, way, pool, canHear(getLanguage(currentWord.termLanguage).speechTag), String(launchToken)) : null),
+    [currentWord, way, pool, launchToken],
+  );
   const row = currentWord ? library?.find((item) => item.id === currentWord.id) : undefined;
   const schedule =
     row && (row.review_count ?? 0) >= (currentWord?.schedule?.review_count ?? 0) ? row : currentWord?.schedule;
@@ -531,13 +559,20 @@ export default function ReviewPage() {
     await moveCard(NEXT_CARD, () => {
       setIndex((current) => current + 1);
       setRevealedAt(null);
+      setAnswered(null);
     });
     setGrading(false);
   }
 
-  /** Turns the card over to its answer. */
-  function reveal() {
-    if (!revealed) void moveCard(TURN_OVER, () => setRevealedAt(Date.now()));
+  /** Turns the card over to its answer, however it was come to. */
+  function reveal(how: Answered | null) {
+    if (!revealed) void moveCard(TURN_OVER, () => { setAnswered(how); setRevealedAt(Date.now()); });
+  }
+
+  function changeWay(next: ReviewWay) {
+    unlockSpeech();
+    setChangedWay(true);
+    chooseWay(next);
   }
 
   if (phase === "session" && currentWord) {
@@ -556,23 +591,25 @@ export default function ReviewPage() {
           className="px-4 pb-4"
           style={{ paddingTop: "calc(env(safe-area-inset-top) + 1.5rem)" }}
         >
-          <button
-            type="button"
-            onClick={() => {
-              // The queue is read again, so the cards just graded are not
-              // dealt a second time (graded twice in a minute, a new word
-              // went from one day to six).
-              readAgain();
-              setPhase("landing");
-            }}
-            aria-label={t.common.back}
-            className="hit-44 relative inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-soft transition hover:bg-black/[0.04]"
-          >
-            <BackIcon />
-          </button>
+          {/* One row since 2026-12-31: the way back stood in a row of its own,
+              where the ways to be asked stand now. */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                // The queue is read again, so the cards just graded are not
+                // dealt a second time (graded twice in a minute, a new word
+                // went from one day to six).
+                readAgain();
+                setPhase("landing");
+              }}
+              aria-label={t.common.back}
+              className="hit-44 relative -ml-2 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-soft transition hover:bg-black/[0.04]"
+            >
+              <BackIcon />
+            </button>
 
-          <div className="mt-3 flex items-start justify-between gap-3">
-            <div>
+            <div className="min-w-0 flex-1">
               {/* The title every page wears, here for the session (Chi,
                   2026-11-15). */}
               <p className="flex items-center gap-2 text-[0.6875rem] font-semibold uppercase tracking-[0.2em] text-ink-faint">
@@ -584,7 +621,7 @@ export default function ReviewPage() {
               </h1>
             </div>
 
-            <p className="shrink-0 pt-1 text-sm font-bold text-black" data-review-count="">
+            <p className="shrink-0 self-start pt-1 text-sm font-bold text-black" data-review-count="">
               {index + 1} / {queue.length}
             </p>
           </div>
@@ -601,141 +638,27 @@ export default function ReviewPage() {
             />
           </div>
 
-          <div ref={cardRef} className="mt-6 rounded-[28px] border border-line bg-white p-6 will-change-transform">
-            <div className="flex items-center justify-between">
-              <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-ink-faint">
-                {copy.vocabulary}
-              </p>
-              <div className="flex items-center gap-2">
-                <LanguageOriginBadge
-                  language={currentWord.translationLanguage}
-                  size="sm"
-                />
+          <WayChips way={way} onChoose={changeWay} />
 
-                <SpeakKey
-                  text={currentWord.translation}
-                  lang={getLanguage(currentWord.translationLanguage).speechTag}
-                  label={insertValues(
-                    t.vocabulary.detail.listenAriaLabel,
-                    { text: currentWord.translation },
-                  )}
-                  iconSize={13}
-                  className="hit-44 relative flex h-9 w-9 items-center justify-center rounded-full border border-line"
-                />
-              </div>
-            </div>
-
-            <p ref={promptRef} tabIndex={-1} className="mt-4 text-[2.25rem] font-bold tracking-[-0.02em]" data-review-word="">
-              <SpokenText
-                text={currentWord.translation}
-                lang={getLanguage(currentWord.translationLanguage).speechTag}
+          <div ref={cardRef} className="mt-4 rounded-[28px] border border-line bg-white p-6 will-change-transform">
+            {asking && !revealed && asking.question.way !== "flip" ? (
+              <ReviewQuestion
+                key={`${launchToken}:${currentWord.id}:${asking.question.way}`}
+                word={currentWord}
+                asking={asking}
+                headingRef={promptRef}
+                sayAfter={index === 0 && !changedWay ? OPENING_MS[isCosmic ? "cosmic" : "standard"] : NEXT_CARD_MS}
+                onAnswered={reveal}
               />
-            </p>
-
-            {/*
-              How to say it, written down.
-
-              This screen had a speaker key and no reading at all — 686 lines
-              of the one surface where somebody is actively trying to recall a
-              word, and nothing on it said how the word sounds unless they
-              could play audio. On a train, in a lecture, next to a sleeping
-              child, the card was mute and silent both.
-
-              PronunciationBlock is the rule already written down elsewhere in
-              the app: IPA for en, es, fr and it, and zhuyin *and* pinyin for
-              Traditional Chinese — both, not whichever came back first. It
-              fetches its own, batched into one request per language per tick,
-              so a review session of forty cards is a request rather than
-              forty.
-            */}
-            <PronunciationBlock
-              className="mt-2"
-              entries={[
-                {
-                  text: currentWord.translation,
-                  language: currentWord.translationLanguage,
-                },
-              ]}
-            />
-
-            {revealed && (
-              <>
-                <div className="mt-5 flex items-center justify-between gap-3 border-t border-line pt-5">
-                  <div className="min-w-0">
-                    <p ref={answerRef} tabIndex={-1} className="scroll-mb-44 break-words text-2xl font-bold">
-                      <SpokenText
-                        text={currentWord.term}
-                        lang={getLanguage(currentWord.termLanguage).speechTag}
-                      />
-                    </p>
-
-                    <PronunciationBlock
-                      className="mt-1.5"
-                      entries={[
-                        {
-                          text: currentWord.term,
-                          language: currentWord.termLanguage,
-                        },
-                      ]}
-                    />
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-2">
-                    <LanguageOriginBadge
-                      language={currentWord.termLanguage}
-                      size="sm"
-                    />
-
-                    <SpeakKey
-                      text={currentWord.term}
-                      lang={getLanguage(currentWord.termLanguage).speechTag}
-                      label={insertValues(
-                        t.vocabulary.detail.listenAriaLabel,
-                        { text: currentWord.term },
-                      )}
-                      iconSize={13}
-                      className="hit-44 relative flex h-9 w-9 items-center justify-center rounded-full border border-line"
-                    />
-                  </div>
-                </div>
-
-                {/*
-                  Each example in the voice of the language it is written in,
-                  read off the word rather than assumed. The two used to be
-                  hard-coded en-US and zh-TW, so a French card's example was
-                  read aloud in Mandarin.
-                */}
-                {(
-                  [
-                    [currentWord.termExample, currentWord.termLanguage],
-                    [
-                      currentWord.translationExample,
-                      currentWord.translationLanguage,
-                    ],
-                  ] as const
-                ).map(([example, language]) =>
-                  example ? (
-                    <div
-                      key={language}
-                      className="mt-2 flex items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3"
-                    >
-                      <p className="min-w-0 text-sm leading-6">
-                        <SpokenText text={example} lang={getLanguage(language).speechTag} tapToStart />
-                      </p>
-                      <SpeakKey
-                        text={example}
-                        lang={getLanguage(language).speechTag}
-                        label={insertValues(
-                          t.vocabulary.detail.listenAriaLabel,
-                          { text: example },
-                        )}
-                        iconSize={13}
-                        className="flex h-9 w-9 shrink-0 items-center justify-center"
-                      />
-                    </div>
-                  ) : null,
-                )}
-              </>
+            ) : (
+              <ReviewFace
+                word={currentWord}
+                revealed={revealed}
+                answered={answered}
+                instead={asking?.instead}
+                promptRef={promptRef}
+                answerRef={answerRef}
+              />
             )}
           </div>
         </div>
@@ -749,7 +672,9 @@ export default function ReviewPage() {
           busy={grading}
           error={errorMessage}
           note={online ? undefined : copy.keptOnPhone}
-          onReveal={reveal}
+          quiet={Boolean(asking && asking.question.way !== "flip")}
+          suggested={answered ? gradeOf(answered) : undefined}
+          onReveal={() => reveal(asking && asking.question.way !== "flip" ? "shown" : null)}
           onGrade={(grade, key) => void handleGrade(grade, key)}
         />
       </Screen>
@@ -1191,6 +1116,9 @@ export default function ReviewPage() {
                 </span>
               </div>
             </button>
+
+            {/* A short story out of the same words (Chi, 2026-12-31: 今天的小故事). */}
+            {!loading && !scopeRequested ? <StoryDoor words={{ due: dueWords, all: allWords, met: metToday }} href={`/review/story?from=${recapFromReview(door)}`} /> : null}
 
             {/* More new words than a day brings out: the reader may know many of them already. */}
             {!loading && unsorted > NEW_A_DAY ? (

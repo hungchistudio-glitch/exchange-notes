@@ -2593,6 +2593,23 @@ export type TranslationDictionary = {
     };
     /** Over a round's keys while there is no signal. */
     keptOnPhone: string;
+    /** The ways a card asks its word (components/review/ways). */
+    ways: {
+      label: string;
+      names: { flip: string; listen: string; spell: string; blank: string };
+      ask: { listen: string; spell: string; blank: string };
+      show: string;
+      hear: string;
+      gap: string;
+      /** {letters}: the word so far, an underscore for each empty place. */
+      places: string;
+      letters: string;
+      /** {letter} */
+      takeBack: string;
+      suggested: string;
+      result: { first: string; later: string; wrong: string; shown: string };
+      instead: { fewWords: string; noVoice: string; noExample: string; tooLong: string };
+    };
     /** On its last screen, while answers wait to be sent. */
     keptUntilSignalOne: string;
     keptUntilSignal: string;
@@ -2628,6 +2645,31 @@ export type TranslationDictionary = {
     };
   };
   /** Sorting words never asked: known, to learn, or for later (Chi, 2026-12-31: 快速分類). */
+  /** Today's short story (components/story). used, door, words, done: {count}. show: {language}. counts: {grade}. saving: {done}, {count}. */
+  story: {
+    title: string;
+    used: string;
+    usedOne: string;
+    door: string;
+    doorReady: string;
+    doorRead: string;
+    writing: string;
+    play: string;
+    show: string;
+    hide: string;
+    lookUp: string;
+    counts: string;
+    finish: string;
+    words: string;
+    wordsOne: string;
+    saving: string;
+    saveFailed: string;
+    done: string;
+    doneOne: string;
+    doneAgain: string;
+    none: { words: string; limit: string; busy: string; offline: string };
+  };
+
   quickSort: {
     title: string;
     /** On the way in, "{count}" words never asked. */
@@ -4155,5 +4197,23 @@ export type TranslationDictionary = {
     previewBadge: string;
     /** Sent with the link: who it is from and the word itself. */
     shareText: string;
+    /** The page's heading, over the word Yumi holds. `greeting` and `gift` are the shared picture's. */
+    bringsWord: string;
+    keepWord: string;
+    keeping: string;
+    /** Which word it was saved as: the reader's own language may not be one of the two shown. */
+    kept: string;
+    keptAlready: string;
+    keepFailed: string;
+    seeWords: string;
+    /** Opened inside another app (lib/hello/outside.ts): on an iPhone, and on Android. */
+    outsideSafari: string;
+    outsideAndroid: string;
+    outsideOpen: string;
+    /** ...when the key did not take them out of it. */
+    outsideHelp: string;
+    /** On Home, once the word taken before signing in is in the library. */
+    giftKeptTitle: string;
+    giftKeptLine: string;
   };
 };

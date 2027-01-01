@@ -1,0 +1,374 @@
+/*
+  Today's short story (Chi, 2026-12-31: 今天的小故事). A page to read: one
+  column of type with the day's words lit in it, and the keys at the foot
+  where a review has them. In rem throughout, so it grows with the reader's
+  text; both looks from the app's own tokens.
+*/
+
+.page {
+  --lit-ground: #d6e9fa;
+  --lit-ink: #123a63;
+  --lit-line: #6f9bd8;
+  --key: #0f1e36;
+  --on-key: #f5f9fe;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+:global(html[data-interface-mode="yumi-cosmic"]) .page {
+  --lit-ground: color-mix(in srgb, var(--cosmic-cyan) 16%, transparent);
+  --lit-ink: var(--cosmic-cyan);
+  --lit-line: var(--cosmic-cyan-lit);
+  --key: var(--cosmic-cyan);
+  --on-key: var(--cosmic-on-mint);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: calc(env(safe-area-inset-top) + 0.875rem) 1.25rem 0 0.75rem;
+}
+
+.back {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  color: var(--ink-soft);
+}
+
+.names { min-width: 0; }
+
+.name {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.used {
+  margin-top: 0.125rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+/* ── The story ─────────────────────────────────────────────────────── */
+
+.story { padding: 1.25rem 1.25rem 1.5rem; }
+
+.title {
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.titleMeaning {
+  margin-top: 0.25rem;
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+.lines {
+  margin-top: 0.375rem;
+  font-size: 1.1875rem;
+  line-height: 1.95;
+  overflow-wrap: break-word;
+}
+
+.line { display: inline; }
+
+/* Nothing in it is chosen by a slow tap: a held word would be. */
+.line [data-story-other] { -webkit-touch-callout: none; cursor: pointer; }
+
+.word {
+  cursor: pointer;
+  padding: 0.125rem 0.25rem;
+  border-radius: 0.375rem;
+  background: var(--lit-ground);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  color: var(--lit-ink);
+  font-weight: 650;
+  /* A phrase may go over two lines; a Chinese or Japanese word stays whole. */
+  word-break: keep-all;
+  touch-action: manipulation;
+  transition: background-color 160ms ease;
+}
+.word,
+.line [data-story-other] { scroll-margin-block: 5rem 20rem; }
+.word[aria-expanded="true"] { box-shadow: 0 0 0 1.5px var(--lit-line); }
+
+.meaning { display: none; }
+
+/* With its meaning: a sentence to a paragraph, each with its own under it. */
+.story[data-meaning] .line { display: block; margin-bottom: 0.875rem; }
+.story[data-meaning] .meaning {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+.show {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+.show svg { transition: rotate 220ms var(--ease-out, ease-out); }
+.show[aria-expanded="true"] svg { rotate: 180deg; }
+
+/* ── At the foot ───────────────────────────────────────────────────── */
+
+.foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  margin-top: auto;
+  padding: 1rem 12px calc(env(safe-area-inset-bottom) + var(--dock-lift));
+  pointer-events: none;
+}
+
+.foot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, var(--surface) 72%, transparent);
+}
+:global(html[data-interface-mode="yumi-cosmic"]) .foot::before {
+  background: linear-gradient(to top, var(--background) 72%, transparent);
+}
+
+.bar,
+.card {
+  pointer-events: auto;
+  max-width: 36rem;
+  margin-inline: auto;
+  border: 1px solid var(--dock-line);
+  border-radius: 28px;
+  background: var(--dock-surface);
+  box-shadow: var(--dock-shadow);
+}
+
+.bar { padding: 7px; }
+
+.player {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0 0.625rem 0.375rem 0.25rem;
+}
+
+.play {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  touch-action: manipulation;
+}
+
+.track {
+  flex: 1 1 auto;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--color-black) 12%, transparent);
+}
+.track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--lit-line);
+  transform-origin: 0 50%;
+  transition: transform 300ms linear;
+}
+
+.time {
+  flex: none;
+  min-width: 2.25rem;
+  font-size: 0.8125rem;
+  text-align: end;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.finish {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.5rem;
+  width: 100%;
+  min-height: 54px;
+  padding: 0.5rem 1rem;
+  border-radius: 20px;
+  background: var(--key);
+  color: var(--on-key);
+  font-size: 1rem;
+  font-weight: 650;
+  touch-action: manipulation;
+  transition: scale 160ms var(--ease-out, ease-out);
+}
+.finish:active { scale: 0.985; }
+.finish:disabled { opacity: 0.75; }
+
+.gains,
+.pay {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.gains { gap: 0.5rem; font-weight: 550; opacity: 0.88; }
+.pay { font-variant-numeric: tabular-nums; }
+
+.done { display: grid; gap: 0.5rem; }
+.doneWords {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding-inline: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.doneWords > svg { flex: none; color: var(--lit-line); }
+
+.failed {
+  margin-bottom: 0.5rem;
+  padding-inline: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* ── One word of it ────────────────────────────────────────────────── */
+
+.card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+  padding: 0.75rem 0.5rem 0.75rem 1.125rem;
+}
+.cardWords { flex: 1 1 auto; min-width: 0; padding-block: 0.25rem; }
+.cardTerm { font-size: 1.1875rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.cardMeaning { margin-top: 0.25rem; font-size: 0.9375rem; line-height: 1.5; }
+.cardNote { margin-top: 0.25rem; font-size: 0.8125rem; line-height: 1.5; color: var(--ink-soft); }
+.cardKey {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  color: var(--ink-soft);
+  touch-action: manipulation;
+}
+.lookUp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  color: var(--lit-ink);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  touch-action: manipulation;
+}
+
+/* ── Before there is one ───────────────────────────────────────────── */
+
+.waiting {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  padding: 2rem 1.5rem 9rem;
+  text-align: center;
+}
+.writer { width: 4.5rem; height: 4.5rem; }
+.waitingLine { max-width: 22rem; font-size: 1.0625rem; font-weight: 600; line-height: 1.6; text-wrap: balance; }
+
+.chosen {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  max-width: 24rem;
+}
+.chosen li {
+  padding: 0.375rem 0.875rem;
+  border-radius: 999px;
+  background: var(--lit-ground);
+  color: var(--lit-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.again {
+  min-height: 3rem;
+  padding-inline: 1.75rem;
+  border-radius: 999px;
+  background: var(--key);
+  color: var(--on-key);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  touch-action: manipulation;
+}
+
+/* ── Its door on the review page ───────────────────────────────────── */
+
+.door {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  margin-top: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--color-white);
+}
+.doorMark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.75rem;
+  background: var(--color-black);
+  color: var(--color-white);
+}
+.doorWords { flex: 1 1 auto; min-width: 0; }
+.doorName { display: block; font-size: 0.875rem; font-weight: 600; }
+.doorLine { display: block; margin-top: 0.125rem; font-size: 0.8125rem; line-height: 1.55; color: var(--ink-soft); text-wrap: pretty; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .story { animation: storyIn 420ms cubic-bezier(0, 0, 0.2, 1) backwards; }
+  .card { animation: cardIn 220ms cubic-bezier(0.2, 0.9, 0.25, 1) backwards; }
+  [data-story-waiting="writing"] .writer { animation: writing 2.4s ease-in-out infinite; }
+  [data-story-waiting="writing"] .chosen li { animation: chosen 2.4s ease-in-out calc(var(--turn) * 260ms) infinite; }
+}
+
+@keyframes storyIn { from { opacity: 0; transform: translateY(0.5rem); } }
+@keyframes cardIn { from { opacity: 0; transform: translateY(0.5rem) scale(0.98); } }
+@keyframes writing { 50% { transform: translateY(-0.375rem) rotate(-4deg); } }
+@keyframes chosen { 0%, 60%, 100% { opacity: 0.55; } 25% { opacity: 1; } }

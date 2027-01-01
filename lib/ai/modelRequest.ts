@@ -239,6 +239,8 @@ export type GenerateJsonOptions = {
    * either way — that one is a fact about the model, whoever asked.
    */
   shareTimeouts?: boolean;
+  /** "HIGH" for something written rather than extracted (today's story): better sentences, for about ten seconds. */
+  thinking?: "LOW" | "HIGH";
 };
 
 function toParts(input: string | ModelInputPart[]): Part[] {
@@ -269,6 +271,7 @@ export async function generateJson(
     purpose = "unlabelled",
     signal,
     shareTimeouts = true,
+    thinking,
   }: GenerateJsonOptions,
 ): Promise<string> {
   /* Before the try: a place is not a failure of the model's. */
@@ -278,7 +281,7 @@ export async function generateJson(
   const startedAt = Date.now();
 
   try {
-    return await requestJson(client, { model, input, schema }, timeout, signal);
+    return await requestJson(client, { model, input, schema, thinking }, timeout, signal);
   } catch (error) {
     /* Stopped because another model answered first: not a failure. */
     if (signal?.aborted) throw error;
@@ -363,7 +366,7 @@ function jsonInstruction(schema: unknown) {
 
 async function requestJson(
   client: GoogleGenAI,
-  { model, input, schema }: Pick<GenerateJsonOptions, "model" | "input" | "schema">,
+  { model, input, schema, thinking = "LOW" }: Pick<GenerateJsonOptions, "model" | "input" | "schema" | "thinking">,
   timeout: number,
   signal?: AbortSignal,
 ): Promise<string> {
@@ -416,11 +419,11 @@ async function requestJson(
       responseMimeType: "application/json",
       ...(schema ? { responseSchema: toGeminiSchema(schema) as never } : {}),
       /*
-       * Every one of these is an extraction or a translation with a schema
+       * All but one of these are an extraction or a translation with a schema
        * attached. None of them is improved by the model reasoning at length
        * first, and all of them are paid for in the reader's waiting.
        */
-      thinkingConfig: { thinkingLevel: "LOW" as never },
+      thinkingConfig: { thinkingLevel: thinking as never },
     },
   });
 

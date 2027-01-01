@@ -171,6 +171,18 @@ export async function writeReaders(db: PGlite, address: string) {
     await put("public.note_shares", [{ id: uuid("6", i), note_id: uuid("e", i, 3), owner_id: id, recipient_id: friend(0), permission: "view", created_at: ago(10) }]);
     await put("public.pronunciation_attempts", Array.from({ length: 9 }, (_, n) => ({ id: uuid("5", i, n), user_id: id, language: learning, unit_id: "walk", module: "speak", outcome: "correct", score: 60 + n * 4, created_at: ago(n * 11) })));
 
+    /* Today's story, in words of theirs that are due. Written for the day before and the day after as well: which day
+       it is, is the reader's own, and the browser says where they are. */
+    const told = known[learning].flatMap(({ answer, texts, examples }, n) => {
+      const { id: word, review_count, next_review_at } = words[n];
+      return review_count && next_review_at < ago(0)
+        ? [{ text: `“${answer}”: ${examples[learning]}.`, meaning: `${texts[language]}: ${examples[language]}.`, word: { id: word, term: answer, meaning: texts[language], start: 1, end: 1 + answer.length } }] : [];
+    }).slice(0, 6);
+    await put("public.daily_stories", [-1, 0, 1].map((day) => ({
+      user_id: id, day: ago(-24 * day).slice(0, 10), language: learning, meaning_language: language, title: HEADLINE[learning].slice(0, 60), title_meaning: HEADLINE[language].slice(0, 60),
+      sentences: told.map(({ text, meaning }) => ({ text, meaning })), words: told.map(({ word: { start, end, ...word } }, sentence) => ({ ...word, at: [{ sentence, start, end }] })), created_at: ago(1),
+    })));
+
     const invited = known[learning][0];
     await put("public.yumi_hellos", [{
       id: samplesOf(READERS[i])["/a-word-to-invite-you/[id]"], owner_id: id, request_key: `walk-request-${i}`, created_at: ago(200), version: 1, sender_name: NAMES[language], sender_exchange_id: `reader_${i}`, outfit: {}, mode: look,

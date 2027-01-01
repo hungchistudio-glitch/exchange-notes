@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { FIXTURE_LIBRARY, FIXTURE_LONG_PHRASE, FIXTURE_STAR_COSMIC } from "@/lib/hello/fixtures";
+import type { OutsideWay } from "@/lib/hello/outside";
 import type { LanguageCode } from "@/lib/languages";
 
 import HelloActions, { type FriendState, type HelloViewer } from "./HelloActions";
 import HelloInvitation, { senderName } from "./HelloInvitation";
+import HelloKeep, { type KeepState } from "./HelloKeep";
 import HelloShareReview from "./HelloShareReview";
 
 /* =========================================================
@@ -25,15 +27,18 @@ export default function HelloReview({
   fixture,
   viewer,
   view,
+  outside,
 }: {
   fixture: "library" | "star" | "long";
   viewer: string;
   view: "page" | "share";
+  outside: OutsideWay | null;
 }) {
   const hello = fixture === "star" ? FIXTURE_STAR_COSMIC : fixture === "long" ? FIXTURE_LONG_PHRASE : FIXTURE_LIBRARY;
   const [friend, setFriend] = useState<FriendState>(
     (["none", "sent", "incoming", "friends", "failed"].includes(viewer) ? viewer : "none") as FriendState,
   );
+  const [keep, setKeep] = useState<KeepState>({ is: "idle" });
   const [retrying, setRetrying] = useState<ReadonlySet<LanguageCode>>(new Set());
 
   const viewerState: HelloViewer =
@@ -74,7 +79,13 @@ export default function HelloReview({
           <Link href={`/hello-review?fixture=${fixture}&viewer=${state}`}>{state}</Link>
         </span>
       ))}
-      . Sharer: <Link href={`/hello-review?fixture=${fixture}&view=share`}>share step</Link> ·{" "}
+      . Opened in:{" "}
+      {(["ios", "line", "android"] as const).map((way) => (
+        <span key={way}>
+          <Link href={`/hello-review?fixture=${fixture}&viewer=${viewer}&in=${way}`}>{way}</Link>{" · "}
+        </span>
+      ))}
+      <Link href={`/hello-review?fixture=${fixture}&viewer=${viewer}`}>a browser</Link>. Sharer: <Link href={`/hello-review?fixture=${fixture}&view=share`}>share step</Link> ·{" "}
       <a href={`/hello-review/og?fixture=${fixture}`}>link preview</a>
     </div>
   );
@@ -87,6 +98,19 @@ export default function HelloReview({
       hello={hello}
       banner={banner}
       test
+      outside={outside}
+      keep={
+        viewer === "own" ? null : (
+          <HelloKeep
+            state={keep}
+            wordsHref="/hello-review"
+            onKeep={() => {
+              setKeep({ is: "keeping" });
+              window.setTimeout(() => setKeep(viewer === "failed" ? { is: "failed" } : { is: "kept", word: hello.sense[hello.pair[0]]?.text ?? "" }), 700);
+            }}
+          />
+        )
+      }
       actions={<HelloActions viewer={viewerState} name={senderName(hello)} />}
       retrying={retrying}
       onRetryMissing={(language) => {

@@ -26,13 +26,15 @@ import { useEffect, useSyncExternalStore } from "react";
    (the 2026-12-29 audit); the others wait for the next.
    ========================================================= */
 
-export type Speaker = "family-note" | "egg-note" | "landing-pet" | "welcome-back" | "postcard" | "reminder-invite" | "journey-note" | "install" | "home-screen-invite" | "evolution-capsule";
+export type Speaker = "family-note" | "egg-note" | "landing-pet" | "gift-word" | "welcome-back" | "postcard" | "reminder-invite" | "journey-note" | "install" | "home-screen-invite" | "evolution-capsule";
 
 /** Lower first: what is said once in a pet's life before what waits. */
 const ORDER: Record<Speaker, number> = {
   "family-note": 0, "egg-note": 1,
   // Whoever was met on the landing page came home (2026-12-25).
   "landing-pet": 1,
+  // The word a friend's Yumi brought is in the library (2026-12-31).
+  "gift-word": 1,
   // What brings a reader back (components/stay, 2026-12-21).
   "welcome-back": 2,
   // One of them is back from a trip with a postcard (2026-12-31).
