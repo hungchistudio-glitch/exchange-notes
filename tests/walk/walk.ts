@@ -156,18 +156,21 @@ async function main() {
   const wanted = (name: string) => !asked.only || new RegExp(asked.only).test(name);
   const all = openings(asked.languages).filter(({ page }) => wanted(page));
   const queue = [...all];
-  const doubtful: Opening[] = [];
+  const doubtful: [Opening, string[]][] = [];
   await Promise.all(Array.from({ length: Number(asked.lanes) }, async () => {
-    for (let next = queue.shift(); next; next = queue.shift()) if ((await walkTo(browser, next, fileName(next))).length) doubtful.push(next);
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const wrong = await walkTo(browser, next, fileName(next));
+      if (wrong.length) doubtful.push([next, wrong]);
+    }
   }));
 
   /* Once more, alone: a busy machine's hiccup is not a broken page, and a
      check that cries wolf would soon be ignored. */
   const broken: [Opening, string[]][] = [];
-  for (const next of doubtful) {
+  for (const [next, before] of doubtful) {
     const wrong = await walkTo(browser, next, fileName(next));
     if (wrong.length) broken.push([next, wrong]);
-    else console.log(`  once only: ${title(next)}`);
+    else console.log(`  once only: ${title(next)}\n${before.map((each) => `    ${each}`).join("\n")}`);
   }
 
   const flows = FLOWS.filter(({ name }) => wanted(name));

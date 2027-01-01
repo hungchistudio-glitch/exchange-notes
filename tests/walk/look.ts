@@ -160,10 +160,25 @@ export async function readable() {
   /* Not asked: that a key's spoken name holds every word written on it. Ours
      say what the key does with them ("Listen: farmacia"; "Open the chat with
      Mia") and leave out what is only shown, a date or a count. */
-  const { violations } = await axe.run(document, { resultTypes: ["violations"], runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }, rules: { "label-content-name-mismatch": { enabled: false } } });
-  return violations.filter(({ impact }) => impact === "critical" || impact === "serious").flatMap(({ id, nodes }) => nodes
-    .map(({ target, any, all, none }) => ({ target, says: [...any, ...all, ...none][0]?.message ?? "" }))
-    // Halfway under a foot that the page passes beneath: `pressable` brings each out from under it.
-    .filter(({ says }) => !(id === "target-size" && says.includes("partially obscured")))
-    .slice(0, 3).map(({ target, says }) => `${id}: ${target.join(" ").slice(-90)}, ${says.slice(0, 160)}`));
+  const look = async () => {
+    const { violations } = await axe.run(document, { resultTypes: ["violations"], runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }, rules: { "label-content-name-mismatch": { enabled: false } } });
+    return violations.filter(({ impact }) => impact === "critical" || impact === "serious").flatMap(({ id, nodes }) => nodes
+      .map(({ target, any, all, none }) => ({ target, says: [...any, ...all, ...none][0]?.message ?? "" }))
+      // Halfway under a foot that the page passes beneath: `pressable` brings each out from under it.
+      .filter(({ says }) => !(id === "target-size" && says.includes("partially obscured")))
+      .slice(0, 3).map(({ target, says }) => `${id}: ${target.join(" ").slice(-90)}, ${says.slice(0, 160)}`));
+  };
+  const wrong = await look();
+  if (!wrong.length) return wrong;
+
+  /* Words on their way in or out are pale for a moment: the quick sort's first
+     card shows its two stamps by itself, and half the time one was measured as
+     it faded (2027-01-01). So what was found is looked at once more when
+     nothing with an end is moving; what is wrong at rest is still there. */
+  const moving = () => document.getAnimations().some((each) => {
+    const end = each.effect?.getComputedTiming().endTime;
+    return each.playState === "running" && typeof end === "number" && Number.isFinite(end);
+  });
+  for (const from = Date.now(); moving() && Date.now() - from < 5_000;) await new Promise((next) => setTimeout(next, 100));
+  return look();
 }

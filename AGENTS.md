@@ -118,6 +118,8 @@ draws no 3D, but for the flows that say `solid` (the first egg, 2027-01-01),
 drawn by the processor. `--built` takes a build the walk made, never one of
 `npm run build`'s, which knows the real database's address; `npm run
 walk -- --built --stay` leaves it up, to look at a signed-in page yourself.
+What it finds too pale it measures again once nothing is moving, and a page
+that failed only once says why.
 Its `tsc --noEmit` type-checks `tests/` too (`tsconfig.json` includes every
 `.ts`), but on a fresh checkout, so only the build checks Next's generated
 route types (`.next/types/validator.ts`: each page's, layout's and route
