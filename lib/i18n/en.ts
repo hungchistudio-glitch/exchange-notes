@@ -3939,7 +3939,7 @@ const english: TranslationDictionary = {
     moves: {
       hand: "Shake hands",
       spin: "Spin",
-      flip: "Somersault",
+      flip: "Flip over",
       doze: "Play asleep",
       sing: "Sing",
       watch: "Keep watch",

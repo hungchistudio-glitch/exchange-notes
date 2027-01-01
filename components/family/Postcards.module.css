@@ -109,7 +109,12 @@
   box-shadow: 0 1px 1px #0d1b2e26, 0 20px 34px -18px #0d1b2e80;
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
+  /* Which side is seen changes as the card stands on its edge, 117 ms into the turn: Safari drew the back, mirrored, over the front. */
+  transition: visibility 0s linear 117ms;
 }
+.card[data-still] .face { transition: none; }
+.card[data-turned] .face:not(.back),
+.card:not([data-turned]) .back { visibility: hidden; }
 .front { position: absolute; inset: 3.2%; display: block; overflow: hidden; border-radius: 3px; container-type: size; }
 .front[data-small] { inset: 0; }
 .view { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }

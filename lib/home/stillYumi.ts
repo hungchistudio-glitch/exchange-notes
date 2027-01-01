@@ -274,16 +274,32 @@ export async function createStillYumi(canvas: HTMLCanvasElement, options: YumiSc
     greetPiece: () => hop(1),
     speakPiece: (_, strength) => hop(strength * 0.5),
     // Looked after (Chi, 2026-12-31): a picture can hop, and turn over; no more.
-    performPiece(_, move) {
-      if (!near) return false;
+    performPiece(id, move, after = 0) {
+      if (!near) {
+        // On the home: whoever it is jumps where it stands, twice for a welcome.
+        const one = little.find((one) => one.id === id);
+        if (!one || !moves) return false;
+        const up = -0.3 * one.half * now.r;
+        for (const picture of [one.picture, one.mirrored]) picture.animate([{ transform: "none" }, { transform: `translateY(${picture === one.picture ? up : -up}px)` }, { transform: "none" }], { duration: 300, delay: after * 1000, easing: "ease-out", iterations: move === "leap" ? 2 : 1 });
+        return true;
+      }
       if (moves && (move === "spin" || move === "flip")) close.animate([{ transform: "none" }, { transform: `translateY(${-near.r * 0.2}px) rotate${move === "spin" ? "Y" : "X"}(180deg)` }, { transform: `rotate${move === "spin" ? "Y" : "X"}(360deg)` }], { duration: 900, easing: "ease-in-out" });
       else hop(1);
       return true;
     },
     mouthOf(id) {
-      if (near?.id !== id) return null;
+      if (near?.id !== id) {
+        const one = near ? undefined : little.find((one) => one.id === id);
+        if (!one) return null;
+        const { left, top } = canvas.getBoundingClientRect(), it = at(one), x = left + it.x, y = top + it.y;
+        return { x, y: y - it.half * 0.2, hx: x, hy: y - it.half * 0.4, r: it.half * 0.5 };
+      }
       const { left, top } = canvas.getBoundingClientRect(), x = left + near.x, y = top + near.y - near.r * 0.35;
       return { x, y: y + near.r * 0.2, hx: x, hy: y, r: near.r * 0.45 };
+    },
+    pieceDrawn(id) {
+      const one = little.find((one) => one.id === id);
+      return !!one?.picture.complete && one.picture.naturalWidth > 0;
     },
     pointerDown(x, y) {
       const { left, top } = canvas.getBoundingClientRect();

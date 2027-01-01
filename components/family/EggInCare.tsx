@@ -32,6 +32,14 @@ const ANSWERS_AFTER = 620, SAID_FOR = 3_200;
 /** A finger going to and fro on it rocks it each so many px. */
 const ROCKS_EVERY = 46;
 
+/** Over the egg, but on the screen: the egg stands near its side, and a long answer ran off a narrow phone. */
+function keepOnScreen(line: HTMLElement | null) {
+  const egg = line?.parentElement?.getBoundingClientRect();
+  if (!line || !egg) return;
+  const over = egg.left + egg.width / 2 + line.offsetWidth / 2 + 8 - window.innerWidth;
+  if (over > 0) line.style.marginLeft = `${-Math.ceil(over)}px`;
+}
+
 export default function EggInCare({ egg, shown, scene }: {
   egg: EggState | null;
   shown: boolean;
@@ -93,7 +101,7 @@ export default function EggInCare({ egg, shown, scene }: {
       onClick={touched}
     >
       {!inScene && <span className={styles.eggShell}><span className={styles.eggBody}><PiecePicture id={EGG_ID} /><EggShade egg={egg} /></span></span>}
-      {said && <span className={styles.eggLabel} data-yumi-protected="" role="status">{said === "answer" ? copy.eggAnswer : count}</span>}
+      {said && <span key={said} ref={keepOnScreen} className={styles.eggLabel} data-yumi-protected="" role="status">{said === "answer" ? copy.eggAnswer : count}</span>}
     </button>
   );
   return inScene ? createPortal(key, inScene) : noScene ? key : null;

@@ -1058,7 +1058,9 @@
 /* Still being looked after (EggInCare.tsx): a finger strokes it, and its picture is smaller than it will be. */
 :is(.egg, .eggStanding)[data-in-care] { touch-action: none; }
 .egg[data-in-care] .eggShell { scale: 0.86; transform-origin: 50% 100%; }
-:is(.egg, .eggStanding)[data-in-care] .eggLabel { animation: family-in 220ms ease-out both; }
+/* What answers from inside is a sentence: on two lines, or it ran off the screen's side. */
+.egg[data-in-care] .eggLabel,
+.eggStanding[data-in-care] .eggLabel { min-width: 0; width: max-content; max-width: 9.25rem; white-space: normal; text-align: center; text-wrap: balance; animation: family-in 220ms ease-out both; }
 :is(.egg, .eggStanding) .eggLabel {
   position: absolute;
   left: 50%;

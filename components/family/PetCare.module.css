@@ -267,10 +267,10 @@
 .titled:has(.rename) { max-width: calc(100% - 88px); }
 
 .favor {
-  display: grid;
-  grid-template-columns: 58px minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 2px 12px;
+  gap: 8px 12px;
   width: 100%;
   padding: 10px 12px;
   border: 1px solid color-mix(in srgb, var(--f-accent) 34%, var(--f-line));
@@ -278,15 +278,11 @@
   background: var(--f-well);
   text-align: start;
 }
-.favor img { width: 58px; height: 58px; filter: drop-shadow(0 4px 5px #0d1b2e33); }
-.favor p { display: grid; gap: 1px; margin: 0; font-size: 0.9375rem; font-weight: 600; line-height: 1.4; text-wrap: pretty; }
+.favor img { flex: none; width: 52px; height: 52px; filter: drop-shadow(0 4px 5px #0d1b2e33); }
+.favor p { flex: 99 1 7.5rem; display: grid; gap: 1px; margin: 0; font-size: 0.9375rem; font-weight: 600; line-height: 1.4; text-wrap: pretty; }
 .favor small { color: var(--f-muted); font-size: 0.75rem; font-weight: 500; }
-.favor .main { padding-inline: 14px; }
-@container closeup (max-width: 23rem) {
-  .favor { grid-template-columns: 48px minmax(0, 1fr); }
-  .favor img { width: 48px; height: 48px; }
-  .favor .main { grid-column: 1 / -1; }
-}
+/* Beside what it is about where there is room for both, under it where there is not: Spanish was squeezed to a word a line. */
+.favor .main { flex: 1 0 auto; max-width: 100%; padding-inline: 14px; }
 
 .doors {
   display: grid;

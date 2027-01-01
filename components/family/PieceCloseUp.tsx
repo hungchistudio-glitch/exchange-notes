@@ -279,7 +279,7 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve, he
     if (now <= before) return;
     if (level === bondLevel(before)) { tell(line); return; }
     const move = movesOf(now)[level - 1];
-    tell(fill(petCopy.learned, { name: called, move: petCopy.moves[move] }));
+    tell(sentence(fill(petCopy.learned, { name: called, move: petCopy.moves[move] })));
     interfaceSounds.reward();
     soon(() => perform(move), 1_500);
   }, [shown, called, petCopy, perform, soon, tell]);
