@@ -671,7 +671,9 @@
   box-shadow: var(--f-shadow);
   color: var(--f-ink);
   translate: -50% 0;
-  animation: family-drop 480ms var(--spring-soft, cubic-bezier(0.2, 0.9, 0.3, 1)) both;
+  /* It comes as the page falls quiet, which is when a finger goes for the keys
+     under it: that tap is still theirs, and not the note's ×. */
+  animation: family-drop 480ms var(--spring-soft, cubic-bezier(0.2, 0.9, 0.3, 1)) both, family-untouched 700ms step-end;
 }
 .note[data-leaving="true"] { animation: family-lift 240ms ease-in both; }
 
@@ -1583,6 +1585,7 @@
 @keyframes family-rise { from { opacity: 0; transform: translateY(34px); } }
 @keyframes family-sink { to { opacity: 0; transform: translateY(24px); } }
 @keyframes family-drop { from { opacity: 0; transform: translateY(-120%); } }
+@keyframes family-untouched { from { pointer-events: none; } }
 @keyframes family-lift { to { opacity: 0; transform: translateY(-60%); } }
 @keyframes family-joy {
   0% { opacity: 0; transform: translateY(calc(var(--piece-r) * -0.5)) scale(0.3); }
@@ -1606,6 +1609,7 @@
   .ground, .leave, .panel, .note, .egg, .meaning, .petKey,
   .closeUp[data-leaving="true"] :is(.ground, .panel, .leave),
   .note[data-leaving="true"] { animation: none; }
+  .note:not([data-leaving="true"]) { animation: family-untouched 700ms step-end; }
   .closeUp[data-leaving="true"] :is(.panel, .leave) { opacity: 0; }
   .eggBody, .eggShell::before { animation: none; }
   .ladder li::after { transition: none; }

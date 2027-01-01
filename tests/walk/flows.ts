@@ -161,9 +161,25 @@ const lentAHand: Flow[] = LOOKS.map((look) => ({
   async play({ db, visit }) {
     const who = oneOf(READERS, "fr", look);
     const tab = await visit(who, "/home");
-    const wrong = await press(tab, "[data-thought]");
-    wrong.push(...await press(tab, "[data-help-for-me]"));
+    // It floats over a pet that breathes with her: never quite at rest.
+    const { x, y } = await inTheOpen(tab, "[data-thought]");
+    await tab.tap(x, y);
+    const wrong = await press(tab, "[data-help-for-me]");
     await until("the help in the account", async () => (await count(db, "select count(*)::int as n from private.yumi_pet_care where user_id = $1 and helped_on is not null and bond > 0", [who.id])) === 1);
+    return wrong;
+  },
+}));
+
+/* Whoever was out is home with a postcard (Chi, 2026-12-31: 出門帶明信片). */
+const aCard: Flow[] = LOOKS.map((look) => ({
+  name: `a postcard is brought home and read · ${named(look)}`,
+  async play({ db, visit }) {
+    const who = oneOf(READERS, "ko", look);
+    await db.query("delete from private.yumi_postcards where user_id = $1", [who.id]);
+    const tab = await visit(who, "/home");
+    const wrong = await press(tab, "[data-postcard-note] button");
+    await until("the book of postcards", () => there(tab, "[data-postcards] button[aria-pressed]"));
+    await until("the card, read", async () => (await count(db, "select count(*)::int as n from private.yumi_postcards where user_id = $1 and read_at is not null", [who.id])) === 1);
     return wrong;
   },
 }));
@@ -526,4 +542,4 @@ const onAComputer: Flow = {
   },
 };
 
-export const FLOWS: Flow[] = [...setUps, throughTheSetUp, ...homesAtHand, ...hatched, ...lentAHand, ...keptWords, ...fed, ...startInView, reviewed, ...sortedByThumb, said, atTheNewest, veiled, halfWay, grown, inHerRoom, onAComputer];
+export const FLOWS: Flow[] = [...setUps, throughTheSetUp, ...homesAtHand, ...hatched, ...lentAHand, ...aCard, ...keptWords, ...fed, ...startInView, reviewed, ...sortedByThumb, said, atTheNewest, veiled, halfWay, grown, inHerRoom, onAComputer];

@@ -109,6 +109,11 @@ export async function pressable(most: number) {
   };
   for (const key of keys.slice(0, most)) {
     key.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+    // What floats by her goes when the page has carried her off, and is back with her.
+    if (!key.checkVisibility({ visibilityProperty: true })) {
+      for (const each of document.querySelectorAll("*")) if (each.scrollTop) each.scrollTo({ top: 0, behavior: "instant" });
+      await new Promise((next) => setTimeout(next, 400));
+    }
     /* Twice: some keys come to rest a moment after the page has moved under
        them, and a skip link stands off the screen until it has the focus. */
     for (let ask = 0; ask < 2; ask++) {
