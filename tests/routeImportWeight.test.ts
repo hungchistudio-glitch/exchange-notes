@@ -399,16 +399,27 @@ describe("what the heaviest tabs drag in with them", () => {
    * word sorted a moment ago is waiting to be sent, and both tabs read the
    * library with what is waiting laid over it (applyPending). The page it is
    * sorted on, and saving one (lib/review/saveSort.ts), are not here.
+   *
+   * Raised home 230 → 231 (2026-12-31): lib/shop/petCare.ts, what each of her
+   * little ones is called and how close the two are (Chi: 幫牠取名字 · 默契). It
+   * imports nothing that was not here, and is told with the family's answer,
+   * so nobody is first called by another name. Everything done for them comes
+   * behind import(): the test below.
    */
   it.each([
     ["vocabulary", TABS.vocabulary, 211],
-    ["home", TABS.home, 230],
+    ["home", TABS.home, 231],
   ] as const)(
     "keeps %s's static graph inside its ceiling",
     (_tab, entry, ceiling) => {
       expect(graphFrom(entry).size).toBeLessThan(ceiling);
     },
   );
+
+  it("keeps looking after the little ones out of Home's first load", () => {
+    const graph = graphFrom(TABS.home);
+    for (const later of ["components/family/HomeCare.tsx", "components/family/PetHelp.tsx", "components/family/PostcardBook.tsx", "lib/shop/petSituations.ts", "lib/shop/postcards.ts", "lib/yumi3d/souls/moves.ts"]) expect(graph, later).not.toContain(later);
+  });
 
   it("keeps the 3D engine behind a chunk boundary in both shells", () => {
     for (const entry of Object.values(TABS)) {

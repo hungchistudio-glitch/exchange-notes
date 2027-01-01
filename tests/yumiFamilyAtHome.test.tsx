@@ -109,8 +109,15 @@ describe("the egg at home", () => {
     expect(getFamily().companions).toEqual({});
     fireEvent.click(screen.getByText("shell opens"));
     expect(Object.keys(getFamily().companions)).toEqual(["hatch-dragon"]);
+    // On its way home, it is asked once what it will be called (Chi, 2026-12-31: 幫牠取名字).
     fireEvent.click(screen.getByText("carry on"));
+    expect(screen.getByTestId("reveal")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Maybe later" })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "  Ember  " } });
+    fireEvent.click(screen.getByRole("button", { name: "That's its name" }));
     expect(screen.queryByTestId("reveal")).toBeNull();
+    const { getCare } = await import("@/lib/shop/petCare");
+    expect(getCare().pets["hatch-dragon"]?.name).toBe("Ember");
   });
 
   /* Chi, 2026-12-19: 如果已佩戴三個寵物在身邊，應該要有選擇替換掉哪個寵物. */

@@ -1,15 +1,18 @@
 "use client";
 
-import { Moon, Sparkles } from "lucide-react";
+import { Mail, Moon, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
 import OverlayPortal from "@/components/foundation/overlays/OverlayPortal";
 import useTranslation from "@/hooks/i18n/useTranslation";
+import useDisplayLanguages from "@/hooks/useDisplayLanguages";
 import useReducedMotion from "@/hooks/useReducedMotion";
 import { fill } from "@/lib/i18n/format";
 import { BESIDE_HER, bringBeside, sendHome } from "@/lib/shop/besideHer";
 import { formOf, useFamily } from "@/lib/shop/family";
 import { formName } from "@/lib/shop/formNames";
+import { useCare, useOwnName } from "@/lib/shop/petCare";
+import { outToday } from "@/lib/shop/postcardPost";
 import { growthOf } from "@/lib/shop/growth";
 import { growing, lookedAtHome, NEW_FOR_MS, useLookedAtHome, type Growing } from "@/lib/shop/pawNews";
 import { sendWalking } from "@/lib/shop/walks";
@@ -59,6 +62,10 @@ export default function BesideHerFan({ beside, resting, ripe, ready, origin, onC
   const { t, language, locale } = useTranslation();
   const copy = t.family;
   const family = useFamily();
+  const ownName = useOwnName();
+  // So that a card's arrival is known here too.
+  useCare();
+  const { learningLanguage } = useDisplayLanguages();
   const looked = useLookedAtHome();
   const reduced = useReducedMotion();
   const [closing, setClosing] = useState(false);
@@ -111,7 +118,9 @@ export default function BesideHerFan({ beside, resting, ripe, ready, origin, onC
     ...resting.map((id, i) => ({ id, at: "home" as const, ...layout.home[i], order: BESIDE_HER + i })),
   ];
 
-  const name = (id: string) => formName(id, formOf(id), language);
+  const name = (id: string) => ownName(id) ?? formName(id, formOf(id), language);
+  // Out today, and back with a postcard tomorrow (Chi, 2026-12-31: 出門帶明信片).
+  const out = outToday({ resting, since: id => family.companions[id]?.since, learning: learningLanguage }, openedAt);
   const growingOf = (id: string): Growing => growing(formOf(id), family.companions[id] ? growthOf(family.companions[id]) : 0);
   const chip = (state: Growing) => (state.kind === "words" ? fill(copy.besideWords, { count: state.count.toLocaleString(locale) })
     : state.kind === "ripe" ? copy.besideRipe : copy.stages[4]);
@@ -163,7 +172,7 @@ export default function BesideHerFan({ beside, resting, ripe, ready, origin, onC
         {pets.map(pet => {
           const waiting = ripe.includes(pet.id) && pet.at === "seat";
           const state = growingOf(pet.id);
-          const status = waiting ? copy.besideRipe : pet.at === "seat" ? copy.besideHere : copy.besideHome;
+          const status = waiting ? copy.besideRipe : pet.at === "seat" ? copy.besideHere : pet.id === out ? t.petCare.cardOut : copy.besideHome;
           return (
             <button
               key={pet.id}
@@ -183,7 +192,7 @@ export default function BesideHerFan({ beside, resting, ripe, ready, origin, onC
               onBlur={() => setAbout(null)}
             >
               <PiecePicture id={pet.id} className={styles.fanPicture} />
-              {pet.at === "home" && !isNew(pet.id) && <Moon className={styles.fanMoon} size={11} strokeWidth={2.2} aria-hidden="true" />}
+              {pet.at === "home" && !isNew(pet.id) && (pet.id === out ? <Mail className={styles.fanMoon} size={11} strokeWidth={2.2} aria-hidden="true" /> : <Moon className={styles.fanMoon} size={11} strokeWidth={2.2} aria-hidden="true" />)}
               {isNew(pet.id) && <span className={styles.fanNew} aria-hidden="true" />}
               {/* Ready to evolve: a spark, the words for it in the line by the key. */}
               <span className={styles.fanChip} data-kind={state.kind} aria-hidden="true">

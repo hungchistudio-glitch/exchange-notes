@@ -1,5 +1,5 @@
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import BesideHer from "@/components/family/BesideHer";
 import { BESIDE_HER, besideHer, bringBeside, forgetBeside, littleOnes, sendHome, useBesideFor, useBesideHer, withoutResting, type Choice } from "@/lib/shop/besideHer";
@@ -10,6 +10,8 @@ import { GROWS_AT } from "@/lib/shop/growth";
 import { forgetLooked, lookedAtHome } from "@/lib/shop/pawNews";
 import { forgetWalks, takeWalk } from "@/lib/shop/walks";
 import { wearForPreview } from "@/lib/shop/wornOutfit";
+
+vi.mock("@/hooks/useDisplayLanguages", () => ({ default: () => ({ learningLanguage: "es", supportLanguage: "en" }) }));
 
 /* 身邊最多 3 隻，其他在家 (Chi, 2026-12-17). */
 

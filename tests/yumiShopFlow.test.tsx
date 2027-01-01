@@ -6,6 +6,7 @@ import type { TranslationLanguage } from "@/lib/i18n/types";
 import type { YumiOutfit } from "@/lib/shop/catalog";
 import { EGG_ID } from "@/lib/shop/companionCollection";
 import { forgetShopView } from "@/lib/shop/rememberedView";
+import { NO_CARE } from "@/lib/shop/petCare";
 import { createPreviewWallet, type ShopWallet, type WardrobeState } from "@/lib/shop/wallet";
 
 
@@ -153,6 +154,9 @@ function wardrobeWallet(outfit: YumiOutfit, owned: string[]) {
     hatch: vi.fn(async () => ({ item: null, state })),
     meet: vi.fn(async () => []),
     see: vi.fn(async (_id: string, stage: number) => stage),
+    name: vi.fn(async () => NO_CARE),
+    care: vi.fn(async () => ({ closer: false, care: NO_CARE })),
+    postcard: vi.fn(async () => ({ arrived: false, care: NO_CARE })),
   };
   return wallet;
 }

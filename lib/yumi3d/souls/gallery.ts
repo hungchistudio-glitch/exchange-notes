@@ -1,3 +1,4 @@
+import type { Mood, PetMove } from "./moves";
 import * as THREE from "three";
 
 import { shopItem } from "@/lib/shop/catalog";
@@ -139,6 +140,8 @@ export async function openGallery(canvas: HTMLCanvasElement, options: {
   ids: readonly string[]; also?: readonly string[]; columns: number; cell: number; cosmic?: boolean; zoom?: number;
   /** Moments, in seconds, instead of a live picture: one row to a piece. A finger touches it at `pokeAt`; it greets the reader at `greetAt`. */
   strip?: readonly number[]; pokeAt?: number; greetAt?: number;
+  /** Along a strip (moves.ts): a move at `movesAt`, what it has all along, a hand on it from then on. */
+  move?: PetMove; movesAt?: number; mood?: Mood; hand?: readonly [u: number, v: number, k: number];
   /** The small animal its soul brought, close to. */
   near?: boolean;
   /** Told each moment of a strip before it is drawn: what the world does meanwhile. */
@@ -186,9 +189,16 @@ export async function openGallery(canvas: HTMLCanvasElement, options: {
       let t = 0;
       let touched = false;
       let greeted = false;
+      let moved = false;
+      if (options.mood) cell.rig.setMoods({ [cell.id]: options.mood });
       for (const [column, at] of strip.entries()) {
         while (t < at) {
           if (options.greetAt !== undefined && !greeted && t >= options.greetAt) { greeted = true; cell.rig.greet(cell.id); }
+          if (!moved && t >= (options.movesAt ?? 2)) {
+            moved = true;
+            if (options.move) cell.rig.perform(cell.id, options.move);
+            if (options.hand) cell.rig.stroke(cell.id, options.hand[2], options.hand[0], options.hand[1]);
+          }
           if (options.pokeAt !== undefined && !touched && t >= options.pokeAt) { touched = true; poke(cell); }
           else if (touched) cell.rig.touch(null);
           options.onMoment?.(t);

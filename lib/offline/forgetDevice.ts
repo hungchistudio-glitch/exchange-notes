@@ -59,6 +59,14 @@ const ACCOUNT_STORAGE_KEYS = [
   "exchange-notes:evolution-told",
   /** lib/shop/petWords — the words each little one keeps, its wish, its diary. */
   "exchange-notes:pet-words",
+  /** lib/shop/petCare — what each is called, how close they are, the postcards. */
+  "exchange-notes:pet-care",
+  /** lib/shop/petSituations — who would like a hand today, and with what. */
+  "exchange-notes:pet-day",
+  /** components/family/PostcardNote — the last postcard it was told about. */
+  "exchange-notes:postcard-told",
+  /** lib/home/lastHome.ts — when this account was last at home here. */
+  "exchange-notes:last-home",
   /** lib/vocabulary/askForExamples — the words the AI had no example for. */
   "exchange-notes:examples-asked",
   /** lib/journey/journey — how far this account's first seven days have come. */

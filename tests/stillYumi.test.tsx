@@ -89,9 +89,9 @@ describe("what stands on Home where there is no 3D", () => {
     await expect(ask()).rejects.toThrow("no signal");
   });
 
-  it("has its pictures: her two photos, and every hatchling in each of its forms", async () => {
-    const [{ photoName }, { HATCHLING_ITEMS }, { formPicture, shippedThumbnail }] = await Promise.all([import("@/lib/home/stillYumi"), import("@/lib/shop/companionCollection"), import("@/lib/shop/pictures")]);
-    const urls = [shippedThumbnail(photoName("standard")), shippedThumbnail(photoName("yumi-cosmic")), ...HATCHLING_ITEMS.flatMap(({ id }) => [0, 1, 2, 3, 4].map(form => formPicture(id, form))), formPicture(FOX, 3)];
+  it("has its pictures: her two photos, and every little one in each of its forms", async () => {
+    const [{ photoName }, { COMPANION_ITEMS, HATCHLING_ITEMS }, { formPicture, shippedThumbnail }] = await Promise.all([import("@/lib/home/stillYumi"), import("@/lib/shop/companionCollection"), import("@/lib/shop/pictures")]);
+    const urls = [shippedThumbnail(photoName("standard")), shippedThumbnail(photoName("yumi-cosmic")), ...[...HATCHLING_ITEMS, ...COMPANION_ITEMS.filter(({ id }) => id.startsWith("pal-"))].flatMap(({ id }) => [0, 1, 2, 3, 4].map(form => formPicture(id, form)))];
     expect(urls.filter(url => !existsSync(join(process.cwd(), "public", url.split("?")[0])))).toEqual([]);
     expect(new Set(urls).size).toBe(urls.length);
   });
@@ -195,7 +195,7 @@ describe("those beside her photo", () => {
     const { handle, pets } = await stand();
     handle.setOutfit?.({ ...DRESSED, head: "beret" });
     // Three at most, and nothing of what she wears.
-    expect(pets().map(named).sort()).toEqual([`${FAWN}-0`, `${LAMB}-0`, FOX].sort());
+    expect(pets().map(named).sort()).toEqual([`${FAWN}-0`, `${LAMB}-0`, `${FOX}-0`].sort());
     const sides = () => pets().map(pet => Math.sign(parseFloat(pet.style.left) + parseFloat(pet.style.width) / 2));
     expect(sides().sort()).toEqual([-1, -1, 1]);
     handle.setBeside?.({ id: "egg" } as unknown as Parameters<NonNullable<YumiSceneHandle["setBeside"]>>[0]);

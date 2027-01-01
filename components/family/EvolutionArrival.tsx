@@ -10,9 +10,9 @@ import useCosmicMode from "@/hooks/useCosmicMode";
 import { fill } from "@/lib/i18n/format";
 import { getInterfaceLanguageMeta } from "@/lib/languages";
 import { shopItem } from "@/lib/shop/catalog";
-import { littleName } from "@/lib/shop/companionCollection";
 import { ELEMENT_ACCENT, ELEMENT_DAY, elementOf } from "@/lib/shop/elements";
 import { formName } from "@/lib/shop/formNames";
+import { useCalled } from "@/lib/shop/petCare";
 import type { GrowthStage } from "@/lib/shop/growth";
 import { petShadow } from "@/lib/shop/petShadows";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
@@ -63,11 +63,12 @@ export default function EvolutionArrival({ id, to, scene, stays = CARD_STAYS, ca
   onGone: () => void;
 }) {
   const { t, language } = useTranslation();
+  const called = useCalled();
   const copy = t.family;
   const night = useCosmicMode();
   const element = elementOf(id) ?? "divine";
   const item = shopItem(id);
-  const name = item ? littleName(item, language) : "";
+  const name = item ? called(item, language) : "";
   const newName = formName(id, to, language);
   const { htmlLang } = getInterfaceLanguageMeta(language);
 

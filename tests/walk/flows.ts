@@ -145,6 +145,41 @@ const hatched: Flow[] = HATCHERS.map((who) => ({
     // The first is the way out; the next puts it on.
     wrong.push(...await press(tab, reveal, 1));
     await until("the little one beside her", async () => (await count(db, "select count(*)::int as n from public.yumi_wardrobe where user_id = $1 and outfit::text like '%hatch-%'", [who.id])) === 1);
+    // Put on, it is asked once what it is called (Chi, 2026-12-31: 幫牠取名字).
+    await write(tab, "[data-naming] input", "Mochi");
+    wrong.push(...await press(tab, "[data-naming] button[type=submit]"));
+    await until("its name", async () => (await count(db, "select count(*)::int as n from private.yumi_pet_care where user_id = $1 and name = 'Mochi'", [who.id])) === 1);
+    return wrong;
+  },
+}));
+
+/* One of those beside her has a small thing today (Chi, 2026-12-31:
+   今天的小狀況). Helped, the account knows, and nothing is left over its head
+   when the page is opened again. */
+const lentAHand: Flow[] = LOOKS.map((look) => ({
+  name: `one of her little ones is helped · ${named(look)}`,
+  async play({ db, visit }) {
+    const who = oneOf(READERS, "fr", look);
+    const tab = await visit(who, "/home");
+    // It floats over a pet that breathes with her: never quite at rest.
+    const { x, y } = await inTheOpen(tab, "[data-thought]");
+    await tab.tap(x, y);
+    const wrong = await press(tab, "[data-help-for-me]");
+    await until("the help in the account", async () => (await count(db, "select count(*)::int as n from private.yumi_pet_care where user_id = $1 and helped_on is not null and bond > 0", [who.id])) === 1);
+    return wrong;
+  },
+}));
+
+/* Whoever was out is home with a postcard (Chi, 2026-12-31: 出門帶明信片). */
+const aCard: Flow[] = LOOKS.map((look) => ({
+  name: `a postcard is brought home and read · ${named(look)}`,
+  async play({ db, visit }) {
+    const who = oneOf(READERS, "ko", look);
+    await db.query("delete from private.yumi_postcards where user_id = $1", [who.id]);
+    const tab = await visit(who, "/home");
+    const wrong = await press(tab, "[data-postcard-note] button");
+    await until("the book of postcards", () => there(tab, "[data-postcards] button[aria-pressed]"));
+    await until("the card, read", async () => (await count(db, "select count(*)::int as n from private.yumi_postcards where user_id = $1 and read_at is not null", [who.id])) === 1);
     return wrong;
   },
 }));
@@ -581,4 +616,4 @@ const onAComputer: Flow = {
   },
 };
 
-export const FLOWS: Flow[] = [...setUps, throughTheSetUp, ...homesAtHand, ...hatched, ...keptWords, ...fed, ...startInView, reviewed, spelled, ...readThrough, ...sortedByThumb, keptFromAnInvitation, said, atTheNewest, veiled, halfWay, grown, inHerRoom, onAComputer];
+export const FLOWS: Flow[] = [...setUps, throughTheSetUp, ...homesAtHand, ...hatched, ...lentAHand, ...aCard, ...keptWords, ...fed, ...startInView, reviewed, spelled, ...readThrough, ...sortedByThumb, keptFromAnInvitation, said, atTheNewest, veiled, halfWay, grown, inHerRoom, onAComputer];

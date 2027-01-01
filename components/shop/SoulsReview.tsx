@@ -9,6 +9,7 @@ import { FRIENDSHIPS } from "@/lib/yumi3d/souls/friends";
 import { SOUL_GROUPS, type SoulGroup } from "@/lib/yumi3d/souls/registry";
 import type { Gallery } from "@/lib/yumi3d/souls/gallery";
 import { pretendSkies, tellSouls } from "@/lib/yumi3d/souls/world";
+import type { Mood, PetMove } from "@/lib/yumi3d/souls/moves";
 
 /** Each of a little one's five forms, side by side (?forms=pal-fox; Chi, 2026-12-12). */
 const STAGES = [0, 1, 2, 3, 4] as const;
@@ -17,7 +18,7 @@ const GROWS_FROM = STAGES.map(stage => stageFrom(stage));
 
 /* The workshop's window onto the living pieces (app/yumi-souls-review). */
 export default function SoulsReview(props: {
-  group: string; ids: string[]; also: string[]; cosmic: boolean; strip: number[]; pokeAt?: number; greetAt?: number; near: boolean; cell: number; zoom: number;
+  group: string; ids: string[]; also: string[]; cosmic: boolean; strip: number[]; pokeAt?: number; greetAt?: number; move?: PetMove; movesAt?: number; mood?: Mood; hand?: [number, number, number]; near: boolean; cell: number; zoom: number;
   words?: number; moon?: number; hour?: number; rain: number; snow: number; word?: string; kept: string[]; egg: number; pairs?: number[]; grown: number;
   forms: string[];
 }) {
@@ -48,7 +49,7 @@ export default function SoulsReview(props: {
     let gone = false;
     void import("@/lib/yumi3d/souls/gallery").then(({ openGallery }) => openGallery(canvas, {
       ids, also: props.also, columns: fit, cell: props.cell, cosmic: props.cosmic, zoom: props.zoom,
-      strip: props.strip.length ? props.strip : undefined, pokeAt: props.pokeAt, greetAt: props.greetAt, near: props.near, onMoment: keep, cancelled: () => gone,
+      strip: props.strip.length ? props.strip : undefined, pokeAt: props.pokeAt, greetAt: props.greetAt, move: props.move, movesAt: props.movesAt, mood: props.mood, hand: props.hand, near: props.near, onMoment: keep, cancelled: () => gone,
       onReady: () => { if (!gone) { setColumns(props.strip.length || fit); setReady(true); } },
     })).then(opened => { if (gone) opened?.dispose(); else gallery = opened; });
     return () => { gone = true; gallery?.dispose(); pretendSkies(null); };

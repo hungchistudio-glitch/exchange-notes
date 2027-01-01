@@ -3790,6 +3790,54 @@ export type TranslationDictionary = {
     does: Record<"visit" | "gifts" | "pour" | "nap" | "duet" | "orbit" | "chase" | "thread" | "relay" | "eclipse", string>;
   };
 
+  petCare: {
+    today: string;
+    helpForMe: string;
+    said: string;
+    closer: string;
+    learned: string;
+    spotFound: string;
+    strokeHint: string;
+    strokeKey: string;
+    spots: string;
+    movesKey: string;
+    bond: string;
+    level: string;
+    nextOne: string;
+    nextOther: string;
+    allLearned: string;
+    lockedAt: string;
+    bondHow: string;
+    movesHint: string;
+    back: string;
+    nameKey: string;
+    renameKey: string;
+    nameLabel: string;
+    nameHint: string;
+    nameSave: string;
+    nameReset: string;
+    nameLoved: string;
+    nameAsk: string;
+    later: string;
+    cards: string;
+    cardNote: string;
+    cardNoteLine: string;
+    cardSee: string;
+    cardsEmpty: string;
+    cardsCount: string;
+    cardTurn: string;
+    cardThere: string;
+    cardsClose: string;
+    cardOut: string;
+    eggTouch: string;
+    eggAnswer: string;
+    moves: Record<"hand" | "spin" | "flip" | "doze" | "sing" | "watch" | "stars", string>;
+    /** Its state, the key that helps, how that is done, and what it says after. */
+    situations: Record<"wet" | "cold" | "tangled" | "muddy" | "hiccups" | "dark" | "hot" | "bored" | "sleepy", { is: string; ask: string; how: string; done: string }>;
+    /** On the back of a postcard, by the light it was taken in. */
+    messages: Record<"morning" | "dusk" | "night", string>;
+  };
+
   hangyumi: {
     title: string;
     /** Its name in the reader's language, under the title on the games hub (Chi, 2026-11-12: "夜鱗之繩"). */

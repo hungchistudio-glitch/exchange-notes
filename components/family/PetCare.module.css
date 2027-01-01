@@ -1,0 +1,383 @@
+/*
+  Looking after a little one (Chi, 2026-12-31): the cards its close-up shows
+  one at a time (its moves, its name, a hand with the day's small thing, its
+  postcards), and what is drawn over it meanwhile. The colours are the
+  family's own (Family.module.css, --f-*), by day and in Yumi Cosmic.
+*/
+
+/* ------------------------------------------------- over the pet itself */
+
+/* Hearts, the thing in the hand, a word about it: over the scene, under the card, and no finger's business unless it says so. */
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.hearts { position: absolute; inset: 0; overflow: hidden; }
+.hearts > svg {
+  position: absolute;
+  fill: var(--f-glow);
+  stroke: var(--f-veil);
+  stroke-width: 1.2;
+  filter: drop-shadow(0 3px 5px #0d1b2e38);
+}
+.hearts > svg[data-love] { fill: var(--f-accent); }
+.hearts > svg[data-star] { filter: drop-shadow(0 0 7px var(--f-glow)); }
+
+/* One short line under it: closer, a move learned, a place found. */
+.told {
+  position: absolute;
+  top: calc(var(--piece-y) + var(--piece-r) - 30px);
+  inset-inline: 0;
+  width: fit-content;
+  max-width: min(23rem, calc(100% - 32px));
+  min-height: 36px;
+  margin-inline: auto;
+  padding: 7px 16px;
+  border: 1px solid var(--f-line);
+  border-radius: 20px;
+  background: var(--f-card);
+  box-shadow: var(--f-shadow);
+  color: var(--f-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+  animation: care-told 320ms var(--spring-soft, cubic-bezier(0.2, 0.9, 0.3, 1)) both;
+}
+.told[data-hint] { color: var(--f-muted); font-weight: 500; }
+@keyframes care-told { from { opacity: 0; transform: translateY(10px) scale(0.94); } }
+
+/* ------------------------------------------------- a hand with it */
+
+.help {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+.help:active { cursor: grabbing; }
+.help[data-done] { pointer-events: none; }
+.tool {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 120px;
+  height: 120px;
+  max-width: none;
+  filter: drop-shadow(0 12px 12px #0d1b2e4a);
+  transition: opacity 320ms ease-out;
+  will-change: transform;
+}
+/* Sized in its head's radius: 1em is one (PetHelp.tsx). */
+.mess { position: absolute; top: 0; left: 0; width: 0; height: 0; }
+.mess img[src*="drop"] { filter: brightness(1.25) contrast(1.35) drop-shadow(0 2px 2px #0a142447); }
+.mess img { position: absolute; max-width: none; translate: -50% -50%; transition: opacity 180ms linear; }
+/* The lantern's light on everything near it. */
+.lit {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 62% calc(var(--piece-y) + var(--piece-r) * 0.3), #dff2ff73 0%, #a9d6f52e 30%, transparent 58%);
+  mix-blend-mode: screen;
+  opacity: 0.35;
+  transition: opacity 700ms ease-out;
+}
+.help[data-done] .lit { opacity: 1; }
+
+/* ------------------------------------------------- the card, one thing at a time */
+
+.sheet {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: 100%;
+  animation: care-in 220ms ease-out both;
+}
+@keyframes care-in { from { opacity: 0; transform: translateY(8px); } }
+.head {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  width: 100%;
+}
+.head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.back {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-inline-start: -8px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--f-muted);
+}
+.line { margin: 0; color: var(--f-ink); font-size: 0.9375rem; line-height: 1.5; text-wrap: pretty; }
+.small { margin: 0; color: var(--f-muted); font-size: 0.8125rem; line-height: 1.5; text-wrap: pretty; }
+
+/* How far along: one line, the same wherever it is used. */
+.bond {
+  width: min(100%, 17rem);
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--f-well);
+}
+.bond i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--f-accent);
+  transform: scaleX(var(--reach, 0));
+  transform-origin: 0 50%;
+  transition: transform 300ms ease-out;
+}
+:dir(rtl) .bond i { transform-origin: 100% 50%; }
+
+.keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.main,
+.quiet {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 22px;
+  background: var(--f-accent);
+  color: var(--f-on-accent);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.quiet { border-color: var(--f-line); background: var(--f-card); color: var(--f-ink); }
+.main:disabled { opacity: 0.45; }
+.main:active:not(:disabled),
+.quiet:active,
+.moves button:active:not(:disabled),
+.doors button:active { scale: 0.97; }
+
+.moves {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.moves li { display: grid; }
+.moves button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  min-height: 74px;
+  padding: 8px 4px;
+  border: 1px solid var(--f-line);
+  border-radius: 16px;
+  background: var(--f-card);
+  color: var(--f-accent);
+  font: inherit;
+}
+.moves span { color: var(--f-ink); font-size: 0.8125rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; }
+.moves small { color: var(--f-muted); font-size: 0.6875rem; line-height: 1.25; }
+.moves button:disabled { border-color: transparent; background: var(--f-well); color: var(--f-muted); }
+.moves button:disabled span { color: var(--f-muted); font-weight: 500; }
+@container closeup (max-width: 21rem) { .moves { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Just hatched, on the reveal's dark card (NameNew.tsx). */
+.naming {
+  --f-ink: #f3f7fc;
+  --f-muted: #cfe3e8b8;
+  --f-card: #ffffff12;
+  --f-well: #ffffff14;
+  --f-line: #ffffff38;
+  --f-accent: #a8dcf5;
+  --f-on-accent: #0d1b2e;
+  width: min(100%, 22rem);
+  margin: 1rem auto 0;
+  color: var(--f-ink);
+}
+.field { display: block; width: min(100%, 19rem); }
+.field input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 1px solid var(--f-line);
+  border-radius: 16px;
+  background: var(--f-well);
+  color: var(--f-ink);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-align: center;
+}
+.field input:focus { outline: 2px solid var(--f-accent); outline-offset: 1px; }
+
+.taught { display: grid; justify-items: center; gap: 6px; width: 100%; }
+.taught .keys { margin-top: 6px; }
+.term {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.hear {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--f-accent);
+}
+
+/* ------------------------------------------------- on the card: its name, today's thing, three doors */
+
+.titled { position: relative; display: flex; align-items: center; justify-content: center; max-width: 100%; }
+.rename {
+  position: absolute;
+  inset-inline-start: 100%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--f-muted);
+}
+.titled:has(.rename) { max-width: calc(100% - 88px); }
+
+.favor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--f-accent) 34%, var(--f-line));
+  border-radius: 18px;
+  background: var(--f-well);
+  text-align: start;
+}
+.favor img { flex: none; width: 52px; height: 52px; filter: drop-shadow(0 4px 5px #0d1b2e33); }
+.favor p { flex: 99 1 7.5rem; display: grid; gap: 1px; margin: 0; font-size: 0.9375rem; font-weight: 600; line-height: 1.4; text-wrap: pretty; }
+.favor small { color: var(--f-muted); font-size: 0.75rem; font-weight: 500; }
+/* Beside what it is about where there is room for both, under it where there is not: Spanish was squeezed to a word a line. */
+.favor .main { flex: 1 0 auto; max-width: 100%; padding-inline: 14px; }
+
+.doors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.doors button {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  min-height: 60px;
+  padding: 7px 6px;
+  border: 1px solid var(--f-line);
+  border-radius: 16px;
+  background: var(--f-card);
+  color: var(--f-accent);
+  font: inherit;
+}
+.doors span { color: var(--f-ink); font-size: 0.8125rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.doors small { color: var(--f-muted); font-size: 0.6875rem; line-height: 1.2; }
+.doors [data-new]::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--f-accent);
+}
+
+/* ------------------------------------------------- over the one on the home that would like a hand */
+
+.leapHearts,
+.thought {
+  --f-accent: #2a57c2;
+  --f-glow: #5aa7e6;
+  --f-veil: #f7f9fc;
+}
+:global(html[data-interface-mode="yumi-cosmic"]) :is(.leapHearts, .thought) {
+  --f-accent: #b8e8e5;
+  --f-glow: #b8e8e5;
+  --f-veil: #07090b;
+}
+.thought {
+  --size: 46px;
+  position: fixed;
+  top: 0;
+  left: 0;
+  /* Under every sheet and note, level with the paw key. */
+  z-index: 46;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  padding: 0;
+  border: 1px solid #ffffffb8;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #ffffff 0%, #f1f6fcf2 52%, #d7e4f2eb 100%);
+  box-shadow: 0 10px 20px -10px #0d1b2e73, inset 0 -5px 9px -4px #8fb4d966;
+  visibility: hidden;
+}
+:global(html[data-interface-mode="yumi-cosmic"]) .thought {
+  border-color: #b8e8e552;
+  background: radial-gradient(circle at 34% 28%, #33485a 0%, #1b2833f2 55%, #10181ff0 100%);
+  box-shadow: 0 10px 20px -10px #000, inset 0 -5px 9px -4px #b8e8e53d;
+}
+.thought::before,
+.thought::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  background: inherit;
+  box-shadow: inherit;
+}
+.thought::before { bottom: -7px; left: 12px; width: 9px; height: 9px; }
+.thought::after { bottom: -14px; left: 9px; width: 5px; height: 5px; }
+.thought[data-side="left"]::before { left: auto; right: 12px; }
+.thought[data-side="left"]::after { left: auto; right: 9px; }
+.thought img { width: 34px; height: 34px; object-fit: contain; animation: care-sway 3.2s ease-in-out infinite; }
+@keyframes care-sway { 50% { transform: translateY(-2px) rotate(5deg); } }
+.thought:focus-visible { outline: 2px solid var(--f-accent); outline-offset: 3px; }
+
+.leapHearts { position: fixed; z-index: 47; pointer-events: none; }
+
+:is(.back, .main, .quiet, .rename, .hear, .moves button, .doors button):focus-visible { outline: 2px solid var(--f-accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .told, .sheet, .thought img { animation: none; }
+  .bond i { transition: none; }
+}
+@media (forced-colors: active) {
+  .bond { border: 1px solid CanvasText; }
+  .bond i { background: Highlight; }
+}
