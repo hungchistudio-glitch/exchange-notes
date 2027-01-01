@@ -8,8 +8,9 @@ import useTranslation from "@/hooks/i18n/useTranslation";
 import { SEEN_AFTER_MS, useTurn } from "@/lib/home/speaking";
 import { fill, plural } from "@/lib/i18n/format";
 import { shopItem } from "@/lib/shop/catalog";
-import { littleName, sentence } from "@/lib/shop/companionCollection";
+import { sentence } from "@/lib/shop/companionCollection";
 import { getFamily, heardNews, onFriendsFound, type FamilyNews } from "@/lib/shop/family";
+import { useCalled } from "@/lib/shop/petCare";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 import { FRIENDSHIPS } from "@/lib/yumi3d/souls/friends";
 
@@ -36,6 +37,7 @@ export default function FamilyNotes({ news = null, onHeard, onSee, canSee, onAlb
   onAlbum: () => void;
 }) {
   const { t, language, locale } = useTranslation();
+  const called = useCalled();
   const copy = t.family;
   const [queue, setQueue] = useState<readonly string[]>([]);
   const [held, setHeld] = useState(false);
@@ -109,7 +111,7 @@ export default function FamilyNotes({ news = null, onHeard, onSee, canSee, onAlb
     const item = shopItem(note.id);
     if (!item) return null;
     pictures = [note.id];
-    const name = littleName(item, language);
+    const name = called(item, language);
     if (note.kind === "grew") {
       title = sentence(fill(copy.grew, { name }));
       // Fed by reviewing alone, there are no words kept to speak of.

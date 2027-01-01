@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { cleanOutfit, shopItem, type YumiOutfit } from "./catalog";
 import { EGG_ID, EGG_VOICES, HATCHLING_ITEMS, allHatched, eggClue, eggNeeds, isHatchling, isLittleOne, type EggClue } from "./companionCollection";
 import type { Companionship } from "./growth";
+import { NO_CARE, readCare, type CareKind, type CareState } from "./petCare";
 import { isMythic } from "./mythicCollection";
 import { JOURNEY_GIFT } from "@/lib/journey/gift";
 import { isNightscale } from "./nightscaleCollection";
@@ -50,6 +51,8 @@ export type WardrobeState = {
    * nobody has watched since then, and on a database that does not know it.
    */
   formsSeen: Record<string, number>;
+  /** How each has been looked after, and the postcards they brought (petCare.ts); absent on a database that does not know of it. */
+  care?: CareState;
 };
 
 export type BuyStatus = "bought" | "owned" | "insufficient";
@@ -69,6 +72,12 @@ export type ShopWallet = {
   meet(pairs: readonly string[]): Promise<string[]>;
   /** Keeps the form a little one was watched evolving into; answers the form kept. */
   see(itemId: string, stage: number): Promise<number>;
+  /** Names a little one, or takes its name back (""). */
+  name(itemId: string, name: string): Promise<CareState>;
+  /** Something done for one of them; `closer`, whether it was a step of the bond. */
+  care(itemId: string, kind: CareKind, detail: string | null, day: string): Promise<{ closer: boolean; care: CareState }>;
+  /** One of them is home with a postcard: one a day, each picture once. */
+  postcard(itemId: string, cardId: string, day: string): Promise<{ arrived: boolean; care: CareState }>;
 };
 
 /** The database functions are not there yet: try-on works, buying waits. */
@@ -133,6 +142,7 @@ function readState(value: unknown): WardrobeState {
     companions: readCompanions(row.companions),
     friends: readFriends(row.friends),
     formsSeen: readFormsSeen(row.companions),
+    care: readCare(row.care) ?? undefined,
   };
 }
 
@@ -180,6 +190,21 @@ export function createSupabaseWallet(supabase: SupabaseClient): ShopWallet {
     async see(itemId, stage) {
       return Number(await call("see_yumi_form", { p_item: itemId, p_stage: stage })) || 0;
     },
+    async name(itemId, name) {
+      return readCare(await call("name_yumi_pet", { p_item: itemId, p_name: name })) ?? NO_CARE;
+    },
+    async care(itemId, kind, detail, day) {
+      const data = (await call("care_for_yumi_pet", { p_item: itemId, p_kind: kind, p_detail: detail, p_day: day })) as Record<string, unknown> | null;
+      const care = readCare(data?.care);
+      if (!care) throw new Error("Invalid care result.");
+      return { closer: data?.closer === true, care };
+    },
+    async postcard(itemId, cardId, day) {
+      const data = (await call("receive_yumi_postcard", { p_item: itemId, p_card: cardId, p_day: day })) as Record<string, unknown> | null;
+      const care = readCare(data?.care);
+      if (!care) throw new Error("Invalid postcard result.");
+      return { arrived: data?.arrived === true, care };
+    },
   };
 }
 
@@ -216,6 +241,7 @@ export function createPreviewWallet(startingBalance = 240, startOwned: readonly 
     companions: Object.fromEntries(startOwned.filter(isLittleOne).map(id => [id, { since: Date.now(), words: 0 }])),
     friends: [],
     formsSeen: {},
+    care: NO_CARE,
   };
   const settle = () => new Promise(resolve => setTimeout(resolve, 260));
 
@@ -271,5 +297,9 @@ export function createPreviewWallet(startingBalance = 240, startOwned: readonly 
       state = { ...state, formsSeen: { ...state.formsSeen, [itemId]: kept } };
       return kept;
     },
+    // Looked after on the page alone (petCare.ts, careForPreview): nobody asks this wallet.
+    async name() { return NO_CARE; },
+    async care() { return { closer: false, care: NO_CARE }; },
+    async postcard() { return { arrived: false, care: NO_CARE }; },
   };
 }

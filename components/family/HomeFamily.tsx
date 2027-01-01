@@ -14,11 +14,13 @@ import { prepareWhenIdle } from "@/lib/yumi3d/prepareWhenIdle";
 import { wakeForPetVoice } from "@/lib/sound/interfaceSounds";
 import { ELEMENT_ACCENT, ELEMENT_DAY, elementOf } from "@/lib/shop/elements";
 import { coverForm, familyNews, heardNews, readyEgg, ripePets, useFamily, type FamilyNews, type Grew } from "@/lib/shop/family";
-import { hatchlingItem } from "@/lib/shop/companionCollection";
+import { EGG_ID, hatchlingItem } from "@/lib/shop/companionCollection";
+import { useCare } from "@/lib/shop/petCare";
 import { bringBeside, littleOnes, type Beside } from "@/lib/shop/besideHer";
 
 import BesideHer from "./BesideHer";
 import EggAtHome from "./EggAtHome";
+import EggInCare from "./EggInCare";
 import { callEvolution, onEvolveCalled, setEvolving as tellEvolving } from "./evolveCall";
 import FamilyNotes from "./FamilyNotes";
 import PieceCloseUp, { piecesToSee, type Lent } from "./PieceCloseUp";
@@ -29,6 +31,8 @@ import styles from "./Family.module.css";
    say, and the egg when it is ready. Each home mounts it where she stands;
    everything but the egg is over the page. */
 
+/* Its day's small thing, the postcards, their welcome (Chi, 2026-12-31). */
+const HomeCare = lazy(() => import("./HomeCare"));
 const FriendsAlbum = lazy(() => import("./FriendsAlbum"));
 /* One that has had its words waits in the form it has, trembling, its
    element's light gathering at its feet (lib/yumi3d/ripe.ts), until it is
@@ -159,6 +163,12 @@ export default function HomeFamily({ outfit, home: given, piece, onPiece, lend, 
   // What was being said when the reader went to look has been heard.
   useEffect(() => { if (piece) queueMicrotask(() => setNews(null)); }, [piece]);
   const egg = readyEgg(family.egg);
+  /* One that is still short of words stands there too, to be looked after
+     (Chi, 2026-12-31: 蛋也能照顧), unless she wears it. */
+  const { known: cares } = useCare();
+  const eggInCare = cares && !egg && !Object.values(outfit).includes(EGG_ID) ? family.egg : null;
+  /* Gone up to for its small thing: with that in hand (HomeCare.tsx). */
+  const [helping, setHelping] = useState<string | null>(null);
   return (
     <>
       {calm && !piece && worn.length > 0 && (
@@ -166,7 +176,13 @@ export default function HomeFamily({ outfit, home: given, piece, onPiece, lend, 
       )}
       <BesideHer beside={home.beside} resting={home.resting} ripe={home.ripe} shown={calm && !piece && !evolving} />
       <EggAtHome egg={egg} shown={calm && !piece} scene={scene} outfit={outfit} hatchlings={Object.keys(family.companions).filter(id => hatchlingItem(id)).length} />
-      {piece && <PieceCloseUp piece={piece} outfit={outfit} lend={lend} onGone={() => onPiece(null)} onEvolve={callEvolution} />}
+      <EggInCare egg={eggInCare} shown={calm && !piece} scene={scene} />
+      {cares && (
+        <Suspense fallback={null}>
+          <HomeCare beside={home.beside} resting={home.resting} scene={scene} shown={calm && !piece && !evolving && !arriving} onHelp={id => { setHelping(id); onPiece(id); }} />
+        </Suspense>
+      )}
+      {piece && <PieceCloseUp piece={piece} helping={helping === piece} outfit={outfit} lend={lend} onGone={() => { setHelping(null); onPiece(null); }} onEvolve={callEvolution} />}
       <FamilyNotes
         news={calm && !piece ? news : null}
         onHeard={() => setNews(null)}

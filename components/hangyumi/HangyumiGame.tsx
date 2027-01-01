@@ -22,6 +22,7 @@ import { fill, fillLanguage, plural } from "@/lib/i18n/format";
 import {
   INTERFACE_LANGUAGE_CODE, LANGUAGE_CODES, getLanguage, getLanguageName, resolveSupportLanguage, type LanguageCode,
 } from "@/lib/languages";
+import { byHerself } from "@/lib/shop/besideHer";
 import { shopItem, type YumiOutfit } from "@/lib/shop/catalog";
 import { nightscaleItem } from "@/lib/shop/nightscaleCollection";
 import { mythicItem } from "@/lib/shop/mythicCollection";
@@ -218,6 +219,8 @@ export default function HangyumiGame({
   const [bump, setBump] = useState(0);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [outfit, setOutfit] = useState<YumiOutfit | null>(null);
+  /* Her little ones stay at home while she plays (Chi, 2026-12-31). */
+  const onStage = useMemo(() => (outfit ? byHerself(outfit) : null), [outfit]);
   /* The cookies there are to spend: the number the pill counts to, and
      the number it is showing on the way there. */
   const [balance, setBalance] = useState<number | null>(null);
@@ -778,7 +781,7 @@ export default function HangyumiGame({
           ? (
             <WordvaultStage
               round={round}
-              outfit={outfit}
+              outfit={onStage}
               dressed={walletRead}
               dealt={phase !== "loading"}
               onArrived={arrive}
@@ -792,7 +795,7 @@ export default function HangyumiGame({
             ? (
               <StarweaverStage
                 round={round}
-                outfit={outfit}
+                outfit={onStage}
                 dressed={walletRead}
                 dealt={phase !== "loading"}
                 onArrived={arrive}
@@ -805,7 +808,7 @@ export default function HangyumiGame({
               <HangyumiStage
                 misses={misses}
                 status={status}
-                outfit={outfit}
+                outfit={onStage}
                 dealt={phase !== "loading"}
                 onArrived={arrive}
                 present={presentFor && presentFor.key === round?.id ? presentFor : null}

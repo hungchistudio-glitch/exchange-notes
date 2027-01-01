@@ -8,9 +8,9 @@ import useCosmicMode from "@/hooks/useCosmicMode";
 import { fill } from "@/lib/i18n/format";
 import { getInterfaceLanguageMeta } from "@/lib/languages";
 import { shopItem } from "@/lib/shop/catalog";
-import { littleName } from "@/lib/shop/companionCollection";
 import { ELEMENT_ACCENT, elementOf, type PetElement } from "@/lib/shop/elements";
 import { formName } from "@/lib/shop/formNames";
+import { useCalled } from "@/lib/shop/petCare";
 import { sayAsPet } from "@/lib/shop/petSpeech";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 import { glyphPath, seedsOf } from "@/lib/yumi3d/evolution/glyphs";
@@ -117,6 +117,7 @@ export default function EvolutionStage({ id, from, to, scene, onCovered, onSeen,
   onDone: (played: boolean) => void;
 }) {
   const { t, language } = useTranslation();
+  const called = useCalled();
   const copy = t.family;
   const night = useCosmicMode();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -134,7 +135,7 @@ export default function EvolutionStage({ id, from, to, scene, onCovered, onSeen,
 
   const element = elementOf(id) ?? "divine";
   const item = shopItem(id);
-  const name = item ? littleName(item, language) : "";
+  const name = item ? called(item, language) : "";
   const newName = formName(id, to, language);
   const { speechTag: speech, htmlLang } = getInterfaceLanguageMeta(language);
 

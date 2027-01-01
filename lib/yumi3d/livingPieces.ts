@@ -4,6 +4,7 @@ import type { MouthBeat } from "@/lib/shop/petMouth";
 import { bake } from "./outfitKit";
 import { lighten, realise } from "./realism";
 import { hasSoul, soulFor } from "./souls/registry";
+import type { Mood, PetMove } from "./souls/moves";
 import { Piece, Soul, type ClothGesture, type SoulBuilder, type SoulFrame } from "./souls/soul";
 import { soulWorld } from "./souls/world";
 import { spread, weld } from "./weld";
@@ -141,6 +142,15 @@ export type PieceLife = {
   attend(on: boolean): void;
   /** Greets the reader before it talks: its own gesture (souls/soul.ts, greet). */
   greet(): void;
+  /** Does one of its moves now (souls/moves.ts). */
+  perform(move: PetMove): void;
+  /** What it has until it is helped. */
+  feel(mood: Mood | null): void;
+  /** A hand on it: how much it likes the place, and where that is from the middle of its head. */
+  stroke(k: number, u?: number, v?: number): void;
+  /** In the middle of a move, or under a hand. */
+  readonly moving: boolean;
+  readonly stroked: boolean;
   /** On a shop card: awake, and its habits one after the other from now. */
   show(): void;
   /** Two friends nodding off together: asleep for so many seconds. */
@@ -897,6 +907,7 @@ export function bringPieceToLife(id: string, objects: THREE.Object3D[], soulAfte
   let nudges = 0;
   let kicked = false;
   let attending = false;
+  let mood: Mood | null = null;
 
   let soul: Soul | null = null;
   const around = { ...ALONE, world: soulWorld(), cloth: cloths[0]?.gesture ?? null };
@@ -918,6 +929,7 @@ export function bringPieceToLife(id: string, objects: THREE.Object3D[], soulAfte
       const taken = new Soul(piece, late);
       taken.live = false;
       taken.attending = attending;
+      taken.feel(mood);
       soul = taken;
       /* Cut by the scan ring with the rest of the piece: the same planes
          (dressScan.ts), before the compile. */
@@ -932,6 +944,11 @@ export function bringPieceToLife(id: string, objects: THREE.Object3D[], soulAfte
     rouse(strength) { soul?.stir(strength); },
     speak(strength, mouth) { soul?.speak(strength, mouth); },
     greet() { soul?.greet(); },
+    perform(move) { soul?.perform(move); },
+    feel(next) { mood = next; soul?.feel(next); },
+    stroke(k, u, v) { soul?.stroke(k, u, v); },
+    get moving() { return soul?.moving ?? false; },
+    get stroked() { return (soul?.bliss ?? 0) > 0; },
     attend(on) {
       attending = on;
       if (!soul) return;

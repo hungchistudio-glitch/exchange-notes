@@ -12,6 +12,7 @@ import { EGG_POINT_EVENT, takePointing } from "@/lib/shop/eggMoment";
 import type { YumiOutfit } from "@/lib/shop/catalog";
 import { familyForPreview, familyIsPreview, formOf, getFamily, tellFamily } from "@/lib/shop/family";
 import { formName } from "@/lib/shop/formNames";
+import { useOwnName } from "@/lib/shop/petCare";
 import type { EggState, HatchResult } from "@/lib/shop/wallet";
 import { getWornOutfit, setWornOutfit, wearForPreview } from "@/lib/shop/wornOutfit";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
@@ -19,7 +20,9 @@ import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 
 import EggShade from "./EggShade";
 import PiecePicture from "./PiecePicture";
+import NameNew from "./NameNew";
 import SeatChooser, { replacesNote } from "./SeatChooser";
+import { useStandingEgg } from "./useStandingEgg";
 import styles from "./Family.module.css";
 
 /* 蛋會在首頁告訴你 (Chi, 2026-12-10). Once the egg has had all its words it
@@ -36,9 +39,6 @@ import styles from "./Family.module.css";
    it each frame from where the scene drew it; pressed, the shell is squashed
    and springs back. Where her scene cannot draw it, the egg's picture stands
    there instead, as before, on a soft shadow. */
-
-/** Where it stands, to her right, and how tall it is: in her radii. */
-const STANDS_AT = 1.55, STANDS_TALL = 1.2;
 
 const RelicReveal = lazy(() => import("@/components/starweaver/RelicReveal"));
 
@@ -72,80 +72,12 @@ export default function EggAtHome({ egg, shown, scene, outfit, hatchlings }: {
   /* Wear it pressed with every seat beside her taken: who goes home (Chi,
      2026-12-19: 如果已佩戴三個寵物在身邊，應該要有選擇替換掉哪個寵物). */
   const [choosing, setChoosing] = useState<Seat | null>(null);
+  /* On its way home: what it will be called, asked once (Chi, 2026-12-31). */
+  const [naming, setNaming] = useState(false);
+  const ownName = useOwnName();
   const unopened = useRef<HatchResult | null>(null);
-  const keyRef = useRef<HTMLButtonElement | null>(null);
   const standing = !!egg && !hatched;
-  /* Whether her scene has it, and the layer her canvas is in: this key is
-     laid over the egg there, beside the canvas, so it lines up whatever
-     the homes' layers do (a transformed ring, a stage that is a container). */
-  const [inScene, setInScene] = useState<HTMLElement | null>(null);
-  /* No scene to stand it in (no WebGL, or none came): its picture stands
-     there instead. Not before a moment has passed: her scene is made, or
-     taken from where it was parked, only after this has mounted. */
-  const [noScene, setNoScene] = useState(!scene);
-  /* The scene it was last stood in: taken back from that one when the home
-     goes, which may already have put her scene away (parked) by then. */
-  const [placed] = useState<{ handle: YumiSceneHandle | null }>(() => ({ handle: null }));
-
-  useEffect(() => {
-    const want = standing ? { id: EGG_ID, x: STANDS_AT, size: STANDS_TALL, shown } : null;
-    let frame = 0;
-    /* No egg, and none stood anywhere: nothing to place or take away, and no
-       frame to ask for (a scene without setBeside was asked every frame). */
-    if (!want && !placed.handle) return;
-    const until = performance.now() + 2_500;
-    const step = () => {
-      const handle = scene?.() ?? null;
-      // Her scene is not here yet (the homes make it after their parts mount); not waited for past a moment.
-      if (!handle?.setBeside) { if (performance.now() < until) frame = requestAnimationFrame(step); return; }
-      placed.handle = handle;
-      handle.setBeside(want);
-      if (!want) { setInScene(null); return; }
-      // Her photo has room for the egg and nothing to draw it with: its picture, at once.
-      if (handle.still) { setNoScene(true); return; }
-      if (!shown) return;
-      // Its layer, once the scene draws it (it is compiled first).
-      const found = handle.besideBox?.()?.canvas.parentElement ?? null;
-      if (found) { setInScene(found); setNoScene(false); }
-      else frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    const late = standing ? window.setTimeout(() => { if (!placed.handle) setNoScene(true); }, 2_500) : 0;
-    return () => { cancelAnimationFrame(frame); window.clearTimeout(late); };
-  }, [scene, standing, shown, placed]);
-  // Gone with the home: nothing is left standing in a scene that is parked.
-  useEffect(() => () => {
-    try { placed.handle?.setBeside?.(null); } catch { /* A scene already disposed has nothing left to take. */ }
-  }, [placed]);
-
-  /* Laid over the egg wherever the scene drew it this frame: she floats, and
-     the floor moves with her. */
-  useEffect(() => {
-    const key = keyRef.current;
-    if (!inScene || !shown || !key) return;
-    let frame = 0;
-    let was = "";
-    const follow = () => {
-      frame = requestAnimationFrame(follow);
-      const box = scene?.()?.besideBox?.();
-      const there = box && box.canvas.parentElement === inScene ? box : null;
-      const left = there ? there.left + there.canvas.offsetLeft : 0, top = there ? there.top + there.canvas.offsetTop : 0;
-      const now = there ? `${left.toFixed(1)},${top.toFixed(1)},${there.width.toFixed(1)},${there.height.toFixed(1)}` : "";
-      if (now === was) return;
-      was = now;
-      if (!there) { key.style.visibility = "hidden"; return; }
-      key.style.visibility = "visible";
-      key.style.transform = `translate3d(${left}px, ${top}px, 0)`;
-      key.style.width = `${there.width}px`;
-      key.style.height = `${there.height}px`;
-    };
-    follow();
-    /* A finger on it is the egg's, not a turn of her: her layer takes her
-       touches on Cosmic's home, and this key is inside it. */
-    const press = (event: PointerEvent) => { event.stopPropagation(); scene?.()?.pressBeside?.(); };
-    key.addEventListener("pointerdown", press);
-    return () => { cancelAnimationFrame(frame); key.removeEventListener("pointerdown", press); };
-  }, [inScene, shown, scene]);
+  const { keyRef, inScene, noScene } = useStandingEgg({ standing, shown, scene, onPress: () => scene?.()?.pressBeside?.() });
 
   /* Pointed at (Chi, 2026-12-20: 在首頁會直接指向 Yumi 旁的蛋): the egg's
      moment (EggMoment.tsx) or the paw key asked, here or before the home
@@ -251,8 +183,15 @@ export default function EggAtHome({ egg, shown, scene, outfit, hatchlings }: {
   /** Seen: the tour's first step was waiting for this (tutorial/CoachWords.tsx). */
   function letGo() {
     tell();
+    setNaming(false);
     setHatched(null);
     announceHomeMoment("egg-hatched");
+  }
+  function askName() {
+    if (naming || (hatched && ownName(hatched.id))) { letGo(); return; }
+    tell();
+    setChoosing(null);
+    setNaming(true);
   }
 
   const item = hatchlingItem(hatched?.id);
@@ -316,15 +255,15 @@ export default function EggAtHome({ egg, shown, scene, outfit, hatchlings }: {
               seal: fill(shop.egg.revealSeal, { count: hatched.count.toLocaleString(locale), total: HATCHLING_ITEMS.length }),
               wear: words.wear, wearing: words.wearing, worn: words.worn, wearFailed: words.wearFailed, carryOn: words.carryOn,
               close: shop.egg.close,
-              wearNote: replacesNote(wearing(), item, { replaces: copy.replaces, slots: shop.browse.departments }, language),
+              wearNote: replacesNote(wearing(), item, { replaces: copy.replaces, slots: shop.browse.departments }, language, ownName),
             }}
             wear={wear}
             isWorn={wear === "worn"}
             onWear={askToWear}
-            choose={choosing && (
+            choose={naming ? <NameNew pet={item.id} onDone={letGo} /> : choosing && (
               <SeatChooser
                 seat={choosing}
-                name={formName(item.id, formOf(item.id), language)}
+                name={ownName(item.id) ?? formName(item.id, formOf(item.id), language)}
                 on="reveal"
                 onPick={goingHome => void putOn({ seat: choosing, goingHome })}
                 onKeepHome={() => void putOn({ seat: choosing, goingHome: null })}
@@ -332,8 +271,9 @@ export default function EggAtHome({ egg, shown, scene, outfit, hatchlings }: {
               />
             )}
             onHatched={tell}
-            onCarryOn={letGo}
-            onClose={letGo}
+            onCarryOn={askName}
+            // It goes by itself once it has been put on; closed before that, it is closed.
+            onClose={wear === "worn" ? askName : letGo}
           />
         </Suspense>
       )}

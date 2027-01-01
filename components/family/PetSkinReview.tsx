@@ -16,7 +16,7 @@ import { drawFilm, LID, shutLids } from "@/lib/yumi3d/souls/lids";
 
 /* The review of the one skin (app/pet-skin-review). Development only. */
 
-type Props = { id: string; stage: number; still: boolean; wire: boolean; all: boolean; cosmic: boolean; only: boolean; yaw: number };
+type Props = { id: string; stage: number; still: boolean; wire: boolean; all: boolean; cosmic: boolean; only: boolean; yaw: number; clear: boolean };
 
 function centred(object: THREE.Object3D) {
   object.updateMatrixWorld(true);
@@ -36,7 +36,7 @@ function centred(object: THREE.Object3D) {
   return holder;
 }
 
-export default function PetSkinReview({ id, stage, still, wire, all, cosmic, only, yaw }: Props) {
+export default function PetSkinReview({ id, stage, still, wire, all, cosmic, only, yaw, clear }: Props) {
   const bare = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("only") === "bare";
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -48,7 +48,7 @@ export default function PetSkinReview({ id, stage, still, wire, all, cosmic, onl
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
-    renderer.setClearColor(cosmic ? 0x05080c : 0xe9eef4, 1);
+    renderer.setClearColor(cosmic ? 0x05080c : 0xe9eef4, clear ? 0 : 1);
     el.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
     scene.environment = makeStudioEnvironment(renderer);
@@ -133,6 +133,6 @@ export default function PetSkinReview({ id, stage, still, wire, all, cosmic, onl
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [id, stage, still, wire, all, cosmic, only, yaw, bare]);
+  }, [id, stage, still, wire, all, cosmic, only, yaw, clear, bare]);
   return <div ref={host} style={{ position: "fixed", inset: 0 }} />;
 }

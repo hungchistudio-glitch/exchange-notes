@@ -160,6 +160,13 @@ export function forgetBeside() {
 /** The little ones she wears, in slot order. */
 export const littleOnes = (outfit: YumiOutfit) => WORN_SLOTS.map(slot => outfit[slot]).filter((id): id is string => !!id && isLittleOne(id));
 
+/**
+ * Yumi with none of her little ones, in everything else she wears: the three
+ * games' (Chi, 2026-12-31: 猜對後的 Yumi 現身不要帶寵物). The whole round, not
+ * only once the word is won: in two of the three she is there from the start.
+ */
+export const byHerself = (outfit: YumiOutfit): YumiOutfit => withoutResting(outfit, littleOnes(outfit));
+
 const list = (key: string): readonly string[] => (key ? key.split(",") : []);
 
 /**

@@ -7,6 +7,7 @@ import type { ShopItem, YumiOutfit } from "@/lib/shop/catalog";
 import { formOf, useFamily } from "@/lib/shop/family";
 import { formName } from "@/lib/shop/formNames";
 import { fill } from "@/lib/i18n/format";
+import { useOwnName } from "@/lib/shop/petCare";
 
 import PiecePicture from "./PiecePicture";
 import styles from "./Family.module.css";
@@ -34,6 +35,7 @@ export default function SeatChooser({ seat, name, on, busy = false, onPick, onKe
   const copy = t.family;
   // Read so that a name follows a form that has just changed.
   useFamily();
+  const ownName = useOwnName();
   const ask = fill(copy.roomAsk, { name });
   return (
     <div className={styles.seats} data-on={on} data-seats="" role="group" aria-label={ask} aria-busy={busy || undefined}>
@@ -51,7 +53,7 @@ export default function SeatChooser({ seat, name, on, busy = false, onPick, onKe
                 onClick={() => onPick(id)}
               >
                 <PiecePicture id={id} />
-                <strong>{formName(id, stage, language)}</strong>
+                <strong>{ownName(id) ?? formName(id, stage, language)}</strong>
                 {waiting && <small>{copy.besideRipe}</small>}
               </button>
             </li>
@@ -71,8 +73,8 @@ export default function SeatChooser({ seat, name, on, busy = false, onPick, onKe
  * its slot is fixed, so whatever is there now comes off and stays in the
  * wardrobe. Null when the slot is empty.
  */
-export function replacesNote(before: YumiOutfit, item: Pick<ShopItem, "id" | "slot">, words: { replaces: string; slots: Record<string, string> }, language: InterfaceLanguage): string | null {
+export function replacesNote(before: YumiOutfit, item: Pick<ShopItem, "id" | "slot">, words: { replaces: string; slots: Record<string, string> }, language: InterfaceLanguage, ownName: (id: string) => string | null = () => null): string | null {
   const there = before[item.slot];
   if (!there || there === item.id) return null;
-  return fill(words.replaces, { name: formName(there, formOf(there), language), slot: words.slots[item.slot] ?? "" });
+  return fill(words.replaces, { name: ownName(there) ?? formName(there, formOf(there), language), slot: words.slots[item.slot] ?? "" });
 }

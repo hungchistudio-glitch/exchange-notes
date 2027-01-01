@@ -671,7 +671,9 @@
   box-shadow: var(--f-shadow);
   color: var(--f-ink);
   translate: -50% 0;
-  animation: family-drop 480ms var(--spring-soft, cubic-bezier(0.2, 0.9, 0.3, 1)) both;
+  /* It comes as the page falls quiet, which is when a finger goes for the keys
+     under it: that tap is still theirs, and not the note's ×. */
+  animation: family-drop 480ms var(--spring-soft, cubic-bezier(0.2, 0.9, 0.3, 1)) both, family-untouched 700ms step-end;
 }
 .note[data-leaving="true"] { animation: family-lift 240ms ease-in both; }
 
@@ -1055,6 +1057,12 @@
   visibility: hidden;
 }
 .eggStanding[data-shown="false"] { display: none; }
+/* Still being looked after (EggInCare.tsx): a finger strokes it, and its picture is smaller than it will be. */
+:is(.egg, .eggStanding)[data-in-care] { touch-action: none; }
+.egg[data-in-care] .eggShell { scale: 0.86; transform-origin: 50% 100%; }
+/* What answers from inside is a sentence: on two lines, or it ran off the screen's side. */
+.egg[data-in-care] .eggLabel,
+.eggStanding[data-in-care] .eggLabel { min-width: 0; width: max-content; max-width: 9.25rem; white-space: normal; text-align: center; text-wrap: balance; animation: family-in 220ms ease-out both; }
 :is(.egg, .eggStanding) .eggLabel {
   position: absolute;
   left: 50%;
@@ -1577,6 +1585,7 @@
 @keyframes family-rise { from { opacity: 0; transform: translateY(34px); } }
 @keyframes family-sink { to { opacity: 0; transform: translateY(24px); } }
 @keyframes family-drop { from { opacity: 0; transform: translateY(-120%); } }
+@keyframes family-untouched { from { pointer-events: none; } }
 @keyframes family-lift { to { opacity: 0; transform: translateY(-60%); } }
 @keyframes family-joy {
   0% { opacity: 0; transform: translateY(calc(var(--piece-r) * -0.5)) scale(0.3); }
@@ -1600,6 +1609,7 @@
   .ground, .leave, .panel, .note, .egg, .meaning, .petKey,
   .closeUp[data-leaving="true"] :is(.ground, .panel, .leave),
   .note[data-leaving="true"] { animation: none; }
+  .note:not([data-leaving="true"]) { animation: family-untouched 700ms step-end; }
   .closeUp[data-leaving="true"] :is(.panel, .leave) { opacity: 0; }
   .eggBody, .eggShell::before { animation: none; }
   .ladder li::after { transition: none; }

@@ -5,6 +5,8 @@ import { shareMaterials } from "../outfitKit";
 import { tendrilOf } from "../skin/tendrils";
 import { spread, weld } from "../weld";
 
+import { MOOD_ACT, MOVE_SECONDS, moodAt, moveAt, rest as atRest, type Mood, type PetMove, type Pose } from "./moves";
+
 import type { SoulWorld } from "./world";
 
 /* =========================================================
@@ -301,6 +303,7 @@ export class Piece {
 }
 
 const answer = { r: 0, a: 0 };
+const turning = new THREE.Quaternion(), angles = new THREE.Euler(), offset = new THREE.Vector3(), pivot = new THREE.Vector3();
 
 /**
  * A mesh moved point by point: its own copy of the geometry (each corner kept
@@ -552,6 +555,148 @@ export class Soul {
   }
   private greetAt = -Infinity;
 
+  // ------------------------------------------------ looked after (moves.ts)
+
+  /** Asked to do something it knows, or thanking, or welcoming: from now, whatever it was doing. */
+  perform(move: PetMove) {
+    this.move = move;
+    this.movedAt = this.frame.t;
+    this.stir(0.1);
+  }
+  /** What it has until it is helped; null for nothing. */
+  feel(mood: Mood | null) {
+    if (mood === this.mood) return;
+    this.mood = mood;
+    this.nextAct = this.frame.t + 1.2;
+  }
+  /**
+   * A hand going to and fro on it: `k` how much it likes the place (0 when
+   * the hand is gone), `u` and `v` where that is from the middle of its head,
+   * in its radius. Its eyes close, and it leans into the hand.
+   */
+  stroke(k: number, u = 0, v = 0) {
+    this.strokeWanted = k;
+    if (k > 0) { this.strokeU = Math.max(-1.2, Math.min(1.2, u)); this.strokeV = Math.max(-1.2, Math.min(1.2, v)); this.upUntil = Math.max(this.upUntil, this.frame.t + 3); }
+  }
+  /** Doing something with all of its body: the camera stays where it is (scene.ts). */
+  get moving() { return this.move !== null; }
+  get bliss() { return this.blissNow; }
+
+  private move: PetMove | null = null;
+  private movedAt = 0;
+  private mood: Mood | null = null;
+  private nextAct = 0;
+  private strokeWanted = 0;
+  private strokeU = 0;
+  private strokeV = 0;
+  private blissNow = 0;
+  private leanU = 0;
+  private leanV = 0;
+  private readonly pose: Pose = atRest({} as Pose);
+  private readonly under: Pose = atRest({} as Pose);
+  /* What the pose was laid on, to be taken off before its soul moves it anew. */
+  private bodies: Array<{ part: THREE.Object3D; middle: THREE.Vector3; foot: number; top: number; half: number; hung: boolean; p: THREE.Vector3; q: THREE.Quaternion; s: THREE.Vector3 }> | null = null;
+  private posed = false;
+  private posedRest = 0;
+
+  /** The pose for this frame, in `pose`, and what it asks of its face. Before its soul. */
+  private settlePose(t: number, dt: number): boolean {
+    const { pose, under, frame: f } = this;
+    if (this.move && t - this.movedAt >= MOVE_SECONDS[this.move]) this.move = null;
+    const act = this.mood && MOOD_ACT[this.mood];
+    if (act && !this.move && t >= this.nextAct) { this.move = act.move; this.movedAt = t; this.nextAct = t + act.every * (0.8 + 0.5 * hash(Math.floor(t))); }
+    this.blissNow += (this.strokeWanted - this.blissNow) * (1 - Math.exp(-dt * (this.strokeWanted > this.blissNow ? 5 : 1.8)));
+    if (this.blissNow < 0.004 && !this.strokeWanted) this.blissNow = 0;
+    if (!this.move && !this.mood && !this.blissNow) return false;
+    const bodies = (this.bodies ??= this.findBodies());
+    if (this.move) moveAt(this.move, (t - this.movedAt) / MOVE_SECONDS[this.move], t, pose, bodies[0]?.hung);
+    else atRest(pose);
+    if (this.mood) {
+      moodAt(this.mood, t, under);
+      pose.x += under.x; pose.y += under.y; pose.rx += under.rx; pose.rz += under.rz; pose.tall *= under.tall;
+      if (pose.awake < 0) pose.awake = under.awake;
+    }
+    const bliss = this.move ? 0 : this.blissNow;
+    if (bliss) {
+      const ease = 1 - Math.exp(-dt * 6);
+      this.leanU += (this.strokeU - this.leanU) * ease;
+      this.leanV += (this.strokeV - this.leanV) * ease;
+      // Into the hand, wherever it is; and the purr is felt more than seen.
+      pose.rz -= 0.17 * this.leanU * bliss + 0.02 * Math.sin(t * 2.3) * bliss;
+      pose.x += 0.07 * this.leanU * bliss;
+      pose.rx += 0.1 * this.leanV * bliss;
+      pose.y += (0.035 * -this.leanV + 0.0045 * Math.sin(t * TAU * 23)) * bliss;
+      pose.tall *= 1 - 0.018 * bliss + 0.012 * Math.sin(t * 2.3) * bliss;
+      pose.awake = Math.min(pose.awake < 0 ? 1 : pose.awake, 1 - 0.63 * bliss);
+    }
+    if (pose.awake >= 0) f.awake = this.move ? pose.awake : Math.min(Math.max(f.awake, 0.3), pose.awake);
+    if (pose.greet > 0 && f.greet < 0) f.greet = 0.5 * pose.greet;
+    f.joy = Math.max(f.joy, pose.joy);
+    return true;
+  }
+
+  /** Its body (what bounces as it talks), and where the middle of it and its feet are in what it stands in. */
+  private findBodies() {
+    const own = (this.talkers ??= this.findTalkers()).map(one => one.part);
+    return (own.length ? own : [...this.piece.roots]).filter(part => part.parent).map(part => {
+      const box = new THREE.Box3(), inner = new THREE.Box3(), toIts = new THREE.Matrix4();
+      part.parent!.updateWorldMatrix(true, false);
+      part.updateWorldMatrix(false, true);
+      const back = new THREE.Matrix4().copy(part.parent!.matrixWorld).invert();
+      part.traverse(child => {
+        const solid = child as THREE.Mesh;
+        if (!solid.isMesh || (solid as THREE.InstancedMesh).isInstancedMesh || this.piece.extras.some(extra => extra === solid)) return;
+        if (!solid.geometry.boundingBox) solid.geometry.computeBoundingBox();
+        box.union(inner.copy(solid.geometry.boundingBox!).applyMatrix4(toIts.multiplyMatrices(back, solid.matrixWorld)));
+      });
+      if (box.isEmpty()) box.setFromCenterAndSize(part.position, new THREE.Vector3(0.6, 0.6, 0.6));
+      const size = box.getSize(new THREE.Vector3());
+      return {
+        part, middle: box.getCenter(new THREE.Vector3()), foot: box.min.y, top: box.max.y, half: Math.min(size.x, size.y) / 2, hung: this.hangs(part),
+        p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(),
+      };
+    });
+  }
+
+  /** On a chain, a thread or a swing (livingPieces.ts, lifeHang). */
+  private hangs(part: THREE.Object3D) {
+    for (let at: THREE.Object3D | null = part; at; at = at.parent) {
+      if (at.userData.lifeHang) return true;
+      if (this.piece.roots.includes(at)) break;
+    }
+    return false;
+  }
+
+  private unpose() {
+    if (!this.posed) return;
+    this.posed = false;
+    // Put back as built meanwhile (restAll): nothing of it is left to take off.
+    if (this.piece.rested !== this.posedRest) return;
+    for (const { part, p, q, s } of this.bodies!) { part.position.copy(p); part.quaternion.copy(q); part.scale.copy(s); }
+  }
+
+  private poseNow() {
+    const { pose } = this;
+    const wide = pose.big / Math.sqrt(pose.tall), tall = pose.big * pose.tall;
+    turning.setFromEuler(angles.set(pose.rx, pose.ry, pose.rz, "YXZ"));
+    for (const { part, middle, foot, top, hung, half, p, q, s } of this.bodies!) {
+      p.copy(part.position); q.copy(part.quaternion); s.copy(part.scale);
+      // Drawn up from its feet, then turned about its middle (or where it hangs from), then moved.
+      pivot.copy(middle);
+      if (hung) pivot.y = top;
+      offset.copy(part.position);
+      offset.y = foot + (offset.y - foot) * tall;
+      offset.x = middle.x + (offset.x - middle.x) * wide;
+      offset.z = middle.z + (offset.z - middle.z) * wide;
+      part.position.copy(offset.sub(pivot).applyQuaternion(turning).add(pivot));
+      part.position.x += pose.x * half; part.position.y += pose.y * half; part.position.z += pose.z * half;
+      part.quaternion.premultiply(turning);
+      part.scale.set(s.x * wide, s.y * tall, s.z * wide);
+    }
+    this.posed = true;
+    this.posedRest = this.piece.rested;
+  }
+
   /** Woken: put on, touched, or by a friend. */
   stir(strength: number) {
     this.joy = Math.min(1, this.joy + strength);
@@ -596,12 +741,15 @@ export class Soul {
     f.look = around.look ?? (turn >= 0 ? around.glance?.(this.piece.id, Math.floor(this.clock / 9) + this.seed) ?? null : null);
     this.piece.stirred = true;
     ambient.night = night;
+    this.unpose();
     this.unsay();
+    const posing = this.settlePose(seconds, dt);
     f.say = this.saying.to(0, dt);
     if (Math.abs(f.say) < 1e-4 && Math.abs(this.saying.v) < 1e-3) { f.say = 0; this.saying.x = 0; this.saying.v = 0; }
     f.mouth = this.mouthNow(seconds, dt);
     if (this.syllable) f.shape = this.syllable.shape;
     this.update_(f);
     this.sayNow(f.say);
+    if (posing) this.poseNow();
   }
 }

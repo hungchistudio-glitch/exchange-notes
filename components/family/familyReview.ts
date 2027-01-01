@@ -7,6 +7,10 @@ import { familyForPreview } from "@/lib/shop/family";
 import { tellSouls } from "@/lib/yumi3d/souls/world";
 import { growthOf, stageOf, type Companionship, type GrowthStage } from "@/lib/shop/growth";
 import { broughtForPreview, petWordsForPreview, type DiaryLine } from "@/lib/shop/petWords";
+import { careForPreview, today, type PetCare } from "@/lib/shop/petCare";
+import { dayThingForPreview, SITUATIONS, type SituationKind } from "@/lib/shop/petSituations";
+import { CARDS } from "@/lib/shop/postcards";
+import { awayForPreview } from "@/lib/home/lastHome";
 import type { BroughtWord, WordLevel } from "@/lib/shop/petWordLevels";
 import { wearForPreview } from "@/lib/shop/wornOutfit";
 import type { LanguageCode } from "@/lib/languages";
@@ -15,7 +19,9 @@ import type { LanguageCode } from "@/lib/languages";
    to be tried on anyone's account:
    ?wear=pal-fox,hatch-dragon · &words=120 (with each of them) · &days=34 ·
    &egg=27 (of &needed=27, with &who=hatch-parrot in it; &next=1 keeps one more word after a moment) · &friends=a+b,c+d · &grew=1 (it has had the words for
-   its next form and waits to be tapped, in the first one or in &from=2) · &diary=1 (a few days of its diary, and a word it is keeping) */
+   its next form and waits to be tapped, in the first one or in &from=2) · &diary=1 (a few days of its diary, and a word it is keeping) ·
+   &bond=44 (how close each is) · &name=Mochi (the first one's) · &help=wet (the day's small thing, for the first of them) ·
+   &cards=3 (postcards brought, the newest not read; or their names, a+b) · &away=3 (days since the last visit) */
 
 /* The words a companion brings on a review screen, in each language it may be
    learning (no server is asked): two of each level, meanings in Chinese. */
@@ -83,5 +89,18 @@ export function familyFromAddress() {
   };
   (window as unknown as { __eggWord?: () => void }).__eggWord = keepOne;
   broughtForPreview(reviewBrought(), keepOne);
+  // How it is looked after (lib/shop/petCare.ts): nothing of it is kept.
+  const little = Object.keys(companions), bond = Number(params.get("bond")) || 0, name = params.get("name");
+  const pet = (id: string): PetCare => ({ name: id === little[0] && name ? name : null, bond, helped: null, helpedWith: null, stroked: null, spots: [] });
+  const asked = (params.get("cards") ?? "").replace(/ /g, "+"), many = Number(asked);
+  const brought = !asked ? [] : Number.isFinite(many) ? Array.from({ length: Math.min(many, CARDS.length) }, (_, i) => CARDS[(i * 17 + 4) % CARDS.length]) : asked.split("+").filter(id => CARDS.includes(id));
+  careForPreview({
+    day: today(),
+    pets: Object.fromEntries(little.map(id => [id, pet(id)])),
+    cards: little.length ? brought.map((card, i) => ({ card, item: little[i % little.length], on: today(Date.now() - i * 86_400_000), read: i > 0 })) : [],
+  });
+  const help = params.get("help") as SituationKind | null;
+  if (help && SITUATIONS.includes(help) && little[0]) dayThingForPreview(little[0], help);
+  awayForPreview(Number(params.get("away")) || 0);
   if (params.get("next") === "1") window.setTimeout(keepOne, 2_600);
 }
