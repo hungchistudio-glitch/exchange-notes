@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
+import useTeaching from "@/hooks/home/useTeaching";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { SEEN_AFTER_MS, useTurn } from "@/lib/home/speaking";
 import { fill } from "@/lib/i18n/format";
@@ -33,7 +34,8 @@ export default function PostcardNote({ shown, onRead }: { shown: boolean; onRead
   const [gone, setGone] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
   const newest = unreadCard(care.cards), id = newest?.card ?? null;
-  const wanted = shown && !!id && gone !== id && (carePreview() || lastTold() !== id);
+  const teaching = useTeaching();
+  const wanted = shown && !teaching && !!id && gone !== id && (carePreview() || lastTold() !== id);
   const mine = useTurn("postcard", wanted);
   const close = useCallback((card: string) => {
     keepTold(card);

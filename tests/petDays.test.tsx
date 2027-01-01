@@ -102,6 +102,25 @@ describe("出門帶明信片", () => {
   });
 });
 
+describe("the note that one is home with a postcard", () => {
+  it("waits for a tip to be read, and steps aside for one", async () => {
+    const [{ default: PostcardNote }, { careForPreview }, coach] = await Promise.all([import("@/components/family/PostcardNote"), import("@/lib/shop/petCare"), import("@/lib/home/tutorialCoach")]);
+    coach.setCoachStep(coach.COACH_FINISHED);
+    coach.setShownTip("home");
+    careForPreview({ day: "2026-12-31", pets: {}, cards: [{ card: "fuji-dusk", item: "pal-fox", on: "2026-12-31", read: false }] });
+    render(<PostcardNote shown onRead={() => {}} />);
+    const note = () => document.querySelector("[data-postcard-note]");
+    await act(async () => { await vi.advanceTimersByTimeAsync(3_000); });
+    expect(note()).toBeNull();
+    act(() => coach.setShownTip(null));
+    expect(note()).not.toBeNull();
+    act(() => coach.setShownTip("feed"));
+    expect(note()).toBeNull();
+    act(() => { coach.setShownTip(null); coach.setCoachStep(1); });
+    expect(note()).toBeNull();
+  });
+});
+
 describe("好幾天沒來", () => {
   it("counts the days between two visits, once, by the calendar", async () => {
     const { homeAgain } = await import("@/lib/home/lastHome");

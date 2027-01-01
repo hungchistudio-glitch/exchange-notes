@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import useTeaching from "@/hooks/home/useTeaching";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { SEEN_AFTER_MS, useTurn } from "@/lib/home/speaking";
 import { fill, plural } from "@/lib/i18n/format";
@@ -54,7 +55,8 @@ export default function FamilyNotes({ news = null, onHeard, onSee, canSee, onAlb
   const friendship = queue.length ? FRIENDSHIPS.find(one => one.id === queue[0]) ?? null : null;
   const waitingNote: Note | null = friendship ? { kind: "found", id: friendship.id } : news;
   /* One note at a time across the app, the anniversary first (lib/home/speaking.ts). */
-  const turn = useTurn("family-note", !!waitingNote);
+  const teaching = useTeaching();
+  const turn = useTurn("family-note", !!waitingNote && !teaching);
   const note = turn ? waitingNote : null;
   const key = note ? `${note.kind}:${note.id}` : null;
 
