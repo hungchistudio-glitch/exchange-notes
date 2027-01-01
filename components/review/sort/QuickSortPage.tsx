@@ -47,7 +47,7 @@ export default function QuickSortPage() {
       onRetry={retry}
       language={isLanguageCode(lang) ? lang : null}
       allHref={`/review/sort${from ? `?from=${encodeURIComponent(from)}` : ""}`}
-      back={{ href: sortBackHref(from), label: from === "vocabulary" ? t.review.backToVocabulary : t.quickSort.backToReview }}
+      back={{ href: sortBackHref(from), label: from === "vocabulary" ? t.review.backToVocabulary : from === "home" ? t.review.backToHome : t.quickSort.backToReview }}
       save={saveSort}
       onLeave={leave}
     />

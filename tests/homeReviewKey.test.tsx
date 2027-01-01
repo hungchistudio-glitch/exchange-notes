@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import YumiRingOverlay from "@/components/home/yumi/YumiRingOverlay";
+import type { TodaysWays } from "@/hooks/home/useTodaysWays";
 import { COACH_FINISHED, setCoachStep } from "@/lib/home/tutorialCoach";
 import { familyForPreview } from "@/lib/shop/family";
 
@@ -14,11 +15,11 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/contexts/LexiconSearchContext", () => ({ useLexiconSearchSheet: () => ({ openSearch: vi.fn() }) }));
 
 type Notices = { unread: number; friendRequests: number; reviewDue: number } | null;
-function Home({ notices }: { notices: Notices }) {
+function Home({ notices, ways }: { notices: Notices; ways?: TodaysWays }) {
   const stageRef = useRef<HTMLDivElement>(null);
   return (
     <div ref={stageRef}>
-      <YumiRingOverlay stageRef={stageRef} notices={notices}><div data-yumi-figure="" /></YumiRingOverlay>
+      <YumiRingOverlay stageRef={stageRef} notices={notices} ways={ways}><div data-yumi-figure="" /></YumiRingOverlay>
     </div>
   );
 }
@@ -70,5 +71,22 @@ describe("today's cards on Standard Home", () => {
     view.unmount();
     render(<Home notices={null} />);
     expect(document.querySelector("[data-home-notice]")).toBeNull();
+  });
+
+  /* Chi, 2027-01-01: 做首頁的快速分類和今日故事. */
+  it("has today's story and the quick sort in its card, each to its own page and back to Home", () => {
+    render(<Home notices={{ unread: 0, friendRequests: 0, reviewDue: 12 }} ways={{ story: { ready: false, words: 6 }, sort: 1124 }} />);
+    const card = document.querySelector("[data-home-today]")!;
+    expect(card.contains(link(/Review today's/))).toBe(true);
+    expect(link(/Today’s story Made of 6 words/)).toHaveAttribute("href", "/review/story?from=home");
+    expect(link(/Quick sort 1,124 words to sort/)).toHaveAttribute("href", "/review/sort?from=home");
+    for (const way of document.querySelectorAll("[data-home-ways] a")) expect(card.contains(way)).toBe(true);
+  });
+
+  it("keeps the card for them alone once nothing is due, and says that a story is written", () => {
+    render(<Home notices={{ unread: 0, friendRequests: 0, reviewDue: 0 }} ways={{ story: { ready: true, words: 5 }, sort: null }} />);
+    expect(link(/Review today's/)).toBeNull();
+    expect(link(/Today’s story Ready to read/)).toBeTruthy();
+    expect(link(/Quick sort/)).toBeNull();
   });
 });

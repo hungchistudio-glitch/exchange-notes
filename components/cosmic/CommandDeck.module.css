@@ -739,6 +739,22 @@
   grid-area: search;
 }
 
+/* Two readings more, in the look of the line of them at the top: the story
+   and the quick sort (components/home/TodaysWays.tsx). */
+.today {
+  --way-ink: var(--ob-ink);
+  --way-soft: var(--ob-ink-2);
+  --way-mark: var(--ob-ice);
+  --way-line: var(--ob-line);
+  --way-pressed: color-mix(in oklab, var(--ob-ice) 12%, transparent);
+  --way-edge: 1rem;
+  margin-bottom: 0.75rem;
+  overflow: hidden;
+  border: 1px solid var(--ob-line);
+  border-radius: 16px;
+  background: var(--ob-panel);
+}
+
 .notes {
   grid-area: notes;
 }

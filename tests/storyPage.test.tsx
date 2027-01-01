@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
    something is in the way. */
 
 vi.mock("next/link", () => ({ default: ({ children, href, ...props }: { children: ReactNode; href: string }) => <a href={href} {...props}>{children}</a> }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams("from=review") }));
+const door = vi.hoisted(() => ({ from: "review" }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(`from=${door.from}`) }));
 vi.mock("@/components/foundation/layout/Screen", () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 vi.mock("@/components/pronunciation/PronunciationBlock", () => ({ default: () => null }));
 vi.mock("@/hooks/useDisplayLanguages", () => ({ default: () => ({ learningLanguage: "en", supportLanguage: "zh-TW" }) }));
@@ -52,6 +53,7 @@ beforeEach(() => {
   Object.assign(library, { items: sample.words.map((_, n) => item(n)), loading: false, error: "" });
   Object.assign(server, { row: row(), away: false });
   place.off = false;
+  door.from = "review";
   saving.gradeCard.mockReset().mockResolvedValue({ update: {}, energy: 3 });
   server.read.mockClear();
   search.openSearch.mockClear();
@@ -62,6 +64,15 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("reading today's story", () => {
+  it("goes back to the door it was opened from: the review page, or Home (Chi, 2027-01-01)", async () => {
+    const view = render(<StoryPage />);
+    expect(await screen.findByRole("link", { name: "Back to review" })).toHaveAttribute("href", "/review");
+    view.unmount();
+    door.from = "home";
+    render(<StoryPage />);
+    expect(await screen.findByRole("link", { name: "Back to Home" })).toHaveAttribute("href", "/home");
+  });
+
   it("answers each of its words when it is done: Good, or Hard for one that was looked up", async () => {
     render(<StoryPage />);
     expect(await screen.findByRole("heading", { name: "The Blue Umbrella" })).toBeInTheDocument();

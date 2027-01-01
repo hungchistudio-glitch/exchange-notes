@@ -1214,6 +1214,12 @@ const english: TranslationDictionary = {
     reviewKeyOther: "Review today's {count} words",
     reviewPays: "+{amount} a word",
     reviewFeeds: "feeds your companions",
+    ways: {
+      story: "Today’s story",
+      storyReady: "Ready to read",
+      storyFrom: "Made of {count} words",
+      sortLeft: "{count} words to sort",
+    },
 
     hero: {
       title: "Keep learning",

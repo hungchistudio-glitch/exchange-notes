@@ -1127,6 +1127,12 @@ const korean: TranslationDictionary = {
     reviewKeyOther: "오늘의 단어 {count}개 복습",
     reviewPays: "단어당 +{amount}",
     reviewFeeds: "친구들도 자라요",
+    ways: {
+      story: "오늘의 이야기",
+      storyReady: "읽을 준비가 됐어요",
+      storyFrom: "단어 {count}개로 써요",
+      sortLeft: "분류할 단어 {count}개",
+    },
     hero: {
       title: "계속 배워요",
       description: "주변 세상에서 쓸모 있는 단어를 모아 보세요.",

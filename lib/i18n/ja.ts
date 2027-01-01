@@ -1127,6 +1127,12 @@ const japanese: TranslationDictionary = {
     reviewKeyOther: "今日の {count} 語を復習",
     reviewPays: "1語 +{amount}",
     reviewFeeds: "仲間も育ちます",
+    ways: {
+      story: "今日のお話",
+      storyReady: "読めます",
+      storyFrom: "今日の{count}語で",
+      sortLeft: "未分類 {count}語",
+    },
     hero: {
       title: "学び続けよう",
       description: "身のまわりの世界から、役に立つ単語を増やしましょう。",

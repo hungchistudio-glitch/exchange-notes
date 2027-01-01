@@ -1175,6 +1175,12 @@ const italian: TranslationDictionary = {
     reviewKeyOther: "Ripassa {count} parole di oggi",
     reviewPays: "+{amount} a parola",
     reviewFeeds: "nutre i tuoi compagni",
+    ways: {
+      story: "Storia di oggi",
+      storyReady: "Pronta da leggere",
+      storyFrom: "Con {count} parole",
+      sortLeft: "{count} da smistare",
+    },
     hero: {
       title: "Continua a imparare",
       description: "Costruisci un vocabolario utile a partire dal mondo intorno a te.",

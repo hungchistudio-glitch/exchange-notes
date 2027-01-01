@@ -1213,6 +1213,12 @@ const spanish: TranslationDictionary = {
     reviewKeyOther: "Repasa {count} palabras de hoy",
     reviewPays: "+{amount} cada una",
     reviewFeeds: "tus compañeros crecen",
+    ways: {
+      story: "Cuento de hoy",
+      storyReady: "Listo para leer",
+      storyFrom: "Con {count} palabras",
+      sortLeft: "Por clasificar: {count}",
+    },
 
     hero: {
       title: "Sigue aprendiendo",

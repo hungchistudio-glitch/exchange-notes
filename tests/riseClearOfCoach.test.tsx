@@ -139,19 +139,22 @@ describe("useRiseClearOfFoot", () => {
         <div ref={stageRef} data-stage="">
           <p data-home-when="" />
           <div data-yumi-figure="" />
-          <div><span data-home-review="">42</span></div>
+          <div><div data-home-today=""><span data-home-review="">42</span></div></div>
           <div data-home-foot="" />
         </div>
       </div>
     );
   }
 
-  /** The page as an iPhone lays it out: `eye` is where she stands with nothing in her way, `words` what today's five take, `hint` what the line at the foot adds to it. */
-  function iphone({ height, inset, eye, date, words, before = 206, key = 56, hint = 0 }: { height: number; inset: number; eye: number; date: number; words: number; before?: number; key?: number; hint?: number }) {
+  /** The page as an iPhone lays it out: `eye` is where she stands with nothing in her way, `words` what today's five take, `hint` what the line at the foot adds to it, `mood` what the line on how she feels does, and `ways` how much of `key` is the story and the quick sort. */
+  function iphone({ height, inset, eye, date, words, before = 206, key = 56, hint = 0, mood = 0, ways = 0 }: { height: number; inset: number; eye: number; date: number; words: number; before?: number; key?: number; hint?: number; mood?: number; ways?: number }) {
     const stage = () => document.querySelector<HTMLElement>("[data-stage]")!;
     const rise = () => parseFloat(stage().style.getPropertyValue("--foot-rise")) || 0;
     const full = () => stage().dataset.homeFull !== undefined;
-    const footTop = () => height - inset - 71 - (stage().dataset.homeFull === "hint" ? 0 : hint);
+    const aside = (what: string) => (stage().dataset.homeFull ?? "").split(" ").includes(what);
+    const footTop = () => height - inset - 71 - (aside("hint") ? 0 : hint);
+    const top = () => before - (aside("words") ? words : 0) - (aside("mood") ? mood : 0);
+    const tall = () => key - (aside("ways") ? ways : 0);
     const boxes = (element: Element) => {
       if (element.hasAttribute("data-yumi-figure")) return rect(eye - rise() - 48, 96);
       if (element.hasAttribute("data-home-when")) return rect(date - 12, 12);
@@ -159,9 +162,9 @@ describe("useRiseClearOfFoot", () => {
       return rect(0, 0);
     };
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) { return boxes(this); });
-    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) { return this.hasAttribute("data-home-review") ? key : 0; });
-    vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) { return this.hasAttribute("data-home-review") ? before - (full() ? words : 0) : 0; });
-    return { rise, full, keyBottom: () => eye - rise() + BELOW_OFFSET + before - (full() ? words : 0) + key, footTop, head: () => eye - rise() - 72, date };
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) { return this.hasAttribute("data-home-today") ? tall() : 0; });
+    vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) { return this.hasAttribute("data-home-today") ? top() : 0; });
+    return { rise, full, keyBottom: () => eye - rise() + BELOW_OFFSET + top() + tall(), footTop, head: () => eye - rise() - 72, date };
   }
 
   it("ends the review key above the keys in the corners, with today's words still there, on the Home Screen", () => {
@@ -182,12 +185,38 @@ describe("useRiseClearOfFoot", () => {
     expect(home.footTop() - home.keyBottom()).toBeGreaterThanOrEqual(8);
   });
 
-  it("lets the line at the foot go as well on the narrowest phone with the largest text, and keeps the date free", () => {
-    const home = iphone({ height: 664, inset: 0, eye: 320, date: 171, words: 180, before: 308, key: 92, hint: 21 });
+  it("lets the line at the foot go as well on the narrowest phone with the largest text, then the one on how she feels, and keeps the date free", () => {
+    const home = iphone({ height: 664, inset: 0, eye: 320, date: 171, words: 180, before: 308, key: 92, hint: 21, mood: 42 });
     render(<Home reviewing />);
-    expect(document.querySelector<HTMLElement>("[data-stage]")!.dataset.homeFull).toBe("hint");
-    expect(home.footTop() - home.keyBottom()).toBeGreaterThanOrEqual(0);
+    expect(document.querySelector<HTMLElement>("[data-stage]")!.dataset.homeFull).toBe("words hint mood");
+    expect(home.footTop() - home.keyBottom()).toBeGreaterThanOrEqual(8);
     expect(home.head() - home.date).toBeGreaterThanOrEqual(36);
+  });
+
+  /* The card with the story and the quick sort in it (2027-01-01), as measured
+     in Safari with the largest text: 20px too long in Chinese, 93 in French. */
+  it("lets the line on how she feels go before the story and the quick sort, and has it back when they go instead", () => {
+    const large = { height: 664, inset: 0, eye: 298, date: 150, words: 130, before: 268, hint: 21, mood: 42 };
+    const chinese = iphone({ ...large, key: 120, ways: 54 });
+    const view = render(<Home reviewing />);
+    const full = () => document.querySelector<HTMLElement>("[data-stage]")!.dataset.homeFull;
+    expect(full()).toBe("words hint mood");
+    expect(chinese.footTop() - chinese.keyBottom()).toBeGreaterThanOrEqual(8);
+    expect(chinese.head() - chinese.date).toBeGreaterThanOrEqual(36);
+    view.unmount();
+    vi.restoreAllMocks();
+
+    const narrow = iphone({ ...large, key: 154, ways: 74 });
+    const second = render(<Home reviewing />);
+    expect(full()).toBe("words hint ways");
+    expect(narrow.footTop() - narrow.keyBottom()).toBeGreaterThanOrEqual(8);
+    second.unmount();
+    vi.restoreAllMocks();
+
+    const french = iphone({ ...large, key: 188, ways: 74 });
+    render(<Home reviewing />);
+    expect(full()).toBe("words hint ways mood");
+    expect(french.footTop() - french.keyBottom()).toBeGreaterThanOrEqual(8);
   });
 
   it("leaves her where she is when the key already ends above them, and when nothing is due", () => {

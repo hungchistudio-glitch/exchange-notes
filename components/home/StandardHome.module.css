@@ -54,10 +54,14 @@
   tour's own way to a lookup is the dial's Search, whose sheet offers the
   same words.
   So they do on a day with cards to review where the screen has no room for
-  both (useRiseClearOfFoot): the review key comes first.
+  both (useRiseClearOfFoot): the review key comes first. What else goes, and
+  in which order, is said there; the story and the quick sort only from under
+  the review key, never when the card is theirs alone.
 */
-.centre[data-home-full] :global([data-theme-words]),
-.centre[data-home-full="hint"] :global([data-home-hint]),
+.centre[data-home-full~="words"] :global([data-theme-words]),
+.centre[data-home-full~="hint"] :global([data-home-hint]),
+.centre[data-home-full~="mood"] :global([data-home-mood]),
+.centre[data-home-full~="ways"] :global([data-home-review] + [data-home-ways]),
 .centre[data-coach="on"] :global([data-theme-words]) {
   display: none;
 }

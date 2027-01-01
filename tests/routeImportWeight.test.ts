@@ -405,10 +405,22 @@ describe("what the heaviest tabs drag in with them", () => {
    * imports nothing that was not here, and is told with the family's answer,
    * so nobody is first called by another name. Everything done for them comes
    * behind import(): the test below.
+   *
+   * Raised home 231 → 240 (2027-01-01): today's story and the quick sort under
+   * the review key (Chi: 做首頁的快速分類和今日故事). components/home/TodaysWays
+   * and its stylesheet, hooks/home/useTodaysWays.ts, and what says whether
+   * there is a story to offer: which of today's words it would be made of
+   * (lib/story/pick.ts and types.ts, over lib/review/getTodaysReview.ts and
+   * hardness.ts, so that Home and the story's own page count the same), and
+   * the one this phone has (lib/story/todaysStory.ts, row.ts). Sums and one
+   * read of the device's storage, about 20 KB with their comments. They come
+   * with the page because the card they stand in is measured as it appears: a
+   * moment later, she would be seen to move up for them. Both pages
+   * themselves stay on their own routes.
    */
   it.each([
     ["vocabulary", TABS.vocabulary, 211],
-    ["home", TABS.home, 231],
+    ["home", TABS.home, 240],
   ] as const)(
     "keeps %s's static graph inside its ceiling",
     (_tab, entry, ceiling) => {

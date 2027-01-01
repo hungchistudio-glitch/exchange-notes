@@ -1215,6 +1215,8 @@ export type TranslationDictionary = {
     reviewPays: string;
     /** Said after it while one of Yumi's little ones is still growing. */
     reviewFeeds: string;
+    /** Today's story and the quick sort on both homes (Chi, 2027-01-01), in half a phone's width each: {count} is three words or more in the story, more than ten to sort. The sort's name is quickSort.title. */
+    ways: { story: string; storyReady: string; storyFrom: string; sortLeft: string };
 
     hero: {
       title: string;

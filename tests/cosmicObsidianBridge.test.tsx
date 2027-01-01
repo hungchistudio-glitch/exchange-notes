@@ -30,6 +30,7 @@ vi.mock("@/contexts/InterfaceModeContext", () => ({
 }));
 vi.mock("@/contexts/LearningLanguageContext", () => ({
   useLearningLanguageContext: () => ({ learningLanguage: "en" }),
+  useOptionalLearningLanguageContext: () => ({ learningLanguage: "en" }),
 }));
 vi.mock("@/contexts/VocabularyContext", () => ({
   useVocabulary: () => ({ items: Array.from({ length: state.words }, (_, i) => ({ id: String(i) })), loading: state.loading }),
@@ -119,6 +120,27 @@ describe("today's cards, one tap away (Chi, 2026-12-28)", () => {
     expect(reviewKey()).toHaveAttribute("inert");
     fireEvent.click(key);
     expect(reviewKey()).not.toHaveAttribute("inert");
+  });
+});
+
+describe("today's story and the quick sort (Chi, 2027-01-01)", () => {
+  it("are a panel over the notes, under the search, while there is something in them", () => {
+    const first = deck();
+    const sort = screen.getByRole("link", { name: /Quick sort/ });
+    expect(sort).toHaveAttribute("href", "/review/sort?from=home");
+    expect(sort).toHaveTextContent("1,234 words to sort");
+    expect(sort.closest("[data-home-today]")!.compareDocumentPosition(screen.getByText("notes")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByLabelText("search").compareDocumentPosition(sort) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    first.unmount();
+
+    state.words = 3;
+    const few = deck();
+    expect(few.container.querySelector("[data-home-today]")).toBeNull();
+    few.unmount();
+
+    state.words = 1234;
+    state.loading = true;
+    expect(deck().container.querySelector("[data-home-today]")).toBeNull();
   });
 });
 

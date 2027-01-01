@@ -121,7 +121,7 @@ const homesAtHand: Flow[] = (["zh-TW", "es"] as const).flatMap((language) => LOO
   async play({ visit }) {
     const tab = await visit(oneOf(READERS, language, look), "/home");
     const wrong: string[] = [];
-    for (const key of [FIELD[look], "[data-home-review]", ...(look === "standard" ? ["[data-home-notice]"] : [])]) wrong.push(...await toHand(tab, key));
+    for (const key of [FIELD[look], "[data-home-review]", "[data-home-story]", "[data-home-sort]", ...(look === "standard" ? ["[data-home-notice]"] : [])]) wrong.push(...await toHand(tab, key));
     if (look !== "standard") return wrong;
     // Her place in the page, which is not seen: she is drawn over it.
     await tapOn(tab, "[data-yumi-figure]");
@@ -317,8 +317,9 @@ const sortedByThumb: Flow[] = LOOKS.map((look) => ({
     const paid = () => count(db, "select coalesce(sum(amount), 0)::int as n from public.yumi_energy_ledger where user_id = $1", [who.id]);
     const before = await paid();
 
-    const tab = await visit(who, "/review/sort?from=review");
-    const wrong = await toHand(tab, key);
+    // By Home's own key for it (Chi, 2027-01-01), and back there when done.
+    const tab = await visit(who, "/home");
+    const wrong = [...await press(tab, "[data-home-sort]"), ...await toHand(tab, key)];
     const all = await until("how many there are to sort", left);
     for (const [as, across, down] of [["known", 150, 0], ["learn", -150, 0], ["later", 0, 150]] as const) {
       const from = await middle(front);
@@ -342,6 +343,8 @@ const sortedByThumb: Flow[] = LOOKS.map((look) => ({
       return rows.map(({ kind, n }) => `${kind} ${n}`).join() === "known 1,later 1,learn 1";
     });
     if (await paid() !== before) wrong.push("sorting was paid for");
+    wrong.push(...await press(tab, "[data-act=back]"));
+    await until("Home again", () => tab.run(() => location.pathname === "/home"));
     return wrong;
   },
 }));
@@ -390,8 +393,9 @@ const readThrough: Flow[] = LOOKS.map((look) => ({
     const answered = (grade: string) => count(db, "select count(*)::int as n from public.vocabulary_items where user_id = $1 and last_review_grade = $2 and last_reviewed_at > now() - interval '2 minutes'", [who.id, grade]);
     const paid = () => count(db, "select coalesce(sum(amount), 0)::int as n from public.yumi_energy_ledger where user_id = $1 and kind = 'review'", [who.id]);
     const before = await paid();
-    const tab = await visit(who, "/review/story?from=review");
-    const wrong = await toHand(tab, "[data-story-finish]");
+    // By Home's own key for it (Chi, 2027-01-01).
+    const tab = await visit(who, "/home");
+    const wrong = [...await press(tab, "[data-home-story]"), ...await toHand(tab, "[data-story-finish]")];
     const words = await tab.run(() => new Set([...document.querySelectorAll<HTMLElement>("[data-story-word]")].map((each) => each.dataset.storyWord)).size);
     await tapOn(tab, "[data-story-word]");
     await until("what it means", () => there(tab, "[data-story-card=mine]", false));
@@ -401,6 +405,9 @@ const readThrough: Flow[] = LOOKS.map((look) => ({
     if (words < 3 || hard !== 1 || good !== words - 1) wrong.push(`of the ${words} words in it ${hard} were answered Hard and ${good} Good`);
     if (await paid() !== before + 3 * words) wrong.push(`${words} words paid ${await paid() - before}`);
     await until("it to be read in the database", async () => await count(db, "select count(*)::int as n from public.daily_stories where user_id = $1 and read_at is not null", [who.id]) === 1);
+    // Back on Home, which has nothing more to say of it today.
+    wrong.push(...await press(tab, "[data-story-leave]"), ...await toHand(tab, "[data-home-sort]"));
+    if (await there(tab, "[data-home-story]")) wrong.push("Home still offers the story that was read");
     return wrong;
   },
 }));

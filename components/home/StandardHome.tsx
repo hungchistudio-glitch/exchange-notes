@@ -20,6 +20,7 @@ import TutorialLauncher from "@/components/tutorial/TutorialLauncher";
 
 import { useVocabulary } from "@/contexts/VocabularyContext";
 import useLocalClock from "@/hooks/home/useLocalClock";
+import useTodaysWays from "@/hooks/home/useTodaysWays";
 import useRiseClearOfCoach, { KEPT_RISE_SCRIPT, useRiseClearOfFoot } from "@/hooks/home/useRiseClearOfCoach";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import useVocabularyStats from "@/hooks/useVocabularyStats";
@@ -53,8 +54,8 @@ import styles from "./StandardHome.module.css";
  *   of it is the browser's answer and none of it is the server's, so it is
  *   null through the first render on both sides rather than guessed at.
  *
- *   Below: her own status line, the review key, and the one gesture the
- *   screen cannot show you. The status line is not new copy — eleven moods
+ *   Below: her own status line, today's card (the review, the story, the
+ *   quick sort), and the one gesture the screen cannot show you. The status line is not new copy — eleven moods
  *   of it were already written and translated, and the 3D scene was hiding
  *   the stage that said them. She says them here instead.
  *
@@ -85,6 +86,7 @@ export default function StandardHome() {
    */
   const { items, loading: itemsLoading } = useVocabulary();
   const { reviewStats } = useVocabularyStats(items);
+  const ways = useTodaysWays(items, itemsLoading);
   /*
    * The dock is gone on this screen, so everything it used to badge has to
    * be carried here instead. The friend-request count in particular used to
@@ -175,7 +177,7 @@ export default function StandardHome() {
      once everything it has to fit between is there, the library, the date
      over her and what she says under. */
   const settled = !itemsLoading && lines !== null && meta !== null;
-  useRiseClearOfFoot(stageRef, coaching ? false : settled ? reviewStats.due > 0 : null);
+  useRiseClearOfFoot(stageRef, coaching ? false : settled ? reviewStats.due > 0 || ways !== null : null);
 
   return (
     <Screen contentClassName={styles.surface}>
@@ -210,6 +212,7 @@ export default function StandardHome() {
                   reviewDue: reviewStats.due,
                 }
           }
+          ways={ways}
           field={({ onAnswerChange }) => (
             <UniversalSearchField onAnswerChange={onAnswerChange} />
           )}

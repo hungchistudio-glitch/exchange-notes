@@ -25,10 +25,12 @@ import OmniLexiconConsole, {
 } from "@/components/cosmic/OmniLexiconConsole";
 import CosmicHomeYumi, { type YumiAttention } from "./CosmicHomeYumi";
 import type { DeckLibrary } from "./DeckCapsules";
+import TodaysWays from "@/components/home/TodaysWays";
 import NotesHomeModule from "@/components/notes/NotesHomeModule";
 import { useInterfaceMode } from "@/contexts/InterfaceModeContext";
 import { useLearningLanguageContext } from "@/contexts/LearningLanguageContext";
 import { getLanguage, getLanguageName } from "@/lib/languages";
+import useTodaysWays, { type TodaysWays as Ways } from "@/hooks/home/useTodaysWays";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import { fill, plural } from "@/lib/i18n/format";
 import { ENERGY_PER_REVIEWED_WORD } from "@/lib/shop/energy";
@@ -123,7 +125,7 @@ function OrbitGlyph() {
  *
  * One quiet instrument with Yumi at its centre. Top to bottom on a phone:
  * the bar the corner keys sit on, one line of real readings, Yumi's stage,
- * the search, and the reader's notes. The six features fold into an orbit
+ * the search, today's story and the quick sort, and the reader's notes. The six features fold into an orbit
  * key on the stage and open around her on a fine, tilted orbit; the star
  * core at the foot of the screen stays as it is, and only one of the two
  * is ever open (lib/cosmic/disclosure.ts).
@@ -139,11 +141,13 @@ function OrbitGlyph() {
  * set on the root rather than React state, so it never re-renders the deck
  * and a hydrated page keeps what the server painted.
  */
-export default function CommandDeck({ reviewDue, reviewLibrary }: {
+export default function CommandDeck({ reviewDue, reviewLibrary, reviewWays }: {
   /** The review screen's own count of cards due; the app's comes from the library. */
   reviewDue?: number;
   /** And its own words to feed her, whose answers are kept nowhere. */
   reviewLibrary?: DeckLibrary;
+  /** And what else its words are good for. */
+  reviewWays?: Ways;
 } = {}) {
   // Which language is being learned, not which one the interface is in.
   const { learningLanguage } = useLearningLanguageContext();
@@ -153,6 +157,8 @@ export default function CommandDeck({ reviewDue, reviewLibrary }: {
   const library = reviewLibrary ?? { items, updateItem };
   const { reviewStats } = useVocabularyStats(items);
   const due = reviewDue ?? reviewStats.due;
+  const todays = useTodaysWays(items, itemsLoading);
+  const ways = reviewWays ?? todays;
   const { unreadCount } = useUnreadMessageCount();
   const { modeTransition } = useInterfaceMode();
   const launching = useSyncExternalStore(subscribeToLaunching, isLaunching, () => true);
@@ -526,6 +532,13 @@ export default function CommandDeck({ reviewDue, reviewLibrary }: {
         </div>
 
         <div className={styles.notes} data-arrive="text">
+          {/* Today's story and the quick sort (Chi, 2027-01-01): under the
+              search, clear of the star core at an iPhone's shortest screen. */}
+          {ways ? (
+            <div className={styles.today} data-home-today="">
+              <TodaysWays ways={ways} />
+            </div>
+          ) : null}
           <NotesHomeModule />
         </div>
       </div>
