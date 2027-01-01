@@ -35,3 +35,6 @@ supabase/.temp/
 
 # What the walk saw (tests/walk): pictures of made-up readers
 /.walk/
+
+# Blender scripts
+__pycache__/
