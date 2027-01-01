@@ -13,7 +13,7 @@ import { carePreview, useCalled, useCare } from "@/lib/shop/petCare";
 import { cardOf } from "@/lib/shop/postcards";
 import { unreadCard } from "@/lib/shop/postcardPost";
 
-import { PostcardFront } from "./PostcardBook";
+import PostcardFront from "./PostcardFront";
 import styles from "./Family.module.css";
 import cards from "./Postcards.module.css";
 

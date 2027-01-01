@@ -10,8 +10,8 @@ import { seedOf } from "./petSituations";
 
    Forty-two cards: fourteen places, two for each language the app teaches,
    each in the morning, at dusk and at night. The place is a small model,
-   lit and photographed (scripts/postcards, public/postcards/*.webp); whoever
-   went stands in front of it, in the form it has (components/family/Postcard.tsx).
+   lit and photographed (scripts/pet-care/postcards.py, public/postcards/*.webp); whoever
+   went stands in front of it, in the form it has (components/family/PostcardFront.tsx).
    Each has a word of its own, in all seven languages. Places where the
    language being learned is spoken come first. Each card comes once: a book
    that is filled, not a wheel that is spun.

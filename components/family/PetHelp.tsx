@@ -38,8 +38,10 @@ import styles from "./PetCare.module.css";
    begins and when it is done.
    ========================================================= */
 
-/** How far a hand goes before it is done, px; and how near a thing is brought, in its head's radius. */
-const RUBBED = 950, NEAR = 1.05;
+/** How far a hand goes before it is done, px. */
+const RUBBED = 950;
+/** Brought to it is anywhere on it, its head or its body, in its head's radius: over its back is where a blanket goes. */
+const onIt = (u: number, v: number) => Math.abs(u) < 1.15 && v > -1 && v < 2.2;
 /** What is brought stays so long with it, ms. */
 const WITH_IT = 1500;
 
@@ -174,7 +176,7 @@ export default function PetHelp({ pet, kind, scene, layer, onHelped, onSyllable,
         now.sinceSound += far;
         latest.current.scene()?.strokePiece?.(pet, 0.7, u, v);
         if (now.sinceSound > 110) { now.sinceSound = 0; interfaceSounds.leaf(0.35); }
-      } else if (Math.hypot(u, v - 0.5) < NEAR) {
+      } else if (onIt(u, v)) {
         now.with = performance.now();
         latest.current.scene()?.strokePiece?.(pet, 0.8, 0, 0.3);
         interfaceSounds.stone(0.3);

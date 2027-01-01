@@ -181,23 +181,22 @@ def drop():
     paint(bead, surface("drop", (0.8, 0.93, 1), 0.01, glass=1.0))
 
 def mud():
-    """A splash of it: thin, wet, with its drops thrown outward."""
+    """A dab of it: thick, wet, smeared to one side, with a few drops beside it. (Thrown out all round, it was a spider at its size on a pet.)"""
     studio(2.3, (0, -6, 0), (0, 0, 0))
-    random.seed(11)
-    data = bpy.data.metaballs.new("splash")
+    random.seed(4)
+    data = bpy.data.metaballs.new("dab")
     data.resolution = data.render_resolution = 0.025
-    one = bpy.data.objects.new("splash", data)
+    one = bpy.data.objects.new("dab", data)
     bpy.context.collection.objects.link(one)
     def blob(x, z, r):
         e = data.elements.new(); e.co = (x, 0, z); e.radius = r
-    for _ in range(16): blob(random.uniform(-0.34, 0.34), random.uniform(-0.26, 0.26), random.uniform(0.2, 0.34))
-    for i in range(15):
-        a, far = i / 15 * math.tau + random.uniform(-0.16, 0.16), random.uniform(0.5, 0.98)
-        for k in range(5):
-            s = 0.35 + (far - 0.35) * k / 4
-            blob(s * math.cos(a), s * math.sin(a) * 0.88, 0.13 - 0.05 * k / 4 + (0.06 if k == 4 else 0))
-    one.scale = (1, 0.2, 1)
-    one.data.materials.append(surface("mud", (0.17, 0.105, 0.062), 0.16, coat=0.9, bump=("noise", 9, 0.25), vary=0.25))
+    for _ in range(22):
+        a, far = random.uniform(0, math.tau), random.random() ** 0.6
+        blob(0.46 * far * math.cos(a) - 0.06, 0.34 * far * math.sin(a), random.uniform(0.26, 0.42))
+    for k in range(5): blob(0.34 + 0.13 * k, 0.1 + 0.05 * k, 0.3 - 0.035 * k)
+    for x, z, r in ((-0.86, 0.3, 0.2), (-0.72, -0.5, 0.15), (0.62, -0.5, 0.22), (0.9, -0.28, 0.13), (0.3, 0.72, 0.16)): blob(x, z, r)
+    one.scale = (1, 0.34, 1)
+    one.data.materials.append(surface("mud", (0.135, 0.078, 0.042), 0.2, coat=0.9, bump=("noise", 7, 0.45), vary=0.4))
 
 def knot():
     """Hairs wound into each other every way, and their loose ends."""

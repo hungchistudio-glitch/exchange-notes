@@ -11,18 +11,17 @@ import useTranslation from "@/hooks/i18n/useTranslation";
 import useDisplayLanguages from "@/hooks/useDisplayLanguages";
 import useReducedMotion from "@/hooks/useReducedMotion";
 import { fill } from "@/lib/i18n/format";
-import { getLanguage, interfaceLanguageForCode } from "@/lib/languages";
+import { getLanguage } from "@/lib/languages";
 import { asBrought } from "@/lib/shop/careWords";
 import { shopItem } from "@/lib/shop/catalog";
 import { inLibrary, previewWords } from "@/lib/shop/companionWords";
-import { formOf } from "@/lib/shop/family";
 import { careFor, useCalled, useCare, type KeptCard } from "@/lib/shop/petCare";
 import { petSpoken } from "@/lib/shop/petSpeech";
-import { formPicture } from "@/lib/shop/pictures";
 import { cardOf, HOW_MANY_CARDS } from "@/lib/shop/postcards";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 import { keepBrought } from "@/lib/vocabulary/keepBrought";
 
+import PostcardFront from "./PostcardFront";
 import styles from "./Postcards.module.css";
 
 /* =========================================================
@@ -40,24 +39,6 @@ import styles from "./Postcards.module.css";
 
 /** Looked at so long, it has been read. */
 const READ_AFTER = 1_100;
-
-/** The front, by itself: the note on the home uses it too. */
-export function PostcardFront({ card, by, small }: { card: string; by: string; small?: boolean }) {
-  const one = cardOf(card);
-  if (!one) return null;
-  const name = one.place.names[interfaceLanguageForCode(one.place.speaks) ?? "english"];
-  return (
-    <span className={styles.front} data-light={one.light} data-small={small || undefined}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className={styles.view} src={one.picture} alt="" draggable={false} decoding="async" />
-      <span className={styles.stands}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className={styles.who} src={formPicture(by, formOf(by))} alt="" draggable={false} decoding="async" />
-      </span>
-      {!small && <span className={styles.place} lang={one.place.speaks}>{name}</span>}
-    </span>
-  );
-}
 
 export default function PostcardBook({ from, onClose, onCloser }: {
   /** The card it opens at; else the newest not read, else the newest. */
