@@ -87,6 +87,29 @@ function firstVisitToday(): boolean {
   return full;
 }
 
+/*
+ * The catalogue's pieces on the shelves that are on the screen, measured.
+ * Only those shelves: one off the screen is not laid out until it comes near
+ * (content-visibility, YumiShop.module.css), and asking where one of its
+ * pieces is lays it out on the spot. Asked of every piece, all seventeen
+ * were, one after another, in the task the doors start to open in: seven
+ * tenths of a second on a slow phone, for two rows of lights (Chi, 2027-01-01).
+ */
+function piecesInSight(page: HTMLElement, height: number) {
+  const inSight = new Map<Element, boolean>();
+  const seen = (shelf: Element) => {
+    let is = inSight.get(shelf);
+    if (is === undefined) {
+      const { top, bottom } = shelf.getBoundingClientRect();
+      inSight.set(shelf, is = top < height && bottom > 0);
+    }
+    return is;
+  };
+  return Array.from(page.querySelectorAll<HTMLElement>("[data-shop-catalog] li"))
+    .filter((el) => seen(el.closest("section") ?? el))
+    .map((el) => ({ el, box: el.getBoundingClientRect() }));
+}
+
 export default function BoutiqueEntrance({ title, cosmic, onDone }: {
   /** The shop's name, etched on the glass. */
   title: string;
@@ -144,8 +167,7 @@ export default function BoutiqueEntrance({ title, cosmic, onDone }: {
     const from = takeFromKey();
     const emblemBox = from ? emblem.getBoundingClientRect() : null;
     // The short way in lights no row by row: nothing of the catalogue is measured.
-    const pieces = (full ? Array.from(page.querySelectorAll<HTMLElement>("[data-shop-catalog] li")) : [])
-      .map((el) => ({ el, box: el.getBoundingClientRect() }))
+    const pieces = (full ? piecesInSight(page, H) : [])
       .filter(({ box }) => box.width > 20 && box.height > 20 && box.top < H && box.bottom > 0)
       .slice(0, 24);
     const rowsByTop = new Map<number, { el: HTMLElement; box: DOMRect }[]>();

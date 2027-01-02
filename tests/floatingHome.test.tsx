@@ -5,6 +5,8 @@ import FloatingCookieField from "@/components/home/yumi/FloatingCookieField";
 import HomeGatherStar from "@/components/home/yumi/HomeGatherStar";
 import { reviewWords } from "@/components/home/yumi/reviewWords";
 import type { AskCapsule } from "@/components/pet/useCapsuleQuestion";
+import { letGoOfKeptCapsules } from "@/lib/yumi3d/sceneCache";
+import { placeYumi, yumiPlace } from "@/lib/home/yumiRing";
 import { buildCookies } from "@/lib/pet/moodEngine";
 import type { Cookie } from "@/lib/pet/types";
 import english from "@/lib/i18n/en";
@@ -26,8 +28,18 @@ function field(cookies: Cookie[] = buildCookies(reviewWords)) {
   return { ...view, stageRef, onFeed, asked, cookies };
 }
 const layer = () => document.querySelector("[data-floating-field]");
+/* What draws the capsules: only who made it, and what became of it. */
+const made = vi.hoisted(() => [] as { canvas: HTMLCanvasElement; field: Record<string, ReturnType<typeof vi.fn>> }[]);
+vi.mock("@/lib/home/capsules3d", () => ({
+  createCapsuleField: (canvas: HTMLCanvasElement) => {
+    const field = Object.fromEntries(["frame", "spin", "setLight", "resize", "rest", "dispose"].map(name => [name, vi.fn()]));
+    field.lost = vi.fn(() => false);
+    made.push({ canvas, field });
+    return field;
+  },
+}));
 /* The browser's own frames would run the physics under the test. */
-beforeEach(() => { vi.restoreAllMocks(); });
+beforeEach(() => { vi.restoreAllMocks(); letGoOfKeptCapsules(); made.length = 0; });
 
 describe("real home cookies", () => {
   it("gathers with one star press, then scatters automatically without feeding", () => {
@@ -139,8 +151,7 @@ describe("real home cookies", () => {
     let frame: FrameRequestCallback = () => {};
     vi.spyOn(window, "requestAnimationFrame").mockImplementation(callback => { frame = callback; return 1; });
     const { stageRef, asked, onFeed } = field();
-    stageRef.current!.style.setProperty("--yumi-x", "200px");
-    stageRef.current!.style.setProperty("--yumi-y", "300px");
+    placeYumi(stageRef.current!, 200, 300);
     act(() => frame(performance.now()));
     const cookie = screen.getByRole("button", { name: "ciao" });
     function pointer(type: string, x: number, y: number) {
@@ -170,5 +181,82 @@ describe("real home cookies", () => {
     expect(document.querySelector("[data-floating-field]")).toHaveAttribute("inert");
     await act(async () => { stageRef.current!.dataset.yumiMode = "answering"; });
     expect(document.querySelector("[data-floating-field]")).toHaveAttribute("inert");
+  });
+});
+
+/* Thrown away with the page, the capsules' canvas cost a quarter of a second
+   in one frame each time the reader came home (Chi, 2027-01-01). */
+describe("the capsules' canvas, between two visits", () => {
+  const canvas = () => document.querySelector("[data-floating-field] [data-capsule-canvas]");
+  const visit = async () => { const view = field(); await act(async () => { await vi.dynamicImportSettled(); }); return view; };
+
+  it("waits while the reader is away, and is put back as they return", async () => {
+    const first = await visit();
+    expect(made).toHaveLength(1);
+    expect(canvas()).toBe(made[0].canvas);
+    // The crossing to Cosmic leaves it faded out, for good: it must not come back so.
+    const faded = { cancel: vi.fn() };
+    made[0].canvas.getAnimations = () => [faded as unknown as Animation];
+    first.unmount();
+    expect(made[0].field.dispose).not.toHaveBeenCalled();
+    // Its picture is let go of meanwhile; its context is what was dear.
+    expect(made[0].field.rest).toHaveBeenCalledTimes(1);
+    expect(made[0].canvas.isConnected).toBe(false);
+
+    made[0].field.resize.mockClear();
+    const again = await visit();
+    expect(faded.cancel).toHaveBeenCalledTimes(1);
+    expect(made).toHaveLength(1);
+    expect(canvas()).toBe(made[0].canvas);
+    expect(made[0].field.resize).toHaveBeenCalled();
+    again.unmount();
+  });
+
+  it("is made again where the phone took it back, and given up after ten minutes", async () => {
+    (await visit()).unmount();
+    made[0].field.lost.mockReturnValue(true);
+    const second = await visit();
+    expect(made[0].field.dispose).toHaveBeenCalledTimes(1);
+    expect(made).toHaveLength(2);
+    expect(canvas()).toBe(made[1].canvas);
+
+    vi.useFakeTimers();
+    try {
+      second.unmount();
+      vi.advanceTimersByTime(9 * 60_000);
+      expect(made[1].field.dispose).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(2 * 60_000);
+      expect(made[1].field.dispose).toHaveBeenCalledTimes(1);
+    } finally { vi.useRealTimers(); }
+  });
+});
+
+/* Written on the stage as custom properties, where she is had the browser
+   work out the styles of everything on it, for the two orbits that follow. */
+describe("where she is", () => {
+  it("is written on what stands round her and on nothing else, when a whole pixel changes", () => {
+    const stage = document.createElement("div");
+    stage.innerHTML = `<span data-yumi-orbit=""></span><p></p><span data-yumi-orbit=""></span>`;
+    document.body.append(stage);
+    const orbits = Array.from(stage.querySelectorAll<HTMLElement>("[data-yumi-orbit]"));
+    expect(yumiPlace(stage)).toBeNull();
+    placeYumi(stage, 200.4, 299.6);
+    expect(yumiPlace(stage)).toEqual({ x: 200, y: 300 });
+    expect(orbits.map(orbit => orbit.style.transform)).toEqual(Array(2).fill("translate(200px, 300px)"));
+    expect(stage.getAttribute("style")).toBeNull();
+
+    orbits[0].style.transform = "";
+    placeYumi(stage, 200.1, 300.2);
+    expect(orbits[0].style.transform).toBe("");
+    placeYumi(stage, 201, 300);
+    expect(orbits[0].style.transform).toBe("translate(201px, 300px)");
+
+    // The home drew itself again: the new ones are told at once.
+    const fresh = document.createElement("span");
+    fresh.setAttribute("data-yumi-orbit", "");
+    orbits[1].replaceWith(fresh);
+    placeYumi(stage, 201, 300);
+    expect(fresh.style.transform).toBe("translate(201px, 300px)");
+    stage.remove();
   });
 });

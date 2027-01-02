@@ -366,6 +366,18 @@ export type PhoneticRequest = {
 };
 
 /**
+ * Asks for these now, for cards about to be drawn one after another: what is
+ * asked for within a moment goes in one request, and a request is at worst a
+ * model's answer (the library's book, whose pages are drawn in turn).
+ */
+export function askForPhonetics(entries: PhoneticRequest[]) {
+  for (const { text, language } of entries) {
+    const asked = text?.trim();
+    if (asked && !localReading(language, asked)) request(language, asked);
+  }
+}
+
+/**
  * The phonetics for each entry, once they arrive.
  *
  * Returns what is known now and re-renders when more lands, so a card draws

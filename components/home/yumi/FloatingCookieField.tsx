@@ -17,6 +17,8 @@ import { littleOnesNow, YUMI_FLOOR_RIPPLE } from "@/lib/home/floorRipple";
 import { onRestingBeat } from "@/lib/yumi3d/prepareWhenIdle";
 import { interfaceSounds } from "@/lib/sound/interfaceSounds";
 import { sunlightAt } from "@/lib/home/sunlight";
+import { yumiPlace } from "@/lib/home/yumiRing";
+import { keepCapsules, takeKeptCapsules, type KeptCapsules } from "@/lib/yumi3d/sceneCache";
 import type { CapsuleField, CapsuleView } from "@/lib/home/capsules3d";
 import { FLOATING } from "@/lib/pet/capsules";
 import { cookieGlyph } from "@/lib/pet/moodEngine";
@@ -112,8 +114,8 @@ export default function FloatingCookieField({ cookies, stageRef, ask, onFeed }: 
      them draws each one as a glass capsule. Until it draws, and for good
      without WebGL, the buttons keep their beads. */
   /* State, not a ref: OverlayPortal draws the field in place for the first
-     render and then moves it into its portal, which is a new canvas. */
-  const [capsuleCanvas, setCapsuleCanvas] = useState<HTMLCanvasElement | null>(null);
+     render and then moves it into its portal, which is a new place for it. */
+  const [capsuleHost, setCapsuleHost] = useState<HTMLDivElement | null>(null);
   const capsules = useRef<CapsuleField | null>(null);
   const latest = useRef({ cookies, onFeed, paused, asking, mode });
   useEffect(() => { latest.current = { cookies, onFeed, paused, asking, mode }; }, [cookies, onFeed, paused, asking, mode]);
@@ -285,17 +287,35 @@ export default function FloatingCookieField({ cookies, stageRef, ask, onFeed }: 
   }, [paused, stageRef]);
 
   useEffect(() => {
-    const canvas = capsuleCanvas;
-    if (!canvas) return;
+    const host = capsuleHost;
+    if (!host) return;
     let cancelled = false;
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    void import("@/lib/home/capsules3d")
-      .then(({ createCapsuleField }) => {
-        if (cancelled) return;
-        capsules.current = createCapsuleField(canvas, { reducedMotion });
-        if (process.env.NODE_ENV === "development") (window as unknown as { __capsules?: unknown }).__capsules = capsules.current;
-      })
-      .catch(() => {});
+    /* The canvas is the field's and not React's: both wait together while the
+       reader is on another page (lib/yumi3d/sceneCache.ts). */
+    let mine = takeKeptCapsules(reducedMotion);
+    const canvas = mine?.canvas ?? document.createElement("canvas");
+    canvas.className = styles.capsules;
+    canvas.setAttribute("data-capsule-canvas", "");
+    canvas.setAttribute("aria-hidden", "true");
+    host.append(canvas);
+    const use = (made: KeptCapsules) => {
+      mine = made;
+      capsules.current = made.field;
+      if (process.env.NODE_ENV === "development") (window as unknown as { __capsules?: unknown }).__capsules = made.field;
+    };
+    if (mine) {
+      mine.field.resize();
+      use(mine);
+    } else {
+      void import("@/lib/home/capsules3d")
+        .then(({ createCapsuleField }) => {
+          if (cancelled) return;
+          const made = createCapsuleField(canvas, { reducedMotion });
+          if (made) use({ canvas, field: made, reducedMotion });
+        })
+        .catch(() => {});
+    }
     const stopMotion = watchDeviceMotion();
     const onResize = () => capsules.current?.resize();
     window.addEventListener("resize", onResize);
@@ -303,12 +323,13 @@ export default function FloatingCookieField({ cookies, stageRef, ask, onFeed }: 
       cancelled = true;
       stopMotion();
       window.removeEventListener("resize", onResize);
-      capsules.current?.dispose();
       capsules.current = null;
       /* The beads come back on the field this canvas was drawn in. */
-      canvas.parentElement?.removeAttribute("data-capsules");
+      host.parentElement?.removeAttribute("data-capsules");
+      if (mine) keepCapsules(mine);
+      else canvas.remove();
     };
-  }, [capsuleCanvas]);
+  }, [capsuleHost]);
 
   useEffect(() => {
     let raf = 0, previous = performance.now(), measureAt = 0;
@@ -761,8 +782,9 @@ export default function FloatingCookieField({ cookies, stageRef, ask, onFeed }: 
         if (pointer.moved) {
           const stage = stageRef.current;
           const figure = stage?.querySelector("[data-yumi-figure]")?.getBoundingClientRect();
-          const x = figure?.width ? figure.left + figure.width / 2 : parseFloat(stage?.style.getPropertyValue("--yumi-x") ?? "");
-          const y = figure?.height ? figure.top + figure.height / 2 : parseFloat(stage?.style.getPropertyValue("--yumi-y") ?? "");
+          const eye = yumiPlace(stage);
+          const x = figure?.width ? figure.left + figure.width / 2 : eye?.x ?? NaN;
+          const y = figure?.height ? figure.top + figure.height / 2 : eye?.y ?? NaN;
           stageRef.current?.dispatchEvent(new CustomEvent("yumi-cookie-gaze", { detail: null }));
           if (latest.current.mode === "rest" && Math.hypot(event.clientX - x, event.clientY - y) < 82) giveRef.current(pointer.cookie);
         }
@@ -805,7 +827,7 @@ export default function FloatingCookieField({ cookies, stageRef, ask, onFeed }: 
     <div ref={field} className={styles.field} data-floating-field="" data-mode={mode} data-paused={paused}
       data-crossing={crossing ? "true" : undefined}
       inert={mode !== "rest" || asking !== null} aria-hidden={mode !== "rest" || undefined}>
-      <canvas ref={setCapsuleCanvas} className={styles.capsules} data-capsule-canvas="" aria-hidden="true" />
+      <div ref={setCapsuleHost} className={styles.capsuleHost} aria-hidden="true" />
       {visible.map(cookie => <button type="button" key={cookie.id}
         ref={node => { if (node) buttons.current.set(cookie.id, node); else buttons.current.delete(cookie.id); }}
         className={styles.cookie} data-yumi-cookie="" data-floating-cookie={cookie.id}

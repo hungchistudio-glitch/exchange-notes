@@ -21,7 +21,14 @@ vi.mock("@/components/shop/ShopStage", () => ({
   ),
 }));
 vi.mock("@/components/shop/EnergyCookie", () => ({ default: () => <span aria-hidden="true" /> }));
-vi.mock("@/components/shop/ShopThumb", () => ({ default: () => <span aria-hidden="true" /> }));
+/* Counts the cards drawn: each has one picture. The egg and the friends' key have theirs, which are no cards. */
+const cardDrawn = vi.hoisted(() => vi.fn());
+vi.mock("@/components/shop/ShopThumb", () => ({
+  default: ({ item, className }: { item: { id: string }; className: string }) => {
+    if (/thumb|specimenLens/.test(className)) cardDrawn(item.id);
+    return <span aria-hidden="true" />;
+  },
+}));
 vi.mock("@/lib/shop/thumbnailQueue", () => ({
   cachedThumbnail: () => undefined,
   requestThumbnails: () => {},
@@ -130,5 +137,56 @@ describe("the shop's way in", () => {
     expect(page()).toHaveAttribute("data-holo", "done");
     expect(overlay()).toBeNull();
     expect(stand()).toHaveAttribute("data-arrival", "beam");
+  });
+
+  /* The finger that begins to scroll is what ends the way in, and the shop
+     drew its two hundred cards again under it (Chi, 2027-01-01). */
+  it("ends without drawing a single card again, and a card tried on draws only itself", async () => {
+    const undo = withAnimations();
+    try {
+      const { container } = render(<YumiShop wallet={createPreviewWallet(50)} isCosmic={false} onToggleMode={() => {}} preview />);
+      await waitFor(() => expect(stand()).toHaveAttribute("data-hold", "no"));
+      const cards = container.querySelectorAll("[data-shop-catalog] li button").length;
+      expect(cards).toBeGreaterThan(150);
+      cardDrawn.mockClear();
+      act(() => { fireEvent.pointerDown(document.body); });
+      expect(page()).toHaveAttribute("data-holo", "done");
+      expect(cardDrawn).not.toHaveBeenCalled();
+
+      const card = container.querySelector<HTMLElement>("[data-coach-target='shop-item']:not([disabled])")!;
+      act(() => { fireEvent.click(card); });
+      expect(card).toHaveAttribute("aria-pressed", "true");
+      // It stands on its department's shelf and perhaps among the new ones too.
+      expect(cardDrawn.mock.calls.length).toBeGreaterThan(0);
+      expect(cardDrawn.mock.calls.length).toBeLessThan(5);
+    } finally {
+      undo();
+    }
+  });
+
+  /* A shelf off the screen is laid out only when somebody asks where its
+     pieces are: asked of all seventeen, it held the doors (2027-01-01). */
+  it("measures the pieces of the shelves on the screen, and of no other", () => {
+    const undo = withAnimations();
+    vi.spyOn(performance, "now").mockReturnValue(3e7);
+    const measured = new Set<Element>();
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      measured.add(this);
+      const shelf = this.closest("[data-shop-catalog] section");
+      const at = shelf ? Array.from(document.querySelectorAll("[data-shop-catalog] section")).indexOf(shelf) : 0;
+      return DOMRect.fromRect({ x: 0, y: 300 + at * 300, width: 120, height: 200 });
+    });
+    try {
+      render(<YumiShop wallet={createPreviewWallet(50)} isCosmic={false} onToggleMode={() => {}} preview />);
+      expect(overlay()).toHaveAttribute("data-length", "full");
+      const shelves = Array.from(document.querySelectorAll("[data-shop-catalog] section"));
+      const inSight = shelves.filter((_, at) => 300 + at * 300 < window.innerHeight);
+      const asked = Array.from(measured).filter(element => element.matches("[data-shop-catalog] section li"));
+      expect(shelves.length).toBeGreaterThan(inSight.length);
+      expect(asked.length).toBeGreaterThan(0);
+      expect(asked.every(piece => inSight.includes(piece.closest("section")!))).toBe(true);
+    } finally {
+      undo();
+    }
   });
 });

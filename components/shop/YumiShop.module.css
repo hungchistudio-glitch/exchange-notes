@@ -1888,16 +1888,10 @@
      comes near: they are nine-tenths of the shop's 4,400 elements, and a
      whole-page restyle (a font arriving) cost a quarter of a second on a
      slowed phone, in the middle of the entrance (2026-11-29). Its height
-     until then is a shelf's, then the one it last had. */
+     until then is a shelf's, then the one it last had. useLaidShelves.ts has
+     them laid out ahead, a few at a time, and leaves them unpainted. */
   content-visibility: auto;
   contain-intrinsic-size: auto 260px;
-}
-
-/* Laid out ahead of the reader once the entrance is over, a shelf at a time
-   in quiet moments (useLaidShelves.ts), so the first scroll has nothing left
-   to do. */
-.shelf[data-laid="true"] {
-  content-visibility: visible;
 }
 
 /* The new arrivals' window: the station's two newest colours, edge to edge. */

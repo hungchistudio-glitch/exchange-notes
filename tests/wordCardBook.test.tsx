@@ -12,7 +12,8 @@ import { BOOK_OPEN, BOOK_PAGES, BOOK_RADIUS, FRONT_BOARD, OUT_OF_LIGHT, boardAt,
  * 彩色卡＋大字排版, 慣性＋吸附, 點卡翻到背面, 翻頁聲, 手機傾斜微轉).
  */
 
-vi.mock("@/hooks/usePhonetics", () => ({ default: () => () => undefined }));
+const askedFor = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/usePhonetics", () => ({ default: () => () => undefined, askForPhonetics: askedFor }));
 
 const word = (id: string, text: string, translation: string, category: VocabularyItem["category"] = "objects") => ({
   id, word: text, translation, word_language: "en", translation_language: "zh-TW", texts: {}, examples: {},
@@ -368,8 +369,9 @@ describe("the book on the page", () => {
   /* The library's book is reached by scrolling. It opened as soon as a third
      of it was in view, its pages drawn and turned under the finger that was
      still moving the page (2026-12-31): it lies shut till the page is still. */
-  it("lies shut while the page is moving, and opens once it is still", () => {
+  function shutBook() {
     vi.useFakeTimers();
+    askedFor.mockClear();
     const observers: Array<(entries: Array<{ isIntersecting: boolean }>) => void> = [];
     vi.stubGlobal("IntersectionObserver", class {
       constructor(report: (entries: Array<{ isIntersecting: boolean }>) => void) { observers.push(report); }
@@ -379,21 +381,68 @@ describe("the book on the page", () => {
     });
     const animate = Element.prototype.animate;
     Element.prototype.animate = (() => ({ cancel() {}, finished: Promise.resolve() })) as unknown as typeof animate;
+    const { container } = render(<WordCardBook items={items} copy={english.home.todayWord} vocabularyCopy={english.vocabulary} learningLanguage="en" supportLanguage="zh-TW" />);
+    return {
+      shut: () => container.querySelector("[data-assembling]") !== null,
+      /** Of its nine pages, those drawn, and the one it opens on among them. */
+      drawn: () => container.querySelectorAll("[data-flipped]").length,
+      current: () => container.querySelector("[data-current] [data-flipped]"),
+      see: (isIntersecting: boolean) => act(() => observers.forEach((report) => report([{ isIntersecting }]))),
+      wait: (ms: number) => { for (let left = ms; left > 0; left -= 10) act(() => { vi.advanceTimersByTime(10); }); },
+      undo() {
+        Element.prototype.animate = animate;
+        vi.unstubAllGlobals();
+        vi.useRealTimers();
+      },
+    };
+  }
+
+  it("lies shut while the page is moving, and opens once it is still", () => {
+    const book = shutBook();
     try {
-      const { container } = render(<WordCardBook items={items} copy={english.home.todayWord} vocabularyCopy={english.vocabulary} learningLanguage="en" supportLanguage="zh-TW" />);
-      const shut = () => container.querySelector("[data-assembling]") !== null;
-      expect(shut()).toBe(true);
-
-      act(() => observers.forEach((report) => report([{ isIntersecting: true }])));
-      for (let i = 0; i < 10; i += 1) { act(() => { vi.advanceTimersByTime(60); }); fireEvent.scroll(document); }
-      expect(shut()).toBe(true);
-
-      act(() => { vi.advanceTimersByTime(200); });
-      expect(shut()).toBe(false);
+      expect(book.shut()).toBe(true);
+      book.see(true);
+      for (let i = 0; i < 10; i += 1) { book.wait(60); fireEvent.scroll(document); }
+      expect(book.shut()).toBe(true);
+      // Its reader is there: the pages still to be drawn come one a frame, and it opens.
+      book.wait(140 + 9 * 20 + 20);
+      expect(book.shut()).toBe(false);
+      expect(book.drawn()).toBe(BOOK_PAGES);
     } finally {
-      Element.prototype.animate = animate;
-      vi.unstubAllGlobals();
-      vi.useRealTimers();
+      book.undo();
+    }
+  });
+
+  /* Nine pages drawn as the library came in held it for half a second, for a
+     book below the foot of the screen (Chi, 2027-01-01). */
+  it("draws the page it opens on first, and the others in turn once the library has arrived", () => {
+    const book = shutBook();
+    try {
+      expect(book.drawn()).toBe(1);
+      expect(book.current()).not.toBeNull();
+      // Every page's readings are asked for at once all the same: one request, not nine.
+      expect(askedFor).toHaveBeenCalledTimes(1);
+      expect(askedFor.mock.calls[0][0]).toHaveLength(BOOK_PAGES * 2);
+
+      book.see(false);
+      book.wait(1_000);
+      expect(book.drawn()).toBe(1);
+      book.wait(400);
+      expect(book.drawn()).toBeGreaterThan(1);
+      expect(book.drawn()).toBeLessThan(BOOK_PAGES);
+      // Never under a finger that moves the page.
+      const before = book.drawn();
+      for (let i = 0; i < 10; i += 1) { fireEvent.scroll(document); book.wait(60); }
+      expect(book.drawn()).toBe(before);
+      book.wait(2_000);
+      expect(book.drawn()).toBe(BOOK_PAGES);
+      // All of it ready, and still shut: nobody has reached it.
+      expect(book.shut()).toBe(true);
+      book.see(true);
+      book.wait(150);
+      expect(book.shut()).toBe(false);
+    } finally {
+      book.undo();
     }
   });
 });
