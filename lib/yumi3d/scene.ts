@@ -26,6 +26,7 @@ import type { Room } from "./realism/light";
 import { spinning } from "./realism/yarn";
 import type { Ripe } from "./ripe";
 import type { Mood, PetMove } from "./souls/moves";
+import type { Show } from "./souls/shows";
 import { createSpinBlur, likeTheCanvas } from "./spinBlur";
 import { drawFormShadow } from "./formShadow";
 
@@ -150,6 +151,38 @@ export type YumiSceneOptions = {
 };
 
 /** The stand's set views. */
+/** Where a show is to be seen, in the canvas's px: its middle, and half the room there is. */
+export type ShowRoom = { x: number; y: number; w: number; h: number };
+type At = { x: number; y: number };
+/** A show as the page's light sees it (components/family/show/), in the window's CSS px. */
+export type ShowSight = {
+  show: Show;
+  /** Seconds into it (souls/shows.ts, TIMES). */
+  s: number;
+  /** How far the camera has come for it, 0..1. */
+  on: number;
+  waiting: boolean;
+  /** Seconds it has waited for the reader, and when in that they came, or -1. */
+  waited: number;
+  touchedAt: number;
+  touching: boolean;
+  /** At rest in its place: its middle, and half of it across and up. */
+  middle: At;
+  w: number;
+  h: number;
+  /** Where its middle and its feet are this moment. */
+  now: At;
+  foot: At;
+  /** The end of what it holds out, and the other; null for one with nothing to hold out. */
+  hand: At | null;
+  far: At | null;
+  /** Its head and how big that is; its mouth. */
+  head: At & { r: number };
+  mouth: At;
+  /** Her ring: its middle, its radius, and how far round it is turned (1 from the front). */
+  her: At & { r: number; squeeze: number };
+};
+
 export type YumiView = "front" | "three-quarter" | "side" | "back";
 
 /** The set views, as turns of the whole of her. */
@@ -377,6 +410,19 @@ export type YumiSceneHandle = {
   greetPiece?(id: string): void;
   /** One of her little ones does a move (souls/moves.ts), `after` so many seconds; false if she does not wear it (Chi, 2026-12-31: 默契). */
   performPiece?(id: string, move: PetMove, after?: number): boolean;
+  /**
+   * One of the bond's seven played out by the one the camera is close to
+   * (souls/shows.ts; Chi, 2027-01-01): it comes to a place of its own in
+   * front of her and the camera goes back until all of it is in `room`, in
+   * the canvas's px. False if it cannot: asked for a hop instead, perhaps.
+   */
+  playShow?(id: string, show: Show, room: ShowRoom): boolean;
+  /** The reader's hand in it, where a show waits for that (`lift` -1..1; null, let go), or the end of it. */
+  guideShow?(id: string, what: { lift?: number | null; end?: boolean }): void;
+  /** Where everything of a show is in the window this moment, for the light drawn round it; null when it is over. */
+  showSight?(id: string): ShowSight | null;
+  /** One of them is performing, all over the screen: nothing of the page under it need follow her. */
+  performing?(): boolean;
   /** What each little one has until it is helped (今天的小狀況), by what it is. */
   setMoods?(moods: Readonly<Record<string, Mood>>): void;
   /** A hand on one of them (摸摸牠): how much it likes the place, 0 when the hand is gone, and where that is from the middle of its head, in its radius. */
@@ -1115,9 +1161,12 @@ export function createYumiScene(
    * frame cannot hand the integrator a step large enough to explode it —
    * which is what a single `dt` of 200ms does to a spring this stiff.
    */
+  /* Up and out of the middle of her, for whoever comes through it (souls/shows.ts, flip). */
+  const EYE_ASIDE = new THREE.Vector3(-1.78, 1.86, 0.3), eyeAside = new THREE.Vector3();
+  let asideNow = 0;
   function integrateSpring(dt: number) {
     const reaching = lungePhase === "out" || lungePhase === "hold";
-    const target = dragging || reaching ? dragTarget : EYE_REST;
+    const target = dragging || reaching ? dragTarget : asideNow > 0 ? eyeAside.lerpVectors(EYE_REST, EYE_ASIDE, asideNow) : EYE_REST;
     const stiffness = lungePhase === "out" ? LUNGE_OUT_STIFFNESS
       : lungePhase === "back" ? LUNGE_BACK_STIFFNESS
       : STIFFNESS;
@@ -1293,13 +1342,17 @@ export function createYumiScene(
     closeAt.copy(closeMiddle).applyQuaternion(model.quaternion);
     const depth = (s: number) => away / Math.max(1, away - closeAt.z * s);
     const e = closeNow * closeNow * (3 - 2 * closeNow);
-    const wanted = closeWanted.r * upp / closeHalf;
+    /* While it performs the camera goes back, and is where it performs (souls/stage.ts). */
+    const on = staged.on;
+    if (on > 0) closeAt.copy(closeMiddle).lerp(staged.middle, on).applyQuaternion(model.quaternion);
+    const wanted = (closeWanted.r * upp / closeHalf) * (on > 0 ? (staged.scale * upp * closeHalf / (closeWanted.r * upp)) ** on : 1);
+    const atX = closeWanted.x + (staged.x - closeWanted.x) * on, atY = closeWanted.y + (staged.y - closeWanted.y) * on;
     // Exactly that size on the screen, or near it: what hangs far forward comes out smaller, as the homes have always shown it.
     const full = closeWanted.exact ? (wanted * away) / Math.max(1, away + closeAt.z * wanted) : wanted / depth(wanted);
     const s = scale * (full / scale) ** e;
     const restX = model.position.x * depth(scale) + closeAt.x * scale * depth(scale);
     const restY = model.position.y * depth(scale) + closeAt.y * scale * depth(scale);
-    const toX = (closeWanted.x - rect.width / 2) * upp, toY = -(closeWanted.y - rect.height / 2) * upp;
+    const toX = (atX - rect.width / 2) * upp, toY = -(atY - rect.height / 2) * upp;
     // The middle of the picture is reached a little before the size is.
     const m = 1 - (1 - e) * (1 - e);
     model.position.x = (restX + (toX - restX) * m) / depth(s) - closeAt.x * s;
@@ -1351,7 +1404,35 @@ export function createYumiScene(
   const closeTurn = { yaw: 0, pitch: 0 };
   const closeEuler = new THREE.Euler(0, 0, 0, "YXZ");
   const closeQuat = new THREE.Quaternion();
+  /* A show of the one the camera is close to: how far the camera has gone for
+     it, what it looks at then (her frame) and where that is to be (px), and
+     how many px one of her units is there. */
+  const staged = { on: 0, yaw: 0, x: 0, y: 0, scale: 1, middle: new THREE.Vector3(), room: { x: 0, y: 0, w: 100, h: 100 } as ShowRoom };
+  const SHOW_YAW = 0.06, HER_YAW = 0.42;
+  function stepStage() {
+    const sight = closeId ? outfit.sight(closeId) : null;
+    asideNow = sight?.standing.hole ?? 0;
+    if (!sight) { staged.on = 0; return; }
+    const { standing, limbs } = sight, { room } = staged, { her, face } = standing;
+    staged.on = standing.on;
+    staged.middle.copy(standing.middle).multiplyScalar(1 - her);
+    let x = room.w / standing.half.x, y = room.h / standing.half.y;
+    // All of her, and whoever goes round and through her.
+    if (her > 0) { x = THREE.MathUtils.lerp(x, room.w / 2.45, her); y = THREE.MathUtils.lerp(y, room.h / 2.35, her); }
+    staged.scale = Math.min(x, y);
+    staged.x = room.x; staged.y = room.y;
+    staged.yaw = THREE.MathUtils.lerp(SHOW_YAW, HER_YAW, her);
+    if (face > 0) {
+      const r = limbs.headOf(closeAt);
+      if (r > 0) {
+        model.worldToLocal(closeAt);
+        staged.middle.lerp(closeAt, face);
+        staged.scale *= THREE.MathUtils.lerp(1, 1.75, face);
+      }
+    }
+  }
   function stepClose(dt: number) {
+    stepStage();
     if (!closeTo) return;
     if (!outfit.wears(closeId!)) leavingClose = true;
     const speed = options.reducedMotion ? 99 : leavingClose ? 1.9 : 1.35;
@@ -1372,7 +1453,8 @@ export function createYumiScene(
          little down past her. Anything else, a quarter turn to the side. */
       const behind = closeMiddle.z < -0.25;
       const away = closeMiddle.x <= 0 ? 1 : -1;
-      closeEuler.set((behind ? OVER_PITCH : 0.07) + closeTurn.pitch, (behind ? OVER_YAW * away : -0.2) + closeTurn.yaw, 0);
+      const on = staged.on;
+      closeEuler.set(THREE.MathUtils.lerp(behind ? OVER_PITCH : 0.07, 0.1, on) + closeTurn.pitch, THREE.MathUtils.lerp(behind ? OVER_YAW * away : -0.2, staged.yaw, on) + closeTurn.yaw, 0);
       model.quaternion.slerp(closeQuat.setFromEuler(closeEuler), options.reducedMotion ? 1 : Math.min(1, dt * 5.5));
     }
   }
@@ -2150,6 +2232,53 @@ export function createYumiScene(
 
     performPiece(id, move, after) {
       return outfit.perform(id, move, after);
+    },
+
+    playShow(id, show, room) {
+      if (options.reducedMotion || closeId !== id || leavingClose) return false;
+      staged.room = { ...room };
+      closeTurn.yaw = closeTurn.pitch = 0;
+      measureCanvas();
+      return outfit.play(id, show);
+    },
+
+    performing() {
+      return staged.on > 0;
+    },
+
+    guideShow(id, what) {
+      outfit.guide(id, what);
+    },
+
+    showSight(id) {
+      const sight = outfit.sight(id);
+      if (!sight) return null;
+      // Where the canvas is was read as the show began (and is again when the window changes): asked here, in the middle of a frame, it had every style on the page worked out once more.
+      const rect = canvasRect(), size = canvasSize();
+      const sx = rect.width / (size.width || 1), sy = rect.height / (size.height || 1);
+      const { standing, limbs } = sight;
+      const at = (point: THREE.Vector3) => { const p = project(point); return { x: rect.left + p.x * sx, y: rect.top + p.y * sy }; };
+      const world = (point: THREE.Vector3) => at(model.worldToLocal(point));
+      const middle = at(mouthPoint.copy(standing.middle));
+      const edge = at(mouthPoint.copy(standing.middle).add(headPoint.set(standing.half.x, standing.half.y, 0)));
+      const tip = (of: "hand" | "far" | "wing" | "wingFar") => limbs.tipOf(of, mouthPoint) ? world(mouthPoint) : null;
+      const now = at(mouthPoint.copy(standing.now)), foot = at(mouthPoint.copy(standing.foot));
+      const r = limbs.headOf(headPoint);
+      let head = { x: now.x, y: now.y + (foot.y - now.y) * -0.5, r: Math.abs(foot.y - now.y) * 0.4 };
+      if (r > 0) {
+        headEdge.copy(headPoint).addScaledVector(headRight.setFromMatrixColumn(camera.matrixWorld, 0), r);
+        const middleOf = world(headPoint), edgeOf = world(headEdge);
+        head = { ...middleOf, r: Math.hypot(edgeOf.x - middleOf.x, edgeOf.y - middleOf.y) };
+      }
+      const mouth = limbs.mouthAt(mouthPoint) ? world(mouthPoint) : { x: head.x, y: head.y + head.r * 0.4 };
+      const ring = at(mouthPoint.set(0, 0, 0)), top = at(mouthPoint.set(0, SHELL_RADIUS, 0));
+      return {
+        show: standing.show, s: standing.s, on: standing.on,
+        waiting: sight.waiting, waited: sight.waited, touchedAt: sight.touchedAt, touching: sight.touching,
+        middle, w: Math.abs(edge.x - middle.x), h: Math.abs(edge.y - middle.y), now, foot,
+        hand: tip("hand") ?? tip("wing"), far: tip("far") ?? tip("wingFar"), head, mouth,
+        her: { ...ring, r: Math.hypot(top.x - ring.x, top.y - ring.y), squeeze: headEdge.set(0, 0, 1).applyQuaternion(model.quaternion).z },
+      };
     },
 
     setMoods(next) {

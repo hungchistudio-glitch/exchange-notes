@@ -25,6 +25,7 @@ import { BACK, bands, chamHead, changing, coiledTail, dressOf as chamDress, GREE
 import { blush, jade, jadeLump, leaf as jadeLeafOf, vine } from "./souls/leafShape";
 import { bambooShoot, PANDA, PANDA_EYES, pandaBrush, pandaHeadShape, pandaRings, pandaTail } from "./souls/pandaShape";
 import { gauzeMaterial, gauzeWing, HOOD, lacquer, lampMaterial, plateMaterial, segments, sheet, twoTone, wingCase } from "./souls/insectShape";
+import { asArms, asLimb, asWings } from "./souls/limbs";
 import { Glow, Motes, Puffs, Ripple } from "./souls/props";
 import { BACK as SNAIL_BACK, CREAM as SNAIL_CREAM, dressOf as snailDress, FLESH as SNAIL_FLESH, footOf, houseOf, snailHead, snailLives } from "./souls/snailShape";
 import { turnedStone } from "./souls/stoneShape";
@@ -141,7 +142,7 @@ export class Mouth {
   }
 }
 
-/** Z, z, z, off the side of a sleeper. */
+/** Z, z, z, off the side of a sleeper. None while it plays asleep: it lies on its side then, and they would be N, n, n. */
 export class Snore {
   private readonly zs: THREE.Object3D[];
   constructor(piece: Parameters<SoulBuilder>[0], parent: THREE.Object3D, private readonly at: readonly [number, number, number], private readonly size = 0.05) {
@@ -153,7 +154,7 @@ export class Snore {
   }
   update(f: SoulFrame) {
     this.zs.forEach((z, i) => {
-      const k = (f.t * 0.28 + i / 3) % 1, on = (1 - smooth(f.awake * 4)) * hold(k, 0.3);
+      const k = (f.t * 0.28 + i / 3) % 1, on = f.onStage ? 0 : (1 - smooth(f.awake * 4)) * hold(k, 0.3);
       z.visible = on > 0.02;
       const [x, y, zz] = this.at;
       z.position.set(x + k * this.size * 3 + Math.sin(k * 7 + i) * this.size * 0.5, y + k * this.size * 5, zz);
@@ -217,8 +218,11 @@ export function buildRedPanda(): THREE.Object3D {
   held.rotation.set(-0.42, 0, -2.75);
   tail.pose(-0.25, 0.08, 0.6);
   const root = finerSkin(group(body, haunch, chest, ...paws, hind, held, face));
+  root.userData.lengthwise = true;
   const bamboo = named("life-bamboo", realNow(bambooShoot(0.36, 0.021), 0.25));
 
+  asLimb("hand", paws[1], { up: [-0.85, 0, 0.75], root: "back" });
+  asLimb("far", paws[0], { up: [-0.85, 0, -0.75], root: "back" });
   return grows(alive(root, piece => {
     piece.bring(face, bamboo);
     const snore = new Snore(piece, face, [0.42, 0.75, 0.35], 0.2);
@@ -297,7 +301,10 @@ export function buildChameleon(): THREE.Object3D {
   });
 
   const clamp = tubeClamp(std(0x8a6a45, 0.1, 0.7), 0.02);
-  return grows(alive(finerSkin(group(clamp, twig, ...buds, body, head, ...legs, root)), piece => {
+  asArms(legs[0], legs[2], [-1.7, 0, 0]);
+  const whole = finerSkin(group(clamp, twig, ...buds, body, head, ...legs, root));
+  whole.userData.lengthwise = true;
+  return grows(alive(whole, piece => {
     const tongue = new Tendril(d.tongue, 1, t => (t > 0.9 ? 0.03 : 0.013), 10, 8);
     const lash = piece.bring(aim, group(tongue.mesh));
     const from = { x: -face.lips[2] * 0.38 + 0.03, y: face.lips[1] * 0.38 };
@@ -397,6 +404,8 @@ export function buildHermitCrab(): THREE.Object3D {
   const all = finerSkin(group(house, guest));
   all.scale.setScalar(1.12);
 
+  asLimb("hand", arms[1].arm, { up: [-0.85, 0, 0.45], root: "own" });
+  asLimb("far", arms[0].arm, { up: [-0.85, 0, -0.45], root: "own" });
   return grows(alive(group(all), piece => {
     const lives = crabLives(piece, head, { arms, legs }, 6);
     const out = new Spring(1, 1.6, 0.6);
@@ -475,6 +484,7 @@ function buildFoxScarf(): NeckPiece {
   held.position.set(0.19, 0.02, 0.1);
   held.rotation.z = Math.PI - 0.12;
   tail.pose(-0.35, 0.06, 0.4);
+  asArms(paws[1], paws[0], [-1.25, 0, 0], 0.8);
   const front = finerSkin(group(held, ...paws, face));
   grows(alive(front, piece => {
     const snore = new Snore(piece, face, [0.45, 0.4, 0.5], 0.2);
@@ -814,7 +824,10 @@ export function buildHummingbird(): THREE.Object3D {
   bird.position.copy(AT);
   const streamers: Tail[] = [];
 
-  return grows(alive(finerSkin(group(stemPin, stem, ...leafy, bloom, bird)), piece => {
+  asWings(wings);
+  const whole = finerSkin(group(stemPin, stem, ...leafy, bloom, bird));
+  whole.userData.lengthwise = true;
+  return grows(alive(whole, piece => {
     const blur = ([-1, 1] as const).map(side => { const disc = piece.bring(inner, mesh(sweptBy(0.27, side > 0 ? -0.2 : Math.PI - 1.3, 1.5), phys(0x58dcc0, { roughness: 0.4, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false, vertexColors: true }))); return disc; });
     const nectar = new Motes(piece, bloom, 6, shapes.sphere(0.008, 8, 6), phys(0xffd66b, { roughness: 0.05, clearcoat: 1 }));
     const flash = new Glow(piece, bird, 0xff5a8c, 0.16, [-0.1, 0.06, 0.06]);
@@ -1280,7 +1293,9 @@ export function buildCaterpillar(): THREE.Object3D {
     piece.whenStill(() => { serve(0); served = -1; });
     return f => {
       // A whole life in about forty seconds; less on a day with words in it.
-      life = (life + f.dt * mix(0.35, 1, f.awake) * (1 + f.world.study * 0.5 + f.joy) / 40) % 1;
+      if (!f.onStage) life = (life + f.dt * mix(0.35, 1, f.awake) * (1 + f.world.study * 0.5 + f.joy) / 40) % 1;
+      // Asked to perform, it is a caterpillar: through the rest of this life in a moment, and no further for now.
+      else if (life < 0.1 || life > 0.38) life = (life + f.dt * 0.7) % 1;
       const eating = clamp01(life / 0.42), wraps = smooth((life - 0.42) / 0.06), hatch = clamp01((life - 0.64) / 0.07), gone = clamp01((life - 0.94) / 0.06);
       const regrow = smooth((life - 0.8) / 0.12);
       const bites = Math.round((regrow > 0 ? eating * (1 - regrow) : eating) * 36) / 36;

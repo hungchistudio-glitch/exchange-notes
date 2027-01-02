@@ -1,4 +1,4 @@
-import { bump, clamp01, hold, mix, smooth, TAU } from "./soul";
+import { bump, clamp01, hold, mix, smooth, TAU } from "./curves";
 
 /* =========================================================
    What one of them does when it is asked to, or cannot help (Chi,

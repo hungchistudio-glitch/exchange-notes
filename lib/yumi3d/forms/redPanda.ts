@@ -7,6 +7,7 @@ import { finerSkin } from "../skin";
 import { ball, fox, foxFoot, HAIR, lock, tube, type V3 } from "../souls/foxShape";
 import { jade, vine } from "../souls/leafShape";
 import { bambooLeaf, HONEY, PANDA, PANDA_EYES, pandaBrush, pandaHeadShape, pandaLeg, pandaRings, pandaTail, type PandaCoat } from "../souls/pandaShape";
+import { asArms, asLimb, rides } from "../souls/limbs";
 import { Glow } from "../souls/props";
 import { TAU } from "../souls/soul";
 import { bead, cane, carvedPlate, crescentCut, cutFace, rounded, slats, wood } from "../souls/woodShape";
@@ -128,6 +129,8 @@ function buildYoung(): FormPiece {
   const front = group(body, ...hinds, ...arms, face, pole);
   const tail = addTail(front, pandaBrush(pandaRings(5)), 1.0, pandaTail(0.115), [X - 0.1, 0.17, -0.13], 1.25, 1.15, 0.4, { segments: 26, around: 12, lean: -0.12, wave: 0.06 });
   finerSkin(front);
+  asLimb("hand", arms[0], { up: [0.1, -0.9, 0.15], root: "own" });
+  asLimb("far", arms[1], { up: [-1.0, 0, 0.15], root: "own" });
   formLife(front, {
     seed: 22, head: { look, mouth, face }, up: UP, down: DOWN, tilt: -0.16, body, tails: [tail], snore: [0.5, 0.5, 0.4],
     lights: [{ parent: pole, at: [0, 1.2, 0.05], colour: MOONLIGHT, size: 0.34, base: 0.5 }],
@@ -192,6 +195,7 @@ function buildNapper(): FormPiece {
   // Its tail over the front of her ring and hanging down it, as the cub's does.
   const tail = addTail(front, pandaBrush(pandaRings(6)), 1.12, pandaTail(0.125), [back - g * 0.3, g * 1.12, 0.06], Math.PI - 0.34, 0.5, 0, { lean: -0.5, segments: 26, around: 12 });
   finerSkin(front);
+  asArms(paws[0], paws[1], [-1.1, 0, 0]);
   formLife(front, {
     seed: 21, head: { look, mouth, face }, up: UP, down: DOWN, tilt: 0.25, body, tails: [tail], snore: [0.5, 0.45, 0.4],
     lights: [{ at: [-0.06, g * 1.44, g * 1.2], colour: MOONLIGHT, size: 0.3, base: 0.45 }],
@@ -386,9 +390,11 @@ function buildMoonGuardian(): FormPiece {
       const cut: V3 = [side * 0.205, -0.5, 0.32], heel: V3 = [side * 0.45 + 0.04, -0.95, 0.06];
       return [
         ball(rust, [side * 0.28, 0.1, 0.1], [0.2, 0.33, 0.25]),
-        tube(dark, [[side * 0.245, 0.06, 0.2], [side * 0.225, -0.2, 0.27], cut], [0.19, 0.15, 0.108], 10),
-        tube(limb, [cut, [side * 0.2, -0.76, 0.33], [side * 0.2, -0.94, 0.345]], [0.108, 0.094, 0.1], 8),
-        turned(at(foxFoot(limb, 0.15, d.metal), side * 0.2, -0.985, 0.41), 0, -side * 0.14),
+        ...asLimb(side > 0 ? "hand" : "far", [
+          tube(dark, [[side * 0.245, 0.06, 0.2], [side * 0.225, -0.2, 0.27], cut], [0.19, 0.15, 0.108], 10),
+          tube(limb, [cut, [side * 0.2, -0.76, 0.33], [side * 0.2, -0.94, 0.345]], [0.108, 0.094, 0.1], 8),
+          turned(at(foxFoot(limb, 0.15, d.metal), side * 0.2, -0.985, 0.41), 0, -side * 0.14),
+        ], { up: [-2.1, 0, side * 0.5], bend: [0.6, 0, 0] }),
         ball(rust, [side * 0.38 + 0.04, -0.6, -0.04], [0.25, 0.39, 0.4]),
         tube(limb, [heel, [side * 0.49 + 0.04, -0.985, 0.22], [side * 0.51 + 0.04, -0.985, 0.33]], [0.115, 0.1, 0.1], 8),
         turned(at(foxFoot(limb, 0.132, d.metal), side * 0.525 + 0.04, -0.985, 0.38), 0, side * 0.2),
@@ -414,6 +420,8 @@ function buildMoonGuardian(): FormPiece {
     ...([[0, 0.34, 0.044, 0], [0.092, 0.24, 0.035, -0.28], [-0.092, 0.24, 0.035, 0.28]] as const).map(([x, h, r, lean], i) => turned(at(litCane(d, h, r, [0.34 + i * 0.07], 1.6), x, 0.15, 0.0), -0.14, 0, lean)),
   ), -0.06, side * 0.68, -side * 0.12), side * 0.475, 0.3, 0.25)).map(one => { one.scale.setScalar(1.22); return one; });
   const bands = SIDES.flatMap(side => [at(collar(0.114, 0.06, d.metal, 12), side * 0.2, -0.83, 0.335), at(laced(d, { n: 5, width: 0.2, head: () => 0.075, foot: () => -0.075, rows: [0.0], bend: { x: 0.11 }, thick: 0.018, seed: side + 2 }), side * 0.2, -0.68, 0.432)]);
+  rides("far", bands.slice(0, 2));
+  rides("hand", bands.slice(2));
   const body = group(...flesh, bib, full, ...shoulders, ...bands);
   const { look, mouth, face } = pandaHead(d, { scale: 0.86, at: neck, stage: 4, ears: 0.5, ruff: 1.2, coat, moon: 0.088 });
   // Its crown: bamboo cut slantwise, tallest at the middle, as at a gate at the new year (門松).

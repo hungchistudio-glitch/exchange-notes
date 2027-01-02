@@ -5,7 +5,8 @@ import { bake } from "./outfitKit";
 import { lighten, realise } from "./realism";
 import { hasSoul, soulFor } from "./souls/registry";
 import type { Mood, PetMove } from "./souls/moves";
-import { Piece, Soul, type ClothGesture, type SoulBuilder, type SoulFrame } from "./souls/soul";
+import type { Show } from "./souls/shows";
+import { Piece, Soul, type ClothGesture, type Sight, type SoulBuilder, type SoulFrame } from "./souls/soul";
 import { soulWorld } from "./souls/world";
 import { spread, weld } from "./weld";
 
@@ -144,6 +145,12 @@ export type PieceLife = {
   greet(): void;
   /** Does one of its moves now (souls/moves.ts). */
   perform(move: PetMove): void;
+  /** One of the bond's seven, played out in `her` frame (souls/shows.ts); false while it is at one, or has no body to do it with. */
+  play(show: Show, her: THREE.Object3D): boolean;
+  /** The reader's hand in it, or the end of it (souls/soul.ts, guide). */
+  guide(what: { lift?: number | null; end?: boolean }): void;
+  /** What it is playing, and where; null for nothing. */
+  readonly sight: Sight | null;
   /** What it has until it is helped. */
   feel(mood: Mood | null): void;
   /** A hand on it: how much it likes the place, and where that is from the middle of its head. */
@@ -945,6 +952,9 @@ export function bringPieceToLife(id: string, objects: THREE.Object3D[], soulAfte
     speak(strength, mouth) { soul?.speak(strength, mouth); },
     greet() { soul?.greet(); },
     perform(move) { soul?.perform(move); },
+    play(show, her) { return soul?.play(show, her) ?? false; },
+    guide(what) { soul?.guide(what); },
+    get sight() { return soul?.sight ?? null; },
     feel(next) { mood = next; soul?.feel(next); },
     stroke(k, u, v) { soul?.stroke(k, u, v); },
     get moving() { return soul?.moving ?? false; },

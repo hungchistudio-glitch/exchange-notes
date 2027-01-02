@@ -5,7 +5,11 @@ import { shareMaterials } from "../outfitKit";
 import { tendrilOf } from "../skin/tendrils";
 import { spread, weld } from "../weld";
 
+import { bump, clamp01, hold, mix, smooth, TAU } from "./curves";
+import { drawFilm, shutLids } from "./lids";
 import { MOOD_ACT, MOVE_SECONDS, moodAt, moveAt, rest as atRest, type Mood, type PetMove, type Pose } from "./moves";
+import { SHOW_SECONDS, WAITS, atEase, showAt, type Show, type ShowPose } from "./shows";
+import { StageBody } from "./stage";
 
 import type { SoulWorld } from "./world";
 
@@ -40,14 +44,7 @@ import type { SoulWorld } from "./world";
    worn (registry.ts).
    ========================================================= */
 
-export const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
-export const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-export const smooth = (x: number) => { const k = clamp01(x); return k * k * (3 - 2 * k); };
-/** Up and back down over 0..1. */
-export const bump = (x: number) => (x <= 0 || x >= 1 ? 0 : Math.sin(Math.PI * x));
-/** In over the first `a` of 0..1, held, and out over the last `a`. */
-export const hold = (x: number, a = 0.25) => (x <= 0 || x >= 1 ? 0 : smooth(Math.min(x / a, (1 - x) / a)));
-export const TAU = Math.PI * 2;
+export { bump, clamp01, hold, mix, smooth, TAU };
 
 export function hash(n: number) {
   const s = Math.sin(n * 127.1 + 0.37) * 43758.5453;
@@ -145,6 +142,8 @@ export type SoulFrame = {
   tones: readonly THREE.Color[];
   /** 0 at home .. 1 its own animal has gone to see a friend (together.ts), and is not here. */
   away: number;
+  /** In the middle of one of its seven moves (shows.ts): what goes on round it then is the page's. */
+  onStage: boolean;
   /** How far through something it does now and then: 0..1, or -1 while it is not. */
   act(seed: number, every: number, lasts: number): number;
 };
@@ -430,7 +429,7 @@ export class Soul {
     this.update_ = build(piece);
     shareMaterials(piece.extras);
     this.frame = {
-      t: 0, dt: 0, c: this.clock, awake: 0, joy: 0, say: 0, mouth: 0, shape: "open", greet: -1, fresh: 1, night: 0, away: 0,
+      t: 0, dt: 0, c: this.clock, awake: 0, joy: 0, say: 0, mouth: 0, shape: "open", greet: -1, fresh: 1, night: 0, away: 0, onStage: false,
       world: { rain: 0, snow: 0, moon: 0, hour: 12, study: 0, word: null, tongues: {}, egg: 0, eggTone: null, eggVoice: null, grown: {} },
       look: null, cloth: null, eye: { pupil: 1 }, tones: [],
       friend: () => null,
@@ -439,11 +438,20 @@ export class Soul {
         if (this.showing) return this.shown(id, lasts);
         const n = this.clock / every + hash(id + seed) * 1.0;
         const k = Math.floor(n);
-        const at = (n - k) * every - hash(k * 1.7 + id) * Math.max(0, every - lasts);
-        return at >= 0 && at < lasts ? at / lasts : -1;
+        let at = (n - k) * every - hash(k * 1.7 + id) * Math.max(0, every - lasts);
+        if (at < 0) return -1;
+        // While it performs it has no habits: none begins, and what it was at is over four times as soon.
+        const began = this.clock - at;
+        for (const { from, to } of this.shows) {
+          if (began > from && began < to) return -1;
+          if (began <= from) at += (Math.min(this.clock, to) - from) * 3;
+        }
+        return at < lasts ? at / lasts : -1;
       },
     };
   }
+  /** The last few of its shows, by its own clock. */
+  private readonly shows: Array<{ from: number; to: number }> = [];
 
   /* On a shop card (lib/yumi3d/liveCard.ts): wide awake, and its habits one
      after the other from the moment it is asked, instead of now and then. */
@@ -557,11 +565,130 @@ export class Soul {
 
   // ------------------------------------------------ looked after (moves.ts)
 
-  /** Asked to do something it knows, or thanking, or welcoming: from now, whatever it was doing. */
+  /** Thanking, welcoming, or something of its own: from now, and out of whatever it was doing without a jerk. Asked for the same again meanwhile, it does not start over. */
   perform(move: PetMove) {
+    if (this.playing || this.move === move) return;
+    if (this.move) { Object.assign(this.before, this.pose); this.beforeLeft = 1; }
     this.move = move;
     this.movedAt = this.frame.t;
     this.stir(0.1);
+  }
+
+  /* One of the bond's seven, played out (shows.ts) in a place of its own
+     (stage.ts), in `her` frame. One at a time: false while it is at one. */
+  play(show: Show, her: THREE.Object3D): boolean {
+    if (this.playing || !this.live) return false;
+    // Measured as built, before its soul moved any of it this frame.
+    this.unpose();
+    this.unsay();
+    const body = (this.talkers ??= this.findTalkers())[0]?.part;
+    if (!body?.parent) return false;
+    if (!this.stage) this.piece.restAll();
+    this.stage ??= new StageBody(body, this.piece.extras, this.hangs(body) ? "hung" : this.perches(body) ? "lying" : "feet", this.piece.roots);
+    this.move = null;
+    this.playing = show;
+    this.shows.push({ from: this.clock, to: Infinity });
+    if (this.shows.length > 4) this.shows.shift();
+    this.her = her;
+    this.played = this.waited = this.lift = this.liftNow = 0;
+    this.touchedAt = -1;
+    this.touching = this.released = this.leaving = false;
+    this.weight = 1;
+    this.stir(0.15);
+    return true;
+  }
+  /** The reader's finger on a show that waits for it (`lift`, -1..1, where it has its hand; null, let go), or enough of it (`end`). */
+  guide(what: { lift?: number | null; end?: boolean }) {
+    if (!this.playing) return;
+    if (what.end) this.leaving = true;
+    if (what.lift === undefined) return;
+    this.touching = what.lift !== null;
+    if (what.lift === null) return;
+    this.lift = Math.max(-1, Math.min(1, what.lift));
+    const wait = WAITS[this.playing];
+    if (wait && this.played >= wait.at && !this.released && this.touchedAt < 0) this.touchedAt = this.waited;
+  }
+  /** What it is playing and where it stands, for the camera and the page's light; null for nothing. */
+  get sight(): Sight | null {
+    return this.playing && this.stage && this.placed ? { standing: this.stage.standing, limbs: this.stage.limbs, waiting: this.waiting, waited: this.waited, touchedAt: this.touchedAt, touching: this.touching } : null;
+  }
+  private stage: StageBody | null = null;
+  private playing: Show | null = null;
+  private her: THREE.Object3D | null = null;
+  private played = 0;
+  private waited = 0;
+  private weight = 1;
+  private lift = 0;
+  private liftNow = 0;
+  private touchedAt = -1;
+  private touching = false;
+  private released = false;
+  private leaving = false;
+  private placed = false;
+  private stagedRest = 0;
+  private eyes: THREE.Object3D[] | null = null;
+  private readonly act: ShowPose = atEase({} as ShowPose);
+  /** What it was in the middle of when it was asked for something else, and how much of that is left. */
+  private readonly before: Pose = atRest({} as Pose);
+  private beforeLeft = 0;
+
+  private get waiting() {
+    const wait = this.playing && WAITS[this.playing];
+    return !!wait && this.played >= wait.at && !this.released;
+  }
+
+  /** The show's clock on, and its pose for this frame. Before its soul. */
+  private settleShow(t: number, dt: number): boolean {
+    const { playing: show, frame: f, act } = this;
+    if (!show) return false;
+    if (this.leaving) this.weight = Math.max(0, this.weight - dt / 0.45);
+    if (this.waiting) {
+      this.waited += dt;
+      const { most } = WAITS[show]!;
+      // A finger that was there before the hand was: taken as it comes up to it.
+      if (show === "hand" && this.touching && this.touchedAt < 0) this.touchedAt = this.waited;
+      if (show === "doze") this.released = this.touchedAt >= 0 || this.waited > most;
+      else if (this.touchedAt >= 0) this.released = (!this.touching && this.waited - this.touchedAt > 0.7) || this.waited > most;
+      else if (this.waited > OFFERED) {
+        // Nobody's finger came: it shakes by itself, twice, and is done.
+        const own = (this.waited - OFFERED) / 1.15;
+        this.lift = Math.sin(own * TAU * 2) * 0.7 * bump(own);
+        this.released = own >= 1;
+      }
+      if (this.released) this.touching = false;
+    } else this.played += dt;
+    if (this.played >= SHOW_SECONDS[show] || this.weight <= 0) { this.playing = null; this.shows[this.shows.length - 1].to = this.clock; return false; }
+    if (!this.touching && this.touchedAt >= 0) this.lift *= Math.exp(-dt * 5);
+    this.liftNow += (this.lift - this.liftNow) * (1 - Math.exp(-dt * 11));
+    showAt(show, this.played, t, act, this.stage!.stance, this.liftNow);
+    f.awake = mix(f.awake, act.awake, this.weight);
+    f.joy = Math.max(f.joy, act.joy);
+    if (act.greet > 0 && f.greet < 0) f.greet = 0.5 * act.greet;
+    // It plays to the reader, not to whoever is beside it.
+    f.look = null;
+    this.upUntil = Math.max(this.upUntil, t + 2.5);
+    return true;
+  }
+  private unstage() {
+    if (!this.placed) return;
+    this.placed = false;
+    this.stage!.undo(this.piece.rested !== this.stagedRest);
+  }
+  private stageNow() {
+    const { act, weight } = this;
+    this.stage!.apply(this.her!, this.playing!, this.played, act, weight);
+    this.placed = true;
+    this.stagedRest = this.piece.rested;
+    if (act.wink <= 0) return;
+    // One eye, while the other goes on pretending.
+    if (!this.eyes) {
+      const found: THREE.Object3D[] = this.eyes = [];
+      this.stage!.part.traverse(child => { if (child.name === "life-pupil" && child.parent) found.push(child.parent); });
+    }
+    const eye = this.eyes[this.eyes.length - 1], open = act.wink * weight;
+    if (!eye) return;
+    if (!shutLids(eye, 1 - open)) eye.scale.y = Math.max(0.08, open);
+    drawFilm(eye, 1 - open, 0.7);
   }
   /** What it has until it is helped; null for nothing. */
   feel(mood: Mood | null) {
@@ -579,7 +706,7 @@ export class Soul {
     if (k > 0) { this.strokeU = Math.max(-1.2, Math.min(1.2, u)); this.strokeV = Math.max(-1.2, Math.min(1.2, v)); this.upUntil = Math.max(this.upUntil, this.frame.t + 3); }
   }
   /** Doing something with all of its body: the camera stays where it is (scene.ts). */
-  get moving() { return this.move !== null; }
+  get moving() { return this.move !== null || this.playing !== null; }
   get bliss() { return this.blissNow; }
 
   private move: PetMove | null = null;
@@ -615,6 +742,14 @@ export class Soul {
       moodAt(this.mood, t, under);
       pose.x += under.x; pose.y += under.y; pose.rx += under.rx; pose.rz += under.rz; pose.tall *= under.tall;
       if (pose.awake < 0) pose.awake = under.awake;
+    }
+    if (this.beforeLeft > 0) {
+      this.beforeLeft = Math.max(0, this.beforeLeft - dt / 0.28);
+      const { before } = this, k = smooth(this.beforeLeft);
+      // Whole turns are not undone: only what is left over of one.
+      for (const key of ["rx", "ry", "rz"] as const) pose[key] += Math.atan2(Math.sin(before[key]), Math.cos(before[key])) * k;
+      for (const key of ["x", "y", "z"] as const) pose[key] += before[key] * k;
+      pose.tall += (before.tall - 1) * k; pose.big += (before.big - 1) * k;
     }
     const bliss = this.move ? 0 : this.blissNow;
     if (bliss) {
@@ -750,9 +885,10 @@ export class Soul {
     f.look = around.look ?? (turn >= 0 ? around.glance?.(this.piece.id, Math.floor(this.clock / 9) + this.seed) ?? null : null);
     this.piece.stirred = true;
     ambient.night = night;
+    this.unstage();
     this.unpose();
     this.unsay();
-    const posing = this.settlePose(seconds, dt);
+    const onStage = f.onStage = this.settleShow(seconds, dt), posing = !onStage && this.settlePose(seconds, dt);
     f.say = this.saying.to(0, dt);
     if (Math.abs(f.say) < 1e-4 && Math.abs(this.saying.v) < 1e-3) { f.say = 0; this.saying.x = 0; this.saying.v = 0; }
     f.mouth = this.mouthNow(seconds, dt);
@@ -760,5 +896,18 @@ export class Soul {
     this.update_(f);
     this.sayNow(f.say);
     if (posing) this.poseNow();
+    if (onStage) this.stageNow();
   }
 }
+
+/** How long a hand is held out before it gives up on the reader's, seconds. */
+const OFFERED = 5;
+export type Sight = {
+  standing: StageBody["standing"];
+  limbs: StageBody["limbs"];
+  /** It is waiting for the reader now, and has for so many seconds; when in that they came, or -1. */
+  waiting: boolean;
+  waited: number;
+  touchedAt: number;
+  touching: boolean;
+};

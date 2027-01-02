@@ -289,6 +289,8 @@ export class Seat {
    * half turned toward it, until it is there.
    */
   walking = false;
+  /** Gone from sight while another of them performs (souls/shows.ts), 0..1: it has the whole floor to itself. */
+  away = 0;
   private walkPhase = 0;
   private walkTurn = 0;
   private hop = 0;
@@ -479,7 +481,8 @@ export class Seat {
     v.copy(this.now.at).add(this.offset);
     v.y += this.hop;
     v.z += this.bow;
-    m.compose(v, q, s.setScalar(this.now.scale));
+    m.compose(v, q, s.setScalar(this.now.scale * Math.max(0.02, 1 - this.away)));
+    this.group.visible = this.away < 0.97;
     n.multiplyMatrices(m, this.restInverse);
     n.decompose(this.group.position, this.group.quaternion, this.group.scale);
   }

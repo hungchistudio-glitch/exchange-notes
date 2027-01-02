@@ -9,6 +9,7 @@ import { BODY, dressOf, FINS, goldfish, goldHead, PALE, SEA, type Dress } from "
 import { barbel, veilTail } from "../souls/fishShape";
 import { ball, tube, type V3 } from "../souls/foxShape";
 import { beads } from "../souls/insectShape";
+import { asLimb } from "../souls/limbs";
 import { antler, finOutline, ice, finFilm, frill, ridge, softArm, stood, stream, surfaceOf, veil } from "../souls/seaShape";
 import { calmFor } from "./eyes";
 import type { FormPiece } from "./crystal";
@@ -183,6 +184,8 @@ function buildRibbon(): FormPiece {
   dancer.position.set(0, 0.2, 0.02);
   const front = group(dancer);
   finerSkin(front);
+  asLimb("hand", sleeves[1], { up: [-0.5, 0, 0.75], root: "own" });
+  asLimb("far", sleeves[0], { up: [-0.5, 0, -0.75], root: "own" });
   formLife(front, {
     seed: 101, head, up: UP, down: DOWN, tilt: 0.1, body,
     lights: [{ parent: dancer, at: [0, 0.17, 0.26], colour: SEA, size: 0.4, base: 0.5 }],

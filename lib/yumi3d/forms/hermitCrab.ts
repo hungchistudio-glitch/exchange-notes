@@ -4,6 +4,7 @@ import { group, mesh, std } from "../outfitKit";
 import { finerSkin } from "../skin";
 import { AQUA, claw, clawArm, crabHead, crabLives, dressOf, geodeBoss, helmet, NIGHT, PALE, plate, SHELL, shellCity, SLATE, tower, turban, walkingLeg, type Dress } from "../souls/crabShape";
 import { ball, tube, type V3 } from "../souls/foxShape";
+import { asLimb } from "../souls/limbs";
 import { stood, surfaceOf } from "../souls/seaShape";
 import { alongWhorl, growths, turnedStone } from "../souls/stoneShape";
 import { painted } from "../souls/woodShape";
@@ -76,6 +77,8 @@ function buildYoung(): FormPiece {
   });
   const body = group(...trunk), front = group(house, body, face.face, ...legs, ...arms.map(one => one.arm));
   finerSkin(front);
+  asLimb("hand", arms[1].arm, { up: [-0.8, 0, 0.35], root: "own" });
+  asLimb("far", arms[0].arm, { up: [-0.8, 0, -0.35], root: "own" });
   formLife(front, {
     seed: 90, head: face, up: UP, down: DOWN, tilt: 0.1, body, snore: [0.5, 0.5, 0.4],
     lights: [{ parent: shell, at: [0, tip[1] + 0.1, 0.02], colour: AQUA, size: 0.24, base: 0.45 }],
@@ -150,6 +153,8 @@ function buildCityCrab(): FormPiece {
   // (Back a little, so that its weight is over her ring.)
   const castle = at(group(home, gate, footing, body, face.face, ...arms.map(one => one.arm)), 0, 0, -0.12), front = group(castle);
   finerSkin(front);
+  asLimb("hand", arms[1].arm, { up: [-0.8, 0, 0.35], root: "own" });
+  asLimb("far", arms[0].arm, { up: [-0.8, 0, -0.35], root: "own" });
   formLife(front, {
     seed: 91, head: face, up: UP, down: DOWN, tilt: 0.1, body,
     lights: [{ parent: castle, at: [0, 0.3, 0.4], colour: 0xffd890, size: 0.4, base: 0.4 }, { parent: home, at: [0, 0.8, 0.04], colour: AQUA, size: 0.26, base: 0.4 }],
@@ -343,6 +348,8 @@ function buildFortress(): FormPiece {
   helmet(face, d, { crest: 1.25 });
   const front = group(hill, strap, body, ...legs, ...arms.map(one => one.arm), face.face);
   finerSkin(front);
+  asLimb("hand", arms[1].arm, { up: [0.75, -0.25, 0], root: "own" });
+  asLimb("far", arms[0].arm, { up: [0.75, 0.25, 0], root: "own" });
   formLife(front, {
     seed: 97, head: face, up: UP, down: DOWN, body,
     lights: [{ at: [0, 0.06, 0.72], colour: 0x9ce8ff, size: 0.8, base: 0.6 }, { parent: hill, at: [0, top, 0], colour: 0xc8f2ff, size: 0.24, base: 0.6 }, { parent: hill, at: [-0.3, 0.1, 0.2], colour: 0xffd890, size: 0.2, base: 0.35 }, { parent: hill, at: [0.3, 0.2, 0.2], colour: 0xffd890, size: 0.2, base: 0.35 }],

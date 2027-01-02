@@ -8,6 +8,7 @@ import { dressOf, FORE_GLASS, GREEN, grubHead, LIME, PALE, ring, wingPair, type 
 import { ball, tube, type V3 } from "../souls/foxShape";
 import { bead, beads, insectLeg, segments, sheet, twoTone } from "../souls/insectShape";
 import { blush, curled, DEEP, glassWing, JADE, laid, leaf, leafBlade, SPRING, through, vine } from "../souls/leafShape";
+import { asLimb } from "../souls/limbs";
 import { smooth, type SoulFrame } from "../souls/soul";
 import { calmFor } from "./eyes";
 import { type FormPiece } from "./crystal";
@@ -365,6 +366,8 @@ function buildStainedGlass(): FormPiece {
   aside.position.x = 0.42;
   const front = group(aside);
   finerSkin(front);
+  asLimb("hand", legs[3], { up: [-0.7, 0, 0.75], root: "back" });
+  asLimb("far", legs[0], { up: [-0.7, 0, -0.75], root: "back" });
   formLife(front, {
     seed: 167, head: face, up: UP, down: DOWN, body,
     wings: wings.map((pivot, i) => ({ pivot, side: i ? 1 : -1, amp: 0.12, speed: 0.4, joy: 0.35 })),

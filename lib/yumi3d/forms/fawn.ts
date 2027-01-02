@@ -8,6 +8,7 @@ import { growsOut } from "../skin/field";
 import { ball, fox, HAIR, tube, type V3 } from "../souls/foxShape";
 import { blush, DEEP, jade, JADE, leaf as leafOf, leafBlade, SPRING, vine } from "../souls/leafShape";
 import { antlers, BARK, bough, CHERRY, dapple, DEER, DEER_EYES, deerHeadShape, flowering, hairOf, hairStuff, HEARTWOOD, hoof, horn, onFlank, onFront, petalSkin, sakura, sakuraPetal, sheaf, sprig } from "../souls/deerShape";
+import { asLimb } from "../souls/limbs";
 import { Motes } from "../souls/props";
 import { bump, hash, TAU } from "../souls/soul";
 import { carvedPlate, rounded, wood } from "../souls/woodShape";
@@ -208,6 +209,11 @@ function buildYoung(): FormPiece {
   const held = group(fineChain(d.metal, -0.045), cords);
   held.userData.holdsUp = true;
   const front = group(held, swing, fawn);
+  // While it performs the swing is left too, and it is on its own four feet (souls/stage.ts).
+  swing.userData.holdsOn = true;
+  front.userData.onFeet = true;
+  asLimb("hand", raised, { up: [-1.0, 0, 0.6], root: "own" });
+  asLimb("far", still, { up: [-0.4, 0, 0.9] });
   formLife(front, {
     seed: 12, head: { look, mouth, face }, up: UP, down: DOWN, tilt: 0.16, tails: [scut], snore: [0.5, 0.4, 0.5],
     more: piece => {
@@ -254,11 +260,15 @@ function buildCrowned(): FormPiece {
     // Its legs folded under it: the hind one forward along its side, the near foreleg back, the far one out before it.
     tube(shin, [[back + g * 1.1, -g * 0.6, g * 0.84], [back + g * 0.1, -g * 0.82, g * 0.74], [back + g * 0.4, -g * 0.92, g * 0.96], [back + g * 1.75, -g * 0.9, g * 1.16]], [g * 0.3, g * 0.23, g * 0.17, g * 0.15], 14),
     foot(back + g * 1.72, -g * 0.9, g * 1.17, 1),
-    tube(fur, [[l * 0.42, -g * 0.3, g * 0.72], [l * 0.5 + g * 0.5, -g * 0.7, g * 0.98]], [g * 0.36, g * 0.22], 7),
-    tube(shin, [[l * 0.5 + g * 0.52, -g * 0.72, g * 0.99], [l * 0.5 + g * 0.3, -g * 0.92, g * 1.1], [l * 0.5 - g * 0.85, -g * 0.88, g * 1.22]], [g * 0.21, g * 0.18, g * 0.15], 9),
-    foot(l * 0.5 - g * 0.82, -g * 0.88, g * 1.23, -1),
-    tube(shin, [[l * 0.46, -g * 0.4, g * 0.2], [l * 0.5 + g * 1.0, -g * 0.74, g * 0.3], [l * 0.5 + g * 1.95, -g * 0.88, g * 0.36]], [g * 0.32, g * 0.2, g * 0.15], 9),
-    foot(l * 0.5 + g * 1.92, -g * 0.88, g * 0.36, 1),
+    ...asLimb("hand", [
+      tube(fur, [[l * 0.42, -g * 0.3, g * 0.72], [l * 0.5 + g * 0.5, -g * 0.7, g * 0.98]], [g * 0.36, g * 0.22], 7),
+      tube(shin, [[l * 0.5 + g * 0.52, -g * 0.72, g * 0.99], [l * 0.5 + g * 0.3, -g * 0.92, g * 1.1], [l * 0.5 - g * 0.85, -g * 0.88, g * 1.22]], [g * 0.21, g * 0.18, g * 0.15], 9),
+      foot(l * 0.5 - g * 0.82, -g * 0.88, g * 1.23, -1),
+    ], { up: [-0.9, 0, 0.2], bend: [0, 1.3, 0] }),
+    ...asLimb("far", [
+      tube(shin, [[l * 0.46, -g * 0.4, g * 0.2], [l * 0.5 + g * 1.0, -g * 0.74, g * 0.3], [l * 0.5 + g * 1.95, -g * 0.88, g * 0.36]], [g * 0.32, g * 0.2, g * 0.15], 9),
+      foot(l * 0.5 + g * 1.92, -g * 0.88, g * 0.36, 1),
+    ], { up: [-0.7, 0, 0.7] }),
   );
   body.position.y = g;
   const sx = l * 0.45, sy = g * 1.1, sz = 0.04;
@@ -420,11 +430,11 @@ function buildForestGuardian(): FormPiece {
   ];
   const leg = (x: number, front: boolean) => {
     const z = front ? 0.3 : -0.72;
-    return front ? [
+    return front ? asLimb(x > 0 ? "hand" : "far", [
       tube(fur, [[x, -0.12, z], [x * 0.96, -0.38, z + 0.02], [x * 0.94, -0.56, z + 0.02]], [0.15, 0.098, 0.074], 9),
       tube(shin, [[x * 0.94, -0.54, z + 0.02], [x * 0.94, -0.76, z + 0.005], [x * 0.94, -0.93, z + 0.03]], [0.076, 0.056, 0.062], 9),
       at(hoof(0.078, d.horn, d.metal), x * 0.94, -1.05, z + 0.05),
-    ] : [
+    ], { up: [-2.3, 0, 0], bend: [0.6, 0, 0] }) : [
       tube(fur, [[x, -0.04, z], [x * 1.06, -0.34, z + 0.12], [x * 1.04, -0.56, z - 0.1]], [0.21, 0.135, 0.078], 11),
       tube(shin, [[x * 1.04, -0.55, z - 0.09], [x * 1.04, -0.78, z - 0.04], [x * 1.04, -0.93, z + 0.0]], [0.08, 0.06, 0.064], 9),
       at(hoof(0.078, d.horn, d.metal), x * 1.04, -1.05, z + 0.02),

@@ -1541,8 +1541,11 @@ export default function YumiRingOverlay({
             tellLittleOnes((handle.littleOnesAt?.() ?? []).map(one => ({ ...one, x: one.x + rect.left, y: one.y + rect.top })));
           }
 
-          // --- the ring rides on the eye
-          if (ringRef.current) {
+          /* --- the ring rides on the eye. Not while one of her little ones
+             performs over the whole screen: the camera carries her about then,
+             and each pixel of that had every style under the stage worked out
+             again for a page nobody sees (2027-01-01). */
+          if (ringRef.current && !handle.performing?.()) {
             const eye = handle.eyeScreenPosition();
 
             /*

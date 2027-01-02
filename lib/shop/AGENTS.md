@@ -190,6 +190,12 @@
     `supabase/tests/growing_companions.sql` checks it and rolls back.
   - `family.ts`, `growth.ts` and `pictures.ts` are on the homes' first
     render: no three.js and no database client in them.
+- **A constellation for each little one** (Chi, 2027-01-01: 每種寵物有自己的星座，
+  可以收集). `constellations.ts`: the stars of each and the lines between them, in
+  a square from -1 to 1. One is found by learning the seventh move (`STARS_AT`),
+  which the bond kept in `petCare.ts` already says, so it needs no database and
+  is the same on every phone. A new little one needs its own, or
+  `tests/petShows.test.ts` fails.
 - **What reviewing pays** (Chi, 2026-12-28: 每答一個字都有能量，忘記也有 ·
   做完整輪再加碼; `*_review_pays.sql`, `supabase/tests/review_pays.sql`).
   Three capsules for every word answered, remembered or not, once a day a

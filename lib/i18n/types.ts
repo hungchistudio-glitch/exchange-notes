@@ -3812,6 +3812,14 @@ export type TranslationDictionary = {
     lockedAt: string;
     bondHow: string;
     movesHint: string;
+    /** While a move is played: what a finger may do, as a key too; and how to be done with it. */
+    showHand: string;
+    showDoze: string;
+    showSkip: string;
+    /** {name}, {found}, {total} */
+    skyLit: string;
+    /** {found}, {total} */
+    skies: string;
     back: string;
     nameKey: string;
     renameKey: string;

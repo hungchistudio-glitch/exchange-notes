@@ -11,6 +11,7 @@ import { carved, coatMaterial, growsOut } from "../skin/field";
 import { animal } from "./creatures";
 import { turned } from "../forms/kit";
 import { ball, frontOf, stroke, tube, type FoxEyes, type V3 } from "./foxShape";
+import { asLimb } from "./limbs";
 import { bareHead, seatEyes, surfaceOf } from "./seaShape";
 import { silver, STAR } from "./silverShape";
 
@@ -211,6 +212,8 @@ export function whaleBody(l: number, r: number, d: WhaleDress, o: { flukes?: num
     const p = at.getPoint(0.12 + t * 0.8), out: V3 = [Math.sin(a), Math.cos(a), 0];
     return { at: on([p.x, p.y, p.z], out, r * 2.2, lift), out };
   };
+  // (Its fins are its hands.)
+  SIDES.forEach((side, i) => asLimb(side > 0 ? "hand" : "far", fins[i], { up: [0, side * 0.25, side * 0.95], root: "own" }));
   return { trunk, tail, fins, spine, lay: (p, out) => on(p, out, r * 1.4, r * 0.012) };
 }
 

@@ -6,6 +6,7 @@ import { finerSkin } from "../skin";
 import { onFlank } from "../souls/deerShape";
 import { ball, tube, type V3 } from "../souls/foxShape";
 import { banded, boltStone, cloudCircles, cloudLine, cloudStuff, curls, lambDress, lambHead, lambLeg, ramHorn, scroll, silverCloud, sparks, type LambDress, type LambHead } from "../souls/lambShape";
+import { asLimb } from "../souls/limbs";
 import { stood, surfaceOf } from "../souls/seaShape";
 import { cast, edge, framed, gemStar, plate, round, SILVER, sky, star, studs } from "../souls/silverShape";
 import { Motes } from "../souls/props";
@@ -92,6 +93,8 @@ function buildYoung(): FormPiece {
   // Pressed in where it jumped from, a head of it risen on either side.
   const cloud = at(cloudBed(0.235, 0.1, 0.15), 0.13, -0.345, 0.1);
   const front = group(cloud, lamb);
+  asLimb("hand", legs[2], { up: [-1.2, 0, -0.3] });
+  asLimb("far", legs[3], { up: [-0.9, 0, -0.6] });
   formLife(front, {
     seed: 50, head: face, up: UP, down: DOWN, tilt: 0.16, body, snore: [0.45, 0.42, 0.36],
     lights: [{ at: [0.15, -0.26, 0.24], colour: 0xffdf8a, size: 0.3, base: 0.28 }],
@@ -302,11 +305,12 @@ function buildStormRam(): FormPiece {
   const leg = (x: number, front: boolean) => {
     const z = front ? 0.3 : -0.68, foot = lambLeg(d, 0.001, 0.078, { band: true }).children.at(-1)!;
     foot.position.set(x * 1.02, -1.05, z + 0.04);
-    return [
+    const parts = [
       tube(d.wool, [[x, -0.06, z], [x * 1.02, -0.36, z + (front ? 0.02 : 0.08)], [x * 1.02, -0.5, z + (front ? 0.02 : 0.0)]], [0.19, 0.14, 0.1], 9, 10),
       tube(d.face, [[x * 1.02, -0.46, z + (front ? 0.02 : 0.02)], [x * 1.02, -0.72, z - (front ? 0 : 0.05)], [x * 1.02, -0.93, z + 0.02]], [0.098, 0.066, 0.072], 9, 9),
       foot,
     ];
+    return front ? asLimb(x > 0 ? "hand" : "far", parts, { up: [-2.3, 0, 0], bend: [0.6, 0, 0] }) : parts;
   };
   const side1 = [...curls(d, [0, 0.14, -0.12], [0.38, 0.38, 0.44], 42, 0.15, (_x, y) => y > -0.82, -0.4), ...curls(d, [0, 0.13, -0.62], [0.34, 0.34, 0.3], 22, 0.14, (_x, y, z) => z < 0.2 && y > -0.82, -0.4)];
   const flank = onFlank([...trunk, ...side1], -1), onIt = (y: number, dz: number, lift: number): V3 => { const { at: p, out } = flank(y, dz); return [p[0] + out.x * lift, p[1] + out.y * lift, p[2] + out.z * lift]; };

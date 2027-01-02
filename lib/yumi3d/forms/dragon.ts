@@ -8,6 +8,7 @@ import { jumpRing, rod } from "../station33Outfit";
 import { bellyPlates, dragonDress, dragonFoot, dragonHead, dragonHorn, dragonWing, fan, horn, flameMane, ribbon, spur, tailFan, type DragonDress, type DragonHead } from "../souls/dragonShape";
 import { ball, tube, type V3 } from "../souls/foxShape";
 import { scroll } from "../souls/lambShape";
+import { asLimb } from "../souls/limbs";
 import { Glow } from "../souls/props";
 import { stood, surfaceOf } from "../souls/seaShape";
 import { cast, edge, framed, gemStar, line, plate, round, SILVER, sky, star, studs } from "../souls/silverShape";
@@ -122,6 +123,7 @@ function buildYoung(): FormPiece {
   finerSkin(dragon);
 
   const front = group(jumpRing(0.032, 0.01, brass()), chain, sling, shell, dragon);
+  asLimb("hand", hello, { up: [-0.5, 0, 0.3], root: "own" });
   formLife(front, {
     seed: 4, head, up: UP, down: DOWN, tilt: 0.2, body, tails: [tail], tips,
     wings: wings.map((pivot, i) => ({ pivot, side: i ? 1 : -1, amp: 0.14, speed: 0.8, joy: 0.5 })),
@@ -185,6 +187,8 @@ function buildRingDragon(): FormPiece {
   const tail = addTail(front, d.coat, 0.78, (t: number) => 0.112 * (1 - t) ** 0.85 + 0.014, [-0.32, 0.15, 0.0], Math.PI / 2 + 0.3, 1.25, 0, { lean: -0.2, segments: 20, around: 10 });
   const tips = tipsOf(front, [tail], () => tailFan(d, 0.2, { wide: 0.6 }));
   finerSkin(front);
+  asLimb("hand", [legs[1], feet[1]], { up: [-1.35, 0, 0.1] });
+  asLimb("far", [legs[2], feet[2]], { up: [-1.1, 0, 0.5] });
   formLife(front, {
     seed: 41, head, up: UP, down: DOWN, tilt: 0.2, body, tails: [tail], tips,
     wings: wings.map((pivot, i) => ({ pivot, side: i ? 1 : -1, amp: 0.12, speed: 0.5, joy: 0.35 })),
@@ -397,6 +401,8 @@ function buildSkyDragon(): FormPiece {
   const end = place(1), tip = stood(at(tailFan(d, 0.52, { wide: 0.66, fine: 4 }), end.p.x, end.p.y - 0.03, end.p.z), [end.along.x + 0.1, end.along.y, 0], [0.1, 0, 1]), tail = group(tip);
   const body = group(...flesh, belly, ...fins, heart, ...necklace), front = group(body, ...hind, tail, ...arms, ...wings, head.face);
   finerSkin(front);
+  asLimb("hand", arms[1], { up: [-0.75, -0.35, 0], root: "own" });
+  asLimb("far", arms[0], { up: [-0.75, 0.35, 0], root: "own" });
   formLife(front, {
     seed: 47, head, up: UP, down: DOWN, tilt: 0.15, body,
     wings: wings.map((pivot, i) => ({ pivot, side: i ? 1 : -1, amp: 0.1, speed: 0.45, joy: 0.28 })),

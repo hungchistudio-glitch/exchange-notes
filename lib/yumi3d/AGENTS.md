@@ -575,6 +575,41 @@ Every piece Yumi can wear is built in code. There are no model files.
     plays. Left before its name is said, it is as it was.
   - Review: `/standard-home-review?frame=1&wear=pal-fox&words=120&grew=1&from=2[&mode=cosmic]`.
     `tests/petEvolutionFlow.test.tsx`, `tests/yumiFamily.test.ts`.
+- **The bond's seven, played out** (Chi, 2027-01-01: 照推薦的做, 1A 2A 3B 4A 5A
+  6A 7A). `souls/shows.ts` is each move as a pose by its own seconds (`TIMES`,
+  which the page's light and sounds read too), `souls/stage.ts` the place it
+  performs in (in front of her, upright, as tall as she is, however it is worn)
+  and `souls/limbs.ts` the real paws, wings and head that do it. `scene.playShow`
+  begins one, `guideShow` is the reader's finger in the two that wait for it
+  (`WAITS`), `showSight` says where everything is on the screen. The rest (light
+  on two canvases, one of them behind hers, words, sounds, the strip) is
+  `components/family/show/`. The small moves (`souls/moves.ts`) are still what
+  it does by itself and where no scene plays.
+  - A builder says what its limbs are: `asLimb`, `asArms`, `asWings`,
+    `foldedPair`, and `rides` for what goes along with one. **Only a mark in
+    `userData`**, never a part more or a group round one, or its baked skin is no
+    longer found.
+  - How it stands is worked out from its box, and a builder says so where that
+    is wrong: `lengthwise` (its length is across the screen: it lies down on its
+    back, never on its nose), `onFeet`, `hangs`. What only holds it on her is
+    left behind: `holdsUp` (a chain), `holdsOn` (a hoop, a swing), `wound` (the
+    young fox's tail round her).
+  - **While it performs it has no habits** (`f.act` begins none, `f.onStage`):
+    the bat flew off in the middle of its song, and the caterpillar was a
+    butterfly by the end of it. A soul with a life of its own clock asks
+    `f.onStage`.
+  - **The page under it stands still meanwhile** (`performing()`): the
+    Standard home wrote where her eye is on its stage for each pixel the camera
+    moved, and `showSight` measured the canvas in every frame, so some 370
+    elements had their styles worked out again sixty times a second (32 to 40
+    frames a second on a slow phone, 56 to 59 since). The canvas is measured
+    once, as a show begins. Its sounds are made ready in the tap that opens the
+    bond's page (`wakeForPetVoice`): made at the first note, they held the
+    page for a third of a second as the reader's finger met its paw.
+  - Look at a new pet or form in all seven, at every stage, on
+    `/standard-home-review?frame=1&wear=<id>&words=12|40|120|400&days=34&bond=210`
+    (its close-up, then the bond's key). `tests/petShows.test.ts`,
+    `tests/petShowCloseUp.test.tsx`.
 - **Evolution by element** (Chi, 2026-12-13: 每系不同的進化動畫 · 元素之繭 ·
   全螢幕攝影棚 · 每次都播，越後面越盛大). Each pet belongs to one of six
   elements (`lib/shop/elements.ts`: fire, water, grass, wood, stone,

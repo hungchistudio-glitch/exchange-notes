@@ -7,6 +7,7 @@ import { finerSkin } from "../skin";
 import { axoHead, breathing, dressOf, FEATHERS, gill, hand, PALE, PINK, ROSE, ruff, WATER, type Dress } from "../souls/axoShape";
 import { ball, tube, type V3 } from "../souls/foxShape";
 import { beads } from "../souls/insectShape";
+import { asLimb } from "../souls/limbs";
 import { Motes } from "../souls/props";
 import { antler, ridge, stood, surfaceOf, veil } from "../souls/seaShape";
 import { hash, TAU } from "../souls/soul";
@@ -123,6 +124,8 @@ function buildYoung(): FormPiece {
   perch.position.set(TUBE_RADIUS * 0.82, TUBE_FRONT * 0.42, 0);
   perch.userData.stands = 0;
   const front = group(perch), breathe = breathing(face.gills);
+  asLimb("hand", arms[1], { up: [-0.95, 0, 0.1] });
+  asLimb("far", arms[0], { up: [-0.95, 0, -0.1] });
   formLife(front, {
     seed: 70, head: face, up: UP, down: DOWN, tilt: 0.14, body, snore: [0.45, 0.35, 0.4],
     lights: [{ parent: stood, at: [BALL[0], BALL[1], BALL[2] + 0.06], colour: WATER, size: 0.42, base: 0.42 }],
@@ -187,6 +190,8 @@ function buildRingLier(): FormPiece {
   const front = group(tail, ...legs, body, face.face);
   finerSkin(front);
   const breathe = breathing(face.gills);
+  asLimb("hand", legs[0], { up: [-1.3, 0, 0.1] });
+  asLimb("far", legs[1], { up: [-1.2, 0, 0.3] });
   formLife(front, {
     seed: 71, head: face, up: UP, down: DOWN, tilt: 0.14, body, snore: [0.45, 0.35, 0.4],
     lights: [{ parent: face.look.head, at: [drop[0], drop[1], drop[2] + 0.1], colour: WATER, size: 0.36, base: 0.45 }],
@@ -383,6 +388,8 @@ function buildRiverGuardian(): FormPiece {
   const front = group(...wings, tail, ...legs, body, ...arms, face.face);
   finerSkin(front);
   const breathe = breathing(face.gills);
+  asLimb("hand", arms[1], { up: [-1.55, 0, 0.4] });
+  asLimb("far", arms[0], { up: [-1.55, 0, -0.4] });
   formLife(front, {
     seed: 77, head: face, up: UP, down: DOWN, body,
     lights: [{ at: [heartAt[0], heartAt[1], heartAt[2] + 0.2], colour: 0xc8f2ff, size: 0.8, base: 0.8 }],
