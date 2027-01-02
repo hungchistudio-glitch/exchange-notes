@@ -1,0 +1,79 @@
+/*
+  The light round a show, and the strip it is played under (PetShow.tsx). The
+  colours are the family's (Family.module.css, --f-*), by day and by night.
+*/
+
+.light {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  animation: show-in 160ms ease-out both;
+  transition: opacity 380ms ease-out;
+}
+.light[data-still] { animation: show-picture 2800ms linear both; }
+.light[data-ending] { opacity: 0; animation: none; }
+@keyframes show-in { from { opacity: 0; } }
+@keyframes show-picture { 0%, 100% { opacity: 0; } 12%, 84% { opacity: 1; } }
+
+/* All of the picture: a finger here is for what is being played, and neither strokes, turns nor leaves. */
+.touch {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.touch[data-waits] { cursor: pointer; }
+
+.strip {
+  position: absolute;
+  inset-inline: 0;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: calc(100% - 28px);
+  min-height: 52px;
+  margin-inline: auto;
+  padding: 4px 4px 4px 18px;
+  border: 1px solid var(--f-line);
+  border-radius: 26px;
+  background: var(--f-card);
+  box-shadow: var(--f-shadow);
+  color: var(--f-accent);
+  animation: show-strip 320ms 120ms var(--spring-soft, cubic-bezier(0.2, 0.9, 0.3, 1)) both;
+  transition: opacity 200ms ease-out;
+}
+.strip[data-ending] { opacity: 0; animation: none; }
+.strip > svg { flex: none; }
+@keyframes show-strip { from { opacity: 0; transform: translateY(24px); } }
+.what { color: var(--f-ink); font-size: 0.9375rem; font-weight: 600; line-height: 1.35; }
+.strip button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 22px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 15px;
+  background: var(--f-accent);
+  color: var(--f-on-accent);
+  text-align: start;
+  animation: show-in 220ms ease-out both;
+}
+.hint svg { flex: none; }
+.skip { flex: none; padding: 0 15px; background: var(--f-well); color: var(--f-ink); }
+.strip button:active { scale: 0.97; }
+.strip button:focus-visible { outline: 2px solid var(--f-accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .strip, .hint, .light { animation: none; }
+  .light[data-still] { animation: show-picture 2800ms linear both; }
+}

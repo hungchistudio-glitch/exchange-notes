@@ -461,6 +461,8 @@ export function tubeClamp(material: THREE.Material = darkMetal(), tube = 0.028) 
   const band = ellipseRing(TUBE_FRONT + 0.028, TUBE_RADIUS + 0.028, tube, material);
   band.rotation.y = Math.PI / 2;
   band.position.y = -TUBE_RADIUS * 0.82;
+  // Only what holds a piece on her: it is drawn in while a little one performs (souls/stage.ts).
+  band.userData.holdsOn = true;
   return band;
 }
 

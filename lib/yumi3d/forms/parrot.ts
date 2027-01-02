@@ -3,6 +3,7 @@ import { buildParrot } from "../parrot";
 import { finerSkin } from "../skin";
 import { birdFoot, feathers, foldedWing, hackles, openWing, trail, type Placed } from "../souls/birdShape";
 import { ball, tube, type V3 } from "../souls/foxShape";
+import { foldedPair } from "../souls/limbs";
 import { surfaceOf } from "../souls/seaShape";
 import { cast, edge, framed, gemStar, line, plate, SILVER, star, studs } from "../souls/silverShape";
 import { beads, COVERT, CREST, drop, ENAMEL, featherPlate, FLIGHT, parrotDress, parrotHead, quillSword, scrollShield, sevenFeathers, speech, TONGUES, type ParrotDress, type ParrotHead } from "../souls/parrotShape";
@@ -102,6 +103,7 @@ function buildPerched(): FormPiece {
   const tails = sevenFeathers(front, d, { from: [-0.24, 0.12, -0.01], turn: Math.PI / 2 + 0.98, fan: 0.115, length: 1.12, width: 0.15, apart: 0.012, step: 0.05, bend: 0.34, segments: 14, wave: 0.06 });
   const over = [-1, 0, 1].map(i => trail(front, d.quills, { length: 0.34 - Math.abs(i) * 0.04, width: 0.11, stops: CREST, point: 0.3, seed: i + 8, segments: 7 }, [-0.18, 0.18 + i * 0.016, 0.03 - Math.abs(i) * 0.01], Math.PI / 2 + 0.84 + i * 0.16, 0.16, i, { wave: 0.02 }));
   finerSkin(front);
+  foldedPair(folded[0], folded[1]);
   formLife(front, {
     seed: 191, head: face, up: UP, down: DOWN, tilt: 0.12, body: group(), tails: [...tails, ...over, ...face.crest],
     lights: [{ at: [pin[0] + 0.08, pin[1], pin[2] + 0.1], colour: 0xc8b4ff, size: 0.22, base: 0.4 }],

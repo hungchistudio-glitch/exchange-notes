@@ -12,6 +12,7 @@ import { gaze } from "./souls/creatures";
 import { shutLids, WildEyes } from "./souls/lids";
 import { ball, tube } from "./souls/foxShape";
 import { COVERT, CREST, FLIGHT, parrotDress, parrotHead, sideWing, tongue, TONGUES, type ParrotDress, type ParrotHead } from "./souls/parrotShape";
+import { asWings } from "./souls/limbs";
 import { Glow, Motes, Ripple } from "./souls/props";
 import { bump, clamp01, hash, hold, mix, smooth, Spring } from "./souls/soul";
 
@@ -150,6 +151,7 @@ export function buildParrot(young?: Young<{ d: ParrotDress; head: ParrotHead; bi
   const perched = group(bird);
   perched.scale.setScalar(1.16);
   perched.position.set(-0.02, 0.19, 0.13);
+  asWings(wings, [0, -0.45, 0.7]);
   const front = group(perched);
 
   const weave = silk();

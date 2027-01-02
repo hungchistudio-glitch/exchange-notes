@@ -642,25 +642,48 @@ export function petPurr(pitch: number, love = false) {
 
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16];
 /**
- * Its own song: eight beats in the five-note scale, the same each time and
- * nobody else's (`seed`). `part` 1 and 2 are those who join in, above it.
- * The beat is the move's (souls/moves.ts, "sing"). Returns its notes' times, ms.
+ * Its own song: `beats` notes of the five-note scale, Hz, the same each time
+ * and nobody else's (`seed`), home at the end. Sung a beat at a time by the
+ * show that carries the reader's words on it (components/family/show/).
  */
-export function petSong(pitch: number, seed: number, part = 0): number[] {
-  const beat = 0.625, times: number[] = [];
+export function petTune(pitch: number, seed: number, beats: number): number[] {
   const root = 262 * Math.max(0.8, Math.min(1.7, pitch));
+  return Array.from({ length: beats }, (_, i) => root * 2 ** (SCALE[i === beats - 1 ? 0 : (Math.floor(seed / (i * i + 3)) + i * (seed % 3 + 1)) % 5] / 12));
+}
+
+/** What is heard of a show, one thing at a time as its moment comes, so that one left half way is silent at once. */
+export type ShowSound = "bell" | "note" | "thump" | "low" | "tick" | "soul" | "rush";
+/**
+ * A sound in one of the bond's seven (Chi, 2027-01-01: 每個動作有自己的聲音).
+ * Asked for by a tap on its move: heard whether or not the interface's sounds
+ * are on, as its call is. `hz`: how high a bell or a note is; for a rush, how
+ * high the wind of its element goes.
+ */
+export function petShowSound(kind: ShowSound, hz = 880) {
   asked(() => {
-    for (let i = 0; i < 8; i += 1) {
-      const step = (Math.floor(seed / (i * i + 3)) + i * (seed % 3 + 1)) % 5;
-      // Home at the end.
-      const degree = (i === 7 ? 0 : step) + part * 2, hz = root * 2 ** (SCALE[degree] / 12);
-      const long = i === 3 || i === 7;
-      tone(hz, i * beat, long ? 0.62 : 0.4, part ? 0.012 : 0.022, "triangle", hz * (long ? 1.004 : 0.995));
-      tone(hz * 2, i * beat + 0.01, 0.26, part ? 0.003 : 0.006);
+    switch (kind) {
+      case "bell":
+        tone(hz, 0, 0.9, 0.026);
+        tone(hz * 2.01, 0.004, 0.42, 0.007);
+        tone(hz * 3.02, 0.004, 0.2, 0.003);
+        break;
+      case "note":
+        tone(hz, 0, 0.5, 0.026, "triangle", hz * 0.996);
+        tone(hz * 2, 0.01, 0.28, 0.007);
+        break;
+      case "thump":
+        tone(128, 0, 0.26, 0.09, "sine", 46);
+        sweep(420, 120, 0.16, 0.02);
+        break;
+      case "low": tone(196, 0, 0.7, 0.035, "sine", 98); break;
+      case "tick": tone(1480, 0, 0.05, 0.02, "triangle", 1100); break;
+      case "soul":
+        // Up and away, unsteadily.
+        for (let i = 0; i < 6; i += 1) tone(420 + i * 62 + (i % 2) * 46, i * 0.085, 0.14, 0.014);
+        break;
+      case "rush": sweep(hz * 0.35, hz, 0.62, 0.034); break;
     }
   });
-  for (let i = 0; i < 8; i += 1) times.push(i * beat * 1000);
-  return times;
 }
 
 /** One opening of a little one's mouth in its call: ms from the call's start. */

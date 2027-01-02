@@ -8,6 +8,7 @@ import { finerSkin } from "../skin";
 import { ball, tube, type V3 } from "../souls/foxShape";
 import { beads, sheet } from "../souls/insectShape";
 import { arm, BELLY, boltedRing, CORAL, dressOf, octoHead, rivet, suckers, TEAL, thickness, type Arm, type Dress } from "../souls/octoShape";
+import { asLimb } from "../souls/limbs";
 import { smoothly, stood, surfaceOf, veil } from "../souls/seaShape";
 import type { FormPiece } from "./crystal";
 import { calmFor } from "./eyes";
@@ -130,6 +131,8 @@ function buildYoung(): FormPiece {
   line.rotation.x = Math.atan2(tip[2], tip[1] + 0.04);
   const front = group(jumpRing(0.045, 0.011, d.brass), line, clasp, hinge, lid, low);
   finerSkin(front);
+  asLimb("hand", [arms[1].mesh, cups[1]], { up: [-0.9, 0, 0], root: "back" });
+  asLimb("far", [arms[0].mesh, cups[0]], { up: [-0.9, 0, 0], root: "back" });
   formLife(front, {
     seed: 130, head: face, up: UP, down: DOWN, tilt: 0.12, body: face.mantle, snore: [0.3, -0.3, 0.3],
     more: piece => f => {
@@ -177,6 +180,8 @@ function buildHugger(): FormPiece {
   const body = group(tube(main, [[0, 0.26, 0.04], [0, 0.14, 0.05], [0, 0.06, 0.04]], [0.12, 0.12, 0.13], 8, 12), ball(d.flesh(BELLY), [0, 0.12, 0.1], [0.085, 0.06, 0.06]));
   const front = group(...down, ...roots, body, face.face);
   finerSkin(front);
+  asLimb("hand", down[2], { up: [-1.3, 0, 0.1] });
+  asLimb("far", down[1], { up: [-1.3, 0, -0.1] });
   formLife(front, {
     seed: 131, head: face, up: UP, down: DOWN, tilt: 0.12, body: face.mantle,
     lights: [{ parent: face.look.head, at: [gemAt[0], gemAt[1], gemAt[2] + 0.1], colour: TEAL, size: 0.4, base: 0.4 }],
@@ -353,6 +358,8 @@ function buildGreatHug(): FormPiece {
   ), ...crownAt), [0, 1, -0.1], [0, 0.12, 1]));
   const front = group(halo, ...webs, ...roots, body, face.face);
   finerSkin(front);
+  asLimb("hand", roots[7], { up: [-0.3, 0, 1.15], root: "back" });
+  asLimb("far", roots[3], { up: [-0.3, 0, -1.15], root: "back" });
   formLife(front, {
     seed: 137, head: face, up: UP, down: DOWN, body,
     lights: [{ at: [0, 0.2, 0.5], colour: 0xb8fff0, size: 0.7, base: 0.65 }],

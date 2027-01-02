@@ -7,6 +7,7 @@ import { AMBER, BACK, bands, chamHead, changing, coiledTail, dressOf, GREEN, LIM
 import { Tendril } from "../souls/creatures";
 import { ball, tube, type V3 } from "../souls/foxShape";
 import { blush, curled, DEEP, laid, leaf, vine } from "../souls/leafShape";
+import { asLimb } from "../souls/limbs";
 import { TAU } from "../souls/soul";
 import { tubeClamp } from "../station33Outfit";
 import { calmFor } from "./eyes";
@@ -110,6 +111,8 @@ function buildYoung(): FormPiece {
 
   const front = group(branch, ...leaves, body, neck, ...hinds, ...hands, root, face.face);
   finerSkin(front);
+  asLimb("hand", hands[0], { up: [0, 0.75, -0.55], root: "own" });
+  asLimb("far", hands[1], { up: [-1.4, 0, 0], root: "own" });
   formLife(front, {
     seed: 14, head: face, up: UP, down: DOWN, tilt: 0.1, body: trunk, snore: [0.42, 0.5, 0.3],
     more: piece => {
@@ -175,6 +178,8 @@ function buildCamouflage(): FormPiece {
   tailRoot.rotation.set(-0.32, 0, Math.PI - 0.55);
   const front = group(body, ...legs, ...collarOf, clasp, tailRoot, face.face);
   finerSkin(front);
+  asLimb("hand", legs[0], { up: [-1.5, 0, 0.1] });
+  asLimb("far", legs[1], { up: [-1.3, 0, 0.5] });
   formLife(front, {
     seed: 81, head: face, up: UP, down: DOWN, tilt: 0.16, body, snore: [0.5, 0.4, 0.4],
     lights: [{ parent: face.look.head, at: [0, ty + 0.12, tz + 0.1], colour: 0xd8c8ff, size: 0.5, base: 0.45 }],
@@ -384,6 +389,8 @@ function buildRainbowGuardian(): FormPiece {
   face.look.head.add(...leafCrown(d, face, { long: 0.6, count: 7, gem: 0.056 }));
   const front = group(tail, body, ...legs, ...arms, face.face);
   finerSkin(front);
+  asLimb("hand", arms[1], { up: [-1.55, 0, 0.4] });
+  asLimb("far", arms[0], { up: [-1.55, 0, -0.4] });
   formLife(front, {
     seed: 87, head: face, up: UP, down: DOWN, body,
     lights: [{ at: [0, 0.27, 0.74], colour: 0xc8b8ff, size: 0.62, base: 0.34 }, { at: [0, 0.7, -0.3], colour: 0xa8f0e0, size: 1.5, base: 0.4 }],

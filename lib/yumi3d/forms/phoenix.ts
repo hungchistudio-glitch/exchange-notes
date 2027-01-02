@@ -7,6 +7,7 @@ import { finerSkin } from "../skin";
 import { beakMouth, birdFoot, feathers, foldedWing, hackles, openWing, trail } from "../souls/birdShape";
 import { ball, stroke, tube, type V3 } from "../souls/foxShape";
 import { COAT, COVERT, coatOf, crestOf, EMBER, FLAME, phoenixHead, quillsOf } from "../souls/phoenixLook";
+import { foldedPair } from "../souls/limbs";
 import { Motes } from "../souls/props";
 import { tubeClamp } from "../station33Outfit";
 import { phys, std } from "../outfitKit";
@@ -216,6 +217,7 @@ function buildPerched(): FormPiece {
     ...[-1, 0, 1].map(i => trail(front, quills, { length: 1.22 - Math.abs(i) * 0.12, width: 0.17, stops: FLAME, point: 0.3, eye: true, seed: i + 12, segments: 15 }, [-0.23, 0.14 + i * 0.014, -0.03 + i * 0.02], Math.PI / 2 + 0.72 + i * 0.26, 0.42 + i * 0.14, i * 1.6 + 2, { wave: 0.07 })),
   ];
   finerSkin(front);
+  foldedPair(folded[0], folded[1]);
   formLife(front, {
     seed: 171, head: face, up: UP, down: DOWN, tilt: 0.1, body, tails: [...tails, ...face.crest],
     lights: [{ at: [0.3, 0.42, 0.26], colour: EMBER, size: 0.24, base: 0.5 }],

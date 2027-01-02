@@ -24,6 +24,7 @@ import { ball, fox, HAIR, tube } from "./souls/foxShape";
 import { cloudStuff, lambDress, lambHead, lambLeg, ramHorn } from "./souls/lambShape";
 import { jade } from "./souls/leafShape";
 import { COAT, COVERT, coatOf, crestOf, FLAME, phoenixHead, quillsOf } from "./souls/phoenixLook";
+import { asArms, asLimb, asWings } from "./souls/limbs";
 import { Glow, Motes, Puffs, Ripple } from "./souls/props";
 import { surfaceOf } from "./souls/seaShape";
 import { bump, clamp01, hash, hold, mix, smooth, Spring, TAU } from "./souls/soul";
@@ -185,6 +186,9 @@ export function buildDragon(): THREE.Object3D {
   const dragon = group(body, ...arms, ...wings.map(w => w.mesh), tailAt, ...paws, face);
   dragon.position.y = Y;
   finerSkin(dragon);
+  asLimb("hand", [arms[1], paws[1]], { up: [-1.0, 0, 0.1], root: "back" });
+  asLimb("far", [arms[0], paws[0]], { up: [-1.0, 0, -0.1], root: "back" });
+  asWings(wings.map(one => one.mesh));
   return grows(alive(group(jumpRing(0.032, 0.01, brass()), nest(Y - 0.09, 0.128, -0.03, [-1.5, 1.5, Math.PI]), cup, dragon), piece => {
     const snore = new Snore(piece, face, [0.45, 0.4, 0.4], 0.24);
     const rings = [0, 1, 2].map(() => piece.bring(dragon, mesh(shapes.torus(1, 0.17, 5, 18), phys(0xffffff, { roughness: 1, transparent: true, opacity: 0.6, depthWrite: false }))));
@@ -269,6 +273,7 @@ export function buildPhoenix(): THREE.Object3D {
   roost.scale.setScalar(1.3);
   roost.position.y = -0.03;
   finerSkin(chick);
+  asWings(wings, [0, -0.5, 0.7]);
   return grows(alive(group(named("hatch-band", tubeClamp(brass(), 0.02)), roost), piece => {
     const embers = new Motes(piece, chick, 18, shapes.octahedron(0.009, 0), std(0xffb23c, 0, 0.4, { emissive: 0xff8a1c, emissiveIntensity: 1 }));
     const smoke = new Puffs(piece, cup.parent!, 7, 0x6f6a78, 0.3);
@@ -330,6 +335,7 @@ export function buildStarWhale(): THREE.Object3D {
   const fish = group(body.trunk, body.tail, ...body.fins, head.face);
   fish.rotation.y = -Math.PI / 2;
   head.face.rotation.y = 0.62;
+  fish.userData.lengthwise = true;
   const UP = [0, 0.02, 0] as const, DOWN = [0, -0.05, 0.02] as const;
   // The brightest of its stars, down its back.
   const lit = std(0xffffff, 0, 0.4, { emissive: 0xfff4cf, emissiveIntensity: 0.95 });
@@ -411,6 +417,8 @@ export function buildCloudLamb(): THREE.Object3D {
   const cloudy = cloudStuff(0xfafcff, { scale: 0.15 }), shade = cloudStuff(0xbccbea, { scale: 0.15 });
   const cloud = group(...([[-0.22, -0.22, 0.09, 0.1], [-0.1, -0.2, 0.12, 0.13], [0.04, -0.21, 0.13, 0.135], [0.17, -0.2, 0.11, 0.125], [0.28, -0.22, 0.08, 0.095], [-0.02, -0.27, 0.11, 0.11], [0.12, -0.27, 0.1, 0.11], [-0.15, -0.265, 0.1, 0.085], [0.23, -0.265, 0.09, 0.08]] as const).map(([x, y, z, r], i) => { const puff = mesh(shapes.sphere(r, 14, 10).deleteAttribute("uv"), i > 4 ? shade : cloudy, x, y, z); puff.scale.y = 0.72; return puff; }));
   const cup = group(eggShell("cup", 0.62), freckles("cup", 0.62)); cup.position.set(0.27, -0.12, 0.2); cup.rotation.set(0.35, 0, -0.5);
+  asLimb("hand", legs[0], { up: [-1.25, 0, -0.55], root: "own" });
+  asLimb("far", legs[1], { up: [-1.0, 0, -0.4], root: "own" });
   return grows(alive(group(cloud, lamb, cup), piece => {
     const root = cloud.parent!;
     const rain = new Motes(piece, root, 16, shapes.sphere(0.008, 8, 6), phys(0x7fc4f2, { roughness: 0.05, clearcoat: 1 }));
@@ -501,6 +509,7 @@ export function buildForestFawn(): THREE.Object3D {
   const cup = group(eggShell("cup", 0.5), freckles("cup", 0.5)); cup.position.set(0.15, -0.15, 0.02); cup.rotation.z = -0.55;
   const bail = mesh(shapes.torus(0.026, 0.008, 8, 20), gold, 0, R + 0.028, 0);
   pendant.add(hoop, ...leaves, opened, fawn, cup, bail);
+  asArms(hooves[1], hooves[0], [-1.35, 0, 0], 0.85);
   return grows(alive(group(fineChain(gold), pendant), piece => {
     const blooms = horned.tines.map(({ tip }, i) => { const one = piece.bring(look.head, sakura(0.1, petalOf, metal, { seed: i + 3 })); one.position.set(tip[0], tip[1], tip[2] + 0.03); return one; }).map(one => ({ one, spring: new Spring(0, 1.6, 0.42) }));
     const petals = new Motes(piece, pendant, 10, sakuraPetal(0.02, petalOf).geometry, petalOf);
@@ -572,6 +581,8 @@ export function buildAxolotl(): THREE.Object3D {
   perch.position.set(TUBE_RADIUS * 0.82, TUBE_FRONT * 0.42, 0);
   // On its own it is on level ground, facing the reader (outfit.ts, buildCreature).
   perch.userData.stands = 0;
+  asLimb("hand", hands[1], { up: [-1.1, 0, 0.2], root: "back" });
+  asLimb("far", hands[0], { up: [-1.1, 0, -0.2], root: "back" });
   return grows(alive(group(perch), piece => {
     const bubbles = new Motes(piece, all, 12, shapes.sphere(0.018, 11, 8), phys(0xeafaff, { roughness: 0.04, clearcoat: 1, transparent: true, opacity: 0.55, iridescence: 1 }));
     const drops = new Motes(piece, all, 8, shapes.sphere(0.009, 8, 6), phys(0x8fd2f6, { roughness: 0.05, clearcoat: 1 }));

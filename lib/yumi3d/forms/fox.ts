@@ -8,6 +8,7 @@ import { finerSkin } from "../skin";
 import { coatMaterial, lying } from "../skin/field";
 import type { Animal } from "../souls/creatures";
 import { ball, FLANK, FLANK_COLOURS, fox, foxFoot, foxHeadShape, HAIR, lock, stroke, tube, type FoxCoat, type FoxEyes, type V3 } from "../souls/foxShape";
+import { asArms, asLimb, rides, asWings } from "../souls/limbs";
 import { Glow, Motes } from "../souls/props";
 import { bump, greeting, hash, hold, smooth, Spring, TAU, type SoulFrame } from "../souls/soul";
 import { calmFor, type EyeStage } from "./eyes";
@@ -314,6 +315,8 @@ function buildKindleFox(): FormPiece {
   const lamp = paperLantern(0.135, paper, energy(0xe8501c, 0.95), metal, shell);
   const [tip] = tipsOf(kit, [one], () => lamp);
   tip.holder.rotation.z = 0;
+  asLimb("hand", raised, { up: [0.75, 0, 0.1], root: "own" });
+  asLimb("far", planted, { up: [-1.5, 0, 0], root: "own" });
   finerSkin(kit);
   kit.position.set(...SEAT);
   kit.scale.setScalar(KIT_SIZE);
@@ -404,6 +407,7 @@ function buildCrystalFox(): FormPiece {
     addTail(front, material, 1.0, foxBrush(0.142), [hx, hy - 0.04, hz - 0.08], 1.7, 0.75, 1.4, { lean: -0.35 }),
   ];
   const tips = tipsOf(front, tails, () => tipFire(0.082, grown, metal, 2));
+  asArms(paws[0], paws[1], [-1.3, 0, 0]);
   finerSkin(front);
   const parts: FoxParts = { look, mouth, face, up: UP, down: DOWN, tails, paws, body };
   withMore(foxSoul(parts, front, 13), piece => {
@@ -563,6 +567,7 @@ function buildFoxfireWarrior(): FormPiece {
   const material = brushOf([[0, DEEP], [0.42, RUST], [0.6, RUST], [0.7, CREAM], [1, 0xffffff]]);
   const tails = [0.72, 0, -0.72].map((turn, i) => addTail(front, material, 1.02, foxBrush(0.14), [turn * 0.05, 0.68, -0.15], turn, turn * 0.75, i * 1.1, { lean: -0.7 }));
   const tips = tipsOf(front, tails, () => tipFire(0.044, shell, metal, 4));
+  asArms(shieldArm, swordArm);
   finerSkin(front);
   const parts: FoxParts = { look, mouth, face, up: UP, down: DOWN, tails, paws: [], body };
   withMore(foxSoul(parts, front, 17), piece => {
@@ -618,9 +623,11 @@ function buildSkyFox(): FormPiece {
       const cut: V3 = [side * 0.188, -0.56, 0.325], heel: V3 = [side * 0.43 + 0.04, -0.97, 0.06];
       return [
         ball(coat, [side * 0.25, 0.08, 0.13], [0.19, 0.32, 0.24]),
-        tube(limb, [[side * 0.22, 0.08, 0.2], [side * 0.205, -0.2, 0.28], cut], [0.17, 0.125, 0.084], 10),
-        tube(sock, [cut, [side * 0.182, -0.78, 0.335], [side * 0.182, -0.95, 0.35]], [0.084, 0.07, 0.08], 8),
-        at(foxFoot(sock, 0.13, shell), side * 0.184, -0.99, 0.41),
+        ...asLimb(side > 0 ? "hand" : "far", [
+          tube(limb, [[side * 0.22, 0.08, 0.2], [side * 0.205, -0.2, 0.28], cut], [0.17, 0.125, 0.084], 10),
+          tube(sock, [cut, [side * 0.182, -0.78, 0.335], [side * 0.182, -0.95, 0.35]], [0.084, 0.07, 0.08], 8),
+          at(foxFoot(sock, 0.13, shell), side * 0.184, -0.99, 0.41),
+        ], { up: [-2.1, 0, side * 0.5], bend: [0.6, 0, 0] }),
         ball(coat, [side * 0.36 + 0.04, -0.62, -0.06], [0.22, 0.37, 0.39]),
         tube(sock, [heel, [side * 0.475 + 0.04, -1.0, 0.22], [side * 0.495 + 0.04, -1.0, 0.32]], [0.1, 0.085, 0.085], 8),
         turned(at(foxFoot(sock, 0.114, shell), side * 0.51 + 0.04, -1.0, 0.36), 0, side * 0.22),
@@ -642,6 +649,8 @@ function buildSkyFox(): FormPiece {
     ...[[0, 0.36, 0.044, 0], [0.066, 0.24, 0.032, -0.36], [-0.066, 0.24, 0.032, 0.36]].map(([x, h, r, lean], i) => turned(at(mesh(growthCut(r, h, i + side + 4), shell), x, 0.12 - Math.abs(x) * 0.4, 0.004), -0.2, 0, lean)),
   ), -0.12, side * 1.0, side * 0.06), side * 0.375, 0.25, 0.2));
   const bands = SIDES.flatMap(side => [at(collar(0.084, 0.05, metal, 12), side * 0.182, -0.84, 0.34), at(setGem(0.026, heart, metal, { sides: 6 }), side * 0.182, -0.812, 0.424)]);
+  rides("far", bands.slice(0, 2));
+  rides("hand", bands.slice(2));
   const body = group(...flesh, ...necklace, core, ...shoulders, ...bands);
   // Its head over her ring: a circlet and five spires of crystal, its markings lines of light.
   const { look, mouth, face, brow } = foxHead({ scale: 0.84, at: neck, stage: 4, ears: 0.64, ruff: 1.2, coat: sky, tips: 0xc9772a, light });
@@ -669,6 +678,7 @@ function buildSkyFox(): FormPiece {
     at(collar(0.034, 0.05, metal, 8), 0, -0.02, 0),
     at(mesh(bladeCut(0.34, [[0, 0.02], [0.2, 0.052], [0.55, 0.04], [0.82, 0.018]], 0.017), shell), 0, 0.02, 0),
   ));
+  asWings(wings);
   finerSkin(front);
   const flame = std(0xfff8ea, 0, 0.25, { emissive: FIRE, emissiveIntensity: 1.5, transparent: true, opacity: 0.92 });
   const parts: FoxParts = { look, mouth, face, up: UP, down: DOWN, tails, paws: [], body };

@@ -11,6 +11,7 @@ import { blossom, blush, curled, DEEP, JADE, laid, leaf, petal, vine } from "../
 import { type FormPiece } from "./crystal";
 import { bladeCut, collar, setGem } from "./jewels";
 import { at, behindForm, besideForm, formLife, ringForm, turned } from "./kit";
+import { foldedPair } from "../souls/limbs";
 
 /* =========================================================
    The hummingbird's forms (Chi, 2026-12-12): 噴射騎士 → 千翼守護.
@@ -100,6 +101,7 @@ function buildYoung(): FormPiece {
   const pin = mesh(shapes.cylinder(0.012, 0.012, 0.16, 8), d.metal, 0.12, -0.34, -0.06);
   pin.rotation.x = Math.PI / 2;
   const front = group(pin, stem, ...leaves, bloom, bird);
+  front.userData.lengthwise = true;
   finerSkin(bird);
   formLife(front, {
     seed: 120, head, up: UP, down: DOWN, tilt: 0.1, body, tails, snore: [0.4, 0.4, 0.3],
@@ -164,6 +166,7 @@ function buildPerched(): FormPiece {
     ...SIDES.map(side => trail(front, d.quills, { length: 1.12, width: 0.165, stops: STREAMER, point: 0.3, eye: true, seed: side + 12, segments: 14 }, [-0.19, 0.12, side * 0.02 - 0.01], Math.PI / 2 + 0.8 + side * 0.16, 0.5 + side * 0.2, side * 1.6 + 2, { wave: 0.07 })),
   ];
   finerSkin(front);
+  foldedPair(folded[0], folded[1]);
   formLife(front, {
     seed: 121, head: face, up: UP, down: DOWN, tilt: 0.1, body, tails,
     lights: [{ at: [0.22, 0.48, 0.26], colour: 0xff5a8c, size: 0.22, base: 0.45 }],

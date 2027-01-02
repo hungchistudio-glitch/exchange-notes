@@ -7,6 +7,7 @@ import { finerSkin } from "../skin";
 import { dressOf, fireflyHead, INK, LIGHT, RING, type Dress } from "../souls/fireflyLook";
 import { ball, tube, type V3 } from "../souls/foxShape";
 import { bead, beads, gauzeWing, insectLeg, scute, segments, sheet, wingCase } from "../souls/insectShape";
+import { asLimb } from "../souls/limbs";
 import { smooth, type SoulFrame } from "../souls/soul";
 import { calmFor } from "./eyes";
 import { energy, type FormPiece } from "./crystal";
@@ -143,6 +144,8 @@ function buildYoung(): FormPiece {
   fly.position.set(...at0);
   const front = group(jumpRing(0.032, 0.01, d.metal), mesh(handle, d.metal), moss, ...others, fly, glass, lip, ...twine);
   finerSkin(front);
+  asLimb("hand", arms[2], { up: [-0.7, 0, 0.75], root: "back" });
+  asLimb("far", arms[0], { up: [-0.7, 0, -0.75], root: "back" });
   formLife(front, {
     seed: 141, head: face, up: UP, down: DOWN, tilt: 0.14, body: chest, snore: [0.3, -0.1, 0.2],
     wings: wings.map(w => ({ ...w, amp: 0.16, speed: 3.2, joy: 0.5 })),
@@ -207,6 +210,8 @@ function buildQueen(): FormPiece {
   beetle.rotation.y = Math.PI / 2 - 0.2;
   const front = group(beetle);
   finerSkin(front);
+  asLimb("hand", legs[3], { up: [-1.1, 0, 0.2], root: "inner" });
+  asLimb("far", legs[0], { up: [-1.1, 0, -0.2], root: "inner" });
   formLife(front, {
     seed: 141, head: face, up: UP, down: DOWN, tilt: 0.1, body,
     wings: wings.map((pivot, i) => ({ pivot, side: i ? 1 : -1, amp: 0.1, speed: 0.7, joy: 0.3 })),
@@ -410,6 +415,8 @@ function buildConstellation(): FormPiece {
   });
   const front = group(body, hinge, face.face, ...cases, ...wings);
   finerSkin(front);
+  asLimb("hand", legs[3], { up: [-0.7, 0, 0.75], root: "back" });
+  asLimb("far", legs[0], { up: [-0.7, 0, -0.75], root: "back" });
   formLife(front, {
     seed: 147, head: face, up: UP, down: DOWN, body,
     wings: wings.map((pivot, i) => ({ pivot, side: i ? 1 : -1, amp: 0.08, speed: 0.45, joy: 0.28 })),

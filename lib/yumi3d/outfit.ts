@@ -29,6 +29,8 @@ import { Gathering, shake, tremor, type Ripe } from "./ripe";
 import { End } from "./souls/ends";
 import { friendsAmong, hasFriend, type Friendship } from "./souls/friends";
 import { MOVE_SECONDS, type Mood, type PetMove } from "./souls/moves";
+import type { Show } from "./souls/shows";
+import type { Sight } from "./souls/soul";
 import { hasSoul } from "./souls/registry";
 import { buildLivingSkin, isLivingSkin, LIVING_SKIN_IDS, type LivingSkin } from "./livingSkins";
 import {
@@ -2202,6 +2204,12 @@ export type OutfitRig = {
   greet(id: string): void;
   /** Does a move now, `after` so many seconds (souls/moves.ts); false if she does not wear it. */
   perform(id: string, move: PetMove, after?: number): boolean;
+  /** One of the bond's seven, played out in front of her (souls/shows.ts); false if she does not wear it or it is at one. */
+  play(id: string, show: Show): boolean;
+  /** The reader's hand in a show that waits for it, or the end of it (souls/soul.ts, guide). */
+  guide(id: string, what: { lift?: number | null; end?: boolean }): void;
+  /** What it is playing, and where in her frame; null for nothing. */
+  sight(id: string): Sight | null;
   /** What each has until it is helped, by what it is; whoever is not named has nothing. */
   setMoods(moods: Readonly<Record<string, Mood>>): void;
   /** A hand on it: how much it likes the place (0: the hand is gone), and where that is from the middle of its head, in its radius. */
@@ -2779,7 +2787,11 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
         }
       }
     }
-    for (const seat of shown) seat.step(dt, still);
+    // One of them performs: the others are out of its way for as long as that takes.
+    let performing: Worn | null = null;
+    for (const piece of worn.values()) if (piece.life?.sight) performing = piece;
+    const on = performing?.life?.sight?.standing.on ?? 0;
+    for (const seat of shown) { seat.away = performing && performing.seat !== seat ? Math.min(1, on * 1.25) : 0; seat.step(dt, still); }
   };
   /* Those ready to evolve (ripe.ts), by what they are: trembling where they
      are, their element's light at their feet. */
@@ -3341,6 +3353,20 @@ export function createOutfitRig(parts: OutfitRigParts): OutfitRig {
       asked.push({ id, move, at: motionTime + after });
       lively(after + MOVE_SECONDS[move] + 0.4);
       return true;
+    },
+
+    play(id, show) {
+      for (const piece of worn.values()) if (piece.id === id) return piece.life?.play(show, model) ?? false;
+      return false;
+    },
+
+    guide(id, what) {
+      for (const piece of worn.values()) if (piece.id === id) piece.life?.guide(what);
+    },
+
+    sight(id) {
+      for (const piece of worn.values()) if (piece.id === id) return piece.life?.sight ?? null;
+      return null;
     },
 
     setMoods(next) {

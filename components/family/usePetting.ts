@@ -34,7 +34,6 @@ const MIDDLE: Readonly<Record<Spot, readonly [number, number]>> = {
   crown: [0, -0.66], ear: [0.72, -0.62], nose: [0, 0.06], cheek: [0.66, 0.08], chin: [0, 0.72], chest: [0, 1.3],
 };
 
-const STAR = "M12 1.5 14.2 9.8 22.5 12 14.2 14.2 12 22.5 9.8 14.2 1.5 12 9.8 9.8Z";
 const drawn = (d: string) => {
   const one = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   one.setAttribute("viewBox", "0 0 24 24");
@@ -43,26 +42,6 @@ const drawn = (d: string) => {
   one.append(path);
   return one;
 };
-/** The last move the bond teaches: stars thrown out from the whole of it, falling slowly. */
-export function scatterStars(into: HTMLElement | null, x: number, y: number, r: number, still: boolean) {
-  if (!into?.animate) return;
-  for (let i = 0; i < 26; i += 1) {
-    const one = drawn(STAR), size = 9 + ((i * 7) % 15), a = -Math.PI / 2 + ((i + 0.5) / 26 - 0.5) * 4.6, far = r * (1.1 + ((i * 13) % 10) / 9);
-    one.dataset.star = "";
-    one.style.cssText = `left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px`;
-    into.append(one);
-    const toX = Math.cos(a) * far * 1.25, toY = Math.sin(a) * far;
-    const flight = still
-      ? one.animate([{ transform: `translate(${toX}px, ${toY}px)`, opacity: 0 }, { transform: `translate(${toX}px, ${toY}px)`, opacity: 1, offset: 0.3 }, { transform: `translate(${toX}px, ${toY}px)`, opacity: 0 }], { duration: 1400 })
-      : one.animate([
-        { transform: "translate(0, 0) scale(0.2) rotate(0deg)", opacity: 0 },
-        { transform: `translate(${toX * 0.8}px, ${toY * 0.85}px) scale(1.1) rotate(70deg)`, opacity: 1, offset: 0.24 },
-        { transform: `translate(${toX}px, ${toY}px) scale(0.9) rotate(110deg)`, opacity: 1, offset: 0.5 },
-        { transform: `translate(${toX * 1.06}px, ${toY + r * 0.9}px) scale(0.3) rotate(190deg)`, opacity: 0 },
-      ], { duration: 1900 + ((i * 97) % 700), easing: "cubic-bezier(0.16, 0.8, 0.4, 1)", fill: "backwards" });
-    flight.onfinish = flight.oncancel = () => one.remove();
-  }
-}
 
 /** Glad to see someone: a handful of hearts from over it. */
 export function throwHearts(into: HTMLElement | null, x: number, y: number, r: number, still: boolean) {

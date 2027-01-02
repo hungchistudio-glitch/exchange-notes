@@ -9,17 +9,16 @@ import type { LanguageCode } from "@/lib/languages";
 import useTranslation from "@/hooks/i18n/useTranslation";
 import useReducedMotion from "@/hooks/useReducedMotion";
 import { fill, plural } from "@/lib/i18n/format";
-import { littleOnes } from "@/lib/shop/besideHer";
 import { shopItem, type YumiOutfit } from "@/lib/shop/catalog";
+import { constellationIds, foundConstellations } from "@/lib/shop/constellations";
 import { isLittleOne, sentence } from "@/lib/shop/companionCollection";
 import { formOf, useFamily } from "@/lib/shop/family";
 import { formName } from "@/lib/shop/formNames";
 import { daysTogether, growthOf, GROWS_AT, LAST_STAGE, REVIEWS_A_WORD, stageFrom, stageOf, wordsToGrow } from "@/lib/shop/growth";
 import { ELEMENT_ACCENT, ELEMENT_DAY, elementOf } from "@/lib/shop/elements";
 import { bondLevel, careFor, careOf, getCare, movesOf, today, useCalled, useCare, type CareKind, type Move } from "@/lib/shop/petCare";
-import { seedOf, SITUATION, useDayThing } from "@/lib/shop/petSituations";
-import { petVoice } from "@/lib/shop/petVoices";
-import { interfaceSounds, petCall, petSong } from "@/lib/sound/interfaceSounds";
+import { SITUATION, useDayThing } from "@/lib/shop/petSituations";
+import { interfaceSounds, wakeForPetVoice } from "@/lib/sound/interfaceSounds";
 import type { YumiSceneHandle } from "@/lib/yumi3d/scene";
 import { loadSkin } from "@/lib/yumi3d/skin/baked";
 
@@ -28,11 +27,14 @@ import { PetBubble } from "./PetBubble";
 import PiecePicture from "./PiecePicture";
 import { Favor, PetDoors } from "./PetDoors";
 import { DiaryKey, PetHandbook, PetWish } from "./PetWords";
-import { scatterStars, usePetting } from "./usePetting";
+import { roomFor } from "./show/room";
+import { usePetting } from "./usePetting";
 import care from "./PetCare.module.css";
 import styles from "./Family.module.css";
 
 const PetMoves = lazy(() => import("./PetMoves"));
+const fetchShow = () => import("./show/PetShow");
+const PetShow = lazy(fetchShow);
 const PetName = lazy(() => import("./PetName"));
 const PetHelp = lazy(() => import("./PetHelp"));
 const PostcardBook = lazy(() => import("./PostcardBook"));
@@ -61,6 +63,11 @@ const PostcardBook = lazy(() => import("./PostcardBook"));
    word waits (`attendPiece`, `lookAt` its own middle); a hop when a word
    comes back or is kept; and a word not remembered flies into it, kept
    (`tuck`).
+
+   Its moves (Chi, 2027-01-01: 1A 2A 3B 4A 5A 6A 7A) are shows: the card folds
+   away, the camera goes back to the whole of it and Yumi steps aside, and
+   the light, the words and the sounds are PetShow's (show/). One at a time;
+   while one is on, a finger on the picture is for that and nothing else.
 
    Looking after it (Chi, 2026-12-31): the day's small thing is at the top of
    its card until it is done, and its moves, its name and a hand with that
@@ -122,6 +129,11 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve, he
   const [view, setView] = useState<"all" | "moves" | "name" | "help">(helping && dayThing ? "help" : "all");
   const [helpKind, setHelpKind] = useState(helping && dayThing ? dayThing.kind : null);
   const [cards, setCards] = useState(false);
+  /* What it is performing (`still`: one picture of it), and a move just learned, to be shown as soon as nothing is in the way. */
+  const [show, setShow] = useState<{ move: Move; still: boolean; at: { x: number; y: number; r: number }; n: number } | null>(null);
+  const [learned, setLearned] = useState<Move | null>(null);
+  const [behind, setBehind] = useState<HTMLDivElement | null>(null);
+  const cameFrom = useRef<HTMLElement | null>(null);
   const [told, setTold] = useState<{ text: string; hint: boolean; n: number } | null>(null);
   const [careLayer, setCareLayer] = useState<HTMLDivElement | null>(null);
   const heartsRef = useRef<HTMLDivElement>(null);
@@ -231,6 +243,8 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve, he
     return () => cancelAnimationFrame(frame);
   }, [leaving]);
 
+  // Its moves are open: what they are played with is here before one is asked for.
+  useEffect(() => { if (view === "moves") void fetchShow().catch(() => {}); }, [view]);
   /* One thing on the card at a time; the way back from it is the key it came from. */
   const viewRef = useRef(view);
   useEffect(() => {
@@ -242,9 +256,6 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve, he
   // ------------------------------------------------ looked after
   const shownItem = shopItem(shown), petCopy = t.petCare;
   const called = shownItem ? callIt(shownItem, language) : "";
-  const later = useRef<number[]>([]);
-  const soon = useCallback((what: () => void, ms: number) => { later.current.push(window.setTimeout(what, ms)); }, []);
-  useEffect(() => { const timers = later; return () => { for (const timer of timers.current.splice(0)) window.clearTimeout(timer); }; }, [shown]);
   const tell = useCallback((text: string, hint = false) => setTold(now => ({ text, hint, n: (now?.n ?? 0) + 1 })), []);
   const toldOne = told?.n;
   useEffect(() => {
@@ -253,25 +264,45 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve, he
     return () => window.clearTimeout(timer);
   }, [toldOne]);
 
-  /** One of the moves it has learned, with its sound; those beside it join in when it sings. */
+  const showRef = useRef(show), starting = useRef(false);
+  /** One of the moves it has learned, from its beginning to its end; a second is not begun over the first. */
   const perform = useCallback((move: Move) => {
-    const handle = lentRef.current?.handle, voice = petVoice(shown);
-    handle?.performPiece?.(shown, move);
-    if (move === "sing") {
-      const notes = petSong(voice?.pitch ?? 1.2, seedOf(shown));
-      notes.forEach((at, i) => soon(() => lentRef.current?.handle.speakPiece?.(shown, i % 2 ? 0.22 : 0.34, SINGS), at));
-      soon(() => lentRef.current?.handle.speakPiece?.(shown, 0, null), 5_000);
-      littleOnes(outfit).filter(id => id !== shown).slice(0, 2).forEach((id, i) => {
-        handle?.performPiece?.(id, "sing", 0.06 * (i + 1));
-        petSong(petVoice(id)?.pitch ?? 1.2, seedOf(shown), i + 1);
-      });
-    } else if (voice) petCall(voice.call);
-    if (move === "stars") soon(() => {
-      const head = lentRef.current?.handle.mouthOf?.(shown);
-      if (head) scatterStars(heartsRef.current, head.hx, head.hy, head.r, reducedMotion);
-      interfaceSounds.reward();
-    }, 1_050);
-  }, [shown, outfit, reducedMotion, soon]);
+    if (showRef.current || starting.current) return;
+    starting.current = true;
+    wakeForPetVoice();
+    const begin = (lit: boolean) => {
+      starting.current = false;
+      const handle = lentRef.current?.handle, slot = slotRef.current;
+      if (!handle || !slot || showRef.current) return;
+      // Its light could not be fetched (no signal, the first time): it does the small one it has always done.
+      if (!lit) { handle.performPiece?.(shown, move); return; }
+      const plays = handle.playShow?.(shown, move, roomFor(move, slot.clientWidth, slot.clientHeight)) ?? false;
+      if (!plays && handle.still) handle.performPiece?.(shown, move);
+      cameFrom.current = document.activeElement as HTMLElement | null;
+      setTold(null);
+      setShow(now => ({ move, still: !plays, at: place(slot.clientWidth, slot.clientHeight, probeRef.current), n: (now?.n ?? 0) + 1 }));
+    };
+    fetchShow().then(() => begin(true), () => begin(false));
+  }, [shown]);
+  useEffect(() => {
+    const was = showRef.current;
+    showRef.current = show;
+    // Back to the key it was asked for by, now that the card is no longer inert.
+    if (was && !show && cameFrom.current?.isConnected) cameFrom.current.focus({ preventScroll: true });
+  }, [show]);
+  const shownOut = (whole: boolean) => {
+    setShow(null);
+    if (!whole || show?.move !== "stars") return;
+    const pets = getCare().pets, found = foundConstellations(Object.fromEntries(Object.entries(pets).map(([id, one]) => [id, one.bond])));
+    if (found.includes(shown)) tell(sentence(fill(petCopy.skyLit, { name: called, found: found.length.toLocaleString(locale), total: constellationIds().length.toLocaleString(locale) })));
+  };
+  // Just learned: shown once what the reader is in the middle of (a word to keep, a postcard) is done with.
+  const mayShow = !!learned && view !== "help" && !cards && !book && !show && !leaving;
+  useEffect(() => {
+    if (!mayShow || !learned) return;
+    const timer = window.setTimeout(() => { setLearned(null); perform(learned); }, 1_900);
+    return () => window.clearTimeout(timer);
+  }, [mayShow, learned, perform]);
 
   /** Something done for it: said if the two are closer for it, and a move that comes with that is shown at once. */
   const grewCloser = useCallback((before: number, line: string) => {
@@ -281,8 +312,8 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve, he
     const move = movesOf(now)[level - 1];
     tell(sentence(fill(petCopy.learned, { name: called, move: petCopy.moves[move] })));
     interfaceSounds.reward();
-    soon(() => perform(move), 1_500);
-  }, [shown, called, petCopy, perform, soon, tell]);
+    setLearned(move);
+  }, [shown, called, petCopy, tell]);
   const cared = useCallback((kind: CareKind, detail = "") => {
     if (!getCare().known) return;
     const { bond, spots } = careOf(getCare(), shown);
@@ -317,7 +348,7 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve, he
       if (event.defaultPrevented || document.querySelector("[data-postcards]")) return;
       if (event.key === "Escape") { event.preventDefault(); if (viewRef.current === "all") setLeaving(true); else setView("all"); return; }
       if (event.key !== "Tab" || !dialogRef.current) return;
-      const within = dialogRef.current.querySelector<HTMLElement>("[data-book]") ?? dialogRef.current;
+      const within = dialogRef.current.querySelector<HTMLElement>("[data-book], [data-pet-show]") ?? dialogRef.current;
       const stops = [...within.querySelectorAll<HTMLElement>("button:not(:disabled), a[href], input")];
       if (!stops.length) return;
       const first = stops[0], last = stops[stops.length - 1];
@@ -457,6 +488,8 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve, he
     setKeptHere(now => now?.id === item.id ? { ...now, count: now.count + 1 } : { id: item.id, base: growthOf(one), count: 1 });
   };
   const closeBook = () => setBook(false);
+  /* Its sounds are made ready in this tap: a phone starts them only in one, and making them took a third of a second, which fell on the moment the reader's finger met its hand. */
+  const openMoves = () => { wakeForPetVoice(); setView("moves"); };
 
   return createPortal(
     <div
@@ -470,6 +503,7 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve, he
       data-piece-close-up={item.id}
     >
       <div className={styles.ground} aria-hidden="true" />
+      <div ref={setBehind} aria-hidden="true" />
       <div ref={slotRef} className={styles.canvasSlot} aria-hidden="true" />
       <div ref={probeRef} className={styles.probe} aria-hidden="true" />
       <div className={styles.surface} inert={book} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={() => { if (!drag.current) restLook(); }} />
@@ -478,6 +512,23 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve, he
           {Array.from({ length: 9 }, (_, i) => <i key={i} style={{ "--i": i } as CSSProperties} />)}
         </span>
       )}
+      {one && show && !leaving && (
+        <Suspense fallback={null}>
+          <PetShow
+            key={show.n}
+            move={show.move}
+            pet={item.id}
+            name={called}
+            still={show.still}
+            at={show.at}
+            behind={behind}
+            sight={() => lentRef.current?.handle.showSight?.(item.id) ?? null}
+            guide={what => lentRef.current?.handle.guideShow?.(item.id, what)}
+            onBeat={strength => lentRef.current?.handle.speakPiece?.(item.id, strength, strength ? SINGS : null)}
+            onEnd={shownOut}
+          />
+        </Suspense>
+      )}
       <button ref={closeRef} type="button" className={styles.leave} inert={book} aria-label={copy.back} onClick={() => setLeaving(true)}>
         <X size={20} strokeWidth={2} aria-hidden="true" />
       </button>
@@ -485,8 +536,8 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve, he
       <div ref={heartsRef} className={`${care.layer} ${care.hearts}`} aria-hidden="true" />
       <div ref={setCareLayer} className={care.layer} />
       <div className={styles.foot}>
-        {told && !leaving && !book && <p key={`told:${told.n}`} className={care.told} data-hint={told.hint || undefined} role="status">{told.text}</p>}
-        <div className={styles.panel} inert={book || cards}>
+        {told && !leaving && !book && !show && <p key={`told:${told.n}`} className={care.told} data-hint={told.hint || undefined} role="status">{told.text}</p>}
+        <div className={styles.panel} data-away={show ? "true" : undefined} inert={book || cards || !!show}>
           {/* A little one is called what its form is (Chi, 2026-12-13: 形態名稱), or by the name it was given (2026-12-31). */}
           <div className={showing === "all" ? care.titled : "sr-only"}>
             <h2 id={nameId} className={styles.name} key={`${item.id}@${one ? shownStage : 0}:${ownName ?? ""}`}>{one ? ownName ?? formName(item.id, shownStage, language) : item.names[language]}</h2>
@@ -498,7 +549,7 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve, he
           </div>
           {one && showing !== "all" ? (
             <Suspense fallback={null}>
-              {showing === "moves" && <PetMoves care={careOf(keeps, item.id)} onPerform={perform} onStroke={petting.byItself} onBack={() => setView("all")} />}
+              {showing === "moves" && <PetMoves pet={item.id} care={careOf(keeps, item.id)} onPerform={perform} onStroke={petting.byItself} onBack={() => setView("all")} />}
               {showing === "name" && (
                 <PetName pet={item.id} name={ownName} onBack={() => setView("all")} onNamed={name => {
                   setView("all");
@@ -577,7 +628,7 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve, he
               />
               <PetWish key={`wish:${item.id}`} pet={item.id} stage={stage} name={called} growth={growLine} onSyllable={(strength, mouth) => lentRef.current?.handle.speakPiece?.(item.id, strength, mouth)} onGlad={glad} onKept={kept} />
               {keeps.known
-                ? <PetDoors key={`doors:${item.id}`} pet={item.id} diaryOpen={book} diaryRef={diaryKeyRef} movesRef={movesKeyRef} onMoves={() => setView("moves")} onCards={openCards} onDiary={() => setBook(true)} />
+                ? <PetDoors key={`doors:${item.id}`} pet={item.id} diaryOpen={book} diaryRef={diaryKeyRef} movesRef={movesKeyRef} onMoves={openMoves} onCards={openCards} onDiary={() => setBook(true)} />
                 : <DiaryKey ref={diaryKeyRef} key={`diary:${item.id}`} pet={item.id} open={book} onOpen={() => setBook(true)} />}
             </>
           ) : <p className={styles.hint}>{sentence(copy.lookHint)}</p>}
@@ -585,7 +636,7 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve, he
             <ul className={styles.pieces} aria-label={copy.pieces}>
               {pieces.map(id => (
                 <li key={id}>
-                  <button ref={id === shown ? shownKeyRef : undefined} type="button" aria-pressed={id === shown} aria-label={shopItem(id)!.names[language]} onClick={() => { setShown(id); setTold(null); }}>
+                  <button ref={id === shown ? shownKeyRef : undefined} type="button" aria-pressed={id === shown} aria-label={shopItem(id)!.names[language]} onClick={() => { setShown(id); setTold(null); setLearned(null); }}>
                     <PiecePicture id={id} />
                   </button>
                 </li>
@@ -599,7 +650,7 @@ export default function PieceCloseUp({ piece, outfit, lend, onGone, onEvolve, he
           id={item.id}
           stage={shownStage}
           mouthOf={id => lentRef.current?.handle.mouthOf?.(id) ?? null}
-          hidden={book || leaving}
+          hidden={book || leaving || !!show}
         />
       )}
       {cards && <Suspense fallback={null}><PostcardBook onClose={closeCards} /></Suspense>}

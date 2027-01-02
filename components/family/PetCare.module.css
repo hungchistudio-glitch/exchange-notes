@@ -22,7 +22,6 @@
   filter: drop-shadow(0 3px 5px #0d1b2e38);
 }
 .hearts > svg[data-love] { fill: var(--f-accent); }
-.hearts > svg[data-star] { filter: drop-shadow(0 0 7px var(--f-glow)); }
 
 /* One short line under it: closer, a move learned, a place found. */
 .told {
@@ -184,11 +183,25 @@
   color: var(--f-accent);
   font: inherit;
 }
-.moves span { color: var(--f-ink); font-size: 0.8125rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; }
+.moves span { color: var(--f-ink); font-size: 0.8125rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; text-wrap: balance; }
 .moves small { color: var(--f-muted); font-size: 0.6875rem; line-height: 1.25; }
 .moves button:disabled { border-color: transparent; background: var(--f-well); color: var(--f-muted); }
 .moves button:disabled span { color: var(--f-muted); font-weight: 500; }
 @container closeup (max-width: 21rem) { .moves { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* The constellations found: night, in either mode. */
+.skies { display: grid; justify-items: center; gap: 6px; width: 100%; }
+.skies div { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.skies svg {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 30%, #23305f 0%, #121a3c 70%);
+  fill: #dbe8ff;
+  opacity: 0.86;
+}
+.skies svg[data-lit] { opacity: 1; outline: 2px solid var(--f-accent); outline-offset: 1px; }
+.skies polyline { fill: none; stroke: #9db9f5; stroke-width: 0.045; stroke-linejoin: round; stroke-linecap: round; }
 
 /* Just hatched, on the reveal's dark card (NameNew.tsx). */
 .naming {

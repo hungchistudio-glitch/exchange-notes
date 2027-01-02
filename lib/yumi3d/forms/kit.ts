@@ -4,6 +4,7 @@ import { alive, drowse, Mouth, Snore } from "../companions";
 import { group } from "../outfitKit";
 import { Tendril, type Animal } from "../souls/creatures";
 import { Glow, Motes } from "../souls/props";
+import { asArms, asWings } from "../souls/limbs";
 import { greeting, hash, Spring, TAU, type SoulFrame } from "../souls/soul";
 import {
   behindAt,
@@ -222,6 +223,10 @@ export function formLife(front: THREE.Object3D, life: FormLife) {
      (souls/creatures.ts, animal), and souls/ends.ts frames from that, a
      little below it to take in the chest: never from what the head wears. */
   life.head.look.head.userData.closeLook = SKULL;
+  // A knight gives the hand its shield is on: the other has a weapon in it.
+  if (life.shieldArm) asArms(life.shieldArm, life.swordArm);
+  if (life.wings) asWings(life.wings.map(one => one.pivot));
+  else if (life.beats) asWings(life.beats.map(one => one.pivot));
   return alive(front, piece => {
     const snore = life.snore ? new Snore(piece, face, life.snore, 0.2) : null;
     const tails = life.tails ?? [];

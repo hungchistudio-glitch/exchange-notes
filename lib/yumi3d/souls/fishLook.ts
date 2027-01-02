@@ -5,6 +5,7 @@ import { gold } from "../forms/jewels";
 import type { Head } from "../forms/kit";
 import { group, phys, std } from "../outfitKit";
 
+import { asLimb } from "./limbs";
 import type { SoulFrame } from "./soul";
 import { barbel, fishHeadShape, veilTail, type FishHead, type Fins } from "./fishShape";
 import { ball, tube, type FoxEyes, type V3 } from "./foxShape";
@@ -96,6 +97,9 @@ export function goldfish(stage: 0 | 1 | 2, d: Dress, o: { turn?: number; veil?: 
     one.position.set(-0.1, -0.22, side * 0.07);
     return one;
   });
+  // (The fin it swims with on the side it shows is its hand.)
+  asLimb("hand", fins[1], { up: [-1.15, 0, 0.35], root: "own" });
+  asLimb("far", fins[0], { up: [1.15, 0, 0.35], root: "own" });
   const whole = group(body, head.face, tail, dorsal, ...fins, ...under);
   return {
     group: whole, head, body, tail,
