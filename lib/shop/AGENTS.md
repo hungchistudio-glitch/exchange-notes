@@ -278,8 +278,12 @@
 - **The shop's scroll** (Chi, 2026-12-15: 目前很卡，像是主頁商店頁). In
   WebKit, an iPhone's engine, a flick went at fourteen frames a second:
   - A shelf with `content-visibility: auto` was laid out as it came in, all of
-    it in one frame. `components/shop/useLaidShelves.ts` lays them out one at
-    a time once the page is in and nobody is scrolling (`data-laid`).
+    it in one frame. `components/shop/useLaidShelves.ts` lays them out a few
+    at a time from the moment there are pieces, behind the doors, and never while
+    somebody scrolls. It only asks where a shelf's first piece is: made visible
+    for good (`data-laid`, until 2027-01-01) they were all the browser's to
+    carry at every scroll. Measure the day's second visit too, with
+    `exchange-notes:shop-doors-day` already today's: its way in is the short one.
   - A sealed piece's outline was a CSS filter over its picture, dozens at
     once. They are pictures of their own now, `public/shop-thumbs/sealed/`,
     from `sealedPicture(id, night)`, written by
@@ -288,3 +292,14 @@
     shelf.
   - What a flick goes past is simply there (`isFlying` in `scrollQuiet.ts`,
     `data-revealed="flown"`): no reveal and no fade-in is played for it.
+- **The shop is drawn by parts** (Chi, 2027-01-01: 檢查卡頓的原因). The shop is
+  one component with a good deal of state, and each change of it drew its two
+  hundred cards again, in one task: the doors being over is such a change, and
+  the finger that begins to scroll is what ends them. A card is a component of
+  its own (`ShopCard.tsx`, `ShopCard` and `SealedCard`) that is drawn again only
+  when what it shows changes: give it values, never a function or an object made
+  while the shop is drawn; what it does when touched is `CardActs`, one object
+  for as long as the shop is open. The doors measure only the pieces of the
+  shelves on the screen (`piecesInSight`, `BoutiqueEntrance.tsx`): asking where a
+  piece of another is lays that shelf out on the spot, and seventeen at a stroke
+  held them for seven tenths of a second on a slow phone. `tests/shopBoutiqueEntrance.test.tsx`.

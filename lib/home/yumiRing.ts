@@ -46,3 +46,41 @@ export function getYumiRingState(): YumiRingState {
 export function getServerYumiRingState(): YumiRingState {
   return "pending";
 }
+
+/* =========================================================
+   Where Yumi is on the Standard home, for what stands round her
+
+   The ring overlay knows, every frame, where her eye is; the two orbits
+   follow it, and a capsule let go asks for it. It used to be two custom
+   properties on the home's stage. A custom property is inherited, so each
+   whole pixel she breathed had the browser work out the styles of all 380
+   elements under the stage again, seventeen times a second, for the two
+   that read it: half of the home's work at rest on a slow phone (Chi,
+   2027-01-01: 檢查卡頓的原因). Written on the orbits themselves, it is two
+   transforms and nothing else.
+   ========================================================= */
+
+type Place = { x: number; y: number };
+
+const places = new WeakMap<HTMLElement, Place>();
+const orbits = new WeakMap<HTMLElement, HTMLElement[]>();
+
+/** Her eye is at `x`, `y` of the window. Written only when a whole pixel changes, or what follows it is new. */
+export function placeYumi(stage: HTMLElement, x: number, y: number) {
+  let round = orbits.get(stage);
+  const known = !!round?.length && round.every(orbit => orbit.isConnected);
+  if (!known || !round) {
+    round = Array.from(stage.querySelectorAll<HTMLElement>("[data-yumi-orbit]"));
+    orbits.set(stage, round);
+  }
+  const at = { x: Math.round(x), y: Math.round(y) };
+  const last = places.get(stage);
+  if (known && last && last.x === at.x && last.y === at.y) return;
+  places.set(stage, at);
+  for (const orbit of round) orbit.style.transform = `translate(${at.x}px, ${at.y}px)`;
+}
+
+/** Where it was last, or null before her first frame. */
+export function yumiPlace(stage: HTMLElement | null | undefined): Place | null {
+  return (stage && places.get(stage)) ?? null;
+}

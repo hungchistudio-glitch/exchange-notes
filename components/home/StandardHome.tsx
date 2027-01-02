@@ -71,8 +71,8 @@ import styles from "./StandardHome.module.css";
 export function HomeOrbits() {
   return (
     <>
-      <span className={styles.orbit} aria-hidden="true"><i /></span>
-      <span className={`${styles.orbit} ${styles.orbitInner}`} aria-hidden="true"><i /></span>
+      <span className={styles.orbit} data-yumi-orbit="" aria-hidden="true"><i /></span>
+      <span className={`${styles.orbit} ${styles.orbitInner}`} data-yumi-orbit="" aria-hidden="true"><i /></span>
     </>
   );
 }

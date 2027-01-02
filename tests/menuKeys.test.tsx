@@ -15,7 +15,7 @@ import type { VocabularyItem } from "@/lib/types/app";
    (Chi, 2026-12-29).
    ========================================================= */
 
-vi.mock("@/hooks/usePhonetics", () => ({ default: () => () => undefined }));
+vi.mock("@/hooks/usePhonetics", () => ({ default: () => () => undefined, askForPhonetics: () => {} }));
 
 const press = (key: string) => fireEvent.keyDown(document.activeElement ?? document.body, { key });
 

@@ -65,6 +65,10 @@ export type CapsuleField = {
   /** The home's light (lib/home/sunlight.ts): where shadows fall, and their ink. */
   setLight(light: { x: number; z: number; ink: number; strength: number }): void;
   resize(): void;
+  /** Off the page for a while (lib/yumi3d/sceneCache.ts); `resize` once it is back. */
+  rest(): void;
+  /** The phone has taken its picture back for good. */
+  lost(): boolean;
   dispose(): void;
 };
 
@@ -704,6 +708,16 @@ export function createCapsuleField(
     },
 
     resize,
+
+    /* Off the page: nobody in it, and nothing held for the picture. The next
+       `resize` gives it back its size. */
+    rest() {
+      capsules.clear();
+      width = height = 0;
+      renderer.setSize(1, 1, false);
+    },
+
+    lost: () => renderer.getContext().isContextLost(),
 
     dispose() {
       disposed = true;

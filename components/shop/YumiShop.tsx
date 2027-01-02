@@ -3,7 +3,7 @@
 import { TitleText } from "@/components/foundation/layout/PageTitle";
 import {
   ArrowLeft, AudioLines, Badge, BookmarkPlus, Check, ChevronRight, Columns2, Crown, Diamond, Egg, Eye, Gem, Glasses, Globe, KeyRound, Layers,
-  LayoutGrid, Lock, Microscope, Moon, Palette, Ribbon, Search, SlidersHorizontal, Smile, Sparkle, Sun, X, type LucideIcon,
+  LayoutGrid, Microscope, Moon, Palette, Ribbon, Search, SlidersHorizontal, Smile, Sparkle, Sun, X, type LucideIcon,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -32,12 +32,10 @@ import {
 import { COLLECTION03_COPY, type ShopCollection } from "@/lib/shop/collection03Presentation";
 import EggShade from "@/components/family/EggShade";
 import { listenToEgg } from "@/lib/sound/interfaceSounds";
-import { JOURNEY_GIFT } from "@/lib/journey/gift";
-import { EGG_ID, HATCHLING_ITEMS, eggNeeds, hatchlingItem, isHatchling } from "@/lib/shop/companionCollection";
+import { EGG_ID, HATCHLING_ITEMS, eggNeeds, hatchlingItem } from "@/lib/shop/companionCollection";
 import {
   SHOP_DEPARTMENTS,
   browseShop,
-  collectionOf,
   departmentFor,
   isNewArrival,
   outfitToKeep,
@@ -66,10 +64,8 @@ import {
   type ShopFilters,
 } from "@/lib/shop/filters";
 import {
-  LIVING_FAMILY_MARKS,
   LIVING_FAMILY_NAMES,
   isLivingSkinItem,
-  livingSkinCode,
   livingSkinFamily,
 } from "@/lib/shop/livingSkinCollection";
 import { keepShopView, readShopView } from "@/lib/shop/rememberedView";
@@ -80,11 +76,9 @@ import {
   ENERGY_PER_USD,
   SUPPLY_PACKS_USD,
 } from "@/lib/shop/energy";
-import { MYTHIC_ITEMS, isMythic } from "@/lib/shop/mythicCollection";
-import { NIGHTSCALE_ITEMS, isNightscale, nightscaleItem } from "@/lib/shop/nightscaleCollection";
-import { STARWEAVER_ITEMS, isStarweaver, starweaverItem } from "@/lib/shop/starweaverCollection";
-import { movesPlainly } from "@/lib/shop/livingPieces";
-import { hasSoul } from "@/lib/shop/soulPieces";
+import { MYTHIC_ITEMS } from "@/lib/shop/mythicCollection";
+import { NIGHTSCALE_ITEMS, nightscaleItem } from "@/lib/shop/nightscaleCollection";
+import { STARWEAVER_ITEMS, starweaverItem } from "@/lib/shop/starweaverCollection";
 import { markScrolling } from "@/lib/shop/scrollQuiet";
 import { ShopClosedError, type HatchResult, type ShopWallet, type WardrobeState } from "@/lib/shop/wallet";
 import { setWornOutfit } from "@/lib/shop/wornOutfit";
@@ -102,6 +96,7 @@ import EnergyReward from "./EnergyReward";
 import BoutiqueEntrance from "./BoutiqueEntrance";
 import ShopStage from "./ShopStage";
 import { CollectionStory, ShopCollectionChips, SHOP_COLLECTION_TILES } from "./ShopCollectionSwitch";
+import { SealedCard, ShopCard, type CardActs } from "./ShopCard";
 import ShopFilterSheet from "./ShopFilterSheet";
 import ShopIntroduction from "./ShopIntroduction";
 import ShopThumb from "./ShopThumb";
@@ -276,9 +271,9 @@ export default function YumiShop({
   const [holo, setHolo] = useState<"scan" | "done">(entrance ? "scan" : "done");
   const reducedMotion = useReducedMotion();
   const scanning = holo === "scan" && !reducedMotion;
-  /* Ending the scan re-renders the whole catalogue: as a transition, which
-     gives the screen its frames while it runs, so the sign's scramble and
-     Yumi's beam are not held up by it (2026-11-29). */
+  /* Ending the scan draws the shop again (its cards not: ShopCard.tsx): as a
+     transition, which gives the screen its frames while it runs, so the sign's
+     scramble and Yumi's beam are not held up by it (2026-11-29). */
   const endHolo = useCallback(() => startTransition(() => setHolo("done")), []);
   /* Yumi is built behind the doors (Chi, 2026-12-19: 門後先做好 Yumi), as
      soon as what she wears is known: the doors and the lights are the
@@ -289,7 +284,7 @@ export default function YumiShop({
   const topRef = useRef<HTMLDivElement>(null);
   const catalogRef = useRef<HTMLElement>(null);
   useShopReveal(catalogRef, `.${styles.grid} > li, .${styles.shelfRow} > li`);
-  useLaidShelves(catalogRef, `.${styles.shelf}`, !scanning && availability !== "loading");
+  useLaidShelves(catalogRef, `.${styles.shelf}`, availability !== "loading", scanning);
   const signRef = useRef<HTMLHeadingElement>(null);
 
   // The brass sign responds to collection choices only; no idle timer or
@@ -495,14 +490,18 @@ export default function YumiShop({
     const read = () => (scroller instanceof Window ? scroller.scrollY : scroller.scrollTop);
     const tied = typeof CSS !== "undefined" && CSS.supports("animation-timeline: scroll()");
     let frame = 0;
+    /* Written when they change, not at every frame of the scroll: each is a
+       restyle of the whole stand. */
+    let size = "", small = "";
     const apply = () => {
       frame = 0;
       const stage = top.querySelector<HTMLElement>(`.${styles.stage}`);
       // Side by side, the stand has its own column and never shrinks.
       const span = window.innerWidth >= 900 || !stage ? 0 : stage.offsetHeight * (1 - STAND_SMALLEST);
       const shrink = span > 0 ? Math.min(1, Math.max(0, read() / span)) : 0;
-      if (!tied) top.style.setProperty("--shrink", shrink.toFixed(3));
-      top.dataset.shrunk = shrink > 0.5 ? "true" : "false";
+      const nowSize = shrink.toFixed(3), nowSmall = shrink > 0.5 ? "true" : "false";
+      if (!tied && nowSize !== size) top.style.setProperty("--shrink", size = nowSize);
+      if (nowSmall !== small) top.dataset.shrunk = small = nowSmall;
     };
     const onScroll = () => {
       markScrolling(performance.now(), read());
@@ -604,6 +603,18 @@ export default function YumiShop({
     if (comparePick) startCompare(item);
     else tryOn(item);
   }
+  /* What the cards are given: the same object each time, which asks for what
+     the shop knows now (ShopCard.tsx). */
+  const latest = useRef({ cardClick, pressDown });
+  useEffect(() => { latest.current = { cardClick, pressDown }; });
+  const [cardActs] = useState<CardActs>(() => ({
+    click: item => latest.current.cardClick(item),
+    down: (item, event) => latest.current.pressDown(item, event),
+    move: pressMove,
+    end: pressEnd,
+    held: () => !!press.current?.fired,
+    say: setNotice,
+  }));
 
   // ------------------------------------------------------------ actions
   function runWrite(work: () => Promise<void>) {
@@ -803,116 +814,31 @@ export default function YumiShop({
   const eggHint = fill(copy.egg.hint, { needed: (state.egg?.needed ?? nextEggNeeds).toLocaleString(locale) });
   const eggProgress = state.egg ? fill(copy.egg.progress, { count: state.egg.words.toLocaleString(locale), needed: state.egg.needed.toLocaleString(locale) }) : "";
 
-  /** One piece: its picture on its collection's light, the new mark, what
-   * it costs or that it is owned. Tapping tries it on, or takes it off. */
-  function card(item: ShopItem) {
-    const trying = draft[item.slot] === item.id;
-    const wearing = worn[item.slot] === item.id;
-    const family = livingSkinFamily(item.id);
-    return (
-      <button
-        type="button"
-        className={styles.card}
-        data-holo-frame=""
-        data-collection={collectionOf(item)}
-        data-mythic={isMythic(item.id) ? "owned" : undefined}
-        data-relic={isStarweaver(item.id) ? "owned" : undefined}
-        data-nightscale={isNightscale(item.id) ? "owned" : undefined}
-        data-specimen={family}
-        data-hatchling={isHatchling(item.id) ? "true" : undefined}
-        data-alive={hasSoul(item.id) ? "soul" : movesPlainly(item.id) ? "true" : undefined}
-        data-live-card={family || hasSoul(item.id) || movesPlainly(item.id) ? item.id : undefined}
-        data-compared={comparePick?.right.id === item.id || comparePick?.left?.id === item.id ? "true" : undefined}
-        data-coach-target="shop-item"
-        aria-pressed={trying}
-        disabled={busy || availability !== "open"}
-        onClick={() => cardClick(item)}
-        onPointerDown={event => pressDown(item, event)}
-        onPointerMove={pressMove}
-        onPointerUp={pressEnd}
-        onPointerCancel={pressEnd}
-        onPointerLeave={pressEnd}
-        onContextMenu={event => { if (press.current?.fired) event.preventDefault(); }}
-      >
-        {family ? (
-          /* A specimen's plate (Chi, 2026-12-07: 標本卡片): the skin under a
-             lens with a reticle, its catalogue number, and a live light. */
-          <span className={styles.specimenPlate} aria-hidden="true">
-            <ShopThumb item={item} className={`${styles.thumb} ${styles.specimenLens}`} />
-            <span className={styles.specimenCode}>{livingSkinCode(item.id)}</span>
-            <span className={styles.specimenLive}><i />{copy.specimen.live}</span>
-          </span>
-        ) : <ShopThumb item={item} className={styles.thumb} />}
-        {/* One that moves on her (Chi, 2026-12-08: 活), or that has a soul: it keeps
-            its own hours and knows who it is worn with (2026-12-10: 有靈魂). */}
-        {(hasSoul(item.id) || movesPlainly(item.id)) && (
-          <span className={styles.aliveBadge}><i aria-hidden="true" />{hasSoul(item.id) ? copy.specimen.soul : copy.specimen.alive}</span>
-        )}
-        {isHatchling(item.id) && !trying && !wearing && <span className={styles.limitedBadge} data-hatchling="true">{copy.egg.limited}</span>}
-        {isNewArrival(item) && !isHatchling(item.id) && !trying && !wearing && <span className={styles.newBadge}>{collectionCopy.newItem}</span>}
-        {item.id === JOURNEY_GIFT && !trying && !wearing && <span className={styles.limitedBadge} data-relic="true">{t.stay.journey.giftTitle}</span>}
-        {isMythic(item.id) && !trying && !wearing && <span className={styles.limitedBadge}>{copy.vault.limited}</span>}
-        {isStarweaver(item.id) && !trying && !wearing && <span className={styles.limitedBadge} data-relic="true">{copy.relics.limited}</span>}
-        {isNightscale(item.id) && !trying && !wearing && <span className={styles.limitedBadge} data-nightscale="true">{copy.nightscale.limited}</span>}
-        {(trying || wearing) && (
-          <span className={styles.tag} data-wearing={wearing ? "true" : "false"}>
-            {wearing ? copy.wearing : copy.tryingOn}
-          </span>
-        )}
-        <span className={styles.cardName}>{name(item)}</span>
-        {/* The instrument it was seen by; its texture is already in its name. */}
-        {family && (
-          <span className={styles.specimenData} aria-hidden="true">
-            <span className={styles.specimenMarks}>{LIVING_FAMILY_MARKS[family].instrument} · {LIVING_FAMILY_MARKS[family].reading}</span>
-          </span>
-        )}
-        <span className={styles.price}>
-          {item.id === EGG_ID && state.egg
-            ? <><Egg size={13} strokeWidth={2} aria-hidden="true" />{eggProgress}</>
-            : owned.has(item.id)
-            ? <><Check size={13} strokeWidth={2.2} aria-hidden="true" />{copy.ownedBadge}</>
-            : <><EnergyCookie className={styles.priceCookie} />{item.price}</>}
-        </span>
-      </button>
-    );
-  }
-
-  /** A vault piece not yet won: its shadow on the shelf, never its name or
-   * a try-on. Tapping says where it is found. */
-  function sealedCard(item: ShopItem) {
-    return (
-      <button
-        type="button"
-        className={styles.card}
-        data-holo-frame=""
-        data-mythic="sealed"
-        aria-label={`${copy.vault.locked} · ${copy.vault.title}`}
-        onClick={() => setNotice(copy.vault.hint)}
-      >
-        <ShopThumb item={item} className={styles.thumb} sealed />
-        <span className={styles.cardName} aria-hidden="true">? ? ?</span>
-        <span className={styles.price}><Lock size={12} strokeWidth={2.2} aria-hidden="true" />{copy.vault.locked}</span>
-      </button>
-    );
-  }
-
-  /** Who is still in an egg: a shadow of them, never a name or a try-on. */
-  function unhatchedCard(item: ShopItem) {
-    return (
-      <button
-        type="button"
-        className={styles.card}
-        data-holo-frame=""
-        data-hatchling="sealed"
-        aria-label={`${copy.egg.locked} · ${copy.egg.title}`}
-        onClick={() => setNotice(eggHint)}
-      >
-        <ShopThumb item={item} className={styles.thumb} sealed={isCosmic ? "night" : true} />
-        <span className={styles.cardName} aria-hidden="true">? ? ?</span>
-        <span className={styles.price}><Egg size={12} strokeWidth={2.2} aria-hidden="true" />{copy.egg.locked}</span>
-      </button>
-    );
-  }
+  /** One piece on the shelves (ShopCard.tsx). */
+  const card = (item: ShopItem) => (
+    <ShopCard
+      item={item}
+      name={name(item)}
+      trying={draft[item.slot] === item.id}
+      wearing={worn[item.slot] === item.id}
+      owned={owned.has(item.id)}
+      compared={comparePick?.right.id === item.id || comparePick?.left?.id === item.id}
+      disabled={busy || availability !== "open"}
+      copy={copy}
+      newLabel={collectionCopy.newItem}
+      giftTitle={t.stay.journey.giftTitle}
+      eggProgress={item.id === EGG_ID && state.egg ? eggProgress : undefined}
+      acts={cardActs}
+    />
+  );
+  /** A vault piece not yet won. */
+  const sealedCard = (item: ShopItem) => (
+    <SealedCard item={item} kind="mythic" title="? ? ?" label={`${copy.vault.locked} · ${copy.vault.title}`} state={copy.vault.locked} hint={copy.vault.hint} acts={cardActs} />
+  );
+  /** Who is still in an egg. */
+  const unhatchedCard = (item: ShopItem) => (
+    <SealedCard item={item} kind="hatchling" title="? ? ?" label={`${copy.egg.locked} · ${copy.egg.title}`} state={copy.egg.locked} hint={eggHint} sealed={isCosmic ? "night" : true} acts={cardActs} />
+  );
 
   /** The egg itself: the words it has had, in three parts, what its shell
    * has let out so far, and the key that gets one or opens it. Nothing
@@ -1018,26 +944,11 @@ export default function YumiShop({
     );
   }
 
-  /** A relic not yet found: its silhouette and its seal number, never its
-   * name, its colour or a try-on; read out as a seal, not by name. Tapping
-   * says how one is found. Three shell finishes share one silhouette, so
-   * the number is what tells them apart. */
+  /** A relic not yet found, by its seal number: three shell finishes share
+   * one silhouette, so the number is what tells them apart. */
   function sealedRelicCard(item: ShopItem) {
     const seal = fill(copy.relics.seal, { seal: starweaverItem(item.id)?.seal ?? "" });
-    return (
-      <button
-        type="button"
-        className={styles.card}
-        data-holo-frame=""
-        data-relic="sealed"
-        aria-label={`${seal} · ${copy.vault.locked} · ${copy.relics.title}`}
-        onClick={() => setNotice(copy.relics.hint)}
-      >
-        <ShopThumb item={item} className={styles.thumb} sealed />
-        <span className={styles.cardName} aria-hidden="true">{seal}</span>
-        <span className={styles.price}><Lock size={12} strokeWidth={2.2} aria-hidden="true" />{copy.vault.locked}</span>
-      </button>
-    );
+    return <SealedCard item={item} kind="relic" title={seal} label={`${seal} · ${copy.vault.locked} · ${copy.relics.title}`} state={copy.vault.locked} hint={copy.relics.hint} acts={cardActs} />;
   }
 
   /** The relics' shelf: every relic in the showcase, only the found ones in the wardrobe. */
@@ -1066,24 +977,10 @@ export default function YumiShop({
     );
   }
 
-  /** A Nightscale piece not yet unlocked: its silhouette and its number,
-   * never its name, its colour or a try-on. Tapping says how one is unlocked. */
+  /** A Nightscale piece not yet unlocked, by its seal number too. */
   function sealedNightscaleCard(item: ShopItem) {
     const seal = fill(copy.nightscale.seal, { seal: nightscaleItem(item.id)?.seal ?? "" });
-    return (
-      <button
-        type="button"
-        className={styles.card}
-        data-holo-frame=""
-        data-nightscale="sealed"
-        aria-label={`${seal} · ${copy.vault.locked} · ${copy.nightscale.title}`}
-        onClick={() => setNotice(copy.nightscale.hint)}
-      >
-        <ShopThumb item={item} className={styles.thumb} sealed />
-        <span className={styles.cardName} aria-hidden="true">{seal}</span>
-        <span className={styles.price}><Lock size={12} strokeWidth={2.2} aria-hidden="true" />{copy.vault.locked}</span>
-      </button>
-    );
+    return <SealedCard item={item} kind="nightscale" title={seal} label={`${seal} · ${copy.vault.locked} · ${copy.nightscale.title}`} state={copy.vault.locked} hint={copy.nightscale.hint} acts={cardActs} />;
   }
 
   /** Nightscale's shelf, with its dedication: every piece in the showcase,

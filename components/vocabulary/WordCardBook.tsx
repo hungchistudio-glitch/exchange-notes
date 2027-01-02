@@ -22,7 +22,7 @@ import { SpokenReading, SpokenText, useSpokenRun, useSpokenSegment } from "@/com
 import { useReadingDisplay } from "@/components/speech/Furigana";
 import { useOptionalVocabulary } from "@/contexts/VocabularyContext";
 import useMenuKeys from "@/hooks/useMenuKeys";
-import usePhonetics from "@/hooks/usePhonetics";
+import usePhonetics, { askForPhonetics } from "@/hooks/usePhonetics";
 import { deviceTilt, onDeviceTilt, watchDeviceMotion } from "@/lib/home/deviceMotion";
 import type { TranslationDictionary } from "@/lib/i18n/types";
 import { getLanguage, type LanguageCode, type SpeechTag } from "@/lib/languages";
@@ -666,6 +666,13 @@ function drawPages(pages: Array<HTMLDivElement | null>, ground: HTMLElement | nu
 
 /** How long the page is still before the shut book on it opens. */
 const STILL_MS = 140;
+/** About how long the library's own arrival is (BookOpenStage): no page of a book nobody has reached is drawn meanwhile. */
+const ARRIVING_MS = 1_100;
+/** Between two pages drawn in the shut book: unhurried, or with its reader waiting for it to open. */
+const PAGE_EVERY_MS = 120;
+const PAGE_SOON_MS = 16;
+/** A page's turn to be drawn: the one the book opens on, then outward. */
+const turnToBeDrawn = (k: number) => 2 * Math.abs(k - BOOK_RADIUS) - (k < BOOK_RADIUS ? 1 : 0);
 
 /** Where the page's arrival is: the stones' stage, while it still holds the page. */
 function arrivalStage(element: HTMLElement | null) {
@@ -889,8 +896,32 @@ export default function WordCardBook({
      third of it was in view, then drawn and turned all in that moment,
      under the finger still moving the page, which stopped for up to four
      tenths of a second on a slow phone (2026-12-31). Shut, it is drawn long
-     before it is reached, and moves with the page like everything else. */
+     before it is reached, and moves with the page like everything else.
+
+     Drawn a page at a time: nine in one go were half of what held the library
+     as it came in, for a book mostly below the foot of the screen (Chi,
+     2027-01-01: 檢查卡頓的原因). The one it opens on comes with the page; the
+     others, out of sight under the front board, once the library has arrived
+     and while nobody is scrolling, or at once if it is to open. Their
+     readings are asked for together, as they always were. */
   const [assembling, setAssembling] = useState(true);
+  const [drawn, setDrawn] = useState(1);
+  useEffect(() => {
+    askForPhonetics(pages.flatMap(({ item }) => {
+      if (!item) return [];
+      const { primary, secondary } = getVocabularyCardSides(item, learningLanguage, supportLanguage);
+      return [{ text: primary.text, language: primary.language }, { text: secondary.text, language: secondary.language }];
+    }));
+  }, [pages, learningLanguage, supportLanguage]);
+  /* A page drawn after the book was set out takes its turn, its shade and its
+     light then, where a script gives them: it came in lit like the one read. */
+  useIsomorphicLayoutEffect(() => {
+    if (count === 0 || riffling.current) return;
+    const width = slotWidth();
+    const position = width ? (scrollerRef.current?.scrollLeft ?? 0) / width : BOOK_RADIUS;
+    if (!timelines) drawPages(pagesRef.current, groundRef.current, position);
+    else if (scriptLights) drawLights(pagesRef.current, position);
+  }, [drawn, assembling, count, timelines, scriptLights]);
   useIsomorphicLayoutEffect(() => {
     const book = bookRef.current;
     if (!book) return;
@@ -905,8 +936,28 @@ export default function WordCardBook({
     let patience = 0;
     let observer: IntersectionObserver | null = null;
     let watcher: MutationObserver | null = null;
+    /* The pages drawn, the timer of the next, and whether the book waits for the last to open. */
+    let count = 1;
+    let next = 0;
+    let wanted = false;
+    let arrived = 0;
+    const drawNext = () => {
+      if (count < BOOK_PAGES) setDrawn(count += 1);
+      if (count < BOOK_PAGES) drawOn();
+      // A frame for the last one, and it opens.
+      else if (wanted) next = window.setTimeout(open, PAGE_SOON_MS);
+    };
+    const drawOn = () => {
+      window.clearTimeout(next);
+      next = window.setTimeout(drawNext, wanted ? PAGE_SOON_MS : Math.max(PAGE_EVERY_MS, arrived + ARRIVING_MS - performance.now()));
+    };
     const open = () => {
       if (cancelled) return;
+      if (count < BOOK_PAGES) {
+        wanted = true;
+        drawOn();
+        return;
+      }
       stopWaiting();
       const jobs: TransformJob[] = [];
       if (boardRef.current) jobs.push({ element: boardRef.current, delay: 0, duration: 640, at: boardAt });
@@ -927,7 +978,9 @@ export default function WordCardBook({
     };
     const whenStill = () => {
       window.clearTimeout(still);
-      if (seen) still = window.setTimeout(open, STILL_MS);
+      window.clearTimeout(next);
+      wanted = false;
+      still = window.setTimeout(() => (seen ? open() : drawOn()), STILL_MS);
     };
     /* Any scroller's scroll but the book's own, which is a page being turned. */
     const onScroll = (event: Event) => { if (event.target !== scrollerRef.current) whenStill(); };
@@ -935,6 +988,7 @@ export default function WordCardBook({
       window.clearTimeout(patience);
       watcher?.disconnect();
       if (cancelled || observer) return;
+      arrived = performance.now();
       observer = new IntersectionObserver((entries) => {
         seen = entries[entries.length - 1].isIntersecting;
         whenStill();
@@ -947,6 +1001,7 @@ export default function WordCardBook({
     const stopWaiting = () => {
       window.clearTimeout(patience);
       window.clearTimeout(still);
+      window.clearTimeout(next);
       observer?.disconnect();
       watcher?.disconnect();
       document.removeEventListener("scroll", onScroll, true);
@@ -1426,22 +1481,24 @@ export default function WordCardBook({
                     onContextMenu={isCurrent ? (event) => event.preventDefault() : undefined}
                   >
                     <div className={styles.wobble} style={assembling ? { transform: openAt(k, 0) } : undefined}>
-                      <BookWordCard
-                        item={item}
-                        index={index}
-                        total={count}
-                        interactive={isCurrent}
-                        flipped={isCurrent && flipped}
-                        curls={turning && (k === BOOK_RADIUS || k === BOOK_RADIUS - 1)}
-                        ghost={away >= 3}
-                        copy={copy}
-                        vocabularyCopy={vocabularyCopy}
-                        kinds={kinds}
-                        learningLanguage={learningLanguage}
-                        supportLanguage={supportLanguage}
-                        onGrade={isCurrent ? gradeCurrent : undefined}
-                        grade={isCurrent ? grade : null}
-                      />
+                      {!assembling || turnToBeDrawn(k) < drawn ? (
+                        <BookWordCard
+                          item={item}
+                          index={index}
+                          total={count}
+                          interactive={isCurrent}
+                          flipped={isCurrent && flipped}
+                          curls={turning && (k === BOOK_RADIUS || k === BOOK_RADIUS - 1)}
+                          ghost={away >= 3}
+                          copy={copy}
+                          vocabularyCopy={vocabularyCopy}
+                          kinds={kinds}
+                          learningLanguage={learningLanguage}
+                          supportLanguage={supportLanguage}
+                          onGrade={isCurrent ? gradeCurrent : undefined}
+                          grade={isCurrent ? grade : null}
+                        />
+                      ) : null}
                     </div>
                   </div>
                 );

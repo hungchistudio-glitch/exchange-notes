@@ -122,6 +122,8 @@
   its place, its size, its label and its focus ring, and the glass capsule
   under it is what is seen. Without WebGL the beads stay.
 */
+/* Only where the canvas is put (FloatingCookieField): it is laid out in the field. */
+.capsuleHost { display:contents; }
 .capsules { position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; }
 .field[data-capsules="live"] .cookie::before,
 .field[data-capsules="live"] .cookie::after { content:none; }

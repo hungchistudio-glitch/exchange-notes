@@ -1,3 +1,4 @@
+import type { CapsuleField } from "@/lib/home/capsules3d";
 import type { YumiSceneHandle, YumiSceneOptions } from "@/lib/yumi3d/scene";
 
 /* =========================================================
@@ -104,4 +105,57 @@ export function disposeParkedYumiScene() {
   const scene = parked;
   parked = null;
   scene?.handle.dispose();
+}
+
+/* =========================================================
+   Keeping the letter capsules between two visits to the home
+
+   Yumi's own scene is kept when the reader leaves the home and put back as
+   they return (above). The capsules' was thrown away and made again: another
+   WebGL context, the studio's light painted again, each of its programs built
+   again, a quarter of a second in one frame, just as the home comes in (Chi, 2027-01-01: 檢查卡頓的原因). So it waits as she
+   does, as long and no longer. What it keeps is small: away, its picture is
+   let go of (`rest`), and only the context and its programs stay.
+
+   Here and not in a file of its own, because the home's first load is at its
+   ceiling (tests/routeImportWeight.test.ts).
+   ========================================================= */
+
+export type KeptCapsules = { canvas: HTMLCanvasElement; field: CapsuleField; reducedMotion: boolean };
+
+let kept: KeptCapsules | null = null;
+let keptUntil: ReturnType<typeof setTimeout> | null = null;
+
+/** The field waiting, if it was made for this much motion and its context has lived. */
+export function takeKeptCapsules(reducedMotion: boolean): KeptCapsules | null {
+  const found = kept;
+  kept = null;
+  if (keptUntil) clearTimeout(keptUntil);
+  keptUntil = null;
+  if (!found) return null;
+  /* iOS takes contexts back from what is not on the screen: made again then. */
+  if (found.reducedMotion !== reducedMotion || found.field.lost()) {
+    found.field.dispose();
+    return null;
+  }
+  return found;
+}
+
+export function keepCapsules(capsules: KeptCapsules) {
+  letGoOfKeptCapsules();
+  /* The crossing to Yumi Cosmic fades the canvas out and holds it there
+     (lib/home/modeCrossing.ts): kept so, they would come back unseen. */
+  for (const animation of capsules.canvas.getAnimations?.() ?? []) animation.cancel();
+  capsules.canvas.remove();
+  capsules.field.rest();
+  kept = capsules;
+  keptUntil = setTimeout(letGoOfKeptCapsules, PARK_LIMIT_MS);
+}
+
+export function letGoOfKeptCapsules() {
+  if (keptUntil) clearTimeout(keptUntil);
+  keptUntil = null;
+  const found = kept;
+  kept = null;
+  found?.field.dispose();
 }
